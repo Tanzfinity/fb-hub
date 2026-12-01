@@ -170,3 +170,7 @@ The PWA is the mobile strategy until there is evidence (push reliability on iOS,
 | 01/12/2026 | RLS helper functions live in a non-exposed `private` schema (not callable through the Data API) | Implemented |
 | 01/12/2026 | Organisations are created only through the `public.create_organisation()` RPC (atomic bootstrap of org, system roles, owner membership, first location) | Implemented |
 | 01/12/2026 | Supabase publishable key (`sb_publishable_…`) used instead of the legacy anon JWT key | Implemented |
+| 01/12/2026 | Invitations are shareable single-use links (hashed token, email-bound, 7-day expiry) rather than emails, because no production email provider is approved yet. Email delivery can be added later without schema changes | Implemented |
+| 01/12/2026 | Business rules that protect integrity (module dependencies, archived roles, last owner) are enforced by database triggers, not only server code | Implemented |
+| 01/12/2026 | Dashboard widgets are an organisation-level ordered list validated in the database; per-user layouts deferred | Implemented |
+| 01/12/2026 | Settings server actions share one wrapper: resolve workspace → check permission → validate (Zod) → write through RLS → revalidate; database messages from our own triggers (P0001) are shown to users verbatim | Implemented |

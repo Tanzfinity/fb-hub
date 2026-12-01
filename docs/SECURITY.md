@@ -25,6 +25,17 @@ _Last updated: 01/12/2026_
 | Security headers | CSP, HSTS, X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy, `X-Powered-By` removed |
 | Secrets | Only the publishable key is used (in git-ignored `.env.local`). No service-role key anywhere |
 
+## 1b. Phase 2 verification (01/12/2026)
+
+| Check | Result |
+|---|---|
+| Phase 2 RLS suite (`supabase/tests/rls_phase2_test.sql`) | 14/14 passed: managers can only invite into roles they fully hold and sites they can access; token hashes unreadable; other organisations can't see or withdraw invitations; wrong-email and unconfirmed-email acceptance refused; links are single use; expired and withdrawn links refused; archived roles unassignable; module availability and dependencies enforced; members without `modules.manage` can't switch modules |
+| Core RLS suite re-run | 17/17 passed |
+| Browser end-to-end test (`e2e/phase2.spec.ts`) | Passed twice on a production build: organisation setup, locations/departments/outlets, dashboard customisation, custom role with copied permissions, invitation link, invitee sign-in and acceptance, team member sees no Settings, used link refused, role change, suspension → immediate 404. No console errors. Test data deleted afterwards |
+| Supabase security advisor | Warnings only for the three deliberate RPCs (`create_organisation`, `get_invitation` — callable without signing in by design, returns data only for a matching secret token —, `accept_invitation`) |
+
+**Invitation design:** tokens are 256-bit random values; only their SHA-256 hash is stored, so a database leak does not reveal usable links. Links are bound to the invited email and need a confirmed account with that address, so a forwarded link is useless to anyone else.
+
 **Live project auth settings to review in the Supabase dashboard (not changed by us):**
 - Minimum password length is enforced at 10 characters in the app; set the same in Supabase Auth settings so the API enforces it too.
 - Add `http://localhost:3000/**` (and later the production URL) to Auth → URL Configuration → Redirect URLs.

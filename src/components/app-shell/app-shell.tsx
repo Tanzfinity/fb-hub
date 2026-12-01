@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { ChevronsUpDown, LogOut, MapPin, Plus } from "lucide-react";
 import { Logo, LogoMark } from "@/components/brand/logo";
 import { signOut } from "@/app/(auth)/actions";
-import { can, type OrganisationSummary, type Workspace } from "@/core/tenancy";
+import { canSeeSettings, type OrganisationSummary, type Workspace } from "@/core/tenancy";
 import { BottomTabLink, SidebarLink, type NavItem } from "./nav-link";
 
 /**
@@ -27,11 +27,7 @@ export async function AppShell({
   const base = `/app/${workspace.organisation.slug}`;
 
   const navItems: NavItem[] = [{ href: base, label: t("nav.today"), icon: "home", exact: true }];
-  const canSeeSettings =
-    can(workspace, "org.manage") ||
-    can(workspace, "people.view") ||
-    can(workspace, "modules.manage");
-  if (canSeeSettings) {
+  if (canSeeSettings(workspace)) {
     navItems.push({ href: `${base}/settings`, label: t("nav.settings"), icon: "settings" });
   }
 
@@ -40,39 +36,41 @@ export async function AppShell({
   return (
     <div className="flex min-h-full flex-1">
       {/* Desktop sidebar */}
-      <aside className="bg-ink text-ink-foreground sticky top-0 hidden h-dvh w-64 shrink-0 flex-col lg:flex">
-        <div className="flex h-16 items-center px-5">
-          <Link href={base} aria-label={workspace.organisation.name}>
-            <Logo />
-          </Link>
-        </div>
-        <div className="px-3 pb-3">
-          <OrganisationSwitcher
-            current={workspace.organisation}
-            organisations={organisations}
-            label={t("workspaceSwitcher")}
-            newLabel={t("newOrganisation")}
-          />
-        </div>
-        <nav aria-label="Main" className="flex flex-1 flex-col gap-1 px-3">
-          {navItems.map((item) => (
-            <SidebarLink key={item.href} item={item} />
-          ))}
-        </nav>
-        <div className="border-ink-foreground/10 border-t p-3">
-          <p className="truncate px-3 text-sm font-medium">{displayName}</p>
-          <p className="text-ink-muted truncate px-3 pb-2 text-xs">{workspace.role.name}</p>
-          <form action={signOut}>
-            <button
-              type="submit"
-              className="text-ink-muted hover:bg-ink-foreground/5 hover:text-ink-foreground flex h-10 w-full items-center gap-3 rounded-full px-3 text-sm"
-            >
-              <LogOut className="size-5" aria-hidden />
-              {tc("signOut")}
-            </button>
-          </form>
-        </div>
-      </aside>
+      <div className="bg-ink hidden w-64 shrink-0 lg:block">
+        <aside className="text-ink-foreground sticky top-0 flex h-dvh flex-col">
+          <div className="flex h-16 items-center px-5">
+            <Link href={base} aria-label={workspace.organisation.name}>
+              <Logo />
+            </Link>
+          </div>
+          <div className="px-3 pb-3">
+            <OrganisationSwitcher
+              current={workspace.organisation}
+              organisations={organisations}
+              label={t("workspaceSwitcher")}
+              newLabel={t("newOrganisation")}
+            />
+          </div>
+          <nav aria-label="Main" className="flex flex-1 flex-col gap-1 px-3">
+            {navItems.map((item) => (
+              <SidebarLink key={item.href} item={item} />
+            ))}
+          </nav>
+          <div className="border-ink-foreground/10 border-t p-3">
+            <p className="truncate px-3 text-sm font-medium">{displayName}</p>
+            <p className="text-ink-muted truncate px-3 pb-2 text-xs">{workspace.role.name}</p>
+            <form action={signOut}>
+              <button
+                type="submit"
+                className="text-ink-muted hover:bg-ink-foreground/5 hover:text-ink-foreground flex h-10 w-full items-center gap-3 rounded-full px-3 text-sm"
+              >
+                <LogOut className="size-5" aria-hidden />
+                {tc("signOut")}
+              </button>
+            </form>
+          </div>
+        </aside>
+      </div>
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top bar */}

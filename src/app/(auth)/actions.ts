@@ -68,6 +68,7 @@ export async function signUp(_prev: AuthFormState, formData: FormData): Promise<
     password: formData.get("password"),
   });
   const values = { fullName: text(formData.get("fullName")), email: text(formData.get("email")) };
+  const next = safeNextPath(formData.get("next"), "/onboarding");
   if (!parsed.success) return { fieldErrors: toFieldErrors(parsed.error), values };
 
   const supabase = await createClient();
@@ -76,13 +77,13 @@ export async function signUp(_prev: AuthFormState, formData: FormData): Promise<
     password: parsed.data.password,
     options: {
       data: { full_name: parsed.data.fullName },
-      emailRedirectTo: `${publicEnv.NEXT_PUBLIC_SITE_URL}/auth/confirm?next=/onboarding`,
+      emailRedirectTo: `${publicEnv.NEXT_PUBLIC_SITE_URL}/auth/confirm?next=${encodeURIComponent(next)}`,
     },
   });
   if (error) return { error: mapAuthError(error.code, error.status), values };
 
   // If email confirmation is disabled on the project, a session exists already.
-  if (data.session) redirect("/onboarding");
+  if (data.session) redirect(next);
 
   // Same response whether or not the email is already registered (no account enumeration).
   return { success: true, email: parsed.data.email };

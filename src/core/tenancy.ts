@@ -89,3 +89,45 @@ export function requirePermission(workspace: Workspace, permission: PermissionKe
 export function requireModule(workspace: Workspace, module: ModuleKey): void {
   if (!workspace.enabledModules.has(module)) notFound();
 }
+
+/** Whether the user may open any part of Settings. */
+export function canSeeSettings(workspace: Workspace): boolean {
+  return (
+    can(workspace, "org.manage") ||
+    can(workspace, "people.view") ||
+    can(workspace, "modules.manage") ||
+    can(workspace, "locations.manage") ||
+    can(workspace, "roles.manage")
+  );
+}
+
+/** Roles the current user may assign: active roles whose every permission they hold. */
+export async function getAssignableRoles(workspace: Workspace) {
+  const supabase = await createClient();
+  const [{ data: roles }, { data: perms }] = await Promise.all([
+    supabase
+      .from("roles")
+      .select("id, key, name, is_system, archived_at, description")
+      .eq("organisation_id", workspace.organisation.id)
+      .order("is_system", { ascending: false })
+      .order("name"),
+    supabase
+      .from("role_permissions")
+      .select("role_id, permission_key")
+      .eq("organisation_id", workspace.organisation.id),
+  ]);
+  const byRole = new Map<string, string[]>();
+  for (const p of perms ?? []) {
+    byRole.set(p.role_id, [...(byRole.get(p.role_id) ?? []), p.permission_key]);
+  }
+  const all = (roles ?? []).map((r) => {
+    const keys = byRole.get(r.id) ?? [];
+    return {
+      ...r,
+      permissionKeys: keys,
+      assignable:
+        !r.archived_at && keys.every((k) => isPermissionKey(k) && workspace.permissions.has(k)),
+    };
+  });
+  return all;
+}

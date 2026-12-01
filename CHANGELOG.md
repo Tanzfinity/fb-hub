@@ -4,6 +4,17 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Added — 01/12/2026 · Phase 2 (Onboarding and modules)
+- Invitations as secure single-use links (email-bound, 7-day expiry, withdrawable) with a public acceptance page and sign-up/sign-in pass-through.
+- People: member list, role changes limited to roles you fully hold, location assignment, suspend/restore access.
+- Locations: add/edit/archive sites, departments and outlets.
+- Organisation: business profile editing and dashboard widget selection with a recommended set per business type.
+- Roles: custom roles (optionally copied from another role) and a permission editor that never lets you grant what you don't hold; archive/restore.
+- Modules: catalogue grouped by category with recommendations, dependency notes and the switch on/off mechanism (enforced in the database).
+- Dashboard rendered from the organisation's widgets, including a live Departments card.
+- Database: 2 migrations; 14-check Phase 2 security suite; core suite updated and re-run (17/17).
+- Committed Playwright end-to-end test (`pnpm e2e`).
+
 ### Changed — 01/12/2026 · New visual identity "Linen & Ink"
 - Original blend of five owner-selected references (glowsince, Sirvoy, HopSoftware, Elina PMS, FuseMetrix) — see DESIGN_SYSTEM.md.
 - New palette (linen, ink, harbour teal, saffron, paprika), fonts (Plus Jakarta Sans, Inter, Instrument Serif italic), pill buttons, softer tinted shadows.

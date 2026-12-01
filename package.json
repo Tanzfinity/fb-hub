@@ -12,7 +12,8 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "db:types": "supabase gen types typescript --project-id rsunrzmqwyklcxfbjdlz --schema public > src/lib/supabase/database.types.ts"
+    "db:types": "supabase gen types typescript --project-id rsunrzmqwyklcxfbjdlz --schema public > src/lib/supabase/database.types.ts",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
@@ -30,6 +31,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "1.63.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",

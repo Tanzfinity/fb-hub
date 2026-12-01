@@ -10,7 +10,7 @@ import { Alert, EmptyState } from "@/components/ui/feedback";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { signUp, type AuthFormState } from "../actions";
 
-export function SignUpForm() {
+export function SignUpForm({ next, email }: { next: string; email: string }) {
   const t = useTranslations("auth");
   const tv = useTranslations("validation");
   const [state, action] = useActionState<AuthFormState, FormData>(signUp, {});
@@ -36,6 +36,7 @@ export function SignUpForm() {
       <CardContent>
         <form action={action} className="flex flex-col gap-5" noValidate>
           {state.error ? <Alert tone="danger">{t(`errors.${state.error}`)}</Alert> : null}
+          <input type="hidden" name="next" value={next} />
           <Field
             id="fullName"
             label={t("fullName")}
@@ -56,7 +57,7 @@ export function SignUpForm() {
           >
             <Input
               name="email"
-              defaultValue={state.values?.email}
+              defaultValue={state.values?.email ?? email}
               type="email"
               autoComplete="email"
               inputMode="email"
@@ -81,7 +82,10 @@ export function SignUpForm() {
           <p className="text-muted-foreground text-center text-xs">{t("signUp.terms")}</p>
           <p className="text-muted-foreground text-center text-sm">
             {t("signUp.haveAccount")}{" "}
-            <Link href="/sign-in" className="text-primary font-medium hover:underline">
+            <Link
+              href={`/sign-in?next=${encodeURIComponent(next)}`}
+              className="text-primary font-medium hover:underline"
+            >
               {t("signUp.signIn")}
             </Link>
           </p>

@@ -4,7 +4,7 @@
 
 F&B Hub is a modular hospitality operations SaaS for the UK — helping cafés, restaurants, pubs, bars, hotels, B&Bs, caterers and multi-site groups manage daily operations, procedures, training, food safety, handovers and management visibility in one place.
 
-> Status: **Phase 1 (foundation) complete.** Sign-up, sign-in, organisation creation, multi-tenant security and the app shell are working. Phase 2 awaits approval.
+> Status: **Phase 2 (onboarding and modules) complete.** Organisations, locations, people, invitations, custom roles, module catalogue and configurable dashboards are working. Phase 3 awaits approval.
 
 ## Documentation
 
@@ -41,6 +41,7 @@ pnpm dev                      # http://localhost:3000
 |---|---|
 | `pnpm dev` / `pnpm build` / `pnpm start` | Run, build, serve |
 | `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm format:check` | Quality checks (all run in CI) |
+| `pnpm e2e` | Browser end-to-end test against a running app (needs `E2E_OWNER_*` and `E2E_STAFF_*` test accounts in a **development** project — see `playwright.config.ts`) |
 
 Database: migrations live in `supabase/migrations` and are documented in `docs/DATABASE_SCHEMA.md`. Security tests: run `supabase/tests/rls_core_test.sql` in the Supabase SQL editor against a **development** project — it rolls itself back and ends with `RLS TESTS PASSED`.
 

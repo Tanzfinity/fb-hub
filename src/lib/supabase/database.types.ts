@@ -135,6 +135,33 @@ export type Database = {
         };
         Relationships: [];
       };
+      invitations: {
+        Row: {
+          accepted_at: string | null;
+          accepted_by: string | null;
+          created_at: string;
+          email: string;
+          expires_at: string;
+          id: string;
+          invited_by: string | null;
+          location_id: string | null;
+          organisation_id: string;
+          revoked_at: string | null;
+          role_id: string;
+        };
+        Insert: {
+          email: string;
+          expires_at?: string;
+          location_id?: string | null;
+          organisation_id: string;
+          role_id: string;
+          token_hash: string;
+        };
+        Update: {
+          revoked_at?: string | null;
+        };
+        Relationships: [];
+      };
       locations: {
         Row: {
           address_line1: string | null;
@@ -342,6 +369,7 @@ export type Database = {
           created_at: string;
           created_by: string | null;
           currency: string;
+          dashboard_widgets: string[];
           id: string;
           locale: string;
           name: string;
@@ -357,6 +385,7 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           currency?: string;
+          dashboard_widgets?: string[];
           id?: string;
           locale?: string;
           name: string;
@@ -372,6 +401,7 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           currency?: string;
+          dashboard_widgets?: string[];
           id?: string;
           locale?: string;
           name?: string;
@@ -623,6 +653,19 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      accept_invitation: {
+        Args: { p_token: string };
+        Returns: string;
+      };
+      get_invitation: {
+        Args: { p_token: string };
+        Returns: {
+          organisation_name: string;
+          role_name: string;
+          email: string;
+          status: "valid" | "used" | "expired" | "withdrawn";
+        }[];
+      };
       create_organisation: {
         Args: {
           p_business_types?: string[];

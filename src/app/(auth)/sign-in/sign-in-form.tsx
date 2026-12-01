@@ -53,7 +53,10 @@ export function SignInForm({ next, linkError }: { next: string; linkError: boole
             </Link>
             <p className="text-muted-foreground">
               {t("signIn.noAccount")}{" "}
-              <Link href="/sign-up" className="text-primary font-medium hover:underline">
+              <Link
+                href={next === "/app" ? "/sign-up" : `/sign-up?next=${encodeURIComponent(next)}`}
+                className="text-primary font-medium hover:underline"
+              >
                 {t("signIn.createAccount")}
               </Link>
             </p>

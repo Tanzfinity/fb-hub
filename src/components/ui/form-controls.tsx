@@ -69,3 +69,16 @@ export function Field({
     </div>
   );
 }
+
+export function Select({ className, ...props }: React.SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <select
+      className={cn(
+        "border-input bg-surface text-foreground focus-visible:border-primary flex h-12 w-full appearance-none rounded-sm border-[1.5px] bg-[length:16px] bg-[right_0.9rem_center] bg-no-repeat px-4 pr-10 text-base disabled:cursor-not-allowed disabled:opacity-50",
+        "bg-[url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f6b70' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")]",
+        className,
+      )}
+      {...props}
+    />
+  );
+}

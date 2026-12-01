@@ -36,7 +36,8 @@ F&B Hub is a commercial, modular hospitality operations SaaS for the UK market: 
 - Workspace routes live under `/app/[orgSlug]`; resolve them with `getWorkspace()` from `src/core/tenancy.ts`.
 - Supabase clients: `src/lib/supabase/server.ts` (server) — RLS applies as the signed-in user. There is deliberately no service-role client.
 - Cloud sessions: the Next.js server needs `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt` to reach Supabase through the sandbox proxy.
-- Database tests: `supabase/tests/rls_core_test.sql` must pass (17/17) after any migration that touches core tables; extend it for every new tenant table.
+- Database tests: `supabase/tests/rls_core_test.sql` (17/17) and `supabase/tests/rls_phase2_test.sql` (14/14) must pass after any migration that touches those tables; add a suite for every new module's tables.
+- Settings-style server actions use the `run()` wrapper in `src/app/app/[orgSlug]/settings/actions.ts`; follow the same pattern for module actions.
 
 ## Code conventions
 - pnpm, Node 22. Small focused PRs. Lint, typecheck and tests must pass.

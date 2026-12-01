@@ -1,0 +1,171 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { ArrowLeft } from "lucide-react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Field, Select } from "@/components/ui/form-controls";
+import { CheckboxTile } from "@/components/ui/checkbox-tile";
+import { Alert, Badge } from "@/components/ui/feedback";
+import { ActionForm } from "@/components/forms/action-form";
+import { SubmitButton } from "@/components/forms/submit-button";
+import { createClient } from "@/lib/supabase/server";
+import { uuidSchema } from "@/core/schemas";
+import { can, getAssignableRoles, getWorkspace } from "@/core/tenancy";
+import { setMemberStatus, updateMemberLocations, updateMemberRole } from "../../actions";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("settings.nav");
+  return { title: t("people") };
+}
+
+export default async function MemberPage({
+  params,
+}: PageProps<"/app/[orgSlug]/settings/people/[membershipId]">) {
+  const { orgSlug, membershipId } = await params;
+  const workspace = await getWorkspace(orgSlug);
+  if (!can(workspace, "people.manage") || !uuidSchema.safeParse(membershipId).success) notFound();
+  if (membershipId === workspace.membershipId) notFound();
+  const t = await getTranslations("settings.people");
+  const slug = workspace.organisation.slug;
+
+  const supabase = await createClient();
+  const { data: member } = await supabase
+    .from("memberships")
+    .select("id, user_id, role_id, status")
+    .eq("id", membershipId)
+    .eq("organisation_id", workspace.organisation.id)
+    .maybeSingle();
+  if (!member) notFound();
+
+  const [{ data: profile }, roles, { data: locations }, { data: assignments }] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("full_name, preferred_name, email")
+      .eq("id", member.user_id)
+      .maybeSingle(),
+    getAssignableRoles(workspace),
+    supabase
+      .from("locations")
+      .select("id, name")
+      .eq("organisation_id", workspace.organisation.id)
+      .is("archived_at", null)
+      .order("name"),
+    supabase.from("employee_assignments").select("location_id").eq("membership_id", member.id),
+  ]);
+
+  const currentRole = roles.find((r) => r.id === member.role_id);
+  const canEditRole = currentRole?.assignable ?? false;
+  const assigned = new Set((assignments ?? []).map((a) => a.location_id));
+  const name = profile?.preferred_name || profile?.full_name || profile?.email || t("unknown");
+
+  return (
+    <div className="flex flex-col gap-6">
+      <Link
+        href={`/app/${slug}/settings/people`}
+        className="text-primary flex items-center gap-1 text-sm font-semibold hover:underline"
+      >
+        <ArrowLeft className="size-4" aria-hidden />
+        {t("backToPeople")}
+      </Link>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 className="text-2xl font-extrabold">{name}</h2>
+        <Badge tone="info">{currentRole?.name}</Badge>
+        {member.status === "suspended" ? <Badge tone="danger">{t("statusSuspended")}</Badge> : null}
+      </div>
+      <p className="text-muted-foreground -mt-4 text-sm">{profile?.email}</p>
+
+      {!canEditRole ? <Alert tone="info">{t("cannotEditHigherRole")}</Alert> : null}
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("roleTitle")}</CardTitle>
+            <CardDescription>{t("roleDescription")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ActionForm action={updateMemberRole}>
+              <input type="hidden" name="orgSlug" value={slug} />
+              <input type="hidden" name="membershipId" value={member.id} />
+              <Field id="member-role" label={t("role")}>
+                <Select name="roleId" defaultValue={member.role_id} disabled={!canEditRole}>
+                  {roles
+                    .filter((r) => r.assignable || r.id === member.role_id)
+                    .map((r) => (
+                      <option key={r.id} value={r.id} disabled={!r.assignable}>
+                        {r.name}
+                      </option>
+                    ))}
+                </Select>
+              </Field>
+              {canEditRole ? (
+                <SubmitButton className="self-start">{t("saveRole")}</SubmitButton>
+              ) : null}
+            </ActionForm>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("locationsTitle")}</CardTitle>
+            <CardDescription>{t("locationsDescription")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ActionForm action={updateMemberLocations}>
+              <input type="hidden" name="orgSlug" value={slug} />
+              <input type="hidden" name="membershipId" value={member.id} />
+              {(locations ?? []).length === 0 ? (
+                <p className="text-muted-foreground text-sm">{t("noLocationsYet")}</p>
+              ) : (
+                <div className="grid gap-2">
+                  {(locations ?? []).map((l) => (
+                    <CheckboxTile
+                      key={l.id}
+                      name="locationIds"
+                      value={l.id}
+                      label={l.name}
+                      defaultChecked={assigned.has(l.id)}
+                      disabled={!canEditRole}
+                    />
+                  ))}
+                </div>
+              )}
+              {canEditRole && (locations ?? []).length > 0 ? (
+                <SubmitButton className="self-start">{t("saveLocations")}</SubmitButton>
+              ) : null}
+            </ActionForm>
+          </CardContent>
+        </Card>
+      </div>
+
+      {canEditRole ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("accessTitle")}</CardTitle>
+            <CardDescription>
+              {member.status === "active" ? t("suspendDescription") : t("reactivateDescription")}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ActionForm action={setMemberStatus}>
+              <input type="hidden" name="orgSlug" value={slug} />
+              <input type="hidden" name="membershipId" value={member.id} />
+              <input
+                type="hidden"
+                name="status"
+                value={member.status === "active" ? "suspended" : "active"}
+              />
+              <SubmitButton
+                variant={member.status === "active" ? "destructive" : "primary"}
+                className="self-start"
+              >
+                {member.status === "active" ? t("suspend") : t("reactivate")}
+              </SubmitButton>
+            </ActionForm>
+          </CardContent>
+        </Card>
+      ) : null}
+    </div>
+  );
+}

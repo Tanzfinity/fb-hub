@@ -1,0 +1,567 @@
+"use server";
+
+import { createHash, randomBytes } from "node:crypto";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import type { PostgrestError } from "@supabase/supabase-js";
+import { createClient } from "@/lib/supabase/server";
+import { publicEnv } from "@/lib/env";
+import { slugify } from "@/lib/utils";
+import type { ActionResult } from "@/core/action-result";
+import { ForbiddenError, isPermissionKey, type PermissionKey } from "@/core/permissions";
+import { MODULE_KEYS } from "@/core/modules";
+import { isWidgetKey, WIDGET_KEYS } from "@/core/widgets";
+import { getWorkspace, requirePermission, type Workspace } from "@/core/tenancy";
+import {
+  departmentSchema,
+  inviteSchema,
+  locationSchema,
+  organisationProfileSchema,
+  outletSchema,
+  roleSchema,
+  uuidSchema,
+} from "@/core/schemas";
+
+type Supabase = Awaited<ReturnType<typeof createClient>>;
+type Translate = Awaited<ReturnType<typeof getTranslations<"settings">>>;
+type Ctx = { ws: Workspace; supabase: Supabase; t: Translate; base: string };
+
+const str = (fd: FormData, key: string) => {
+  const v = fd.get(key);
+  return typeof v === "string" ? v : "";
+};
+
+/**
+ * Wraps every settings action: resolves the workspace from the URL slug,
+ * checks permissions server-side, converts errors to friendly messages and
+ * refreshes the organisation's pages. RLS enforces the same rules again.
+ */
+async function run(
+  formData: FormData,
+  permissions: PermissionKey[],
+  fn: (ctx: Ctx) => Promise<ActionResult | void>,
+): Promise<ActionResult> {
+  const t = await getTranslations("settings");
+  const slug = str(formData, "orgSlug");
+  try {
+    const ws = await getWorkspace(slug);
+    permissions.forEach((p) => requirePermission(ws, p));
+    const supabase = await createClient();
+    const base = `/app/${ws.organisation.slug}`;
+    const result = await fn({ ws, supabase, t, base });
+    revalidatePath(base, "layout");
+    return { status: "success", message: t("saved"), ...result, at: Date.now() };
+  } catch (error) {
+    if (error instanceof ForbiddenError) {
+      return { status: "error", message: t("errors.forbidden"), at: Date.now() };
+    }
+    if (error instanceof ActionError) {
+      return { status: "error", message: error.message, at: Date.now() };
+    }
+    // Let Next.js handle redirects and notFound().
+    if (isNextControlFlow(error)) throw error;
+    console.error("[settings] unexpected error", { message: (error as Error)?.message });
+    return { status: "error", message: t("errors.generic"), at: Date.now() };
+  }
+}
+
+class ActionError extends Error {}
+
+function isNextControlFlow(error: unknown) {
+  const digest = (error as { digest?: unknown })?.digest;
+  return typeof digest === "string" && (digest.startsWith("NEXT_") || digest.includes("REDIRECT"));
+}
+
+/** Turns a database error into a user-facing message. */
+function dbError(t: Translate, error: PostgrestError): never {
+  // P0001: messages written by our own triggers/functions in plain British English.
+  if (error.code === "P0001") throw new ActionError(error.message);
+  if (error.code === "23505") throw new ActionError(t("errors.duplicate"));
+  if (error.code === "42501") throw new ActionError(t("errors.forbidden"));
+  if (error.code === "23514") throw new ActionError(t("errors.invalid"));
+  console.error("[settings] database error", { code: error.code });
+  throw new ActionError(t("errors.generic"));
+}
+
+function invalid(t: Translate, issueKey?: string): never {
+  throw new ActionError(issueKey ? t(`validation.${issueKey}` as never) : t("errors.invalid"));
+}
+
+// ---------------------------------------------------------------------------
+// Organisation profile and dashboard
+// ---------------------------------------------------------------------------
+
+export async function updateOrganisation(_: ActionResult, fd: FormData) {
+  return run(fd, ["org.manage"], async ({ ws, supabase, t }) => {
+    const parsed = organisationProfileSchema.safeParse({
+      name: fd.get("name"),
+      businessTypes: fd.getAll("businessTypes"),
+    });
+    if (!parsed.success) invalid(t, parsed.error.issues[0]?.message);
+    const { error } = await supabase
+      .from("organisations")
+      .update({ name: parsed.data.name, business_types: parsed.data.businessTypes })
+      .eq("id", ws.organisation.id);
+    if (error) dbError(t, error);
+  });
+}
+
+export async function updateDashboardWidgets(_: ActionResult, fd: FormData) {
+  return run(fd, ["org.manage"], async ({ ws, supabase, t }) => {
+    const selected = new Set(
+      fd.getAll("widgets").filter((w): w is string => typeof w === "string"),
+    );
+    if ([...selected].some((w) => !isWidgetKey(w))) invalid(t);
+    // Keep catalogue order; the Action Centre is always shown first.
+    const widgets = WIDGET_KEYS.filter((w) => w === "action_centre" || selected.has(w));
+    const { error } = await supabase
+      .from("organisations")
+      .update({ dashboard_widgets: widgets })
+      .eq("id", ws.organisation.id);
+    if (error) dbError(t, error);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Locations, departments, outlets
+// ---------------------------------------------------------------------------
+
+function parseLocation(fd: FormData, t: Translate) {
+  const parsed = locationSchema.safeParse({
+    name: fd.get("name"),
+    addressLine1: fd.get("addressLine1") ?? "",
+    addressLine2: fd.get("addressLine2") ?? "",
+    town: fd.get("town") ?? "",
+    postcode: (str(fd, "postcode") || "").toUpperCase(),
+    phone: fd.get("phone") ?? "",
+  });
+  if (!parsed.success) invalid(t, parsed.error.issues[0]?.message);
+  const d = parsed.data;
+  return {
+    name: d.name,
+    address_line1: d.addressLine1 ?? null,
+    address_line2: d.addressLine2 ?? null,
+    town: d.town ?? null,
+    postcode: d.postcode ?? null,
+    phone: d.phone ?? null,
+  };
+}
+
+export async function createLocation(_: ActionResult, fd: FormData) {
+  return run(fd, ["locations.manage"], async ({ ws, supabase, t }) => {
+    const values = parseLocation(fd, t);
+    const { error } = await supabase
+      .from("locations")
+      .insert({ ...values, organisation_id: ws.organisation.id });
+    if (error) dbError(t, error);
+    return { message: t("locations.created") };
+  });
+}
+
+export async function updateLocation(_: ActionResult, fd: FormData) {
+  return run(fd, ["locations.manage"], async ({ ws, supabase, t }) => {
+    const id = uuidSchema.safeParse(fd.get("locationId"));
+    if (!id.success) invalid(t);
+    const values = parseLocation(fd, t);
+    const { error } = await supabase
+      .from("locations")
+      .update(values)
+      .eq("id", id.data)
+      .eq("organisation_id", ws.organisation.id);
+    if (error) dbError(t, error);
+  });
+}
+
+async function setArchived(
+  table: "locations" | "departments" | "outlets",
+  fd: FormData,
+  ctx: Ctx,
+  idField: string,
+) {
+  const id = uuidSchema.safeParse(fd.get(idField));
+  if (!id.success) invalid(ctx.t);
+  const archive = str(fd, "archive") !== "false";
+  const { error } = await ctx.supabase
+    .from(table)
+    .update({ archived_at: archive ? new Date().toISOString() : null })
+    .eq("id", id.data)
+    .eq("organisation_id", ctx.ws.organisation.id);
+  if (error) dbError(ctx.t, error);
+  return { message: archive ? ctx.t("archived") : ctx.t("restored") };
+}
+
+export async function archiveLocation(_: ActionResult, fd: FormData) {
+  return run(fd, ["locations.manage"], (ctx) => setArchived("locations", fd, ctx, "locationId"));
+}
+
+export async function createDepartment(_: ActionResult, fd: FormData) {
+  return run(fd, ["locations.manage"], async ({ ws, supabase, t }) => {
+    const locationId = uuidSchema.safeParse(fd.get("locationId"));
+    const parsed = departmentSchema.safeParse({ name: fd.get("name"), kind: fd.get("kind") });
+    if (!locationId.success) invalid(t);
+    if (!parsed.success) invalid(t, parsed.error.issues[0]?.message);
+    const { error } = await supabase.from("departments").insert({
+      organisation_id: ws.organisation.id,
+      location_id: locationId.data,
+      name: parsed.data.name,
+      kind: parsed.data.kind,
+    });
+    if (error) dbError(t, error);
+  });
+}
+
+export async function archiveDepartment(_: ActionResult, fd: FormData) {
+  return run(fd, ["locations.manage"], (ctx) =>
+    setArchived("departments", fd, ctx, "departmentId"),
+  );
+}
+
+export async function createOutlet(_: ActionResult, fd: FormData) {
+  return run(fd, ["locations.manage"], async ({ ws, supabase, t }) => {
+    const locationId = uuidSchema.safeParse(fd.get("locationId"));
+    const parsed = outletSchema.safeParse({ name: fd.get("name") });
+    if (!locationId.success) invalid(t);
+    if (!parsed.success) invalid(t, parsed.error.issues[0]?.message);
+    const { error } = await supabase.from("outlets").insert({
+      organisation_id: ws.organisation.id,
+      location_id: locationId.data,
+      name: parsed.data.name,
+    });
+    if (error) dbError(t, error);
+  });
+}
+
+export async function archiveOutlet(_: ActionResult, fd: FormData) {
+  return run(fd, ["locations.manage"], (ctx) => setArchived("outlets", fd, ctx, "outletId"));
+}
+
+// ---------------------------------------------------------------------------
+// People and invitations
+// ---------------------------------------------------------------------------
+
+export async function inviteMember(_: ActionResult, fd: FormData) {
+  return run(fd, ["people.manage"], async ({ ws, supabase, t }) => {
+    const parsed = inviteSchema.safeParse({
+      email: fd.get("email"),
+      roleId: fd.get("roleId"),
+      locationId: fd.get("locationId") ?? "",
+    });
+    if (!parsed.success) invalid(t, parsed.error.issues[0]?.message);
+    const { email, roleId, locationId } = parsed.data;
+
+    // Already a member? (profiles are visible for people who share an organisation)
+    const { data: existing } = await supabase
+      .from("profiles")
+      .select("id")
+      .eq("email", email)
+      .maybeSingle();
+    if (existing) {
+      const { data: member } = await supabase
+        .from("memberships")
+        .select("id")
+        .eq("organisation_id", ws.organisation.id)
+        .eq("user_id", existing.id)
+        .maybeSingle();
+      if (member) throw new ActionError(t("people.alreadyMember"));
+    }
+
+    // A new link replaces any open invitation for the same email.
+    const { error: revokeError } = await supabase
+      .from("invitations")
+      .update({ revoked_at: new Date().toISOString() })
+      .eq("organisation_id", ws.organisation.id)
+      .eq("email", email)
+      .is("accepted_at", null)
+      .is("revoked_at", null);
+    if (revokeError) dbError(t, revokeError);
+
+    const token = randomBytes(32).toString("base64url");
+    const tokenHash = createHash("sha256").update(token, "utf8").digest("hex");
+    const { error } = await supabase.from("invitations").insert({
+      organisation_id: ws.organisation.id,
+      email,
+      role_id: roleId,
+      location_id: locationId,
+      token_hash: tokenHash,
+    });
+    if (error) dbError(t, error);
+
+    return {
+      message: t("people.invited", { email }),
+      link: `${publicEnv.NEXT_PUBLIC_SITE_URL}/invite/${token}`,
+    };
+  });
+}
+
+export async function revokeInvitation(_: ActionResult, fd: FormData) {
+  return run(fd, ["people.manage"], async ({ ws, supabase, t }) => {
+    const id = uuidSchema.safeParse(fd.get("invitationId"));
+    if (!id.success) invalid(t);
+    const { error } = await supabase
+      .from("invitations")
+      .update({ revoked_at: new Date().toISOString() })
+      .eq("id", id.data)
+      .eq("organisation_id", ws.organisation.id);
+    if (error) dbError(t, error);
+    return { message: t("people.revoked") };
+  });
+}
+
+export async function updateMemberRole(_: ActionResult, fd: FormData) {
+  return run(fd, ["people.manage"], async ({ ws, supabase, t }) => {
+    const membershipId = uuidSchema.safeParse(fd.get("membershipId"));
+    const roleId = uuidSchema.safeParse(fd.get("roleId"));
+    if (!membershipId.success || !roleId.success) invalid(t);
+    if (membershipId.data === ws.membershipId) throw new ActionError(t("people.notYourself"));
+    const { data, error } = await supabase
+      .from("memberships")
+      .update({ role_id: roleId.data })
+      .eq("id", membershipId.data)
+      .eq("organisation_id", ws.organisation.id)
+      .select("id");
+    if (error) dbError(t, error);
+    if (!data || data.length === 0) throw new ActionError(t("errors.forbidden"));
+  });
+}
+
+export async function setMemberStatus(_: ActionResult, fd: FormData) {
+  return run(fd, ["people.manage"], async ({ ws, supabase, t }) => {
+    const membershipId = uuidSchema.safeParse(fd.get("membershipId"));
+    const status = str(fd, "status");
+    if (!membershipId.success || (status !== "active" && status !== "suspended")) invalid(t);
+    if (membershipId.data === ws.membershipId) throw new ActionError(t("people.notYourself"));
+    const { data, error } = await supabase
+      .from("memberships")
+      .update({ status })
+      .eq("id", membershipId.data)
+      .eq("organisation_id", ws.organisation.id)
+      .select("id");
+    if (error) dbError(t, error);
+    if (!data || data.length === 0) throw new ActionError(t("errors.forbidden"));
+    return { message: status === "suspended" ? t("people.suspended") : t("people.reactivated") };
+  });
+}
+
+export async function updateMemberLocations(_: ActionResult, fd: FormData) {
+  return run(fd, ["people.manage"], async ({ ws, supabase, t }) => {
+    const membershipId = uuidSchema.safeParse(fd.get("membershipId"));
+    if (!membershipId.success) invalid(t);
+    const selected = new Set(
+      fd.getAll("locationIds").filter((v): v is string => uuidSchema.safeParse(v).success),
+    );
+
+    // Only locations the manager can see are considered.
+    const { data: visible } = await supabase
+      .from("locations")
+      .select("id")
+      .eq("organisation_id", ws.organisation.id);
+    const visibleIds = new Set((visible ?? []).map((l) => l.id));
+    if ([...selected].some((id) => !visibleIds.has(id))) invalid(t);
+
+    const { data: current, error: readError } = await supabase
+      .from("employee_assignments")
+      .select("id, location_id")
+      .eq("membership_id", membershipId.data)
+      .is("department_id", null);
+    if (readError) dbError(t, readError);
+
+    const currentIds = new Set((current ?? []).map((a) => a.location_id));
+    const toRemove = (current ?? []).filter(
+      (a) => visibleIds.has(a.location_id) && !selected.has(a.location_id),
+    );
+    const toAdd = [...selected].filter((id) => !currentIds.has(id));
+
+    if (toRemove.length > 0) {
+      const { error } = await supabase
+        .from("employee_assignments")
+        .delete()
+        .in(
+          "id",
+          toRemove.map((a) => a.id),
+        );
+      if (error) dbError(t, error);
+    }
+    if (toAdd.length > 0) {
+      const { error } = await supabase.from("employee_assignments").insert(
+        toAdd.map((locationId) => ({
+          organisation_id: ws.organisation.id,
+          membership_id: membershipId.data,
+          location_id: locationId,
+        })),
+      );
+      if (error) dbError(t, error);
+    }
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Roles
+// ---------------------------------------------------------------------------
+
+export async function createRole(_: ActionResult, fd: FormData) {
+  let redirectTo: string | null = null;
+  const result = await run(fd, ["roles.manage"], async ({ ws, supabase, t, base }) => {
+    const parsed = roleSchema.safeParse({
+      name: fd.get("name"),
+      description: fd.get("description") ?? "",
+    });
+    if (!parsed.success) invalid(t, parsed.error.issues[0]?.message);
+
+    const baseKey =
+      slugify(parsed.data.name)
+        .replace(/-/g, "_")
+        .replace(/^[^a-z]+/, "") || "role";
+    const key = `${baseKey.slice(0, 40)}_${randomBytes(2).toString("hex")}`;
+
+    const { data: role, error } = await supabase
+      .from("roles")
+      .insert({
+        organisation_id: ws.organisation.id,
+        key,
+        name: parsed.data.name,
+        description: parsed.data.description ?? null,
+      })
+      .select("id")
+      .single();
+    if (error) dbError(t, error);
+
+    // Optionally start from an existing role's permissions (only those you hold).
+    const copyFrom = uuidSchema.safeParse(fd.get("copyFromRoleId"));
+    if (copyFrom.success) {
+      const { data: source } = await supabase
+        .from("role_permissions")
+        .select("permission_key")
+        .eq("role_id", copyFrom.data);
+      const keys = (source ?? [])
+        .map((r) => r.permission_key)
+        .filter((k) => isPermissionKey(k) && ws.permissions.has(k));
+      if (keys.length > 0) {
+        const { error: copyError } = await supabase.from("role_permissions").insert(
+          keys.map((permission_key) => ({
+            organisation_id: ws.organisation.id,
+            role_id: role.id,
+            permission_key,
+          })),
+        );
+        if (copyError) dbError(t, copyError);
+      }
+    }
+    redirectTo = `${base}/settings/roles/${role.id}`;
+  });
+  if (redirectTo && result.status === "success") redirect(redirectTo);
+  return result;
+}
+
+export async function updateRole(_: ActionResult, fd: FormData) {
+  return run(fd, ["roles.manage"], async ({ ws, supabase, t }) => {
+    const roleId = uuidSchema.safeParse(fd.get("roleId"));
+    const parsed = roleSchema.safeParse({
+      name: fd.get("name"),
+      description: fd.get("description") ?? "",
+    });
+    if (!roleId.success) invalid(t);
+    if (!parsed.success) invalid(t, parsed.error.issues[0]?.message);
+
+    const { data: role } = await supabase
+      .from("roles")
+      .select("id, is_system")
+      .eq("id", roleId.data)
+      .eq("organisation_id", ws.organisation.id)
+      .maybeSingle();
+    if (!role || role.is_system) throw new ActionError(t("roles.systemReadOnly"));
+
+    const { error } = await supabase
+      .from("roles")
+      .update({ name: parsed.data.name, description: parsed.data.description ?? null })
+      .eq("id", role.id);
+    if (error) dbError(t, error);
+
+    // Permissions: only keys the editor holds can be changed.
+    const wanted = new Set(
+      fd
+        .getAll("permissions")
+        .filter((k): k is PermissionKey => typeof k === "string" && isPermissionKey(k)),
+    );
+    const { data: current } = await supabase
+      .from("role_permissions")
+      .select("permission_key")
+      .eq("role_id", role.id);
+    const have = new Set((current ?? []).map((r) => r.permission_key));
+    const editable = (k: string): k is PermissionKey => isPermissionKey(k) && ws.permissions.has(k);
+
+    const toAdd = [...wanted].filter((k) => !have.has(k) && editable(k));
+    const toRemove = [...have].filter((k) => !wanted.has(k as PermissionKey) && editable(k));
+
+    if (toAdd.length > 0) {
+      const { error: addError } = await supabase.from("role_permissions").insert(
+        toAdd.map((permission_key) => ({
+          organisation_id: ws.organisation.id,
+          role_id: role.id,
+          permission_key,
+        })),
+      );
+      if (addError) dbError(t, addError);
+    }
+    if (toRemove.length > 0) {
+      const { error: removeError } = await supabase
+        .from("role_permissions")
+        .delete()
+        .eq("role_id", role.id)
+        .in("permission_key", toRemove);
+      if (removeError) dbError(t, removeError);
+    }
+  });
+}
+
+export async function archiveRole(_: ActionResult, fd: FormData) {
+  return run(fd, ["roles.manage"], async ({ ws, supabase, t }) => {
+    const roleId = uuidSchema.safeParse(fd.get("roleId"));
+    if (!roleId.success) invalid(t);
+    const archive = str(fd, "archive") !== "false";
+    const { data, error } = await supabase
+      .from("roles")
+      .update({ archived_at: archive ? new Date().toISOString() : null })
+      .eq("id", roleId.data)
+      .eq("organisation_id", ws.organisation.id)
+      .eq("is_system", false)
+      .select("id");
+    if (error) dbError(t, error);
+    if (!data || data.length === 0) throw new ActionError(t("errors.forbidden"));
+    return { message: archive ? t("archived") : t("restored") };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Modules
+// ---------------------------------------------------------------------------
+
+export async function setModuleEnabled(_: ActionResult, fd: FormData) {
+  return run(fd, ["modules.manage"], async ({ ws, supabase, t }) => {
+    const moduleKey = str(fd, "moduleKey");
+    if (!(MODULE_KEYS as readonly string[]).includes(moduleKey)) invalid(t);
+    const enable = str(fd, "enable") === "true";
+
+    const { data: row } = await supabase
+      .from("organisation_modules")
+      .select("module_key, disabled_at")
+      .eq("organisation_id", ws.organisation.id)
+      .eq("module_key", moduleKey)
+      .maybeSingle();
+
+    let error: PostgrestError | null = null;
+    if (enable && !row) {
+      ({ error } = await supabase
+        .from("organisation_modules")
+        .insert({ organisation_id: ws.organisation.id, module_key: moduleKey }));
+    } else if (row) {
+      ({ error } = await supabase
+        .from("organisation_modules")
+        .update({ disabled_at: enable ? null : new Date().toISOString() })
+        .eq("organisation_id", ws.organisation.id)
+        .eq("module_key", moduleKey));
+    }
+    if (error) dbError(t, error);
+    return { message: enable ? t("modules.enabled") : t("modules.disabled") };
+  });
+}

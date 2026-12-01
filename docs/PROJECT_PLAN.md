@@ -1,6 +1,6 @@
 # Project Plan
 
-_Last updated: 01/12/2026 · Current phase: **Phase 1 complete (01/12/2026) — awaiting approval for Phase 2**_
+_Last updated: 01/12/2026 · Current phase: **Phase 2 complete (01/12/2026) — awaiting approval for Phase 3**_
 
 ## 1. Phase 0 findings: environment readiness
 
@@ -20,7 +20,7 @@ _Last updated: 01/12/2026 · Current phase: **Phase 1 complete (01/12/2026) — 
 |---|---|---|
 | **0 – Research & definition** ✔ | Research, competitor analysis, opportunities, MVP matrix, architecture, schema, design system, budget, docs | This document set approved |
 | **1 – Foundation** ✔ | Next.js + TS + Tailwind + shadcn/ui; design tokens; i18n scaffold (en-GB); Supabase clients (`@supabase/ssr`); auth (sign-up, sign-in, reset, sign-out); core migrations (orgs, profiles, locations, departments, outlets, roles, permissions, memberships, assignments, modules, entitlements, notifications, audit_logs) with RLS + tests; `create_organisation` RPC; app shell with responsive nav; marketing landing placeholder; CI (lint, typecheck, tests); PWA manifest | User can sign up, create an org, see an empty workspace; RLS tests prove isolation; CI green; no secrets committed |
-| **2 – Onboarding & modules** | Business-type multi-select; business profile; locations/departments setup; module catalogue + enable/disable; dashboard templates & widgets; role/permission editor; invite members | Café, restaurant, pub, hotel and B&B each get a sensible default workspace in < 15 min |
+| **2 – Onboarding & modules** ✔ | Business-type multi-select; business profile; locations/departments setup; module catalogue + enable/disable; dashboard templates & widgets; role/permission editor; invite members | Café, restaurant, pub, hotel and B&B each get a sensible default workspace in < 15 min |
 | **3 – Daily Ops & SOPs** (+ recommended additions) | Checklist templates/versions/runs (incl. temperature items & corrective actions); tasks; SOP library with versioning, approval, publication, targeted acknowledgement; **shift handovers**; **Action Centre lite**; in-app notifications; offline checklist completion (first cut) | End-to-end SOP-change loop works; a site can run opening/closing and temps for a week |
 | **4 – Staff & Training** | Staff profiles, onboarding status, courses/lessons/quizzes, assignments, certificates & expiry, skills matrix, SOP-linked training | SOP change can trigger a training assignment |
 | **5 – Food safety & allergens** | Cleaning schedules, incidents, monitoring; 14 allergens, ingredients, recipes, menu items, allergen change control with mandatory review and acknowledgement; hardened offline | Ingredient change produces flagged items, review, staff acknowledgement, approved export |
@@ -67,6 +67,23 @@ Not in Phase 1 (by design): invitations, location management UI, module activati
 5. Dashboard templates driven by `business_templates.dashboard_widgets`.
 6. Custom roles and permission editor.
 7. Committed Playwright smoke test against a disposable test organisation.
+
+## 3c. Phase 2 completion report (01/12/2026)
+
+Delivered: invitations by secure link with acceptance flow; people management (role, locations, suspend/restore); locations, departments and outlets; business profile editing; dashboard widgets with recommended sets; custom roles with a permission editor that prevents escalation; module catalogue with recommendations and the enable/disable mechanism (all modules remain "coming soon" until their phase ships). Verified by 14 new + 17 core database checks, 25 unit tests and a committed Playwright end-to-end test.
+
+Known limitations: no automatic invitation emails (needs an approved email provider); modules cannot be switched on yet (by design); no per-user dashboard layouts; permission descriptions are English-only reference data.
+
+## 3d. Phase 3 plan (for approval) — Daily Operations, SOPs, handovers
+
+1. Daily Operations module: checklist templates with versions; item types (tick, text, number, **temperature with limits**, photo, signature); recurring schedules; checklist runs with completion evidence; out-of-range values create corrective actions.
+2. Tasks: one-off and recurring tasks, assignment to people or roles, due dates, comments, overdue escalation.
+3. SOP Library: categories, drafts, approval workflow, publishing immutable versions, targeted acknowledgement by role/location, outstanding acknowledgements.
+4. Shift handovers: structured items (incident, maintenance, stock, guest, task) that carry over until resolved and can become tasks; incoming-manager acknowledgement.
+5. Action Centre (lite): overdue checks, out-of-range temperatures, outstanding acknowledgements and corrective actions, most urgent first, each linking to the fix.
+6. In-app notifications; private storage bucket for evidence photos.
+7. Offline first cut for checklist completion (installable PWA, saved on device, synced with no duplicates).
+8. Marking these modules `available` so organisations can switch them on.
 
 ## 4. Outstanding decisions for the owner
 

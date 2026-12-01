@@ -51,10 +51,12 @@ export async function updateSession(request: NextRequest) {
   }
 
   if (user && isAuthPage) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/app";
-    url.search = "";
-    return redirectWithCookies(url, response);
+    const next = request.nextUrl.searchParams.get("next");
+    const safe =
+      next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\")
+        ? next
+        : "/app";
+    return redirectWithCookies(new URL(safe, request.url), response);
   }
 
   return response;

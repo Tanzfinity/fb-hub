@@ -156,4 +156,22 @@ Temperature records are checklist responses of kind `temperature` with configura
 | `20261201164956_core_notifications` | 01/12/2026 | `notifications` (recipient read / mark-as-read only) |
 | `20261201165005_rpc_create_organisation` | 01/12/2026 | `create_organisation()` RPC with validation, reserved slugs and a 5-owned-organisations limit |
 
-Tests: `supabase/tests/rls_core_test.sql` (17 checks, self-rolling-back). Last run 01/12/2026: **17/17 passed**.
+| `20261201173548_phase2_invitations` | 01/12/2026 | `invitations` (hashed single-use tokens, email-bound, 7-day expiry), `get_invitation()` / `accept_invitation()` RPCs, archived-role guards |
+| `20261201173622_phase2_modules_and_dashboard` | 01/12/2026 | Module availability + dependency trigger, `organisations.dashboard_widgets` (validated), business-type check, `create_organisation()` seeds widgets |
+
+Tests (self-rolling-back): `supabase/tests/rls_core_test.sql` — **17/17** and `supabase/tests/rls_phase2_test.sql` — **14/14**, last run 01/12/2026.
+
+## 1b. Phase 2 additions (implemented)
+
+### invitations
+`id, organisation_id, email citext, role_id (composite FK), location_id (composite FK, nullable), token_hash (sha256 hex, unique, never selectable), invited_by default auth.uid(), created_at, expires_at (default +7 days, max 30), accepted_at, accepted_by, revoked_at` — one open invitation per email per organisation.
+- Insert: `people.manage` + inviter holds every permission of the role + can access the location.
+- `get_invitation(token)` (anon + authenticated): organisation name, role name, email, status — only for a valid-format token that matches.
+- `accept_invitation(token)` (authenticated): requires a **confirmed** email matching the invitation; creates the membership (or keeps an existing one), adds the location assignment, marks accepted. Single use.
+
+### organisations.dashboard_widgets
+Ordered `text[]` validated against the widget catalogue (CHECK). Seeded from `business_templates` at creation; editable with `org.manage`.
+
+### Rules enforced by triggers
+- Modules: only `available` modules can be switched on; dependencies must be on first; a module others depend on can't be switched off.
+- Roles: archived roles can't be assigned (memberships, invitations); a role with active members can't be archived; archiving withdraws its open invitations.
