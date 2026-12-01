@@ -1,0 +1,37 @@
+# CLAUDE.md — F&B Hub permanent project rules
+
+F&B Hub is a commercial, modular hospitality operations SaaS for the UK market: "One intelligent operational workspace for hospitality teams." Treat every change as production code.
+
+## Locale
+- British English everywhere (UI, docs, code comments). GBP (£), stored as integer pence. Dates DD/MM/YYYY, 24-hour time, timezone Europe/London (store `timestamptz` in UTC).
+
+## Process rules
+- Work phase by phase (docs/PROJECT_PLAN.md). **Do not start the next phase without presenting the completed phase and getting owner approval.**
+- Do not deploy. Do not activate paid services, APIs, domains, plugins, templates or subscriptions. Budget is £100 total and all spend needs explicit approval (record in docs/BUDGET.md).
+- Do not change external configuration (Supabase project settings, remote database, GitHub settings, integrations) without permission. Applying migrations to the remote Supabase project counts as external change.
+- Do not assume a free tier permits commercial use; check terms (Vercel Hobby does not).
+- Do not fabricate research, statistics, pricing or competitor capabilities. Tag evidence [V]/[S]/[A].
+- Update docs when architecture or product decisions change; add entries to CHANGELOG.md and the migration log in docs/DATABASE_SCHEMA.md.
+
+## Architecture rules
+- Stack: Next.js (App Router) + React + TypeScript (strict) + Tailwind + shadcn/ui; Supabase (Postgres, Auth, Storage, RLS). See docs/ARCHITECTURE.md.
+- Core Platform must work without any optional module. Modules live in `src/modules/<module>`; Core never imports from a module.
+- Module access only through the central entitlement system (`module_enabled()` in SQL, `requireModule()` on the server). Never hardcode plan/subscription checks.
+- Permissions are string keys evaluated by `has_permission()`; never check role names in code.
+- Published/approved records (SOP versions, allergen approvals, checklist responses, audit logs) are immutable; changes create new versions.
+- All UI strings go through `next-intl` message files (en-GB).
+
+## Security rules (non-negotiable)
+- Every table in an exposed schema: RLS enabled + explicit policies + explicit `GRANT`s; nothing to `anon` unless deliberately public.
+- Every tenant table has `organisation_id` and RLS tests proving cross-tenant isolation.
+- `SECURITY DEFINER` functions must `set search_path = ''` and fully qualify names.
+- Every server action: authenticate → resolve org → check membership/permission/module → validate with Zod → act. UI visibility is never a security control.
+- Never expose or commit the Supabase service-role/secret key or any secret. Only `.env.example` is committed. Server-only code imports `server-only`.
+- Storage buckets are private; paths prefixed with `org_id`; signed URLs only.
+- Never claim the product guarantees food safety or legal compliance. Never auto-certify a dish as safe for an allergic customer; allergen changes require authorised human approval.
+
+## Code conventions
+- pnpm, Node 22. Small focused PRs. Lint, typecheck and tests must pass.
+- SQL migrations in `supabase/migrations`, timestamped, one concern per file, never edit a migration after it has been applied anywhere — write a new one.
+- Accessibility target WCAG 2.2 AA. Follow docs/DESIGN_SYSTEM.md tokens; no ad-hoc colours or one-off styles.
+- Commit to the designated feature branch; never push to `main` directly.

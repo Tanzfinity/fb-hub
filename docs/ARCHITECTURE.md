@@ -1,0 +1,159 @@
+# Architecture
+
+_Last updated: 01/12/2026 · Status: proposed (Phase 0), not yet implemented_
+
+## 1. Principles
+
+1. **Core works without modules.** Modules depend on Core; Core never depends on a module.
+2. **Security in the database first.** Postgres Row Level Security (RLS) is the source of truth for tenant isolation; server-side checks add permission logic; UI hiding is cosmetic only.
+3. **One entitlement system.** "Can this organisation use module X?" and "can this user do Y?" are answered in exactly one place each (DB functions mirrored by one server helper). No scattered `if (plan === 'pro')`.
+4. **Immutable history for regulated records.** Published SOP versions, approved allergen records, checklist responses and audit logs are append-only.
+5. **Connect information to actions.** Every module can emit *action items* consumed by the Manager Action Centre and notifications.
+6. **Boring, free-tier-friendly tech.** No paid services without approval.
+
+## 2. Stack
+
+| Layer | Choice | Notes |
+|---|---|---|
+| Web app + marketing site | Next.js (App Router), React, TypeScript (strict) | One codebase; route groups separate marketing, auth and app. |
+| Styling/UI | Tailwind CSS + shadcn/ui (copied components, owned by us) | Themed via design tokens (CSS variables). |
+| Forms/validation | Zod schemas shared by client and server | Every server action validates input with Zod. |
+| Data | Supabase Postgres 17, RLS, SQL migrations in `supabase/migrations` | Generated TypeScript types. |
+| Auth | Supabase Auth (email + password, magic link); MFA available for managers later | `@supabase/ssr` cookie sessions. |
+| Files | Supabase Storage, private buckets, path = `{org_id}/...`, RLS on `storage.objects` | Signed URLs only. |
+| PWA | Web manifest + service worker (Serwist or hand-written), IndexedDB outbox | Offline scope limited (see §7). |
+| i18n | `next-intl`, `en-GB` only at launch | All UI strings in message files from day one. |
+| Tests | Vitest (unit), Playwright (e2e), pgTAP or SQL tests for RLS | RLS tests are mandatory for every tenant table. |
+| CI | GitHub Actions (free minutes for private repos, within quota) | Lint, typecheck, unit tests, migration lint. |
+| Hosting | **Not decided** — see BUDGET.md (Vercel Hobby forbids commercial use) | No deployment without approval. |
+
+## 3. Repository layout (proposed)
+
+```
+fb-hub/
+├─ src/
+│  ├─ app/
+│  │  ├─ (marketing)/            # public website
+│  │  ├─ (auth)/                 # sign-in, sign-up, reset, invite acceptance
+│  │  ├─ (app)/[orgSlug]/        # authenticated workspace
+│  │  │  ├─ dashboard/
+│  │  │  ├─ actions/             # Manager Action Centre
+│  │  │  ├─ settings/            # org, locations, people, roles, modules
+│  │  │  └─ m/[module]/...       # module routes (gated by entitlement)
+│  │  └─ api/                    # webhooks only (future Stripe), minimal
+│  ├─ core/                      # auth, tenancy, permissions, entitlements, audit, notifications
+│  ├─ modules/                   # one folder per module: ui, server actions, queries, action-providers
+│  │  ├─ daily-operations/
+│  │  ├─ sops/
+│  │  └─ ...
+│  ├─ components/ui/             # shadcn-based design-system components
+│  ├─ lib/supabase/              # server/browser clients (no service key in browser bundle)
+│  ├─ i18n/                      # en-GB messages
+│  └─ styles/tokens.css
+├─ supabase/
+│  ├─ config.toml
+│  ├─ migrations/                # timestamped SQL, one concern per file
+│  ├─ seed.sql                   # reference data only (modules, permissions, allergens) — no real people
+│  └─ tests/                     # RLS tests
+├─ docs/
+└─ .github/workflows/
+```
+
+A monorepo (Turborepo) is **not** needed yet; split only if native apps arrive.
+
+## 4. Multi-tenancy model
+
+```
+organisation ─┬─ locations ─┬─ departments (e.g. Kitchen, FOH, Bar, Housekeeping)
+              │             └─ outlets (e.g. "Rooftop Bar" in a hotel)
+              ├─ memberships (user ↔ organisation, with role)
+              ├─ employee_assignments (membership ↔ location/department, optional scope)
+              ├─ organisation_modules (enabled modules)
+              └─ every domain row carries organisation_id (+ location_id where relevant)
+```
+
+- `organisation_id` on **every** tenant-owned table, indexed, NOT NULL, used by RLS.
+- A user may belong to several organisations (e.g. consultants, group staff); active org chosen via `orgSlug` in URL.
+- Group accounts: a hospitality group is one organisation with many locations. Separate legal entities under one group are a future "organisation group" concept — deliberately not built now.
+
+## 5. Authorisation
+
+**Two layers, both enforced in Postgres and mirrored in server code:**
+
+1. **Membership & scope** — `is_org_member(org)`; optional location scope via `employee_assignments` (a supervisor at Site A cannot see Site B's checklists).
+2. **Permissions** — string keys (e.g. `sops.publish`, `checklists.complete`, `people.manage`). Roles are per-organisation bundles of permission keys, seeded from system templates:
+
+| Template role | Intent |
+|---|---|
+| Owner | Everything incl. billing & deleting the organisation |
+| Admin | Everything except ownership transfer / billing |
+| Manager | Run a location: approve SOPs, assign training, see reports |
+| Supervisor | Run a shift: assign tasks, review checklists, write handovers |
+| Team member | Complete assigned work, read SOPs, take training |
+
+Customers can create custom roles from the permission catalogue. Postgres helper functions (`SECURITY DEFINER`, fixed `search_path`, `STABLE`) evaluate permissions in RLS policies:
+
+```sql
+has_permission(org_id uuid, permission_key text, location_id uuid default null) returns boolean
+```
+
+## 6. Modules and entitlements
+
+- `modules` — catalogue (key, name, dependencies, default visibility). Seeded by migration.
+- `organisation_modules` — which modules an org has enabled (and by whom, when).
+- `subscription_entitlements` — *why* an org is allowed a module or limit (source: `trial`, `manual`, `package`, future `stripe`), with validity dates and limits (e.g. `max_locations`).
+- `module_enabled(org_id, module_key)` used in:
+  - RLS policies of module tables (data for a disabled module is retained but not readable/writable through the API — avoids data loss on downgrade),
+  - server-side route guards (`requireModule('sops')`),
+  - navigation rendering.
+- Business templates (`business_type` → recommended modules, dashboard widgets, starter content) are data, not code.
+- Stripe later writes to `subscription_entitlements` via a webhook; nothing else in the app changes.
+
+## 7. Cross-cutting services
+
+| Service | Design |
+|---|---|
+| **Audit log** | `audit_logs` append-only (no UPDATE/DELETE policies; revoked privileges). Written by generic triggers on sensitive tables + explicit server events (sign-in, role change, publish, approve). Stores actor, org, entity, action, before/after diff (minimised to avoid copying personal data unnecessarily). |
+| **Versioned content** | Pattern: `X` (stable identity, current pointer) + `X_versions` (immutable once status ≥ published). Used for SOPs, recipes, allergen records, checklist templates. |
+| **Acknowledgements** | Per-domain tables (e.g. `sop_acknowledgements`) referencing an exact version id → strong FKs, simple RLS. |
+| **Action Centre** | Each module exposes an *action provider*: a SQL view/function returning rows `(org_id, location_id, kind, severity, due_at, title_key, link, assignee)`. The Action Centre unions enabled providers and orders by severity then due time. No duplicated "alert" storage → no stale alerts. Materialise later only if performance requires. |
+| **Notifications** | `notifications` table (in-app, realtime via Supabase Realtime). Email later via approved SMTP provider. Push later via Web Push (free). |
+| **Scheduling/recurrence** | Recurring checklists generate due instances. Option A: generate on read for a time window (no cron needed, free-tier friendly). Option B: `pg_cron` nightly. Start with A. |
+| **Files** | Private buckets `evidence`, `documents`, `training-media`; object path prefixed with `org_id`; storage RLS checks membership + module. Max sizes enforced; images compressed client-side (free-tier storage is 1 GB). |
+| **Time** | Store `timestamptz` (UTC); display Europe/London; DD/MM/YYYY via `Intl` with `en-GB`. |
+| **Money** | GBP stored as integer pence. |
+
+## 8. Offline strategy (PWA)
+
+Scope for MVP: **checklist completion, temperature entries, handover notes**. Not offline: admin, SOP editing, approvals.
+
+- Templates & assigned instances cached in IndexedDB when online.
+- Each submission gets a **client-generated UUID** (idempotency key) → retries cannot duplicate.
+- Records carry `completed_at` (device time, what the user did) and `received_at` (server time). Large clock skew is flagged, not silently trusted.
+- Checklist responses are append-only, so sync is conflict-free; edits create a new response superseding the old one (audited).
+- UI shows "Saved on this device – waiting to sync" until the server confirms. No silent loss: the outbox persists across reloads.
+- Offline completions are scored on `completed_at`, avoiding the "counted as missed" problem.
+- Auth: a session must exist; offline use is bounded by token lifetime (refresh on reconnect).
+
+## 9. Internationalisation
+
+- UI: `next-intl` message catalogues; `en-GB` only. Profile has `preferred_locale`.
+- Content: translatable content (SOP versions, lessons) will get `*_translations` tables keyed by `(version_id, locale)` with `source_version_id` so translations are flagged outdated when the source changes. Not built in MVP.
+- No translation API calls without approval.
+
+## 10. Public website vs app
+
+Same Next.js app. Marketing pages are static (SSG) for performance and zero runtime cost. App routes are dynamic and authenticated via middleware that refreshes the Supabase session.
+
+## 11. Future native apps
+
+The PWA is the mobile strategy until there is evidence (push reliability on iOS, camera/BLE thermometer needs, app-store discovery) that justifies native. If needed, React Native/Expo can reuse Zod schemas, types and Supabase APIs.
+
+## 12. Decisions log
+
+| Date | Decision | Status |
+|---|---|---|
+| 01/12/2026 | Stack as specified (Next.js + Supabase); no change needed — repo is empty, nothing to migrate | Proposed |
+| 01/12/2026 | RLS-first tenancy with permission keys and per-org roles | Proposed |
+| 01/12/2026 | Action Centre computed from module providers (views), not stored alerts | Proposed |
+| 01/12/2026 | Explicit `GRANT`s in every migration (do not rely on default privileges for PostgREST) | Proposed |
