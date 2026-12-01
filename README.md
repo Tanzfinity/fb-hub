@@ -48,4 +48,4 @@ Signing up requires email confirmation. Supabase's built-in email sender only de
 
 ## Licence
 
-Proprietary. All rights reserved (pending owner confirmation).
+Proprietary. All rights reserved. See [LICENSE](./LICENSE).

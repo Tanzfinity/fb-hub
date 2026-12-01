@@ -74,11 +74,11 @@ Not in Phase 1 (by design): invitations, location management UI, module activati
 2. **Phase 1 database target:** may I apply reviewed migrations to the remote "F&B Hub app" project, or should development stay local-only for now?
 3. **Supabase ↔ GitHub integration:** is automatic migration deployment on `main` enabled? (Affects branch protection and review flow.)
 4. **Credentials:** provide the project URL and publishable key for local `.env.local` (never committed), when ready.
-5. **Design reference:** allow glowsince.com in the environment's network settings, or share screenshots, so the design direction can be reconciled.
+5. ~~Design reference~~ — glowsince.com reviewed 01/12/2026 (host allowed in the fb-hub environment); proposal in DESIGN_SYSTEM.md §8 awaiting approval.
 6. ~~Which Supabase project~~ — owner confirmed **"F&B Hub app"** (ref `rsunrzmqwyklcxfbjdlz`) is the F&B Hub project, 01/12/2026. The other project is unrelated and must not be touched.
 7. **Region:** stay on eu-west-1 (Ireland) or create a London (eu-west-2) project later? (Free plan allows only 2 active projects; both are in use.)
 8. **Customer interviews:** can you arrange 8–12 operator conversations before Phase 3?
-9. **Licence:** proprietary ("All rights reserved") assumed for a commercial product — confirm.
+9. ~~Licence~~ — proprietary, all rights reserved (owner confirmed 01/12/2026).
 
 ## 5. Risks
 

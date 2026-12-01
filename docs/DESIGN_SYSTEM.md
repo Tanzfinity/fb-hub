@@ -88,8 +88,24 @@ British English (organisation, colour, licence, prioritise). DD/MM/YYYY, 24-hour
 
 WCAG 2.2 AA target: keyboard navigation, visible focus ring (`--primary`, 2 px offset), semantic HTML, labelled form controls, ARIA live regions for sync status and toasts, 200% zoom without loss, no information by colour alone.
 
-## 8. Open items
+## 8. Reference review: glowsince.com (01/12/2026)
 
-- Review glowsince.com (or screenshots) and adjust palette/typography direction.
+Reviewed with a headless browser (desktop 1440 px and iPhone 13) once the host was allowed. Principles observed — **to be applied as inspiration only, never copied** (no assets, copy, logo, layouts or exact colours):
+
+| Principle | Observed | Proposed F&B Hub interpretation |
+|---|---|---|
+| Mood | Calm, private, premium; deep ink hero, airy light sections | Keep the warm light canvas for the app (kitchen legibility); use a **deep ink/evergreen hero** on the marketing site |
+| Headlines | Very large, **light-weight (300) sans**, tight negative tracking; one word set in an **italic serif accent colour** | Use Inter 300–400 at display sizes with −2% tracking; reserve Fraunces *italic* for a single accent word per headline (e.g. "Every shift, run to *your* standard.") |
+| Eyebrows | Small uppercase label with wide letter-spacing in an accent colour | Adopt for marketing sections and page intros |
+| Buttons | **Pill-shaped** (fully rounded), soft glow/shadow on primary, outlined secondary | Move buttons to `radius-full`; keep 48 px+ height on employee screens |
+| Colour | Cool ink (#10191E-ish) and slate text, teal primary, soft lime highlight | Keep our own evergreen + brass identity, shift text to a slightly cooler ink; add a soft highlight tint for accents. Not adopting their teal/lime |
+| Sections | Curved/wavy section transitions, generous vertical rhythm | Marketing site only; the app stays clean and flat |
+| Body text | ~17 px, relaxed line height (~1.55), muted slate secondary text | Raise app body line height to 1.55 |
+
+**Status:** proposal awaiting owner approval; would be implemented at the start of Phase 2 (small token and component changes, no structural rework).
+
+## 9. Open items
+
+- ~~Review glowsince.com~~ — done 01/12/2026, see §8; owner to approve the proposed adjustments.
 - Create logo/wordmark (original; no paid assets).
 - Validate the employee mobile flows with real staff in Phase 3.
