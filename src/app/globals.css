@@ -1,58 +1,75 @@
 @import "tailwindcss";
 
 /*
- * F&B Hub design tokens — see docs/DESIGN_SYSTEM.md.
+ * F&B Hub design tokens — see docs/DESIGN_SYSTEM.md ("Linen & Ink").
  * Never use raw colours in components; use these tokens via Tailwind classes
  * (bg-background, text-foreground, bg-primary, text-danger, …).
  */
 
 :root {
-  --background: #faf8f5;
+  /* Surfaces */
+  --background: #f7f1ec; /* linen */
   --surface: #ffffff;
-  --surface-muted: #f2efea;
-  --border: #e6e1d9;
-  --input: #d9d3c9;
-  --foreground: #1d1b18;
-  --muted-foreground: #6b655c;
-  --primary: #24463a;
-  --primary-hover: #1b362c;
-  --primary-foreground: #ffffff;
-  --accent: #b4813f;
-  --accent-foreground: #1d1b18;
-  --success: #2e7d4f;
-  --warning: #a86200;
-  --danger: #b3261e;
-  --info: #2f5d8a;
-  --ring: #24463a;
+  --surface-muted: #f1e9e2;
+  --border: #e7ddd4;
+  --input: #cfc4ba;
 
-  --shadow-sm: 0 1px 2px rgb(29 27 24 / 0.06);
-  --shadow-md: 0 4px 16px rgb(29 27 24 / 0.08);
-  --shadow-lg: 0 12px 32px rgb(29 27 24 / 0.1);
+  /* Text */
+  --foreground: #1f2a30; /* ink */
+  --muted-foreground: #5f6b70;
+
+  /* Brand */
+  --primary: #1f5c55; /* deep harbour teal */
+  --primary-hover: #17483f;
+  --primary-foreground: #ffffff;
+  --accent: #f2b33d; /* saffron */
+  --accent-foreground: #1f2a30;
+  --highlight: #e8684a; /* paprika — decorative only, never for status */
+  --ink: #16201f; /* dark sections, sidebar */
+  --ink-foreground: #f4efe9;
+  --ink-muted: #9aa7a5;
+
+  /* Status (always paired with icon + text) */
+  --success: #23794b;
+  --warning: #9a5b00;
+  --danger: #b42318;
+  --info: #2b5c8a;
+
+  --ring: #1f5c55;
+
+  --shadow-sm: 0 1px 2px rgb(31 42 48 / 0.06);
+  --shadow-md: 0 8px 24px rgb(31 92 85 / 0.08), 0 2px 6px rgb(31 42 48 / 0.05);
+  --shadow-lg: 0 24px 60px rgb(31 42 48 / 0.12), 0 6px 18px rgb(31 42 48 / 0.06);
+  --shadow-glow: 0 10px 30px rgb(31 92 85 / 0.28);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #141312;
-    --surface: #1c1b19;
-    --surface-muted: #24221f;
-    --border: #34312c;
-    --input: #45413a;
-    --foreground: #f3f0ea;
-    --muted-foreground: #a8a196;
-    --primary: #7fb89f;
-    --primary-hover: #95c7b0;
-    --primary-foreground: #0f1f19;
-    --accent: #d6a866;
-    --accent-foreground: #141312;
+    --background: #121a19;
+    --surface: #1a2423;
+    --surface-muted: #223030;
+    --border: #2f3d3c;
+    --input: #445452;
+    --foreground: #f4efe9;
+    --muted-foreground: #a3b0ae;
+    --primary: #6fc3b4;
+    --primary-hover: #8ad1c4;
+    --primary-foreground: #0e1c1a;
+    --accent: #f4c262;
+    --accent-foreground: #121a19;
+    --highlight: #f08a70;
+    --ink: #0c1312;
+    --ink-foreground: #f4efe9;
+    --ink-muted: #8d9a98;
     --success: #5cc28a;
     --warning: #f0b254;
     --danger: #f2867e;
     --info: #86b4e0;
-    --ring: #7fb89f;
-
+    --ring: #6fc3b4;
     --shadow-sm: none;
     --shadow-md: none;
     --shadow-lg: none;
+    --shadow-glow: none;
   }
 }
 
@@ -69,6 +86,10 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-highlight: var(--highlight);
+  --color-ink: var(--ink);
+  --color-ink-foreground: var(--ink-foreground);
+  --color-ink-muted: var(--ink-muted);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
@@ -76,16 +97,18 @@
   --color-ring: var(--ring);
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-display: var(--font-jakarta), var(--font-inter), ui-sans-serif, sans-serif;
+  --font-serif: var(--font-instrument), ui-serif, Georgia, serif;
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 24px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
 
   --shadow-sm: var(--shadow-sm);
   --shadow-md: var(--shadow-md);
   --shadow-lg: var(--shadow-lg);
+  --shadow-glow: var(--shadow-glow);
 }
 
 @layer base {
@@ -101,7 +124,15 @@
     background: var(--background);
     color: var(--foreground);
     font-family: var(--font-sans);
-    font-feature-settings: "cv11", "ss01";
+    line-height: 1.55;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    line-height: 1.1;
   }
 
   :focus-visible {
@@ -116,5 +147,24 @@
       animation-duration: 0.01ms !important;
       transition-duration: 0.01ms !important;
     }
+  }
+}
+
+@layer components {
+  /* Small uppercase label above headings. */
+  .eyebrow {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--primary);
+  }
+
+  /* The single italic serif accent word inside a headline. */
+  .accent-word {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-weight: 400;
+    letter-spacing: 0;
   }
 }

@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Changed — 01/12/2026 · New visual identity "Linen & Ink"
+- Original blend of five owner-selected references (glowsince, Sirvoy, HopSoftware, Elina PMS, FuseMetrix) — see DESIGN_SYSTEM.md.
+- New palette (linen, ink, harbour teal, saffron, paprika), fonts (Plus Jakarta Sans, Inter, Instrument Serif italic), pill buttons, softer tinted shadows.
+- Redesigned landing page (dark hero, saffron ribbon, live Action Centre preview, wave divider, module pills, CTA band), split-screen auth pages, dark app sidebar, mixed-weight headings, updated logo wordmark and app icon.
+- Fixed horizontal overflow on phones.
+
 ### Decisions — 01/12/2026 (later)
 - Licence confirmed as proprietary, all rights reserved (`LICENSE`, `package.json` `UNLICENSED`).
 - glowsince.com reviewed; design adjustments proposed in DESIGN_SYSTEM.md §8 (awaiting approval).

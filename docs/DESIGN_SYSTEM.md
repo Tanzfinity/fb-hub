@@ -1,111 +1,99 @@
-# Design System
+# Design System — "Linen & Ink"
 
-_Last updated: 01/12/2026 · Status: **provisional**_
+_Last updated: 01/12/2026 · Status: **adopted** (implemented in `src/app/globals.css` and `src/components`)_
 
-> **Reference status:** The brief names glowsince.com as the primary visual reference. It could not be reviewed in Phase 0 because this development environment's network policy blocks the site. The direction below is an **original** proposal built from the brief's stated qualities — *premium, clean, modern, elegant, intuitive* — and must be reconciled with the reference once it can be reviewed (owner to allow the host, or share screenshots). No Glowsince assets, copy or layouts are used.
+F&B Hub's visual identity is an **original blend** of five owner-selected references. Principles were borrowed; no logos, copy, images, layouts or exact colour values were copied.
 
-## 1. Principles
+## 1. Reference synthesis
+
+All five sites were reviewed on 01/12/2026 with a headless browser (desktop 1440 px and iPhone 13), reading computed fonts, colours, radii and shadows.
+
+| Reference | What we took (principle) | How F&B Hub expresses it |
+|---|---|---|
+| **glowsince.com** | Calm premium mood; dark hero; huge light-weight headline with one italic serif accent word; uppercase tracked eyebrows; wave transitions | Dark **ink** hero, `accent-word` in Instrument Serif italic, `.eyebrow`, wave divider |
+| **sirvoy.com** | Warm blush page background, charcoal text, coral highlight, pill buttons, large rounded cards, soft deep shadows | **Linen** background, ink text, **paprika** highlight (decorative only), pill buttons, 20 px card radius, layered shadows |
+| **hopsoftware.com** | Geometric sans with light + extra-bold weights mixed inside one headline; bright yellow angular band | **Plus Jakarta Sans** 300/800 mixed headlines, **saffron** diagonal ribbon |
+| **elinapms.com** | Clean Inter body text, crisp outlined inputs, soft tinted glow on cards | **Inter** body, 1.5 px input borders, teal-tinted glow on primary buttons |
+| **fusemetrix.com** | Bold uppercase statements, angled image tiles, wave divider | Uppercase extra-bold module pills, angled ribbon geometry, wave |
+
+## 2. Principles
 
 1. **Calm over busy.** Generous whitespace, few colours, one primary action per screen.
-2. **Readable at a glance in a kitchen.** Large touch targets (≥ 44 px, 48 px on employee flows), high contrast, short labels.
+2. **Readable in a kitchen.** Touch targets ≥ 44 px (48 px on employee flows), high contrast, short labels.
 3. **Status is never colour-only.** Every state pairs colour with an icon and words.
-4. **Two densities.** *Comfortable* for employees on phones; *Compact* for managers on desktop tables.
-5. **Premium through restraint.** Refined type, soft surfaces, subtle motion — not gradients and decoration.
+4. **Dark for brand, light for work.** Ink is used for the marketing hero, auth panel, footer and app sidebar; work areas stay on light linen for legibility.
+5. **One accent word.** At most one italic serif word per headline.
+6. **Decoration is not information.** Saffron/paprika shapes are decorative; status uses the status palette only.
 
-## 2. Colour tokens
+## 3. Colour tokens
 
-Defined as CSS variables (HSL for shadcn/ui compatibility) in `src/styles/tokens.css`, with a dark theme. Values are a starting point; all text/background pairs must pass **WCAG 2.2 AA** (4.5:1 body, 3:1 large text & UI).
+Defined in `src/app/globals.css` (light + dark). All text/background pairs must meet **WCAG 2.2 AA**.
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--background` | `#FAF8F5` warm off-white | `#141312` | App canvas |
-| `--surface` | `#FFFFFF` | `#1C1B19` | Cards, sheets |
-| `--surface-muted` | `#F2EFEA` | `#24221F` | Secondary panels, table stripes |
-| `--border` | `#E6E1D9` | `#34312C` | Hairlines |
-| `--foreground` | `#1D1B18` ink | `#F3F0EA` | Primary text |
-| `--muted-foreground` | `#6B655C` | `#A8A196` | Secondary text |
-| `--primary` | `#24463A` deep evergreen | `#7FB89F` | Primary actions, focus, brand |
-| `--primary-foreground` | `#FFFFFF` | `#0F1F19` | Text on primary |
-| `--accent` | `#B4813F` warm brass | `#D6A866` | Highlights, selected nav, sparing use |
-| `--success` | `#2E7D4F` | `#5CC28A` | Completed, in range |
-| `--warning` | `#A86200` | `#F0B254` | Due soon, needs review |
-| `--danger` | `#B3261E` | `#F2867E` | Overdue, out of range, destructive |
-| `--info` | `#2F5D8A` | `#86B4E0` | Neutral notices |
+| `background` | `#F7F1EC` linen | `#121A19` | Page canvas |
+| `surface` | `#FFFFFF` | `#1A2423` | Cards, sheets |
+| `surface-muted` | `#F1E9E2` | `#223030` | Secondary panels |
+| `border` / `input` | `#E7DDD4` / `#CFC4BA` | `#2F3D3C` / `#445452` | Hairlines / field borders |
+| `foreground` | `#1F2A30` ink | `#F4EFE9` | Primary text |
+| `muted-foreground` | `#5F6B70` | `#A3B0AE` | Secondary text |
+| `primary` | `#1F5C55` harbour teal | `#6FC3B4` | Primary actions, links, focus |
+| `accent` | `#F2B33D` saffron | `#F4C262` | Brand accent, accent CTA on dark, active-nav marker |
+| `highlight` | `#E8684A` paprika | `#F08A70` | Decorative shapes only — never status |
+| `ink` / `ink-foreground` / `ink-muted` | `#16201F` / `#F4EFE9` / `#9AA7A5` | darker | Dark sections and sidebar |
+| `success` · `warning` · `danger` · `info` | `#23794B` · `#9A5B00` · `#B42318` · `#2B5C8A` | lighter variants | Status, always with icon + text |
 
-Chart palette (max 6 series): evergreen, brass, slate blue, terracotta `#B5583A`, sage `#8BA888`, plum `#6E4B6B`. Charts are secondary to the action-first UI.
+## 4. Typography
 
-## 3. Typography
+Free Google Fonts, self-hosted via `next/font` (no runtime cost):
 
-Free Google Fonts (self-hosted via `next/font`, no runtime cost):
+| Role | Font | Weights | Notes |
+|---|---|---|---|
+| Display (h1–h3) | **Plus Jakarta Sans** | 300, 400, 600, 800 | −2% tracking, line height 1.1. Signature: light lead + extra-bold end ("Good afternoon, **Alex**") |
+| Accent word | **Instrument Serif** *italic* | 400 | `.accent-word`, one per headline, usually saffron on ink or primary on light |
+| Body / UI | **Inter** | 400, 500, 600 | 16 px base, line height 1.55; tabular numerals for times and temperatures |
+| Eyebrow | Inter | 700 | `.eyebrow`: 12 px, uppercase, +0.16em tracking, primary (or saffron on ink) |
 
-- **Display:** *Fraunces* (soft serif, optical sizing) — marketing headings and page titles only, weights 400–600.
-- **UI/body:** *Inter* — everything else, weights 400/500/600; tabular numerals for temperatures, times and tables.
-
-| Token | Size / line height | Use |
+| Token | Size | Use |
 |---|---|---|
-| `display-xl` | 56/60, -1.5% tracking | Marketing hero |
-| `display-l` | 40/46 | Marketing sections |
-| `h1` | 28/34 | Page title |
-| `h2` | 22/28 | Section |
-| `h3` | 18/24 | Card title |
-| `body` | 16/24 | Default (never smaller on employee flows) |
-| `body-sm` | 14/20 | Manager tables, meta |
-| `caption` | 12/16 | Labels, timestamps |
+| Marketing hero | 44 / 60 / 72 px (mobile / tablet / desktop) | Landing hero |
+| Section title | 36 px | Marketing sections |
+| Page title | 36 px | App pages |
+| Card title | 18 px semibold | Cards |
+| Body / small / caption | 16 / 14 / 12 px | Text |
 
-## 4. Spacing, radius, elevation
+## 5. Shape, depth and motion
 
-- **Spacing scale (px):** 4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 96. Page gutter 16 (mobile) / 32 (desktop). Max content width 1200.
-- **Radius:** `sm` 8 (inputs, chips) · `md` 12 (buttons, small cards) · `lg` 16 (cards, sheets) · `xl` 24 (marketing panels) · `full` (avatars, pills).
-- **Shadows:** soft and low. `shadow-sm: 0 1px 2px rgb(29 27 24 / 0.06)`; `shadow-md: 0 4px 16px rgb(29 27 24 / 0.08)`; `shadow-lg: 0 12px 32px rgb(29 27 24 / 0.10)`. Dark theme uses borders rather than shadows.
+- **Radius:** `sm` 10 (inputs) · `md` 14 · `lg` 20 (cards) · `xl` 28 (panels, CTA band) · `full` (all buttons, nav items, chips).
+- **Shadows:** `shadow-md` for cards (soft, teal-tinted), `shadow-lg` for floating panels, `shadow-glow` on primary buttons. Dark mode uses borders instead of shadows.
+- **Signature shapes:** saffron/paprika **ribbon** (`components/brand/decor.tsx`) on dark sections (hidden on phones where it would overlap text); **wave** divider from dark hero into linen.
 - **Motion:** 150–200 ms ease-out; respects `prefers-reduced-motion`.
 
-## 5. Components (built on shadcn/ui, themed)
+## 6. Components
 
-| Component | Notes |
+| Component | Spec |
 |---|---|
-| Button | Variants: primary, secondary (outline), ghost, destructive. Sizes sm/md/lg; employee flows default to lg. One primary per view. |
-| Card | Surface + `lg` radius + `shadow-sm`; header, body, footer slots. |
-| Navigation | Desktop: left sidebar (collapsible) grouped *Today · Operations · People · Knowledge · Settings*. Mobile: bottom tab bar (max 5: Today, Tasks, Knowledge, Handover, More). Employees see only what their permissions and enabled modules allow. |
-| Location switcher | Top bar; remembers last location. |
-| Tables | Compact density, sticky header, row actions in a menu, empty/loading states, responsive collapse to cards on mobile. |
-| Forms | Label above field, helper text, inline Zod errors, required marker, large inputs on mobile, numeric keypad for temperatures. |
-| Status badge | Icon + label + colour: Completed, Due, Overdue, Out of range, Awaiting approval, Draft, Published. |
-| Action item | Severity bar, title, context (site · due time), primary "Fix" button deep-linking to the task. |
-| Checklist runner | One item per row, big tap targets, photo capture, out-of-range prompts corrective action, sticky progress bar, offline indicator. |
-| Notifications | Toasts for confirmations (auto-dismiss), inline banners for persistent issues, bell inbox for in-app notifications. |
-| Empty states | Short sentence + one action + optional illustration (simple line icons; no stock imagery). |
-| Loading | Skeletons matching layout; never spinners over full pages. |
-| Errors | Plain English, what happened + what to do, retry button; never raw error codes to employees. |
-| Offline banner | "You're offline. Your work is saved on this device and will sync automatically." |
+| Button | Pill. Variants: `primary` (teal + glow), `accent` (saffron), `ink`, `inverse` (outline on dark), `secondary` (outline on light), `ghost`, `destructive`, `link`. Sizes sm 36 / md 44 / lg 52 px |
+| Card | White surface, 20 px radius, hairline border, `shadow-md` |
+| Input | 48 px high, 10 px radius, 1.5 px border, border turns primary on focus, red on error |
+| Badge | Pill, tinted background + text; never wraps |
+| Sidebar (desktop) | Ink background, pill nav items, saffron bar marks the active item; organisation switcher as outlined pill |
+| Bottom tabs (mobile) | Surface background, max 5 items, active in primary |
+| Auth pages | Split screen on desktop: ink brand panel with ribbon + headline, form card on linen; single column on mobile |
+| Action item | Left colour bar + status icon + title + meta + status badge |
+| Empty / loading / error states | Icon in muted circle + one sentence + one action; skeletons for loading; plain-English errors with retry |
+| Icons | Lucide, 1.5–2 px stroke, 20/24 px |
 
-**Icons:** Lucide (MIT, already used by shadcn/ui), 1.5 px stroke, 20/24 px.
+## 7. Writing style
 
-## 6. Writing style
+British English (organisation, colour, licence). DD/MM/YYYY, 24-hour times, °C, £. Sentence case. Verbs on buttons ("Create workspace"). Headlines may use the light/bold split and one accent word.
 
-British English (organisation, colour, licence, prioritise). DD/MM/YYYY, 24-hour times (`14:30`), °C, £. Sentence case. Verbs on buttons ("Complete check", "Publish version"). Avoid jargon for employees ("procedure" may read better than "SOP" in employee views — to validate).
+## 8. Accessibility
 
-## 7. Accessibility
-
-WCAG 2.2 AA target: keyboard navigation, visible focus ring (`--primary`, 2 px offset), semantic HTML, labelled form controls, ARIA live regions for sync status and toasts, 200% zoom without loss, no information by colour alone.
-
-## 8. Reference review: glowsince.com (01/12/2026)
-
-Reviewed with a headless browser (desktop 1440 px and iPhone 13) once the host was allowed. Principles observed — **to be applied as inspiration only, never copied** (no assets, copy, logo, layouts or exact colours):
-
-| Principle | Observed | Proposed F&B Hub interpretation |
-|---|---|---|
-| Mood | Calm, private, premium; deep ink hero, airy light sections | Keep the warm light canvas for the app (kitchen legibility); use a **deep ink/evergreen hero** on the marketing site |
-| Headlines | Very large, **light-weight (300) sans**, tight negative tracking; one word set in an **italic serif accent colour** | Use Inter 300–400 at display sizes with −2% tracking; reserve Fraunces *italic* for a single accent word per headline (e.g. "Every shift, run to *your* standard.") |
-| Eyebrows | Small uppercase label with wide letter-spacing in an accent colour | Adopt for marketing sections and page intros |
-| Buttons | **Pill-shaped** (fully rounded), soft glow/shadow on primary, outlined secondary | Move buttons to `radius-full`; keep 48 px+ height on employee screens |
-| Colour | Cool ink (#10191E-ish) and slate text, teal primary, soft lime highlight | Keep our own evergreen + brass identity, shift text to a slightly cooler ink; add a soft highlight tint for accents. Not adopting their teal/lime |
-| Sections | Curved/wavy section transitions, generous vertical rhythm | Marketing site only; the app stays clean and flat |
-| Body text | ~17 px, relaxed line height (~1.55), muted slate secondary text | Raise app body line height to 1.55 |
-
-**Status:** proposal awaiting owner approval; would be implemented at the start of Phase 2 (small token and component changes, no structural rework).
+WCAG 2.2 AA: keyboard navigation, 2 px focus ring in primary, semantic HTML, labelled controls, live regions for status, 200% zoom without horizontal scrolling (verified: no horizontal overflow at 390 px on landing and auth pages), no information by colour alone.
 
 ## 9. Open items
 
-- ~~Review glowsince.com~~ — done 01/12/2026, see §8; owner to approve the proposed adjustments.
-- Create logo/wordmark (original; no paid assets).
-- Validate the employee mobile flows with real staff in Phase 3.
+- Run an automated contrast check across all token pairs in CI (Phase 2).
+- Validate employee mobile flows with real staff in Phase 3.
+- Trademark check of the "F&B Hub" name and mark before launch.

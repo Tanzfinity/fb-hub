@@ -58,7 +58,7 @@ export default async function SettingsPage({ params }: PageProps<"/app/[orgSlug]
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="font-display text-3xl font-semibold tracking-tight">{t("title")}</h1>
+      <h1 className="text-4xl font-extrabold">{t("title")}</h1>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>

@@ -30,7 +30,7 @@ export function SignUpForm() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="font-display text-2xl font-semibold">{t("signUp.title")}</CardTitle>
+        <CardTitle className="text-2xl font-extrabold">{t("signUp.title")}</CardTitle>
         <CardDescription>{t("signUp.subtitle")}</CardDescription>
       </CardHeader>
       <CardContent>

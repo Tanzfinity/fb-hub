@@ -40,7 +40,7 @@ export async function AppShell({
   return (
     <div className="flex min-h-full flex-1">
       {/* Desktop sidebar */}
-      <aside className="border-border bg-surface sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r lg:flex">
+      <aside className="bg-ink text-ink-foreground sticky top-0 hidden h-dvh w-64 shrink-0 flex-col lg:flex">
         <div className="flex h-16 items-center px-5">
           <Link href={base} aria-label={workspace.organisation.name}>
             <Logo />
@@ -59,13 +59,13 @@ export async function AppShell({
             <SidebarLink key={item.href} item={item} />
           ))}
         </nav>
-        <div className="border-border border-t p-3">
+        <div className="border-ink-foreground/10 border-t p-3">
           <p className="truncate px-3 text-sm font-medium">{displayName}</p>
-          <p className="text-muted-foreground truncate px-3 pb-2 text-xs">{workspace.role.name}</p>
+          <p className="text-ink-muted truncate px-3 pb-2 text-xs">{workspace.role.name}</p>
           <form action={signOut}>
             <button
               type="submit"
-              className="text-muted-foreground hover:bg-surface-muted hover:text-foreground flex h-10 w-full items-center gap-3 rounded-md px-3 text-sm"
+              className="text-ink-muted hover:bg-ink-foreground/5 hover:text-ink-foreground flex h-10 w-full items-center gap-3 rounded-full px-3 text-sm"
             >
               <LogOut className="size-5" aria-hidden />
               {tc("signOut")}
@@ -135,13 +135,13 @@ function OrganisationSwitcher({
   return (
     <details className="group relative">
       <summary
-        className="border-border bg-background hover:bg-surface-muted flex h-12 cursor-pointer list-none items-center gap-2 rounded-md border px-3 text-sm font-medium [&::-webkit-details-marker]:hidden"
+        className="border-ink-foreground/15 hover:bg-ink-foreground/5 flex h-12 cursor-pointer list-none items-center gap-2 rounded-full border px-4 text-sm font-semibold [&::-webkit-details-marker]:hidden"
         aria-label={label}
       >
         <span className="min-w-0 flex-1 truncate">{current.name}</span>
-        <ChevronsUpDown className="text-muted-foreground size-4" aria-hidden />
+        <ChevronsUpDown className="text-ink-muted size-4" aria-hidden />
       </summary>
-      <div className="border-border bg-surface absolute inset-x-0 top-full z-30 mt-1 flex flex-col rounded-md border p-1 shadow-md">
+      <div className="bg-surface text-foreground absolute inset-x-0 top-full z-30 mt-2 flex flex-col rounded-md p-1 shadow-lg">
         {organisations.map((org) => (
           <Link
             key={org.id}

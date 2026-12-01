@@ -30,7 +30,7 @@ export function OnboardingForm() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="font-display text-2xl font-semibold">{t("title")}</CardTitle>
+        <CardTitle className="text-2xl font-extrabold">{t("title")}</CardTitle>
         <CardDescription>{t("subtitle")}</CardDescription>
       </CardHeader>
       <CardContent>

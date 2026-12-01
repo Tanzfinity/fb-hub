@@ -44,8 +44,12 @@ export default async function DashboardPage({ params }: PageProps<"/app/[orgSlug
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h1 className="font-display text-3xl font-semibold tracking-tight">
-          {t("greeting", { period: t(`periods.${dayPeriod(new Date())}`), name: firstName })}
+        <p className="eyebrow">{workspace.organisation.name}</p>
+        <h1 className="text-4xl">
+          <span className="font-light">
+            {t("greetingLead", { period: t(`periods.${dayPeriod(new Date())}`) })}
+          </span>{" "}
+          <span className="font-extrabold">{firstName}</span>
         </h1>
         <p className="text-muted-foreground max-w-2xl">{t("intro")}</p>
       </div>

@@ -24,10 +24,10 @@ export function SidebarLink({ item }: { item: NavItem }) {
       href={item.href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex h-11 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors",
+        "relative flex h-11 items-center gap-3 rounded-full px-4 text-sm font-semibold transition-colors",
         active
-          ? "bg-primary/8 text-primary"
-          : "text-muted-foreground hover:bg-surface-muted hover:text-foreground",
+          ? "bg-ink-foreground/10 text-ink-foreground before:bg-accent before:absolute before:top-2.5 before:bottom-2.5 before:left-0 before:w-1 before:rounded-full"
+          : "text-ink-muted hover:bg-ink-foreground/5 hover:text-ink-foreground",
       )}
     >
       <Icon className="size-5" aria-hidden />

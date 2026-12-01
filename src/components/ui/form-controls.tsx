@@ -15,7 +15,7 @@ export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInp
   return (
     <input
       className={cn(
-        "border-input bg-surface text-foreground placeholder:text-muted-foreground aria-invalid:border-danger flex h-12 w-full rounded-sm border px-3 text-base disabled:cursor-not-allowed disabled:opacity-50",
+        "border-input bg-surface text-foreground placeholder:text-muted-foreground aria-invalid:border-danger focus-visible:border-primary flex h-12 w-full rounded-sm border-[1.5px] px-4 text-base transition-colors disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
       {...props}

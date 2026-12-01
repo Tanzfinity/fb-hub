@@ -16,7 +16,7 @@ export default function ResetPasswordPage() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="font-display text-2xl font-semibold">{t("reset.title")}</CardTitle>
+        <CardTitle className="text-2xl font-extrabold">{t("reset.title")}</CardTitle>
       </CardHeader>
       <CardContent>
         <form action={action} className="flex flex-col gap-5" noValidate>

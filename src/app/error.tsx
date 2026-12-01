@@ -15,7 +15,7 @@ export default function ErrorPage({
       id="main"
       className="flex flex-1 flex-col items-center justify-center gap-6 px-4 py-16 text-center"
     >
-      <h1 className="font-display text-3xl font-semibold">{t("errorTitle")}</h1>
+      <h1 className="text-3xl font-extrabold">{t("errorTitle")}</h1>
       <p className="text-muted-foreground max-w-md">{t("errorBody")}</p>
       <Button onClick={reset}>{t("retry")}</Button>
     </main>

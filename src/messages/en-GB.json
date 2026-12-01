@@ -21,8 +21,11 @@
     },
     "hero": {
       "eyebrow": "Hospitality operations, connected",
-      "title": "Every shift, run to your standard.",
-      "subtitle": "F&B Hub brings checklists, procedures, training, food safety records and handovers into one calm workspace — so your team knows what to do, and you can prove it was done.",
+      "titleLight": "Every shift,",
+      "titleBoldBefore": "run to",
+      "titleAccent": "your",
+      "titleBoldAfter": "standard.",
+      "subtitle": "Checklists, procedures, training, food safety records and handovers in one calm workspace — so your team knows what to do, and you can prove it was done.",
       "primaryCta": "Create your workspace",
       "secondaryCta": "Sign in"
     },
@@ -39,7 +42,43 @@
       "body": "Cafés, restaurants, pubs, bars, hotels, B&Bs, caterers and multi-site groups — one platform, configured for how you work."
     },
     "disclaimer": "F&B Hub helps you keep records and run procedures. It does not guarantee food safety or legal compliance.",
-    "footer": "© {year} F&B Hub. All rights reserved."
+    "footer": "© {year} F&B Hub. All rights reserved.",
+    "preview": {
+      "title": "Action Centre",
+      "subtitle": "Today · Red Lion, Bath",
+      "item1": "Fridge 2 temperature check overdue",
+      "item1Meta": "Kitchen · due 09:00",
+      "item2": "New allergen procedure: 4 staff to acknowledge",
+      "item2Meta": "Front of house",
+      "item3": "Closing checklist completed",
+      "item3Meta": "Bar · 23:41 by Sam",
+      "overdue": "Overdue",
+      "pending": "Pending",
+      "done": "Done"
+    },
+    "modules": {
+      "eyebrow": "One platform, your modules",
+      "title": "Switch on only what you need",
+      "items": [
+        "Daily operations",
+        "SOP library",
+        "Training academy",
+        "Food safety",
+        "Allergens",
+        "Shift handovers",
+        "Tasks",
+        "Stock",
+        "Maintenance",
+        "Audits",
+        "Events",
+        "Reporting"
+      ]
+    },
+    "cta": {
+      "title": "Bring every shift into one place.",
+      "body": "Set up your workspace in minutes. No card required.",
+      "button": "Get started"
+    }
   },
   "auth": {
     "email": "Email address",
@@ -84,6 +123,13 @@
       "rateLimited": "Too many attempts. Please wait a few minutes and try again.",
       "linkInvalid": "This link is invalid or has expired. Please request a new one.",
       "generic": "Something went wrong. Please try again."
+    },
+    "panel": {
+      "titleLight": "Know what's done,",
+      "titleBold": "prove it",
+      "titleAccent": "every",
+      "titleEnd": "day.",
+      "body": "One workspace for your team's checks, procedures and handovers."
     }
   },
   "validation": {
@@ -127,7 +173,6 @@
     "allLocations": "All locations",
     "noLocations": "No locations yet",
     "dashboard": {
-      "greeting": "Good {period}, {name}",
       "periods": {
         "morning": "morning",
         "afternoon": "afternoon",
@@ -143,7 +188,8 @@
       "setupTeam": "Invite your team",
       "setupModules": "Choose your modules",
       "stepDone": "(done)",
-      "stepToDo": "(to do)"
+      "stepToDo": "(to do)",
+      "greetingLead": "Good {period},"
     },
     "settings": {
       "title": "Settings",
