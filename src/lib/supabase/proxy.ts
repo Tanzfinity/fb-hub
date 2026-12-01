@@ -1,0 +1,68 @@
+import { createServerClient } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
+import type { Database } from "./database.types";
+
+const PROTECTED_PREFIXES = ["/app", "/onboarding"];
+const AUTH_PAGES = ["/sign-in", "/sign-up", "/forgot-password"];
+
+/**
+ * Refreshes the Supabase session cookie on every request and performs
+ * coarse route protection. This is a convenience redirect only — real
+ * authorisation happens in server code and in Row Level Security.
+ */
+export async function updateSession(request: NextRequest) {
+  let response = NextResponse.next({ request });
+
+  const supabase = createServerClient<Database>(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookiesToSet, headers) {
+          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+          response = NextResponse.next({ request });
+          cookiesToSet.forEach(({ name, value, options }) =>
+            response.cookies.set(name, value, options),
+          );
+          Object.entries(headers ?? {}).forEach(([key, value]) => response.headers.set(key, value));
+        },
+      },
+    },
+  );
+
+  // Do not add code between client creation and getUser(): it refreshes the session.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const path = request.nextUrl.pathname;
+  const isProtected = PROTECTED_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`));
+  const isAuthPage = AUTH_PAGES.includes(path);
+
+  if (!user && isProtected) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/sign-in";
+    url.search = "";
+    url.searchParams.set("next", path);
+    return redirectWithCookies(url, response);
+  }
+
+  if (user && isAuthPage) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/app";
+    url.search = "";
+    return redirectWithCookies(url, response);
+  }
+
+  return response;
+}
+
+function redirectWithCookies(url: URL, from: NextResponse) {
+  const redirect = NextResponse.redirect(url);
+  from.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+  redirect.headers.set("Cache-Control", "private, no-store");
+  return redirect;
+}

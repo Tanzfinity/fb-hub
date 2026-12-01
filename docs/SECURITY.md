@@ -15,6 +15,21 @@ _Last updated: 01/12/2026_
 | Supabase ↔ GitHub integration | Reported as connected by the owner. **Not inspectable from here.** If "deploy migrations on push to production branch" is enabled, merging `supabase/migrations` into `main` will change the live database. Confirm settings before the first merge. |
 | Second Supabase project "ai-act-ready" in same organisation | Unrelated to F&B Hub; occupies the second free-tier project slot. |
 
+## 1a. Phase 1 verification (01/12/2026)
+
+| Check | Result |
+|---|---|
+| RLS test suite (`supabase/tests/rls_core_test.sql`) | 17/17 passed: cross-tenant reads and writes blocked; self-promotion blocked; managers cannot assign roles more powerful than their own or touch the owner; audit log append-only; `coming_soon` modules cannot be enabled; last owner protected; `anon` has no access; direct organisation inserts blocked |
+| Supabase security advisor | 1 expected warning: `create_organisation` is a SECURITY DEFINER RPC callable by signed-in users. **Intentional**: it is the only way to bootstrap an organisation and validates all input itself |
+| Browser end-to-end test (Playwright, production build) | Sign-in error, sign-in, onboarding, workspace, settings, duplicate slug, sign-out, and an outsider receiving 404 on another organisation's workspace — all passed; no console errors. Test users and data deleted afterwards |
+| Security headers | CSP, HSTS, X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy, `X-Powered-By` removed |
+| Secrets | Only the publishable key is used (in git-ignored `.env.local`). No service-role key anywhere |
+
+**Live project auth settings to review in the Supabase dashboard (not changed by us):**
+- Minimum password length is enforced at 10 characters in the app; set the same in Supabase Auth settings so the API enforces it too.
+- Add `http://localhost:3000/**` (and later the production URL) to Auth → URL Configuration → Redirect URLs.
+- Supabase's built-in email sender is for testing only and may only deliver to the project's team members; production needs custom SMTP (see BUDGET.md).
+
 ## 2. Rules (mandatory)
 
 1. **Never** commit secrets. Only `.env.example` with placeholder names is committed.

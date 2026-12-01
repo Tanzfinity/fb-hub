@@ -1,6 +1,6 @@
 # Database Schema
 
-_Last updated: 01/12/2026 · Status: design only. No migrations exist yet. Remote project: "F&B Hub app" (eu-west-1) has an empty `public` schema._
+_Last updated: 01/12/2026 · Status: **Phase 1 Core schema applied** to "F&B Hub app" (`rsunrzmqwyklcxfbjdlz`, eu-west-1). Later sections are design only._
 
 Conventions:
 - `id uuid primary key default gen_random_uuid()`
@@ -11,7 +11,17 @@ Conventions:
 - Every table: RLS enabled, explicit `grant` to `authenticated`, nothing granted to `anon` except deliberately public data (none in MVP)
 - Every migration documented in the change log at the bottom
 
-## 1. Phase 1 – Core (to implement first)
+## 1. Phase 1 – Core (implemented)
+
+Differences from the original design, decided during implementation:
+- `role_permissions` carries `organisation_id` (tenant rule + simpler RLS).
+- `memberships.status` is `active | suspended`; invitations will be a separate `invitations` table in Phase 2.
+- Reference catalogues added: `role_templates`, `role_template_permissions` (system roles are data, not code).
+- `modules.status` (`coming_soon | available | retired`): only `available` modules can be enabled. All are `coming_soon` until their phase ships.
+- Child tables use composite `(id, organisation_id)` foreign keys so a row can never reference another tenant's location, department, role or membership.
+- Helper functions live in schema `private` (not exposed by the Data API).
+- Guard trigger: an organisation must always keep at least one active Owner.
+- Note: deleting an auth user who is the last Owner of an organisation is blocked by that guard. Account deletion must transfer ownership or delete the organisation first (to be handled in the GDPR erasure procedure).
 
 ### organisations
 | column | type | notes |
@@ -135,4 +145,15 @@ Temperature records are checklist responses of kind `temperature` with configura
 
 | Migration | Date | Description |
 |---|---|---|
-| _none yet_ | | |
+| `20261201164736_extensions_and_helpers` | 01/12/2026 | `citext`, `private` schema, `set_updated_at()` trigger function |
+| `20261201164820_core_reference` | 01/12/2026 | `modules` (14 seeded), `permissions` (10), `role_templates` (5) + permissions, `business_templates` (10) |
+| `20261201164827_core_tenancy` | 01/12/2026 | `organisations`, `profiles` (+ auth trigger), `locations`, `departments`, `outlets` |
+| `20261201164846_core_access` | 01/12/2026 | `roles`, `role_permissions`, `memberships`, `employee_assignments` |
+| `20261201164852_core_entitlements` | 01/12/2026 | `organisation_modules`, `subscription_entitlements` |
+| `20261201164905_core_security_functions` | 01/12/2026 | `is_org_member`, `has_permission`, `module_enabled`, `can_access_location`, `holds_all_role_permissions`, `shares_organisation_with`, last-owner guard |
+| `20261201164945_core_rls_policies` | 01/12/2026 | All RLS policies and explicit column-level grants; nothing granted to `anon` |
+| `20261201164951_core_audit` | 01/12/2026 | Append-only `audit_logs` + generic row-audit trigger on 10 core tables |
+| `20261201164956_core_notifications` | 01/12/2026 | `notifications` (recipient read / mark-as-read only) |
+| `20261201165005_rpc_create_organisation` | 01/12/2026 | `create_organisation()` RPC with validation, reserved slugs and a 5-owned-organisations limit |
+
+Tests: `supabase/tests/rls_core_test.sql` (17 checks, self-rolling-back). Last run 01/12/2026: **17/17 passed**.

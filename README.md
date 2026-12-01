@@ -4,7 +4,7 @@
 
 F&B Hub is a modular hospitality operations SaaS for the UK — helping cafés, restaurants, pubs, bars, hotels, B&Bs, caterers and multi-site groups manage daily operations, procedures, training, food safety, handovers and management visibility in one place.
 
-> Status: **Phase 0 (research & product definition) complete.** No application code yet. Phase 1 (foundation) awaits approval.
+> Status: **Phase 1 (foundation) complete.** Sign-up, sign-in, organisation creation, multi-tenant security and the app shell are working. Phase 2 awaits approval.
 
 ## Documentation
 
@@ -23,13 +23,28 @@ F&B Hub is a modular hospitality operations SaaS for the UK — helping cafés, 
 | [docs/BUDGET.md](./docs/BUDGET.md) | Services, costs and free-tier limits |
 | [CHANGELOG.md](./CHANGELOG.md) | Change history |
 
-## Tech stack (planned)
+## Tech stack
 
 Next.js · React · TypeScript · Tailwind CSS · shadcn/ui · Supabase (Postgres, Auth, Storage, RLS) · PWA
 
 ## Local development
 
-Setup instructions will be added in Phase 1.
+Requirements: Node 22 and pnpm 10.
+
+```bash
+pnpm install
+cp .env.example .env.local   # fill in the project URL and publishable key (public values)
+pnpm dev                      # http://localhost:3000
+```
+
+| Command | Purpose |
+|---|---|
+| `pnpm dev` / `pnpm build` / `pnpm start` | Run, build, serve |
+| `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm format:check` | Quality checks (all run in CI) |
+
+Database: migrations live in `supabase/migrations` and are documented in `docs/DATABASE_SCHEMA.md`. Security tests: run `supabase/tests/rls_core_test.sql` in the Supabase SQL editor against a **development** project — it rolls itself back and ends with `RLS TESTS PASSED`.
+
+Signing up requires email confirmation. Supabase's built-in email sender only delivers to the project's team members, so use your own address while testing.
 
 ## Licence
 

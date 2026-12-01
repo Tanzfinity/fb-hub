@@ -1,0 +1,30 @@
+/**
+ * Permission keys. Mirrors public.permissions (seeded by migrations).
+ * Code checks permission keys — never role names. Add new keys here in the
+ * same change as the migration that seeds them.
+ */
+export const PERMISSIONS = [
+  "org.manage",
+  "org.delete",
+  "billing.manage",
+  "locations.manage",
+  "locations.access_all",
+  "people.view",
+  "people.manage",
+  "roles.manage",
+  "modules.manage",
+  "audit.view",
+] as const;
+
+export type PermissionKey = (typeof PERMISSIONS)[number];
+
+export function isPermissionKey(value: string): value is PermissionKey {
+  return (PERMISSIONS as readonly string[]).includes(value);
+}
+
+export class ForbiddenError extends Error {
+  constructor(public readonly permission: PermissionKey) {
+    super(`Missing permission: ${permission}`);
+    this.name = "ForbiddenError";
+  }
+}

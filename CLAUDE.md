@@ -30,6 +30,14 @@ F&B Hub is a commercial, modular hospitality operations SaaS for the UK market: 
 - Storage buckets are private; paths prefixed with `org_id`; signed URLs only.
 - Never claim the product guarantees food safety or legal compliance. Never auto-certify a dish as safe for an allergic customer; allergen changes require authorised human approval.
 
+## Framework notes (read before coding)
+- Next.js 16: read `AGENTS.md` and the bundled docs in `node_modules/next/dist/docs/` before using an API. Middleware is `src/proxy.ts`. `params`/`searchParams` are async. `pnpm typecheck` runs `next typegen` first (provides `PageProps`/`LayoutProps`).
+- `cacheComponents` is intentionally off (tenant data must never be cached across sessions).
+- Workspace routes live under `/app/[orgSlug]`; resolve them with `getWorkspace()` from `src/core/tenancy.ts`.
+- Supabase clients: `src/lib/supabase/server.ts` (server) — RLS applies as the signed-in user. There is deliberately no service-role client.
+- Cloud sessions: the Next.js server needs `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt` to reach Supabase through the sandbox proxy.
+- Database tests: `supabase/tests/rls_core_test.sql` must pass (17/17) after any migration that touches core tables; extend it for every new tenant table.
+
 ## Code conventions
 - pnpm, Node 22. Small focused PRs. Lint, typecheck and tests must pass.
 - SQL migrations in `supabase/migrations`, timestamped, one concern per file, never edit a migration after it has been applied anywhere — write a new one.

@@ -1,0 +1,196 @@
+{
+  "brand": {
+    "name": "F&B Hub",
+    "tagline": "One intelligent operational workspace for hospitality teams."
+  },
+  "common": {
+    "continue": "Continue",
+    "cancel": "Cancel",
+    "save": "Save",
+    "back": "Back",
+    "loading": "Loading…",
+    "comingSoon": "Coming soon",
+    "optional": "Optional",
+    "signOut": "Sign out",
+    "skipToContent": "Skip to main content"
+  },
+  "marketing": {
+    "nav": {
+      "signIn": "Sign in",
+      "getStarted": "Get started"
+    },
+    "hero": {
+      "eyebrow": "Hospitality operations, connected",
+      "title": "Every shift, run to your standard.",
+      "subtitle": "F&B Hub brings checklists, procedures, training, food safety records and handovers into one calm workspace — so your team knows what to do, and you can prove it was done.",
+      "primaryCta": "Create your workspace",
+      "secondaryCta": "Sign in"
+    },
+    "questions": {
+      "title": "Built around five questions",
+      "q1": "What needs to happen today?",
+      "q2": "Who is responsible?",
+      "q3": "Do they know how to do it?",
+      "q4": "Has it been completed correctly?",
+      "q5": "Can management prove it?"
+    },
+    "audiences": {
+      "title": "For every kind of hospitality business",
+      "body": "Cafés, restaurants, pubs, bars, hotels, B&Bs, caterers and multi-site groups — one platform, configured for how you work."
+    },
+    "disclaimer": "F&B Hub helps you keep records and run procedures. It does not guarantee food safety or legal compliance.",
+    "footer": "© {year} F&B Hub. All rights reserved."
+  },
+  "auth": {
+    "email": "Email address",
+    "password": "Password",
+    "passwordHint": "At least 10 characters, including letters and numbers.",
+    "fullName": "Your name",
+    "signIn": {
+      "title": "Welcome back",
+      "subtitle": "Sign in to your F&B Hub workspace.",
+      "submit": "Sign in",
+      "forgot": "Forgotten your password?",
+      "noAccount": "New to F&B Hub?",
+      "createAccount": "Create an account"
+    },
+    "signUp": {
+      "title": "Create your account",
+      "subtitle": "Set up your workspace in a few minutes.",
+      "submit": "Create account",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in",
+      "terms": "By creating an account you agree to our terms and privacy notice.",
+      "checkEmailTitle": "Check your email",
+      "checkEmailBody": "We've sent a confirmation link to {email}. Open it on this device to continue."
+    },
+    "forgot": {
+      "title": "Reset your password",
+      "subtitle": "Enter your email address and we'll send you a reset link.",
+      "submit": "Send reset link",
+      "sent": "If an account exists for that email address, a reset link is on its way.",
+      "backToSignIn": "Back to sign in"
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "submit": "Update password",
+      "newPassword": "New password"
+    },
+    "errors": {
+      "invalidCredentials": "That email address and password don't match. Please try again.",
+      "emailNotConfirmed": "Please confirm your email address first — check your inbox for the link.",
+      "userExists": "An account with this email address already exists. Try signing in instead.",
+      "weakPassword": "Please choose a stronger password: at least 10 characters with letters and numbers.",
+      "rateLimited": "Too many attempts. Please wait a few minutes and try again.",
+      "linkInvalid": "This link is invalid or has expired. Please request a new one.",
+      "generic": "Something went wrong. Please try again."
+    }
+  },
+  "validation": {
+    "required": "This field is required.",
+    "email": "Enter a valid email address.",
+    "passwordLength": "Password must be at least 10 characters.",
+    "passwordComplexity": "Password must include letters and numbers.",
+    "nameLength": "Enter between 2 and 120 characters.",
+    "slugFormat": "Use 3–48 lowercase letters, numbers and hyphens."
+  },
+  "onboarding": {
+    "title": "Set up your organisation",
+    "subtitle": "Tell us about your business. You can change all of this later.",
+    "orgName": "Business or group name",
+    "orgNamePlaceholder": "e.g. The Red Lion",
+    "slug": "Workspace web address",
+    "slugHelp": "Used in your workspace link. Lowercase letters, numbers and hyphens.",
+    "businessTypes": "What kind of business is it?",
+    "businessTypesHelp": "Choose all that apply. This only shapes our recommendations.",
+    "firstLocation": "First location name",
+    "firstLocationHelp": "For example the site or venue name. You can add more later.",
+    "submit": "Create workspace",
+    "errors": {
+      "slugTaken": "That web address is already taken. Please choose another.",
+      "slugReserved": "That web address is reserved. Please choose another.",
+      "limitReached": "You already own the maximum number of organisations.",
+      "generic": "We couldn't create your organisation. Please try again."
+    }
+  },
+  "app": {
+    "nav": {
+      "today": "Today",
+      "actions": "Action Centre",
+      "operations": "Operations",
+      "people": "People",
+      "knowledge": "Knowledge",
+      "settings": "Settings",
+      "more": "More"
+    },
+    "workspaceSwitcher": "Switch organisation",
+    "allLocations": "All locations",
+    "noLocations": "No locations yet",
+    "dashboard": {
+      "greeting": "Good {period}, {name}",
+      "periods": {
+        "morning": "morning",
+        "afternoon": "afternoon",
+        "evening": "evening"
+      },
+      "intro": "Your workspace is ready. Modules such as Daily Operations and the SOP Library arrive in the next phases.",
+      "actionCentreTitle": "Action Centre",
+      "actionCentreEmpty": "Nothing needs your attention right now.",
+      "actionCentreEmptyHint": "Overdue checks, outstanding acknowledgements and corrective actions will appear here, most urgent first.",
+      "setupTitle": "Getting started",
+      "setupOrg": "Organisation created",
+      "setupLocation": "Add your first location",
+      "setupTeam": "Invite your team",
+      "setupModules": "Choose your modules",
+      "stepDone": "(done)",
+      "stepToDo": "(to do)"
+    },
+    "settings": {
+      "title": "Settings",
+      "organisation": "Organisation",
+      "name": "Name",
+      "address": "Workspace address",
+      "businessTypes": "Business types",
+      "timezone": "Time zone",
+      "currency": "Currency",
+      "yourRole": "Your role",
+      "locations": "Locations",
+      "noLocations": "No locations yet. Location management arrives in Phase 2.",
+      "modules": "Modules",
+      "modulesIntro": "Modules can be switched on individually. Activation opens in Phase 2.",
+      "people": "People",
+      "members": "{count, plural, one {# member} other {# members}}",
+      "enabled": "Enabled"
+    },
+    "notFound": "We couldn't find that organisation, or you don't have access to it.",
+    "newOrganisation": "New organisation"
+  },
+  "moduleCategories": {
+    "operations": "Operations",
+    "people": "People",
+    "knowledge": "Knowledge",
+    "safety": "Safety",
+    "management": "Management",
+    "commercial": "Commercial"
+  },
+  "businessTypes": {
+    "restaurant": "Restaurant",
+    "coffee_shop": "Coffee shop",
+    "cafe": "Café",
+    "pub": "Pub",
+    "bar": "Bar",
+    "hotel": "Hotel",
+    "bnb": "Bed and breakfast",
+    "catering": "Catering business",
+    "group": "Hospitality group",
+    "other": "Other"
+  },
+  "errors": {
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "The page you're looking for doesn't exist or has moved.",
+    "goHome": "Go to the home page",
+    "errorTitle": "Something went wrong",
+    "errorBody": "Please try again. If the problem continues, contact support.",
+    "retry": "Try again"
+  }
+}

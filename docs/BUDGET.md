@@ -13,6 +13,7 @@ _Last updated: 01/12/2026 · Total budget: **£100** · Approved spend to date: 
 | Google Fonts (Inter, Fraunces) | Typography | Free, OFL licence | £0 | £0 | — | — |
 | shadcn/ui, Lucide, Tailwind, Next.js | UI/framework | Open source (MIT) | £0 | £0 | — | — |
 | Claude Code | Development | Owner's existing subscription | Not part of this budget | — | — | — |
+| Claude Code cloud environment "fb-hub" | Dev sessions able to reach the Supabase API | Included in existing subscription | £0 | £0 | — | — |
 
 ## 2. Services not activated (decisions needed later)
 

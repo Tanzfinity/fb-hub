@@ -1,0 +1,65 @@
+"use client";
+
+import Link from "next/link";
+import { useActionState } from "react";
+import { useTranslations } from "next-intl";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Field, Input } from "@/components/ui/form-controls";
+import { Alert } from "@/components/ui/feedback";
+import { SubmitButton } from "@/components/forms/submit-button";
+import { signIn, type AuthFormState } from "../actions";
+
+export function SignInForm({ next, linkError }: { next: string; linkError: boolean }) {
+  const t = useTranslations("auth");
+  const tv = useTranslations("validation");
+  const [state, action] = useActionState<AuthFormState, FormData>(signIn, {});
+  const error = state.error ?? (linkError ? "linkInvalid" : undefined);
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="font-display text-2xl font-semibold">{t("signIn.title")}</CardTitle>
+        <CardDescription>{t("signIn.subtitle")}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form action={action} className="flex flex-col gap-5" noValidate>
+          {error ? <Alert tone="danger">{t(`errors.${error}`)}</Alert> : null}
+          <input type="hidden" name="next" value={next} />
+          <Field
+            id="email"
+            label={t("email")}
+            error={state.fieldErrors?.email && tv(state.fieldErrors.email)}
+          >
+            <Input
+              name="email"
+              defaultValue={state.values?.email}
+              type="email"
+              autoComplete="email"
+              inputMode="email"
+              required
+            />
+          </Field>
+          <Field
+            id="password"
+            label={t("password")}
+            error={state.fieldErrors?.password && tv(state.fieldErrors.password)}
+          >
+            <Input name="password" type="password" autoComplete="current-password" required />
+          </Field>
+          <SubmitButton>{t("signIn.submit")}</SubmitButton>
+          <div className="flex flex-col gap-2 text-center text-sm">
+            <Link href="/forgot-password" className="text-primary hover:underline">
+              {t("signIn.forgot")}
+            </Link>
+            <p className="text-muted-foreground">
+              {t("signIn.noAccount")}{" "}
+              <Link href="/sign-up" className="text-primary font-medium hover:underline">
+                {t("signIn.createAccount")}
+              </Link>
+            </p>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}

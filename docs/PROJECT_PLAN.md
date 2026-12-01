@@ -1,6 +1,6 @@
 # Project Plan
 
-_Last updated: 01/12/2026 · Current phase: **Phase 0 approved (01/12/2026) — Phase 1 awaiting go-ahead**_
+_Last updated: 01/12/2026 · Current phase: **Phase 1 complete (01/12/2026) — awaiting approval for Phase 2**_
 
 ## 1. Phase 0 findings: environment readiness
 
@@ -19,7 +19,7 @@ _Last updated: 01/12/2026 · Current phase: **Phase 0 approved (01/12/2026) — 
 | Phase | Scope | Exit criteria |
 |---|---|---|
 | **0 – Research & definition** ✔ | Research, competitor analysis, opportunities, MVP matrix, architecture, schema, design system, budget, docs | This document set approved |
-| **1 – Foundation** | Next.js + TS + Tailwind + shadcn/ui; design tokens; i18n scaffold (en-GB); Supabase clients (`@supabase/ssr`); auth (sign-up, sign-in, reset, sign-out); core migrations (orgs, profiles, locations, departments, outlets, roles, permissions, memberships, assignments, modules, entitlements, notifications, audit_logs) with RLS + tests; `create_organisation` RPC; app shell with responsive nav; marketing landing placeholder; CI (lint, typecheck, tests); PWA manifest | User can sign up, create an org, see an empty workspace; RLS tests prove isolation; CI green; no secrets committed |
+| **1 – Foundation** ✔ | Next.js + TS + Tailwind + shadcn/ui; design tokens; i18n scaffold (en-GB); Supabase clients (`@supabase/ssr`); auth (sign-up, sign-in, reset, sign-out); core migrations (orgs, profiles, locations, departments, outlets, roles, permissions, memberships, assignments, modules, entitlements, notifications, audit_logs) with RLS + tests; `create_organisation` RPC; app shell with responsive nav; marketing landing placeholder; CI (lint, typecheck, tests); PWA manifest | User can sign up, create an org, see an empty workspace; RLS tests prove isolation; CI green; no secrets committed |
 | **2 – Onboarding & modules** | Business-type multi-select; business profile; locations/departments setup; module catalogue + enable/disable; dashboard templates & widgets; role/permission editor; invite members | Café, restaurant, pub, hotel and B&B each get a sensible default workspace in < 15 min |
 | **3 – Daily Ops & SOPs** (+ recommended additions) | Checklist templates/versions/runs (incl. temperature items & corrective actions); tasks; SOP library with versioning, approval, publication, targeted acknowledgement; **shift handovers**; **Action Centre lite**; in-app notifications; offline checklist completion (first cut) | End-to-end SOP-change loop works; a site can run opening/closing and temps for a week |
 | **4 – Staff & Training** | Staff profiles, onboarding status, courses/lessons/quizzes, assignments, certificates & expiry, skills matrix, SOP-linked training | SOP change can trigger a training assignment |
@@ -51,6 +51,22 @@ _Last updated: 01/12/2026 · Current phase: **Phase 0 approved (01/12/2026) — 
 9. **Docs** — update DATABASE_SCHEMA migration log, CHANGELOG, README setup instructions.
 
 **Where migrations run:** written and reviewed in the repo. Applying them to the remote "F&B Hub app" project changes external configuration and therefore **requires owner approval**. Preferred: owner runs the local Supabase stack (Docker) for development; remote apply after review.
+
+## 3a. Phase 1 completion report (01/12/2026)
+
+Delivered: everything in §3, verified by lint, typecheck, 21 unit tests, 17 database security checks and a browser end-to-end walkthrough (see SECURITY.md §1a). Remote migrations applied with owner approval. A personal cloud environment "fb-hub" was created (owner-approved) allowing only the project's Supabase API host.
+
+Not in Phase 1 (by design): invitations, location management UI, module activation, service worker/offline, email delivery (custom SMTP).
+
+## 3b. Phase 2 plan (for approval)
+
+1. Invitations (`invitations` table, email link, accept flow, role selection limited to roles the inviter fully holds).
+2. People screen: list, change role, suspend (using the RLS rules already tested).
+3. Locations, departments and outlets management.
+4. Business profile editing; business-type recommendations surfaced as a module catalogue with **enable/disable** (first modules marked `available` only when their Phase 3 build lands — Phase 2 ships the mechanism).
+5. Dashboard templates driven by `business_templates.dashboard_widgets`.
+6. Custom roles and permission editor.
+7. Committed Playwright smoke test against a disposable test organisation.
 
 ## 4. Outstanding decisions for the owner
 

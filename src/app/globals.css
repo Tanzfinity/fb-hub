@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+/*
+ * F&B Hub design tokens — see docs/DESIGN_SYSTEM.md.
+ * Never use raw colours in components; use these tokens via Tailwind classes
+ * (bg-background, text-foreground, bg-primary, text-danger, …).
+ */
+
+:root {
+  --background: #faf8f5;
+  --surface: #ffffff;
+  --surface-muted: #f2efea;
+  --border: #e6e1d9;
+  --input: #d9d3c9;
+  --foreground: #1d1b18;
+  --muted-foreground: #6b655c;
+  --primary: #24463a;
+  --primary-hover: #1b362c;
+  --primary-foreground: #ffffff;
+  --accent: #b4813f;
+  --accent-foreground: #1d1b18;
+  --success: #2e7d4f;
+  --warning: #a86200;
+  --danger: #b3261e;
+  --info: #2f5d8a;
+  --ring: #24463a;
+
+  --shadow-sm: 0 1px 2px rgb(29 27 24 / 0.06);
+  --shadow-md: 0 4px 16px rgb(29 27 24 / 0.08);
+  --shadow-lg: 0 12px 32px rgb(29 27 24 / 0.1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #141312;
+    --surface: #1c1b19;
+    --surface-muted: #24221f;
+    --border: #34312c;
+    --input: #45413a;
+    --foreground: #f3f0ea;
+    --muted-foreground: #a8a196;
+    --primary: #7fb89f;
+    --primary-hover: #95c7b0;
+    --primary-foreground: #0f1f19;
+    --accent: #d6a866;
+    --accent-foreground: #141312;
+    --success: #5cc28a;
+    --warning: #f0b254;
+    --danger: #f2867e;
+    --info: #86b4e0;
+    --ring: #7fb89f;
+
+    --shadow-sm: none;
+    --shadow-md: none;
+    --shadow-lg: none;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+  --color-ring: var(--ring);
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

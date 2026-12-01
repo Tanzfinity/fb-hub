@@ -1,6 +1,6 @@
 # Architecture
 
-_Last updated: 01/12/2026 · Status: proposed (Phase 0), not yet implemented_
+_Last updated: 01/12/2026 · Status: Core Platform implemented (Phase 1); module sections remain design_
 
 ## 1. Principles
 
@@ -35,7 +35,7 @@ fb-hub/
 │  ├─ app/
 │  │  ├─ (marketing)/            # public website
 │  │  ├─ (auth)/                 # sign-in, sign-up, reset, invite acceptance
-│  │  ├─ (app)/[orgSlug]/        # authenticated workspace
+│  │  ├─ app/[orgSlug]/          # authenticated workspace — URL /app/<org-slug>
 │  │  │  ├─ dashboard/
 │  │  │  ├─ actions/             # Manager Action Centre
 │  │  │  ├─ settings/            # org, locations, people, roles, modules
@@ -60,6 +60,13 @@ fb-hub/
 ```
 
 A monorepo (Turborepo) is **not** needed yet; split only if native apps arrive.
+
+## 3a. Server request flow (implemented)
+
+1. `src/proxy.ts` → refreshes the session cookie; signed-out users hitting `/app/*` or `/onboarding` are redirected to `/sign-in?next=…` (open-redirect safe).
+2. `src/core/tenancy.ts#getWorkspace(slug)` → verifies the user with the Auth server, loads the organisation **through RLS** (a non-member gets a 404, indistinguishable from "does not exist"), the membership, role permissions and enabled modules. Deduplicated per request with React `cache`.
+3. Pages/actions use `can()` / `requirePermission()` / `requireModule()` from the same workspace object. Navigation is built from these, so employees only see what applies to them.
+4. Every Server Action validates input with Zod schemas from `src/core/schemas.ts`.
 
 ## 4. Multi-tenancy model
 
@@ -156,4 +163,10 @@ The PWA is the mobile strategy until there is evidence (push reliability on iOS,
 | 01/12/2026 | Stack as specified (Next.js + Supabase); no change needed — repo is empty, nothing to migrate | Proposed |
 | 01/12/2026 | RLS-first tenancy with permission keys and per-org roles | Proposed |
 | 01/12/2026 | Action Centre computed from module providers (views), not stored alerts | Proposed |
-| 01/12/2026 | Explicit `GRANT`s in every migration (do not rely on default privileges for PostgREST) | Proposed |
+| 01/12/2026 | Explicit `GRANT`s in every migration (do not rely on default privileges for PostgREST) | Implemented |
+| 01/12/2026 | Workspace URLs are `/app/<org-slug>` so organisation slugs can never collide with marketing or auth routes | Implemented |
+| 01/12/2026 | Next.js 16: `src/proxy.ts` (formerly middleware) refreshes the Supabase session and redirects signed-out users; real authorisation stays in server code + RLS | Implemented |
+| 01/12/2026 | `cacheComponents` disabled: authenticated, per-tenant pages render dynamically so tenant data can never be cached across sessions. Revisit for marketing pages only | Implemented |
+| 01/12/2026 | RLS helper functions live in a non-exposed `private` schema (not callable through the Data API) | Implemented |
+| 01/12/2026 | Organisations are created only through the `public.create_organisation()` RPC (atomic bootstrap of org, system roles, owner membership, first location) | Implemented |
+| 01/12/2026 | Supabase publishable key (`sb_publishable_…`) used instead of the legacy anon JWT key | Implemented |
