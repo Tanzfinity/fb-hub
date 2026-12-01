@@ -3,6 +3,9 @@
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
+/** Compact table type for Phase 3+ tables: exact rows, partial inserts/updates. */
+type Tbl<R> = { Row: R; Insert: Partial<R>; Update: Partial<R>; Relationships: [] };
+
 export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "17.1";
@@ -648,11 +651,114 @@ export type Database = {
         };
         Relationships: [];
       };
+      // ---- Phase 3 (rows typed exactly; inserts/updates are partial — the database validates) ----
+      checklist_templates: Tbl<{
+        id: string; organisation_id: string; location_id: string | null; name: string;
+        description: string | null; category: string; frequency: string; weekdays: number[];
+        due_time: string | null; current_version_id: string | null; archived_at: string | null;
+        created_by: string | null; created_at: string; updated_at: string;
+      }>;
+      checklist_template_versions: Tbl<{
+        id: string; organisation_id: string; template_id: string; version_no: number;
+        created_by: string | null; created_at: string;
+      }>;
+      checklist_items: Tbl<{
+        id: string; organisation_id: string; version_id: string; position: number; kind: string;
+        label: string; required: boolean; min_value: number | null; max_value: number | null;
+        unit: string | null; guidance: string | null;
+      }>;
+      checklist_runs: Tbl<{
+        id: string; organisation_id: string; location_id: string; template_id: string; version_id: string;
+        run_date: string; is_scheduled: boolean; status: string; started_by: string | null;
+        started_at: string; completed_by: string | null; completed_at: string | null;
+      }>;
+      checklist_responses: Tbl<{
+        id: string; client_id: string; organisation_id: string; run_id: string; item_id: string;
+        value_bool: boolean | null; value_text: string | null; value_number: number | null;
+        photo_path: string | null; comment: string | null; is_out_of_range: boolean;
+        responded_by: string; responded_at: string; received_at: string;
+      }>;
+      corrective_actions: Tbl<{
+        id: string; organisation_id: string; location_id: string | null; source_type: string;
+        source_id: string | null; title: string; details: string | null; status: string;
+        due_at: string | null; resolution: string | null; resolved_by: string | null;
+        resolved_at: string | null; created_by: string | null; created_at: string;
+      }>;
+      tasks: Tbl<{
+        id: string; organisation_id: string; location_id: string | null; title: string;
+        description: string | null; priority: string; due_at: string | null; assignee_id: string | null;
+        assigned_role_id: string | null; recurrence: string; status: string; completed_by: string | null;
+        completed_at: string | null; source_type: string; source_id: string | null;
+        created_by: string | null; created_at: string; updated_at: string;
+      }>;
+      task_comments: Tbl<{
+        id: string; organisation_id: string; task_id: string; author_id: string; body: string; created_at: string;
+      }>;
+      handovers: Tbl<{
+        id: string; organisation_id: string; location_id: string; department_id: string | null;
+        shift_label: string; notes: string | null; author_id: string; submitted_at: string;
+        acknowledged_by: string | null; acknowledged_at: string | null;
+      }>;
+      handover_items: Tbl<{
+        id: string; organisation_id: string; handover_id: string; kind: string; body: string;
+        severity: string; status: string; resolved_by: string | null; resolved_at: string | null;
+        converted_task_id: string | null; created_at: string;
+      }>;
+      sop_categories: Tbl<{
+        id: string; organisation_id: string; name: string; archived_at: string | null; created_at: string;
+      }>;
+      sop_documents: Tbl<{
+        id: string; organisation_id: string; category_id: string | null; title: string;
+        owner_id: string | null; review_due_on: string | null; current_version_id: string | null;
+        archived_at: string | null; created_at: string; updated_at: string;
+      }>;
+      sop_versions: Tbl<{
+        id: string; organisation_id: string; document_id: string; version_no: number; status: string;
+        body: string; change_summary: string | null; requires_acknowledgement: boolean;
+        target_role_ids: string[]; target_location_ids: string[]; created_by: string | null;
+        created_at: string; updated_at: string; submitted_by: string | null; submitted_at: string | null;
+        decided_by: string | null; decided_at: string | null; decision_comment: string | null;
+        published_at: string | null;
+      }>;
+      sop_acknowledgements: Tbl<{
+        id: string; organisation_id: string; version_id: string; user_id: string; acknowledged_at: string;
+      }>;
     };
     Views: {
       [_ in never]: never;
     };
     Functions: {
+      action_items: {
+        Args: { p_organisation_id: string };
+        Returns: {
+          kind: string; severity: number; title: string; detail: string;
+          due_at: string | null; link: string; ref_id: string;
+        }[];
+      };
+      todays_checklists: {
+        Args: { p_organisation_id: string };
+        Returns: {
+          template_id: string; template_name: string; category: string; location_id: string;
+          location_name: string; due_time: string | null; run_id: string | null;
+          run_status: string | null; is_overdue: boolean; version_id: string;
+        }[];
+      };
+      save_checklist_template: {
+        Args: {
+          p_organisation_id: string; p_template_id: string | null; p_location_id: string | null;
+          p_name: string; p_description: string | null; p_category: string; p_frequency: string;
+          p_weekdays: number[]; p_due_time: string | null; p_items: Json;
+        };
+        Returns: string;
+      };
+      sop_transition: {
+        Args: { p_version_id: string; p_action: string; p_comment?: string | null };
+        Returns: string;
+      };
+      sop_acknowledgement_status: {
+        Args: { p_version_id: string };
+        Returns: { user_id: string; full_name: string | null; email: string | null; acknowledged_at: string | null }[];
+      };
       accept_invitation: {
         Args: { p_token: string };
         Returns: string;

@@ -134,6 +134,8 @@ has_permission(org_id uuid, permission_key text, location_id uuid default null) 
 
 Scope for MVP: **checklist completion, temperature entries, handover notes**. Not offline: admin, SOP editing, approvals.
 
+**Implemented in Phase 3 (first cut):** checklist answers (tick, note, number, temperature) work offline inside an already-open checklist. Unsent answers go to a per-user outbox in `localStorage` (`src/modules/daily-operations/outbox.ts`) and are flushed when the browser comes back online or on "Send now". Photos need a connection. Opening new pages offline (service-worker page caching) and offline handover notes are still to do.
+
 - Templates & assigned instances cached in IndexedDB when online.
 - Each submission gets a **client-generated UUID** (idempotency key) → retries cannot duplicate.
 - Records carry `completed_at` (device time, what the user did) and `received_at` (server time). Large clock skew is flagged, not silently trusted.
@@ -174,3 +176,9 @@ The PWA is the mobile strategy until there is evidence (push reliability on iOS,
 | 01/12/2026 | Business rules that protect integrity (module dependencies, archived roles, last owner) are enforced by database triggers, not only server code | Implemented |
 | 01/12/2026 | Dashboard widgets are an organisation-level ordered list validated in the database; per-user layouts deferred | Implemented |
 | 01/12/2026 | Settings server actions share one wrapper: resolve workspace → check permission → validate (Zod) → write through RLS → revalidate; database messages from our own triggers (P0001) are shown to users verbatim | Implemented |
+| 01/12/2026 | Module server actions use `runAction()` in `src/core/server-action.ts`: workspace → module enabled → permission → validate → write through RLS → revalidate | Implemented |
+| 01/12/2026 | Action Centre computed by one `action_items()` RPC over live tables (no stored alerts); module providers can be added to it as modules ship | Implemented |
+| 01/12/2026 | Notifications are created only by database triggers/RPCs via `private.notify()` (never by the client); links are stored as internal paths and re-checked before redirecting | Implemented |
+| 01/12/2026 | Offline checklist answers use a per-user localStorage outbox with client-generated IDs; device time is accepted within +5 min / −72 h | Implemented |
+| 01/12/2026 | Workflow states (SOP approval, handover acknowledgement, checklist completion) are enforced by triggers/RPCs; the UI only reflects them | Implemented |
+| 01/12/2026 | Form success messages are shown in a workspace-wide notice area (`NoticeProvider`) so confirmation survives the form disappearing | Implemented |

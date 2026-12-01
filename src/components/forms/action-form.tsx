@@ -4,10 +4,12 @@ import { useActionState } from "react";
 import { Alert } from "@/components/ui/feedback";
 import { cn } from "@/lib/utils";
 import type { ActionResult } from "@/core/action-result";
+import { useNotice } from "./notices";
 
 /**
  * A form bound to a server action that returns an ActionResult.
- * Shows the success or error message the action returns above the fields.
+ * Errors show above the fields. Success messages go to the workspace notice
+ * area (so they survive the form disappearing), or inline outside a workspace.
  */
 export function ActionForm({
   action,
@@ -20,7 +22,14 @@ export function ActionForm({
   className?: string;
   hideSuccess?: boolean;
 }) {
-  const [state, formAction] = useActionState(action, {});
+  const notice = useNotice();
+  const [state, formAction] = useActionState(async (prev: ActionResult, fd: FormData) => {
+    const result = await action(prev, fd);
+    if (notice && !hideSuccess && result.status === "success" && result.message) {
+      notice(result.message);
+    }
+    return result;
+  }, {});
   return (
     <form action={formAction} className={cn("flex flex-col gap-4", className)}>
       {state.status === "error" && state.message ? (
@@ -28,7 +37,7 @@ export function ActionForm({
           {state.message}
         </Alert>
       ) : null}
-      {state.status === "success" && state.message && !hideSuccess ? (
+      {state.status === "success" && state.message && !hideSuccess && !notice ? (
         <Alert tone="success" key={state.at}>
           {state.message}
         </Alert>

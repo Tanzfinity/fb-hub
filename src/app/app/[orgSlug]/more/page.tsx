@@ -1,0 +1,45 @@
+import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
+import { LogOut } from "lucide-react";
+import { buildNavItems } from "@/components/app-shell/nav-items";
+import { SidebarLink } from "@/components/app-shell/nav-link";
+import { PageHeader } from "@/components/app-shell/page-header";
+import { signOut } from "@/app/(auth)/actions";
+import { getWorkspace } from "@/core/tenancy";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("app.nav");
+  return { title: t("more") };
+}
+
+/** Full navigation for phones, where the bottom bar shows only the main destinations. */
+export default async function MorePage({ params }: PageProps<"/app/[orgSlug]/more">) {
+  const { orgSlug } = await params;
+  const ws = await getWorkspace(orgSlug);
+  const t = await getTranslations("app.nav");
+  const tc = await getTranslations("common");
+  const items = await buildNavItems(ws);
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader eyebrow={ws.organisation.name} title={t("more")} />
+      <nav
+        aria-label={t("more")}
+        className="bg-ink text-ink-foreground flex flex-col gap-1 rounded-lg p-3"
+      >
+        {items.map((item) => (
+          <SidebarLink key={item.href} item={item} />
+        ))}
+        <form action={signOut}>
+          <button
+            type="submit"
+            className="text-ink-muted hover:text-ink-foreground flex h-11 w-full items-center gap-3 rounded-full px-4 text-sm font-semibold"
+          >
+            <LogOut className="size-5" aria-hidden />
+            {tc("signOut")}
+          </button>
+        </form>
+      </nav>
+    </div>
+  );
+}

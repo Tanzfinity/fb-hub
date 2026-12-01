@@ -18,11 +18,13 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge, EmptyState } from "@/components/ui/feedback";
+import { Badge } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, type Workspace } from "@/core/tenancy";
 import { isWidgetKey, WIDGETS, type WidgetKey } from "@/core/widgets";
 import { timeZone } from "@/i18n/request";
+import { ActionList } from "@/components/action-centre/action-list";
+import { formatDateTime } from "@/core/time";
 
 const WIDGET_ICONS: Record<WidgetKey, LucideIcon> = {
   action_centre: ListChecks,
@@ -83,7 +85,19 @@ export default async function DashboardPage({ params }: PageProps<"/app/[orgSlug
 async function Widget({ widget, workspace }: { widget: WidgetKey; workspace: Workspace }) {
   switch (widget) {
     case "action_centre":
-      return <ActionCentreWidget />;
+      return <ActionCentreWidget workspace={workspace} />;
+    case "todays_checks":
+      return workspace.enabledModules.has("daily_operations") ? (
+        <TodaysChecksWidget workspace={workspace} />
+      ) : (
+        <ModuleWidget widget={widget} workspace={workspace} />
+      );
+    case "handovers":
+      return workspace.enabledModules.has("handovers") ? (
+        <HandoversWidget workspace={workspace} />
+      ) : (
+        <ModuleWidget widget={widget} workspace={workspace} />
+      );
     case "getting_started":
       return <GettingStartedWidget workspace={workspace} />;
     case "departments":
@@ -93,7 +107,7 @@ async function Widget({ widget, workspace }: { widget: WidgetKey; workspace: Wor
   }
 }
 
-async function ActionCentreWidget() {
+async function ActionCentreWidget({ workspace }: { workspace: Workspace }) {
   const t = await getTranslations("app.dashboard");
   return (
     <Card className="lg:col-span-2">
@@ -101,11 +115,112 @@ async function ActionCentreWidget() {
         <CardTitle>{t("actionCentreTitle")}</CardTitle>
       </CardHeader>
       <CardContent>
-        <EmptyState
-          icon={ListChecks}
-          title={t("actionCentreEmpty")}
-          body={t("actionCentreEmptyHint")}
-        />
+        <ActionList ws={workspace} limit={6} />
+      </CardContent>
+    </Card>
+  );
+}
+
+async function TodaysChecksWidget({ workspace }: { workspace: Workspace }) {
+  const t = await getTranslations("app.dashboard");
+  const tw = await getTranslations("widgets");
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("todays_checklists", {
+    p_organisation_id: workspace.organisation.id,
+  });
+  const rows = data ?? [];
+  const done = rows.filter((r) => r.run_status === "completed").length;
+  const overdue = rows.filter((r) => r.is_overdue).length;
+  return (
+    <Card>
+      <CardHeader className="flex-row items-start justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="bg-primary/10 flex size-10 items-center justify-center rounded-full">
+            <ClipboardCheck className="text-primary size-5" aria-hidden />
+          </span>
+          <CardTitle>{tw("todays_checks")}</CardTitle>
+        </div>
+        {overdue > 0 ? <Badge tone="danger">{t("overdueCount", { count: overdue })}</Badge> : null}
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        {rows.length === 0 ? (
+          <p className="text-muted-foreground text-sm">{t("noChecksToday")}</p>
+        ) : (
+          <>
+            <p className="text-3xl font-extrabold tabular-nums">
+              {done}
+              <span className="text-muted-foreground text-lg font-light"> / {rows.length}</span>
+            </p>
+            <div className="bg-surface-muted h-2 overflow-hidden rounded-full">
+              <div
+                className="bg-primary h-full rounded-full"
+                style={{ width: `${(done / rows.length) * 100}%` }}
+              />
+            </div>
+          </>
+        )}
+        <Link
+          href={`/app/${workspace.organisation.slug}/checklists`}
+          className="text-primary text-sm font-semibold hover:underline"
+        >
+          {t("openChecklists")}
+        </Link>
+      </CardContent>
+    </Card>
+  );
+}
+
+async function HandoversWidget({ workspace }: { workspace: Workspace }) {
+  const t = await getTranslations("app.dashboard");
+  const tw = await getTranslations("widgets");
+  const supabase = await createClient();
+  const [{ data: latest }, { count: openIssues }] = await Promise.all([
+    supabase
+      .from("handovers")
+      .select("id, shift_label, submitted_at, acknowledged_at")
+      .eq("organisation_id", workspace.organisation.id)
+      .order("submitted_at", { ascending: false })
+      .limit(3),
+    supabase
+      .from("handover_items")
+      .select("id", { count: "exact", head: true })
+      .eq("organisation_id", workspace.organisation.id)
+      .eq("status", "open"),
+  ]);
+  const base = `/app/${workspace.organisation.slug}/handovers`;
+  return (
+    <Card>
+      <CardHeader className="flex-row items-start justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="bg-primary/10 flex size-10 items-center justify-center rounded-full">
+            <MessagesSquare className="text-primary size-5" aria-hidden />
+          </span>
+          <CardTitle>{tw("handovers")}</CardTitle>
+        </div>
+        {openIssues ? <Badge tone="warning">{t("openIssues", { count: openIssues })}</Badge> : null}
+      </CardHeader>
+      <CardContent className="flex flex-col gap-2">
+        {!latest?.length ? (
+          <p className="text-muted-foreground text-sm">{t("noHandovers")}</p>
+        ) : (
+          latest.map((h) => (
+            <Link
+              key={h.id}
+              href={`${base}/${h.id}`}
+              className="hover:bg-background -mx-2 flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm"
+            >
+              <span className="truncate">
+                {h.shift_label} · {formatDateTime(h.submitted_at)}
+              </span>
+              <Badge tone={h.acknowledged_at ? "success" : "warning"}>
+                {h.acknowledged_at ? t("acknowledged") : t("awaiting")}
+              </Badge>
+            </Link>
+          ))
+        )}
+        <Link href={base} className="text-primary text-sm font-semibold hover:underline">
+          {t("openHandovers")}
+        </Link>
       </CardContent>
     </Card>
   );
@@ -113,7 +228,6 @@ async function ActionCentreWidget() {
 
 async function GettingStartedWidget({ workspace }: { workspace: Workspace }) {
   const t = await getTranslations("app.dashboard");
-  const tc = await getTranslations("common");
   const supabase = await createClient();
   const orgId = workspace.organisation.id;
   const base = `/app/${workspace.organisation.slug}/settings`;
@@ -151,7 +265,6 @@ async function GettingStartedWidget({ workspace }: { workspace: Workspace }) {
       label: t("setupModules"),
       done: workspace.enabledModules.size > 0,
       href: can(workspace, "modules.manage") ? `${base}/modules` : undefined,
-      soon: true,
     },
   ];
 
@@ -175,9 +288,7 @@ async function GettingStartedWidget({ workspace }: { workspace: Workspace }) {
                   {step.label}
                 </span>
                 <span className="sr-only">{step.done ? t("stepDone") : t("stepToDo")}</span>
-                {!step.done && step.soon ? (
-                  <Badge className="ml-auto">{tc("comingSoon")}</Badge>
-                ) : !step.done && step.href ? (
+                {!step.done && step.href ? (
                   <ChevronRight className="text-muted-foreground ml-auto size-4" aria-hidden />
                 ) : null}
               </>

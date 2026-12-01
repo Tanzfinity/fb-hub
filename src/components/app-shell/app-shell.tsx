@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { ChevronsUpDown, LogOut, MapPin, Plus } from "lucide-react";
+import { Bell, ChevronsUpDown, LogOut, MapPin, Plus } from "lucide-react";
 import { Logo, LogoMark } from "@/components/brand/logo";
 import { signOut } from "@/app/(auth)/actions";
-import { canSeeSettings, type OrganisationSummary, type Workspace } from "@/core/tenancy";
+import type { OrganisationSummary, Workspace } from "@/core/tenancy";
+import { buildNavItems } from "./nav-items";
 import { BottomTabLink, SidebarLink, type NavItem } from "./nav-link";
 
 /**
@@ -15,21 +16,30 @@ export async function AppShell({
   workspace,
   organisations,
   locationLabel,
+  unreadCount,
   children,
 }: {
   workspace: Workspace;
   organisations: OrganisationSummary[];
   locationLabel: string;
+  unreadCount: number;
   children: React.ReactNode;
 }) {
   const t = await getTranslations("app");
   const tc = await getTranslations("common");
   const base = `/app/${workspace.organisation.slug}`;
 
-  const navItems: NavItem[] = [{ href: base, label: t("nav.today"), icon: "home", exact: true }];
-  if (canSeeSettings(workspace)) {
-    navItems.push({ href: `${base}/settings`, label: t("nav.settings"), icon: "settings" });
-  }
+  const navItems: NavItem[] = (await buildNavItems(workspace)).map((item) =>
+    item.icon === "bell" ? { ...item, badge: unreadCount } : item,
+  );
+  // Phones: up to four destinations plus "More".
+  const mobileItems: NavItem[] =
+    navItems.length <= 5
+      ? navItems
+      : [
+          ...navItems.filter((i) => i.icon !== "bell" && i.icon !== "settings").slice(0, 4),
+          { href: `${base}/more`, label: t("nav.more"), icon: "more" },
+        ];
 
   const displayName = workspace.user.fullName ?? workspace.user.email ?? "";
 
@@ -87,6 +97,19 @@ export async function AppShell({
               {locationLabel}
             </p>
           </div>
+          <Link
+            href={`${base}/notifications`}
+            className="text-muted-foreground hover:bg-surface-muted relative flex size-11 items-center justify-center rounded-md"
+            aria-label={t("notificationsLabel", { count: unreadCount })}
+          >
+            <Bell className="size-5" aria-hidden />
+            {unreadCount > 0 ? (
+              <span
+                className="bg-accent absolute top-2 right-2 size-2.5 rounded-full"
+                aria-hidden
+              />
+            ) : null}
+          </Link>
           <form action={signOut} className="lg:hidden">
             <button
               type="submit"
@@ -110,7 +133,7 @@ export async function AppShell({
           aria-label="Main"
           className="border-border bg-surface fixed inset-x-0 bottom-0 z-20 flex border-t pb-[env(safe-area-inset-bottom)] lg:hidden"
         >
-          {navItems.map((item) => (
+          {mobileItems.map((item) => (
             <BottomTabLink key={item.href} item={item} />
           ))}
         </nav>

@@ -82,3 +82,18 @@ export function Select({ className, ...props }: React.SelectHTMLAttributes<HTMLS
     />
   );
 }
+
+export function Textarea({
+  className,
+  ...props
+}: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return (
+    <textarea
+      className={cn(
+        "border-input bg-surface text-foreground placeholder:text-muted-foreground focus-visible:border-primary aria-invalid:border-danger flex min-h-28 w-full rounded-sm border-[1.5px] px-4 py-3 text-base disabled:cursor-not-allowed disabled:opacity-50",
+        className,
+      )}
+      {...props}
+    />
+  );
+}

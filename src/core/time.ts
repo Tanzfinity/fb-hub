@@ -1,0 +1,105 @@
+/**
+ * Time helpers. Everything is stored in UTC and shown in Europe/London.
+ * Pure functions (no "server-only") so they can be unit-tested and used anywhere.
+ */
+export const LONDON = "Europe/London";
+
+/** Offset in minutes of a time zone from UTC at a given instant (e.g. +60 in BST). */
+export function zoneOffsetMinutes(at: Date, timeZone = LONDON): number {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    timeZoneName: "shortOffset",
+  }).formatToParts(at);
+  const name = parts.find((p) => p.type === "timeZoneName")?.value ?? "GMT";
+  const match = /GMT([+-])(\d{1,2})(?::(\d{2}))?/.exec(name);
+  if (!match) return 0;
+  const sign = match[1] === "-" ? -1 : 1;
+  return sign * (Number(match[2]) * 60 + Number(match[3] ?? 0));
+}
+
+/**
+ * Converts a wall-clock value from a datetime-local input ("2026-12-01T09:30")
+ * interpreted in London time into a UTC ISO string. Returns null if invalid.
+ */
+export function londonLocalToIso(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
+  if (!m) return null;
+  const [, y, mo, d, h, mi] = m.map(Number);
+  const asUtc = Date.UTC(y, mo - 1, d, h, mi);
+  // Use the offset at the target instant (correct across BST changes).
+  const firstGuess = asUtc - zoneOffsetMinutes(new Date(asUtc)) * 60_000;
+  const offset = zoneOffsetMinutes(new Date(firstGuess));
+  const result = new Date(asUtc - offset * 60_000);
+  return Number.isNaN(result.getTime()) ? null : result.toISOString();
+}
+
+/** ISO → value for a datetime-local input in London time. */
+export function isoToLondonLocal(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: LONDON,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    })
+      .formatToParts(d)
+      .map((p) => [p.type, p.value]),
+  );
+  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
+}
+
+/** Today's date in London as YYYY-MM-DD. */
+export function londonToday(now = new Date()): string {
+  return isoToLondonLocal(now.toISOString()).slice(0, 10);
+}
+
+/** DD/MM/YYYY, HH:mm in London time. */
+export function formatDateTime(iso: string | null | undefined): string {
+  if (!iso) return "";
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: LONDON,
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date(iso));
+}
+
+/** DD/MM/YYYY in London time. Accepts an ISO timestamp or a YYYY-MM-DD date. */
+export function formatDate(value: string | null | undefined): string {
+  if (!value) return "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const [y, m, d] = value.split("-");
+    return `${d}/${m}/${y}`;
+  }
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: LONDON,
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(new Date(value));
+}
+
+/** HH:mm from a Postgres time ("09:00:00"). */
+export function formatTime(value: string | null | undefined): string {
+  return value ? value.slice(0, 5) : "";
+}
+
+/** Current time in milliseconds. Server components call this once per request. */
+export function nowMs(): number {
+  return Date.now();
+}
+
+/** The calendar date (YYYY-MM-DD, UTC) `days` days ago. */
+export function isoDateDaysAgo(days: number): string {
+  return new Date(Date.now() - days * 24 * 3600 * 1000).toISOString().slice(0, 10);
+}

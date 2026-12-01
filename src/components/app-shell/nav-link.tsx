@@ -3,13 +3,39 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
-import { Home, Settings, ListChecks } from "lucide-react";
+import {
+  Bell,
+  BookOpen,
+  ClipboardCheck,
+  Home,
+  ListChecks,
+  Menu,
+  MessagesSquare,
+  Settings,
+  SquareCheckBig,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // Icons are resolved on the client so server components can pass plain strings.
-const ICONS: Record<string, LucideIcon> = { home: Home, settings: Settings, actions: ListChecks };
+const ICONS: Record<string, LucideIcon> = {
+  home: Home,
+  settings: Settings,
+  actions: ListChecks,
+  checklists: ClipboardCheck,
+  tasks: SquareCheckBig,
+  handovers: MessagesSquare,
+  sops: BookOpen,
+  bell: Bell,
+  more: Menu,
+};
 
-export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; exact?: boolean };
+export type NavItem = {
+  href: string;
+  label: string;
+  icon: keyof typeof ICONS;
+  exact?: boolean;
+  badge?: number;
+};
 
 function useIsActive(href: string, exact?: boolean) {
   const pathname = usePathname();
@@ -31,7 +57,12 @@ export function SidebarLink({ item }: { item: NavItem }) {
       )}
     >
       <Icon className="size-5" aria-hidden />
-      {item.label}
+      <span className="flex-1">{item.label}</span>
+      {item.badge ? (
+        <span className="bg-accent text-accent-foreground min-w-6 rounded-full px-2 text-center text-xs leading-6 font-bold">
+          {item.badge > 99 ? "99+" : item.badge}
+        </span>
+      ) : null}
     </Link>
   );
 }

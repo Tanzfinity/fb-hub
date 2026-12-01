@@ -14,6 +14,14 @@ export const PERMISSIONS = [
   "roles.manage",
   "modules.manage",
   "audit.view",
+  "checklists.complete",
+  "checklists.manage",
+  "actions.resolve",
+  "tasks.manage",
+  "sops.edit",
+  "sops.approve",
+  "handovers.write",
+  "handovers.acknowledge",
 ] as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[number];

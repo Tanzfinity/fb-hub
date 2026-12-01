@@ -194,7 +194,7 @@ begin
 
   -- T13 Modules marked coming_soon cannot be enabled
   ok := false;
-  begin insert into public.organisation_modules (organisation_id, module_key) values (org_a, 'daily_operations'); exception when insufficient_privilege or raise_exception then ok := true; end;
+  begin insert into public.organisation_modules (organisation_id, module_key) values (org_a, 'stock'); exception when insufficient_privilege or raise_exception then ok := true; end;
   if not ok then raise exception 'RLS TEST FAILED: T13 coming-soon module enabled'; end if;
   passed := passed + 1;
 

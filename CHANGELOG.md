@@ -4,6 +4,21 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Added — 01/12/2026 · Phase 3 (Daily Operations, Tasks, SOPs, Handovers)
+- **Daily Operations:** checklist templates with immutable versions; tick, note, number, temperature (with safe range) and photo checks; daily, selected-day or any-time schedules with a due time; today's checklists per location; history.
+- **Checklist runner** designed for phones: big touch targets, progress bar, per-answer save status. **Works offline**: answers are kept on the device (per user), sent automatically when the connection returns, never duplicated (client-generated IDs), and timed by when they were actually done.
+- **Corrective actions:** an out-of-range reading automatically raises one and notifies people who can resolve it; resolving requires a note of what was done.
+- **Tasks:** one-off, daily or weekly tasks assigned to a person or a role, with priority, due date, location and comments; completing a repeating task schedules the next one.
+- **SOP Library:** procedures with categories, drafts, submit → approve/request changes → publish, immutable published versions, audience by role and location, read-and-acknowledge with progress per version.
+- **Shift handovers:** summary plus typed issues (incident, maintenance, stock, guest…) that stay open until resolved, can be turned into tasks, and need acknowledgement by the incoming manager (not the author).
+- **Action Centre (first version):** one prioritised list of overdue checklists, corrective actions, procedures to read or approve, overdue tasks and unacknowledged handovers, each linking to where it's fixed. On the dashboard and its own page.
+- **Notifications:** in-app list, unread badge in the header and sidebar, mark all as read.
+- **Evidence photos:** private `evidence` bucket (images only, 5 MB), paths prefixed by organisation, viewed through short-lived signed links; photos are compressed on the device before upload.
+- Workspace-wide confirmation notices, so "saved/resolved" messages stay visible even when the form disappears.
+- Dashboard: live Action Centre, Today's checks and Shift handovers widgets. Navigation: Checklists, Tasks, Handovers, Procedures, Action Centre, Notifications; "More" page on phones.
+- Database: 5 migrations; 8 new permissions; four modules made available and recommended modules switched on for new organisations; 15-check Phase 3 security suite; core (17/17) and Phase 2 (14/14) suites re-run.
+- End-to-end test `e2e/phase3.spec.ts` (including going offline mid-checklist).
+
 ### Added — 01/12/2026 · Phase 2 (Onboarding and modules)
 - Invitations as secure single-use links (email-bound, 7-day expiry, withdrawable) with a public acceptance page and sign-up/sign-in pass-through.
 - People: member list, role changes limited to roles you fully hold, location assignment, suspend/restore access.

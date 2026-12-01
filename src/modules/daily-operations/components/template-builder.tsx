@@ -1,0 +1,360 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import { useTranslations } from "next-intl";
+import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Field, Input, Label, Select } from "@/components/ui/form-controls";
+import { Alert } from "@/components/ui/feedback";
+import { Button } from "@/components/ui/button";
+import { SubmitButton } from "@/components/forms/submit-button";
+import type { ActionResult } from "@/core/action-result";
+import { saveChecklistTemplate } from "../actions";
+import { CHECK_KINDS, CHECKLIST_CATEGORIES, FREQUENCIES } from "../schemas";
+
+type Kind = (typeof CHECK_KINDS)[number];
+type ItemDraft = {
+  key: string;
+  kind: Kind;
+  label: string;
+  required: boolean;
+  min: string;
+  max: string;
+  unit: string;
+  guidance: string;
+};
+
+export type TemplateBuilderInitial = {
+  templateId: string | null;
+  locationId: string | null;
+  name: string;
+  description: string;
+  category: (typeof CHECKLIST_CATEGORIES)[number];
+  frequency: (typeof FREQUENCIES)[number];
+  weekdays: number[];
+  dueTime: string | null;
+  items: Omit<ItemDraft, "key">[];
+};
+
+const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7];
+let counter = 0;
+const newKey = () => `i${Date.now()}${counter++}`;
+
+export function TemplateBuilder({
+  orgSlug,
+  initial,
+  locations,
+  versionNote,
+}: {
+  orgSlug: string;
+  initial: TemplateBuilderInitial;
+  locations: { id: string; name: string }[];
+  versionNote?: string;
+}) {
+  const t = useTranslations("checklists.builder");
+  const tc = useTranslations("checklists");
+  const [state, action] = useActionState<ActionResult, FormData>(saveChecklistTemplate, {});
+  const [name, setName] = useState(initial.name);
+  const [description, setDescription] = useState(initial.description);
+  const [category, setCategory] = useState(initial.category);
+  const [frequency, setFrequency] = useState(initial.frequency);
+  const [weekdays, setWeekdays] = useState<number[]>(initial.weekdays);
+  const [dueTime, setDueTime] = useState(initial.dueTime ?? "");
+  const [locationId, setLocationId] = useState(initial.locationId ?? "");
+  const [items, setItems] = useState<ItemDraft[]>(
+    initial.items.length
+      ? initial.items.map((i) => ({ ...i, key: newKey() }))
+      : [
+          {
+            key: newKey(),
+            kind: "check",
+            label: "",
+            required: true,
+            min: "",
+            max: "",
+            unit: "",
+            guidance: "",
+          },
+        ],
+  );
+
+  const update = (key: string, patch: Partial<ItemDraft>) =>
+    setItems((list) => list.map((i) => (i.key === key ? { ...i, ...patch } : i)));
+  const move = (index: number, delta: number) =>
+    setItems((list) => {
+      const next = [...list];
+      const target = index + delta;
+      if (target < 0 || target >= next.length) return list;
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+  const add = (kind: Kind) =>
+    setItems((list) => [
+      ...list,
+      {
+        key: newKey(),
+        kind,
+        label: "",
+        required: true,
+        min: kind === "temperature" ? "0" : "",
+        max: kind === "temperature" ? "5" : "",
+        unit: kind === "temperature" ? "°C" : "",
+        guidance: "",
+      },
+    ]);
+
+  const payload = JSON.stringify({
+    templateId: initial.templateId,
+    locationId: locationId || null,
+    name,
+    description,
+    category,
+    frequency,
+    weekdays: frequency === "weekly" ? weekdays : [1, 2, 3, 4, 5, 6, 7],
+    dueTime: frequency === "on_demand" || !dueTime ? null : dueTime,
+    items: items.map(({ kind, label, required, min, max, unit, guidance }) => ({
+      kind,
+      label,
+      required,
+      min,
+      max,
+      unit,
+      guidance,
+    })),
+  });
+
+  return (
+    <form action={action} className="flex flex-col gap-6">
+      <input type="hidden" name="orgSlug" value={orgSlug} />
+      <input type="hidden" name="payload" value={payload} />
+      {state.status === "error" && state.message ? (
+        <Alert tone="danger" key={state.at}>
+          {state.message}
+        </Alert>
+      ) : null}
+      {versionNote ? <Alert tone="info">{versionNote}</Alert> : null}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("detailsTitle")}</CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <Field id="tpl-name" label={t("name")}>
+              <Input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+                maxLength={120}
+                placeholder={t("namePlaceholder")}
+              />
+            </Field>
+          </div>
+          <div className="sm:col-span-2">
+            <Field id="tpl-description" label={t("description")} optionalLabel={tc("optional")}>
+              <Input
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                maxLength={500}
+              />
+            </Field>
+          </div>
+          <Field id="tpl-category" label={t("category")}>
+            <Select
+              value={category}
+              onChange={(e) => setCategory(e.target.value as typeof category)}
+            >
+              {CHECKLIST_CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {tc(`categories.${c}`)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field id="tpl-location" label={t("location")}>
+            <Select value={locationId} onChange={(e) => setLocationId(e.target.value)}>
+              <option value="">{t("allLocations")}</option>
+              {locations.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field id="tpl-frequency" label={t("frequency")}>
+            <Select
+              value={frequency}
+              onChange={(e) => setFrequency(e.target.value as typeof frequency)}
+            >
+              {FREQUENCIES.map((f) => (
+                <option key={f} value={f}>
+                  {tc(`frequencies.${f}`)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          {frequency !== "on_demand" ? (
+            <Field id="tpl-due" label={t("dueTime")} hint={t("dueTimeHint")}>
+              <Input type="time" value={dueTime} onChange={(e) => setDueTime(e.target.value)} />
+            </Field>
+          ) : null}
+          {frequency === "weekly" ? (
+            <fieldset className="flex flex-col gap-2 sm:col-span-2">
+              <legend className="mb-1 text-sm font-medium">{t("weekdays")}</legend>
+              <div className="flex flex-wrap gap-2">
+                {WEEKDAYS.map((d) => {
+                  const on = weekdays.includes(d);
+                  return (
+                    <button
+                      type="button"
+                      key={d}
+                      aria-pressed={on}
+                      onClick={() =>
+                        setWeekdays((w) => (on ? w.filter((x) => x !== d) : [...w, d].sort()))
+                      }
+                      className="border-foreground/15 aria-pressed:bg-ink aria-pressed:text-ink-foreground h-11 min-w-14 rounded-full border px-4 text-sm font-semibold"
+                    >
+                      {tc(`weekdaysShort.${d}`)}
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+          ) : null}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("checksTitle")}</CardTitle>
+          <CardDescription>{t("checksDescription")}</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <ol className="flex flex-col gap-3">
+            {items.map((item, index) => (
+              <li key={item.key} className="border-border bg-background rounded-md border p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-muted-foreground text-sm font-semibold">
+                    {t("checkNumber", { number: index + 1 })}
+                  </span>
+                  <div className="flex gap-1">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => move(index, -1)}
+                      disabled={index === 0}
+                      aria-label={t("moveUp")}
+                    >
+                      <ArrowUp aria-hidden />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => move(index, 1)}
+                      disabled={index === items.length - 1}
+                      aria-label={t("moveDown")}
+                    >
+                      <ArrowDown aria-hidden />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setItems((list) => list.filter((i) => i.key !== item.key))}
+                      disabled={items.length === 1}
+                      aria-label={t("remove")}
+                    >
+                      <Trash2 aria-hidden />
+                    </Button>
+                  </div>
+                </div>
+                <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_12rem]">
+                  <Field id={`${item.key}-label`} label={t("checkLabel")}>
+                    <Input
+                      value={item.label}
+                      onChange={(e) => update(item.key, { label: e.target.value })}
+                      maxLength={200}
+                      required
+                      placeholder={t(`placeholders.${item.kind}`)}
+                    />
+                  </Field>
+                  <Field id={`${item.key}-kind`} label={t("checkType")}>
+                    <Select
+                      value={item.kind}
+                      onChange={(e) => update(item.key, { kind: e.target.value as Kind })}
+                    >
+                      {CHECK_KINDS.map((k) => (
+                        <option key={k} value={k}>
+                          {tc(`kinds.${k}`)}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                </div>
+                {item.kind === "temperature" || item.kind === "number" ? (
+                  <div className="mt-3 grid grid-cols-3 gap-3">
+                    <Field id={`${item.key}-min`} label={t("min")}>
+                      <Input
+                        inputMode="decimal"
+                        value={item.min}
+                        onChange={(e) => update(item.key, { min: e.target.value })}
+                      />
+                    </Field>
+                    <Field id={`${item.key}-max`} label={t("max")}>
+                      <Input
+                        inputMode="decimal"
+                        value={item.max}
+                        onChange={(e) => update(item.key, { max: e.target.value })}
+                      />
+                    </Field>
+                    <Field id={`${item.key}-unit`} label={t("unit")}>
+                      <Input
+                        value={item.unit}
+                        maxLength={10}
+                        onChange={(e) => update(item.key, { unit: e.target.value })}
+                      />
+                    </Field>
+                  </div>
+                ) : null}
+                <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+                  <Field
+                    id={`${item.key}-guidance`}
+                    label={t("guidance")}
+                    optionalLabel={tc("optional")}
+                  >
+                    <Input
+                      value={item.guidance}
+                      maxLength={500}
+                      onChange={(e) => update(item.key, { guidance: e.target.value })}
+                    />
+                  </Field>
+                  <Label className="flex h-12 items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={item.required}
+                      onChange={(e) => update(item.key, { required: e.target.checked })}
+                      className="accent-primary size-5"
+                    />
+                    {t("required")}
+                  </Label>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <div className="flex flex-wrap gap-2">
+            {CHECK_KINDS.map((k) => (
+              <Button key={k} type="button" variant="secondary" size="sm" onClick={() => add(k)}>
+                <Plus aria-hidden />
+                {tc(`kinds.${k}`)}
+              </Button>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      <SubmitButton className="self-start">{t("save")}</SubmitButton>
+    </form>
+  );
+}

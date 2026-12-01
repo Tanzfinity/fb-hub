@@ -97,7 +97,21 @@ Created by trigger on `auth.users` insert. Users can read/update only their own 
 - `can_access_location(org uuid, loc uuid) returns boolean`
 - `create_organisation(name, slug, business_types)` — RPC that creates org, system roles, owner membership and recommended modules atomically (avoids chicken-and-egg RLS on first insert).
 
-## 2. Phase 3 – Daily Operations, SOPs, Handovers (designed, not yet implemented)
+## 2. Phase 3 – Daily Operations, SOPs, Handovers (implemented 01/12/2026)
+
+Implemented as designed below, with these simplifications: schedules are `frequency` (`daily` | `weekly` + `weekdays` | `on_demand`) plus `due_time` rather than RRULE; task assignment is `assignee_id` **or** `assigned_role_id` on `tasks` (no separate assignments table); SOP approvals are recorded on `sop_versions` (`approved_by`, `decision_comment`) and in the audit log; signature items and SOP attachments are deferred. All tables carry `organisation_id`, have RLS and explicit grants, and use composite `(id, organisation_id)` foreign keys so a row can never reference another organisation's data.
+
+Key rules enforced in the database (triggers/RPCs, not only the app):
+- Checklist items are insert-only and only while their version has never been used; templates always point at their latest version.
+- Responses: `responded_by = auth.uid()`; device time may be at most 5 minutes ahead or 72 hours old; out-of-range is calculated in the database; `client_id` is unique (idempotent offline sync).
+- Out-of-range response → `corrective_actions` row + notification to holders of `actions.resolve` at that location. Resolving requires a resolution note.
+- A run can only be completed when all required checks are answered; `completed_at` = the latest device time of its answers.
+- Tasks: people without `tasks.manage` may only change status; completing a recurring task creates the next one; assignment notifies the assignee.
+- SOPs: at most one working copy per document; published/superseded versions are immutable; workflow changes only through `sop_transition()`; approval requires `sops.approve`.
+- Handovers: author cannot acknowledge their own; acknowledgement is one-off; submission notifies acknowledgers.
+- `action_items(org)` computes the Action Centre from live data (no stored alerts), filtered by the caller's permissions and locations.
+
+### Design (as originally proposed)
 
 ```
 checklist_templates (org, location?, department?, name, category, schedule rrule, current_version_id)
@@ -133,7 +147,7 @@ Temperature records are checklist responses of kind `temperature` with configura
 - **Events:** events, event_requirements, event_tasks, function_sheets.
 - **Audits:** audit_templates (reuse checklist engine), audit_runs, audit_findings.
 
-## 4. Storage buckets (planned)
+## 4. Storage buckets (`evidence` implemented in Phase 3; others planned)
 
 | bucket | public | path | policy |
 |---|---|---|---|
@@ -158,6 +172,11 @@ Temperature records are checklist responses of kind `temperature` with configura
 
 | `20261201173548_phase2_invitations` | 01/12/2026 | `invitations` (hashed single-use tokens, email-bound, 7-day expiry), `get_invitation()` / `accept_invitation()` RPCs, archived-role guards |
 | `20261201173622_phase2_modules_and_dashboard` | 01/12/2026 | Module availability + dependency trigger, `organisations.dashboard_widgets` (validated), business-type check, `create_organisation()` seeds widgets |
+| `20261201190435_p3_permissions_and_modules` | 01/12/2026 | 8 permissions + role-template grants; `daily_operations`, `tasks`, `sop_library`, `handovers` made available; helpers `module_member`, `try_uuid`, `org_today`, `notify`, `members_with_permission`; recommended modules switched on for new organisations |
+| `20261201190552_p3_daily_operations` | 01/12/2026 | Checklist templates/versions/items/runs/responses, corrective actions, validation and completion triggers, `save_checklist_template()` and `todays_checklists()` RPCs |
+| `20261201190646_p3_tasks_and_handovers` | 01/12/2026 | `tasks`, `task_comments` (recurrence, assignment notifications, status-only edits for staff); `handovers`, `handover_items` (acknowledgement rules, convert-to-task) |
+| `20261201190910_p3_sop_library` | 01/12/2026 | `sop_categories`, `sop_documents`, `sop_versions`, `sop_acknowledgements`; `sop_transition()` workflow RPC; `sop_acknowledgement_status()` |
+| `20261201190932_p3_evidence_and_action_centre` | 01/12/2026 | Private `evidence` storage bucket + policies; `action_items()` Action Centre RPC |
 
 Tests (self-rolling-back): `supabase/tests/rls_core_test.sql` — **17/17** and `supabase/tests/rls_phase2_test.sql` — **14/14**, last run 01/12/2026.
 

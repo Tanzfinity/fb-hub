@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { AppShell } from "@/components/app-shell/app-shell";
+import { NoticeProvider } from "@/components/forms/notices";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspace, listMyOrganisations } from "@/core/tenancy";
 
@@ -18,7 +19,7 @@ export default async function WorkspaceLayout({ children, params }: LayoutProps<
   const t = await getTranslations("app");
 
   const supabase = await createClient();
-  const [organisations, { data: locations }] = await Promise.all([
+  const [organisations, { data: locations }, { count: unreadCount }] = await Promise.all([
     listMyOrganisations(),
     supabase
       .from("locations")
@@ -26,6 +27,11 @@ export default async function WorkspaceLayout({ children, params }: LayoutProps<
       .eq("organisation_id", workspace.organisation.id)
       .is("archived_at", null)
       .order("name"),
+    supabase
+      .from("notifications")
+      .select("id", { count: "exact", head: true })
+      .eq("organisation_id", workspace.organisation.id)
+      .is("read_at", null),
   ]);
 
   const locationLabel =
@@ -36,8 +42,13 @@ export default async function WorkspaceLayout({ children, params }: LayoutProps<
         : t("allLocations");
 
   return (
-    <AppShell workspace={workspace} organisations={organisations} locationLabel={locationLabel}>
-      {children}
+    <AppShell
+      workspace={workspace}
+      organisations={organisations}
+      locationLabel={locationLabel}
+      unreadCount={unreadCount ?? 0}
+    >
+      <NoticeProvider>{children}</NoticeProvider>
     </AppShell>
   );
 }

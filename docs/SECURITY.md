@@ -41,7 +41,19 @@ _Last updated: 01/12/2026_
 - Add `http://localhost:3000/**` (and later the production URL) to Auth → URL Configuration → Redirect URLs.
 - Supabase's built-in email sender is for testing only and may only deliver to the project's team members; production needs custom SMTP (see BUDGET.md).
 
-## 2. Rules (mandatory)
+## 1c. Phase 3 verification (01/12/2026)
+
+| Check | Result |
+|---|---|
+| Phase 3 RLS suite (`supabase/tests/rls_phase3_test.sql`) | 15/15 passed: recommended modules on for new organisations; staff can't create or change checklist templates; out-of-range temperature opens a corrective action; offline retries are idempotent and implausible device times refused; staff can't record checks at sites they're not assigned to; completion uses device time and locks the run; published template versions immutable; Action Centre shows corrective actions and resolving needs a note and permission; switching a module off hides (but keeps) its data; task module gating, assignee rules, recurrence and notifications; staff can only create tasks for themselves; handover written by staff, acknowledged once by someone else; SOP drafts hidden from staff, approval publishes, acknowledgement, published text immutable; another organisation sees none of it. Evidence-photo storage policies were reviewed but have no automated test yet |
+| Core and Phase 2 suites re-run | 17/17 and 14/14 passed |
+| Browser end-to-end tests (`e2e/phase2.spec.ts`, `e2e/phase3.spec.ts`) | Both passed on a production build, including completing a checklist offline and syncing, the out-of-range → corrective action → resolution loop, SOP approval and acknowledgement, handover → task, and 404 for staff on management pages. No console errors. Test data deleted afterwards |
+| Supabase security advisor | Warnings only for deliberate RPCs (`create_organisation`, `get_invitation`, `accept_invitation`, `sop_transition`) |
+
+**Evidence photos:** private bucket, images only, 5 MB limit; object paths must start with the organisation ID and the uploader must be a member with Daily Operations switched on; photos are shown through signed URLs that expire.
+
+**Offline data on devices:** unsent checklist answers are stored in the browser's local storage, keyed by user, and removed once sent. They contain only answers (no passwords or tokens). Shared devices should sign out at the end of a shift; this will be covered in pilot guidance.
+
 
 1. **Never** commit secrets. Only `.env.example` with placeholder names is committed.
 2. The Supabase **service-role / secret key never reaches the browser** and is not needed in Phase 1–3. If ever required (e.g. Stripe webhook), it lives only in server-only modules (`import 'server-only'`) and hosting env vars.

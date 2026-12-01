@@ -222,7 +222,7 @@ begin
   perform set_config('request.jwt.claims', c_a, true);
   set local role authenticated;
   ok := false;
-  begin insert into public.organisation_modules (organisation_id, module_key) values (org_a, 'daily_operations'); exception when insufficient_privilege or raise_exception then ok := true; end;
+  begin insert into public.organisation_modules (organisation_id, module_key) values (org_a, 'stock'); exception when insufficient_privilege or raise_exception then ok := true; end;
   if not ok then raise exception 'PHASE 2 TEST FAILED: P13 coming-soon module enabled'; end if;
   ok := false;
   begin insert into public.organisation_modules (organisation_id, module_key) values (org_a, 'allergens'); exception when raise_exception then ok := true; end;
