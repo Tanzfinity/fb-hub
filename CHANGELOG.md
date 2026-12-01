@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Fixed — 01/12/2026 · Vercel preview deployments (owner request)
+- `vercel.json` declares the Next.js framework explicitly (the Vercel project was created when the repository held only Phase 0 documents, so it was not detected and the site served 404).
+- Node pinned to 22.x so Vercel doesn't move to a new major version unannounced.
+- Missing environment variables now fail the build with a message naming them and where to set them.
+
 ### Added — 01/12/2026 · Phase 4 (Staff & Training)
 - **Team (Staff Management module):** team directory limited to the people at your sites; profiles with job title, employment type, start date, phone and manager notes (deliberately no date of birth, NI number, right-to-work documents, bank or health data).
 - **Onboarding:** organisation-wide starter steps (with a suggested UK hospitality set) ticked off per person, with who/when recorded.
