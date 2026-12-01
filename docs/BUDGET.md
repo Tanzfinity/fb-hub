@@ -19,7 +19,7 @@ _Last updated: 01/12/2026 · Total budget: **£100** · Approved spend to date: 
 
 | Service | Purpose | Option | Indicative cost | Notes |
 |---|---|---|---|---|
-| Web hosting | Run the app for pilot users | Vercel **Hobby** | £0 | **Terms restrict Hobby to personal/non-commercial use.** Not suitable for a commercial pilot. |
+| Web hosting | Run the app for pilot users | Vercel **Hobby** | £0 | **Terms restrict Hobby to personal/non-commercial use.** In use since 01/12/2026 for the owner's own testing only (owner decision). Not suitable for a commercial pilot. |
 | | | Vercel Pro | ~US$20/user/month | Commercial use permitted. |
 | | | Alternatives (Cloudflare Pages/Workers, Netlify, Render) | Free tiers exist | Commercial-use terms and Next.js support must be verified per provider before use. |
 | | | Local-only development | £0 | Phase 1–3 need no hosting at all. |

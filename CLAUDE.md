@@ -7,7 +7,7 @@ F&B Hub is a commercial, modular hospitality operations SaaS for the UK market: 
 
 ## Process rules
 - Work phase by phase (docs/PROJECT_PLAN.md). **Do not start the next phase without presenting the completed phase and getting owner approval.**
-- Do not deploy. Do not activate paid services, APIs, domains, plugins, templates or subscriptions. Budget is £100 total and all spend needs explicit approval (record in docs/BUDGET.md).
+- Do not deploy or change hosting yourself. The owner deploys to Vercel (project `fb-hub`, Hobby plan, owner testing only — see docs/ARCHITECTURE.md); pushes to the feature branch trigger those builds. Do not activate paid services, APIs, domains, plugins, templates or subscriptions. Budget is £100 total and all spend needs explicit approval (record in docs/BUDGET.md).
 - Do not change external configuration (Supabase project settings, remote database, GitHub settings, integrations) without permission. Applying migrations to the remote Supabase project counts as external change.
 - Do not assume a free tier permits commercial use; check terms (Vercel Hobby does not).
 - Do not fabricate research, statistics, pricing or competitor capabilities. Tag evidence [V]/[S]/[A].

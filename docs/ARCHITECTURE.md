@@ -25,7 +25,7 @@ _Last updated: 01/12/2026 · Status: Core Platform implemented (Phase 1); module
 | i18n | `next-intl`, `en-GB` only at launch | All UI strings in message files from day one. |
 | Tests | Vitest (unit), Playwright (e2e), pgTAP or SQL tests for RLS | RLS tests are mandatory for every tenant table. |
 | CI | GitHub Actions (free minutes for private repos, within quota) | Lint, typecheck, unit tests, migration lint. |
-| Hosting | **Not decided** — see BUDGET.md (Vercel Hobby forbids commercial use) | No deployment without approval. |
+| Hosting | **Vercel Hobby (owner testing only)** — project `fb-hub` in the owner's Vercel team, production branch `claude/fb-hub-product-spec-21oa66`, https://fb-hub-eight.vercel.app. Environment variables set by the owner in Vercel. | Approved by the owner on 01/12/2026 for their own testing. Hobby forbids commercial use: move to Vercel Pro (or a verified alternative) with budget approval before any customer pilot. |
 
 ## 3. Repository layout (proposed)
 

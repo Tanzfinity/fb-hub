@@ -4,6 +4,9 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Decisions — 01/12/2026 · Hosting
+- Owner deployed F&B Hub to Vercel (Hobby plan, owner testing only) at https://fb-hub-eight.vercel.app. Vercel Pro (or an alternative) needs budget approval before any customer pilot.
+
 ### Fixed — 01/12/2026 · Vercel preview deployments (owner request)
 - `vercel.json` declares the Next.js framework explicitly (the Vercel project was created when the repository held only Phase 0 documents, so it was not detected and the site served 404).
 - Node pinned to 22.x so Vercel doesn't move to a new major version unannounced.
