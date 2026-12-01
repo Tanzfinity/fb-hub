@@ -1,6 +1,6 @@
 # Project Plan
 
-_Last updated: 01/12/2026 · Current phase: **Phase 0 complete — awaiting approval to start Phase 1**_
+_Last updated: 01/12/2026 · Current phase: **Phase 0 approved (01/12/2026) — Phase 1 awaiting go-ahead**_
 
 ## 1. Phase 0 findings: environment readiness
 
@@ -54,14 +54,15 @@ _Last updated: 01/12/2026 · Current phase: **Phase 0 complete — awaiting appr
 
 ## 4. Outstanding decisions for the owner
 
-1. **Approve Phase 0** and the recommended MVP 1 scope (temperatures + handovers pulled into Phase 3).
+1. ~~Approve Phase 0~~ — approved 01/12/2026. MVP 1 scope change (temperatures + handovers in Phase 3) to be confirmed before Phase 3.
 2. **Phase 1 database target:** may I apply reviewed migrations to the remote "F&B Hub app" project, or should development stay local-only for now?
 3. **Supabase ↔ GitHub integration:** is automatic migration deployment on `main` enabled? (Affects branch protection and review flow.)
 4. **Credentials:** provide the project URL and publishable key for local `.env.local` (never committed), when ready.
 5. **Design reference:** allow glowsince.com in the environment's network settings, or share screenshots, so the design direction can be reconciled.
-6. **Region:** stay on eu-west-1 (Ireland) or create a London (eu-west-2) project later? (Free plan allows only 2 active projects; both are in use.)
-7. **Customer interviews:** can you arrange 8–12 operator conversations before Phase 3?
-8. **Licence:** proprietary ("All rights reserved") assumed for a commercial product — confirm.
+6. ~~Which Supabase project~~ — owner confirmed **"F&B Hub app"** (ref `rsunrzmqwyklcxfbjdlz`) is the F&B Hub project, 01/12/2026. The other project is unrelated and must not be touched.
+7. **Region:** stay on eu-west-1 (Ireland) or create a London (eu-west-2) project later? (Free plan allows only 2 active projects; both are in use.)
+8. **Customer interviews:** can you arrange 8–12 operator conversations before Phase 3?
+9. **Licence:** proprietary ("All rights reserved") assumed for a commercial product — confirm.
 
 ## 5. Risks
 
