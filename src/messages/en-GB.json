@@ -173,7 +173,9 @@
       "tasks": "Tasks",
       "handovers": "Handovers",
       "procedures": "Procedures",
-      "notifications": "Notifications"
+      "notifications": "Notifications",
+      "staff": "Team",
+      "training": "Training"
     },
     "workspaceSwitcher": "Switch organisation",
     "allLocations": "All locations",
@@ -206,7 +208,9 @@
       "noHandovers": "No handovers yet.",
       "acknowledged": "Acknowledged",
       "awaiting": "Awaiting",
-      "openHandovers": "Open handovers"
+      "openHandovers": "Open handovers",
+      "noTrainingDue": "No training waiting for you.",
+      "openTraining": "Open training"
     },
     "notFound": "We couldn't find that organisation, or you don't have access to it.",
     "newOrganisation": "New organisation",
@@ -481,7 +485,9 @@
     "actions": "Corrective actions",
     "tasks": "Tasks",
     "sops": "Procedures",
-    "handovers": "Handovers"
+    "handovers": "Handovers",
+    "staff": "Team",
+    "training": "Training"
   },
   "actions": {
     "saved": "Saved.",
@@ -509,7 +515,10 @@
       "sop_acknowledgement": "Read and acknowledge",
       "sop_review": "Approve procedure",
       "task_overdue": "Overdue task",
-      "handover_unacknowledged": "Handover to acknowledge"
+      "handover_unacknowledged": "Handover to acknowledge",
+      "training_due": "Training to complete",
+      "training_overdue": "Team training overdue",
+      "certificate_expiring": "Certificate expiring"
     },
     "correctiveTitle": "Corrective actions",
     "correctiveDescription": "Raised automatically when a reading is outside its safe range. Record what was done so there is a complete record.",
@@ -914,6 +923,254 @@
     },
     "errors": {
       "title": "Give the procedure a title (2–160 characters)."
+    }
+  },
+  "staff": {
+    "title": "Team",
+    "description": "Profiles, onboarding, certificates and skills for the people at your sites.",
+    "profileTitle": "Team member",
+    "emptyTeam": "Nobody to show yet.",
+    "onboardingProgress": "Onboarding {done}/{total}",
+    "optional": "optional",
+    "tabs": {
+      "team": "People",
+      "skills": "Skills matrix",
+      "onboarding": "Onboarding steps"
+    },
+    "employmentTypes": {
+      "full_time": "Full time",
+      "part_time": "Part time",
+      "casual": "Casual / zero hours",
+      "agency": "Agency",
+      "apprentice": "Apprentice"
+    },
+    "details": {
+      "title": "Work details",
+      "readOnly": "Ask a manager if anything here needs changing.",
+      "jobTitle": "Job title",
+      "employmentType": "Employment type",
+      "startDate": "Start date",
+      "phone": "Phone",
+      "notes": "Manager notes",
+      "notesHint": "Visible to managers at this person's sites and to the person themselves. Don't record health or other sensitive information here.",
+      "save": "Save details"
+    },
+    "onboarding": {
+      "title": "Onboarding",
+      "none": "No onboarding steps set up yet.",
+      "complete": "complete",
+      "toDo": "to do",
+      "markDone": "Mark done",
+      "undo": "Undo",
+      "done": "Step marked as done.",
+      "undone": "Step marked as not done.",
+      "stepsTitle": "Onboarding steps",
+      "stepsDescription": "The steps every new starter goes through. Tick them off on each person's profile.",
+      "legalNote": "These are reminders for your own process. F&B Hub doesn't store right-to-work documents or check that legal requirements are met.",
+      "remove": "Remove step: {title}",
+      "newStep": "New step",
+      "newStepPlaceholder": "e.g. Issued locker key",
+      "addStep": "Add step",
+      "addSuggested": "Add suggested steps",
+      "suggestedAlready": "The suggested steps are already in your list.",
+      "suggested": {
+        "contract": "Contract signed",
+        "rightToWork": "Right to work checked",
+        "uniform": "Uniform issued",
+        "siteTour": "Site tour and introductions",
+        "fireSafety": "Fire safety briefing",
+        "foodHygiene": "Food hygiene training booked",
+        "allergens": "Allergen awareness training",
+        "procedures": "Key procedures read and acknowledged"
+      }
+    },
+    "certificates": {
+      "title": "Certificates and training records",
+      "description": "Qualifications such as food hygiene or first aid. You'll be reminded 30 days before one expires.",
+      "none": "No certificates recorded.",
+      "issued": "issued {date}",
+      "expires": "expires {date}",
+      "fromTraining": "In-house training",
+      "remove": "Remove certificate: {name}",
+      "add": "Add a certificate",
+      "name": "Certificate",
+      "namePlaceholder": "e.g. Level 2 Food Hygiene and Safety",
+      "issuer": "Issued by",
+      "issuedOn": "Issued on",
+      "expiresOn": "Expires on",
+      "save": "Save certificate",
+      "added": "Certificate added.",
+      "removed": "Certificate removed.",
+      "status": {
+        "valid": "Valid",
+        "expiring": "Expiring soon",
+        "expired": "Expired",
+        "no_expiry": "No expiry"
+      }
+    },
+    "skills": {
+      "title": "Skills",
+      "none": "No skills set up yet.",
+      "noneHint": "Add the skills that matter on your sites, such as grill, barista or cellar.",
+      "matrixTitle": "Skills matrix",
+      "matrixDescription": "Who can do what, so you can plan shifts and spot training gaps.",
+      "person": "Person",
+      "levelFor": "Level for {skill}",
+      "save": "Save",
+      "addTitle": "Add a skill",
+      "addDescription": "Skills appear as columns in the matrix and on each person's profile.",
+      "name": "Skill",
+      "namePlaceholder": "e.g. Barista",
+      "add": "Add skill",
+      "levels": {
+        "none": "Not yet",
+        "learning": "Learning",
+        "competent": "Competent",
+        "trainer": "Can train others"
+      }
+    },
+    "training": {
+      "title": "Training",
+      "none": "No training assigned.",
+      "open": "To do",
+      "due": "Due {date}",
+      "completed": "Completed {date} · {score}%"
+    },
+    "errors": {
+      "stepTitle": "Give the step a name (2–120 characters).",
+      "certificate": "Give the certificate a name (2–120 characters) and use valid dates.",
+      "certificateDates": "The expiry date can't be before the issue date.",
+      "skillName": "Give the skill a name (2–80 characters)."
+    }
+  },
+  "training": {
+    "title": "Training",
+    "description": "Short in-house courses with a quiz. Passing creates a training record on the person's profile.",
+    "optional": "optional",
+    "myTraining": "My training",
+    "noTraining": "No training assigned to you",
+    "noTrainingHint": "When your manager assigns a course, it appears here.",
+    "courses": "Courses",
+    "noCourses": "No courses yet.",
+    "noCoursesManager": "No courses yet. Create one — for example, allergen awareness for front-of-house staff.",
+    "newCourse": "New course",
+    "newCourseDescription": "Write short lessons, add a quiz, then publish it and assign it to your team.",
+    "editCourse": "Edit course",
+    "course": "Course",
+    "versionNumber": "Version {number}",
+    "notPublished": "Not published",
+    "draftChanges": "Unpublished changes",
+    "openCount": "{count} to do{late, plural, =0 {} other {, # overdue}}",
+    "completedOn": "Completed {date}",
+    "dueOn": "Due {date}",
+    "overdue": "Overdue",
+    "toDo": "To do",
+    "published": "Course published. New assignments use this version.",
+    "archive": "Archive course",
+    "summary": {
+      "content": "Content",
+      "contentValue": "{lessons, plural, one {# lesson} other {# lessons}}, {questions, plural, =0 {no quiz} one {# question} other {# questions}}",
+      "passMark": "Pass mark",
+      "validity": "Valid for",
+      "months": "{count, plural, one {# month} other {# months}}",
+      "noExpiry": "No expiry",
+      "linkedSop": "Linked procedure",
+      "autoAssign": "assigned automatically when it changes",
+      "completed": "Completions"
+    },
+    "draft": {
+      "title": "Version {number} is a draft",
+      "bodyFirst": "Publish it so you can assign it to your team.",
+      "bodyUpdate": "Your team still sees the published version until you publish these changes.",
+      "publish": "Publish"
+    },
+    "assign": {
+      "title": "Assign",
+      "description": "People you can assign at your sites. They'll get a notification.",
+      "people": "People",
+      "alreadyOpen": "Already assigned",
+      "dueOn": "Complete by",
+      "submit": "Assign training",
+      "nobody": "Choose at least one person.",
+      "done": "{assigned, plural, =0 {Nobody new assigned} one {Assigned to # person} other {Assigned to # people}}{already, plural, =0 {} other { (# already had it)}}.",
+      "cancelled": "Assignment cancelled."
+    },
+    "progress": {
+      "title": "Progress",
+      "none": "Not assigned to anyone yet.",
+      "fromSop": "Assigned when the linked procedure changed",
+      "manual": "Assigned by a manager",
+      "completed": "Passed {date} · {score}%",
+      "cancel": "Cancel assignment for {name}"
+    },
+    "editor": {
+      "detailsTitle": "Course details",
+      "title": "Title",
+      "titlePlaceholder": "e.g. Allergen awareness",
+      "description": "Description",
+      "passMark": "Pass mark (%)",
+      "passMarkHint": "The score needed to pass the quiz.",
+      "validMonths": "Valid for (months)",
+      "validMonthsHint": "Leave empty if it never expires. The training record shows the expiry date.",
+      "linkedSop": "Linked procedure",
+      "linkedSopHint": "Link the procedure this course teaches.",
+      "noSop": "None",
+      "assignOnSopPublish": "When a new version of the procedure is approved, assign this course to everyone who must read it",
+      "lessonsTitle": "Lessons",
+      "lessonsDescription": "Keep each lesson short — a few minutes on a phone.",
+      "lessonNumber": "Lesson {number}",
+      "lessonTitle": "Lesson title",
+      "lessonBody": "Content",
+      "formattingHelp": "Use # for headings, - for bullet points, 1. for numbered steps and **bold** for emphasis.",
+      "addLesson": "Add lesson",
+      "removeLesson": "Remove lesson",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "quizTitle": "Quiz",
+      "quizDescription": "Multiple-choice questions. Learners never see the answers; the score is worked out on the server. Leave empty for a read-and-confirm course.",
+      "questionNumber": "Question {number}",
+      "prompt": "Question",
+      "options": "Answers",
+      "optionNumber": "Answer {number}",
+      "markCorrect": "Answer {number} is correct",
+      "correctHint": "Select the correct answer.",
+      "removeOption": "Remove answer {number}",
+      "addOption": "Add answer",
+      "addQuestion": "Add question",
+      "removeQuestion": "Remove question",
+      "save": "Save draft",
+      "versionNote": "Saving updates the draft of version {number}. Your team keeps seeing the published version until you publish.",
+      "errors": {
+        "title": "Give the course a title (2–160 characters).",
+        "lessonTitle": "Every lesson needs a title.",
+        "lessons": "Add between 1 and 50 lessons.",
+        "prompt": "Every question needs some text.",
+        "option": "Answers can't be empty.",
+        "options": "Each question needs 2 to 6 answers.",
+        "correct": "Choose the correct answer for every question.",
+        "questions": "A course can have up to 50 questions.",
+        "generic": "Please check the course details."
+      }
+    },
+    "learner": {
+      "lesson": "Lesson {number} of {total}",
+      "quizTitle": "Quiz",
+      "quizDescription": "Answer every question. You need {passMark}% to pass, and you can try again if you don't.",
+      "confirmTitle": "Confirm",
+      "confirmDescription": "Confirm once you have read and understood every lesson.",
+      "submit": "Submit answers",
+      "confirm": "I have read and understood this",
+      "completedTitle": "Completed",
+      "completedBody": "You completed this training on {date} with {score}%.",
+      "cancelled": "This training was cancelled by your manager.",
+      "attempts": "Your attempts",
+      "passed": "passed",
+      "notPassed": "not passed"
+    },
+    "quiz": {
+      "answerAll": "Please answer every question.",
+      "passed": "Well done — you passed with {score}%.",
+      "failed": "You scored {score}% ({correct} of {total} correct). Have another look at the lessons and try again."
     }
   }
 }

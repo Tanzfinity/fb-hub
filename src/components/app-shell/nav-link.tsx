@@ -7,12 +7,14 @@ import {
   Bell,
   BookOpen,
   ClipboardCheck,
+  GraduationCap,
   Home,
   ListChecks,
   Menu,
   MessagesSquare,
   Settings,
   SquareCheckBig,
+  Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -25,6 +27,8 @@ const ICONS: Record<string, LucideIcon> = {
   tasks: SquareCheckBig,
   handovers: MessagesSquare,
   sops: BookOpen,
+  staff: Users,
+  training: GraduationCap,
   bell: Bell,
   more: Menu,
 };

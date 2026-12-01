@@ -4,6 +4,18 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Added — 01/12/2026 · Phase 4 (Staff & Training)
+- **Team (Staff Management module):** team directory limited to the people at your sites; profiles with job title, employment type, start date, phone and manager notes (deliberately no date of birth, NI number, right-to-work documents, bank or health data).
+- **Onboarding:** organisation-wide starter steps (with a suggested UK hospitality set) ticked off per person, with who/when recorded.
+- **Certificates and training records:** add qualifications with issue and expiry dates; expired or expiring (30 days) certificates appear in the Action Centre; training records created by passing a course can't be edited or deleted.
+- **Skills matrix:** organisation skills, levels (learning, competent, can train others) signed off by a manager, matrix view of who can do what.
+- **Training Academy:** courses with short lessons and a multiple-choice quiz; immutable published versions with drafts; pass mark and optional validity period; answers are never sent to learners and scoring happens in the database; up to 10 attempts an hour.
+- **Assignments:** assign courses to people at your sites with a due date; notifications; progress per course; cancel; overdue items in the Action Centre for learners and their managers.
+- **Procedure-linked training (phase exit criterion):** a course can be linked to a procedure; when a new version of that procedure is approved, the course is assigned automatically to everyone who must read it.
+- Dashboard "Training due" widget is now live; Training and Team in the navigation.
+- Database: 3 migrations; 4 new permissions; Staff and Training modules made available; 14-check Phase 4 security suite; Phase 3 suite re-run.
+- End-to-end test `e2e/phase4.spec.ts`; shared `RichText` moved to `src/components/ui`, `listTeam` to `src/core/people.ts`.
+
 ### Added — 01/12/2026 · Phase 3 (Daily Operations, Tasks, SOPs, Handovers)
 - **Daily Operations:** checklist templates with immutable versions; tick, note, number, temperature (with safe range) and photo checks; daily, selected-day or any-time schedules with a due time; today's checklists per location; history.
 - **Checklist runner** designed for phones: big touch targets, progress bar, per-answer save status. **Works offline**: answers are kept on the device (per user), sent automatically when the connection returns, never duplicated (client-generated IDs), and timed by when they were actually done.

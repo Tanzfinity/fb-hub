@@ -19,6 +19,9 @@ export async function buildNavItems(ws: Workspace): Promise<NavItem[]> {
     items.push({ href: `${base}/handovers`, label: t("handovers"), icon: "handovers" });
   if (m.has("sop_library"))
     items.push({ href: `${base}/sops`, label: t("procedures"), icon: "sops" });
+  if (m.has("training"))
+    items.push({ href: `${base}/training`, label: t("training"), icon: "training" });
+  if (m.has("staff")) items.push({ href: `${base}/staff`, label: t("staff"), icon: "staff" });
   items.push({ href: `${base}/actions`, label: t("actions"), icon: "actions" });
   items.push({ href: `${base}/notifications`, label: t("notifications"), icon: "bell" });
   if (canSeeSettings(ws))

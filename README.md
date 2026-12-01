@@ -43,7 +43,7 @@ pnpm dev                      # http://localhost:3000
 | `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm format:check` | Quality checks (all run in CI) |
 | `pnpm e2e` | Browser end-to-end test against a running app (needs `E2E_OWNER_*` and `E2E_STAFF_*` test accounts in a **development** project — see `playwright.config.ts`) |
 
-Database: migrations live in `supabase/migrations` and are documented in `docs/DATABASE_SCHEMA.md`. Security tests: run `supabase/tests/rls_core_test.sql`, `rls_phase2_test.sql` and `rls_phase3_test.sql` in the Supabase SQL editor against a **development** project — each rolls itself back and ends with a "TESTS PASSED" message.
+Database: migrations live in `supabase/migrations` and are documented in `docs/DATABASE_SCHEMA.md`. Security tests: run `supabase/tests/rls_core_test.sql`, `rls_phase2_test.sql`, `rls_phase3_test.sql` and `rls_phase4_test.sql` in the Supabase SQL editor against a **development** project — each rolls itself back and ends with a "TESTS PASSED" message.
 
 Signing up requires email confirmation. Supabase's built-in email sender only delivers to the project's team members, so use your own address while testing.
 

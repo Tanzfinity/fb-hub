@@ -22,7 +22,7 @@ _Last updated: 01/12/2026 · Current phase: **Phase 2 complete (01/12/2026) — 
 | **1 – Foundation** ✔ | Next.js + TS + Tailwind + shadcn/ui; design tokens; i18n scaffold (en-GB); Supabase clients (`@supabase/ssr`); auth (sign-up, sign-in, reset, sign-out); core migrations (orgs, profiles, locations, departments, outlets, roles, permissions, memberships, assignments, modules, entitlements, notifications, audit_logs) with RLS + tests; `create_organisation` RPC; app shell with responsive nav; marketing landing placeholder; CI (lint, typecheck, tests); PWA manifest | User can sign up, create an org, see an empty workspace; RLS tests prove isolation; CI green; no secrets committed |
 | **2 – Onboarding & modules** ✔ | Business-type multi-select; business profile; locations/departments setup; module catalogue + enable/disable; dashboard templates & widgets; role/permission editor; invite members | Café, restaurant, pub, hotel and B&B each get a sensible default workspace in < 15 min |
 | **3 – Daily Ops & SOPs** (+ recommended additions) ✔ | Checklist templates/versions/runs (incl. temperature items & corrective actions); tasks; SOP library with versioning, approval, publication, targeted acknowledgement; **shift handovers**; **Action Centre lite**; in-app notifications; offline checklist completion (first cut) | End-to-end SOP-change loop works; a site can run opening/closing and temps for a week |
-| **4 – Staff & Training** | Staff profiles, onboarding status, courses/lessons/quizzes, assignments, certificates & expiry, skills matrix, SOP-linked training | SOP change can trigger a training assignment |
+| **4 – Staff & Training** ✔ | Staff profiles, onboarding status, courses/lessons/quizzes, assignments, certificates & expiry, skills matrix, SOP-linked training | SOP change can trigger a training assignment |
 | **5 – Food safety & allergens** | Cleaning schedules, incidents, monitoring; 14 allergens, ingredients, recipes, menu items, allergen change control with mandatory review and acknowledgement; hardened offline | Ingredient change produces flagged items, review, staff acknowledgement, approved export |
 | **6 – Management intelligence** | Full Action Centre with prioritisation/escalation; reporting; email notifications; trends; multi-location comparison | Manager can run the day from one screen |
 | **7 – Additional modules** | Stock, events, maintenance, audits, integrations | Per-module criteria |
@@ -88,6 +88,10 @@ Known limitations: no automatic invitation emails (needs an approved email provi
 ## 3e. Phase 3 completion report (01/12/2026)
 
 All eight plan items delivered (see CHANGELOG). Deviations: signature checks, SOP file attachments and email notifications are deferred (signature/attachments to Phase 5 hardening, email to Phase 6 — needs an approved email provider). Schedules use simple daily / selected-days / any-time rules instead of full RRULE. The week-long "site runs opening/closing and temps" exit criterion needs a real pilot site and is not yet proven. Verification: see SECURITY.md §1c. Awaiting owner approval before Phase 4.
+
+## 3f. Phase 4 completion report (01/12/2026)
+
+Delivered: team directory and profiles, onboarding steps, certificates with expiry reminders, skills matrix, training courses with versioned lessons and server-scored quizzes, assignments with due dates and progress, and the exit criterion — approving a procedure change assigns its linked course automatically (proven by `rls_phase4_test.sql` Q11 and `e2e/phase4.spec.ts`). Deferred: certificate document/photo uploads, automatic re-assignment when a training record expires (needs a scheduled job), role-based skill requirements, printable completion certificates, video in lessons. Verification: SECURITY.md §1d. Awaiting owner approval before Phase 5.
 
 ## 4. Outstanding decisions for the owner
 

@@ -723,6 +723,50 @@ export type Database = {
       sop_acknowledgements: Tbl<{
         id: string; organisation_id: string; version_id: string; user_id: string; acknowledged_at: string;
       }>;
+      staff_profiles: Tbl<{
+        membership_id: string; organisation_id: string; job_title: string | null; employment_type: string | null;
+        start_date: string | null; phone: string | null; notes: string | null; updated_at: string;
+      }>;
+      onboarding_steps: Tbl<{
+        id: string; organisation_id: string; title: string; position: number; archived_at: string | null; created_at: string;
+      }>;
+      onboarding_progress: Tbl<{
+        id: string; organisation_id: string; membership_id: string; step_id: string; completed_by: string | null; completed_at: string;
+      }>;
+      certificates: Tbl<{
+        id: string; organisation_id: string; membership_id: string; name: string; issuer: string | null;
+        issued_on: string | null; expires_on: string | null; source: "manual" | "training"; source_id: string | null;
+        created_by: string | null; created_at: string;
+      }>;
+      skills: Tbl<{ id: string; organisation_id: string; name: string; archived_at: string | null; created_at: string }>;
+      staff_skills: Tbl<{
+        id: string; organisation_id: string; membership_id: string; skill_id: string;
+        level: "learning" | "competent" | "trainer"; signed_off_by: string | null; signed_off_at: string;
+      }>;
+      courses: Tbl<{
+        id: string; organisation_id: string; title: string; description: string | null; valid_months: number | null;
+        linked_sop_document_id: string | null; assign_on_sop_publish: boolean; current_version_id: string | null;
+        archived_at: string | null; created_by: string | null; created_at: string; updated_at: string;
+      }>;
+      course_versions: Tbl<{
+        id: string; organisation_id: string; course_id: string; version_no: number; status: "draft" | "published" | "superseded";
+        pass_mark: number; published_by: string | null; published_at: string | null; created_at: string;
+      }>;
+      course_lessons: Tbl<{ id: string; organisation_id: string; version_id: string; position: number; title: string; body: string }>;
+      course_questions: Tbl<{
+        id: string; organisation_id: string; version_id: string; position: number; prompt: string; options: string[];
+      }>;
+      course_answer_keys: Tbl<{ question_id: string; organisation_id: string; correct_index: number }>;
+      training_assignments: Tbl<{
+        id: string; organisation_id: string; course_id: string; membership_id: string; user_id: string | null;
+        due_on: string | null; status: "assigned" | "completed" | "cancelled"; source: "manual" | "sop"; source_id: string | null;
+        assigned_by: string | null; assigned_at: string; completed_at: string | null; completed_version_id: string | null;
+        score: number | null;
+      }>;
+      training_attempts: Tbl<{
+        id: string; organisation_id: string; assignment_id: string; version_id: string; user_id: string;
+        answers: number[]; score: number; passed: boolean; submitted_at: string;
+      }>;
     };
     Views: {
       [_ in never]: never;
@@ -754,6 +798,15 @@ export type Database = {
       sop_transition: {
         Args: { p_version_id: string; p_action: string; p_comment?: string | null };
         Returns: string;
+      };
+      save_course_draft: {
+        Args: { p_organisation_id: string; p_course_id: string | null; p_payload: Json };
+        Returns: string;
+      };
+      publish_course: { Args: { p_course_id: string }; Returns: undefined };
+      submit_training_attempt: {
+        Args: { p_assignment_id: string; p_answers: number[] };
+        Returns: { score: number; passed: boolean; correct: number; total: number }[];
       };
       sop_acknowledgement_status: {
         Args: { p_version_id: string };

@@ -138,6 +138,24 @@ handover_items (handover_id, kind[note|incident|maintenance|stock|guest|task], b
 
 Temperature records are checklist responses of kind `temperature` with configurable limits; out-of-range values auto-create a `corrective_action` (draft) and an action-centre item.
 
+## 2b. Phase 4 – Staff & Training (implemented 01/12/2026)
+
+```
+staff_profiles (membership_id PK, org, job_title, employment_type, start_date, phone, notes)
+onboarding_steps (org, title, position, archived_at)
+onboarding_progress (org, membership_id, step_id, completed_by, completed_at) unique(membership, step)
+certificates (org, membership_id, name, issuer, issued_on, expires_on, source[manual|training], source_id)
+skills (org, name unique, archived_at) · staff_skills (org, membership_id, skill_id, level, signed_off_by, signed_off_at)
+courses (org, title, description, valid_months, linked_sop_document_id, assign_on_sop_publish, current_version_id, archived_at)
+course_versions (course_id, version_no, status[draft|published|superseded], pass_mark) one draft per course
+course_lessons (version_id, position, title, body) · course_questions (version_id, position, prompt, options text[])
+course_answer_keys (question_id PK, correct_index) — readable only with training.manage
+training_assignments (org, course_id, membership_id, user_id, due_on, status, source[manual|sop], assigned_by, score…) one open per course+person
+training_attempts (assignment_id, version_id, user_id, answers int[], score, passed)
+```
+
+Rules enforced in the database: staff records are visible to the person and to holders of `staff.view` who share a site with them (or have `locations.access_all`), via `private.can_view_member()`/`can_manage_member()`; course content changes only through `save_course_draft()`/`publish_course()`; attempts only through `submit_training_attempt()`, which scores server-side and on a pass completes the assignment and creates a training certificate; assignments can't be marked completed directly; training certificates can't be edited or deleted; a trigger on `sop_documents.current_version_id` assigns linked courses (due in 14 days) when a procedure version is published. `action_items()` gained `training_due`, `training_overdue` and `certificate_expiring`.
+
 ## 3. Later phases (outline only)
 
 - **Training:** courses, course_versions, lessons, quizzes, quiz_questions, training_assignments, training_attempts, certificates, skills, role_skill_requirements, competency_signoffs.
@@ -177,6 +195,9 @@ Temperature records are checklist responses of kind `temperature` with configura
 | `20261201190646_p3_tasks_and_handovers` | 01/12/2026 | `tasks`, `task_comments` (recurrence, assignment notifications, status-only edits for staff); `handovers`, `handover_items` (acknowledgement rules, convert-to-task) |
 | `20261201190910_p3_sop_library` | 01/12/2026 | `sop_categories`, `sop_documents`, `sop_versions`, `sop_acknowledgements`; `sop_transition()` workflow RPC; `sop_acknowledgement_status()` |
 | `20261201190932_p3_evidence_and_action_centre` | 01/12/2026 | Private `evidence` storage bucket + policies; `action_items()` Action Centre RPC |
+| `20261201200340_p4_permissions_and_staff` | 01/12/2026 | `staff.view/manage`, `training.manage/assign`; Staff and Training modules available; `can_view_member`/`can_manage_member`; staff profiles, onboarding, certificates, skills |
+| `20261201200640_p4_training` | 01/12/2026 | Courses, versions, lessons, questions, answer keys, assignments, attempts; `save_course_draft`, `publish_course`, `submit_training_attempt`; SOP-publish → training assignment trigger |
+| `20261201200720_p4_action_centre_training` | 01/12/2026 | `action_items()` adds training due/overdue and expiring certificates |
 
 Tests (self-rolling-back): `supabase/tests/rls_core_test.sql` — **17/17** and `supabase/tests/rls_phase2_test.sql` — **14/14**, last run 01/12/2026.
 

@@ -55,6 +55,19 @@ _Last updated: 01/12/2026_
 **Offline data on devices:** unsent checklist answers are stored in the browser's local storage, keyed by user, and removed once sent. They contain only answers (no passwords or tokens). Shared devices should sign out at the end of a shift; this will be covered in pilot guidance.
 
 
+## 1d. Phase 4 verification (01/12/2026)
+
+| Check | Result |
+|---|---|
+| Phase 4 RLS suite (`supabase/tests/rls_phase4_test.sql`) | 14/14 passed: modules can be switched on; sign-offs record who signed; team members see only their own records and cannot add certificates; supervisors see their own site's team only and cannot edit; only training managers write courses and drafts stay hidden; assigners can only assign at their sites; learners never read answer keys and wrong answers don't complete training; nobody can mark training completed directly or submit for someone else; a pass completes training and creates an expiring training record; training records can't be edited or deleted, even by the owner; approving a linked procedure assigns the course to its audience; Action Centre shows training due and expiring certificates; switching Staff off hides (keeps) its data; another organisation sees nothing and cannot assign or edit |
+| Phase 3 suite re-run (Action Centre and SOP publishing changed) | 15/15 passed (one Q15 sub-check — another organisation starting a checklist run — was not re-run; it touches no Phase 4 code) |
+| Browser end-to-end tests (`e2e/phase2–4.spec.ts`) | All three passed on a production build. No console errors. Test data deleted afterwards |
+| Supabase security advisor | Warnings only for deliberate RPCs (now also `save_course_draft`, `publish_course`, `submit_training_attempt`, each checking module and permission inside) |
+
+**Personal data (UK GDPR data minimisation):** staff profiles hold only work details. We do not store date of birth, National Insurance numbers, right-to-work documents, bank details or health information; the notes field warns managers not to record sensitive information. Onboarding steps such as "Right to work checked" are reminders only — F&B Hub does not verify legal compliance. Training records are "in-house training" completions, not accredited qualifications.
+
+## 2. Rules (mandatory)
+
 1. **Never** commit secrets. Only `.env.example` with placeholder names is committed.
 2. The Supabase **service-role / secret key never reaches the browser** and is not needed in Phase 1–3. If ever required (e.g. Stripe webhook), it lives only in server-only modules (`import 'server-only'`) and hosting env vars.
 3. **RLS enabled on every table** in exposed schemas, with explicit policies. A table without policies is a failed review.

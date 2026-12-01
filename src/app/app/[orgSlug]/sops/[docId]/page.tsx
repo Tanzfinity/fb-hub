@@ -21,7 +21,7 @@ import {
   startNewSopVersion,
   transitionSop,
 } from "@/modules/sops/actions";
-import { RichText } from "@/modules/sops/components/rich-text";
+import { RichText } from "@/components/ui/rich-text";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("sops");

@@ -182,3 +182,7 @@ The PWA is the mobile strategy until there is evidence (push reliability on iOS,
 | 01/12/2026 | Offline checklist answers use a per-user localStorage outbox with client-generated IDs; device time is accepted within +5 min / −72 h | Implemented |
 | 01/12/2026 | Workflow states (SOP approval, handover acknowledgement, checklist completion) are enforced by triggers/RPCs; the UI only reflects them | Implemented |
 | 01/12/2026 | Form success messages are shown in a workspace-wide notice area (`NoticeProvider`) so confirmation survives the form disappearing | Implemented |
+| 01/12/2026 | Staff data visibility follows shared locations (`private.can_view_member`); the person always sees their own record | Implemented |
+| 01/12/2026 | Quiz answer keys are a separate table readable only by training managers; scoring happens only in `submit_training_attempt()` | Implemented |
+| 01/12/2026 | Modules talk through the database (e.g. SOP publish → training assignment trigger), not through imports; shared helpers live in `src/core` or `src/components` | Implemented |
+| 01/12/2026 | Writes to tables with non-updatable key columns use update-then-insert, not PostgREST upsert (which also updates key columns) | Implemented |
