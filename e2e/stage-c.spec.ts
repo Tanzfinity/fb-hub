@@ -94,7 +94,7 @@ test("Stage C: staff home, briefings and issue reporting", async ({ browser }) =
       phone.getByRole("link", { name: "Busy lunch: two large parties", exact: true }),
     ).toBeVisible();
     const tabs = phone.getByRole("navigation", { name: "Main" }).last();
-    for (const name of ["Home", "Tasks", "Briefing", "Me"])
+    for (const name of ["Home", "Tasks", "Rota", "Me"])
       await expect(tabs.getByRole("link", { name, exact: true })).toBeVisible();
     await expect(tabs.getByRole("link", { name: /^Alerts/ })).toBeVisible();
     await shot(phone, "c1-staff-home");

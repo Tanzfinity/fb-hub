@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import {
   BookOpenCheck,
+  CalendarDays,
+  CalendarPlus,
   CheckCircle2,
   Inbox,
   MessagesSquare,
@@ -13,14 +15,16 @@ import {
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge, EmptyState } from "@/components/ui/feedback";
-import { Label, Textarea } from "@/components/ui/form-controls";
+import { Input, Label, Textarea } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { canApprove, getApprovals } from "@/components/approvals/approvals";
 import { createClient } from "@/lib/supabase/server";
-import { displayName, listPeople } from "@/core/people";
+import { displayName, listPeople, listTeam } from "@/core/people";
 import { getWorkspace } from "@/core/tenancy";
-import { formatDateTime } from "@/core/time";
+import { formatDate, formatDateTime, isoToLondonLocal } from "@/core/time";
+import { decideClaim, decideLeave } from "@/modules/rota/actions";
+import { mondayOf } from "@/modules/rota/week";
 import { transitionSop } from "@/modules/sops/actions";
 import { acknowledgeHandover } from "@/modules/handovers/actions";
 import { takeIssue } from "@/modules/incidents/actions";
@@ -42,13 +46,18 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
   const base = `/app/${slug}`;
 
   const supabase = await createClient();
-  const [a, people, { data: locations }] = await Promise.all([
+  const tr = await getTranslations("rota");
+  const [a, people, team, { data: locations }] = await Promise.all([
     getApprovals(ws),
     listPeople(ws),
+    listTeam(ws),
     supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id),
   ]);
   const site = new Map((locations ?? []).map((l) => [l.id, l.name]));
-  const total = a.sops.length + a.handovers.length + a.issues.length;
+  const total =
+    a.sops.length + a.handovers.length + a.issues.length + a.leave.length + a.claims.length;
+  const member = new Map(team.map((m) => [m.membershipId, m.name]));
+  const local = (iso: string) => isoToLondonLocal(iso);
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
@@ -207,6 +216,106 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
                     <SubmitButton size="sm" variant="secondary">
                       <UserCheck aria-hidden />
                       {t("takeIt")}
+                    </SubmitButton>
+                  </ActionForm>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {a.leave.length ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <CalendarDays className="text-accent-text size-5" aria-hidden />
+              {t("leave")}
+            </CardTitle>
+            <CardDescription>{t("leaveHint")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ul className="divide-border flex flex-col divide-y">
+              {a.leave.map((l) => (
+                <li key={l.id} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
+                  <div>
+                    <p className="font-semibold">{member.get(l.membershipId) ?? t("someone")}</p>
+                    <p className="text-sm">
+                      {t("leaveLine", {
+                        kind: tr(`leaveKinds.${l.kind}`),
+                        from: formatDate(l.startsOn),
+                        to: formatDate(l.endsOn),
+                      })}
+                    </p>
+                    {l.note ? <p className="text-muted-foreground text-sm">{l.note}</p> : null}
+                    <Link
+                      href={`${base}/rota?week=${mondayOf(l.startsOn)}`}
+                      className="text-primary text-xs font-semibold hover:underline"
+                    >
+                      {t("openRota")}
+                    </Link>
+                  </div>
+                  <ActionForm action={decideLeave} className="flex-row flex-wrap items-end gap-3">
+                    <input type="hidden" name="orgSlug" value={slug} />
+                    <input type="hidden" name="leaveId" value={l.id} />
+                    <div className="flex min-w-56 flex-1 flex-col gap-1">
+                      <Label htmlFor={`leave-note-${l.id}`}>{t("decisionNote")}</Label>
+                      <Input id={`leave-note-${l.id}`} name="decisionNote" maxLength={300} />
+                    </div>
+                    <SubmitButton size="sm" name="decision" value="approved">
+                      <CheckCircle2 aria-hidden />
+                      {t("approveLeave")}
+                    </SubmitButton>
+                    <SubmitButton size="sm" variant="secondary" name="decision" value="declined">
+                      {t("declineLeave")}
+                    </SubmitButton>
+                  </ActionForm>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {a.claims.length ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <CalendarPlus className="text-accent-text size-5" aria-hidden />
+              {t("claims")}
+            </CardTitle>
+            <CardDescription>{t("claimsHint")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ul className="divide-border flex flex-col divide-y">
+              {a.claims.map((c) => (
+                <li
+                  key={c.id}
+                  className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                >
+                  <div className="min-w-0">
+                    <p className="font-semibold">{member.get(c.membershipId) ?? t("someone")}</p>
+                    <Link
+                      href={`${base}/rota?week=${mondayOf(local(c.startsAt).slice(0, 10))}`}
+                      className="text-sm hover:underline"
+                    >
+                      {t("claimLine", {
+                        day: formatDate(local(c.startsAt).slice(0, 10)),
+                        start: local(c.startsAt).slice(11, 16),
+                        end: local(c.endsAt).slice(11, 16),
+                        place: site.get(c.locationId) ?? "",
+                      })}
+                    </Link>
+                  </div>
+                  <ActionForm action={decideClaim} className="flex-row flex-wrap gap-2">
+                    <input type="hidden" name="orgSlug" value={slug} />
+                    <input type="hidden" name="claimId" value={c.id} />
+                    <SubmitButton size="sm" name="decision" value="approved">
+                      <CheckCircle2 aria-hidden />
+                      {t("approveClaim")}
+                    </SubmitButton>
+                    <SubmitButton size="sm" variant="secondary" name="decision" value="declined">
+                      {t("declineClaim")}
                     </SubmitButton>
                   </ActionForm>
                 </li>

@@ -110,7 +110,15 @@ _Last updated: 01/12/2026_
 - Server code and the request proxy verify the session with `supabase.auth.getClaims()`: the access token's ES256 signature and expiry are checked locally against the project's public keys (JWKS, cached). This is the same token PostgREST and RLS trust. A signed-out or deleted user's existing token stays valid until it expires (at most the token lifetime, 1 hour by default); sensitive actions are still enforced by RLS and membership checks on every query.
 - `workspace_context()` is SECURITY INVOKER and returns null unless the caller is an active member; it exposes nothing the separate RLS-filtered queries did not. Tests: `supabase/tests/workspace_context_test.sql` — 4/4.
 
-## 2. Rules (mandatory)
+## 1k. Rota (Stage H1, 02/12/2026)
+
+- New tables `shifts`, `shift_claims`, `leave_requests`, `availability`, `rota_people`: RLS on, explicit policies and grants, nothing to `anon`, composite foreign keys keep every row inside its organisation.
+- Staff see only **published** shifts at properties they work at, plus their own; managers (`rota.manage`) see drafts for people they can manage (`private.can_manage_member`). Publishing is `publish_rota()` (SECURITY DEFINER, `search_path = ''`, checks `rota.manage` and the property).
+- Claims, leave and availability always belong to the caller: `membership_id` is set by trigger from `private.my_membership()`, never from the form. Only the requester can cancel; only a manager of that person (never themselves) can approve or decline.
+- Triggers refuse overlapping shifts for one person and shifts at a property the person isn't assigned to. Notifications go through `private.notify()` only.
+- Working Time checks are advisory and computed on the server from data the manager can already see; the page says they are not legal advice. No date of birth, pay or other HR data is stored in H1.
+- Tests: `supabase/tests/rota_test.sql` — 8/8.
+
 
 1. **Never** commit secrets. Only `.env.example` with placeholder names is committed.
 2. The Supabase **service-role / secret key never reaches the browser** and is not needed in Phase 1–3. If ever required (e.g. Stripe webhook), it lives only in server-only modules (`import 'server-only'`) and hosting env vars.

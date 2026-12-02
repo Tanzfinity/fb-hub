@@ -1,0 +1,217 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/**
+ * Stage H1: the rota. Draft shifts, Working Time warnings, publishing, open
+ * shifts claimed by staff, leave requests, and both decided in Approvals.
+ * Same accounts as phase2.spec.ts.
+ */
+const owner = {
+  email: process.env.E2E_OWNER_EMAIL ?? "",
+  password: process.env.E2E_OWNER_PASSWORD ?? "",
+};
+const staff = {
+  email: process.env.E2E_STAFF_EMAIL ?? "",
+  password: process.env.E2E_STAFF_PASSWORD ?? "",
+};
+const shots = process.env.E2E_SCREENSHOT_DIR;
+
+test.skip(
+  !owner.email || !staff.email,
+  "Set E2E_OWNER_* and E2E_STAFF_* to run the end-to-end tests.",
+);
+
+async function signIn(page: Page, who: { email: string; password: string }, path = "/sign-in") {
+  await page.goto(path);
+  await page.getByLabel("Email address").fill(who.email);
+  await page.getByLabel("Password").fill(who.password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+}
+
+async function shot(page: Page, name: string) {
+  if (shots) await page.screenshot({ path: `${shots}/${name}.png`, fullPage: true });
+}
+
+/** Next week's Monday in London (YYYY-MM-DD). */
+function nextMonday() {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date());
+  const d = new Date(`${today}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 7 - ((d.getUTCDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
+}
+
+async function addShift(
+  page: Page,
+  opts: { who: string; dayIndex: number; start: string; end: string; role?: string },
+) {
+  const who = page.getByLabel("Who");
+  if (!(await who.isVisible())) await page.getByText("Add a shift", { exact: true }).click();
+  await expect(who).toBeVisible();
+  await page.getByLabel("Who").selectOption({ label: opts.who });
+  await page.getByLabel("Day").selectOption({ index: opts.dayIndex });
+  await page.getByLabel("Start").fill(opts.start);
+  await page.getByLabel("Finish").fill(opts.end);
+  if (opts.role) await page.getByLabel("Role on this shift").fill(opts.role);
+  const add = page.getByRole("button", { name: "Add shift" });
+  await add.click();
+  await expect(page.getByText("Shift added as a draft.").last()).toBeVisible();
+  await expect(add).toBeEnabled(); // the form has reset for the next shift
+}
+
+test("Stage H1: rota, open shifts, leave and approvals", async ({ browser }) => {
+  const slug = `e2e-${Date.now().toString(36)}`;
+  const week = nextMonday();
+  const ownerCtx = await browser.newContext();
+  const page = await ownerCtx.newPage();
+  const staffCtx = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  const phone = await staffCtx.newPage();
+  const consoleErrors: string[] = [];
+  for (const p of [page, phone])
+    p.on("console", (m) => m.type() === "error" && consoleErrors.push(m.text()));
+
+  await test.step("owner creates a workspace and invites a team member", async () => {
+    await signIn(page, owner, "/sign-in?next=/onboarding");
+    await page.waitForURL("**/onboarding");
+    await page.getByLabel("Business or group name").fill("E2E Rota Bistro");
+    await page.getByLabel("Workspace web address").fill(slug);
+    await page.getByText("Restaurant", { exact: true }).click();
+    await page.getByLabel(/First property name/).fill("Main site");
+    await page.getByRole("button", { name: "Create workspace" }).click();
+    await page.waitForURL(`**/app/${slug}`);
+
+    await page.goto(`/app/${slug}/settings/people`);
+    await page.getByLabel("Their email address").fill(staff.email);
+    await page.getByLabel("Role").selectOption({ label: "Team member" });
+    await page.getByLabel("Property", { exact: true }).selectOption({ label: "Main site" });
+    await page.getByRole("button", { name: "Create invitation link" }).click();
+    const invite = await page.getByLabel("Invitation link").inputValue();
+
+    await signIn(phone, staff, `/sign-in?next=${encodeURIComponent(new URL(invite).pathname)}`);
+    await phone.waitForURL("**/invite/**");
+    await phone.getByRole("button", { name: "Accept invitation" }).click();
+    await phone.waitForURL(`**/app/${slug}`);
+  });
+
+  await test.step("owner drafts next week, sees a Working Time warning and publishes", async () => {
+    await page.goto(`/app/${slug}/rota?week=${week}`);
+    await expect(page.getByRole("heading", { name: "Rota", exact: true })).toBeVisible();
+    await addShift(page, {
+      who: "Sam Staff",
+      dayIndex: 0,
+      start: "14:00",
+      end: "23:00",
+      role: "Floor",
+    });
+    await addShift(page, { who: "Sam Staff", dayIndex: 1, start: "07:00", end: "15:00" });
+    await addShift(page, {
+      who: "Open shift (anyone can claim)",
+      dayIndex: 4,
+      start: "18:00",
+      end: "23:30",
+      role: "Bar",
+    });
+
+    await expect(page.getByText("1 Working Time warning")).toBeVisible();
+    const grid = page.getByRole("table");
+    await expect(grid.getByText(/Only 8 h rest before this shift/)).toBeAttached();
+    await shot(page, "h1-rota-draft");
+
+    await page.getByRole("button", { name: "Publish 3 shifts" }).click();
+    await expect(page.getByText("3 shifts published. The team has been told.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "All published" })).toBeDisabled();
+  });
+
+  await test.step("the team member sees the rota on the phone and claims the open shift", async () => {
+    await phone.goto(`/app/${slug}`);
+    await expect(phone.getByText("Your next shift")).toBeVisible();
+    await expect(phone.getByText(/14:00–23:00/)).toBeVisible();
+    const tabs = phone.getByRole("navigation", { name: "Main" }).last();
+    await tabs.getByRole("link", { name: "Rota", exact: true }).click();
+    await phone.waitForURL(`**/app/${slug}/rota`);
+    await phone.goto(`/app/${slug}/rota?week=${week}`);
+    await expect(phone.getByText("Draft")).toHaveCount(0);
+    await phone.getByRole("button", { name: "Claim" }).click();
+    await expect(phone.getByText("Asked. Your manager will let you know.")).toBeVisible();
+    await shot(phone, "h2-staff-rota");
+  });
+
+  await test.step("the team member asks for leave and marks a day they can't work", async () => {
+    await phone.goto(`/app/${slug}/rota/me`);
+    await expect(phone.getByRole("heading", { name: "Upcoming shifts" })).toBeVisible();
+    const day = new Date(`${week}T12:00:00Z`);
+    day.setUTCDate(day.getUTCDate() + 9);
+    const iso = day.toISOString().slice(0, 10);
+    await phone.getByLabel("From", { exact: true }).fill(iso);
+    await phone.getByLabel("To (inclusive)").fill(iso);
+    await phone.getByLabel("Note", { exact: true }).first().fill("Family wedding");
+    await phone.getByRole("button", { name: "Ask for leave" }).click();
+    await expect(phone.getByText("Leave requested.")).toBeVisible();
+
+    await phone.getByLabel("Day", { exact: true }).selectOption({ label: "Wed" });
+    await phone.getByText("All day", { exact: true }).click();
+    await phone.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(phone.getByText("Not available all day")).toBeVisible();
+    await shot(phone, "h3-my-shifts");
+  });
+
+  await test.step("owner decides both in Approvals", async () => {
+    await page.goto(`/app/${slug}/approvals`);
+    await expect(page.getByRole("heading", { name: "Open-shift claims" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Leave requests" })).toBeVisible();
+    await shot(page, "h4-approvals");
+    await page.getByRole("button", { name: "Give them the shift" }).click();
+    await expect(page.getByText("Shift given to them.")).toBeVisible();
+    await page.getByLabel("Note for them (optional)").fill("Enjoy the wedding");
+    await page.getByRole("button", { name: "Approve", exact: true }).click();
+    await expect(page.getByText("Leave approved.")).toBeVisible();
+
+    await page.goto(`/app/${slug}/rota?week=${week}`);
+    const samRow = page.getByRole("row").filter({ hasText: "Sam Staff" });
+    await expect(samRow.getByText("18:00–23:30")).toBeVisible();
+    await page.goto(
+      `/app/${slug}/rota?week=${new Date(new Date(`${week}T12:00:00Z`).getTime() + 7 * 864e5).toISOString().slice(0, 10)}`,
+    );
+    await expect(
+      page.getByRole("row").filter({ hasText: "Sam Staff" }).getByText("On leave"),
+    ).toBeVisible();
+  });
+
+  await test.step("the team member sees the decisions", async () => {
+    await phone.goto(`/app/${slug}/rota/me`);
+    await expect(phone.getByText("18:00–23:30")).toBeVisible();
+    await expect(phone.getByText("Enjoy the wedding")).toBeVisible();
+  });
+
+  await test.step("team members cannot edit the rota", async () => {
+    await phone.goto(`/app/${slug}/rota?week=${week}`);
+    await expect(phone.getByText("Add a shift")).toHaveCount(0);
+    await phone.goto(`/app/${slug}/rota/people`);
+    await expect(phone.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  });
+
+  await test.step("owner copies the week forward and edits a shift", async () => {
+    const following = new Date(new Date(`${week}T12:00:00Z`).getTime() + 7 * 864e5)
+      .toISOString()
+      .slice(0, 10);
+    await page.goto(`/app/${slug}/rota?week=${following}`);
+    await page.getByRole("button", { name: "Copy last week" }).click();
+    await expect(page.getByText(/3 shifts copied as drafts/)).toBeVisible();
+    await page
+      .getByRole("table")
+      .getByRole("link", { name: /07:00–15:00/ })
+      .click();
+    await page.waitForURL(/\/rota\/shifts\/[0-9a-f-]{36}/);
+    await page.getByLabel("Start").fill("08:00");
+    await page.getByRole("button", { name: "Save shift" }).click();
+    await expect(page.getByText("Shift saved.")).toBeVisible();
+    await page.getByRole("button", { name: "Delete shift" }).click();
+    await page.waitForURL(
+      (url) => url.pathname.endsWith("/rota") && url.searchParams.get("week") === following,
+    );
+  });
+
+  expect(consoleErrors).toEqual([]);
+});

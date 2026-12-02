@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import {
+  CalendarDays,
   ChevronRight,
   ClipboardCheck,
   Megaphone,
@@ -15,7 +16,7 @@ import { ActionList } from "@/components/action-centre/action-list";
 import { createClient } from "@/lib/supabase/server";
 import { can, type Workspace } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
-import { formatDateTime, londonToday, nowMs } from "@/core/time";
+import { formatDate, formatDateTime, isoToLondonLocal, londonToday, nowMs } from "@/core/time";
 import { BriefingAck } from "@/modules/briefings/components/briefing-ack";
 
 /**
@@ -32,7 +33,7 @@ export async function StaffHome({ ws, greeting }: { ws: Workspace; greeting: Rea
   const supabase = await createClient();
   const { current } = await getCurrentProperty(ws);
 
-  const [briefings, myAcks, tasks, checks, myReports] = await Promise.all([
+  const [briefings, myAcks, tasks, checks, myReports, nextShift] = await Promise.all([
     m.has("briefings")
       ? supabase
           .from("briefings")
@@ -71,6 +72,18 @@ export async function StaffHome({ ws, greeting }: { ws: Workspace; greeting: Rea
           .eq("reported_by", ws.user.id)
           .neq("status", "resolved")
       : Promise.resolve({ count: 0 }),
+    m.has("rota")
+      ? supabase
+          .from("shifts")
+          .select("id, starts_at, ends_at, role_label")
+          .eq("organisation_id", ws.organisation.id)
+          .eq("membership_id", ws.membershipId)
+          .eq("status", "published")
+          .gt("ends_at", nowIso)
+          .order("starts_at")
+          .limit(1)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
 
   const acked = new Map((myAcks.data ?? []).map((a) => [a.briefing_id, a.acknowledged_at]));
@@ -96,6 +109,41 @@ export async function StaffHome({ ws, greeting }: { ws: Workspace; greeting: Rea
             {t("reportIssue")}
           </Link>
         </Button>
+      ) : null}
+
+      {m.has("rota") ? (
+        <Card>
+          <CardContent className="flex items-center gap-4 pt-6">
+            <CalendarDays className="text-accent-text size-6 shrink-0" aria-hidden />
+            <div className="min-w-0 flex-1">
+              <h2 className="text-sm font-semibold">{t("nextShift")}</h2>
+              {nextShift.data ? (
+                <p className="text-lg font-bold tabular-nums">
+                  {t("nextShiftLine", {
+                    day: formatDate(isoToLondonLocal(nextShift.data.starts_at).slice(0, 10)),
+                    start: isoToLondonLocal(nextShift.data.starts_at).slice(11, 16),
+                    end: isoToLondonLocal(nextShift.data.ends_at).slice(11, 16),
+                  })}
+                  {nextShift.data.role_label ? (
+                    <span className="text-muted-foreground text-sm font-normal">
+                      {" "}
+                      · {nextShift.data.role_label}
+                    </span>
+                  ) : null}
+                </p>
+              ) : (
+                <p className="text-muted-foreground text-sm">{t("noNextShift")}</p>
+              )}
+            </div>
+            <Link
+              href={`${base}/rota/me`}
+              className="text-primary flex shrink-0 items-center gap-1 text-sm font-semibold hover:underline"
+            >
+              {t("seeRota")}
+              <ChevronRight className="size-4" aria-hidden />
+            </Link>
+          </CardContent>
+        </Card>
       ) : null}
 
       {m.has("briefings") ? (

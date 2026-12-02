@@ -4,6 +4,17 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Added — 02/12/2026 · Redesign Stage H1: rota, leave and Working Time checks
+- **Rota & Leave** (new menu entry and staff phone tab; module switched on for every workspace): a week grid per property with an open-shifts row, approved leave, each person's weekly hours and warning marks; phones get a day-by-day list.
+- **Managers** (new permission "Manage the rota": Owner, Admin, Manager, General, Department and Duty Manager) add shifts as drafts (overnight shifts supported), edit or delete them, **copy last week**, and **publish** the week. Publishing tells each person; changing or deleting a published shift tells them too. A person can't be given two overlapping shifts or a shift at a property they don't work at.
+- **Open shifts:** staff claim them from the rota; the manager gives the shift in **Approvals**, and the person is told either way.
+- **Leave:** staff ask for annual, unpaid or other leave from **My shifts**; managers approve or decline in **Approvals** with an optional note. Approved leave shows on the grid. Staff can cancel a pending request, or approved leave that hasn't started.
+- **Availability:** staff record regular times they can't work; managers see them on the grid.
+- **Working Time warnings** (planning aid, not legal advice; adult workers): under 11 hours' rest between shifts, over 6 hours with less than a 20-minute break, no 24-hour rest in the week, over 48 hours in the week or on average over 17 weeks without a recorded opt-out, a shift on approved leave or when someone said they're unavailable. **Working Time settings** record a signed 48-hour opt-out and contracted hours per person.
+- **Staff home:** "Your next shift" card. On staff phones the **Rota** tab replaces the Briefing tab; today's briefing stays at the top of Home and the briefings list is under Me.
+- Deferred to **H2:** clocking in and out, timesheets against the rota, shift swaps, labour cost (needs pay rates from Stage I). Young-worker limits need date of birth (Stage I).
+- **Tests:** `supabase/tests/rota_test.sql` (8/8), 55 unit tests (Working Time rules), new `e2e/stage-h.spec.ts`; all eight end-to-end suites pass.
+
 ### Changed — 02/12/2026 · Faster page opening (owner report: buttons lag)
 - **Cause found by measurement:** opening a page made 7–8 database calls one after another, including two full sign-in checks with the Auth server, and the browser's background pre-loading of menu links repeated all of it. Nothing appeared until the server had finished.
 - **Sign-in is now checked locally** (`getClaims()`), verifying the session token with the project's public ES256 key instead of calling the Auth server on every request. The database still applies the same token.

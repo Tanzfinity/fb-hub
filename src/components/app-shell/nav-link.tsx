@@ -7,6 +7,7 @@ import {
   BarChart3,
   Bell,
   BookOpen,
+  CalendarDays,
   Building2,
   ClipboardCheck,
   Home,
@@ -41,6 +42,7 @@ const ICONS: Record<string, LucideIcon> = {
   profile: UserRound,
   approvals: Inbox,
   reports: BarChart3,
+  rota: CalendarDays,
 };
 
 export type NavItem = {

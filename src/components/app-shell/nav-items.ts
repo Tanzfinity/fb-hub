@@ -42,6 +42,13 @@ export async function buildNavSections(ws: Workspace): Promise<NavSection[]> {
       label: t("briefings"),
       icon: "briefings",
     });
+  if (m.has("rota"))
+    operations.push({
+      href: `${base}/rota`,
+      label: t("rota"),
+      short: t("short.rota"),
+      icon: "rota",
+    });
   if (m.has("staff"))
     operations.push({
       href: `${base}/staff`,
@@ -114,7 +121,9 @@ export async function buildStaffTabs(ws: Workspace, unreadCount: number): Promis
       icon: "tasks",
       match: [`${base}/tasks`, `${base}/checklists`, `${base}/actions`],
     });
-  if (m.has("briefings"))
+  // Shifts matter daily, so Rota takes the tab; today's briefing is on Home.
+  if (m.has("rota")) tabs.push({ href: `${base}/rota`, label: t("short.rota"), icon: "rota" });
+  else if (m.has("briefings"))
     tabs.push({ href: `${base}/briefings`, label: t("briefing"), icon: "briefings" });
   tabs.push({
     href: `${base}/notifications`,
@@ -126,7 +135,14 @@ export async function buildStaffTabs(ws: Workspace, unreadCount: number): Promis
     href: `${base}/me`,
     label: t("me"),
     icon: "profile",
-    match: [`${base}/more`, `${base}/issues`, `${base}/handovers`, `${base}/sops`, `${base}/staff`],
+    match: [
+      `${base}/more`,
+      `${base}/issues`,
+      `${base}/handovers`,
+      `${base}/sops`,
+      `${base}/staff`,
+      ...(m.has("rota") ? [`${base}/briefings`] : []),
+    ],
   });
   return tabs;
 }

@@ -1,0 +1,399 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import {
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Send,
+  TriangleAlert,
+  UserRound,
+} from "lucide-react";
+import { PageHeader } from "@/components/app-shell/page-header";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Alert, Badge } from "@/components/ui/feedback";
+import { ActionForm } from "@/components/forms/action-form";
+import { SubmitButton } from "@/components/forms/submit-button";
+import { getWorkspace, requireModule } from "@/core/tenancy";
+import { getCurrentProperty } from "@/core/properties";
+import { addDays, formatDate, isoToLondonLocal, londonToday } from "@/core/time";
+import { cn } from "@/lib/utils";
+import { claimShift, copyPreviousWeek, publishWeek } from "@/modules/rota/actions";
+import { loadRotaWeek, type RotaShift } from "@/modules/rota/data";
+import { AddShiftPanel } from "@/modules/rota/components/add-shift-panel";
+import { ShiftForm } from "@/modules/rota/components/shift-form";
+import { parseWeek } from "@/modules/rota/week";
+import { workedHours, type WtWarning } from "@/modules/rota/working-time";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("rota");
+  return { title: t("title") };
+}
+
+const hhmm = (iso: string) => isoToLondonLocal(iso).slice(11, 16);
+const dayOf = (iso: string) => isoToLondonLocal(iso).slice(0, 10);
+
+export default async function RotaPage({ params, searchParams }: PageProps<"/app/[orgSlug]/rota">) {
+  const { orgSlug } = await params;
+  const sp = await searchParams;
+  const ws = await getWorkspace(orgSlug);
+  requireModule(ws, "rota");
+  const t = await getTranslations("rota");
+  const tw = await getTranslations("rota.weekdays");
+  const tk = await getTranslations("rota.warnings");
+  const slug = ws.organisation.slug;
+  const base = `/app/${slug}/rota`;
+  const today = londonToday();
+  const monday = parseWeek(sp.week, today);
+  const { current } = await getCurrentProperty(ws);
+
+  if (!current) {
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHeader eyebrow={ws.organisation.name} title={t("title")} />
+        <Alert tone="info">{t("noProperty")}</Alert>
+      </div>
+    );
+  }
+
+  const data = await loadRotaWeek(ws, current.id, monday);
+  const { manager, days, people, shifts, openShifts } = data;
+  const name = new Map(people.map((p) => [p.membershipId, p.name]));
+  const dept = new Map(data.departments.map((d) => [d.id, d.name]));
+  const warningsByShift = new Map<string, WtWarning[]>();
+  const warningsByPerson = new Map<string, WtWarning[]>();
+  for (const w of data.warnings) {
+    if (w.shiftId) warningsByShift.set(w.shiftId, [...(warningsByShift.get(w.shiftId) ?? []), w]);
+    warningsByPerson.set(w.membershipId, [...(warningsByPerson.get(w.membershipId) ?? []), w]);
+  }
+  const myClaims = new Set(
+    data.claims.filter((c) => c.membership_id === ws.membershipId).map((c) => c.shift_id),
+  );
+  const dow = (d: string) => ((new Date(`${d}T12:00:00Z`).getUTCDay() + 6) % 7) + 1;
+  const onLeave = (person: string, day: string) =>
+    data.leave.find((l) => l.membership_id === person && l.starts_on <= day && day <= l.ends_on);
+  const unavailable = (person: string, day: string) =>
+    data.availability.filter((a) => a.membership_id === person && a.weekday === dow(day));
+  const warnText = (w: WtWarning) => tk(w.kind, { value: w.value ?? 0 });
+
+  const ShiftChip = ({ s }: { s: RotaShift }) => {
+    const ws_ = warningsByShift.get(s.id) ?? [];
+    const label = `${hhmm(s.starts_at)}–${hhmm(s.ends_at)}`;
+    const inner = (
+      <>
+        <span className="block font-semibold tracking-tight whitespace-nowrap tabular-nums">
+          {label}
+        </span>
+        {s.role_label || s.department_id ? (
+          <span className="text-muted-foreground block truncate text-xs">
+            {[s.role_label, s.department_id ? dept.get(s.department_id) : null]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+        ) : null}
+        <span className="mt-1 flex flex-wrap gap-1">
+          {s.status === "draft" ? <Badge tone="neutral">{t("draft")}</Badge> : null}
+          {ws_.length ? (
+            <Badge tone="warning" title={ws_.map(warnText).join("\n")}>
+              <TriangleAlert aria-hidden />
+              {ws_.length}
+              <span className="sr-only">{ws_.map(warnText).join(". ")}</span>
+            </Badge>
+          ) : null}
+        </span>
+      </>
+    );
+    const cls = cn(
+      "block rounded-md border px-1.5 py-1.5 text-sm",
+      s.status === "draft"
+        ? "border-dashed border-border bg-surface"
+        : "border-accent/40 bg-accent/10",
+    );
+    return manager ? (
+      <Link
+        href={`${base}/shifts/${s.id}?week=${monday}`}
+        className={cn(cls, "hover:bg-surface-muted")}
+      >
+        {inner}
+      </Link>
+    ) : (
+      <div className={cls}>{inner}</div>
+    );
+  };
+
+  const OpenShift = ({ s }: { s: RotaShift }) => (
+    <div className="flex flex-col gap-1">
+      <ShiftChip s={s} />
+      {!manager && s.status === "published" ? (
+        myClaims.has(s.id) ? (
+          <span className="text-muted-foreground text-xs">{t("requested")}</span>
+        ) : (
+          <ActionForm action={claimShift}>
+            <input type="hidden" name="orgSlug" value={slug} />
+            <input type="hidden" name="shiftId" value={s.id} />
+            <SubmitButton size="sm" variant="secondary" className="h-8 w-full text-xs">
+              {t("claim")}
+            </SubmitButton>
+          </ActionForm>
+        )
+      ) : null}
+    </div>
+  );
+
+  const DayNotes = ({ person, day }: { person: string; day: string }) => {
+    const leave = onLeave(person, day);
+    const blocks = unavailable(person, day);
+    return (
+      <>
+        {leave ? (
+          <Badge
+            tone={leave.status === "approved" ? "info" : "neutral"}
+            className="w-full justify-center"
+          >
+            {leave.status === "approved" ? t("onLeave") : t("leaveRequestedShort")}
+          </Badge>
+        ) : null}
+        {manager && blocks.length ? (
+          <span className="text-muted-foreground block text-[11px]">
+            {blocks
+              .map((b) =>
+                b.start_time
+                  ? `${t("notAvailable")} ${b.start_time.slice(0, 5)}–${b.end_time?.slice(0, 5)}`
+                  : t("notAvailableAllDay"),
+              )
+              .join(", ")}
+          </span>
+        ) : null}
+      </>
+    );
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        eyebrow={`${ws.organisation.name} · ${current.name}`}
+        title={t("title")}
+        description={manager ? t("descriptionManager") : t("descriptionStaff")}
+        actions={
+          <Button asChild variant="secondary">
+            <Link href={`${base}/me`}>
+              <UserRound aria-hidden />
+              {t("myShifts")}
+            </Link>
+          </Button>
+        }
+      />
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Button asChild variant="secondary" size="sm">
+          <Link href={`${base}?week=${addDays(monday, -7)}`} aria-label={t("previousWeek")}>
+            <ChevronLeft aria-hidden />
+          </Link>
+        </Button>
+        <p className="flex items-center gap-2 font-semibold">
+          <CalendarDays className="size-4" aria-hidden />
+          {t("weekOf", { start: formatDate(days[0]), end: formatDate(days[6]) })}
+        </p>
+        <Button asChild variant="secondary" size="sm">
+          <Link href={`${base}?week=${addDays(monday, 7)}`} aria-label={t("nextWeek")}>
+            <ChevronRight aria-hidden />
+          </Link>
+        </Button>
+        {monday !== parseWeek(undefined, today) ? (
+          <Link href={base} className="text-primary text-sm font-semibold hover:underline">
+            {t("thisWeek")}
+          </Link>
+        ) : null}
+        {manager ? (
+          <span className="flex flex-wrap gap-2 sm:ml-auto">
+            <ActionForm action={copyPreviousWeek}>
+              <input type="hidden" name="orgSlug" value={slug} />
+              <input type="hidden" name="locationId" value={current.id} />
+              <input type="hidden" name="week" value={monday} />
+              <SubmitButton size="sm" variant="secondary">
+                <Copy aria-hidden />
+                {t("copyLastWeek")}
+              </SubmitButton>
+            </ActionForm>
+            <ActionForm action={publishWeek}>
+              <input type="hidden" name="orgSlug" value={slug} />
+              <input type="hidden" name="locationId" value={current.id} />
+              <input type="hidden" name="week" value={monday} />
+              <SubmitButton size="sm" disabled={data.drafts === 0}>
+                <Send aria-hidden />
+                {data.drafts ? t("publish", { count: data.drafts }) : t("allPublished")}
+              </SubmitButton>
+            </ActionForm>
+          </span>
+        ) : null}
+      </div>
+
+      {manager ? (
+        <AddShiftPanel label={t("addShift")} defaultOpen={shifts.length === 0}>
+          <ShiftForm
+            orgSlug={slug}
+            locationId={current.id}
+            days={days}
+            people={people}
+            departments={data.departments}
+            defaultDate={days.includes(today) ? today : days[0]}
+          />
+        </AddShiftPanel>
+      ) : null}
+
+      {manager && data.warnings.length ? (
+        <Alert tone="warning" title={t("warningsTitle", { count: data.warnings.length })}>
+          {t("warningsBody")}
+        </Alert>
+      ) : null}
+
+      {/* Desktop and tablet: the week grid */}
+      <Card className="hidden md:block">
+        <CardContent className="overflow-x-auto p-0">
+          <table className="w-full min-w-[980px] table-fixed text-sm">
+            <caption className="sr-only">{t("gridCaption")}</caption>
+            <thead>
+              <tr className="border-border border-b">
+                <th scope="col" className="w-40 p-3 text-left font-semibold">
+                  {t("person")}
+                </th>
+                {days.map((d) => (
+                  <th
+                    key={d}
+                    scope="col"
+                    className={cn("p-3 text-left font-semibold", d === today && "text-accent-text")}
+                  >
+                    {tw(String(dow(d)))}
+                    <span className="text-muted-foreground block text-xs font-normal">
+                      {formatDate(d).slice(0, 5)}
+                    </span>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {openShifts.length || manager ? (
+                <tr className="border-border bg-surface-muted/50 border-b align-top">
+                  <th scope="row" className="p-3 text-left font-semibold">
+                    {t("openShifts")}
+                  </th>
+                  {days.map((d) => (
+                    <td key={d} className="space-y-1.5 p-2">
+                      {openShifts
+                        .filter((s) => dayOf(s.starts_at) === d)
+                        .map((s) => (
+                          <OpenShift key={s.id} s={s} />
+                        ))}
+                    </td>
+                  ))}
+                </tr>
+              ) : null}
+              {people.map((p) => {
+                const mine = shifts.filter((s) => s.membership_id === p.membershipId);
+                const hours = mine.reduce(
+                  (sum, s) =>
+                    sum +
+                    workedHours({
+                      startsAt: s.starts_at,
+                      endsAt: s.ends_at,
+                      breakMinutes: s.break_minutes,
+                    }),
+                  0,
+                );
+                const personWarnings = (warningsByPerson.get(p.membershipId) ?? []).filter(
+                  (w) => !w.shiftId,
+                );
+                return (
+                  <tr
+                    key={p.membershipId}
+                    className={cn(
+                      "border-border border-b align-top",
+                      p.membershipId === ws.membershipId && "bg-accent/5",
+                    )}
+                  >
+                    <th scope="row" className="p-3 text-left font-normal">
+                      <span className="block truncate font-semibold">{p.name}</span>
+                      <span className="text-muted-foreground text-xs">
+                        {t("hours", { n: Math.round(hours * 10) / 10 })}
+                      </span>
+                      {personWarnings.map((w, i) => (
+                        <span key={i} className="text-warning mt-1 flex items-start gap-1 text-xs">
+                          <TriangleAlert className="mt-0.5 size-3 shrink-0" aria-hidden />
+                          {warnText(w)}
+                        </span>
+                      ))}
+                    </th>
+                    {days.map((d) => (
+                      <td key={d} className="space-y-1.5 p-2">
+                        <DayNotes person={p.membershipId} day={d} />
+                        {mine
+                          .filter((s) => dayOf(s.starts_at) === d)
+                          .map((s) => (
+                            <ShiftChip key={s.id} s={s} />
+                          ))}
+                      </td>
+                    ))}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </CardContent>
+      </Card>
+
+      {/* Phones: one day at a time */}
+      <div className="flex flex-col gap-4 md:hidden">
+        {days.map((d) => {
+          const dayShifts = shifts.filter((s) => dayOf(s.starts_at) === d);
+          return (
+            <Card key={d}>
+              <CardHeader className="pb-2">
+                <CardTitle className={cn("text-base", d === today && "text-accent-text")}>
+                  {tw(String(dow(d)))} {formatDate(d)}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-2">
+                {dayShifts.length === 0 ? (
+                  <p className="text-muted-foreground text-sm">{t("noShiftsDay")}</p>
+                ) : (
+                  dayShifts.map((s) => (
+                    <div key={s.id} className="flex items-start gap-3">
+                      <span className="w-28 shrink-0 pt-1.5 text-sm font-medium">
+                        {s.membership_id
+                          ? (name.get(s.membership_id) ?? t("someone"))
+                          : t("openShift")}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        {s.membership_id ? <ShiftChip s={s} /> : <OpenShift s={s} />}
+                      </div>
+                    </div>
+                  ))
+                )}
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+
+      {manager ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("people.title")}</CardTitle>
+            <CardDescription>{t("people.hint")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Link
+              href={`${base}/people`}
+              className="text-primary text-sm font-semibold hover:underline"
+            >
+              {t("people.open")}
+            </Link>
+          </CardContent>
+        </Card>
+      ) : null}
+      <p className="text-muted-foreground text-xs">{t("disclaimer")}</p>
+    </div>
+  );
+}
