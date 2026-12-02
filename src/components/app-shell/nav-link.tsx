@@ -10,6 +10,7 @@ import {
   CalendarDays,
   Building2,
   ClipboardCheck,
+  Clock,
   Home,
   Inbox,
   ListChecks,
@@ -18,6 +19,7 @@ import {
   MessagesSquare,
   Settings,
   SquareCheckBig,
+  Timer,
   TriangleAlert,
   UserRound,
   Users,
@@ -43,6 +45,8 @@ const ICONS: Record<string, LucideIcon> = {
   approvals: Inbox,
   reports: BarChart3,
   rota: CalendarDays,
+  clock: Clock,
+  timesheets: Timer,
 };
 
 export type NavItem = {

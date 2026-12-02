@@ -8,7 +8,7 @@ import { CheckboxTile } from "@/components/ui/checkbox-tile";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
-import { getWorkspace, requireModule } from "@/core/tenancy";
+import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { addDays, formatDate, isoToLondonLocal, londonToday, nowMs } from "@/core/time";
 import {
   addAvailability,
@@ -20,6 +20,8 @@ import { weekBounds } from "@/modules/rota/week";
 import { leaveBalance, leaveYear } from "@/modules/rota/planning";
 import { offerShift, takeShift, withdrawOffer } from "@/modules/rota/planning-actions";
 import { listTeam } from "@/core/people";
+import { paidMinutes } from "@/modules/time/attendance";
+import { PinForm } from "@/modules/time/components/pin-form";
 import { workedHours } from "@/modules/rota/working-time";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -55,62 +57,104 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
     .maybeSingle();
   const startMonth = settingsRow?.leave_year_start_month ?? 1;
   const year = leaveYear(today, startMonth);
-  const [shifts, leave, availability, claims, locations, swaps, mine, yearLeave, team] =
-    await Promise.all([
-      supabase
-        .from("shifts")
-        .select("id, location_id, starts_at, ends_at, break_minutes, role_label, notes")
-        .eq("organisation_id", org)
-        .eq("membership_id", ws.membershipId)
-        .eq("status", "published")
-        .gte("ends_at", from)
-        .order("starts_at")
-        .limit(60),
-      supabase
-        .from("leave_requests")
-        .select("id, kind, starts_on, ends_on, status, note, decision_note")
-        .eq("organisation_id", org)
-        .eq("membership_id", ws.membershipId)
-        .gte("ends_on", addDays(today, -60))
-        .order("starts_on", { ascending: false }),
-      supabase
-        .from("availability")
-        .select("id, weekday, start_time, end_time, note")
-        .eq("organisation_id", org)
-        .eq("membership_id", ws.membershipId)
-        .order("weekday"),
-      supabase
-        .from("shift_claims")
-        .select("id, status, shift_id, created_at")
-        .eq("organisation_id", org)
-        .eq("membership_id", ws.membershipId)
-        .order("created_at", { ascending: false })
-        .limit(10),
-      supabase.from("locations").select("id, name").eq("organisation_id", org),
-      supabase
-        .from("shift_swaps")
-        .select(
-          "id, shift_id, from_membership_id, to_membership_id, taker_membership_id, return_shift_id, status, note, created_at",
-        )
-        .eq("organisation_id", org)
-        .in("status", ["offered", "accepted"])
-        .order("created_at", { ascending: false })
-        .limit(30),
-      supabase
-        .from("rota_people")
-        .select("leave_days")
-        .eq("membership_id", ws.membershipId)
-        .maybeSingle(),
-      supabase
-        .from("leave_requests")
-        .select("kind, status, starts_on, ends_on")
-        .eq("organisation_id", org)
-        .eq("membership_id", ws.membershipId)
-        .eq("kind", "annual_leave")
-        .lte("starts_on", year.to)
-        .gte("ends_on", year.from),
-      listTeam(ws),
-    ]);
+  const timeOn = ws.enabledModules.has("time_attendance") && can(ws, "time.clock");
+  const [
+    shifts,
+    leave,
+    availability,
+    claims,
+    locations,
+    swaps,
+    mine,
+    yearLeave,
+    team,
+    myTime,
+    pinStatus,
+  ] = await Promise.all([
+    supabase
+      .from("shifts")
+      .select("id, location_id, starts_at, ends_at, break_minutes, role_label, notes")
+      .eq("organisation_id", org)
+      .eq("membership_id", ws.membershipId)
+      .eq("status", "published")
+      .gte("ends_at", from)
+      .order("starts_at")
+      .limit(60),
+    supabase
+      .from("leave_requests")
+      .select("id, kind, starts_on, ends_on, status, note, decision_note")
+      .eq("organisation_id", org)
+      .eq("membership_id", ws.membershipId)
+      .gte("ends_on", addDays(today, -60))
+      .order("starts_on", { ascending: false }),
+    supabase
+      .from("availability")
+      .select("id, weekday, start_time, end_time, note")
+      .eq("organisation_id", org)
+      .eq("membership_id", ws.membershipId)
+      .order("weekday"),
+    supabase
+      .from("shift_claims")
+      .select("id, status, shift_id, created_at")
+      .eq("organisation_id", org)
+      .eq("membership_id", ws.membershipId)
+      .order("created_at", { ascending: false })
+      .limit(10),
+    supabase.from("locations").select("id, name").eq("organisation_id", org),
+    supabase
+      .from("shift_swaps")
+      .select(
+        "id, shift_id, from_membership_id, to_membership_id, taker_membership_id, return_shift_id, status, note, created_at",
+      )
+      .eq("organisation_id", org)
+      .in("status", ["offered", "accepted"])
+      .order("created_at", { ascending: false })
+      .limit(30),
+    supabase
+      .from("rota_people")
+      .select("leave_days")
+      .eq("membership_id", ws.membershipId)
+      .maybeSingle(),
+    supabase
+      .from("leave_requests")
+      .select("kind, status, starts_on, ends_on")
+      .eq("organisation_id", org)
+      .eq("membership_id", ws.membershipId)
+      .eq("kind", "annual_leave")
+      .lte("starts_on", year.to)
+      .gte("ends_on", year.from),
+    listTeam(ws),
+    timeOn
+      ? supabase
+          .from("time_entries")
+          .select(
+            "id, membership_id, shift_id, clock_in_at, clock_out_at, break_minutes_override, in_outside, out_outside, in_distance_m, status",
+          )
+          .eq("organisation_id", org)
+          .eq("membership_id", ws.membershipId)
+          .gte("clock_in_at", new Date(nowMs() - 14 * 864e5).toISOString())
+          .order("clock_in_at", { ascending: false })
+      : Promise.resolve({ data: [] as never[] }),
+    timeOn
+      ? supabase.rpc("clock_status", {
+          p_org: org,
+          p_location: [...ws.assignedLocationIds][0] ?? "00000000-0000-0000-0000-000000000000",
+        })
+      : Promise.resolve({ data: null }),
+  ]);
+  const timeIds = (myTime.data ?? []).map((e) => e.id);
+  const { data: myBreaks } = timeIds.length
+    ? await supabase
+        .from("time_breaks")
+        .select("entry_id, started_at, ended_at")
+        .in("entry_id", timeIds)
+    : { data: [] as { entry_id: string; started_at: string; ended_at: string | null }[] };
+  const breakList = (myBreaks ?? []).map((b) => ({
+    entryId: b.entry_id,
+    startedAt: b.started_at,
+    endedAt: b.ended_at,
+  }));
+  const hasPin = Boolean((pinStatus.data as { has_pin?: boolean } | null)?.has_pin);
   const swapShiftIds = [...new Set((swaps.data ?? []).map((w) => w.shift_id))];
   const { data: swapShifts } = swapShiftIds.length
     ? await supabase
@@ -254,6 +298,65 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
           )}
         </CardContent>
       </Card>
+
+      {timeOn ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("time.title")}</CardTitle>
+            <CardDescription>{t("time.hint")}</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-6">
+            {(myTime.data ?? []).length === 0 ? (
+              <p className="text-muted-foreground text-sm">{t("time.none")}</p>
+            ) : (
+              <ul className="divide-border flex flex-col divide-y">
+                {(myTime.data ?? []).map((e) => {
+                  const entry = {
+                    id: e.id,
+                    membershipId: e.membership_id,
+                    shiftId: e.shift_id,
+                    clockInAt: e.clock_in_at,
+                    clockOutAt: e.clock_out_at,
+                    breakMinutesOverride: e.break_minutes_override,
+                    inOutside: e.in_outside,
+                    outOutside: e.out_outside,
+                    inDistanceM: e.in_distance_m,
+                    status: e.status,
+                  };
+                  const paid = paidMinutes(entry, breakList, nowIso);
+                  return (
+                    <li
+                      key={e.id}
+                      className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2 text-sm"
+                    >
+                      <span className="w-24 font-semibold">
+                        {formatDate(isoToLondonLocal(e.clock_in_at).slice(0, 10)).slice(0, 5)}
+                      </span>
+                      <span className="tabular-nums">
+                        {hhmm(e.clock_in_at)}–
+                        {e.clock_out_at ? hhmm(e.clock_out_at) : t("time.stillIn")}
+                      </span>
+                      <span className="text-muted-foreground">
+                        {t("time.paid", { h: Math.floor(paid / 60), m: paid % 60 })}
+                      </span>
+                      <Badge
+                        tone={e.status === "approved" ? "success" : "neutral"}
+                        className="ml-auto"
+                      >
+                        {t(`time.status.${e.status}`)}
+                      </Badge>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <div className="border-border border-t pt-4">
+              <h3 className="mb-2 text-sm font-semibold">{t("time.pinTitle")}</h3>
+              <PinForm orgSlug={slug} hasPin={hasPin} />
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
 
       {forMe.length ? (
         <Card>

@@ -1,0 +1,142 @@
+import "server-only";
+import { createClient } from "@/lib/supabase/server";
+import { listTeam } from "@/core/people";
+import type { Workspace } from "@/core/tenancy";
+import { nowMs } from "@/core/time";
+import { weekBounds } from "@/modules/rota/week";
+import {
+  entryFlags,
+  noShows,
+  paidMinutes,
+  scheduledMinutes,
+  breakMinutes,
+  type Break,
+  type Entry,
+  type Flag,
+  type Shift,
+} from "./attendance";
+
+export type TimesheetRow = {
+  entry: Entry & {
+    method: string;
+    managerNote: string | null;
+    originalClockInAt: string | null;
+    originalClockOutAt: string | null;
+    outDistanceM: number | null;
+  };
+  shift?: Shift;
+  breakMinutes: number;
+  paidMinutes: number;
+  flags: Flag[];
+};
+
+/** One week of clocked time at a property, compared with the published rota. */
+export async function loadTimesheetWeek(ws: Workspace, locationId: string, monday: string) {
+  const supabase = await createClient();
+  const org = ws.organisation.id;
+  const { startIso, endIso } = weekBounds(monday);
+  const nowIso = new Date(nowMs()).toISOString();
+  const [team, entriesRes, shiftsRes] = await Promise.all([
+    listTeam(ws),
+    supabase
+      .from("time_entries")
+      .select(
+        "id, membership_id, shift_id, clock_in_at, clock_out_at, break_minutes_override, in_outside, out_outside, in_distance_m, out_distance_m, status, method, manager_note, original_clock_in_at, original_clock_out_at",
+      )
+      .eq("organisation_id", org)
+      .eq("location_id", locationId)
+      .gte("clock_in_at", startIso)
+      .lt("clock_in_at", endIso)
+      .order("clock_in_at"),
+    supabase
+      .from("shifts")
+      .select("id, membership_id, starts_at, ends_at, break_minutes")
+      .eq("organisation_id", org)
+      .eq("location_id", locationId)
+      .eq("status", "published")
+      .gte("starts_at", startIso)
+      .lt("starts_at", endIso)
+      .order("starts_at"),
+  ]);
+  const ids = (entriesRes.data ?? []).map((e) => e.id);
+  const { data: breaksData } = ids.length
+    ? await supabase
+        .from("time_breaks")
+        .select("entry_id, started_at, ended_at")
+        .in("entry_id", ids)
+    : { data: [] as { entry_id: string; started_at: string; ended_at: string | null }[] };
+  const breaks: Break[] = (breaksData ?? []).map((b) => ({
+    entryId: b.entry_id,
+    startedAt: b.started_at,
+    endedAt: b.ended_at,
+  }));
+  const shifts: Shift[] = (shiftsRes.data ?? []).map((s) => ({
+    id: s.id,
+    membershipId: s.membership_id,
+    startsAt: s.starts_at,
+    endsAt: s.ends_at,
+    breakMinutes: s.break_minutes,
+  }));
+  const shiftById = new Map(shifts.map((s) => [s.id, s]));
+  const rows: TimesheetRow[] = (entriesRes.data ?? []).map((e) => {
+    const entry = {
+      id: e.id,
+      membershipId: e.membership_id,
+      shiftId: e.shift_id,
+      clockInAt: e.clock_in_at,
+      clockOutAt: e.clock_out_at,
+      breakMinutesOverride: e.break_minutes_override,
+      inOutside: e.in_outside,
+      outOutside: e.out_outside,
+      inDistanceM: e.in_distance_m,
+      outDistanceM: e.out_distance_m,
+      status: e.status,
+      method: e.method,
+      managerNote: e.manager_note,
+      originalClockInAt: e.original_clock_in_at,
+      originalClockOutAt: e.original_clock_out_at,
+    };
+    const shift = e.shift_id ? shiftById.get(e.shift_id) : undefined;
+    return {
+      entry,
+      shift,
+      breakMinutes: breakMinutes(entry, breaks, nowIso),
+      paidMinutes: paidMinutes(entry, breaks, nowIso),
+      flags: entryFlags(entry, breaks, shift, nowIso),
+    };
+  });
+  const names = new Map(team.map((m) => [m.membershipId, m.name]));
+  const people = [
+    ...new Set([
+      ...rows.map((r) => r.entry.membershipId),
+      ...shifts.map((s) => s.membershipId ?? ""),
+    ]),
+  ]
+    .filter(Boolean)
+    .map((id) => ({
+      membershipId: id,
+      name: names.get(id) ?? "",
+      scheduled: shifts
+        .filter((s) => s.membershipId === id)
+        .reduce((sum, s) => sum + scheduledMinutes(s), 0),
+      paid: rows
+        .filter((r) => r.entry.membershipId === id)
+        .reduce((sum, r) => sum + r.paidMinutes, 0),
+      rows: rows.filter((r) => r.entry.membershipId === id),
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, "en-GB"));
+  return {
+    people,
+    rows,
+    noShows: noShows(
+      shifts,
+      rows.map((r) => r.entry),
+      nowIso,
+    ),
+    names,
+    team: team.filter((m) => m.locationIds.includes(locationId)),
+    waiting: rows.filter(
+      (r) => r.entry.status === "completed" && r.entry.membershipId !== ws.membershipId,
+    ).length,
+  };
+}

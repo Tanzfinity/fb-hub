@@ -1,0 +1,254 @@
+"use server";
+
+import { z } from "zod";
+import type { ActionResult } from "@/core/action-result";
+import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
+import { londonLocalToIso } from "@/core/time";
+import { publicEnv } from "@/lib/env";
+import { weekBounds } from "@/modules/rota/week";
+
+/**
+ * Time and attendance actions. Clock events go through database functions that
+ * check the QR code or tablet link, the person's property and the module; they
+ * record the device location and tell managers about lateness, missed breaks
+ * and clocking far from the property.
+ */
+
+const NS = "time";
+const CLOCK = {
+  namespace: NS,
+  module: "time_attendance" as const,
+  permissions: ["time.clock" as const],
+};
+const MANAGE = {
+  namespace: NS,
+  module: "time_attendance" as const,
+  permissions: ["time.manage" as const],
+};
+const blank = (v: unknown) => (v === "" || v === null || v === undefined ? null : v);
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const LOCAL = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+
+const coords = {
+  lat: z.number().min(-90).max(90).nullable(),
+  lng: z.number().min(-180).max(180).nullable(),
+  accuracy: z.number().min(0).max(100000).nullable(),
+};
+
+const clockSchema = z.object({
+  orgSlug: z.string(),
+  locationId: z.uuid(),
+  action: z.enum(["in", "break_start", "break_end", "out"]),
+  code: z.string().min(1).max(100),
+  ...coords,
+});
+
+/** Clock in, start or end a break, or clock out from your own phone (QR properties). */
+export async function clockAction(input: z.input<typeof clockSchema>): Promise<ActionResult> {
+  const parsed = clockSchema.safeParse(input);
+  if (!parsed.success) return { status: "error", message: "", at: Date.now() };
+  const d = parsed.data;
+  return runAction({ orgSlug: d.orgSlug }, CLOCK, async ({ ws, supabase, t }) => {
+    const { data, error } = await supabase.rpc("clock_action", {
+      p_org: ws.organisation.id,
+      p_location: d.locationId,
+      p_action: d.action,
+      p_code: d.code,
+      p_lat: d.lat,
+      p_lng: d.lng,
+      p_accuracy: d.accuracy,
+    });
+    if (error) await throwDbError(error);
+    const outside = Boolean((data as { outside?: boolean } | null)?.outside);
+    return { message: t(outside ? `done.${d.action}Outside` : `done.${d.action}`) };
+  });
+}
+
+export async function setClockPin(_: ActionResult, fd: FormData) {
+  return runAction(fd, CLOCK, async ({ ws, supabase, t }) => {
+    const pin = String(fd.get("pin") ?? "");
+    if (pin !== String(fd.get("confirm") ?? "")) throw new ActionError(t("errors.pinMismatch"));
+    const { error } = await supabase.rpc("set_clock_pin", {
+      p_org: ws.organisation.id,
+      p_pin: pin,
+    });
+    if (error) await throwDbError(error);
+    return { message: t("pinSaved") };
+  });
+}
+
+// Setting up a property ---------------------------------------------------------------
+
+export async function saveClockSettings(_: ActionResult, fd: FormData) {
+  return runAction(fd, MANAGE, async ({ ws, supabase, t }) => {
+    const parsed = z
+      .object({
+        locationId: z.uuid(),
+        method: z.enum(["kiosk", "qr"]),
+        latitude: z.preprocess(blank, z.coerce.number().min(-90).max(90).nullable()),
+        longitude: z.preprocess(blank, z.coerce.number().min(-180).max(180).nullable()),
+        radius: z.coerce.number().int().min(25).max(2000),
+      })
+      .refine((v) => (v.latitude === null) === (v.longitude === null))
+      .safeParse(Object.fromEntries(fd));
+    if (!parsed.success) throw new ActionError(t("errors.settings"));
+    const d = parsed.data;
+    const values = {
+      method: d.method,
+      latitude: d.latitude,
+      longitude: d.longitude,
+      radius_m: d.radius,
+    };
+    const { data: existing } = await supabase
+      .from("clock_settings")
+      .select("location_id")
+      .eq("location_id", d.locationId)
+      .maybeSingle();
+    const { error } = existing
+      ? await supabase.from("clock_settings").update(values).eq("location_id", d.locationId)
+      : await supabase
+          .from("clock_settings")
+          .insert({ location_id: d.locationId, organisation_id: ws.organisation.id, ...values });
+    if (error) await throwDbError(error);
+    return { message: t("settingsSaved") };
+  });
+}
+
+export async function rotateQr(_: ActionResult, fd: FormData) {
+  return runAction(fd, MANAGE, async ({ supabase, t }) => {
+    const id = z.uuid().safeParse(fd.get("locationId"));
+    if (!id.success) return invalidInput();
+    const { error } = await supabase.rpc("rotate_clock_qr", { p_location: id.data });
+    if (error) await throwDbError(error);
+    return { message: t("qrRotated") };
+  });
+}
+
+/** A new secret link for the property's tablet. Shown once; the old link stops working. */
+export async function createKioskLink(_: ActionResult, fd: FormData) {
+  return runAction(fd, MANAGE, async ({ supabase, t }) => {
+    const id = z.uuid().safeParse(fd.get("locationId"));
+    if (!id.success) return invalidInput();
+    const { data, error } = await supabase.rpc("create_kiosk_link", { p_location: id.data });
+    if (error) await throwDbError(error);
+    return { message: t("kioskCreated"), link: `${publicEnv.NEXT_PUBLIC_SITE_URL}/kiosk/${data}` };
+  });
+}
+
+// Timesheets ----------------------------------------------------------------------------
+
+export async function correctEntry(_: ActionResult, fd: FormData) {
+  return runAction(fd, MANAGE, async ({ ws, supabase, t }) => {
+    const parsed = z
+      .object({
+        entryId: z.uuid(),
+        clockIn: z.string().regex(LOCAL),
+        clockOut: z.string().regex(LOCAL),
+        breakMinutes: z.preprocess(blank, z.coerce.number().int().min(0).max(600).nullable()),
+        note: z.string().trim().max(300),
+      })
+      .safeParse({
+        entryId: fd.get("entryId"),
+        clockIn: fd.get("clockIn"),
+        clockOut: fd.get("clockOut"),
+        breakMinutes: fd.get("breakMinutes"),
+        note: fd.get("note") ?? "",
+      });
+    if (!parsed.success) throw new ActionError(t("errors.times"));
+    const d = parsed.data;
+    const clockIn = londonLocalToIso(d.clockIn);
+    const clockOut = londonLocalToIso(d.clockOut);
+    if (!clockIn || !clockOut || clockOut <= clockIn) throw new ActionError(t("errors.times"));
+    const { data, error } = await supabase
+      .from("time_entries")
+      .update({
+        clock_in_at: clockIn,
+        clock_out_at: clockOut,
+        break_minutes_override: d.breakMinutes,
+        manager_note: d.note || null,
+      })
+      .eq("id", d.entryId)
+      .eq("organisation_id", ws.organisation.id)
+      .select("id");
+    if (error) await throwDbError(error);
+    if (!data?.length) return invalidInput();
+    return { message: t("entrySaved") };
+  });
+}
+
+export async function approveEntry(_: ActionResult, fd: FormData) {
+  return runAction(fd, MANAGE, async ({ ws, supabase, t }) => {
+    const id = z.uuid().safeParse(fd.get("entryId"));
+    if (!id.success) return invalidInput();
+    const { data, error } = await supabase
+      .from("time_entries")
+      .update({ status: "approved" })
+      .eq("id", id.data)
+      .eq("organisation_id", ws.organisation.id)
+      .eq("status", "completed")
+      .select("id");
+    if (error) await throwDbError(error);
+    if (!data?.length) return invalidInput();
+    return { message: t("entryApproved") };
+  });
+}
+
+/** Approves every finished entry of the week at a property (other than your own). */
+export async function approveWeek(_: ActionResult, fd: FormData) {
+  return runAction(fd, MANAGE, async ({ ws, supabase, t }) => {
+    const parsed = z
+      .object({ locationId: z.uuid(), week: z.string().regex(DATE) })
+      .safeParse({ locationId: fd.get("locationId"), week: fd.get("week") });
+    if (!parsed.success) return invalidInput();
+    const { startIso, endIso } = weekBounds(parsed.data.week);
+    const { data, error } = await supabase
+      .from("time_entries")
+      .update({ status: "approved" })
+      .eq("organisation_id", ws.organisation.id)
+      .eq("location_id", parsed.data.locationId)
+      .eq("status", "completed")
+      .neq("membership_id", ws.membershipId)
+      .gte("clock_in_at", startIso)
+      .lt("clock_in_at", endIso)
+      .select("id");
+    if (error) await throwDbError(error);
+    return { message: t("weekApproved", { count: data?.length ?? 0 }) };
+  });
+}
+
+export async function addEntry(_: ActionResult, fd: FormData) {
+  return runAction(fd, MANAGE, async ({ supabase, t }) => {
+    const parsed = z
+      .object({
+        membershipId: z.uuid(),
+        locationId: z.uuid(),
+        clockIn: z.string().regex(LOCAL),
+        clockOut: z.string().regex(LOCAL),
+        breakMinutes: z.coerce.number().int().min(0).max(600),
+        note: z.string().trim().max(300),
+      })
+      .safeParse({
+        membershipId: fd.get("membershipId"),
+        locationId: fd.get("locationId"),
+        clockIn: fd.get("clockIn"),
+        clockOut: fd.get("clockOut"),
+        breakMinutes: fd.get("breakMinutes") || 0,
+        note: fd.get("note") ?? "",
+      });
+    if (!parsed.success) throw new ActionError(t("errors.times"));
+    const d = parsed.data;
+    const clockIn = londonLocalToIso(d.clockIn);
+    const clockOut = londonLocalToIso(d.clockOut);
+    if (!clockIn || !clockOut) throw new ActionError(t("errors.times"));
+    const { error } = await supabase.rpc("add_time_entry", {
+      p_membership: d.membershipId,
+      p_location: d.locationId,
+      p_in: clockIn,
+      p_out: clockOut,
+      p_break_minutes: d.breakMinutes,
+      p_note: d.note,
+    });
+    if (error) await throwDbError(error);
+    return { message: t("entryAdded") };
+  });
+}

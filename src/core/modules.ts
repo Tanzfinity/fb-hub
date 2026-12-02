@@ -11,6 +11,7 @@ export const MODULE_KEYS = [
   "allergens",
   "staff",
   "rota",
+  "time_attendance",
   "tasks",
   "handovers",
   "incidents",

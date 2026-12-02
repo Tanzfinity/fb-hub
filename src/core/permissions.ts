@@ -31,6 +31,8 @@ export const PERMISSIONS = [
   "reports.view",
   "rota.view",
   "rota.manage",
+  "time.clock",
+  "time.manage",
 ] as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[number];

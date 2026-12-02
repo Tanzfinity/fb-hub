@@ -47,7 +47,7 @@ export async function AppShell({
   return (
     <div className="flex min-h-full flex-1">
       {/* Desktop sidebar */}
-      <div className="bg-surface border-border collapsed:w-[72px] hidden w-60 shrink-0 border-r transition-[width] lg:block">
+      <div className="bg-surface border-border collapsed:w-[72px] hidden w-60 shrink-0 border-r transition-[width] lg:block print:hidden">
         <aside className="text-foreground sticky top-0 flex h-dvh flex-col">
           <div className="collapsed:flex-col collapsed:justify-center collapsed:gap-2 collapsed:h-auto collapsed:py-3 flex h-16 items-center justify-between gap-2 px-4">
             <Link href={base} aria-label={workspace.organisation.name}>
@@ -124,7 +124,7 @@ export async function AppShell({
           </div>
         ) : null}
         {/* Top bar */}
-        <header className="border-border bg-background/90 sticky top-0 z-20 flex h-16 items-center gap-3 border-b px-4 backdrop-blur sm:px-8">
+        <header className="border-border bg-background/90 sticky top-0 z-20 flex h-16 items-center gap-3 border-b px-4 backdrop-blur sm:px-8 print:hidden">
           <Link href={base} className="lg:hidden" aria-label={workspace.organisation.name}>
             <LogoMark />
           </Link>
@@ -207,7 +207,7 @@ export async function AppShell({
         {/* Mobile bottom navigation */}
         <nav
           aria-label="Main"
-          className="border-border bg-surface fixed inset-x-0 bottom-0 z-20 flex border-t pb-[env(safe-area-inset-bottom)] lg:hidden"
+          className="border-border bg-surface fixed inset-x-0 bottom-0 z-20 flex border-t pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden"
         >
           {mobileItems.map((item) => (
             <BottomTabLink key={item.href} item={item} />

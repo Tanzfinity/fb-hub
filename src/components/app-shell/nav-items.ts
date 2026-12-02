@@ -48,6 +48,16 @@ export async function buildNavSections(ws: Workspace): Promise<NavSection[]> {
       label: t("rota"),
       short: t("short.rota"),
       icon: "rota",
+      exclude: [`${base}/rota/timesheets`, `${base}/rota/clocking`],
+    });
+  if (m.has("time_attendance") && can(ws, "time.clock"))
+    operations.push({ href: `${base}/clock`, label: t("clock"), icon: "clock" });
+  if (m.has("time_attendance") && can(ws, "time.manage"))
+    operations.push({
+      href: `${base}/rota/timesheets`,
+      label: t("timesheets"),
+      icon: "timesheets",
+      match: [`${base}/rota/clocking`],
     });
   if (m.has("staff"))
     operations.push({

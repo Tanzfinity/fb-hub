@@ -715,6 +715,25 @@ export type Database = {
         role_label: string | null; notes: string | null; status: string; published_at: string | null;
         created_by: string | null; created_at: string; updated_at: string; break_start: string | null;
       }>;
+      clock_settings: Tbl<{
+        location_id: string; organisation_id: string; method: string; latitude: number | null;
+        longitude: number | null; radius_m: number; qr_token: string; kiosk_created_at: string | null; updated_at: string;
+      }>;
+      time_entries: Tbl<{
+        id: string; organisation_id: string; location_id: string; membership_id: string; shift_id: string | null;
+        clock_in_at: string; clock_out_at: string | null; method: string;
+        in_latitude: number | null; in_longitude: number | null; in_accuracy_m: number | null;
+        in_distance_m: number | null; in_outside: boolean;
+        out_latitude: number | null; out_longitude: number | null; out_accuracy_m: number | null;
+        out_distance_m: number | null; out_outside: boolean;
+        break_minutes_override: number | null; status: string;
+        original_clock_in_at: string | null; original_clock_out_at: string | null;
+        edited_by: string | null; edited_at: string | null; manager_note: string | null;
+        approved_by: string | null; approved_at: string | null; created_at: string;
+      }>;
+      time_breaks: Tbl<{
+        id: string; organisation_id: string; entry_id: string; started_at: string; ended_at: string | null;
+      }>;
       shift_swaps: Tbl<{
         id: string; organisation_id: string; shift_id: string; from_membership_id: string;
         to_membership_id: string | null; taker_membership_id: string | null; return_shift_id: string | null;
@@ -858,6 +877,33 @@ export type Database = {
         Returns: Json;
       };
       workspace_context: { Args: { p_slug: string }; Returns: Json };
+      clock_status: { Args: { p_org: string; p_location: string }; Returns: Json };
+      clock_resolve_qr: { Args: { p_code: string }; Returns: Json };
+      clock_action: {
+        Args: {
+          p_org: string; p_location: string; p_action: string; p_code: string;
+          p_lat: number | null; p_lng: number | null; p_accuracy: number | null;
+        };
+        Returns: Json;
+      };
+      set_clock_pin: { Args: { p_org: string; p_pin: string }; Returns: undefined };
+      rotate_clock_qr: { Args: { p_location: string }; Returns: string };
+      create_kiosk_link: { Args: { p_location: string }; Returns: string };
+      kiosk_info: { Args: { p_token: string }; Returns: Json };
+      kiosk_clock: {
+        Args: {
+          p_token: string; p_membership: string; p_pin: string; p_action: string;
+          p_lat: number | null; p_lng: number | null; p_accuracy: number | null;
+        };
+        Returns: Json;
+      };
+      add_time_entry: {
+        Args: {
+          p_membership: string; p_location: string; p_in: string; p_out: string;
+          p_break_minutes: number; p_note: string;
+        };
+        Returns: string;
+      };
       publish_rota: {
         Args: { p_organisation_id: string; p_location_id: string; p_week_start: string };
         Returns: number;

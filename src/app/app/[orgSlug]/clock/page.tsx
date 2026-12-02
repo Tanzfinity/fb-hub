@@ -1,0 +1,128 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import { QrCode, Tablet } from "lucide-react";
+import { PageHeader } from "@/components/app-shell/page-header";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Alert } from "@/components/ui/feedback";
+import { createClient } from "@/lib/supabase/server";
+import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { getCurrentProperty } from "@/core/properties";
+import { isoToLondonLocal } from "@/core/time";
+import { ClockPanel } from "@/modules/time/components/clock-panel";
+import { PinForm } from "@/modules/time/components/pin-form";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("time.clock");
+  return { title: t("title") };
+}
+
+type Status = {
+  state: "in" | "break" | "out";
+  clock_in_at?: string;
+  location_id?: string;
+  method: "kiosk" | "qr" | null;
+  configured: boolean;
+  has_location: boolean;
+  has_pin: boolean;
+};
+
+/** Clock in and out. QR properties: after scanning the code. Tablet properties: shows the PIN. */
+export default async function ClockPage({
+  params,
+  searchParams,
+}: PageProps<"/app/[orgSlug]/clock">) {
+  const { orgSlug } = await params;
+  const sp = await searchParams;
+  const ws = await getWorkspace(orgSlug);
+  requireModule(ws, "time_attendance");
+  const t = await getTranslations("time.clock");
+  const { current, properties } = await getCurrentProperty(ws);
+  const wanted = typeof sp.location === "string" ? sp.location : null;
+  const place = properties.find((p) => p.id === wanted) ?? current;
+  const code = typeof sp.code === "string" && /^[0-9a-f]{32}$/.test(sp.code) ? sp.code : null;
+  const slug = ws.organisation.slug;
+
+  if (!place || !can(ws, "time.clock")) {
+    return (
+      <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
+        <PageHeader eyebrow={ws.organisation.name} title={t("title")} />
+        <Alert tone="info">{t("notForYou")}</Alert>
+      </div>
+    );
+  }
+
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("clock_status", {
+    p_org: ws.organisation.id,
+    p_location: place.id,
+  });
+  const status = data as Status | null;
+  const elsewhere = status?.location_id && status.location_id !== place.id;
+  const since = status?.clock_in_at ? isoToLondonLocal(status.clock_in_at).slice(11, 16) : null;
+
+  return (
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
+      <PageHeader eyebrow={`${ws.organisation.name} · ${place.name}`} title={t("title")} />
+
+      {!status?.configured ? (
+        <Alert tone="info">{t("notSetUp")}</Alert>
+      ) : status.method === "kiosk" ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Tablet className="text-accent-text size-5" aria-hidden />
+              {t("kioskTitle")}
+            </CardTitle>
+            <CardDescription>
+              {status.state === "out"
+                ? t("kioskBody", { place: place.name })
+                : t("kioskBodyIn", { since: since ?? "" })}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <PinForm orgSlug={slug} hasPin={status.has_pin} />
+          </CardContent>
+        </Card>
+      ) : elsewhere ? (
+        <Alert tone="warning">{t("elsewhere")}</Alert>
+      ) : code ? (
+        <Card>
+          <CardContent className="pt-6">
+            <ClockPanel
+              orgSlug={slug}
+              locationId={place.id}
+              code={code}
+              state={status.state}
+              since={since}
+            />
+          </CardContent>
+        </Card>
+      ) : (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <QrCode className="text-accent-text size-5" aria-hidden />
+              {status.state === "out" ? t("scanToIn") : t("scanToOut")}
+            </CardTitle>
+            <CardDescription>{t("scanBody", { place: place.name })}</CardDescription>
+          </CardHeader>
+          {status.state !== "out" ? (
+            <CardContent>
+              <p className="text-lg font-semibold">
+                {status.state === "break" ? t("stateBreak") : t("stateIn", { since: since ?? "" })}
+              </p>
+            </CardContent>
+          ) : null}
+        </Card>
+      )}
+
+      <Link
+        href={`/app/${slug}/rota/me`}
+        className="text-primary text-sm font-semibold hover:underline"
+      >
+        {t("myTime")}
+      </Link>
+    </div>
+  );
+}

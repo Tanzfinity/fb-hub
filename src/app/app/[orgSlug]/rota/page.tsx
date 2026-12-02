@@ -4,11 +4,13 @@ import { getTranslations } from "next-intl/server";
 import {
   CalendarDays,
   ChevronLeft,
+  Clock,
   ChevronRight,
   Copy,
   Download,
   Send,
   Settings2,
+  Timer,
   TriangleAlert,
   UserRound,
   Users,
@@ -20,7 +22,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Alert, Badge } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { getWorkspace, requireModule } from "@/core/tenancy";
+import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
 import { addDays, formatDate, isoToLondonLocal, londonToday } from "@/core/time";
 import { cn } from "@/lib/utils";
@@ -208,12 +210,22 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
         title={t("title")}
         description={manager ? t("descriptionManager") : t("descriptionStaff")}
         actions={
-          <Button asChild variant="secondary">
-            <Link href={`${base}/me`}>
-              <UserRound aria-hidden />
-              {t("myShifts")}
-            </Link>
-          </Button>
+          <span className="flex flex-wrap gap-2">
+            {ws.enabledModules.has("time_attendance") && can(ws, "time.clock") ? (
+              <Button asChild variant="accent">
+                <Link href={`/app/${slug}/clock`}>
+                  <Clock aria-hidden />
+                  {t("clockIn")}
+                </Link>
+              </Button>
+            ) : null}
+            <Button asChild variant="secondary">
+              <Link href={`${base}/me`}>
+                <UserRound aria-hidden />
+                {t("myShifts")}
+              </Link>
+            </Button>
+          </span>
         }
       />
 
@@ -515,6 +527,14 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
                 {t("people.open")}
               </Link>
             </Button>
+            {ws.enabledModules.has("time_attendance") && can(ws, "time.manage") ? (
+              <Button asChild variant="secondary" size="sm">
+                <Link href={`${base}/timesheets?week=${monday}`}>
+                  <Timer aria-hidden />
+                  {t("tools.timesheets")}
+                </Link>
+              </Button>
+            ) : null}
             <Button asChild variant="secondary" size="sm">
               <a href={`${base}/export?week=${monday}`} download>
                 <Download aria-hidden />

@@ -1,0 +1,101 @@
+import { describe, expect, it } from "vitest";
+import {
+  breakMinutes,
+  entryFlags,
+  noShows,
+  paidMinutes,
+  scheduledMinutes,
+  type Entry,
+  type Shift,
+} from "./attendance";
+
+const entry = (over: Partial<Entry> = {}): Entry => ({
+  id: "e1",
+  membershipId: "p1",
+  shiftId: "s1",
+  clockInAt: "2026-12-07T09:00:00Z",
+  clockOutAt: "2026-12-07T17:00:00Z",
+  breakMinutesOverride: null,
+  inOutside: false,
+  outOutside: false,
+  inDistanceM: 20,
+  status: "completed",
+  ...over,
+});
+const shift: Shift = {
+  id: "s1",
+  membershipId: "p1",
+  startsAt: "2026-12-07T09:00:00Z",
+  endsAt: "2026-12-07T17:00:00Z",
+  breakMinutes: 30,
+};
+const now = "2026-12-07T20:00:00Z";
+
+describe("paid time", () => {
+  it("takes breaks off clocked time", () => {
+    const breaks = [
+      { entryId: "e1", startedAt: "2026-12-07T12:00:00Z", endedAt: "2026-12-07T12:35:00Z" },
+    ];
+    expect(breakMinutes(entry(), breaks, now)).toBe(35);
+    expect(paidMinutes(entry(), breaks, now)).toBe(8 * 60 - 35);
+  });
+
+  it("uses a manager's break figure when set, and counts open entries up to now", () => {
+    expect(paidMinutes(entry({ breakMinutesOverride: 60 }), [], now)).toBe(7 * 60);
+    expect(paidMinutes(entry({ clockOutAt: null }), [], "2026-12-07T10:30:00Z")).toBe(90);
+  });
+
+  it("works out scheduled minutes", () => {
+    expect(scheduledMinutes(shift)).toBe(450);
+  });
+});
+
+describe("flags", () => {
+  const brk = [
+    { entryId: "e1", startedAt: "2026-12-07T12:00:00Z", endedAt: "2026-12-07T12:30:00Z" },
+  ];
+
+  it("is quiet for an on-time shift with a break", () => {
+    expect(entryFlags(entry(), brk, shift, now)).toEqual([]);
+  });
+
+  it("flags late, early, overtime and a missed break", () => {
+    const kinds = (e: Entry, b = brk) => entryFlags(e, b, shift, now).map((f) => f.kind);
+    expect(kinds(entry({ clockInAt: "2026-12-07T09:12:00Z" }))).toEqual(["late"]);
+    expect(kinds(entry({ clockOutAt: "2026-12-07T16:30:00Z" }))).toEqual(["early"]);
+    expect(kinds(entry({ clockOutAt: "2026-12-07T18:00:00Z" }))).toEqual(["overtime"]);
+    expect(kinds(entry(), [])).toEqual(["missed_break"]);
+  });
+
+  it("flags clocking away from the property, no matching shift and a forgotten clock-out", () => {
+    const kinds = entryFlags(
+      entry({
+        inOutside: true,
+        shiftId: null,
+        clockOutAt: null,
+        clockInAt: "2026-12-06T09:00:00Z",
+      }),
+      [],
+      undefined,
+      now,
+    ).map((f) => f.kind);
+    expect(kinds).toEqual(["unplanned", "outside", "not_clocked_out"]);
+  });
+});
+
+describe("no-shows", () => {
+  it("lists started shifts with nobody clocked in", () => {
+    const later: Shift = {
+      ...shift,
+      id: "s2",
+      startsAt: "2026-12-07T19:50:00Z",
+      endsAt: "2026-12-07T23:00:00Z",
+    };
+    const other: Shift = { ...shift, id: "s3", membershipId: "p2" };
+    expect(noShows([shift, later, other], [entry()], now).map((s) => s.id)).toEqual(["s3"]);
+  });
+
+  it("does not count someone who clocked in without being matched to the shift", () => {
+    expect(noShows([shift], [entry({ shiftId: null })], now)).toEqual([]);
+  });
+});

@@ -4,6 +4,21 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Added — 02/12/2026 · Stage H2: time and attendance (owner decisions: record location; tablet or QR code chosen per property)
+- **Time & Attendance** module (needs Rota; switched on for every workspace) with new permissions "Clock in and out" (everyone) and "Set up clocking and approve timesheets" (Owner, Admin, Manager, General, Department and Duty Manager).
+- **Each property chooses how staff clock in**, in **Clocking set-up**:
+  - **QR code:** a printable poster. Staff scan it with their own phone (signed in), then press Clock in, Start break, End break or Clock out. The code proves they were at the poster, and a new code can be made at any time.
+  - **Tablet:** a secret tablet link (shown once; a new link stops the old one). Staff tap their name and enter their own 4–6 digit PIN. Five wrong PINs lock that person for 15 minutes; easy PINs (1111, 1234) are refused.
+- **Location:** the device's location is read **only at each clock event** (never tracked) and stored with it, along with its distance from the property. The property's position comes from "Use this device's location" or typed numbers, and the allowed distance is 25–2,000 m. Clocking further away is still recorded, but flagged, and managers are told.
+- **Matched to the rota:** each clock-in is linked to the person's published shift. Managers are notified when someone clocks in more than 5 minutes late, clocks in away from the property, or works over 6 hours with under 20 minutes' break.
+- **Timesheets** (per property and week): rota time against clocked time, breaks and paid time per entry and per person, flags (late, left early, over, short break, away from the property, didn't clock out, not on the rota), and shifts nobody clocked in for.
+  - **Correct** an entry (the original times are kept and shown), **add missing time** (marked as added by a manager), **approve** one entry or the whole week, and **download CSV** for payroll preparation.
+  - **Approved entries cannot be changed**, and nobody approves their own time.
+- **Staff:** a clock card on the home screen, a **Clock in & out** page, **My time** (last two weeks, with approval status) and **Tablet PIN** on My shifts. The overview's "Who's working today" now shows who has clocked in.
+- The site's `Permissions-Policy` now allows geolocation for F&B Hub's own pages (`geolocation=(self)`).
+- New dependency: `qrcode` 1.5.4 (MIT), used to draw QR codes on the server.
+- **Tests:** `supabase/tests/time_attendance_test.sql` (9/9), 72 unit tests, new `e2e/stage-h2.spec.ts`; all ten end-to-end suites pass.
+
 ### Added — 02/12/2026 · Stage H1b: rota planning, swaps and leave balances (owner request: match workforce.com's rota features)
 - **Researched** workforce.com's public product pages (not its app) for the rota features it lists, and added the ones H1 lacked. The screens and wording are F&B Hub's own.
 - **Staffing levels:** managers set how many people they need by day, time, department or role. The rota shows a **Staffing** row with rostered against needed (red when short).

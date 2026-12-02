@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import {
   CalendarDays,
   ChevronRight,
+  Clock,
   ClipboardCheck,
   Megaphone,
   SquareCheckBig,
@@ -33,7 +34,7 @@ export async function StaffHome({ ws, greeting }: { ws: Workspace; greeting: Rea
   const supabase = await createClient();
   const { current } = await getCurrentProperty(ws);
 
-  const [briefings, myAcks, tasks, checks, myReports, nextShift] = await Promise.all([
+  const [briefings, myAcks, tasks, checks, myReports, nextShift, clock] = await Promise.all([
     m.has("briefings")
       ? supabase
           .from("briefings")
@@ -84,7 +85,16 @@ export async function StaffHome({ ws, greeting }: { ws: Workspace; greeting: Rea
           .limit(1)
           .maybeSingle()
       : Promise.resolve({ data: null }),
+    m.has("time_attendance") && can(ws, "time.clock") && current
+      ? supabase.rpc("clock_status", { p_org: ws.organisation.id, p_location: current.id })
+      : Promise.resolve({ data: null }),
   ]);
+  const clockState = clock.data as {
+    state: "in" | "break" | "out";
+    clock_in_at?: string;
+    configured: boolean;
+    method: string | null;
+  } | null;
 
   const acked = new Map((myAcks.data ?? []).map((a) => [a.briefing_id, a.acknowledged_at]));
   const todaysBriefings = (briefings.data ?? []).filter(
@@ -109,6 +119,36 @@ export async function StaffHome({ ws, greeting }: { ws: Workspace; greeting: Rea
             {t("reportIssue")}
           </Link>
         </Button>
+      ) : null}
+
+      {clockState?.configured ? (
+        <Card className={clockState.state === "out" ? "" : "border-success/40"}>
+          <CardContent className="flex items-center gap-4 pt-6">
+            <Clock className="text-accent-text size-6 shrink-0" aria-hidden />
+            <div className="min-w-0 flex-1">
+              <h2 className="text-sm font-semibold">{t("clockTitle")}</h2>
+              <p className="text-lg font-bold">
+                {clockState.state === "out"
+                  ? t("clockOut")
+                  : clockState.state === "break"
+                    ? t("clockBreak")
+                    : t("clockIn", {
+                        since: isoToLondonLocal(clockState.clock_in_at ?? "").slice(11, 16),
+                      })}
+              </p>
+              <p className="text-muted-foreground text-xs">
+                {clockState.method === "kiosk" ? t("clockKiosk") : t("clockQr")}
+              </p>
+            </div>
+            <Link
+              href={`${base}/clock`}
+              className="text-primary flex shrink-0 items-center gap-1 text-sm font-semibold hover:underline"
+            >
+              {t("clockOpen")}
+              <ChevronRight className="size-4" aria-hidden />
+            </Link>
+          </CardContent>
+        </Card>
       ) : null}
 
       {m.has("rota") ? (

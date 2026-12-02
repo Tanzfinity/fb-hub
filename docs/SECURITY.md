@@ -127,6 +127,21 @@ _Last updated: 01/12/2026_
 - Moving shifts during a swap uses a transaction-local setting to stop duplicate "shift changed" notifications; it cannot widen access.
 - Tests: `supabase/tests/rota_h1b_test.sql` — 7/7.
 
+## 1m. Time and attendance (Stage H2, 02/12/2026)
+
+- New tables `clock_settings`, `clock_pins`, `time_entries`, `time_breaks`: RLS on, explicit grants, composite foreign keys.
+  - `clock_pins` has **no policies and no grants**: PINs (bcrypt via pgcrypto) are only reached inside SECURITY DEFINER functions. The Supabase advisor reports this as "RLS enabled, no policy"; that is intentional.
+  - The QR code and tablet link are readable only by time managers. The tablet link is stored as a SHA-256 hash and shown once.
+- Every clock event goes through `private.clock_do()`, which checks that the module is on, the person is active, works at that property, has `time.clock`, and that the property uses that method. Clocking from a phone also requires the property's current QR code (`clock_action`).
+- **Deliberately public:** `kiosk_info` and `kiosk_clock` are executable by `anon`, because nobody is signed in on the tablet.
+  - Both need the secret tablet link.
+  - `kiosk_info` shows only first names with an initial, and who is in.
+  - `kiosk_clock` also needs the person's PIN; five wrong PINs lock that person for 15 minutes, and failed attempts are kept because the function returns instead of raising.
+- Staff see only their own time; time managers see their team at properties they can access. Staff cannot insert or change entries. Managers correct with column grants; originals are kept by trigger. Approved entries are immutable, and approving your own entry is refused.
+- **Location data (UK GDPR):** recorded only at clock events, never in the background. The person is told on screen each time, on the tablet and on the poster. It is visible only to the person and their time managers; external map services are not used. Customers should cover this in their staff privacy notice, and a DPIA is recommended before a pilot (see §3).
+- `Permissions-Policy` changed from `geolocation=()` to `geolocation=(self)` so F&B Hub's own pages can ask for location (third-party frames still cannot).
+- Tests: `supabase/tests/time_attendance_test.sql` — 9/9.
+
 ## 2. Rules (mandatory)
 
 1. **Never** commit secrets. Only `.env.example` with placeholder names is committed.
@@ -156,6 +171,7 @@ _Last updated: 01/12/2026_
 | Data subject rights | Export and erasure procedures; audit logs pseudonymise actor on erasure rather than deleting records needed for food safety evidence (legal basis assessment required). |
 | Breach | Incident response runbook before pilot (72-hour ICO notification where required). |
 | Children | Under-18 staff are common in hospitality; no special-category data processed; review in DPIA. |
+| Location (clocking) | Device location stored only with each clock-in/out event (not tracked), to show the person was at work. Shown to the person and their time managers. Needs a line in the customer's staff privacy notice and a DPIA before a pilot; retention to be set with the other timesheet retention defaults. |
 
 ## 4. Product liability wording
 

@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { listTeam } from "@/core/people";
-import type { Workspace } from "@/core/tenancy";
+import { can, type Workspace } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
 import { addDays, isoToLondonLocal, londonLocalToIso, londonToday, nowMs } from "@/core/time";
 
@@ -18,7 +18,8 @@ export async function WorkingToday({ ws }: { ws: Workspace }) {
   const today = londonToday();
   const from = londonLocalToIso(`${today}T00:00`)!;
   const to = londonLocalToIso(`${addDays(today, 1)}T00:00`)!;
-  const [{ data }, team] = await Promise.all([
+  const timeOn = ws.enabledModules.has("time_attendance") && can(ws, "time.manage");
+  const [{ data }, team, clocked] = await Promise.all([
     supabase
       .from("shifts")
       .select("id, membership_id, starts_at, ends_at, role_label")
@@ -29,7 +30,20 @@ export async function WorkingToday({ ws }: { ws: Workspace }) {
       .gt("ends_at", from)
       .order("starts_at"),
     listTeam(ws),
+    timeOn
+      ? supabase
+          .from("time_entries")
+          .select("shift_id, membership_id, clock_in_at, clock_out_at")
+          .eq("organisation_id", ws.organisation.id)
+          .eq("location_id", current.id)
+          .gte("clock_in_at", from)
+          .lt("clock_in_at", to)
+      : Promise.resolve({ data: [] as never[] }),
   ]);
+  const entryFor = (shiftId: string, membershipId: string | null) =>
+    (clocked.data ?? []).find(
+      (e) => e.shift_id === shiftId || (!e.shift_id && e.membership_id === membershipId),
+    );
   const name = new Map(team.map((m) => [m.membershipId, m.name]));
   const now = new Date(nowMs()).toISOString();
   const rows = (data ?? []).map((s) => ({
@@ -65,7 +79,26 @@ export async function WorkingToday({ ws }: { ws: Workspace }) {
                   <span className="tabular-nums">
                     {hhmm(r.starts_at)}–{hhmm(r.ends_at)}
                   </span>
-                  <Badge tone={r.state === "now" ? "success" : "neutral"}>{t(r.state)}</Badge>
+                  {timeOn && r.membership_id ? (
+                    (() => {
+                      const e = entryFor(r.id, r.membership_id);
+                      if (e)
+                        return (
+                          <Badge tone={e.clock_out_at ? "neutral" : "success"}>
+                            {e.clock_out_at
+                              ? t("clockedOut", { time: hhmm(e.clock_out_at) })
+                              : t("clockedIn", { time: hhmm(e.clock_in_at) })}
+                          </Badge>
+                        );
+                      return r.state === "later" ? (
+                        <Badge tone="neutral">{t(r.state)}</Badge>
+                      ) : (
+                        <Badge tone="danger">{t("notIn")}</Badge>
+                      );
+                    })()
+                  ) : (
+                    <Badge tone={r.state === "now" ? "success" : "neutral"}>{t(r.state)}</Badge>
+                  )}
                 </span>
               </li>
             ))}

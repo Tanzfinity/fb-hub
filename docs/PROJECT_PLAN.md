@@ -111,7 +111,7 @@ The owner reviewed the audit and design proposal (`docs/design/experience-propos
 | E | Reports and performance | ✔ Approved 02/12/2026 |
 | F–G | Manager Copilot, staff SOP assistant, automation levels | Waiting for AI budget |
 | — | 02/12/2026 owner requests before Stage C: Training removed; access by approval with Request access and /admin; private demo sandbox; landing page with device mock-ups. No online payments | ✔ 02/12/2026 |
-| H | Rota, time and attendance, leave, Working Time checks | H1 (rota, open shifts, leave, availability, Working Time warnings) ✔ approved 02/12/2026. H1b (staffing levels, suggestions and auto-fill, drag and drop, templates, swaps, leave balances) ✔ 02/12/2026, awaiting approval. H2 (clocking, timesheets, swaps, labour cost) next |
+| H | Rota, time and attendance, leave, Working Time checks | H1 (rota, open shifts, leave, availability, Working Time warnings) ✔ approved 02/12/2026. H1b (staffing levels, suggestions and auto-fill, drag and drop, templates, swaps, leave balances) ✔ approved 02/12/2026. H2 (clocking by tablet or QR with location, breaks, timesheets, approval) ✔ 02/12/2026, awaiting approval. Later: labour cost (needs pay rates, Stage I), shift reminders (needs a scheduled job), holiday pay for irregular hours. H2 (clocking, timesheets, swaps, labour cost) next |
 | I | Onboarding and staff accounts (documents, pay rates, tips, payslips, payroll export). F&B Hub will not run payroll itself | Waiting for decisions on sensitive data |
 
 ## 4. Outstanding decisions for the owner

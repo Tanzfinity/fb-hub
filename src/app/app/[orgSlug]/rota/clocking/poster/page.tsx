@@ -1,0 +1,59 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import QRCode from "qrcode";
+import { createClient } from "@/lib/supabase/server";
+import { publicEnv } from "@/lib/env";
+import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { getCurrentProperty } from "@/core/properties";
+import { PrintButton } from "@/modules/time/components/print-button";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("time.poster");
+  return { title: t("title") };
+}
+
+/** A printable A4 poster with the property's clock-in QR code. */
+export default async function PosterPage({
+  params,
+}: PageProps<"/app/[orgSlug]/rota/clocking/poster">) {
+  const { orgSlug } = await params;
+  const ws = await getWorkspace(orgSlug);
+  requireModule(ws, "time_attendance");
+  if (!can(ws, "time.manage")) notFound();
+  const t = await getTranslations("time.poster");
+  const { current } = await getCurrentProperty(ws);
+  if (!current) notFound();
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("clock_settings")
+    .select("qr_token, method")
+    .eq("location_id", current.id)
+    .maybeSingle();
+  if (!data || data.method !== "qr") notFound();
+  const svg = await QRCode.toString(`${publicEnv.NEXT_PUBLIC_SITE_URL}/clock/${data.qr_token}`, {
+    type: "svg",
+    margin: 1,
+    errorCorrectionLevel: "M",
+  });
+  return (
+    <div className="mx-auto flex max-w-xl flex-col items-center gap-6 bg-white p-8 text-center text-black">
+      <p className="text-sm font-semibold tracking-widest uppercase">{ws.organisation.name}</p>
+      <h1 className="text-4xl font-extrabold">{t("heading")}</h1>
+      <p className="text-xl">{current.name}</p>
+      <div
+        className="w-80"
+        role="img"
+        aria-label={t("alt")}
+        dangerouslySetInnerHTML={{ __html: svg }}
+      />
+      <ol className="list-decimal space-y-1 pl-6 text-left text-lg">
+        <li>{t("step1")}</li>
+        <li>{t("step2")}</li>
+        <li>{t("step3")}</li>
+      </ol>
+      <p className="text-sm">{t("privacy")}</p>
+      <PrintButton label={t("print")} />
+    </div>
+  );
+}

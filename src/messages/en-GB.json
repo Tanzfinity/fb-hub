@@ -258,7 +258,9 @@
       "approvals": "Approvals",
       "overviewShort": "Overview",
       "reports": "Reports & Performance",
-      "rota": "Rota & Leave"
+      "rota": "Rota & Leave",
+      "clock": "Clock in & out",
+      "timesheets": "Timesheets"
     },
     "workspaceSwitcher": "Switch organisation",
     "allLocations": "All properties",
@@ -584,7 +586,8 @@
     "reporting": "Reports and Performance",
     "incidents": "Issues and Incidents",
     "briefings": "Daily Briefings",
-    "rota": "Rota"
+    "rota": "Rota",
+    "time_attendance": "Time & Attendance"
   },
   "departmentKinds": {
     "kitchen": "Kitchen",
@@ -615,7 +618,8 @@
     "briefings": "Daily briefings",
     "departments": "Departments",
     "reports": "Reports",
-    "rota": "Rota"
+    "rota": "Rota",
+    "time": "Time & Attendance"
   },
   "actions": {
     "saved": "Saved.",
@@ -1390,7 +1394,14 @@
     "nextShift": "Your next shift",
     "noNextShift": "No shifts on the rota for you yet.",
     "seeRota": "See my shifts",
-    "nextShiftLine": "{day} {start}–{end}"
+    "nextShiftLine": "{day} {start}–{end}",
+    "clockTitle": "Clock",
+    "clockOut": "You're not clocked in",
+    "clockBreak": "You're on a break",
+    "clockIn": "Clocked in since {since}",
+    "clockKiosk": "Use the tablet at your property",
+    "clockQr": "Scan the QR code at your property",
+    "clockOpen": "Open"
   },
   "me": {
     "title": "Me",
@@ -1757,7 +1768,8 @@
       "title": "Planning tools",
       "hint": "Staffing levels, templates, Working Time settings and a CSV of this week.",
       "planning": "Staffing levels and settings",
-      "csv": "Download this week (CSV)"
+      "csv": "Download this week (CSV)",
+      "timesheets": "Timesheets"
     },
     "templates": {
       "title": "Templates",
@@ -1879,7 +1891,239 @@
       "now": "On now",
       "later": "Later",
       "done": "Finished",
-      "open_rota": "Open the rota"
+      "open_rota": "Open the rota",
+      "clockedIn": "In since {time}",
+      "clockedOut": "Out at {time}",
+      "notIn": "Not clocked in"
+    },
+    "clockIn": "Clock in",
+    "time": {
+      "title": "My time",
+      "hint": "Your clocked time for the last two weeks. Your manager checks and approves it.",
+      "none": "No clocked time yet.",
+      "stillIn": "still in",
+      "paid": "{h} h {m} min paid",
+      "status": {
+        "open": "Clocked in",
+        "completed": "Waiting for approval",
+        "approved": "Approved"
+      },
+      "pinTitle": "Tablet PIN"
+    }
+  },
+  "time": {
+    "done": {
+      "in": "Clocked in.",
+      "break_start": "Break started.",
+      "break_end": "Break ended.",
+      "out": "Clocked out. Thank you!",
+      "inOutside": "Clocked in. You seem to be away from the property, so your manager has been told.",
+      "break_startOutside": "Break started.",
+      "break_endOutside": "Break ended.",
+      "outOutside": "Clocked out. You seem to be away from the property, so your manager will check it."
+    },
+    "errors": {
+      "pinMismatch": "The two PINs don't match.",
+      "settings": "Check the method, the location (both numbers or neither) and the distance (25–2,000 m).",
+      "times": "Check the clock-in and clock-out times: the finish must be after the start."
+    },
+    "pinSaved": "PIN saved. Use it on the tablet at your property.",
+    "settingsSaved": "Clocking settings saved.",
+    "qrRotated": "New QR code made. Print the new poster: the old one no longer works.",
+    "kioskCreated": "Tablet link made.",
+    "entrySaved": "Timesheet corrected. The original times are kept.",
+    "entryApproved": "Approved.",
+    "weekApproved": "{count, plural, =0 {Nothing to approve.} one {# entry approved.} other {# entries approved.}}",
+    "entryAdded": "Time added.",
+    "clock": {
+      "title": "Clock in & out",
+      "notForYou": "Clocking isn't available for you here.",
+      "notSetUp": "Clocking hasn't been set up at this property yet. Ask your manager.",
+      "kioskTitle": "Clock in on the tablet",
+      "kioskBody": "At {place} you clock in and out on the tablet with your PIN. Set or change your PIN below.",
+      "kioskBodyIn": "You're clocked in since {since}. Clock out on the tablet.",
+      "elsewhere": "You're clocked in at another property. Clock out there first.",
+      "scanToIn": "Scan the QR code to clock in",
+      "scanToOut": "Scan the QR code to clock out",
+      "scanBody": "Use your phone's camera on the F&B Hub QR code at {place}. It opens this page with the buttons.",
+      "stateOut": "You're not clocked in",
+      "stateIn": "Clocked in since {since}",
+      "stateBreak": "You're on a break",
+      "myTime": "See my time",
+      "in": "Clock in",
+      "out": "Clock out",
+      "breakStart": "Start break",
+      "breakEnd": "End break",
+      "locationDenied": "F&B Hub needs your location to clock in. Allow location for this site in your browser settings, then try again.",
+      "locationUnavailable": "Your location couldn't be found. Move near a window or turn on location, then try again.",
+      "failed": "That didn't work. Please try again.",
+      "locating": "Finding your location…",
+      "locationNote": "Your location is recorded only when you press a button here, so your manager can see you were at work. It is never tracked in between."
+    },
+    "kiosk": {
+      "title": "Clock in",
+      "invalidTitle": "This tablet isn't set up",
+      "invalid": "The link is not valid any more. A manager can make a new tablet link in Clocking set-up.",
+      "wrongPin": "That PIN isn't right. Try again.",
+      "failed": "That didn't work. Please try again.",
+      "done": {
+        "in": "Welcome, {name}: clocked in at {time}",
+        "break_start": "Enjoy your break, {name} (from {time})",
+        "break_end": "Welcome back, {name}: break ended at {time}",
+        "out": "Thanks, {name}: clocked out at {time}"
+      },
+      "in": "Clock in",
+      "out": "Clock out",
+      "breakStart": "Start break",
+      "breakEnd": "End break",
+      "timeNow": "The time is {time}",
+      "who": "Tap your name",
+      "nobody": "Nobody is set up to clock in at this property yet.",
+      "state": {
+        "in": "Clocked in",
+        "break": "On a break",
+        "out": "Not in"
+      },
+      "back": "Back",
+      "hello": "Hello, {name}",
+      "noPin": "You need a PIN first. Set it in F&B Hub on your phone: Rota, My shifts, Tablet PIN.",
+      "enterPin": "Enter your PIN",
+      "delete": "Delete",
+      "ok": "OK",
+      "privacy": "F&B Hub records the time and this tablet's location when you clock in or out."
+    },
+    "pin": {
+      "hasPin": "You have a PIN. You can change it here.",
+      "noPin": "Choose a 4 to 6 digit PIN to clock in on the property tablet. Don't share it.",
+      "pin": "New PIN",
+      "confirm": "Type it again",
+      "change": "Change PIN",
+      "set": "Save PIN"
+    },
+    "setup": {
+      "title": "Clocking set-up",
+      "description": "How staff clock in and out at this property, and where it is.",
+      "backToTimesheets": "Back to timesheets",
+      "howTitle": "How staff clock in",
+      "howHint": "Each property chooses one way.",
+      "method": "Method",
+      "methods": {
+        "qr": "QR code on their phone",
+        "qrHint": "Put up the QR poster. Staff scan it with their own phone, signed in to F&B Hub.",
+        "kiosk": "Tablet at the property",
+        "kioskHint": "A shared tablet stays at the property. Staff tap their name and enter their PIN."
+      },
+      "latitude": "Latitude",
+      "longitude": "Longitude",
+      "useHere": "Use this device's location (stand at the property)",
+      "located": "Location filled in (accurate to about {accuracy} m). Save to keep it.",
+      "locateFailed": "This device's location couldn't be found.",
+      "radius": "Allowed distance (metres)",
+      "privacy": "The device location is recorded only when someone clocks in or out, never in between. Clocking further than the allowed distance is still recorded, but flagged and you are told. Staff are told this when they clock in.",
+      "save": "Save",
+      "saveFirst": "Save the settings first, then the QR code or tablet link appears here.",
+      "qrTitle": "QR code",
+      "qrHint": "Print the poster and put it where staff arrive, for example by the staff entrance.",
+      "qrAlt": "Clock-in QR code for {place}",
+      "printPoster": "Open the poster to print",
+      "rotate": "Make a new QR code",
+      "rotateHint": "Do this if the code has been shared outside work. The old poster stops working.",
+      "kioskTitle": "Tablet",
+      "kioskHint": "Make a link, open it on the tablet and add it to the home screen. Keep the tablet at the property.",
+      "kioskMade": "Tablet link made {when}. Making a new one stops the old link working.",
+      "makeLink": "Make tablet link",
+      "newLink": "Make a new tablet link",
+      "linkReady": "Open this link on the tablet:",
+      "linkLabel": "Tablet link",
+      "copy": "Copy",
+      "copied": "Copied",
+      "openHere": "Open on this device",
+      "linkOnce": "This link is shown once. Anyone with it can see staff first names and clock-in status, and clock in with a PIN.",
+      "qrLink": "The code opens:"
+    },
+    "poster": {
+      "title": "Clock-in poster",
+      "heading": "Clock in here",
+      "alt": "Clock-in QR code",
+      "step1": "Open your phone camera and point it at the code.",
+      "step2": "Sign in to F&B Hub if asked.",
+      "step3": "Tap Clock in, Start break or Clock out.",
+      "privacy": "Your location is recorded only when you clock in or out.",
+      "print": "Print"
+    },
+    "sheets": {
+      "title": "Timesheets",
+      "description": "Clocked time against the rota. Correct anything that's wrong, then approve.",
+      "setup": "Clocking set-up",
+      "csv": "Download (CSV)",
+      "approveAll": "{count, plural, one {Approve # entry} other {Approve # entries}}",
+      "allApproved": "Nothing to approve",
+      "noShowsTitle": "{count, plural, one {# shift with nobody clocked in} other {# shifts with nobody clocked in}}",
+      "totals": "{paid} paid · {scheduled} on the rota",
+      "duration": "{h} h {m} min",
+      "noTime": "No clocked time this week.",
+      "empty": "No shifts or clocked time this week.",
+      "rota": "Rota",
+      "actual": "Clocked",
+      "stillIn": "still in",
+      "breakPaid": "Break {brk} min · {paid} paid",
+      "status": {
+        "open": "Clocked in",
+        "completed": "To approve",
+        "approved": "Approved"
+      },
+      "method": {
+        "kiosk": "Tablet",
+        "qr": "QR code",
+        "manager": "Added by a manager"
+      },
+      "near": "{m} m from the property",
+      "edited": "corrected (was {was})",
+      "approve": "Approve",
+      "ownEntry": "Someone else approves your own time.",
+      "correct": "Correct",
+      "clockIn": "Clock in",
+      "clockOut": "Clock out",
+      "breakMinutes": "Break (minutes)",
+      "note": "Note",
+      "saveCorrection": "Save correction",
+      "add": {
+        "title": "Add missing time",
+        "hint": "For someone who forgot to clock in. It is marked as added by a manager.",
+        "person": "Person",
+        "choose": "Choose…",
+        "noteHint": "e.g. Forgot to clock in",
+        "submit": "Add time"
+      },
+      "disclaimer": "Timesheets show what was recorded. Check them before using them for pay; F&B Hub does not run payroll."
+    },
+    "flags": {
+      "late": "Late {minutes} min",
+      "early": "Left {minutes} min early",
+      "overtime": "{minutes} min over",
+      "missed_break": "Break only {minutes} min",
+      "outside": "Clocked {distance} away",
+      "outsideUnknown": "Away from the property",
+      "not_clocked_out": "Didn't clock out",
+      "unplanned": "Not on the rota"
+    },
+    "csv": {
+      "date": "Date",
+      "person": "Person",
+      "rotaStart": "Rota start",
+      "rotaEnd": "Rota finish",
+      "clockIn": "Clock in",
+      "clockOut": "Clock out",
+      "break": "Break (minutes)",
+      "paidHours": "Paid hours",
+      "status": {
+        "open": "Clocked in",
+        "completed": "To approve",
+        "approved": "Approved"
+      },
+      "flags": "Checks",
+      "note": "Note",
+      "statusLabel": "Status"
     }
   }
 }
