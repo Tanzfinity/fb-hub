@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { CheckCircle2, Circle, Trash2 } from "lucide-react";
@@ -42,10 +41,8 @@ export default async function StaffMemberPage({
   if (!member) notFound();
 
   const t = await getTranslations("staff");
-  const isSelf = membershipId === ws.membershipId;
   const manage = can(ws, "staff.manage");
   const slug = ws.organisation.slug;
-  const training = ws.enabledModules.has("training");
 
   const supabase = await createClient();
   const [
@@ -55,7 +52,6 @@ export default async function StaffMemberPage({
     { data: certs },
     { data: skills },
     { data: memberSkills },
-    { data: assignments },
   ] = await Promise.all([
     supabase.from("staff_profiles").select("*").eq("membership_id", membershipId).maybeSingle(),
     supabase
@@ -80,21 +76,7 @@ export default async function StaffMemberPage({
       .is("archived_at", null)
       .order("name"),
     supabase.from("staff_skills").select("skill_id, level").eq("membership_id", membershipId),
-    training
-      ? supabase
-          .from("training_assignments")
-          .select("id, course_id, status, due_on, score, completed_at")
-          .eq("membership_id", membershipId)
-          .neq("status", "cancelled")
-          .order("assigned_at", { ascending: false })
-          .limit(20)
-      : Promise.resolve({ data: [] as never[] }),
   ]);
-  const courseIds = [...new Set((assignments ?? []).map((a) => a.course_id))];
-  const { data: courses } = courseIds.length
-    ? await supabase.from("courses").select("id, title").in("id", courseIds)
-    : { data: [] as { id: string; title: string }[] };
-  const courseTitle = new Map((courses ?? []).map((c) => [c.id, c.title]));
   const doneSteps = new Map((progress ?? []).map((p) => [p.step_id, p.completed_at]));
   const levelOf = new Map((memberSkills ?? []).map((s) => [s.skill_id, s.level]));
   const today = londonToday();
@@ -241,7 +223,7 @@ export default async function StaffMemberPage({
                     <span className="font-semibold">{c.name}</span>
                     <span className="text-muted-foreground text-sm">
                       {[
-                        c.source === "manual" ? c.issuer : null,
+                        c.issuer,
                         c.issued_on
                           ? t("certificates.issued", { date: formatDate(c.issued_on) })
                           : null,
@@ -253,9 +235,6 @@ export default async function StaffMemberPage({
                         .join(" · ")}
                     </span>
                   </span>
-                  {c.source === "training" ? (
-                    <Badge tone="info">{t("certificates.fromTraining")}</Badge>
-                  ) : null}
                   <CertificateBadge status={certificateStatus(c.expires_on, today)} />
                   {manage && c.source === "manual" ? (
                     <ActionForm action={deleteCertificate}>
@@ -387,50 +366,6 @@ export default async function StaffMemberPage({
           )}
         </CardContent>
       </Card>
-
-      {training ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("training.title")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {assignments?.length ? (
-              <ul className="divide-border flex flex-col divide-y">
-                {assignments.map((a) => (
-                  <li key={a.id} className="flex flex-wrap items-center gap-3 py-3">
-                    {isSelf && a.status === "assigned" ? (
-                      <Link
-                        href={`/app/${slug}/training/assignments/${a.id}`}
-                        className="text-primary flex-1 font-medium hover:underline"
-                      >
-                        {courseTitle.get(a.course_id)}
-                      </Link>
-                    ) : (
-                      <span className="flex-1 font-medium">{courseTitle.get(a.course_id)}</span>
-                    )}
-                    {a.status === "completed" ? (
-                      <Badge tone="success">
-                        {t("training.completed", {
-                          date: formatDate(a.completed_at!),
-                          score: a.score ?? 0,
-                        })}
-                      </Badge>
-                    ) : (
-                      <Badge tone={a.due_on && a.due_on < today ? "danger" : "info"}>
-                        {a.due_on
-                          ? t("training.due", { date: formatDate(a.due_on) })
-                          : t("training.open")}
-                      </Badge>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-muted-foreground text-sm">{t("training.none")}</p>
-            )}
-          </CardContent>
-        </Card>
-      ) : null}
     </div>
   );
 }

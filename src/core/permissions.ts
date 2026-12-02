@@ -24,8 +24,6 @@ export const PERMISSIONS = [
   "handovers.acknowledge",
   "staff.view",
   "staff.manage",
-  "training.manage",
-  "training.assign",
 ] as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[number];

@@ -8,7 +8,6 @@ import {
   BookOpen,
   Building2,
   ClipboardCheck,
-  GraduationCap,
   Home,
   ListChecks,
   Menu,
@@ -30,7 +29,6 @@ const ICONS: Record<string, LucideIcon> = {
   sops: BookOpen,
   properties: Building2,
   staff: Users,
-  training: GraduationCap,
   bell: Bell,
   more: Menu,
 };

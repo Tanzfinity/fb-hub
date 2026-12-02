@@ -13,7 +13,6 @@ export const WIDGETS = {
   cleaning: { module: "food_safety" },
   handovers: { module: "handovers" },
   allergen_changes: { module: "allergens" },
-  training_due: { module: "training" },
   maintenance: { module: "maintenance" },
   events: { module: "events" },
   audits: { module: "audits" },

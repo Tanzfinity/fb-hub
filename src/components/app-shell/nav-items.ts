@@ -28,13 +28,12 @@ export async function buildNavSections(ws: Workspace): Promise<NavSection[]> {
     icon: "tasks",
     match: [`${base}/tasks`, `${base}/checklists`, `${base}/actions`],
   });
-  if (m.has("staff") || m.has("training"))
+  if (m.has("staff"))
     operations.push({
-      href: m.has("staff") ? `${base}/staff` : `${base}/training`,
+      href: `${base}/staff`,
       label: t("workforce"),
       short: t("short.workforce"),
       icon: "staff",
-      match: [`${base}/staff`, `${base}/training`],
     });
   if (m.has("handovers"))
     operations.push({

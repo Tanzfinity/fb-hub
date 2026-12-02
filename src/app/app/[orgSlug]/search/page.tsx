@@ -41,7 +41,7 @@ export default async function SearchPage({
     const supabase = await createClient();
     const term = likeTerm(q);
     const org = ws.organisation.id;
-    const [tasks, sops, courses, templates, team] = await Promise.all([
+    const [tasks, sops, templates, team] = await Promise.all([
       m.has("tasks")
         ? supabase
             .from("tasks")
@@ -53,15 +53,6 @@ export default async function SearchPage({
       m.has("sop_library")
         ? supabase
             .from("sop_documents")
-            .select("id, title")
-            .eq("organisation_id", org)
-            .is("archived_at", null)
-            .ilike("title", term)
-            .limit(8)
-        : null,
-      m.has("training")
-        ? supabase
-            .from("courses")
             .select("id, title")
             .eq("organisation_id", org)
             .is("archived_at", null)
@@ -92,16 +83,6 @@ export default async function SearchPage({
       {
         key: "procedures",
         hits: (sops?.data ?? []).map((x) => ({ href: `${base}/sops/${x.id}`, title: x.title })),
-      },
-      {
-        key: "courses",
-        hits: (courses?.data ?? []).map((x) => ({
-          href:
-            can(ws, "training.manage") || can(ws, "training.assign")
-              ? `${base}/training/courses/${x.id}`
-              : `${base}/training`,
-          title: x.title,
-        })),
       },
       {
         key: "checklists",

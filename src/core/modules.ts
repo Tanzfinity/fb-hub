@@ -7,7 +7,6 @@
 export const MODULE_KEYS = [
   "daily_operations",
   "sop_library",
-  "training",
   "food_safety",
   "allergens",
   "staff",

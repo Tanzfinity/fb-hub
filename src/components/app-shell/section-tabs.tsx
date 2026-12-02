@@ -14,7 +14,7 @@ export async function WorkflowTabs({ ws }: { ws: Workspace }) {
   return <SectionTabList tabs={tabs} label={t("workflowsLabel")} />;
 }
 
-/** Tabs for "Workforce": people, skills, onboarding steps and training. */
+/** Tabs for "Workforce": people, skills and onboarding steps. */
 export async function WorkforceTabs({ ws }: { ws: Workspace }) {
   const t = await getTranslations("app.sectionTabs");
   const base = `/app/${ws.organisation.slug}`;
@@ -25,7 +25,5 @@ export async function WorkforceTabs({ ws }: { ws: Workspace }) {
     if (can(ws, "staff.manage"))
       tabs.push({ href: `${base}/staff/onboarding`, label: t("onboarding") });
   }
-  if (ws.enabledModules.has("training"))
-    tabs.push({ href: `${base}/training`, label: t("training") });
   return <SectionTabList tabs={tabs} label={t("workforceLabel")} />;
 }
