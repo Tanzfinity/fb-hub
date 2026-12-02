@@ -9,7 +9,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspace, requireModule } from "@/core/tenancy";
-import { addDays, formatDate, isoToLondonLocal, londonToday } from "@/core/time";
+import { addDays, formatDate, isoToLondonLocal, londonToday, nowMs } from "@/core/time";
 import {
   addAvailability,
   cancelLeave,
@@ -17,6 +17,9 @@ import {
   requestLeave,
 } from "@/modules/rota/actions";
 import { weekBounds } from "@/modules/rota/week";
+import { leaveBalance, leaveYear } from "@/modules/rota/planning";
+import { offerShift, takeShift, withdrawOffer } from "@/modules/rota/planning-actions";
+import { listTeam } from "@/core/people";
 import { workedHours } from "@/modules/rota/working-time";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -45,40 +48,112 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
   const from = weekBounds(today).startIso;
   const slug = ws.organisation.slug;
 
-  const [shifts, leave, availability, claims, locations] = await Promise.all([
-    supabase
-      .from("shifts")
-      .select("id, location_id, starts_at, ends_at, break_minutes, role_label, notes")
-      .eq("organisation_id", org)
-      .eq("membership_id", ws.membershipId)
-      .eq("status", "published")
-      .gte("ends_at", from)
-      .order("starts_at")
-      .limit(60),
-    supabase
-      .from("leave_requests")
-      .select("id, kind, starts_on, ends_on, status, note, decision_note")
-      .eq("organisation_id", org)
-      .eq("membership_id", ws.membershipId)
-      .gte("ends_on", addDays(today, -60))
-      .order("starts_on", { ascending: false }),
-    supabase
-      .from("availability")
-      .select("id, weekday, start_time, end_time, note")
-      .eq("organisation_id", org)
-      .eq("membership_id", ws.membershipId)
-      .order("weekday"),
-    supabase
-      .from("shift_claims")
-      .select("id, status, shift_id, created_at")
-      .eq("organisation_id", org)
-      .eq("membership_id", ws.membershipId)
-      .order("created_at", { ascending: false })
-      .limit(10),
-    supabase.from("locations").select("id, name").eq("organisation_id", org),
-  ]);
+  const { data: settingsRow } = await supabase
+    .from("rota_settings")
+    .select("leave_year_start_month, default_leave_days")
+    .eq("organisation_id", org)
+    .maybeSingle();
+  const startMonth = settingsRow?.leave_year_start_month ?? 1;
+  const year = leaveYear(today, startMonth);
+  const [shifts, leave, availability, claims, locations, swaps, mine, yearLeave, team] =
+    await Promise.all([
+      supabase
+        .from("shifts")
+        .select("id, location_id, starts_at, ends_at, break_minutes, role_label, notes")
+        .eq("organisation_id", org)
+        .eq("membership_id", ws.membershipId)
+        .eq("status", "published")
+        .gte("ends_at", from)
+        .order("starts_at")
+        .limit(60),
+      supabase
+        .from("leave_requests")
+        .select("id, kind, starts_on, ends_on, status, note, decision_note")
+        .eq("organisation_id", org)
+        .eq("membership_id", ws.membershipId)
+        .gte("ends_on", addDays(today, -60))
+        .order("starts_on", { ascending: false }),
+      supabase
+        .from("availability")
+        .select("id, weekday, start_time, end_time, note")
+        .eq("organisation_id", org)
+        .eq("membership_id", ws.membershipId)
+        .order("weekday"),
+      supabase
+        .from("shift_claims")
+        .select("id, status, shift_id, created_at")
+        .eq("organisation_id", org)
+        .eq("membership_id", ws.membershipId)
+        .order("created_at", { ascending: false })
+        .limit(10),
+      supabase.from("locations").select("id, name").eq("organisation_id", org),
+      supabase
+        .from("shift_swaps")
+        .select(
+          "id, shift_id, from_membership_id, to_membership_id, taker_membership_id, return_shift_id, status, note, created_at",
+        )
+        .eq("organisation_id", org)
+        .in("status", ["offered", "accepted"])
+        .order("created_at", { ascending: false })
+        .limit(30),
+      supabase
+        .from("rota_people")
+        .select("leave_days")
+        .eq("membership_id", ws.membershipId)
+        .maybeSingle(),
+      supabase
+        .from("leave_requests")
+        .select("kind, status, starts_on, ends_on")
+        .eq("organisation_id", org)
+        .eq("membership_id", ws.membershipId)
+        .eq("kind", "annual_leave")
+        .lte("starts_on", year.to)
+        .gte("ends_on", year.from),
+      listTeam(ws),
+    ]);
+  const swapShiftIds = [...new Set((swaps.data ?? []).map((w) => w.shift_id))];
+  const { data: swapShifts } = swapShiftIds.length
+    ? await supabase
+        .from("shifts")
+        .select("id, location_id, starts_at, ends_at")
+        .in("id", swapShiftIds)
+    : { data: [] as { id: string; location_id: string; starts_at: string; ends_at: string }[] };
+  const shiftById = new Map((swapShifts ?? []).map((x) => [x.id, x]));
+  const who = new Map(team.map((m) => [m.membershipId, m.name]));
+  const openSwapFor = new Map(
+    (swaps.data ?? [])
+      .filter((w) => w.from_membership_id === ws.membershipId)
+      .map((w) => [w.shift_id, w]),
+  );
+  const forMe = (swaps.data ?? []).filter(
+    (w) =>
+      w.status === "offered" &&
+      w.from_membership_id !== ws.membershipId &&
+      (w.to_membership_id === null || w.to_membership_id === ws.membershipId) &&
+      shiftById.has(w.shift_id),
+  );
+  const entitlement = Number(mine.data?.leave_days ?? settingsRow?.default_leave_days ?? 28);
+  const balance = leaveBalance({
+    today,
+    startMonth,
+    entitlement,
+    requests: (yearLeave.data ?? []).map((l) => ({
+      kind: l.kind,
+      status: l.status,
+      startsOn: l.starts_on,
+      endsOn: l.ends_on,
+    })),
+  });
+  const colleagues = team
+    .filter((m) => m.membershipId !== ws.membershipId)
+    .sort((a, b) => a.name.localeCompare(b.name, "en-GB"));
+  const when = (x: { starts_at: string; ends_at: string }) => {
+    const d = isoToLondonLocal(x.starts_at).slice(0, 10);
+    return `${tw(String(((new Date(`${d}T12:00:00Z`).getUTCDay() + 6) % 7) + 1))} ${formatDate(d).slice(0, 5)} ${hhmm(x.starts_at)}–${hhmm(x.ends_at)}`;
+  };
   const place = new Map((locations.data ?? []).map((l) => [l.id, l.name]));
-  const upcoming = (shifts.data ?? []).filter((s) => s.ends_at >= new Date().toISOString());
+  const nowIso = new Date(nowMs()).toISOString();
+  const upcoming = (shifts.data ?? []).filter((s) => s.ends_at >= nowIso);
   const dow = (d: string) => ((new Date(`${d}T12:00:00Z`).getUTCDay() + 6) % 7) + 1;
 
   return (
@@ -123,6 +198,55 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
                         .join(" · ")}
                     </span>
                     {s.notes ? <span className="w-full text-sm">{s.notes}</span> : null}
+                    {openSwapFor.has(s.id) ? (
+                      <span className="flex w-full flex-wrap items-center gap-2 text-sm">
+                        <Badge tone="warning">
+                          {openSwapFor.get(s.id)!.status === "accepted"
+                            ? t("swap.waitingApproval", {
+                                name:
+                                  who.get(openSwapFor.get(s.id)!.taker_membership_id ?? "") ?? "",
+                              })
+                            : t("swap.offeredBadge")}
+                        </Badge>
+                        <ActionForm action={withdrawOffer}>
+                          <input type="hidden" name="orgSlug" value={slug} />
+                          <input type="hidden" name="swapId" value={openSwapFor.get(s.id)!.id} />
+                          <SubmitButton size="sm" variant="ghost">
+                            {t("swap.withdraw")}
+                          </SubmitButton>
+                        </ActionForm>
+                      </span>
+                    ) : s.starts_at > nowIso ? (
+                      <details className="w-full">
+                        <summary className="text-primary cursor-pointer text-sm font-semibold">
+                          {t("swap.offer")}
+                        </summary>
+                        <ActionForm action={offerShift} className="mt-3 grid gap-3 sm:grid-cols-2">
+                          <input type="hidden" name="orgSlug" value={slug} />
+                          <input type="hidden" name="shiftId" value={s.id} />
+                          <div className="flex flex-col gap-2">
+                            <Label htmlFor={`offer-to-${s.id}`}>{t("swap.to")}</Label>
+                            <Select id={`offer-to-${s.id}`} name="toMembershipId" defaultValue="">
+                              <option value="">{t("swap.anyone")}</option>
+                              {colleagues
+                                .filter((c) => c.locationIds.includes(s.location_id))
+                                .map((c) => (
+                                  <option key={c.membershipId} value={c.membershipId}>
+                                    {c.name}
+                                  </option>
+                                ))}
+                            </Select>
+                          </div>
+                          <div className="flex flex-col gap-2">
+                            <Label htmlFor={`offer-note-${s.id}`}>{t("swap.note")}</Label>
+                            <Input id={`offer-note-${s.id}`} name="note" maxLength={200} />
+                          </div>
+                          <SubmitButton size="sm" className="sm:justify-self-start">
+                            {t("swap.send")}
+                          </SubmitButton>
+                        </ActionForm>
+                      </details>
+                    ) : null}
                   </li>
                 );
               })}
@@ -130,6 +254,60 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
           )}
         </CardContent>
       </Card>
+
+      {forMe.length ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("swap.forYou")}</CardTitle>
+            <CardDescription>{t("swap.forYouHint")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ul className="divide-border flex flex-col divide-y">
+              {forMe.map((w) => {
+                const sh = shiftById.get(w.shift_id)!;
+                return (
+                  <li key={w.id} className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0">
+                    <div>
+                      <p className="font-semibold tabular-nums">{when(sh)}</p>
+                      <p className="text-muted-foreground text-sm">
+                        {[
+                          who.get(w.from_membership_id) ?? t("someone"),
+                          place.get(sh.location_id),
+                          w.note,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                    </div>
+                    <ActionForm action={takeShift} className="flex-row flex-wrap items-end gap-3">
+                      <input type="hidden" name="orgSlug" value={slug} />
+                      <input type="hidden" name="swapId" value={w.id} />
+                      <div className="flex min-w-56 flex-1 flex-col gap-1">
+                        <Label htmlFor={`give-${w.id}`}>{t("swap.giveBack")}</Label>
+                        <Select id={`give-${w.id}`} name="returnShiftId" defaultValue="">
+                          <option value="">{t("swap.giveNothing")}</option>
+                          {upcoming
+                            .filter(
+                              (u) =>
+                                u.starts_at > nowIso &&
+                                !openSwapFor.has(u.id),
+                            )
+                            .map((u) => (
+                              <option key={u.id} value={u.id}>
+                                {when(u)}
+                              </option>
+                            ))}
+                        </Select>
+                      </div>
+                      <SubmitButton size="sm">{t("swap.take")}</SubmitButton>
+                    </ActionForm>
+                  </li>
+                );
+              })}
+            </ul>
+          </CardContent>
+        </Card>
+      ) : null}
 
       {(claims.data ?? []).length ? (
         <Card>
@@ -155,6 +333,27 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
           <CardDescription>{t("me.leaveHint")}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-6">
+          <dl className="grid grid-cols-3 gap-3 text-center">
+            {(
+              [
+                ["left", balance.left],
+                ["booked", balance.booked],
+                ["pending", balance.pending],
+              ] as const
+            ).map(([k, v]) => (
+              <div key={k} className="bg-surface-muted rounded-md p-3">
+                <dt className="text-muted-foreground text-xs">{t(`balance.${k}`)}</dt>
+                <dd className="text-2xl font-bold tabular-nums">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="text-muted-foreground -mt-3 text-xs">
+            {t("balance.hint", {
+              entitlement: balance.entitlement,
+              from: formatDate(balance.from),
+              to: formatDate(balance.to),
+            })}
+          </p>
           <ActionForm action={requestLeave} className="grid gap-4 sm:grid-cols-2">
             <input type="hidden" name="orgSlug" value={slug} />
             <div className="flex flex-col gap-2">

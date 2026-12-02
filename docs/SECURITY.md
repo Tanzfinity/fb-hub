@@ -119,6 +119,15 @@ _Last updated: 01/12/2026_
 - Working Time checks are advisory and computed on the server from data the manager can already see; the page says they are not legal advice. No date of birth, pay or other HR data is stored in H1.
 - Tests: `supabase/tests/rota_test.sql` — 8/8.
 
+## 1l. Rota planning and swaps (Stage H1b, 02/12/2026)
+
+- New tables `rota_settings`, `rota_templates`, `rota_template_shifts`, `staffing_requirements`, `shift_swaps`: RLS on, explicit policies and column grants, nothing to `anon`, composite foreign keys keep rows in their organisation; department-tagged tables use `private.can_access_department()`.
+- Templates and staffing levels are visible to rota managers for properties (and departments) they can access only. Rota settings apply to the whole business, so only managers with `locations.access_all` change them.
+- Swaps: the offerer is always the caller (set by trigger), and only for their own published, future shift. Only the named colleague, or someone working at that property, can see and take an open offer. A shift given back must be the taker's own. Only a manager of both people, who is neither of them, approves. Approval re-checks that both still hold the shifts, then moves them under the same overlap and property checks as any shift.
+- Moving shifts during a swap uses a transaction-local setting to stop duplicate "shift changed" notifications; it cannot widen access.
+- Tests: `supabase/tests/rota_h1b_test.sql` — 7/7.
+
+## 2. Rules (mandatory)
 
 1. **Never** commit secrets. Only `.env.example` with placeholder names is committed.
 2. The Supabase **service-role / secret key never reaches the browser** and is not needed in Phase 1–3. If ever required (e.g. Stripe webhook), it lives only in server-only modules (`import 'server-only'`) and hosting env vars.
@@ -133,6 +142,8 @@ _Last updated: 01/12/2026_
 11. **Headers**: CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` (camera allowed for evidence capture only on app origin).
 12. **Auth**: email confirmation on, password minimum 10 characters + breached-password check where available, rate limits on auth endpoints, MFA offered to Owner/Admin roles (Phase 6+), session refresh in middleware.
 13. **Tests**: every tenant table gets RLS tests proving user A cannot read/write org B, and lower roles cannot perform higher-role actions.
+
+
 
 ## 3. UK GDPR / DPA 2018 considerations
 

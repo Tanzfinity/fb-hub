@@ -1420,7 +1420,7 @@
     "description": "Everything waiting for your decision, in one place.",
     "waiting": "{count, plural, one {# item waiting for you} other {# items waiting for you}}",
     "empty": "Nothing waiting for you",
-    "emptyBody": "Procedures to approve, handovers to acknowledge, issues without an owner, leave requests and open-shift claims will appear here.",
+    "emptyBody": "Procedures to approve, handovers to acknowledge, issues without an owner, leave requests, open-shift claims and shift swaps will appear here.",
     "sops": "Procedures to approve",
     "sopsHint": "Read the procedure, then approve it or send it back with what to change.",
     "handovers": "Handovers to acknowledge",
@@ -1446,7 +1446,12 @@
     "declineLeave": "Decline",
     "approveClaim": "Give them the shift",
     "declineClaim": "Decline",
-    "openRota": "Open that week's rota"
+    "openRota": "Open that week's rota",
+    "swaps": "Shift swaps",
+    "swapsHint": "A colleague has agreed to take the shift. Approving moves it and tells them both.",
+    "swapLine": "{from} → {to}",
+    "swapBack": "In return: {when}",
+    "approveSwap": "Approve swap"
   },
   "overview": {
     "label": "Today at a glance",
@@ -1639,7 +1644,11 @@
       "notes": "Notes",
       "overnightHint": "A finish before the start means the shift runs past midnight. New shifts stay as drafts until you publish the week.",
       "add": "Add shift",
-      "save": "Save shift"
+      "save": "Save shift",
+      "breakStart": "Break starts (optional)",
+      "repeat": "Repeat",
+      "repeatNone": "Just this week",
+      "repeatWeeks": "{n, plural, one {Also next week} other {For the next # weeks}}"
     },
     "people": {
       "title": "Working Time settings",
@@ -1651,7 +1660,9 @@
       "optOut": "Signed 48-hour opt-out",
       "signedOn": "Signed on",
       "contractedHours": "Contracted hours a week",
-      "save": "Save"
+      "save": "Save",
+      "leaveDays": "Annual leave days",
+      "leaveDaysDefault": "Business default"
     },
     "me": {
       "upcoming": "Upcoming shifts",
@@ -1692,7 +1703,12 @@
       "shift": "Check the shift details: a start, a finish and a break of up to 180 minutes.",
       "leave": "Choose the type of leave and both dates.",
       "leaveDates": "The last day can't be before the first.",
-      "availability": "Tick all day, or give a time when you're not available that ends after it starts."
+      "availability": "Tick all day, or give a time when you're not available that ends after it starts.",
+      "move": "That shift couldn't be moved.",
+      "alreadyFilled": "Someone already has this shift.",
+      "templateName": "Give the template a name.",
+      "requirement": "Choose at least one day, a time that ends after it starts and a number of people.",
+      "alreadyOffered": "You have already offered this shift."
     },
     "shiftSaved": "Shift saved.",
     "shiftAdded": "Shift added as a draft.",
@@ -1708,6 +1724,162 @@
     "leaveDeclined": "Leave declined.",
     "availabilitySaved": "Saved.",
     "availabilityRemoved": "Removed.",
-    "personSaved": "Saved."
+    "personSaved": "Saved.",
+    "workingAt": "Working {times}",
+    "hoursOf": "{n} h of {of} h",
+    "fillOpen": "{count, plural, one {Fill # open shift} other {Fill # open shifts}}",
+    "shiftRepeated": "Shift added, and repeated for {repeated} of {asked} weeks.",
+    "shiftCopied": "Shift copied as a draft.",
+    "shiftMoved": "Shift moved.",
+    "shiftAssigned": "Shift given to them.",
+    "filled": "{filled, plural, =0 {Nobody was free for the open shifts.} one {# open shift filled} other {# open shifts filled}}{left, plural, =0 {.} other {; # still open (nobody free without a Working Time problem).}}",
+    "nothingToFill": "There are no draft open shifts this week.",
+    "nothingToSave": "Add shifts to this week before saving it as a template.",
+    "templateSaved": "{count, plural, one {Template saved with # shift.} other {Template saved with # shifts.}}",
+    "templateApplied": "{added, plural, one {# shift added as a draft} other {# shifts added as drafts}}{skipped, plural, =0 {.} other {, # skipped because they clashed.}}",
+    "templateDeleted": "Template deleted.",
+    "requirementSaved": "Staffing level saved.",
+    "requirementRemoved": "Staffing level removed.",
+    "settingsSaved": "Rota settings saved.",
+    "offered": "Shift offered. We'll let you know when someone takes it.",
+    "taken": "Done. A manager will confirm the change.",
+    "takenApproved": "The shift is yours.",
+    "offerWithdrawn": "Offer withdrawn.",
+    "swapApproved": "Swap approved. Both people have been told.",
+    "swapDeclined": "Swap declined.",
+    "cover": {
+      "title": "Staffing",
+      "detail": "{scheduled} rostered of {needed} needed; {open} open",
+      "everyone": "people",
+      "line": "{scheduled}/{needed} {who}"
+    },
+    "tools": {
+      "title": "Planning tools",
+      "hint": "Staffing levels, templates, Working Time settings and a CSV of this week.",
+      "planning": "Staffing levels and settings",
+      "csv": "Download this week (CSV)"
+    },
+    "templates": {
+      "title": "Templates",
+      "use": "Add a template to this week",
+      "none": "No templates yet. Save a good week to reuse it.",
+      "apply": "Use {name}",
+      "applyHint": "Shifts are added as drafts; any that clash with shifts already on the rota are skipped.",
+      "saveAs": "Save this week as a template",
+      "nameHint": "e.g. Standard week, Christmas week",
+      "save": "Save template"
+    },
+    "suggest": {
+      "title": "Who could take this shift",
+      "hint": "Free people first, then those furthest below their contracted hours. Warnings are shown, but you decide.",
+      "assign": "Give to {name}"
+    },
+    "blockers": {
+      "shift": "Already working",
+      "leave": "On leave",
+      "unavailable": "Unavailable",
+      "rest": "Under 11 h rest",
+      "hours": "Over 48 h",
+      "free": "Free"
+    },
+    "planning": {
+      "title": "Staffing levels and settings",
+      "description": "How many people you need, saved templates and how the rota works.",
+      "remove": "Remove",
+      "levels": {
+        "title": "Staffing levels",
+        "hint": "How many people you need and when. The rota shows rostered against needed for each day.",
+        "line": "{n, plural, one {# person} other {# people}} · {who}",
+        "anyone": "anyone",
+        "none": "No staffing levels yet.",
+        "days": "Days",
+        "from": "From",
+        "until": "Until",
+        "people": "People needed",
+        "department": "Department",
+        "anyDepartment": "Any department",
+        "role": "Role (optional)",
+        "roleHint": "Matches the role on shifts, e.g. Bar",
+        "add": "Add staffing level"
+      },
+      "templates": {
+        "title": "Saved templates",
+        "hint": "Save a week as a template from the rota page.",
+        "delete": "Delete {name}",
+        "none": "No templates saved for this property."
+      },
+      "settings": {
+        "title": "Rota settings",
+        "hint": "These apply to the whole business.",
+        "orgWideOnly": "These apply to the whole business, so only managers with access to every property can change them.",
+        "swapsNeedApproval": "Shift swaps need a manager's approval",
+        "swapsHint": "Turn off to let a colleague take an offered shift straight away.",
+        "leaveYear": "Leave year starts in",
+        "leaveDays": "Annual leave days (full time)",
+        "leaveHint": "The UK statutory minimum is 5.6 weeks a year (28 days for a five-day week, bank holidays included). Part-time and irregular-hours workers are entitled to a pro-rata amount; set it per person in Working Time settings. F&B Hub counts each requested day as one day.",
+        "save": "Save settings"
+      }
+    },
+    "months": {
+      "1": "January",
+      "2": "February",
+      "3": "March",
+      "4": "April",
+      "5": "May",
+      "6": "June",
+      "7": "July",
+      "8": "August",
+      "9": "September",
+      "10": "October",
+      "11": "November",
+      "12": "December"
+    },
+    "csv": {
+      "date": "Date",
+      "person": "Person",
+      "start": "Start",
+      "end": "Finish",
+      "break": "Break (minutes)",
+      "hours": "Paid hours",
+      "department": "Department",
+      "role": "Role",
+      "status": "Status",
+      "notes": "Notes",
+      "open": "Open shift",
+      "draft": "Draft",
+      "published": "Published"
+    },
+    "swap": {
+      "waitingApproval": "{name} will take it, waiting for a manager",
+      "offeredBadge": "Offered to colleagues",
+      "withdraw": "Withdraw",
+      "offer": "Can't make it? Offer this shift",
+      "to": "Offer to",
+      "anyone": "Anyone at this property",
+      "note": "Note (optional)",
+      "send": "Offer shift",
+      "forYou": "Shifts you could pick up",
+      "forYouHint": "Colleagues are looking for cover. Take one, and you can give one of yours back as a swap.",
+      "giveBack": "Give one of yours back (optional)",
+      "giveNothing": "No, just take it",
+      "take": "Take this shift"
+    },
+    "balance": {
+      "left": "Days left",
+      "booked": "Booked",
+      "pending": "Waiting",
+      "hint": "Annual leave: {entitlement} days for the leave year {from} – {to}. Ask your manager if this looks wrong."
+    },
+    "today": {
+      "title": "Who's working today",
+      "summary": "{now} on shift now · {total, plural, one {# shift} other {# shifts}} today",
+      "none": "Nobody is on the published rota today.",
+      "someone": "A former team member",
+      "open": "Open shift",
+      "now": "On now",
+      "later": "Later",
+      "done": "Finished",
+      "open_rota": "Open the rota"
+    }
   }
 }

@@ -44,11 +44,15 @@ async function addShift(
   opts: { who: string; dayIndex: number; start: string; end: string; role?: string },
 ) {
   const who = page.getByLabel("Who");
-  if (!(await who.isVisible())) await page.getByText("Add a shift", { exact: true }).click();
+  const panel = page.locator("details").filter({ hasText: "Add a shift" });
+  await expect(panel).toBeVisible();
+  if ((await panel.getAttribute("open")) === null)
+    await page.getByText("Add a shift", { exact: true }).click();
   await expect(who).toBeVisible();
-  await page.getByLabel("Who").selectOption({ label: opts.who });
+  const option = who.locator("option").filter({ hasText: opts.who }).first();
+  await who.selectOption((await option.getAttribute("value")) ?? "");
   await page.getByLabel("Day").selectOption({ index: opts.dayIndex });
-  await page.getByLabel("Start").fill(opts.start);
+  await page.getByLabel("Start", { exact: true }).fill(opts.start);
   await page.getByLabel("Finish").fill(opts.end);
   if (opts.role) await page.getByLabel("Role on this shift").fill(opts.role);
   const add = page.getByRole("button", { name: "Add shift" });
@@ -204,7 +208,7 @@ test("Stage H1: rota, open shifts, leave and approvals", async ({ browser }) => 
       .getByRole("link", { name: /07:00–15:00/ })
       .click();
     await page.waitForURL(/\/rota\/shifts\/[0-9a-f-]{36}/);
-    await page.getByLabel("Start").fill("08:00");
+    await page.getByLabel("Start", { exact: true }).fill("08:00");
     await page.getByRole("button", { name: "Save shift" }).click();
     await expect(page.getByText("Shift saved.")).toBeVisible();
     await page.getByRole("button", { name: "Delete shift" }).click();

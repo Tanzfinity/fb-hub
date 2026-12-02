@@ -1,0 +1,226 @@
+import { addDays } from "@/core/time";
+import {
+  DAILY_REST_HOURS,
+  WEEKLY_LIMIT_HOURS,
+  londonParts,
+  workedHours,
+  type WtShift,
+} from "./working-time";
+
+/**
+ * Rota planning helpers: staffing cover against the levels a manager sets,
+ * who is free for a shift (and who to suggest), and annual leave balances.
+ * Pure functions, so they can be unit-tested.
+ */
+
+const H = 3600 * 1000;
+const ms = (iso: string) => new Date(iso).getTime();
+const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+
+export type Requirement = {
+  id: string;
+  weekday: number; // 1 = Monday
+  startTime: string; // HH:mm[:ss]
+  endTime: string;
+  headcount: number;
+  departmentId: string | null;
+  roleLabel: string | null;
+};
+
+export type PlanShift = WtShift & {
+  membershipId: string; // "" for an open shift
+  departmentId: string | null;
+  roleLabel: string | null;
+};
+
+export type Cover = {
+  requirement: Requirement;
+  date: string;
+  /** People on shift for the whole period (open shifts are not counted). */
+  scheduled: number;
+  /** Open shifts that would cover it if filled. */
+  open: number;
+};
+
+/**
+ * For each day of the week and each staffing level that applies to it, how many
+ * people are rostered for the whole period. A level for a department or role
+ * only counts shifts for that department or role (role matched ignoring case).
+ */
+export function coverage(
+  days: string[],
+  requirements: Requirement[],
+  shifts: PlanShift[],
+): Cover[] {
+  const out: Cover[] = [];
+  for (const date of days) {
+    const weekday = ((new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7) + 1;
+    for (const r of requirements.filter((x) => x.weekday === weekday)) {
+      const from = minutesOf(r.startTime);
+      const to = minutesOf(r.endTime);
+      let scheduled = 0;
+      let open = 0;
+      for (const s of shifts) {
+        if (r.departmentId && s.departmentId !== r.departmentId) continue;
+        if (
+          r.roleLabel &&
+          (s.roleLabel ?? "").trim().toLowerCase() !== r.roleLabel.trim().toLowerCase()
+        )
+          continue;
+        const start = londonParts(s.startsAt);
+        const end = londonParts(s.endsAt);
+        // Minutes on this date covered by the shift (a shift from the day before can run into it).
+        let a: number;
+        let b: number;
+        if (start.date === date) {
+          a = start.minutes;
+          b = end.date === date ? end.minutes : 24 * 60;
+        } else if (end.date === date && start.date === addDays(date, -1)) {
+          a = 0;
+          b = end.minutes;
+        } else continue;
+        if (a <= from && b >= to) {
+          if (s.membershipId) scheduled++;
+          else open++;
+        }
+      }
+      out.push({ requirement: r, date, scheduled, open });
+    }
+  }
+  return out;
+}
+
+export type Busy = "shift" | "leave" | "unavailable" | "rest" | "hours";
+
+export type Candidate = {
+  membershipId: string;
+  /** Reasons this person should not take the shift, most serious first. */
+  blockers: Busy[];
+  weekHours: number;
+  contractedHours: number | null;
+};
+
+/**
+ * How suitable each person is for a shift: whether they already work then, are
+ * on approved leave, said they're unavailable, would get less than 11 hours'
+ * rest, or would go over 48 hours that week (without an opt-out). Sorted with
+ * free people first, then those furthest below their contracted hours, then
+ * those with the fewest hours that week.
+ */
+export function rankCandidates(input: {
+  shift: { id?: string; startsAt: string; endsAt: string; breakMinutes: number };
+  people: string[];
+  /** Everyone's shifts around that week (other than this one). */
+  shifts: WtShift[];
+  weekStartIso: string;
+  weekEndIso: string;
+  leave: { membershipId: string; startsOn: string; endsOn: string }[];
+  unavailable: {
+    membershipId: string;
+    weekday: number;
+    startTime: string | null;
+    endTime: string | null;
+  }[];
+  optedOut: ReadonlySet<string>;
+  contracted: ReadonlyMap<string, number | null>;
+}): Candidate[] {
+  const start = ms(input.shift.startsAt);
+  const end = ms(input.shift.endsAt);
+  const day = londonParts(input.shift.startsAt);
+  const endDay = londonParts(input.shift.endsAt);
+  const endMinutes = endDay.date === day.date ? endDay.minutes : 24 * 60;
+  const hours = workedHours(input.shift);
+  const weekStart = ms(input.weekStartIso);
+  const weekEnd = ms(input.weekEndIso);
+
+  const list = input.people.map((person) => {
+    const mine = input.shifts.filter((s) => s.membershipId === person && s.id !== input.shift.id);
+    const blockers: Busy[] = [];
+    if (mine.some((s) => ms(s.startsAt) < end && ms(s.endsAt) > start)) blockers.push("shift");
+    if (
+      input.leave.some(
+        (l) => l.membershipId === person && l.startsOn <= day.date && day.date <= l.endsOn,
+      )
+    )
+      blockers.push("leave");
+    if (
+      input.unavailable.some((u) => {
+        if (u.membershipId !== person || u.weekday !== day.weekday) return false;
+        if (!u.startTime || !u.endTime) return true;
+        return day.minutes < minutesOf(u.endTime) && endMinutes > minutesOf(u.startTime);
+      })
+    )
+      blockers.push("unavailable");
+    const tooClose = mine.some((s) => {
+      const gapBefore = (start - ms(s.endsAt)) / H;
+      const gapAfter = (ms(s.startsAt) - end) / H;
+      return (
+        (gapBefore >= 0 && gapBefore < DAILY_REST_HOURS) ||
+        (gapAfter >= 0 && gapAfter < DAILY_REST_HOURS)
+      );
+    });
+    if (tooClose) blockers.push("rest");
+    const weekHours = mine
+      .filter((s) => ms(s.startsAt) >= weekStart && ms(s.startsAt) < weekEnd)
+      .reduce((sum, s) => sum + workedHours(s), 0);
+    if (!input.optedOut.has(person) && weekHours + hours > WEEKLY_LIMIT_HOURS)
+      blockers.push("hours");
+    return {
+      membershipId: person,
+      blockers,
+      weekHours: Math.round(weekHours * 10) / 10,
+      contractedHours: input.contracted.get(person) ?? null,
+    };
+  });
+
+  const shortfall = (c: Candidate) => (c.contractedHours ?? 0) - c.weekHours;
+  return list.sort(
+    (a, b) =>
+      a.blockers.length - b.blockers.length ||
+      shortfall(b) - shortfall(a) ||
+      a.weekHours - b.weekHours,
+  );
+}
+
+/** The leave year containing `today`, given the month it starts (1–12). */
+export function leaveYear(today: string, startMonth: number) {
+  const [y, m] = today.split("-").map(Number);
+  const startYear = m >= startMonth ? y : y - 1;
+  const from = `${startYear}-${String(startMonth).padStart(2, "0")}-01`;
+  const to = addDays(`${startYear + 1}-${String(startMonth).padStart(2, "0")}-01`, -1);
+  return { from, to };
+}
+
+/** Days of annual leave in a request that fall inside a period (every calendar day counts). */
+export function daysInside(startsOn: string, endsOn: string, from: string, to: string) {
+  const a = startsOn > from ? startsOn : from;
+  const b = endsOn < to ? endsOn : to;
+  if (b < a) return 0;
+  return Math.round((ms(`${b}T12:00:00Z`) - ms(`${a}T12:00:00Z`)) / (24 * H)) + 1;
+}
+
+/** Approved and requested annual leave in the leave year, and what is left. */
+export function leaveBalance(input: {
+  today: string;
+  startMonth: number;
+  entitlement: number;
+  requests: { kind: string; status: string; startsOn: string; endsOn: string }[];
+}) {
+  const { from, to } = leaveYear(input.today, input.startMonth);
+  let booked = 0;
+  let pending = 0;
+  for (const r of input.requests) {
+    if (r.kind !== "annual_leave") continue;
+    const days = daysInside(r.startsOn, r.endsOn, from, to);
+    if (r.status === "approved") booked += days;
+    else if (r.status === "pending") pending += days;
+  }
+  return {
+    from,
+    to,
+    entitlement: input.entitlement,
+    booked,
+    pending,
+    left: input.entitlement - booked,
+  };
+}

@@ -4,6 +4,19 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Added — 02/12/2026 · Stage H1b: rota planning, swaps and leave balances (owner request: match workforce.com's rota features)
+- **Researched** workforce.com's public product pages (not its app) for the rota features it lists, and added the ones H1 lacked. The screens and wording are F&B Hub's own.
+- **Staffing levels:** managers set how many people they need by day, time, department or role. The rota shows a **Staffing** row with rostered against needed (red when short).
+- **Who's free when adding a shift:** each person shows if they're already working, on leave or unavailable that day.
+- **Suggested people for open shifts:** the shift page ranks the team. People who are free come first, then those furthest below their contracted hours. Reasons shown: already working, on leave, unavailable, under 11 hours' rest, over 48 hours.
+- **Fill open shifts:** one button gives each draft open shift to the best free person, and leaves it open if nobody is free without a Working Time problem.
+- **Drag and drop** on the week grid moves a shift to another person or day; holding Alt or Ctrl copies it. The shift page still does the same by keyboard.
+- **Templates:** save a week as a named template and add it to any week as drafts. **Repeat weekly** (up to 12 weeks) when adding a shift. **Break start time** on shifts.
+- **Shift swaps and cover:** staff offer a shift to a named colleague or to anyone at the property. A colleague takes it, optionally giving one of their own back. A manager approves it in **Approvals**, unless the business has switched approval off in Rota settings. Everyone involved is told at each step.
+- **Leave balances:** annual leave days per person (business default 28; leave year start month in Rota settings). **My shifts** shows days left, booked and waiting.
+- **Who's working today** on the manager overview, and **Download this week (CSV)** from the rota.
+- **Tests:** `supabase/tests/rota_h1b_test.sql` (7/7; `rota_test.sql` still 8/8), 64 unit tests, new `e2e/stage-h-planning.spec.ts`; all nine end-to-end suites pass.
+
 ### Added — 02/12/2026 · Redesign Stage H1: rota, leave and Working Time checks
 - **Rota & Leave** (new menu entry and staff phone tab; module switched on for every workspace): a week grid per property with an open-shifts row, approved leave, each person's weekly hours and warning marks; phones get a day-by-day list.
 - **Managers** (new permission "Manage the rota": Owner, Admin, Manager, General, Department and Duty Manager) add shifts as drafts (overnight shifts supported), edit or delete them, **copy last week**, and **publish** the week. Publishing tells each person; changing or deleting a published shift tells them too. A person can't be given two overlapping shifts or a shift at a property they don't work at.

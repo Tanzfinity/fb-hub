@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -12,6 +12,9 @@ import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { isoToLondonLocal } from "@/core/time";
 import { deleteShift } from "@/modules/rota/actions";
+import { candidateContext } from "@/modules/rota/data";
+import { rankCandidates } from "@/modules/rota/planning";
+import { assignShift } from "@/modules/rota/planning-actions";
 import { ShiftForm } from "@/modules/rota/components/shift-form";
 import { mondayOf, parseWeek, weekDays } from "@/modules/rota/week";
 
@@ -37,7 +40,7 @@ export default async function ShiftPage({
     supabase
       .from("shifts")
       .select(
-        "id, location_id, membership_id, department_id, starts_at, ends_at, break_minutes, role_label, notes, status",
+        "id, location_id, membership_id, department_id, starts_at, ends_at, break_minutes, break_start, role_label, notes, status",
       )
       .eq("id", shiftId)
       .eq("organisation_id", ws.organisation.id)
@@ -46,16 +49,32 @@ export default async function ShiftPage({
   ]);
   if (!shift) notFound();
 
-  const { data: departments } = await supabase
-    .from("departments")
-    .select("id, name")
-    .eq("organisation_id", ws.organisation.id)
-    .eq("location_id", shift.location_id)
-    .is("archived_at", null)
-    .order("name");
-
   const shiftDay = isoToLondonLocal(shift.starts_at).slice(0, 10);
   const monday = mondayOf(shiftDay);
+  const [{ data: departments }, ctx] = await Promise.all([
+    supabase
+      .from("departments")
+      .select("id, name")
+      .eq("organisation_id", ws.organisation.id)
+      .eq("location_id", shift.location_id)
+      .is("archived_at", null)
+      .order("name"),
+    shift.membership_id ? Promise.resolve(null) : candidateContext(ws, shift.location_id, monday),
+  ]);
+  const tb = await getTranslations("rota.blockers");
+  const suggestions = ctx
+    ? rankCandidates({
+        ...ctx,
+        shift: {
+          id: shift.id,
+          startsAt: shift.starts_at,
+          endsAt: shift.ends_at,
+          breakMinutes: shift.break_minutes,
+        },
+        people: ctx.people.map((p) => p.membershipId),
+      })
+    : [];
+  const nameOf = new Map(team.map((m) => [m.membershipId, m.name]));
   const backWeek = parseWeek(sp.week, monday);
   const base = `/app/${ws.organisation.slug}/rota`;
   const people = team
@@ -91,6 +110,54 @@ export default async function ShiftPage({
           ) : null}
         </CardContent>
       </Card>
+      {suggestions.length ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("suggest.title")}</CardTitle>
+            <CardDescription>{t("suggest.hint")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ul className="divide-border flex flex-col divide-y">
+              {suggestions.map((c) => (
+                <li
+                  key={c.membershipId}
+                  className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                >
+                  <div className="min-w-0">
+                    <p className="font-semibold">{nameOf.get(c.membershipId)}</p>
+                    <p className="text-muted-foreground text-xs">
+                      {c.contractedHours
+                        ? t("hoursOf", { n: c.weekHours, of: Number(c.contractedHours) })
+                        : t("hours", { n: c.weekHours })}
+                    </p>
+                    {c.blockers.length ? (
+                      <p className="mt-1 flex flex-wrap gap-1">
+                        {c.blockers.map((b) => (
+                          <Badge key={b} tone="warning">
+                            {tb(b)}
+                          </Badge>
+                        ))}
+                      </p>
+                    ) : (
+                      <Badge tone="success" className="mt-1">
+                        {tb("free")}
+                      </Badge>
+                    )}
+                  </div>
+                  <ActionForm action={assignShift}>
+                    <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
+                    <input type="hidden" name="shiftId" value={shift.id} />
+                    <input type="hidden" name="membershipId" value={c.membershipId} />
+                    <SubmitButton size="sm" variant={c.blockers.length ? "secondary" : "primary"}>
+                      {t("suggest.assign", { name: nameOf.get(c.membershipId) ?? "" })}
+                    </SubmitButton>
+                  </ActionForm>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      ) : null}
       <Card>
         <CardHeader>
           <CardTitle>{t("deleteShift")}</CardTitle>

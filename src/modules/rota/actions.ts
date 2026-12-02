@@ -23,9 +23,11 @@ const shiftSchema = z.object({
   breakMinutes: z.coerce.number().int().min(0).max(180),
   roleLabel: z.string().trim().max(60).default(""),
   notes: z.string().trim().max(300).default(""),
+  breakStart: z.preprocess(blank, z.string().regex(TIME).nullable()),
+  repeatWeeks: z.preprocess(blank, z.coerce.number().int().min(0).max(12).nullable()),
 });
 
-/** Adds a draft shift, or changes an existing one. */
+/** Adds a draft shift (optionally repeated weekly), or changes an existing one. */
 export async function saveShift(_: ActionResult, fd: FormData) {
   return runAction(
     fd,
@@ -45,6 +47,7 @@ export async function saveShift(_: ActionResult, fd: FormData) {
         break_minutes: d.breakMinutes,
         role_label: d.roleLabel || null,
         notes: d.notes || null,
+        break_start: d.breakMinutes > 0 ? d.breakStart : null,
       };
       if (d.shiftId) {
         const { data, error } = await supabase
@@ -61,7 +64,24 @@ export async function saveShift(_: ActionResult, fd: FormData) {
         .from("shifts")
         .insert({ organisation_id: ws.organisation.id, ...row });
       if (error) await throwDbError(error);
-      return { message: t("shiftAdded") };
+      // Weekly repeats: each is a separate draft; any that would clash are skipped.
+      let repeated = 0;
+      for (let w = 1; w <= (d.repeatWeeks ?? 0); w++) {
+        const next = shiftTimes(addDays(d.date, 7 * w), d.start, d.end);
+        if (!next) continue;
+        const { error: e } = await supabase.from("shifts").insert({
+          organisation_id: ws.organisation.id,
+          ...row,
+          starts_at: next.startsAt,
+          ends_at: next.endsAt,
+        });
+        if (!e) repeated++;
+      }
+      return {
+        message: d.repeatWeeks
+          ? t("shiftRepeated", { repeated, asked: d.repeatWeeks })
+          : t("shiftAdded"),
+      };
     },
   );
 }
@@ -318,12 +338,14 @@ export async function saveRotaPerson(_: ActionResult, fd: FormData) {
           optOut: z.boolean(),
           signedOn: z.preprocess(blank, z.string().regex(DATE).nullable()),
           contractedHours: z.preprocess(blank, z.coerce.number().min(0).max(80).nullable()),
+          leaveDays: z.preprocess(blank, z.coerce.number().min(0).max(60).nullable()),
         })
         .safeParse({
           membershipId: fd.get("membershipId"),
           optOut: fd.get("optOut") === "on",
           signedOn: fd.get("signedOn"),
           contractedHours: fd.get("contractedHours"),
+          leaveDays: fd.get("leaveDays"),
         });
       if (!parsed.success) return invalidInput();
       const d = parsed.data;
@@ -331,6 +353,7 @@ export async function saveRotaPerson(_: ActionResult, fd: FormData) {
         wtr_opt_out: d.optOut,
         opt_out_signed_on: d.optOut ? d.signedOn : null,
         contracted_hours: d.contractedHours,
+        leave_days: d.leaveDays,
       };
       const { data: existing } = await supabase
         .from("rota_people")

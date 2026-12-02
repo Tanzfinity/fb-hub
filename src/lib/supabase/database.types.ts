@@ -713,7 +713,28 @@ export type Database = {
         id: string; organisation_id: string; location_id: string; department_id: string | null;
         membership_id: string | null; starts_at: string; ends_at: string; break_minutes: number;
         role_label: string | null; notes: string | null; status: string; published_at: string | null;
-        created_by: string | null; created_at: string; updated_at: string;
+        created_by: string | null; created_at: string; updated_at: string; break_start: string | null;
+      }>;
+      shift_swaps: Tbl<{
+        id: string; organisation_id: string; shift_id: string; from_membership_id: string;
+        to_membership_id: string | null; taker_membership_id: string | null; return_shift_id: string | null;
+        note: string | null; status: string; decided_by: string | null; decided_at: string | null; created_at: string;
+      }>;
+      rota_settings: Tbl<{
+        organisation_id: string; swaps_need_approval: boolean; leave_year_start_month: number;
+        default_leave_days: number; updated_at: string;
+      }>;
+      rota_templates: Tbl<{
+        id: string; organisation_id: string; location_id: string; name: string; created_by: string | null; created_at: string;
+      }>;
+      rota_template_shifts: Tbl<{
+        id: string; organisation_id: string; template_id: string; weekday: number; start_time: string; end_time: string;
+        break_minutes: number; break_start: string | null; membership_id: string | null; department_id: string | null;
+        role_label: string | null; notes: string | null;
+      }>;
+      staffing_requirements: Tbl<{
+        id: string; organisation_id: string; location_id: string; department_id: string | null; weekday: number;
+        start_time: string; end_time: string; headcount: number; role_label: string | null; created_at: string;
       }>;
       shift_claims: Tbl<{
         id: string; organisation_id: string; shift_id: string; membership_id: string; status: string;
@@ -731,6 +752,7 @@ export type Database = {
       rota_people: Tbl<{
         membership_id: string; organisation_id: string; wtr_opt_out: boolean;
         opt_out_signed_on: string | null; contracted_hours: number | null; updated_at: string;
+        leave_days: number | null;
       }>;
       push_subscriptions: Tbl<{
         id: string; user_id: string; endpoint: string; p256dh: string; auth: string;

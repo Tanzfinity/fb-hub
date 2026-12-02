@@ -44,6 +44,16 @@ export type Approvals = {
     startsAt: string;
     endsAt: string;
   }[];
+  swaps: {
+    id: string;
+    fromMembershipId: string;
+    takerMembershipId: string;
+    locationId: string;
+    startsAt: string;
+    endsAt: string;
+    returnStartsAt: string | null;
+    returnEndsAt: string | null;
+  }[];
 };
 
 /** Whether this person decides anything the inbox shows (permissions only). */
@@ -69,7 +79,7 @@ export const getApprovals = cache(async (ws: Workspace): Promise<Approvals> => {
   const since = new Date(nowMs() - 48 * 3600 * 1000).toISOString();
 
   const rota = m.has("rota") && can(ws, "rota.manage");
-  const [sops, handovers, issues, leave, claims] = await Promise.all([
+  const [sops, handovers, issues, leave, claims, swaps] = await Promise.all([
     m.has("sop_library") && can(ws, "sops.approve")
       ? supabase
           .from("sop_versions")
@@ -120,6 +130,17 @@ export const getApprovals = cache(async (ws: Workspace): Promise<Approvals> => {
           .order("created_at", { ascending: true })
           .limit(50)
       : Promise.resolve({ data: [] as never[] }),
+    rota
+      ? supabase
+          .from("shift_swaps")
+          .select("id, shift_id, return_shift_id, from_membership_id, taker_membership_id")
+          .eq("organisation_id", org)
+          .eq("status", "accepted")
+          .neq("from_membership_id", ws.membershipId)
+          .neq("taker_membership_id", ws.membershipId)
+          .order("created_at", { ascending: true })
+          .limit(50)
+      : Promise.resolve({ data: [] as never[] }),
   ]);
 
   const docIds = [...new Set((sops.data ?? []).map((v) => v.document_id))];
@@ -127,7 +148,12 @@ export const getApprovals = cache(async (ws: Workspace): Promise<Approvals> => {
     ? await supabase.from("sop_documents").select("id, title").in("id", docIds)
     : { data: [] as { id: string; title: string }[] };
   const titles = new Map((docs ?? []).map((d) => [d.id, d.title]));
-  const shiftIds = [...new Set((claims.data ?? []).map((c) => c.shift_id))];
+  const shiftIds = [
+    ...new Set([
+      ...(claims.data ?? []).map((c) => c.shift_id),
+      ...(swaps.data ?? []).flatMap((w) => [w.shift_id, w.return_shift_id ?? w.shift_id]),
+    ]),
+  ];
   const { data: claimShifts } = shiftIds.length
     ? await supabase.from("shifts").select("id, location_id, starts_at, ends_at").in("id", shiftIds)
     : { data: [] as { id: string; location_id: string; starts_at: string; ends_at: string }[] };
@@ -165,6 +191,24 @@ export const getApprovals = cache(async (ws: Workspace): Promise<Approvals> => {
       endsOn: l.ends_on,
       note: l.note,
     })),
+    swaps: (swaps.data ?? []).flatMap((w) => {
+      const s = shiftById.get(w.shift_id);
+      const r = w.return_shift_id ? shiftById.get(w.return_shift_id) : null;
+      return s && w.taker_membership_id
+        ? [
+            {
+              id: w.id,
+              fromMembershipId: w.from_membership_id,
+              takerMembershipId: w.taker_membership_id,
+              locationId: s.location_id,
+              startsAt: s.starts_at,
+              endsAt: s.ends_at,
+              returnStartsAt: r?.starts_at ?? null,
+              returnEndsAt: r?.ends_at ?? null,
+            },
+          ]
+        : [];
+    }),
     claims: (claims.data ?? []).flatMap((c) => {
       const s = shiftById.get(c.shift_id);
       return s
@@ -186,5 +230,12 @@ export const getApprovals = cache(async (ws: Workspace): Promise<Approvals> => {
 export async function countApprovals(ws: Workspace) {
   if (!canApprove(ws)) return 0;
   const a = await getApprovals(ws);
-  return a.sops.length + a.handovers.length + a.issues.length + a.leave.length + a.claims.length;
+  return (
+    a.sops.length +
+    a.handovers.length +
+    a.issues.length +
+    a.leave.length +
+    a.claims.length +
+    a.swaps.length
+  );
 }

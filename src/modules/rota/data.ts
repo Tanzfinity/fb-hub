@@ -4,6 +4,7 @@ import { listTeam } from "@/core/people";
 import { can, type Workspace } from "@/core/tenancy";
 import { addDays } from "@/core/time";
 import { weekBounds, weekDays } from "./week";
+import { coverage, type Cover } from "./planning";
 import { REFERENCE_WEEKS, workingTimeWarnings, type WtWarning } from "./working-time";
 
 export type RotaShift = {
@@ -16,6 +17,7 @@ export type RotaShift = {
   role_label: string | null;
   notes: string | null;
   status: string;
+  break_start: string | null;
 };
 
 /**
@@ -33,46 +35,73 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
     ? weekBounds(addDays(monday, -7 * (REFERENCE_WEEKS - 1))).startIso
     : startIso;
 
-  const [team, shiftsRes, leaveRes, availabilityRes, peopleRes, departmentsRes, claimsRes] =
-    await Promise.all([
-      listTeam(ws),
-      supabase
-        .from("shifts")
-        .select(
-          "id, membership_id, department_id, starts_at, ends_at, break_minutes, role_label, notes, status, location_id",
-        )
-        .eq("organisation_id", org)
-        .gte("starts_at", historyStart)
-        .lt("starts_at", endIso)
-        .order("starts_at"),
-      supabase
-        .from("leave_requests")
-        .select("id, membership_id, starts_on, ends_on, status, kind")
-        .eq("organisation_id", org)
-        .in("status", ["approved", "pending"])
-        .lte("starts_on", addDays(monday, 6))
-        .gte("ends_on", monday),
-      supabase
-        .from("availability")
-        .select("membership_id, weekday, start_time, end_time, note")
-        .eq("organisation_id", org),
-      supabase
-        .from("rota_people")
-        .select("membership_id, wtr_opt_out, opt_out_signed_on, contracted_hours")
-        .eq("organisation_id", org),
-      supabase
-        .from("departments")
-        .select("id, name")
-        .eq("organisation_id", org)
-        .eq("location_id", locationId)
-        .is("archived_at", null)
-        .order("name"),
-      supabase
-        .from("shift_claims")
-        .select("id, shift_id, membership_id, status")
-        .eq("organisation_id", org)
-        .eq("status", "pending"),
-    ]);
+  const none = Promise.resolve({ data: [] as never[] });
+  const [
+    team,
+    shiftsRes,
+    leaveRes,
+    availabilityRes,
+    peopleRes,
+    departmentsRes,
+    claimsRes,
+    requirementsRes,
+    templatesRes,
+  ] = await Promise.all([
+    listTeam(ws),
+    supabase
+      .from("shifts")
+      .select(
+        "id, membership_id, department_id, starts_at, ends_at, break_minutes, break_start, role_label, notes, status, location_id",
+      )
+      .eq("organisation_id", org)
+      .gte("starts_at", historyStart)
+      .lt("starts_at", endIso)
+      .order("starts_at"),
+    supabase
+      .from("leave_requests")
+      .select("id, membership_id, starts_on, ends_on, status, kind")
+      .eq("organisation_id", org)
+      .in("status", ["approved", "pending"])
+      .lte("starts_on", addDays(monday, 6))
+      .gte("ends_on", monday),
+    supabase
+      .from("availability")
+      .select("membership_id, weekday, start_time, end_time, note")
+      .eq("organisation_id", org),
+    supabase
+      .from("rota_people")
+      .select("membership_id, wtr_opt_out, opt_out_signed_on, contracted_hours")
+      .eq("organisation_id", org),
+    supabase
+      .from("departments")
+      .select("id, name")
+      .eq("organisation_id", org)
+      .eq("location_id", locationId)
+      .is("archived_at", null)
+      .order("name"),
+    supabase
+      .from("shift_claims")
+      .select("id, shift_id, membership_id, status")
+      .eq("organisation_id", org)
+      .eq("status", "pending"),
+    manager
+      ? supabase
+          .from("staffing_requirements")
+          .select("id, weekday, start_time, end_time, headcount, department_id, role_label")
+          .eq("organisation_id", org)
+          .eq("location_id", locationId)
+          .order("weekday")
+          .order("start_time")
+      : none,
+    manager
+      ? supabase
+          .from("rota_templates")
+          .select("id, name")
+          .eq("organisation_id", org)
+          .eq("location_id", locationId)
+          .order("name")
+      : none,
+  ]);
 
   const allShifts = shiftsRes.data ?? [];
   const weekShifts: RotaShift[] = allShifts.filter(
@@ -117,9 +146,36 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
     });
   }
 
+  const days = weekDays(monday);
+  const cover: Cover[] = manager
+    ? coverage(
+        days,
+        (requirementsRes.data ?? []).map((r) => ({
+          id: r.id,
+          weekday: r.weekday,
+          startTime: r.start_time,
+          endTime: r.end_time,
+          headcount: r.headcount,
+          departmentId: r.department_id,
+          roleLabel: r.role_label,
+        })),
+        weekShifts.map((s) => ({
+          id: s.id,
+          membershipId: s.membership_id ?? "",
+          startsAt: s.starts_at,
+          endsAt: s.ends_at,
+          breakMinutes: s.break_minutes,
+          departmentId: s.department_id,
+          roleLabel: s.role_label,
+        })),
+      )
+    : [];
+
   return {
     manager,
-    days: weekDays(monday),
+    cover,
+    templates: templatesRes.data ?? [],
+    days,
     people,
     shifts: weekShifts,
     openShifts: weekShifts.filter((s) => !s.membership_id),
@@ -130,5 +186,71 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
     departments: departmentsRes.data ?? [],
     claims: claimsRes.data ?? [],
     warnings,
+  };
+}
+
+/**
+ * What ranking people for a shift needs: the people at a property, their shifts
+ * around the week, approved leave, availability and Working Time settings.
+ */
+export async function candidateContext(ws: Workspace, locationId: string, monday: string) {
+  const supabase = await createClient();
+  const org = ws.organisation.id;
+  const { startIso, endIso } = weekBounds(monday);
+  const from = new Date(new Date(startIso).getTime() - 24 * 3600 * 1000).toISOString();
+  const to = new Date(new Date(endIso).getTime() + 24 * 3600 * 1000).toISOString();
+  const [team, shiftsRes, leaveRes, availabilityRes, settingsRes] = await Promise.all([
+    listTeam(ws),
+    supabase
+      .from("shifts")
+      .select("id, membership_id, starts_at, ends_at, break_minutes")
+      .eq("organisation_id", org)
+      .not("membership_id", "is", null)
+      .gte("ends_at", from)
+      .lt("starts_at", to),
+    supabase
+      .from("leave_requests")
+      .select("membership_id, starts_on, ends_on")
+      .eq("organisation_id", org)
+      .eq("status", "approved")
+      .lte("starts_on", addDays(monday, 7))
+      .gte("ends_on", addDays(monday, -1)),
+    supabase
+      .from("availability")
+      .select("membership_id, weekday, start_time, end_time")
+      .eq("organisation_id", org),
+    supabase
+      .from("rota_people")
+      .select("membership_id, wtr_opt_out, contracted_hours")
+      .eq("organisation_id", org),
+  ]);
+  const people = team
+    .filter((m) => m.locationIds.includes(locationId))
+    .sort((a, b) => a.name.localeCompare(b.name, "en-GB"));
+  const settings = settingsRes.data ?? [];
+  return {
+    people,
+    weekStartIso: startIso,
+    weekEndIso: endIso,
+    shifts: (shiftsRes.data ?? []).map((s) => ({
+      id: s.id,
+      membershipId: s.membership_id!,
+      startsAt: s.starts_at,
+      endsAt: s.ends_at,
+      breakMinutes: s.break_minutes,
+    })),
+    leave: (leaveRes.data ?? []).map((l) => ({
+      membershipId: l.membership_id,
+      startsOn: l.starts_on,
+      endsOn: l.ends_on,
+    })),
+    unavailable: (availabilityRes.data ?? []).map((a) => ({
+      membershipId: a.membership_id,
+      weekday: a.weekday,
+      startTime: a.start_time,
+      endTime: a.end_time,
+    })),
+    optedOut: new Set(settings.filter((p) => p.wtr_opt_out).map((p) => p.membership_id)),
+    contracted: new Map(settings.map((p) => [p.membership_id, p.contracted_hours])),
   };
 }

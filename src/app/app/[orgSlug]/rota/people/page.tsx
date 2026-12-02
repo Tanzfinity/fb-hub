@@ -33,7 +33,7 @@ export default async function RotaPeoplePage({ params }: PageProps<"/app/[orgSlu
     getCurrentProperty(ws),
     supabase
       .from("rota_people")
-      .select("membership_id, wtr_opt_out, opt_out_signed_on, contracted_hours")
+      .select("membership_id, wtr_opt_out, opt_out_signed_on, contracted_hours, leave_days")
       .eq("organisation_id", ws.organisation.id),
   ]);
   const byId = new Map((settings ?? []).map((s) => [s.membership_id, s]));
@@ -65,7 +65,7 @@ export default async function RotaPeoplePage({ params }: PageProps<"/app/[orgSlu
               <CardContent>
                 <ActionForm
                   action={saveRotaPerson}
-                  className="grid gap-4 sm:grid-cols-3 sm:items-end"
+                  className="grid gap-4 sm:grid-cols-4 sm:items-end"
                 >
                   <input type="hidden" name="orgSlug" value={slug} />
                   <input type="hidden" name="membershipId" value={p.membershipId} />
@@ -96,7 +96,20 @@ export default async function RotaPeoplePage({ params }: PageProps<"/app/[orgSlu
                       defaultValue={s?.contracted_hours ?? ""}
                     />
                   </div>
-                  <SubmitButton size="md" className="sm:col-span-3 sm:justify-self-start">
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor={`leave-${p.membershipId}`}>{t("leaveDays")}</Label>
+                    <Input
+                      id={`leave-${p.membershipId}`}
+                      name="leaveDays"
+                      type="number"
+                      min={0}
+                      max={60}
+                      step={0.5}
+                      placeholder={t("leaveDaysDefault")}
+                      defaultValue={s?.leave_days ?? ""}
+                    />
+                  </div>
+                  <SubmitButton size="md" className="sm:col-span-4 sm:justify-self-start">
                     {t("save")}
                   </SubmitButton>
                 </ActionForm>

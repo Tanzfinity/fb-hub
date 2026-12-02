@@ -6,6 +6,7 @@ import {
   BookOpenCheck,
   CalendarDays,
   CalendarPlus,
+  Repeat,
   CheckCircle2,
   Inbox,
   MessagesSquare,
@@ -24,6 +25,7 @@ import { displayName, listPeople, listTeam } from "@/core/people";
 import { getWorkspace } from "@/core/tenancy";
 import { formatDate, formatDateTime, isoToLondonLocal } from "@/core/time";
 import { decideClaim, decideLeave } from "@/modules/rota/actions";
+import { decideSwap } from "@/modules/rota/planning-actions";
 import { mondayOf } from "@/modules/rota/week";
 import { transitionSop } from "@/modules/sops/actions";
 import { acknowledgeHandover } from "@/modules/handovers/actions";
@@ -55,7 +57,12 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
   ]);
   const site = new Map((locations ?? []).map((l) => [l.id, l.name]));
   const total =
-    a.sops.length + a.handovers.length + a.issues.length + a.leave.length + a.claims.length;
+    a.sops.length +
+    a.handovers.length +
+    a.issues.length +
+    a.leave.length +
+    a.claims.length +
+    a.swaps.length;
   const member = new Map(team.map((m) => [m.membershipId, m.name]));
   const local = (iso: string) => isoToLondonLocal(iso);
 
@@ -313,6 +320,59 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
                     <SubmitButton size="sm" name="decision" value="approved">
                       <CheckCircle2 aria-hidden />
                       {t("approveClaim")}
+                    </SubmitButton>
+                    <SubmitButton size="sm" variant="secondary" name="decision" value="declined">
+                      {t("declineClaim")}
+                    </SubmitButton>
+                  </ActionForm>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {a.swaps.length ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Repeat className="text-accent-text size-5" aria-hidden />
+              {t("swaps")}
+            </CardTitle>
+            <CardDescription>{t("swapsHint")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ul className="divide-border flex flex-col divide-y">
+              {a.swaps.map((w) => (
+                <li
+                  key={w.id}
+                  className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                >
+                  <div className="min-w-0 text-sm">
+                    <p className="font-semibold">
+                      {t("swapLine", {
+                        from: member.get(w.fromMembershipId) ?? t("someone"),
+                        to: member.get(w.takerMembershipId) ?? t("someone"),
+                      })}
+                    </p>
+                    <p>
+                      {formatDate(local(w.startsAt).slice(0, 10))} {local(w.startsAt).slice(11, 16)}
+                      –{local(w.endsAt).slice(11, 16)} · {site.get(w.locationId)}
+                    </p>
+                    {w.returnStartsAt && w.returnEndsAt ? (
+                      <p className="text-muted-foreground">
+                        {t("swapBack", {
+                          when: `${formatDate(local(w.returnStartsAt).slice(0, 10))} ${local(w.returnStartsAt).slice(11, 16)}–${local(w.returnEndsAt).slice(11, 16)}`,
+                        })}
+                      </p>
+                    ) : null}
+                  </div>
+                  <ActionForm action={decideSwap} className="flex-row flex-wrap gap-2">
+                    <input type="hidden" name="orgSlug" value={slug} />
+                    <input type="hidden" name="swapId" value={w.id} />
+                    <SubmitButton size="sm" name="decision" value="approved">
+                      <CheckCircle2 aria-hidden />
+                      {t("approveSwap")}
                     </SubmitButton>
                     <SubmitButton size="sm" variant="secondary" name="decision" value="declined">
                       {t("declineClaim")}

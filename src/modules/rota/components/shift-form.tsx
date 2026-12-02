@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Input, Label, Select } from "@/components/ui/form-controls";
+import { PersonDayPicker } from "./person-day-picker";
 import { formatDate, isoToLondonLocal } from "@/core/time";
 import { saveShift } from "../actions";
 import type { RotaShift } from "../data";
@@ -15,6 +16,7 @@ export async function ShiftForm({
   departments,
   shift,
   defaultDate,
+  status = {},
 }: {
   orgSlug: string;
   locationId: string;
@@ -23,6 +25,8 @@ export async function ShiftForm({
   departments: { id: string; name: string }[];
   shift?: RotaShift;
   defaultDate?: string;
+  /** date → membershipId → note about that person on that day. */
+  status?: Record<string, Record<string, string>>;
 }) {
   const t = await getTranslations("rota.form");
   const tw = await getTranslations("rota.weekdays");
@@ -37,27 +41,17 @@ export async function ShiftForm({
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <input type="hidden" name="locationId" value={locationId} />
       {shift ? <input type="hidden" name="shiftId" value={shift.id} /> : null}
-      <div className="flex flex-col gap-2 sm:col-span-2">
-        <Label htmlFor="shift-person">{t("person")}</Label>
-        <Select id="shift-person" name="membershipId" defaultValue={shift?.membership_id ?? ""}>
-          <option value="">{t("openShift")}</option>
-          {people.map((p) => (
-            <option key={p.membershipId} value={p.membershipId}>
-              {p.name}
-            </option>
-          ))}
-        </Select>
-      </div>
-      <div className="flex flex-col gap-2 sm:col-span-2">
-        <Label htmlFor="shift-date">{t("day")}</Label>
-        <Select id="shift-date" name="date" defaultValue={date}>
-          {dayOptions.map((d) => (
-            <option key={d} value={d}>
-              {`${tw(String(dow(d)))} ${formatDate(d)}`}
-            </option>
-          ))}
-        </Select>
-      </div>
+      <PersonDayPicker
+        people={people}
+        days={dayOptions.map((d) => ({
+          value: d,
+          label: `${tw(String(dow(d)))} ${formatDate(d)}`,
+        }))}
+        defaultPerson={shift?.membership_id ?? ""}
+        defaultDate={date}
+        status={status}
+        labels={{ person: t("person"), day: t("day"), openShift: t("openShift") }}
+      />
       <div className="flex flex-col gap-2">
         <Label htmlFor="shift-start">{t("start")}</Label>
         <Input
@@ -91,6 +85,15 @@ export async function ShiftForm({
         />
       </div>
       <div className="flex flex-col gap-2">
+        <Label htmlFor="shift-break-start">{t("breakStart")}</Label>
+        <Input
+          id="shift-break-start"
+          name="breakStart"
+          type="time"
+          defaultValue={shift?.break_start?.slice(0, 5) ?? ""}
+        />
+      </div>
+      <div className="flex flex-col gap-2">
         <Label htmlFor="shift-department">{t("department")}</Label>
         <Select id="shift-department" name="departmentId" defaultValue={shift?.department_id ?? ""}>
           <option value="">{t("anyDepartment")}</option>
@@ -115,6 +118,18 @@ export async function ShiftForm({
         <Label htmlFor="shift-notes">{t("notes")}</Label>
         <Input id="shift-notes" name="notes" maxLength={300} defaultValue={shift?.notes ?? ""} />
       </div>
+      {shift ? null : (
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="shift-repeat">{t("repeat")}</Label>
+          <Select id="shift-repeat" name="repeatWeeks" defaultValue="0">
+            {[0, 1, 2, 3, 4, 6, 8, 12].map((n) => (
+              <option key={n} value={n}>
+                {n === 0 ? t("repeatNone") : t("repeatWeeks", { n })}
+              </option>
+            ))}
+          </Select>
+        </div>
+      )}
       <p className="text-muted-foreground text-sm sm:col-span-2 lg:col-span-4">
         {t("overnightHint")}
       </p>
