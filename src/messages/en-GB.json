@@ -588,7 +588,8 @@
     "handovers": "Handovers",
     "staff": "Team",
     "incidents": "Issues and incidents",
-    "briefings": "Daily briefings"
+    "briefings": "Daily briefings",
+    "departments": "Departments"
   },
   "actions": {
     "saved": "Saved.",

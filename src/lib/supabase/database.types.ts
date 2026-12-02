@@ -690,7 +690,7 @@ export type Database = {
         resolved_at: string | null; created_by: string | null; created_at: string;
       }>;
       tasks: Tbl<{
-        id: string; organisation_id: string; location_id: string | null; title: string;
+        id: string; organisation_id: string; location_id: string | null; department_id: string | null; title: string;
         description: string | null; priority: string; due_at: string | null; assignee_id: string | null;
         assigned_role_id: string | null; recurrence: string; status: string; completed_by: string | null;
         completed_at: string | null; source_type: string; source_id: string | null;

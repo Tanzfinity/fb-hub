@@ -9,6 +9,7 @@ export const PERMISSIONS = [
   "billing.manage",
   "locations.manage",
   "locations.access_all",
+  "departments.access_all",
   "people.view",
   "people.manage",
   "roles.manage",
