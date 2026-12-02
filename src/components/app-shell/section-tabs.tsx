@@ -14,7 +14,7 @@ export async function WorkflowTabs({ ws }: { ws: Workspace }) {
   return <SectionTabList tabs={tabs} label={t("workflowsLabel")} />;
 }
 
-/** Tabs for "Workforce": people, skills and onboarding steps. */
+/** Tabs for "Workforce": people, skills, onboarding steps, pay and the HR access log. */
 export async function WorkforceTabs({ ws }: { ws: Workspace }) {
   const t = await getTranslations("app.sectionTabs");
   const base = `/app/${ws.organisation.slug}`;
@@ -24,6 +24,10 @@ export async function WorkforceTabs({ ws }: { ws: Workspace }) {
     tabs.push({ href: `${base}/staff/skills`, label: t("skills") });
     if (can(ws, "staff.manage"))
       tabs.push({ href: `${base}/staff/onboarding`, label: t("onboarding") });
+    if (ws.enabledModules.has("hr_pay") && can(ws, "pay.manage"))
+      tabs.push({ href: `${base}/staff/pay`, label: t("pay") });
+    if (ws.enabledModules.has("hr_pay") && can(ws, "audit.view"))
+      tabs.push({ href: `${base}/staff/hr-log`, label: t("hrLog") });
   }
   return <SectionTabList tabs={tabs} label={t("workforceLabel")} />;
 }

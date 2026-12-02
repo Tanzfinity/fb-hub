@@ -1,0 +1,213 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { Download } from "lucide-react";
+import { PageHeader } from "@/components/app-shell/page-header";
+import { WorkforceTabs } from "@/components/app-shell/section-tabs";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Alert, EmptyState } from "@/components/ui/feedback";
+import { Field, Input, Select } from "@/components/ui/form-controls";
+import { MfaRequired } from "@/components/mfa/mfa-required";
+import { formatPence } from "@/core/money";
+import { listTeam } from "@/core/people";
+import { getCurrentProperty } from "@/core/properties";
+import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { formatDate, londonToday } from "@/core/time";
+import { createClient } from "@/lib/supabase/server";
+import { DATE_RE, defaultPeriod, hours, loadPayroll } from "@/modules/hr/payroll";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("hr.payPage");
+  return { title: t("title") };
+}
+
+/** Pay rates for the team and the payroll export (pay.manage, after two-step sign-in). */
+export default async function PayPage({
+  params,
+  searchParams,
+}: PageProps<"/app/[orgSlug]/staff/pay">) {
+  const { orgSlug } = await params;
+  const sp = await searchParams;
+  const ws = await getWorkspace(orgSlug);
+  requireModule(ws, "staff");
+  requireModule(ws, "hr_pay");
+  if (!can(ws, "pay.manage")) notFound();
+  const t = await getTranslations("hr");
+  const base = `/app/${ws.organisation.slug}/staff`;
+  const self = `${base}/pay`;
+
+  const header = (
+    <>
+      <PageHeader
+        eyebrow={t("payPage.eyebrow")}
+        title={t("payPage.title")}
+        description={t("payPage.description")}
+      />
+      <WorkforceTabs ws={ws} />
+    </>
+  );
+  if (ws.user.aal !== "aal2") {
+    return (
+      <div className="flex flex-col gap-6">
+        {header}
+        <MfaRequired next={self} />
+      </div>
+    );
+  }
+
+  const today = londonToday();
+  const def = defaultPeriod(today);
+  const from = typeof sp.from === "string" && DATE_RE.test(sp.from) ? sp.from : def.from;
+  const to = typeof sp.to === "string" && DATE_RE.test(sp.to) ? sp.to : def.to;
+  const loc = typeof sp.location === "string" && sp.location ? sp.location : "";
+  const showExport = sp.run === "1" && ws.enabledModules.has("time_attendance");
+
+  const supabase = await createClient();
+  const [team, { properties }, current, payroll] = await Promise.all([
+    listTeam(ws),
+    getCurrentProperty(ws),
+    supabase.rpc("pay_current", { p_org: ws.organisation.id }),
+    showExport ? loadPayroll(supabase, ws, from, to, loc || null) : null,
+  ]);
+  const rate = new Map((current.data ?? []).map((r) => [r.membership_id, r]));
+  const query = new URLSearchParams({ from, to, ...(loc ? { location: loc } : {}) }).toString();
+
+  return (
+    <div className="flex flex-col gap-6">
+      {header}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("payPage.ratesTitle")}</CardTitle>
+          <CardDescription>{t("payPage.ratesHint")}</CardDescription>
+        </CardHeader>
+        <CardContent className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-muted-foreground text-left">
+                <th className="py-1 pr-3 font-medium">{t("payPage.person")}</th>
+                <th className="py-1 pr-3 font-medium">{t("pay.amount")}</th>
+                <th className="py-1 font-medium">{t("pay.from")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {team.map((m) => {
+                const r = rate.get(m.membershipId);
+                return (
+                  <tr key={m.membershipId} className="border-border border-t">
+                    <td className="py-2 pr-3">
+                      <Link
+                        href={`${base}/${m.membershipId}`}
+                        className="text-primary font-medium hover:underline"
+                      >
+                        {m.name}
+                      </Link>
+                    </td>
+                    <td className="py-2 pr-3">
+                      {r ? (
+                        t(r.pay_type === "salary" ? "pay.perYear" : "pay.perHour", {
+                          amount: formatPence(r.amount_pence),
+                        })
+                      ) : (
+                        <span className="text-muted-foreground">{t("payPage.noRate")}</span>
+                      )}
+                    </td>
+                    <td className="py-2">{r ? formatDate(r.effective_from) : ""}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </CardContent>
+      </Card>
+
+      {ws.enabledModules.has("time_attendance") ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("payroll.title")}</CardTitle>
+            <CardDescription>{t("payroll.hint")}</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-6">
+            <form method="get" className="grid gap-4 sm:grid-cols-4 sm:items-end">
+              <input type="hidden" name="run" value="1" />
+              <Field id="from" label={t("payroll.from")}>
+                <Input type="date" name="from" defaultValue={from} required />
+              </Field>
+              <Field id="to" label={t("payroll.to")}>
+                <Input type="date" name="to" defaultValue={to} required />
+              </Field>
+              <Field id="location" label={t("payroll.property")}>
+                <Select name="location" defaultValue={loc}>
+                  <option value="">{t("payroll.allProperties")}</option>
+                  {properties.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Button type="submit">{t("payroll.show")}</Button>
+            </form>
+
+            {payroll?.error ? (
+              <Alert tone="danger">
+                {payroll.error === "generic" ? t("errors.export") : payroll.error}
+              </Alert>
+            ) : null}
+            {payroll && !payroll.error ? (
+              payroll.rows.length ? (
+                <>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="text-muted-foreground text-left">
+                          <th className="py-1 pr-3 font-medium">{t("payPage.person")}</th>
+                          <th className="py-1 pr-3 font-medium">{t("payroll.payrollId")}</th>
+                          <th className="py-1 pr-3 font-medium">{t("payroll.hours")}</th>
+                          <th className="py-1 pr-3 font-medium">{t("payroll.rate")}</th>
+                          <th className="py-1 pr-3 font-medium">{t("payroll.gross")}</th>
+                          <th className="py-1 font-medium">{t("payroll.unapproved")}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {payroll.rows.map((r) => (
+                          <tr key={r.membershipId} className="border-border border-t">
+                            <td className="py-2 pr-3 font-medium">{r.name}</td>
+                            <td className="py-2 pr-3">{r.payrollId ?? "—"}</td>
+                            <td className="py-2 pr-3">{hours(r.paidMinutes)}</td>
+                            <td className="py-2 pr-3">
+                              {r.ratePence
+                                ? formatPence(r.ratePence)
+                                : r.payType === "salary"
+                                  ? t("pay.salary")
+                                  : "—"}
+                            </td>
+                            <td className="py-2 pr-3">
+                              {r.payType === "hourly" ? formatPence(r.grossPence) : "—"}
+                            </td>
+                            <td className="py-2">{r.unapproved || ""}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <Button asChild variant="secondary" className="self-start">
+                    <a href={`${self}/export?${query}`} download>
+                      <Download aria-hidden />
+                      {t("payroll.csv")}
+                    </a>
+                  </Button>
+                </>
+              ) : (
+                <EmptyState title={t("payroll.empty")} />
+              )
+            ) : null}
+            <p className="text-muted-foreground text-xs">{t("payroll.disclaimer")}</p>
+          </CardContent>
+        </Card>
+      ) : null}
+    </div>
+  );
+}

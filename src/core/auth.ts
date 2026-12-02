@@ -3,15 +3,18 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
-export type CurrentUser = {
+/** isAnonymous: a "Try the demo" visitor (Supabase anonymous sign-in). */
+export type SessionClaims = {
   id: string;
   email: string | null;
-  fullName: string | null;
-  /** A "Try the demo" visitor (Supabase anonymous sign-in). */
   isAnonymous: boolean;
+  /** Authenticator assurance level: "aal2" once the person has passed two-step sign-in. */
+  aal: "aal1" | "aal2";
 };
 
-export type SessionClaims = { id: string; email: string | null; isAnonymous: boolean };
+export type CurrentUser = SessionClaims & {
+  fullName: string | null;
+};
 
 /**
  * The signed-in user's identity from their session token, verified locally
@@ -28,6 +31,7 @@ export const getSessionClaims = cache(async (): Promise<SessionClaims | null> =>
     id: claims.sub,
     email: typeof claims.email === "string" && claims.email ? claims.email : null,
     isAnonymous: Boolean(claims.is_anonymous),
+    aal: claims.aal === "aal2" ? "aal2" : "aal1",
   };
 });
 

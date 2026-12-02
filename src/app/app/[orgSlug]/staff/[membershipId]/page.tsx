@@ -23,6 +23,7 @@ import { CertificateBadge } from "@/modules/staff/components/certificate-badge";
 import { certificateStatus } from "@/modules/staff/certificates";
 import { EMPLOYMENT_TYPES, SKILL_LEVELS } from "@/modules/staff/constants";
 import { listTeam } from "@/core/people";
+import { HrPanel } from "@/modules/hr/components/hr-panel";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("staff");
@@ -149,6 +150,8 @@ export default async function StaffMemberPage({
           )}
         </CardContent>
       </Card>
+
+      <HrPanel ws={ws} membershipId={membershipId} />
 
       <Card>
         <CardHeader>

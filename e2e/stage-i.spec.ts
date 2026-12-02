@@ -1,0 +1,222 @@
+import { createHmac } from "node:crypto";
+import { expect, test, type Page } from "@playwright/test";
+
+/**
+ * Stage I: HR & Pay. A team member fills in their own personal details; the
+ * owner must set up two-step sign-in (an authenticator app) before seeing them,
+ * reveals the NI number (logged), sets a pay rate, opens Pay & payroll and the
+ * HR access log, and is asked for a code at the next sign-in. The test removes
+ * the authenticator app at the end so the shared account keeps working.
+ */
+const owner = {
+  email: process.env.E2E_OWNER_EMAIL ?? "",
+  password: process.env.E2E_OWNER_PASSWORD ?? "",
+};
+const staff = {
+  email: process.env.E2E_STAFF_EMAIL ?? "",
+  password: process.env.E2E_STAFF_PASSWORD ?? "",
+};
+const shots = process.env.E2E_SCREENSHOT_DIR;
+
+test.skip(
+  !owner.email || !staff.email,
+  "Set E2E_OWNER_* and E2E_STAFF_* to run the end-to-end tests.",
+);
+
+async function signIn(page: Page, who: { email: string; password: string }, path = "/sign-in") {
+  await page.goto(path);
+  await page.getByLabel("Email address").fill(who.email);
+  await page.getByLabel("Password").fill(who.password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+}
+
+async function shot(page: Page, name: string) {
+  if (shots) await page.screenshot({ path: `${shots}/${name}.png`, fullPage: true });
+}
+
+/** RFC 6238 TOTP (SHA-1, 6 digits, 30 s), as authenticator apps compute it. */
+function totp(secret: string, at = Date.now()): { code: string; window: number } {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = "";
+  for (const c of secret.replace(/=+$/, "").toUpperCase()) {
+    bits += alphabet.indexOf(c).toString(2).padStart(5, "0");
+  }
+  const key = Buffer.from(bits.match(/.{8}/g)!.map((b) => parseInt(b, 2)));
+  const window = Math.floor(at / 30000);
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(window));
+  const h = createHmac("sha1", key).update(counter).digest();
+  const o = h[h.length - 1] & 0xf;
+  const n = ((h.readUInt32BE(o) & 0x7fffffff) % 1_000_000).toString().padStart(6, "0");
+  return { code: n, window };
+}
+
+/** A code from a time window that has not been used yet (codes cannot be reused). */
+async function freshCode(page: Page, secret: string, lastWindow: number) {
+  let next = totp(secret);
+  while (next.window <= lastWindow) {
+    await page.waitForTimeout(1000);
+    next = totp(secret);
+  }
+  return next;
+}
+
+test("Stage I: personal details, two-step sign-in, pay and the access log", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const slug = `e2e-${Date.now().toString(36)}`;
+  const ownerCtx = await browser.newContext();
+  const page = await ownerCtx.newPage();
+  const phoneCtx = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+  });
+  const phone = await phoneCtx.newPage();
+  const consoleErrors: string[] = [];
+  for (const p of [page, phone])
+    p.on("console", (m) => m.type() === "error" && consoleErrors.push(m.text()));
+  page.on("dialog", (d) => d.accept());
+  let secret = "";
+  let lastWindow = 0;
+  let staffProfile = "";
+
+  await test.step("owner creates a workspace, switches on HR & Pay and invites a team member", async () => {
+    await signIn(page, owner, "/sign-in?next=/onboarding");
+    await page.waitForURL("**/onboarding");
+    await page.getByLabel("Business or group name").fill("E2E HR Bistro");
+    await page.getByLabel("Workspace web address").fill(slug);
+    await page.getByText("Restaurant", { exact: true }).click();
+    await page.getByLabel(/First property name/).fill("Main site");
+    await page.getByRole("button", { name: "Create workspace" }).click();
+    await page.waitForURL(`**/app/${slug}`);
+
+    await page.goto(`/app/${slug}/settings/modules`);
+    for (const name of [/^Staff Management/, /^HR & Pay/]) {
+      await page
+        .getByRole("listitem")
+        .filter({ hasText: name })
+        .getByRole("button", { name: "Switch on" })
+        .click();
+      await expect(page.getByText("Module switched on.").first()).toBeVisible();
+    }
+
+    await page.goto(`/app/${slug}/settings/people`);
+    await page.getByLabel("Their email address").fill(staff.email);
+    await page.getByLabel("Role").selectOption({ label: "Team member" });
+    await page.getByLabel("Property", { exact: true }).selectOption({ label: "Main site" });
+    await page.getByRole("button", { name: "Create invitation link" }).click();
+    const invite = await page.getByLabel("Invitation link").inputValue();
+    await signIn(phone, staff, `/sign-in?next=${encodeURIComponent(new URL(invite).pathname)}`);
+    await phone.waitForURL("**/invite/**");
+    await phone.getByRole("button", { name: "Accept invitation" }).click();
+    await phone.waitForURL(`**/app/${slug}`);
+  });
+
+  await test.step("the team member fills in their own details (no code needed for their own)", async () => {
+    await phone.goto(`/app/${slug}/me`);
+    await phone.getByRole("link", { name: /My staff record/ }).click();
+    await phone.waitForURL(`**/app/${slug}/staff/*`);
+    staffProfile = new URL(phone.url()).pathname;
+    await phone.getByLabel("Legal name").fill("Samuel Staff");
+    await phone.getByLabel("Date of birth").fill("1999-04-01");
+    await phone.getByLabel("National Insurance number").fill("ab 12 34 56 c");
+    await phone.getByLabel("Postcode").fill("sw1a 1aa");
+    await phone.getByLabel("Emergency contact", { exact: true }).fill("Pat Staff");
+    await phone.getByRole("button", { name: "Save personal details" }).click();
+    await expect(phone.getByText("Personal details saved.")).toBeVisible();
+    await phone.reload();
+    await expect(phone.getByText("•• •• •• 56 C")).toBeVisible();
+    await expect(phone.getByLabel("Postcode")).toHaveValue("SW1A 1AA");
+    await expect(phone.getByText("No pay rate recorded yet.")).toBeVisible();
+    // Bad numbers are refused by the database.
+    await phone.getByLabel("National Insurance number").fill("GB 12 34 56 A");
+    await phone.getByRole("button", { name: "Save personal details" }).click();
+    await expect(phone.getByText(/does not look right/)).toBeVisible();
+    await shot(phone, "i1-own-details");
+  });
+
+  await test.step("the owner must set up two-step sign-in before seeing anyone's details", async () => {
+    await page.goto(staffProfile);
+    await expect(page.getByText("Samuel Staff")).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Set up two-step sign-in" }).first()).toBeVisible();
+    await shot(page, "i2-mfa-needed");
+    await page.getByRole("link", { name: "Set up two-step sign-in" }).first().click();
+    await page.waitForURL("**/account/security**");
+    await page.getByRole("button", { name: "Set up an authenticator app" }).click();
+    secret = (await page.getByTestId("totp-secret").textContent())?.trim() ?? "";
+    expect(secret.length).toBeGreaterThan(15);
+    await shot(page, "i3-mfa-setup");
+    const c = totp(secret);
+    lastWindow = c.window;
+    await page.getByLabel("6-digit code").fill(c.code);
+    await page.getByRole("button", { name: "Turn on" }).click();
+    await page.waitForURL(`**${staffProfile}`);
+  });
+
+  await test.step("after the code: details, full NI number (logged), payroll ID and a pay rate", async () => {
+    await expect(page.getByLabel("Legal name")).toHaveValue("Samuel Staff");
+    await page.getByRole("button", { name: "Show full number" }).click();
+    await expect(page.getByTestId("ni-full")).toHaveText("AB 12 34 56 C");
+    await page.getByLabel("Payroll ID").fill("EMP-7");
+    await page.getByRole("button", { name: "Save personal details" }).click();
+    await expect(page.getByText("Personal details saved.")).toBeVisible();
+
+    await page.getByLabel("Amount (£)").fill("12.21");
+    await page.getByRole("button", { name: "Add pay rate" }).click();
+    await expect(page.getByText("£12.21 an hour")).toBeVisible();
+    await shot(page, "i4-hr-panel");
+  });
+
+  await test.step("the team member sees their own pay; colleagues' pages stay closed", async () => {
+    await phone.reload();
+    await expect(phone.getByText("£12.21 an hour")).toBeVisible();
+    await phone.goto(`/app/${slug}/staff/pay`);
+    await expect(phone.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  });
+
+  await test.step("Pay & payroll, the rota's labour cost and the HR access log", async () => {
+    await page.goto(`/app/${slug}/staff/pay`);
+    await expect(page.getByRole("heading", { name: "Pay & payroll" })).toBeVisible();
+    await expect(page.getByRole("row").filter({ hasText: "£12.21 an hour" })).toBeVisible();
+    await page.getByRole("button", { name: "Show" }).click();
+    await expect(page.getByText("No finished timesheets in this period.")).toBeVisible();
+    await shot(page, "i5-pay");
+
+    await page.goto(`/app/${slug}/rota`);
+    await expect(page.getByText(/Estimated labour cost this week: £0\.00/)).toBeVisible();
+
+    await page.goto(`/app/${slug}/staff/hr-log`);
+    await expect(page.getByRole("heading", { name: "HR access log" })).toBeVisible();
+    for (const what of [
+      "Showed the full National Insurance number",
+      "Added a pay rate",
+      "Exported payroll",
+    ]) {
+      await expect(page.getByRole("cell", { name: what }).first()).toBeVisible();
+    }
+    await shot(page, "i6-access-log");
+  });
+
+  await test.step("the next sign-in asks for a code", async () => {
+    await ownerCtx.clearCookies();
+    await signIn(page, owner, `/sign-in?next=/app/${slug}/staff/hr-log`);
+    await page.waitForURL("**/verify**");
+    const c = await freshCode(page, secret, lastWindow);
+    lastWindow = c.window;
+    await page.getByLabel("6-digit code").fill(c.code);
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page.waitForURL(`**/app/${slug}/staff/hr-log`);
+    await expect(page.getByRole("heading", { name: "HR access log" })).toBeVisible();
+  });
+
+  await test.step("clean up: remove the authenticator app", async () => {
+    await page.goto("/account/security");
+    await page.getByRole("button", { name: "Remove" }).click();
+    await expect(page.getByText("Off.")).toBeVisible();
+  });
+
+  // 404: the colleague's closed page. 422: Supabase refusing a code check that came from
+  // a different IP than its challenge (this sandbox's proxy); the app retries it.
+  expect(consoleErrors.filter((e) => !e.includes("404") && !e.includes("422"))).toEqual([]);
+  await ownerCtx.close();
+  await phoneCtx.close();
+});

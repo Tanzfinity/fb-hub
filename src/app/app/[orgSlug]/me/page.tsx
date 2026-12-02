@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { ChevronRight, IdCard, LogOut } from "lucide-react";
+import { ChevronRight, IdCard, LogOut, ShieldCheck } from "lucide-react";
 import { buildNavItems } from "@/components/app-shell/nav-items";
 import { SidebarLink } from "@/components/app-shell/nav-link";
 import { ThemeSwitch } from "@/components/app-shell/theme-switch";
@@ -76,6 +76,20 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
           <ChevronRight className="text-muted-foreground size-4" aria-hidden />
         </Link>
       ) : null}
+
+      {ws.user.isAnonymous ? null : (
+        <Link
+          href={`/account/security?next=${encodeURIComponent(`/app/${ws.organisation.slug}/me`)}`}
+          className="border-border bg-surface hover:bg-surface-muted flex items-center gap-3 rounded-lg border p-4"
+        >
+          <ShieldCheck className="text-accent-text size-6" aria-hidden />
+          <span className="flex-1">
+            <span className="block font-semibold">{t("security")}</span>
+            <span className="text-muted-foreground text-sm">{t("securityHint")}</span>
+          </span>
+          <ChevronRight className="text-muted-foreground size-4" aria-hidden />
+        </Link>
+      )}
 
       <nav
         aria-label={t("everything")}

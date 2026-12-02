@@ -58,7 +58,13 @@ export async function signIn(_prev: AuthFormState, formData: FormData): Promise<
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) return { error: mapAuthError(error.code, error.status), values };
 
-  redirect(safeNextPath(formData.get("next")));
+  // People with an authenticator app finish signing in with a code.
+  const next = safeNextPath(formData.get("next"));
+  const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
+    redirect(`/verify?next=${encodeURIComponent(next)}`);
+  }
+  redirect(next);
 }
 
 export async function signUp(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {

@@ -19,7 +19,8 @@
       "light": "Light",
       "dark": "Dark",
       "system": "System"
-    }
+    },
+    "security": "Two-step sign-in"
   },
   "marketing": {
     "nav": {
@@ -314,7 +315,9 @@
       "onboarding": "Onboarding steps",
       "issues": "Issues",
       "handovers": "Shift handovers",
-      "incidentsLabel": "Incidents & Handovers"
+      "incidentsLabel": "Incidents & Handovers",
+      "pay": "Pay & payroll",
+      "hrLog": "HR access log"
     },
     "search": {
       "label": "Search",
@@ -590,7 +593,8 @@
     "incidents": "Issues and Incidents",
     "briefings": "Daily Briefings",
     "rota": "Rota",
-    "time_attendance": "Time & Attendance"
+    "time_attendance": "Time & Attendance",
+    "hr_pay": "HR & Pay"
   },
   "departmentKinds": {
     "kitchen": "Kitchen",
@@ -622,7 +626,9 @@
     "departments": "Departments",
     "reports": "Reports",
     "rota": "Rota",
-    "time": "Time & Attendance"
+    "time": "Time & Attendance",
+    "hr": "HR (personal details)",
+    "pay": "Pay and payroll"
   },
   "actions": {
     "saved": "Saved.",
@@ -1410,8 +1416,10 @@
     "title": "Me",
     "properties": "Where you work",
     "record": "My staff record",
-    "recordHint": "Your details, certificates and skills",
-    "everything": "Everything else"
+    "recordHint": "Your details, pay, certificates and skills",
+    "everything": "Everything else",
+    "security": "Two-step sign-in",
+    "securityHint": "Use an authenticator app to protect your account"
   },
   "push": {
     "title": "Notifications on this device",
@@ -2331,6 +2339,164 @@
       "moduleOff": "Module switched off.",
       "demoExtended": "Demo extended by 7 days.",
       "demoEnded": "Demo ended. It will be deleted at the next clean-up."
+    }
+  },
+  "mfa": {
+    "required": {
+      "title": "Two-step sign-in needed",
+      "verifyHint": "Personal details and pay are protected. Enter a code from your authenticator app to see them.",
+      "setupHint": "Personal details and pay are protected. Set up an authenticator app first; it takes about a minute.",
+      "verify": "Enter a code",
+      "setup": "Set up two-step sign-in"
+    },
+    "manage": {
+      "title": "Two-step sign-in",
+      "intro": "After your password, F&B Hub asks for a 6-digit code from an authenticator app on your phone (for example Google Authenticator, Microsoft Authenticator or 1Password). It is required to see staff personal details and pay.",
+      "appTitle": "Authenticator app",
+      "appName": "Authenticator app",
+      "isOn": "On: you will be asked for a code when you sign in.",
+      "isOff": "Off.",
+      "on": "On",
+      "start": "Set up an authenticator app",
+      "startError": "Could not start the set-up. Please try again.",
+      "step1": "Open your authenticator app and add a new account.",
+      "step2": "Scan the QR code, or type the set-up key shown below it.",
+      "step3": "Enter the 6-digit code the app shows.",
+      "qrAlt": "QR code for your authenticator app",
+      "secretLabel": "Set-up key:",
+      "codeLabel": "6-digit code",
+      "codeHint": "The code changes every 30 seconds.",
+      "confirm": "Turn on",
+      "cancel": "Cancel",
+      "wrongCode": "That code did not work. Check the time on your phone and try the newest code.",
+      "remove": "Remove",
+      "removeConfirm": "Remove this authenticator app? You will no longer be able to see personal details or pay until you set one up again.",
+      "removeError": "Could not remove it. Enter a code first, then try again.",
+      "verifyToChange": "To change this, first confirm it is you.",
+      "verifyNow": "Enter a code",
+      "lostPhone": "Lost your phone? Ask the owner of your business to contact F&B Hub support; we will check it is you before removing the app.",
+      "back": "Back"
+    },
+    "verify": {
+      "title": "Enter your code",
+      "intro": "Open your authenticator app and enter the 6-digit code for F&B Hub.",
+      "codeLabel": "6-digit code",
+      "codeHint": "The code changes every 30 seconds.",
+      "submit": "Continue",
+      "wrongCode": "That code did not work. Check the time on your phone and try the newest code.",
+      "lostPhone": "Lost your phone? Ask the owner of your business to contact F&B Hub support."
+    }
+  },
+  "hr": {
+    "detailsSaved": "Personal details saved.",
+    "paySaved": "Pay rate saved.",
+    "niNone": "No number stored",
+    "errors": {
+      "details": "Please check the details and try again.",
+      "pay": "Please check the pay details and try again.",
+      "amount": "Enter an amount in pounds, for example 12.21.",
+      "export": "Could not prepare the payroll export. Please try again."
+    },
+    "personal": {
+      "title": "Personal details",
+      "selfHint": "Only you, and people who look after HR in your business, can see these. Each time someone else looks, it is recorded.",
+      "hrHint": "Private. Your viewing and changes are recorded in the HR access log.",
+      "legalName": "Legal name",
+      "legalNameHint": "As on payroll and official documents",
+      "dob": "Date of birth",
+      "dobHint": "Used only for age-related rules (young workers, minimum wage age bands)",
+      "ni": "National Insurance number",
+      "niHint": "For example AB 12 34 56 C. Stored encrypted.",
+      "niKeepHint": "Leave blank to keep the stored number, or type a new one to replace it.",
+      "niStored": "Stored:",
+      "niClear": "Remove the number",
+      "reveal": "Show full number",
+      "address1": "Address line 1",
+      "address2": "Address line 2",
+      "town": "Town or city",
+      "postcode": "Postcode",
+      "emergencyName": "Emergency contact",
+      "emergencyRelationship": "Relationship",
+      "emergencyPhone": "Emergency contact phone",
+      "payrollId": "Payroll ID",
+      "payrollIdHint": "The person's reference in your payroll software",
+      "notStored": "F&B Hub does not store bank details or health information. Your payroll provider holds bank details.",
+      "save": "Save personal details"
+    },
+    "pay": {
+      "title": "Pay",
+      "hint": "Pay history. A change adds a new rate from a date; earlier rates are kept. Viewing is recorded.",
+      "selfHint": "Your pay rates as recorded by your employer. Your payslip from the payroll provider is the official record.",
+      "none": "No pay rate recorded yet.",
+      "from": "From",
+      "amount": "Rate",
+      "note": "Note",
+      "perHour": "{amount} an hour",
+      "perYear": "{amount} a year",
+      "type": "Pay type",
+      "hourly": "Hourly",
+      "salary": "Annual salary",
+      "amountLabel": "Amount (£)",
+      "amountHint": "An hourly rate, or the yearly salary",
+      "minimumWage": "Check rates against the National Minimum Wage and National Living Wage for the person's age. F&B Hub does not check this for you.",
+      "save": "Add pay rate"
+    },
+    "payPage": {
+      "eyebrow": "Workforce",
+      "title": "Pay & payroll",
+      "description": "Pay rates for your team and the hours to send to your payroll provider.",
+      "ratesTitle": "Current pay rates",
+      "ratesHint": "Open a person to add or change their rate. Viewing this list is recorded.",
+      "person": "Person",
+      "noRate": "No rate"
+    },
+    "payroll": {
+      "title": "Payroll export",
+      "hint": "Approved paid hours from timesheets for a period, with the hourly rate in force on each day. Each export is recorded.",
+      "from": "From",
+      "to": "To",
+      "property": "Property",
+      "allProperties": "All properties",
+      "show": "Show",
+      "payrollId": "Payroll ID",
+      "hours": "Approved hours",
+      "rate": "Hourly rate",
+      "gross": "Estimated gross",
+      "unapproved": "Not yet approved",
+      "csv": "Download CSV",
+      "empty": "No finished timesheets in this period.",
+      "disclaimer": "An estimate to help prepare payroll. It does not include holiday pay, overtime rules, tips, tax, National Insurance or pensions. F&B Hub does not run payroll; your payroll provider calculates pay.",
+      "csvPeriod": "Period",
+      "csvName": "Name",
+      "csvPayType": "Pay type",
+      "csvRate": "Hourly rate (£)",
+      "csvGross": "Estimated gross (£)"
+    },
+    "labour": {
+      "title": "Estimated labour cost this week: {total}",
+      "hint": "Rota hours × hourly pay. Salaried people and anyone without a rate are not included.",
+      "uncosted": "{count, plural, one {# shift has} other {# shifts have}} no hourly rate.",
+      "verifyFirst": "Labour cost is hidden until you enter a two-step sign-in code.",
+      "verify": "Enter a code"
+    },
+    "log": {
+      "eyebrow": "Workforce",
+      "title": "HR access log",
+      "description": "Every time someone views or changes another person's personal details or pay, or exports payroll.",
+      "when": "When",
+      "who": "Who",
+      "what": "What",
+      "whose": "Whose record",
+      "empty": "Nothing recorded yet.",
+      "actions": {
+        "view_details": "Viewed personal details",
+        "reveal_ni": "Showed the full National Insurance number",
+        "update_details": "Changed personal details",
+        "view_pay": "Viewed pay",
+        "set_pay": "Added a pay rate",
+        "export_payroll": "Exported payroll",
+        "view_pay_list": "Viewed everyone's pay"
+      }
     }
   }
 }

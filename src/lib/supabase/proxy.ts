@@ -2,7 +2,15 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "./database.types";
 
-const PROTECTED_PREFIXES = ["/app", "/onboarding", "/admin", "/clock", "/suspended"];
+const PROTECTED_PREFIXES = [
+  "/app",
+  "/onboarding",
+  "/admin",
+  "/clock",
+  "/suspended",
+  "/account",
+  "/verify",
+];
 const AUTH_PAGES = ["/sign-in", "/sign-up", "/forgot-password"];
 
 /**

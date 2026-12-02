@@ -4,6 +4,8 @@ export type ActionResult = {
   message?: string;
   /** One-time invitation link (only returned when an invitation is created). */
   link?: string;
+  /** A value shown once in the form (e.g. a revealed National Insurance number). */
+  value?: string;
   /** Timestamp so repeated identical messages re-render. */
   at?: number;
 };

@@ -12,6 +12,7 @@ export const MODULE_KEYS = [
   "staff",
   "rota",
   "time_attendance",
+  "hr_pay",
   "tasks",
   "handovers",
   "incidents",

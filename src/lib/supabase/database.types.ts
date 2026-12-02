@@ -917,6 +917,64 @@ export type Database = {
       rotate_clock_qr: { Args: { p_location: string }; Returns: string };
       create_kiosk_link: { Args: { p_location: string }; Returns: string };
       kiosk_info: { Args: { p_token: string }; Returns: Json };
+      hr_get_personal: { Args: { p_membership: string }; Returns: Json };
+      hr_reveal_ni: { Args: { p_membership: string }; Returns: string | null };
+      hr_save_personal: {
+        Args: { p_membership: string; p_details: Json; p_ni?: string | null };
+        Returns: undefined;
+      };
+      pay_history: {
+        Args: { p_membership: string };
+        Returns: {
+          id: string;
+          pay_type: string;
+          amount_pence: number;
+          effective_from: string;
+          note: string | null;
+          created_at: string;
+        }[];
+      };
+      pay_current: {
+        Args: { p_org: string };
+        Returns: { membership_id: string; pay_type: string; amount_pence: number; effective_from: string }[];
+      };
+      pay_set_rate: {
+        Args: {
+          p_membership: string;
+          p_pay_type: string;
+          p_amount_pence: number;
+          p_effective_from: string;
+          p_note?: string | null;
+        };
+        Returns: string;
+      };
+      payroll_export: {
+        Args: { p_org: string; p_from: string; p_to: string; p_location?: string | null };
+        Returns: {
+          membership_id: string;
+          full_name: string;
+          payroll_id: string | null;
+          pay_type: string | null;
+          paid_minutes: number;
+          unapproved_entries: number;
+          rate_pence: number | null;
+          gross_pence: number;
+        }[];
+      };
+      labour_cost: {
+        Args: { p_org: string; p_location: string; p_from: string; p_to: string };
+        Returns: { work_date: string; cost_pence: number; costed_shifts: number; uncosted_shifts: number }[];
+      };
+      hr_access_log_list: {
+        Args: { p_org: string; p_limit?: number };
+        Returns: {
+          created_at: string;
+          actor_name: string;
+          member_name: string;
+          action: string;
+          detail: Json;
+        }[];
+      };
       kiosk_clock: {
         Args: {
           p_token: string; p_membership: string; p_pin: string; p_action: string;

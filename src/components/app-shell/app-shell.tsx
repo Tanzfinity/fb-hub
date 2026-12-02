@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { Bell, ChevronsUpDown, LogOut, MapPin, Plus, Search } from "lucide-react";
+import { Bell, ChevronsUpDown, LogOut, MapPin, Plus, Search, ShieldCheck } from "lucide-react";
 import { Logo, LogoMark } from "@/components/brand/logo";
 import { signOut } from "@/app/(auth)/actions";
 import { isFrontline, type OrganisationSummary, type Workspace } from "@/core/tenancy";
@@ -88,6 +88,16 @@ export async function AppShell({
               </p>
               <ThemeSwitch className="mb-2" />
             </div>
+            {workspace.user.isAnonymous ? null : (
+              <Link
+                href="/account/security"
+                title={tc("security")}
+                className="text-muted-foreground hover:bg-surface-muted hover:text-foreground collapsed:justify-center flex h-10 w-full items-center gap-3 rounded-md px-3 text-sm"
+              >
+                <ShieldCheck className="size-5" aria-hidden />
+                <span className="collapsed:sr-only">{tc("security")}</span>
+              </Link>
+            )}
             <form action={signOut}>
               <button
                 type="submit"

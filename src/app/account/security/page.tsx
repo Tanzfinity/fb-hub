@@ -1,0 +1,66 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import { Logo } from "@/components/brand/logo";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Alert } from "@/components/ui/feedback";
+import { MfaManager } from "@/components/mfa/mfa-manager";
+import { requireUser } from "@/core/auth";
+import { getMfaLevel } from "@/core/mfa";
+import { createClient } from "@/lib/supabase/server";
+import { safeNextPath } from "@/lib/utils";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("mfa.manage");
+  return { title: t("title"), robots: { index: false, follow: false } };
+}
+
+/** Two-step sign-in (authenticator app) for the signed-in person. */
+export default async function SecurityPage({ searchParams }: PageProps<"/account/security">) {
+  const sp = await searchParams;
+  const next = typeof sp.next === "string" ? safeNextPath(sp.next, "") || null : null;
+  await requireUser("/account/security");
+  const t = await getTranslations("mfa.manage");
+  const supabase = await createClient();
+  const [{ data }, level] = await Promise.all([supabase.auth.mfa.listFactors(), getMfaLevel()]);
+  const factors = (data?.totp ?? [])
+    .filter((f) => f.status === "verified")
+    .map((f) => ({ id: f.id, name: f.friendly_name ?? "", createdAt: f.created_at }));
+  const verified = level.current === "aal2";
+
+  return (
+    <div className="flex min-h-full flex-1 flex-col items-center px-4 py-12">
+      <Link href="/app" className="mb-8" aria-label="F&B Hub">
+        <Logo />
+      </Link>
+      <main id="main" className="flex w-full max-w-lg flex-col gap-4">
+        <h1 className="text-3xl font-extrabold">{t("title")}</h1>
+        <p className="text-muted-foreground">{t("intro")}</p>
+        {factors.length && !verified ? (
+          <Alert tone="info">
+            {t("verifyToChange")}{" "}
+            <Link
+              href={`/verify?next=${encodeURIComponent("/account/security")}`}
+              className="font-semibold underline"
+            >
+              {t("verifyNow")}
+            </Link>
+          </Alert>
+        ) : null}
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("appTitle")}</CardTitle>
+            <CardDescription>{factors.length ? t("isOn") : t("isOff")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <MfaManager factors={factors} verifiedThisSession={verified} next={next} />
+          </CardContent>
+        </Card>
+        <p className="text-muted-foreground text-sm">{t("lostPhone")}</p>
+        <Link href={next ?? "/app"} className="text-primary text-sm font-semibold hover:underline">
+          {t("back")}
+        </Link>
+      </main>
+    </div>
+  );
+}

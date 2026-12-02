@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LabourCost } from "@/modules/hr/components/labour-cost";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import {
@@ -650,6 +651,16 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
           </div>
         </>
       )}
+
+      {manager ? (
+        <LabourCost
+          ws={ws}
+          locationId={current.id}
+          days={days}
+          dayLabels={days.map((d) => `${tw(String(dow(d)))} ${formatDate(d).slice(0, 5)}`)}
+          returnTo={`${base}?week=${monday}`}
+        />
+      ) : null}
 
       {manager ? (
         <Card>
