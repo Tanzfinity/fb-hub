@@ -232,8 +232,14 @@
         "workflows": "Tasks",
         "workforce": "Team",
         "incidents": "Handovers",
-        "knowledge": "SOPs"
-      }
+        "knowledge": "SOPs",
+        "issues": "Issues"
+      },
+      "briefings": "Daily Briefings",
+      "briefing": "Briefing",
+      "alerts": "Alerts",
+      "me": "Me",
+      "home": "Home"
     },
     "workspaceSwitcher": "Switch organisation",
     "allLocations": "All properties",
@@ -284,7 +290,10 @@
       "actionCentre": "Action Centre",
       "people": "People",
       "skills": "Skills matrix",
-      "onboarding": "Onboarding steps"
+      "onboarding": "Onboarding steps",
+      "issues": "Issues",
+      "handovers": "Shift handovers",
+      "incidentsLabel": "Incidents & Handovers"
     },
     "search": {
       "label": "Search",
@@ -539,7 +548,6 @@
   "moduleNames": {
     "daily_operations": "Daily Operations",
     "sop_library": "SOP Library",
-    "training": "Staff Training Academy",
     "food_safety": "Food Safety",
     "allergens": "Allergen Management",
     "staff": "Staff Management",
@@ -550,7 +558,9 @@
     "events": "Events and Banqueting",
     "maintenance": "Equipment and Maintenance",
     "audits": "Audits and Inspections",
-    "reporting": "Reporting and Analytics"
+    "reporting": "Reporting and Analytics",
+    "incidents": "Issues and Incidents",
+    "briefings": "Daily Briefings"
   },
   "departmentKinds": {
     "kitchen": "Kitchen",
@@ -576,7 +586,9 @@
     "tasks": "Tasks",
     "sops": "Procedures",
     "handovers": "Handovers",
-    "staff": "Team"
+    "staff": "Team",
+    "incidents": "Issues and incidents",
+    "briefings": "Daily briefings"
   },
   "actions": {
     "saved": "Saved.",
@@ -591,7 +603,7 @@
     "description": "Everything that needs attention across your properties, most urgent first. Each item links straight to where it's fixed.",
     "needsAttention": "Needs attention",
     "empty": "Nothing needs your attention right now.",
-    "emptyHint": "Overdue checks, out-of-range readings, procedures to read, overdue tasks and handovers waiting for you will appear here.",
+    "emptyHint": "Overdue checks, out-of-range readings, issues, briefings to read, procedures, overdue tasks and handovers waiting for you will appear here.",
     "viewAll": "View all {count}",
     "severity": {
       "1": "Critical",
@@ -605,7 +617,9 @@
       "sop_review": "Approve procedure",
       "task_overdue": "Overdue task",
       "handover_unacknowledged": "Handover to acknowledge",
-      "certificate_expiring": "Certificate expiring"
+      "certificate_expiring": "Certificate expiring",
+      "incident_open": "Issue",
+      "briefing_unread": "Read today's briefing"
     },
     "correctiveTitle": "Corrective actions",
     "correctiveDescription": "Raised automatically when a reading is outside its safe range. Record what was done so there is a complete record.",
@@ -1196,5 +1210,160 @@
     "openWorkspace": "Open your workspace",
     "wantAccess": "Ready to use it for your business?",
     "requestAccess": "Request access"
+  },
+  "incidents": {
+    "title": "Issues and incidents",
+    "descriptionManager": "Everything reported at your properties. Assign an owner, then resolve it with a note of what was done.",
+    "descriptionStaff": "Issues you've reported or been asked to sort out.",
+    "report": "Report an issue",
+    "reportDescription": "Tell the team what's wrong. Managers at the property are notified straight away.",
+    "viewsLabel": "Filter issues",
+    "views": {
+      "active": "Open",
+      "resolved": "Resolved",
+      "mine": "Mine"
+    },
+    "none": "No open issues",
+    "noneMine": "You haven't reported anything yet",
+    "noneBody": "Spotted something broken, unsafe or missing? Report it from your phone in a few seconds.",
+    "unassigned": "No owner yet",
+    "ownerShort": "Owner: {name}",
+    "owner": "Owner",
+    "byline": "Reported by {name} at {time}",
+    "someone": "a former team member",
+    "reported": "Thanks, your report has been sent. Managers at this property have been notified.",
+    "details": "Details",
+    "noDescription": "No further details.",
+    "photoAlt": "Photo of: {title}",
+    "resolvedBy": "by {name} at {time}",
+    "manageTitle": "Manage this issue",
+    "ownerTitle": "Update this issue",
+    "staffFollowUp": "A manager will pick this up. You'll get a notification when it's resolved.",
+    "updated": "Issue updated.",
+    "resolvedNotice": "Issue resolved. The person who reported it has been told.",
+    "noLocations": "Add a property first (Properties & Departments).",
+    "disclaimer": "This register helps you keep records. It does not replace any legal duty to report accidents or incidents to the authorities.",
+    "kinds": {
+      "maintenance": "Maintenance",
+      "accident": "Accident or injury",
+      "guest": "Guest complaint",
+      "stock": "Stock",
+      "food_safety": "Food safety",
+      "security": "Security",
+      "other": "Something else"
+    },
+    "severities": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "critical": "Critical"
+    },
+    "statuses": {
+      "open": "Open",
+      "in_progress": "In progress",
+      "resolved": "Resolved"
+    },
+    "form": {
+      "kind": "What kind of issue?",
+      "title": "What's wrong?",
+      "titlePlaceholder": "For example: dishwasher leaking",
+      "description": "Details",
+      "optional": "optional",
+      "location": "Property",
+      "department": "Department",
+      "noDepartment": "Not specific",
+      "severity": "How urgent is it?",
+      "severityHint": "Critical means someone could get hurt or the business can't trade safely.",
+      "photo": "Photo",
+      "addPhoto": "Take or add a photo",
+      "photoUploading": "Uploading…",
+      "photoPreview": "Photo to send",
+      "removePhoto": "Remove photo",
+      "photoFailed": "The photo couldn't be uploaded. Check your connection and try again, or send the report without it.",
+      "emergency": "In an emergency, call 999 first.",
+      "submit": "Send report",
+      "status": "Status",
+      "resolutionNotes": "What was done?",
+      "resolutionHint": "For example: engineer booked for Thursday, seal replaced.",
+      "save": "Save changes"
+    },
+    "errors": {
+      "title": "Say what's wrong in a few words (3 to 120 characters).",
+      "kind": "Choose what kind of issue it is.",
+      "generic": "Please check the report details."
+    }
+  },
+  "briefings": {
+    "title": "Daily briefings",
+    "descriptionManager": "Tell your team what matters for today's shift. See who has read it.",
+    "descriptionStaff": "What your managers want you to know before your shift.",
+    "publish": "Publish a briefing",
+    "publishDescription": "Covers, VIPs, specials, allergies to watch, maintenance — whatever the team needs to know.",
+    "none": "No briefings yet",
+    "noneBody": "Briefings published for your property will appear here.",
+    "groups": {
+      "upcoming": "Coming up",
+      "today": "Today",
+      "earlier": "Earlier"
+    },
+    "everyProperty": "Every property",
+    "read": "Read",
+    "unread": "To read",
+    "byline": "Published by {name} at {time}",
+    "aManager": "a manager",
+    "published": "Briefing published. Your team has been notified.",
+    "archivedNotice": "This briefing has been archived. Staff can no longer see it.",
+    "acknowledge": "I've read this",
+    "acknowledged": "Thanks, marked as read.",
+    "acknowledgedAt": "You marked this as read at {time}.",
+    "readBy": "{count, plural, =0 {Not read yet} one {Read by # person} other {Read by # people}}",
+    "noReadsYet": "Nobody has marked it as read yet.",
+    "archive": "Archive briefing",
+    "noLocations": "Add a property first (Properties & Departments).",
+    "form": {
+      "date": "For",
+      "location": "Property",
+      "everyProperty": "Every property",
+      "department": "Department",
+      "everyDepartment": "Everyone",
+      "title": "Headline",
+      "titlePlaceholder": "For example: Busy Saturday, two large parties",
+      "body": "Briefing",
+      "bodyPlaceholder": "Covers, VIPs, specials, allergies to watch, anything out of order…",
+      "bodyHint": "Keep it short. Use \"- \" for bullet points and **bold** for emphasis.",
+      "requiresAck": "Ask staff to confirm they've read it",
+      "requiresAckHint": "They'll see an \"I've read this\" button, and you'll see who has.",
+      "immutable": "Once published, a briefing can't be edited. If something changes, publish a new one.",
+      "submit": "Publish briefing"
+    },
+    "errors": {
+      "title": "Give the briefing a headline (3 to 120 characters).",
+      "body": "Write the briefing (up to 4,000 characters).",
+      "generic": "Please check the briefing details."
+    }
+  },
+  "staffHome": {
+    "reportIssue": "Report an issue",
+    "briefingTitle": "Today's briefing",
+    "noBriefing": "No briefing for today yet.",
+    "myTasks": "My tasks",
+    "seeAll": "See all",
+    "noTasks": "Nothing assigned to you.",
+    "due": "Due {time}",
+    "overdue": "Overdue",
+    "checksTitle": "Today's checks",
+    "noChecks": "No checks scheduled today.",
+    "checksDone": "All done for today.",
+    "checksLeft": "{count, plural, one {# checklist to do} other {# checklists to do}}",
+    "myReports": "My reports",
+    "openReports": "{count, plural, =0 {Nothing open} one {# still open} other {# still open}}",
+    "waitingForYou": "Waiting for you"
+  },
+  "me": {
+    "title": "Me",
+    "properties": "Where you work",
+    "record": "My staff record",
+    "recordHint": "Your details, certificates and skills",
+    "everything": "Everything else"
   }
 }

@@ -10,10 +10,13 @@ import {
   ClipboardCheck,
   Home,
   ListChecks,
+  Megaphone,
   Menu,
   MessagesSquare,
   Settings,
   SquareCheckBig,
+  TriangleAlert,
+  UserRound,
   Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -31,6 +34,9 @@ const ICONS: Record<string, LucideIcon> = {
   staff: Users,
   bell: Bell,
   more: Menu,
+  briefings: Megaphone,
+  issues: TriangleAlert,
+  profile: UserRound,
 };
 
 export type NavItem = {
@@ -98,8 +104,21 @@ export function BottomTabLink({ item }: { item: NavItem }) {
         active ? "text-primary" : "text-muted-foreground",
       )}
     >
-      <Icon className="size-6" aria-hidden />
-      <span className="max-w-full truncate px-1">{item.short ?? item.label}</span>
+      <span className="relative">
+        <Icon className="size-6" aria-hidden />
+        {item.badge ? (
+          <span
+            className="bg-accent text-accent-foreground absolute -top-1.5 -right-2.5 min-w-5 rounded-full px-1 text-center text-[11px] leading-5 font-bold"
+            aria-hidden
+          >
+            {item.badge > 99 ? "99+" : item.badge}
+          </span>
+        ) : null}
+      </span>
+      <span className="max-w-full truncate px-1">
+        {item.short ?? item.label}
+        {item.badge ? <span className="sr-only"> ({item.badge})</span> : null}
+      </span>
     </Link>
   );
 }

@@ -1,0 +1,233 @@
+import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import {
+  ChevronRight,
+  ClipboardCheck,
+  Megaphone,
+  SquareCheckBig,
+  TriangleAlert,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/feedback";
+import { RichText } from "@/components/ui/rich-text";
+import { ActionList } from "@/components/action-centre/action-list";
+import { createClient } from "@/lib/supabase/server";
+import { can, type Workspace } from "@/core/tenancy";
+import { getCurrentProperty } from "@/core/properties";
+import { formatDateTime, londonToday, nowMs } from "@/core/time";
+import { BriefingAck } from "@/modules/briefings/components/briefing-ack";
+
+/**
+ * The phone-first home for frontline staff: today's briefing, one tap to report
+ * an issue, their own tasks and checks, and anything waiting for them.
+ * Every query runs under the person's own RLS.
+ */
+export async function StaffHome({ ws, greeting }: { ws: Workspace; greeting: React.ReactNode }) {
+  const t = await getTranslations("staffHome");
+  const base = `/app/${ws.organisation.slug}`;
+  const m = ws.enabledModules;
+  const today = londonToday();
+  const nowIso = new Date(nowMs()).toISOString();
+  const supabase = await createClient();
+  const { current } = await getCurrentProperty(ws);
+
+  const [briefings, myAcks, tasks, checks, myReports] = await Promise.all([
+    m.has("briefings")
+      ? supabase
+          .from("briefings")
+          .select("id, title, body, requires_ack, location_id, published_at")
+          .eq("organisation_id", ws.organisation.id)
+          .eq("briefing_date", today)
+          .is("archived_at", null)
+          .order("published_at", { ascending: false })
+          .limit(5)
+      : Promise.resolve({ data: [] as never[] }),
+    m.has("briefings")
+      ? supabase
+          .from("briefing_acknowledgements")
+          .select("briefing_id, acknowledged_at")
+          .eq("organisation_id", ws.organisation.id)
+          .eq("user_id", ws.user.id)
+      : Promise.resolve({ data: [] as never[] }),
+    m.has("tasks")
+      ? supabase
+          .from("tasks")
+          .select("id, title, due_at, priority")
+          .eq("organisation_id", ws.organisation.id)
+          .eq("assignee_id", ws.user.id)
+          .eq("status", "open")
+          .order("due_at", { ascending: true, nullsFirst: false })
+          .limit(5)
+      : Promise.resolve({ data: [] as never[] }),
+    m.has("daily_operations")
+      ? supabase.rpc("todays_checklists", { p_organisation_id: ws.organisation.id })
+      : Promise.resolve({ data: [] as never[] }),
+    m.has("incidents")
+      ? supabase
+          .from("incident_reports")
+          .select("id", { count: "exact", head: true })
+          .eq("organisation_id", ws.organisation.id)
+          .eq("reported_by", ws.user.id)
+          .neq("status", "resolved")
+      : Promise.resolve({ count: 0 }),
+  ]);
+
+  const acked = new Map((myAcks.data ?? []).map((a) => [a.briefing_id, a.acknowledged_at]));
+  const todaysBriefings = (briefings.data ?? []).filter(
+    (b) => !current || !b.location_id || b.location_id === current.id,
+  );
+  const checkRows = (checks.data ?? []).filter((r) => !current || r.location_id === current.id);
+  const checksLeft = checkRows.filter((r) => r.run_status !== "completed").length;
+
+  return (
+    <div className="flex flex-col gap-6">
+      {greeting}
+
+      {m.has("incidents") && can(ws, "incidents.report") ? (
+        <Button
+          asChild
+          size="lg"
+          variant="accent"
+          className="h-14 w-full text-base sm:w-auto sm:self-start"
+        >
+          <Link href={`${base}/issues/new`}>
+            <TriangleAlert aria-hidden />
+            {t("reportIssue")}
+          </Link>
+        </Button>
+      ) : null}
+
+      {m.has("briefings") ? (
+        <section aria-labelledby="home-briefing" className="flex flex-col gap-3">
+          <h2 id="home-briefing" className="flex items-center gap-2 text-xl font-bold">
+            <Megaphone className="text-accent-text size-5" aria-hidden />
+            {t("briefingTitle")}
+          </h2>
+          {todaysBriefings.length === 0 ? (
+            <p className="text-muted-foreground text-sm">{t("noBriefing")}</p>
+          ) : (
+            todaysBriefings.map((b) => (
+              <Card key={b.id}>
+                <CardHeader>
+                  <CardTitle>
+                    <Link href={`${base}/briefings/${b.id}`} className="hover:underline">
+                      {b.title}
+                    </Link>
+                  </CardTitle>
+                  <p className="text-muted-foreground text-xs">{formatDateTime(b.published_at)}</p>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-4">
+                  <RichText text={b.body} />
+                  {b.requires_ack ? (
+                    <BriefingAck
+                      orgSlug={ws.organisation.slug}
+                      briefingId={b.id}
+                      acknowledgedAt={acked.get(b.id) ?? null}
+                    />
+                  ) : null}
+                </CardContent>
+              </Card>
+            ))
+          )}
+        </section>
+      ) : null}
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+        {m.has("tasks") ? (
+          <Card>
+            <CardHeader className="flex-row items-center justify-between gap-3">
+              <CardTitle className="flex items-center gap-2">
+                <SquareCheckBig className="text-primary size-5" aria-hidden />
+                {t("myTasks")}
+              </CardTitle>
+              <Link
+                href={`${base}/tasks`}
+                className="text-primary text-sm font-semibold hover:underline"
+              >
+                {t("seeAll")}
+              </Link>
+            </CardHeader>
+            <CardContent>
+              {(tasks.data ?? []).length === 0 ? (
+                <p className="text-muted-foreground text-sm">{t("noTasks")}</p>
+              ) : (
+                <ul className="flex flex-col gap-2">
+                  {(tasks.data ?? []).map((task) => (
+                    <li key={task.id}>
+                      <Link
+                        href={`${base}/tasks/${task.id}`}
+                        className="hover:bg-surface-muted -mx-2 flex items-center gap-2 rounded-md px-2 py-1.5"
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium">{task.title}</span>
+                          {task.due_at ? (
+                            <span className="text-muted-foreground text-xs">
+                              {t("due", { time: formatDateTime(task.due_at) })}
+                            </span>
+                          ) : null}
+                        </span>
+                        {task.due_at && task.due_at < nowIso ? (
+                          <Badge tone="danger">{t("overdue")}</Badge>
+                        ) : null}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        ) : null}
+
+        {m.has("daily_operations") ? (
+          <Link
+            href={`${base}/checklists`}
+            className="border-border bg-surface hover:bg-surface-muted flex items-center gap-4 rounded-lg border p-5"
+          >
+            <span className="bg-primary/10 flex size-12 shrink-0 items-center justify-center rounded-full">
+              <ClipboardCheck className="text-primary size-6" aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">{t("checksTitle")}</span>
+              <span className="text-muted-foreground text-sm">
+                {checkRows.length === 0
+                  ? t("noChecks")
+                  : checksLeft === 0
+                    ? t("checksDone")
+                    : t("checksLeft", { count: checksLeft })}
+              </span>
+            </span>
+            <ChevronRight className="text-muted-foreground size-4" aria-hidden />
+          </Link>
+        ) : null}
+
+        {m.has("incidents") ? (
+          <Link
+            href={`${base}/issues`}
+            className="border-border bg-surface hover:bg-surface-muted flex items-center gap-4 rounded-lg border p-5"
+          >
+            <span className="bg-warning/12 flex size-12 shrink-0 items-center justify-center rounded-full">
+              <TriangleAlert className="text-warning size-6" aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">{t("myReports")}</span>
+              <span className="text-muted-foreground text-sm">
+                {t("openReports", { count: myReports.count ?? 0 })}
+              </span>
+            </span>
+            <ChevronRight className="text-muted-foreground size-4" aria-hidden />
+          </Link>
+        ) : null}
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("waitingForYou")}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ActionList ws={ws} limit={6} />
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

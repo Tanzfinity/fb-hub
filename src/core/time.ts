@@ -103,3 +103,10 @@ export function nowMs(): number {
 export function isoDateDaysAgo(days: number): string {
   return new Date(Date.now() - days * 24 * 3600 * 1000).toISOString().slice(0, 10);
 }
+
+/** Adds whole days to a YYYY-MM-DD date (calendar arithmetic, no time zones). */
+export function addDays(date: string, days: number): string {
+  const d = new Date(`${date}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}

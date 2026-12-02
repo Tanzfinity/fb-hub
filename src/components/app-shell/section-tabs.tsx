@@ -27,3 +27,14 @@ export async function WorkforceTabs({ ws }: { ws: Workspace }) {
   }
   return <SectionTabList tabs={tabs} label={t("workforceLabel")} />;
 }
+
+/** Tabs for "Incidents & Handovers": the issue register and shift handovers. */
+export async function IncidentTabs({ ws }: { ws: Workspace }) {
+  const t = await getTranslations("app.sectionTabs");
+  const base = `/app/${ws.organisation.slug}`;
+  const tabs: SectionTab[] = [];
+  if (ws.enabledModules.has("incidents")) tabs.push({ href: `${base}/issues`, label: t("issues") });
+  if (ws.enabledModules.has("handovers"))
+    tabs.push({ href: `${base}/handovers`, label: t("handovers") });
+  return <SectionTabList tabs={tabs} label={t("incidentsLabel")} />;
+}

@@ -708,6 +708,21 @@ export type Database = {
         severity: string; status: string; resolved_by: string | null; resolved_at: string | null;
         converted_task_id: string | null; created_at: string;
       }>;
+      incident_reports: Tbl<{
+        id: string; organisation_id: string; location_id: string; department_id: string | null;
+        kind: string; severity: string; title: string; description: string | null;
+        photo_path: string | null; status: string; reported_by: string; reported_at: string;
+        assigned_to: string | null; resolution_notes: string | null; resolved_by: string | null;
+        resolved_at: string | null; updated_at: string;
+      }>;
+      briefings: Tbl<{
+        id: string; organisation_id: string; location_id: string | null; department_id: string | null;
+        briefing_date: string; title: string; body: string; requires_ack: boolean;
+        published_by: string; published_at: string; archived_at: string | null;
+      }>;
+      briefing_acknowledgements: Tbl<{
+        briefing_id: string; organisation_id: string; user_id: string; acknowledged_at: string;
+      }>;
       sop_categories: Tbl<{
         id: string; organisation_id: string; name: string; archived_at: string | null; created_at: string;
       }>;

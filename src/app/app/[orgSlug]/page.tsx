@@ -19,7 +19,8 @@ import {
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
-import { can, getWorkspace, type Workspace } from "@/core/tenancy";
+import { can, getWorkspace, isFrontline, type Workspace } from "@/core/tenancy";
+import { StaffHome } from "@/components/staff-home/staff-home";
 import { isWidgetKey, WIDGETS, type WidgetKey } from "@/core/widgets";
 import { timeZone } from "@/i18n/request";
 import { ActionList } from "@/components/action-centre/action-list";
@@ -58,6 +59,20 @@ export default async function DashboardPage({ params }: PageProps<"/app/[orgSlug
   if (!widgets.includes("action_centre")) widgets.unshift("action_centre");
 
   const firstName = (workspace.user.fullName ?? "").split(" ")[0] || workspace.user.email || "";
+
+  const greeting = (
+    <div className="flex flex-col gap-1">
+      <p className="eyebrow">{workspace.organisation.name}</p>
+      <h1 className="text-4xl">
+        <span className="font-light">
+          {t("greetingLead", { period: t(`periods.${dayPeriod(new Date())}`) })}
+        </span>{" "}
+        <span className="font-extrabold">{firstName}</span>
+      </h1>
+    </div>
+  );
+  // Frontline staff get their own phone-first home rather than the manager overview.
+  if (isFrontline(workspace)) return <StaffHome ws={workspace} greeting={greeting} />;
 
   return (
     <div className="flex flex-col gap-6">

@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import type { ActionResult } from "@/core/action-result";
 import { completeRun, recordResponse } from "../actions";
 import { addToOutbox, flushOutbox, readOutbox, type OutboxEntry } from "../outbox";
+import { compressImage } from "@/lib/images";
 
 export type RunnerItem = {
   id: string;
@@ -54,18 +55,6 @@ function answered(a: Partial<RunnerAnswer> | undefined) {
     (a.valueNumber !== null && a.valueNumber !== undefined) ||
     !!a.valueText?.trim() ||
     !!a.photoPath
-  );
-}
-
-async function compressImage(file: File): Promise<Blob> {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  return await new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("encode"))), "image/jpeg", 0.8),
   );
 }
 

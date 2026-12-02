@@ -1,0 +1,100 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import { ChevronRight, IdCard, LogOut } from "lucide-react";
+import { buildNavItems } from "@/components/app-shell/nav-items";
+import { SidebarLink } from "@/components/app-shell/nav-link";
+import { ThemeSwitch } from "@/components/app-shell/theme-switch";
+import { Card, CardContent } from "@/components/ui/card";
+import { signOut } from "@/app/(auth)/actions";
+import { getWorkspace } from "@/core/tenancy";
+import { getCurrentProperty } from "@/core/properties";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("me");
+  return { title: t("title") };
+}
+
+/** The person's own page on a phone: who they are, where they work, and everything else. */
+export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">) {
+  const { orgSlug } = await params;
+  const ws = await getWorkspace(orgSlug);
+  const t = await getTranslations("me");
+  const tc = await getTranslations("common");
+  const [items, { properties }] = await Promise.all([buildNavItems(ws), getCurrentProperty(ws)]);
+  const name = ws.user.fullName ?? ws.user.email ?? "";
+  const initials =
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase())
+      .join("") || "?";
+
+  return (
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+      <Card>
+        <CardContent className="flex items-center gap-4 pt-6">
+          <span
+            className="bg-ink text-ink-foreground flex size-16 shrink-0 items-center justify-center rounded-full text-xl font-bold"
+            aria-hidden
+          >
+            {initials}
+          </span>
+          <div className="min-w-0">
+            <h1 className="truncate text-2xl font-extrabold">{name}</h1>
+            <p className="text-muted-foreground truncate text-sm">{ws.user.email}</p>
+            <p className="text-sm">
+              {ws.role.name} · {ws.organisation.name}
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+
+      {properties.length ? (
+        <section aria-labelledby="me-properties" className="flex flex-col gap-2">
+          <h2 id="me-properties" className="eyebrow">
+            {t("properties")}
+          </h2>
+          <p className="text-sm">{properties.map((p) => p.name).join(", ")}</p>
+        </section>
+      ) : null}
+
+      {ws.enabledModules.has("staff") ? (
+        <Link
+          href={`/app/${ws.organisation.slug}/staff/${ws.membershipId}`}
+          className="border-border bg-surface hover:bg-surface-muted flex items-center gap-3 rounded-lg border p-4"
+        >
+          <IdCard className="text-accent-text size-6" aria-hidden />
+          <span className="flex-1">
+            <span className="block font-semibold">{t("record")}</span>
+            <span className="text-muted-foreground text-sm">{t("recordHint")}</span>
+          </span>
+          <ChevronRight className="text-muted-foreground size-4" aria-hidden />
+        </Link>
+      ) : null}
+
+      <nav
+        aria-label={t("everything")}
+        className="bg-ink text-ink-foreground flex flex-col gap-1 rounded-lg p-3"
+      >
+        <p className="text-ink-muted px-3 pb-1 text-[11px] font-semibold tracking-wider uppercase">
+          {t("everything")}
+        </p>
+        {items.map((item) => (
+          <SidebarLink key={item.href} item={item} />
+        ))}
+        <ThemeSwitch className="my-2" />
+        <form action={signOut}>
+          <button
+            type="submit"
+            className="text-ink-muted hover:text-ink-foreground flex h-11 w-full items-center gap-3 rounded-md px-4 text-sm font-semibold"
+          >
+            <LogOut className="size-5" aria-hidden />
+            {tc("signOut")}
+          </button>
+        </form>
+      </nav>
+    </div>
+  );
+}

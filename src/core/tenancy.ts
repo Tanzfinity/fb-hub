@@ -101,6 +101,26 @@ export function canSeeSettings(workspace: Workspace): boolean {
   );
 }
 
+/** Permissions that mean someone runs a team rather than working a shift. */
+const TEAM_LEAD_PERMISSIONS: PermissionKey[] = [
+  "checklists.manage",
+  "actions.resolve",
+  "tasks.manage",
+  "handovers.acknowledge",
+  "staff.manage",
+  "incidents.manage",
+  "briefings.publish",
+];
+
+/**
+ * Frontline staff get the phone-first staff home instead of the manager
+ * overview. Decided by permissions, never by role name. (Presentation only —
+ * RLS and server actions enforce access.)
+ */
+export function isFrontline(workspace: Workspace): boolean {
+  return !canSeeSettings(workspace) && !TEAM_LEAD_PERMISSIONS.some((p) => can(workspace, p));
+}
+
 /** Roles the current user may assign: active roles whose every permission they hold. */
 export async function getAssignableRoles(workspace: Workspace) {
   const supabase = await createClient();

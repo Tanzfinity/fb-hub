@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { ChevronRight, MessagesSquare, PenLine } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { IncidentTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge, EmptyState } from "@/components/ui/feedback";
@@ -73,6 +74,7 @@ export default async function HandoversPage({ params }: PageProps<"/app/[orgSlug
           ) : undefined
         }
       />
+      <IncidentTabs ws={ws} />
 
       <Card>
         <CardHeader>

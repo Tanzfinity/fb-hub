@@ -7,8 +7,10 @@ import {
   ClipboardCheck,
   FileCheck2,
   ListChecks,
+  Megaphone,
   MessagesSquare,
   SquareCheckBig,
+  TriangleAlert,
   type LucideIcon,
 } from "lucide-react";
 import { Badge, EmptyState } from "@/components/ui/feedback";
@@ -24,6 +26,8 @@ const ICONS: Record<string, LucideIcon> = {
   sop_review: FileCheck2,
   task_overdue: SquareCheckBig,
   handover_unacknowledged: MessagesSquare,
+  incident_open: TriangleAlert,
+  briefing_unread: Megaphone,
 };
 
 const SEVERITY = {

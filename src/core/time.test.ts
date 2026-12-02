@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  addDays,
   formatDate,
   formatDateTime,
   isoToLondonLocal,
@@ -36,5 +37,13 @@ describe("London time helpers", () => {
   it("formats dates the British way", () => {
     expect(formatDate("2026-12-01")).toBe("01/12/2026");
     expect(formatDateTime("2026-07-15T08:30:00.000Z")).toBe("15/07/2026, 09:30");
+  });
+});
+
+describe("addDays", () => {
+  it("crosses months, years and the clocks changing", () => {
+    expect(addDays("2026-12-30", 3)).toBe("2027-01-02");
+    expect(addDays("2026-03-28", 2)).toBe("2026-03-30");
+    expect(addDays("2026-12-02", -1)).toBe("2026-12-01");
   });
 });

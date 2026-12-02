@@ -28,6 +28,12 @@ export async function buildNavSections(ws: Workspace): Promise<NavSection[]> {
     icon: "tasks",
     match: [`${base}/tasks`, `${base}/checklists`, `${base}/actions`],
   });
+  if (m.has("briefings"))
+    operations.push({
+      href: `${base}/briefings`,
+      label: t("briefings"),
+      icon: "briefings",
+    });
   if (m.has("staff"))
     operations.push({
       href: `${base}/staff`,
@@ -35,12 +41,13 @@ export async function buildNavSections(ws: Workspace): Promise<NavSection[]> {
       short: t("short.workforce"),
       icon: "staff",
     });
-  if (m.has("handovers"))
+  if (m.has("incidents") || m.has("handovers"))
     operations.push({
-      href: `${base}/handovers`,
+      href: m.has("incidents") ? `${base}/issues` : `${base}/handovers`,
       label: t("incidents"),
-      short: t("short.incidents"),
-      icon: "handovers",
+      short: m.has("incidents") ? t("short.issues") : t("short.incidents"),
+      icon: m.has("incidents") ? "issues" : "handovers",
+      match: [`${base}/issues`, `${base}/handovers`],
     });
 
   const knowledge: NavItem[] = [];
@@ -73,4 +80,37 @@ export async function buildNavSections(ws: Workspace): Promise<NavSection[]> {
 /** Flat list, for the phone bar and the More page. */
 export async function buildNavItems(ws: Workspace): Promise<NavItem[]> {
   return (await buildNavSections(ws)).flatMap((s) => s.items);
+}
+
+/**
+ * Phone tab bar for frontline staff: Home, Tasks, Briefing, Alerts and Me.
+ * Everything else stays reachable from the More list on the Me page.
+ */
+export async function buildStaffTabs(ws: Workspace, unreadCount: number): Promise<NavItem[]> {
+  const t = await getTranslations("app.nav");
+  const base = `/app/${ws.organisation.slug}`;
+  const m = ws.enabledModules;
+  const tabs: NavItem[] = [{ href: base, label: t("home"), icon: "home", exact: true }];
+  if (m.has("tasks") || m.has("daily_operations"))
+    tabs.push({
+      href: m.has("tasks") ? `${base}/tasks` : `${base}/checklists`,
+      label: t("short.workflows"),
+      icon: "tasks",
+      match: [`${base}/tasks`, `${base}/checklists`, `${base}/actions`],
+    });
+  if (m.has("briefings"))
+    tabs.push({ href: `${base}/briefings`, label: t("briefing"), icon: "briefings" });
+  tabs.push({
+    href: `${base}/notifications`,
+    label: t("alerts"),
+    icon: "bell",
+    badge: unreadCount || undefined,
+  });
+  tabs.push({
+    href: `${base}/me`,
+    label: t("me"),
+    icon: "profile",
+    match: [`${base}/more`, `${base}/issues`, `${base}/handovers`, `${base}/sops`, `${base}/staff`],
+  });
+  return tabs;
 }

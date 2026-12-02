@@ -12,6 +12,8 @@ export const MODULE_KEYS = [
   "staff",
   "tasks",
   "handovers",
+  "incidents",
+  "briefings",
   "menu_knowledge",
   "stock",
   "events",
