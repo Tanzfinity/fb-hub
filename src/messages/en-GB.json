@@ -581,7 +581,8 @@
     "audits": "Audits and Inspections",
     "reporting": "Reports and Performance",
     "incidents": "Issues and Incidents",
-    "briefings": "Daily Briefings"
+    "briefings": "Daily Briefings",
+    "rota": "Rota"
   },
   "departmentKinds": {
     "kitchen": "Kitchen",
@@ -611,7 +612,8 @@
     "incidents": "Issues and incidents",
     "briefings": "Daily briefings",
     "departments": "Departments",
-    "reports": "Reports"
+    "reports": "Reports",
+    "rota": "Rota"
   },
   "actions": {
     "saved": "Saved.",

@@ -10,6 +10,7 @@ export const MODULE_KEYS = [
   "food_safety",
   "allergens",
   "staff",
+  "rota",
   "tasks",
   "handovers",
   "incidents",

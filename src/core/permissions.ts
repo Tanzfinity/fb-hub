@@ -29,6 +29,8 @@ export const PERMISSIONS = [
   "incidents.manage",
   "briefings.publish",
   "reports.view",
+  "rota.view",
+  "rota.manage",
 ] as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[number];

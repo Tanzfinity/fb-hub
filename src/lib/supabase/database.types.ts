@@ -709,6 +709,29 @@ export type Database = {
         severity: string; status: string; resolved_by: string | null; resolved_at: string | null;
         converted_task_id: string | null; created_at: string;
       }>;
+      shifts: Tbl<{
+        id: string; organisation_id: string; location_id: string; department_id: string | null;
+        membership_id: string | null; starts_at: string; ends_at: string; break_minutes: number;
+        role_label: string | null; notes: string | null; status: string; published_at: string | null;
+        created_by: string | null; created_at: string; updated_at: string;
+      }>;
+      shift_claims: Tbl<{
+        id: string; organisation_id: string; shift_id: string; membership_id: string; status: string;
+        decided_by: string | null; decided_at: string | null; created_at: string;
+      }>;
+      leave_requests: Tbl<{
+        id: string; organisation_id: string; membership_id: string; kind: string; starts_on: string;
+        ends_on: string; note: string | null; status: string; decision_note: string | null;
+        decided_by: string | null; decided_at: string | null; created_at: string;
+      }>;
+      availability: Tbl<{
+        id: string; organisation_id: string; membership_id: string; weekday: number;
+        start_time: string | null; end_time: string | null; note: string | null; created_at: string;
+      }>;
+      rota_people: Tbl<{
+        membership_id: string; organisation_id: string; wtr_opt_out: boolean;
+        opt_out_signed_on: string | null; contracted_hours: number | null; updated_at: string;
+      }>;
       push_subscriptions: Tbl<{
         id: string; user_id: string; endpoint: string; p256dh: string; auth: string;
         user_agent: string | null; created_at: string; last_used_at: string | null;
@@ -813,6 +836,10 @@ export type Database = {
         Returns: Json;
       };
       workspace_context: { Args: { p_slug: string }; Returns: Json };
+      publish_rota: {
+        Args: { p_organisation_id: string; p_location_id: string; p_week_start: string };
+        Returns: number;
+      };
       save_push_subscription: {
         Args: { p_endpoint: string; p_p256dh: string; p_auth: string; p_user_agent?: string | null };
         Returns: undefined;
