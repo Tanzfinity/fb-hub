@@ -435,7 +435,10 @@
       "addOutlet": "Add outlet",
       "empty": "No properties yet",
       "emptyBody": "Add your first property to organise departments and assign your team.",
-      "archivedTitle": "Archived properties"
+      "archivedTitle": "Archived properties",
+      "colourFor": "Rota colour for {name}",
+      "departmentColour": "Rota colour",
+      "colourAuto": "Colour: automatic"
     },
     "people": {
       "inviteTitle": "Invite someone",
@@ -1909,6 +1912,67 @@
         "approved": "Approved"
       },
       "pinTitle": "Tablet PIN"
+    },
+    "view": {
+      "show": "Show",
+      "week": "Week",
+      "day": "Day",
+      "department": "Department",
+      "allDepartments": "All departments",
+      "noDepartment": "No department",
+      "group": "Group by",
+      "groups": {
+        "staff": "Person",
+        "department": "Department",
+        "stacked": "Stacked (everyone per day)"
+      },
+      "apply": "Show",
+      "print": "Print rota",
+      "pickDay": "Choose a day",
+      "shiftsCount": "{count, plural, =0 {No shifts} one {# shift} other {# shifts}}",
+      "legend": "Department colours",
+      "everyone": "Everyone",
+      "peopleCount": "{count, plural, one {# person} other {# people}}",
+      "dayTitle": "Who's working",
+      "daySummary": "{people, plural, one {# person} other {# people}} · {shifts, plural, one {# shift} other {# shifts}}",
+      "nobody": "Nobody is on the rota this day.",
+      "someone": "A former team member",
+      "open": "Open shift",
+      "draft": "draft",
+      "onLeave": "On leave:",
+      "unavailable": "Not available:"
+    },
+    "print": {
+      "title": "Print the rota",
+      "heading": "Rota · {department}",
+      "allDepartments": "All departments",
+      "noDepartment": "No department",
+      "department": "Department",
+      "group": "Group by",
+      "groups": {
+        "staff": "Person",
+        "department": "Department"
+      },
+      "page": "Page",
+      "landscape": "A4 landscape",
+      "portrait": "A4 portrait",
+      "layout": "Layout",
+      "wholeWeek": "Whole week on one page",
+      "dayByDay": "One page per day",
+      "showLeave": "Show leave and unavailability",
+      "showReasons": "Show reasons (type of leave, notes)",
+      "includeDrafts": "Include draft shifts",
+      "update": "Update preview",
+      "printNow": "Print",
+      "preview": "This is how it will print. Choose your printer's page size and orientation to match.",
+      "person": "Person",
+      "hours": "Hours",
+      "leave": "Leave",
+      "unavailable": "Not available",
+      "unavailableAllDay": "Not available all day",
+      "open": "Open shifts",
+      "printed": "Printed {when}",
+      "draftNote": "Includes draft shifts that staff have not been told about yet."
     }
   },
   "time": {
@@ -2125,5 +2189,16 @@
       "note": "Note",
       "statusLabel": "Status"
     }
+  },
+  "departmentColours": {
+    "teal": "Teal",
+    "blue": "Blue",
+    "violet": "Violet",
+    "pink": "Pink",
+    "red": "Red",
+    "orange": "Orange",
+    "amber": "Amber",
+    "green": "Green",
+    "slate": "Grey"
   }
 }

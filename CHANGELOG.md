@@ -4,6 +4,26 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Added — 02/12/2026 · Rota views: department colours, day view, filters and printing (owner request)
+- **Department colours:** each department has a rota colour, chosen in Properties & Departments (teal, blue, violet, pink, red, orange, amber, green or grey). Existing departments got a colour from their type.
+  - Shifts, the day view and the printed rota show it, together with the department name.
+  - The colour palette is part of the design system (WCAG-safe edges and tints).
+- **Rota toolbar:**
+  - **Week or Day** view.
+  - **Department filter** (all, one department, or shifts with no department).
+  - **Group by** person, department, or stacked (everyone per day). workforce.com's public help documents its print grouping options (by team, by staff, no grouping, stacked); ours are matched in function only.
+  - A colour key.
+  - Settings stay in the web address, so a view can be bookmarked or shared.
+- **Day view, "Who's working":** a timeline of every shift that day, coloured by department, with how many people are on, who is on leave and (for managers) who is unavailable. A day picker shows the number of shifts each day.
+- **Print the rota:**
+  - Any department or all, grouped by person or department.
+  - **A4 landscape or portrait**, the whole week on one page or **one page per day**.
+  - **Show leave and unavailability** and, optionally, **reasons**.
+  - Managers can include draft shifts (marked).
+  - Shows hours per person and when it was printed. Staff can print the published rota.
+- **Compliance:** new `docs/COMPLIANCE_CHECKLIST.md`, the list of legal, security, data protection, employment and commercial items to check before a pilot. It includes the recommended approach for Stage I sensitive data. Every item is tagged [V]/[S]/[A], with sources.
+- **Tests:** new `e2e/stage-h-views.spec.ts`; all eleven end-to-end suites pass.
+
 ### Added — 02/12/2026 · Stage H2: time and attendance (owner decisions: record location; tablet or QR code chosen per property)
 - **Time & Attendance** module (needs Rota; switched on for every workspace) with new permissions "Clock in and out" (everyone) and "Set up clocking and approve timesheets" (Owner, Admin, Manager, General, Department and Duty Manager).
 - **Each property chooses how staff clock in**, in **Clocking set-up**:

@@ -46,6 +46,7 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
     claimsRes,
     requirementsRes,
     templatesRes,
+    assignmentsRes,
   ] = await Promise.all([
     listTeam(ws),
     supabase
@@ -74,7 +75,7 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
       .eq("organisation_id", org),
     supabase
       .from("departments")
-      .select("id, name")
+      .select("id, name, colour")
       .eq("organisation_id", org)
       .eq("location_id", locationId)
       .is("archived_at", null)
@@ -101,7 +102,23 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
           .eq("location_id", locationId)
           .order("name")
       : none,
+    supabase
+      .from("employee_assignments")
+      .select("membership_id, department_id, is_primary")
+      .eq("organisation_id", org)
+      .eq("location_id", locationId),
   ]);
+  // Departments each person is assigned to at this property (primary first).
+  const memberDepts = new Map<string, string[]>();
+  for (const a of [...(assignmentsRes.data ?? [])].sort(
+    (x, y) => Number(y.is_primary) - Number(x.is_primary),
+  )) {
+    if (a.department_id)
+      memberDepts.set(a.membership_id, [
+        ...(memberDepts.get(a.membership_id) ?? []),
+        a.department_id,
+      ]);
+  }
 
   const allShifts = shiftsRes.data ?? [];
   const weekShifts: RotaShift[] = allShifts.filter(
@@ -184,6 +201,7 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
     availability,
     settings,
     departments: departmentsRes.data ?? [],
+    memberDepts,
     claims: claimsRes.data ?? [],
     warnings,
   };

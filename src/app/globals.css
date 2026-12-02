@@ -49,6 +49,18 @@
   --shadow-md: none;
   --shadow-lg: 0 12px 32px rgb(20 38 61 / 0.12), 0 2px 6px rgb(20 38 61 / 0.06);
   --shadow-glow: none;
+
+  /* Department colours (rota). Used for borders, bars and tints only — text stays
+     in --foreground so contrast never depends on the colour. ≥3:1 against white. */
+  --dept-teal: #1c9b91;
+  --dept-blue: #2e69a3;
+  --dept-violet: #7c4dbd;
+  --dept-pink: #c2417f;
+  --dept-red: #c0392b;
+  --dept-orange: #c2611a;
+  --dept-amber: #a87500;
+  --dept-green: #2f8a4c;
+  --dept-slate: #64748b;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -75,6 +87,16 @@
     --danger: #f08585;
     --info: #79aee3;
     --ring: #1c9b91;
+    --dept-teal: #3cc2b6;
+    --dept-blue: #79aee3;
+    --dept-violet: #b79af0;
+    --dept-pink: #f08ab9;
+    --dept-red: #f08585;
+    --dept-orange: #f2a463;
+    --dept-amber: #e8b45c;
+    --dept-green: #6fd08f;
+    --dept-slate: #a8b6c7;
+
     --shadow-sm: none;
     --shadow-md: none;
     --shadow-lg: 0 12px 32px rgb(0 0 0 / 0.4);
@@ -105,6 +127,15 @@
   --danger: #f08585;
   --info: #79aee3;
   --ring: #1c9b91;
+  --dept-teal: #3cc2b6;
+  --dept-blue: #79aee3;
+  --dept-violet: #b79af0;
+  --dept-pink: #f08ab9;
+  --dept-red: #f08585;
+  --dept-orange: #f2a463;
+  --dept-amber: #e8b45c;
+  --dept-green: #6fd08f;
+  --dept-slate: #a8b6c7;
   --shadow-sm: none;
   --shadow-md: none;
   --shadow-lg: 0 12px 32px rgb(0 0 0 / 0.4);
@@ -202,5 +233,55 @@
   /* Emphasised word inside a headline (teal, same typeface). */
   .accent-word {
     color: var(--accent-text);
+  }
+}
+
+/* Department colour helpers: set --dept, then use the dept-* utilities. */
+.dept-teal {
+  --dept: var(--dept-teal);
+}
+.dept-blue {
+  --dept: var(--dept-blue);
+}
+.dept-violet {
+  --dept: var(--dept-violet);
+}
+.dept-pink {
+  --dept: var(--dept-pink);
+}
+.dept-red {
+  --dept: var(--dept-red);
+}
+.dept-orange {
+  --dept: var(--dept-orange);
+}
+.dept-amber {
+  --dept: var(--dept-amber);
+}
+.dept-green {
+  --dept: var(--dept-green);
+}
+.dept-slate {
+  --dept: var(--dept-slate);
+}
+.dept-tint {
+  background-color: color-mix(in srgb, var(--dept, var(--dept-slate)) 14%, var(--surface));
+}
+.dept-edge {
+  border-left: 4px solid var(--dept, var(--dept-slate));
+}
+.dept-swatch {
+  background-color: var(--dept, var(--dept-slate));
+}
+
+@media print {
+  .dept-tint {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .dept-swatch,
+  .dept-edge {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 }

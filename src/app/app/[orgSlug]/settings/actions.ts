@@ -1,4 +1,5 @@
 "use server";
+import { defaultColourForKind, isDepartmentColour } from "@/core/department-colours";
 
 import { createHash, randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
@@ -201,12 +202,29 @@ export async function createDepartment(_: ActionResult, fd: FormData) {
     const parsed = departmentSchema.safeParse({ name: fd.get("name"), kind: fd.get("kind") });
     if (!locationId.success) invalid(t);
     if (!parsed.success) invalid(t, parsed.error.issues[0]?.message);
+    const colour = fd.get("colour");
     const { error } = await supabase.from("departments").insert({
       organisation_id: ws.organisation.id,
       location_id: locationId.data,
       name: parsed.data.name,
       kind: parsed.data.kind,
+      colour: isDepartmentColour(colour) ? colour : defaultColourForKind(parsed.data.kind),
     });
+    if (error) dbError(t, error);
+  });
+}
+
+/** Changes the colour a department shows in on the rota. */
+export async function setDepartmentColour(_: ActionResult, fd: FormData) {
+  return run(fd, ["locations.manage"], async ({ ws, supabase, t }) => {
+    const id = uuidSchema.safeParse(fd.get("departmentId"));
+    const colour = fd.get("colour");
+    if (!id.success || !isDepartmentColour(colour)) invalid(t);
+    const { error } = await supabase
+      .from("departments")
+      .update({ colour: colour as string })
+      .eq("id", id.data!)
+      .eq("organisation_id", ws.organisation.id);
     if (error) dbError(t, error);
   });
 }

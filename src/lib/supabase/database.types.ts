@@ -72,6 +72,7 @@ export type Database = {
       departments: {
         Row: {
           archived_at: string | null;
+          colour: string;
           created_at: string;
           id: string;
           kind: string;
@@ -82,6 +83,7 @@ export type Database = {
         };
         Insert: {
           archived_at?: string | null;
+          colour?: string;
           created_at?: string;
           id?: string;
           kind?: string;
@@ -92,6 +94,7 @@ export type Database = {
         };
         Update: {
           archived_at?: string | null;
+          colour?: string;
           created_at?: string;
           id?: string;
           kind?: string;

@@ -23,6 +23,13 @@ Full proposal with mock-ups: `docs/design/experience-proposal-2026-12.html`. The
 
 The approved semantic fills (#16845B, #D99A32, #D65353, #4285C5) are too light for small text on white (2.4–4.0:1), so text uses the darker tones above. White text on teal is 3.4:1, so light-mode primary buttons are navy.
 
+### Department colours (rota, 02/12/2026)
+Nine colours a business can give each department: teal, blue, violet, pink, red, orange, amber, green, slate (shown as "Grey").
+- **Tokens:** `--dept-<name>` in `globals.css`, with lighter values in dark mode. Light values have at least 3:1 contrast against white.
+- **Use them only for edges, bars, swatches and light tints** (the `.dept-<name>` class plus `dept-edge`, `dept-tint` or `dept-swatch`).
+- **Text stays in `--foreground`**, so it never depends on the colour, and the department name is always shown with the colour (never colour alone).
+- Tints print, using `print-color-adjust: exact`.
+
 ## B. Type, shape, theme (current)
 
 - Inter only, with system sans-serif fallback. Sizes: page title 26px/700, section 17px/600, card title 14px/600, body 14px, secondary 12px, table 13px, KPI 28px/700; staff mobile body 16px.

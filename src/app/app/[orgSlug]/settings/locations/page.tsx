@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { DEPARTMENT_COLOURS, deptClass } from "@/core/department-colours";
+import { AutoSubmitSelect } from "@/components/forms/auto-submit-select";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Building2, ChevronDown, MapPin, Plus, Store } from "lucide-react";
@@ -12,6 +14,7 @@ import { DEPARTMENT_KINDS } from "@/core/schemas";
 import { can, getWorkspace } from "@/core/tenancy";
 import {
   archiveDepartment,
+  setDepartmentColour,
   archiveLocation,
   archiveOutlet,
   createDepartment,
@@ -45,6 +48,7 @@ export default async function LocationsPage({
   const editable = can(workspace, "locations.manage");
   const t = await getTranslations("settings");
   const tk = await getTranslations("departmentKinds");
+  const tcol = await getTranslations("departmentColours");
   const slug = workspace.organisation.slug;
 
   const supabase = await createClient();
@@ -56,7 +60,7 @@ export default async function LocationsPage({
       .order("name"),
     supabase
       .from("departments")
-      .select("id, name, kind, location_id, archived_at")
+      .select("id, name, kind, colour, location_id, archived_at")
       .eq("organisation_id", workspace.organisation.id)
       .is("archived_at", null)
       .order("name"),
@@ -164,9 +168,35 @@ export default async function LocationsPage({
                                 className="bg-background flex items-center justify-between gap-2 rounded-sm px-3 py-2"
                               >
                                 <span className="flex items-center gap-2 text-sm">
+                                  <span
+                                    className={`${deptClass(d.colour)} dept-swatch size-3 shrink-0 rounded-full`}
+                                    aria-hidden
+                                  />
                                   {d.name}
                                   <Badge>{tk(d.kind as never)}</Badge>
                                 </span>
+                                {editable ? (
+                                  <ActionForm
+                                    action={setDepartmentColour}
+                                    hideSuccess
+                                    className="ml-auto"
+                                  >
+                                    <input type="hidden" name="orgSlug" value={slug} />
+                                    <input type="hidden" name="departmentId" value={d.id} />
+                                    <AutoSubmitSelect
+                                      name="colour"
+                                      defaultValue={d.colour}
+                                      aria-label={t("locations.colourFor", { name: d.name })}
+                                      className="h-9 w-32 text-sm"
+                                    >
+                                      {DEPARTMENT_COLOURS.map((c) => (
+                                        <option key={c} value={c}>
+                                          {tcol(c)}
+                                        </option>
+                                      ))}
+                                    </AutoSubmitSelect>
+                                  </ActionForm>
+                                ) : null}
                                 {editable ? (
                                   <ActionForm action={archiveDepartment} hideSuccess>
                                     <input type="hidden" name="orgSlug" value={slug} />
@@ -201,6 +231,19 @@ export default async function LocationsPage({
                                 {DEPARTMENT_KINDS.map((k) => (
                                   <option key={k} value={k}>
                                     {tk(k)}
+                                  </option>
+                                ))}
+                              </Select>
+                              <Select
+                                name="colour"
+                                aria-label={t("locations.departmentColour")}
+                                defaultValue=""
+                                className="sm:w-40"
+                              >
+                                <option value="">{t("locations.colourAuto")}</option>
+                                {DEPARTMENT_COLOURS.map((c) => (
+                                  <option key={c} value={c}>
+                                    {tcol(c)}
                                   </option>
                                 ))}
                               </Select>

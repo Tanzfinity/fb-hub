@@ -26,12 +26,15 @@ import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
 import { addDays, formatDate, isoToLondonLocal, londonToday } from "@/core/time";
 import { cn } from "@/lib/utils";
+import { deptClass } from "@/core/department-colours";
 import { claimShift, copyPreviousWeek, publishWeek } from "@/modules/rota/actions";
 import { loadRotaWeek, type RotaShift } from "@/modules/rota/data";
 import { AddShiftPanel } from "@/modules/rota/components/add-shift-panel";
 import { ShiftForm } from "@/modules/rota/components/shift-form";
 import { DraggableShift, DropCell, RotaDnd } from "@/modules/rota/components/grid-dnd";
 import { TemplatesPanel } from "@/modules/rota/components/templates-panel";
+import { DayView } from "@/modules/rota/components/day-view";
+import { ViewToolbar } from "@/modules/rota/components/view-toolbar";
 import { autoFillOpenShifts } from "@/modules/rota/planning-actions";
 import { parseWeek } from "@/modules/rota/week";
 import { workedHours, type WtWarning } from "@/modules/rota/working-time";
@@ -68,8 +71,45 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
   }
 
   const data = await loadRotaWeek(ws, current.id, monday);
-  const { manager, days, people, shifts, openShifts } = data;
-  const name = new Map(people.map((p) => [p.membershipId, p.name]));
+  const { manager, days, people: allPeople, shifts: allWeekShifts, openShifts: allOpen } = data;
+  // View options (all in the URL so they can be shared and printed).
+  const view = sp.view === "day" ? "day" : "week";
+  const group = sp.group === "department" || sp.group === "stacked" ? sp.group : "staff";
+  const deptParam = typeof sp.dept === "string" ? sp.dept : "all";
+  const deptFilter =
+    deptParam === "none" || data.departments.some((d) => d.id === deptParam) ? deptParam : "all";
+  const selectedDay =
+    typeof sp.day === "string" && days.includes(sp.day)
+      ? sp.day
+      : days.includes(today)
+        ? today
+        : days[0];
+  const inDept = (s: { department_id: string | null }) =>
+    deptFilter === "all" ||
+    (deptFilter === "none" ? !s.department_id : s.department_id === deptFilter);
+  const shifts = allWeekShifts.filter(inDept);
+  const openShifts = allOpen.filter(inDept);
+  const people =
+    deptFilter === "all"
+      ? allPeople
+      : allPeople.filter(
+          (p) =>
+            shifts.some((s) => s.membership_id === p.membershipId) ||
+            (deptFilter !== "none" && data.memberDepts.get(p.membershipId)?.includes(deptFilter)),
+        );
+  const colourOf = new Map(data.departments.map((d) => [d.id, d.colour]));
+  const link = (over: Record<string, string>) => {
+    const q = new URLSearchParams({
+      week: monday,
+      view,
+      day: selectedDay,
+      dept: deptFilter,
+      group,
+      ...over,
+    });
+    return `${base}?${q.toString()}`;
+  };
+  const name = new Map(allPeople.map((p) => [p.membershipId, p.name]));
   const dept = new Map(data.departments.map((d) => [d.id, d.name]));
   const warningsByShift = new Map<string, WtWarning[]>();
   const warningsByPerson = new Map<string, WtWarning[]>();
@@ -92,9 +132,9 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
   if (manager) {
     for (const d of days) {
       const notes: Record<string, string> = {};
-      for (const p of people) {
+      for (const p of allPeople) {
         const leave = onLeave(p.membershipId, d);
-        const working = shifts.filter(
+        const working = allWeekShifts.filter(
           (s) => s.membership_id === p.membershipId && dayOf(s.starts_at) === d,
         );
         if (leave?.status === "approved") notes[p.membershipId] = t("onLeave");
@@ -109,7 +149,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
   }
   const coverByDay = new Map<string, typeof data.cover>();
   for (const c of data.cover) coverByDay.set(c.date, [...(coverByDay.get(c.date) ?? []), c]);
-  const draftOpen = openShifts.filter((s) => s.status === "draft").length;
+  const draftOpen = allOpen.filter((s) => s.status === "draft").length;
 
   const ShiftChip = ({ s }: { s: RotaShift }) => {
     const ws_ = warningsByShift.get(s.id) ?? [];
@@ -139,10 +179,9 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
       </>
     );
     const cls = cn(
-      "block rounded-md border px-1.5 py-1.5 text-sm",
-      s.status === "draft"
-        ? "border-dashed border-border bg-surface"
-        : "border-accent/40 bg-accent/10",
+      "dept-tint dept-edge border-border block rounded-md border px-1.5 py-1.5 text-sm",
+      deptClass(s.department_id ? colourOf.get(s.department_id) : null),
+      s.status === "draft" && "border-dashed",
     );
     return manager ? (
       <Link
@@ -203,6 +242,74 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
     );
   };
 
+  const personRow = (p: (typeof allPeople)[number]) => {
+    const mine = shifts.filter((s) => s.membership_id === p.membershipId);
+    const hours = mine.reduce(
+      (sum, s) =>
+        sum +
+        workedHours({
+          startsAt: s.starts_at,
+          endsAt: s.ends_at,
+          breakMinutes: s.break_minutes,
+        }),
+      0,
+    );
+    const personWarnings = (warningsByPerson.get(p.membershipId) ?? []).filter((w) => !w.shiftId);
+    return (
+      <tr
+        key={p.membershipId}
+        className={cn(
+          "border-border border-b align-top",
+          p.membershipId === ws.membershipId && "bg-accent/5",
+        )}
+      >
+        <th scope="row" className="p-3 text-left font-normal">
+          <span className="block truncate font-semibold">{p.name}</span>
+          <span className="text-muted-foreground text-xs">
+            {contracted.get(p.membershipId)
+              ? t("hoursOf", {
+                  n: Math.round(hours * 10) / 10,
+                  of: Number(contracted.get(p.membershipId)),
+                })
+              : t("hours", { n: Math.round(hours * 10) / 10 })}
+          </span>
+          {personWarnings.map((w, i) => (
+            <span key={i} className="text-warning mt-1 flex items-start gap-1 text-xs">
+              <TriangleAlert className="mt-0.5 size-3 shrink-0" aria-hidden />
+              {warnText(w)}
+            </span>
+          ))}
+        </th>
+        {days.map((d) => (
+          <DropCell key={d} membershipId={p.membershipId} date={d} className="space-y-1.5 p-2">
+            <DayNotes person={p.membershipId} day={d} />
+            {mine
+              .filter((s) => dayOf(s.starts_at) === d)
+              .map((s) => (
+                <DraggableShift key={s.id} shiftId={s.id}>
+                  <ShiftChip s={s} />
+                </DraggableShift>
+              ))}
+          </DropCell>
+        ))}
+      </tr>
+    );
+  };
+  // Rows grouped by department: a person's assigned department here, else the one most of their shifts are in.
+  const personDept = (id: string) => {
+    const assigned = data.memberDepts.get(id)?.[0];
+    if (assigned) return assigned;
+    const counts = new Map<string, number>();
+    for (const x of shifts.filter((x) => x.membership_id === id))
+      counts.set(x.department_id ?? "none", (counts.get(x.department_id ?? "none") ?? 0) + 1);
+    return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "none";
+  };
+  const deptGroups = [
+    ...data.departments.map((d) => ({ id: d.id, name: d.name, colour: d.colour })),
+    { id: "none", name: t("view.noDepartment"), colour: "slate" },
+  ]
+    .map((g) => ({ ...g, people: people.filter((p) => personDept(p.membershipId) === g.id) }))
+    .filter((g) => g.people.length > 0);
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -231,7 +338,10 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
 
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="secondary" size="sm">
-          <Link href={`${base}?week=${addDays(monday, -7)}`} aria-label={t("previousWeek")}>
+          <Link
+            href={link({ week: addDays(monday, -7), day: addDays(selectedDay, -7) })}
+            aria-label={t("previousWeek")}
+          >
             <ChevronLeft aria-hidden />
           </Link>
         </Button>
@@ -240,7 +350,10 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
           {t("weekOf", { start: formatDate(days[0]), end: formatDate(days[6]) })}
         </p>
         <Button asChild variant="secondary" size="sm">
-          <Link href={`${base}?week=${addDays(monday, 7)}`} aria-label={t("nextWeek")}>
+          <Link
+            href={link({ week: addDays(monday, 7), day: addDays(selectedDay, 7) })}
+            aria-label={t("nextWeek")}
+          >
             <ChevronRight aria-hidden />
           </Link>
         </Button>
@@ -284,13 +397,29 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
         ) : null}
       </div>
 
+      <ViewToolbar
+        base={base}
+        week={monday}
+        view={view}
+        day={selectedDay}
+        dept={deptFilter}
+        group={group}
+        days={days}
+        dayLabels={days.map((d) => `${tw(String(dow(d)))} ${formatDate(d).slice(0, 5)}`)}
+        departments={data.departments}
+        printHref={`${base}/print?${new URLSearchParams({ week: monday, dept: deptFilter, group: group === "stacked" ? "staff" : group }).toString()}`}
+        counts={Object.fromEntries(
+          days.map((d) => [d, shifts.filter((x) => dayOf(x.starts_at) === d).length]),
+        )}
+      />
+
       {manager ? (
-        <AddShiftPanel label={t("addShift")} defaultOpen={shifts.length === 0}>
+        <AddShiftPanel label={t("addShift")} defaultOpen={allWeekShifts.length === 0}>
           <ShiftForm
             orgSlug={slug}
             locationId={current.id}
             days={days}
-            people={people}
+            people={allPeople}
             departments={data.departments}
             defaultDate={days.includes(today) ? today : days[0]}
             status={dayStatus}
@@ -304,7 +433,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
           locationId={current.id}
           week={monday}
           templates={data.templates}
-          canSave={shifts.length > 0}
+          canSave={allWeekShifts.length > 0}
         />
       ) : null}
 
@@ -314,199 +443,213 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
         </Alert>
       ) : null}
 
-      {/* Desktop and tablet: the week grid */}
-      <Card className="hidden md:block">
-        <CardContent className="overflow-x-auto p-0">
-          <RotaDnd orgSlug={slug} enabled={manager}>
-            <table className="w-full min-w-[980px] table-fixed text-sm">
-              <caption className="sr-only">{t("gridCaption")}</caption>
-              <thead>
-                <tr className="border-border border-b">
-                  <th scope="col" className="w-40 p-3 text-left font-semibold">
-                    {t("person")}
-                  </th>
-                  {days.map((d) => (
-                    <th
-                      key={d}
-                      scope="col"
-                      className={cn(
-                        "p-3 text-left font-semibold",
-                        d === today && "text-accent-text",
-                      )}
-                    >
-                      {tw(String(dow(d)))}
-                      <span className="text-muted-foreground block text-xs font-normal">
-                        {formatDate(d).slice(0, 5)}
-                      </span>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {data.cover.length ? (
-                  <tr className="border-border border-b align-top">
-                    <th scope="row" className="p-3 text-left font-semibold">
-                      {t("cover.title")}
-                    </th>
-                    {days.map((d) => (
-                      <td key={d} className="space-y-1 p-2">
-                        {(coverByDay.get(d) ?? []).map((c) => {
-                          const short = c.scheduled < c.requirement.headcount;
-                          return (
-                            <div
-                              key={c.requirement.id}
-                              className={cn(
-                                "rounded-md px-2 py-1 text-xs",
-                                short ? "bg-danger/12 text-danger" : "bg-success/12 text-success",
-                              )}
-                              title={t("cover.detail", {
-                                scheduled: c.scheduled,
-                                needed: c.requirement.headcount,
-                                open: c.open,
-                              })}
-                            >
-                              <span className="block font-semibold tabular-nums">
-                                {c.requirement.startTime.slice(0, 5)}–
-                                {c.requirement.endTime.slice(0, 5)}
-                              </span>
-                              <span className="block truncate">
-                                {t("cover.line", {
-                                  scheduled: c.scheduled,
-                                  needed: c.requirement.headcount,
-                                  who:
-                                    c.requirement.roleLabel ??
-                                    (c.requirement.departmentId
-                                      ? (dept.get(c.requirement.departmentId) ?? "")
-                                      : t("cover.everyone")),
-                                })}
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </td>
-                    ))}
-                  </tr>
-                ) : null}
-                {openShifts.length || manager ? (
-                  <tr className="border-border bg-surface-muted/50 border-b align-top">
-                    <th scope="row" className="p-3 text-left font-semibold">
-                      {t("openShifts")}
-                    </th>
-                    {days.map((d) => (
-                      <DropCell key={d} membershipId="" date={d} className="space-y-1.5 p-2">
-                        {openShifts
-                          .filter((s) => dayOf(s.starts_at) === d)
-                          .map((s) => (
-                            <DraggableShift key={s.id} shiftId={s.id}>
-                              <OpenShift s={s} />
-                            </DraggableShift>
-                          ))}
-                      </DropCell>
-                    ))}
-                  </tr>
-                ) : null}
-                {people.map((p) => {
-                  const mine = shifts.filter((s) => s.membership_id === p.membershipId);
-                  const hours = mine.reduce(
-                    (sum, s) =>
-                      sum +
-                      workedHours({
-                        startsAt: s.starts_at,
-                        endsAt: s.ends_at,
-                        breakMinutes: s.break_minutes,
-                      }),
-                    0,
-                  );
-                  const personWarnings = (warningsByPerson.get(p.membershipId) ?? []).filter(
-                    (w) => !w.shiftId,
-                  );
-                  return (
-                    <tr
-                      key={p.membershipId}
-                      className={cn(
-                        "border-border border-b align-top",
-                        p.membershipId === ws.membershipId && "bg-accent/5",
-                      )}
-                    >
-                      <th scope="row" className="p-3 text-left font-normal">
-                        <span className="block truncate font-semibold">{p.name}</span>
-                        <span className="text-muted-foreground text-xs">
-                          {contracted.get(p.membershipId)
-                            ? t("hoursOf", {
-                                n: Math.round(hours * 10) / 10,
-                                of: Number(contracted.get(p.membershipId)),
-                              })
-                            : t("hours", { n: Math.round(hours * 10) / 10 })}
-                        </span>
-                        {personWarnings.map((w, i) => (
-                          <span
-                            key={i}
-                            className="text-warning mt-1 flex items-start gap-1 text-xs"
-                          >
-                            <TriangleAlert className="mt-0.5 size-3 shrink-0" aria-hidden />
-                            {warnText(w)}
-                          </span>
-                        ))}
+      {view === "day" ? (
+        <DayView
+          day={selectedDay}
+          shifts={shifts.filter((x) => dayOf(x.starts_at) === selectedDay)}
+          names={name}
+          departments={data.departments}
+          onLeave={people.flatMap((p) => {
+            const l = onLeave(p.membershipId, selectedDay);
+            return l && l.status === "approved" ? [{ name: p.name, kind: l.kind }] : [];
+          })}
+          unavailable={
+            manager
+              ? people.flatMap((p) =>
+                  unavailable(p.membershipId, selectedDay).map((u) => ({
+                    name: p.name,
+                    when: u.start_time
+                      ? `${u.start_time.slice(0, 5)}–${u.end_time?.slice(0, 5)}`
+                      : t("notAvailableAllDay"),
+                  })),
+                )
+              : []
+          }
+          shiftHref={manager ? (id) => `${base}/shifts/${id}?week=${monday}` : undefined}
+        />
+      ) : (
+        <>
+          {/* Desktop and tablet: the week grid */}
+          <Card className="hidden md:block">
+            <CardContent className="overflow-x-auto p-0">
+              <RotaDnd orgSlug={slug} enabled={manager}>
+                <table className="w-full min-w-[980px] table-fixed text-sm">
+                  <caption className="sr-only">{t("gridCaption")}</caption>
+                  <thead>
+                    <tr className="border-border border-b">
+                      <th scope="col" className="w-40 p-3 text-left font-semibold">
+                        {t("person")}
                       </th>
                       {days.map((d) => (
-                        <DropCell
+                        <th
                           key={d}
-                          membershipId={p.membershipId}
-                          date={d}
-                          className="space-y-1.5 p-2"
+                          scope="col"
+                          className={cn(
+                            "p-3 text-left font-semibold",
+                            d === today && "text-accent-text",
+                          )}
                         >
-                          <DayNotes person={p.membershipId} day={d} />
-                          {mine
-                            .filter((s) => dayOf(s.starts_at) === d)
-                            .map((s) => (
-                              <DraggableShift key={s.id} shiftId={s.id}>
-                                <ShiftChip s={s} />
-                              </DraggableShift>
-                            ))}
-                        </DropCell>
+                          {tw(String(dow(d)))}
+                          <span className="text-muted-foreground block text-xs font-normal">
+                            {formatDate(d).slice(0, 5)}
+                          </span>
+                        </th>
                       ))}
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </RotaDnd>
-        </CardContent>
-      </Card>
+                  </thead>
+                  <tbody>
+                    {data.cover.length ? (
+                      <tr className="border-border border-b align-top">
+                        <th scope="row" className="p-3 text-left font-semibold">
+                          {t("cover.title")}
+                        </th>
+                        {days.map((d) => (
+                          <td key={d} className="space-y-1 p-2">
+                            {(coverByDay.get(d) ?? []).map((c) => {
+                              const short = c.scheduled < c.requirement.headcount;
+                              return (
+                                <div
+                                  key={c.requirement.id}
+                                  className={cn(
+                                    "rounded-md px-2 py-1 text-xs",
+                                    short
+                                      ? "bg-danger/12 text-danger"
+                                      : "bg-success/12 text-success",
+                                  )}
+                                  title={t("cover.detail", {
+                                    scheduled: c.scheduled,
+                                    needed: c.requirement.headcount,
+                                    open: c.open,
+                                  })}
+                                >
+                                  <span className="block font-semibold tabular-nums">
+                                    {c.requirement.startTime.slice(0, 5)}–
+                                    {c.requirement.endTime.slice(0, 5)}
+                                  </span>
+                                  <span className="block truncate">
+                                    {t("cover.line", {
+                                      scheduled: c.scheduled,
+                                      needed: c.requirement.headcount,
+                                      who:
+                                        c.requirement.roleLabel ??
+                                        (c.requirement.departmentId
+                                          ? (dept.get(c.requirement.departmentId) ?? "")
+                                          : t("cover.everyone")),
+                                    })}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </td>
+                        ))}
+                      </tr>
+                    ) : null}
+                    {openShifts.length || manager ? (
+                      <tr className="border-border bg-surface-muted/50 border-b align-top">
+                        <th scope="row" className="p-3 text-left font-semibold">
+                          {t("openShifts")}
+                        </th>
+                        {days.map((d) => (
+                          <DropCell key={d} membershipId="" date={d} className="space-y-1.5 p-2">
+                            {openShifts
+                              .filter((s) => dayOf(s.starts_at) === d)
+                              .map((s) => (
+                                <DraggableShift key={s.id} shiftId={s.id}>
+                                  <OpenShift s={s} />
+                                </DraggableShift>
+                              ))}
+                          </DropCell>
+                        ))}
+                      </tr>
+                    ) : null}
+                    {group === "stacked" ? (
+                      <tr className="border-border border-b align-top">
+                        <th scope="row" className="p-3 text-left font-semibold">
+                          {t("view.everyone")}
+                        </th>
+                        {days.map((d) => (
+                          <td key={d} className="space-y-1.5 p-2">
+                            {shifts
+                              .filter((x) => x.membership_id && dayOf(x.starts_at) === d)
+                              .map((x) => (
+                                <div key={x.id}>
+                                  <span className="block truncate text-xs font-semibold">
+                                    {name.get(x.membership_id ?? "") ?? t("someone")}
+                                  </span>
+                                  <ShiftChip s={x} />
+                                </div>
+                              ))}
+                          </td>
+                        ))}
+                      </tr>
+                    ) : group === "department" ? (
+                      deptGroups.map((g) => [
+                        <tr
+                          key={`h-${g.id}`}
+                          className="border-border bg-surface-muted/60 border-b"
+                        >
+                          <th colSpan={8} scope="rowgroup" className="p-2 text-left">
+                            <span className="flex items-center gap-2 text-sm font-semibold">
+                              <span
+                                className={cn(
+                                  deptClass(g.colour),
+                                  "dept-swatch size-3 rounded-full",
+                                )}
+                                aria-hidden
+                              />
+                              {g.name}
+                              <span className="text-muted-foreground font-normal">
+                                {t("view.peopleCount", { count: g.people.length })}
+                              </span>
+                            </span>
+                          </th>
+                        </tr>,
+                        ...g.people.map((p) => personRow(p)),
+                      ])
+                    ) : (
+                      people.map((p) => personRow(p))
+                    )}
+                  </tbody>
+                </table>
+              </RotaDnd>
+            </CardContent>
+          </Card>
 
-      {/* Phones: one day at a time */}
-      <div className="flex flex-col gap-4 md:hidden">
-        {days.map((d) => {
-          const dayShifts = shifts.filter((s) => dayOf(s.starts_at) === d);
-          return (
-            <Card key={d}>
-              <CardHeader className="pb-2">
-                <CardTitle className={cn("text-base", d === today && "text-accent-text")}>
-                  {tw(String(dow(d)))} {formatDate(d)}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-2">
-                {dayShifts.length === 0 ? (
-                  <p className="text-muted-foreground text-sm">{t("noShiftsDay")}</p>
-                ) : (
-                  dayShifts.map((s) => (
-                    <div key={s.id} className="flex items-start gap-3">
-                      <span className="w-28 shrink-0 pt-1.5 text-sm font-medium">
-                        {s.membership_id
-                          ? (name.get(s.membership_id) ?? t("someone"))
-                          : t("openShift")}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        {s.membership_id ? <ShiftChip s={s} /> : <OpenShift s={s} />}
-                      </div>
-                    </div>
-                  ))
-                )}
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
+          {/* Phones: one day at a time */}
+          <div className="flex flex-col gap-4 md:hidden">
+            {days.map((d) => {
+              const dayShifts = shifts.filter((s) => dayOf(s.starts_at) === d);
+              return (
+                <Card key={d}>
+                  <CardHeader className="pb-2">
+                    <CardTitle className={cn("text-base", d === today && "text-accent-text")}>
+                      {tw(String(dow(d)))} {formatDate(d)}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="flex flex-col gap-2">
+                    {dayShifts.length === 0 ? (
+                      <p className="text-muted-foreground text-sm">{t("noShiftsDay")}</p>
+                    ) : (
+                      dayShifts.map((s) => (
+                        <div key={s.id} className="flex items-start gap-3">
+                          <span className="w-28 shrink-0 pt-1.5 text-sm font-medium">
+                            {s.membership_id
+                              ? (name.get(s.membership_id) ?? t("someone"))
+                              : t("openShift")}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            {s.membership_id ? <ShiftChip s={s} /> : <OpenShift s={s} />}
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        </>
+      )}
 
       {manager ? (
         <Card>

@@ -1,0 +1,124 @@
+# F&B Hub — Compliance and launch checklist
+
+_Started 02/12/2026. A living list of everything F&B Hub must follow, so we can check it item by item before any customer pilot and again before launch._
+
+- **How to use:** tick items as they are done, and add the date and where the evidence is. Do not tick anything from memory.
+- **Not legal advice:** this list records what we found and decided. Before launch, a UK employment and data protection solicitor should check the legal items. That is a paid service and needs owner approval (see BUDGET.md).
+- **Evidence tags:** **[V]** verified on a primary source (GOV.UK, legislation.gov.uk, ICO, the vendor's own page) on the date shown · **[S]** secondary source (law firm, Acas, vendor blog) · **[A]** our assumption, still to verify.
+- **Status:** ☐ to do · ◐ in progress / partly done · ☑ done (with evidence).
+
+---
+
+## 1. Data protection (UK GDPR and Data Protection Act 2018)
+
+| # | Item | Status | Evidence / notes |
+|---|---|---|---|
+| 1.1 | **Roles agreed.** Each customer business is the **controller** of its staff data; F&B Hub is a **processor** for it. F&B Hub is a controller only for its own account data (customer contacts, billing, access requests). | ◐ | SECURITY.md §3. |
+| 1.2 | **Data Processing Agreement** (UK GDPR Art. 28 terms) for customers to accept before use. | ☐ | Needs a solicitor-checked template. |
+| 1.3 | **ICO data protection fee** paid by F&B Hub (as controller of its own customer data) before taking customers. Fees are tiered, £40–£2,900, and only controllers pay. | ☐ | **[V]** [ICO: data protection fee](https://ico.org.uk/for-organisations/data-protection-fee/data-protection-fee), 02/12/2026. A rise of 29.8% has been announced but we could not confirm it is in force **[S]** ([GOV.UK response](https://gov.uk/government/consultations/data-protection-fee-regime-proposed-changes/outcome/data-protection-fee-regime-government-response)). This is spend, so it needs owner approval. |
+| 1.4 | **Privacy notice** for the F&B Hub website and app, plus a **staff privacy notice template** customers can adapt (the ICO publishes an example). | ☐ | **[V]** [ICO staff privacy notice example](https://ico.org.uk/media/4030871/staff-privacy-notice.pdf). |
+| 1.5 | **Record of processing activities** (what data, why, lawful basis, who sees it, how long kept) for each module. | ☐ | Draft from DATABASE_SCHEMA.md. |
+| 1.6 | **DPIA** (data protection impact assessment) before a pilot, covering clock-in location (H2) and any HR, pay or document data (Stage I). | ☐ | Location data: SECURITY.md §1m. |
+| 1.7 | **Lawful basis** recorded per purpose (mostly contract or legal obligation for employment records; legitimate interests for location at clock-in, with a balancing test). | ☐ | **[A]** To be confirmed in the DPIA. |
+| 1.8 | **Special category data** (health, ethnicity, trade union membership, etc.). Avoid collecting it. If ever needed, record an Article 9 condition and keep an appropriate policy document. Consent is difficult in employment. | ☐ | **[V]** [ICO: keeping employment records](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/employment/keeping-employment-records/collecting-and-keeping-employment-records). The ICO notes this guidance is under review after the **Data (Use and Access) Act 2025** (in force from 19/06/2025), so re-check at pilot time. |
+| 1.9 | **Retention schedule** per record type (see §3), with automatic deletion once the period ends. | ☐ | Automatic deletion needs a scheduled database job, and enabling one needs owner permission. |
+| 1.10 | **Data subject requests:** export and erasure procedures, and a one-month response time. | ☐ | **[A]** Confirm the time limits against current ICO guidance. |
+| 1.11 | **Personal data breach procedure:** report to the ICO within 72 hours where required; runbook written and tested. | ☐ | SECURITY.md §3. |
+| 1.12 | **Where data is stored:** the database is in Ireland (eu-west-1) and the app's servers run in London. Confirm the EU adequacy position for the UK at pilot time, or move to a London database before HR data (Stage I) is stored. | ◐ | SECURITY.md §3. Owner decision. |
+| 1.13 | **Sub-processors listed** in the privacy notice: Supabase (database, auth, storage), Vercel (hosting), push services (Google FCM, Apple and Mozilla push gateways for notifications). | ☐ | Check each vendor's DPA. |
+| 1.14 | **Cookies:** only strictly necessary cookies (sign-in session, chosen property). No analytics or advertising cookies. If any are added, a consent banner is needed under PECR. | ◐ | **[A]** Re-check if analytics are ever added. |
+| 1.15 | **Location at clock-in (H2):** recorded only at clock events, shown on screen each time, visible to the person and their time managers only, with no external map services. | ☑ | Built 02/12/2026; SECURITY.md §1m; `time_attendance_test.sql` 9/9. |
+
+## 2. Security (CLAUDE.md non-negotiables)
+
+| # | Item | Status | Evidence / notes |
+|---|---|---|---|
+| 2.1 | RLS, explicit policies and explicit grants on every table; nothing to `anon` unless deliberately public (only invitations, access requests and the tablet clock). | ☑ | Test suites listed in CLAUDE.md; Supabase advisor reviewed 02/12/2026. |
+| 2.2 | Cross-tenant isolation proven by tests for every module. | ☑ | 11 SQL suites. |
+| 2.3 | `SECURITY DEFINER` functions use `search_path = ''` and fully qualified names. | ☑ | Code review on each migration. |
+| 2.4 | Every server action follows: authenticate → organisation → membership/permission/module → Zod validation → act. | ☑ | `runAction()` / `run()`. |
+| 2.5 | No secrets in the repository; no service-role key in the app. | ☑ | The VAPID private key is a Supabase secret only. |
+| 2.6 | Storage buckets private, paths prefixed with the organisation, signed URLs only. | ☑ | Incident photos. Stage I documents must follow the same rule. |
+| 2.7 | **Leaked-password protection** in Supabase Auth (the advisor recommends it). | ☐ | Owner setting in Supabase. |
+| 2.8 | **Multi-factor authentication** for owners, admins and anyone who can see HR or pay data (Stage I). | ☐ | Recommended in §5. |
+| 2.9 | Dependency and security review before launch; penetration test before scale. | ☐ | A pen test is paid, so it needs budget approval. |
+| 2.10 | Audit log of changes on key tables; approved records immutable. | ☑ | `audit_row_change` triggers; approved timesheets are locked. |
+
+## 3. Employment and workforce rules (UK)
+
+| # | Item | Status | Evidence / notes |
+|---|---|---|---|
+| 3.1 | **Working Time records:** keep records adequate to show compliance with the limits (48-hour average, night work, young workers) for **2 years** from when they were made. Opt-out agreements and a list of opted-out workers must be kept. | ◐ | **[V]** [Working Time Regulations 1998 reg. 9](https://legislation.gov.uk/uksi/1998/1833/regulation/9/data.pdf) and reg. 4(2). The rota keeps shifts and timesheets; opt-outs are recorded in Working Time settings. Retention not automated yet. |
+| 3.2 | Working Time warnings (11 h daily rest, 20-minute break over 6 h, 24 h weekly rest, 48 h average) shown as **guidance, not legal advice**. | ☑ | H1; the disclaimer is on the rota page. |
+| 3.3 | **Young workers** (under 18) have stricter limits. These need date of birth (Stage I) before we can check them. | ☐ | **[S]** [Acas: Working Time Regulations](https://acas.org.uk/working-time-rules). |
+| 3.4 | **Annual leave:** statutory minimum 5.6 weeks; the business default in F&B Hub is 28 days (full time, five days a week). | ◐ | **[V]** [GOV.UK holiday entitlement](https://www.gov.uk/holiday-entitlement-rights/calculate-leave-entitlement). |
+| 3.5 | **Irregular-hours and part-year workers:** holiday builds up at **12.07% of hours worked** in each pay period, for leave years from 1 April 2024. Needs timesheet hours (now available from H2) and pay data. | ☐ | **[V]** [GOV.UK holiday reforms 2024](https://www.gov.uk/government/publications/simplifying-holiday-entitlement-and-holiday-pay-calculations/holiday-pay-and-entitlement-reforms-from-1-january-2024); **[S]** [Acas](https://www.acas.org.uk/irregular-hours-and-part-year-workers). |
+| 3.6 | **Annual leave records** to be kept for **6 years from 6 April 2026**. | ☐ | **[S]** Brightmine summary only; verify against legislation.gov.uk before relying on it. |
+| 3.7 | **Right to work:** copies kept for the length of employment **plus 2 years**, then deleted. | ☐ | **[V]** [GOV.UK: checking right to work](https://www.gov.uk/check-job-applicant-right-to-work). Stage I. |
+| 3.8 | **PAYE records** kept for at least **3 years from the end of the tax year**. F&B Hub will not run payroll; any payroll export must be kept by the customer. | ☐ | **[V]** [GOV.UK: PAYE keeping records](https://www.gov.uk/paye-for-employers/keeping-records). |
+| 3.9 | **National Minimum Wage records** kept for **6 years** (pay periods from 1 April 2021). Relevant if pay rates and hours are stored. | ☐ | **[V]** [HMRC NMW manual NMWM12040](https://gov.uk/hmrc-internal-manuals/national-minimum-wage-manual/nmwm12040). |
+| 3.10 | **Auto-enrolment pension records** (6 years; opt-out notices 4 years) belong to the payroll provider, not F&B Hub. | ☐ | **[S]** LITRG; check with The Pensions Regulator. |
+| 3.11 | Timesheets are "what was recorded"; corrections keep the original times; approval is by someone other than the worker. | ☑ | H2. |
+
+## 4. Food safety and allergens (Phase 5)
+
+| # | Item | Status | Evidence / notes |
+|---|---|---|---|
+| 4.1 | Never claim F&B Hub guarantees food safety or legal compliance; wording reviewed on every page and in marketing. | ◐ | CLAUDE.md; reports and rota disclaimers. |
+| 4.2 | Never auto-certify a dish as safe for an allergic customer; allergen changes need authorised human approval. | ☐ | Phase 5. |
+| 4.3 | Allergen labelling rules for prepacked for direct sale (PPDS) food and the 14 allergens reviewed with primary sources before Phase 5. | ☐ | **[A]** Research at Phase 5 start (FSA guidance). |
+| 4.4 | Retention period for food safety records (temperature logs, checks) agreed per customer policy. | ☐ | SECURITY.md §3. |
+
+## 5. Handling HR, pay and other sensitive data (Stage I) — recommended approach
+
+_Owner decisions are marked **Decision**._
+
+| # | Item | Status | Notes |
+|---|---|---|---|
+| 5.1 | **Collect less:** only what a hospitality employer needs to run the team. Do **not** store bank details (the payroll provider holds them). Do **not** store health, sickness notes or other special category data in the first version. | ☐ | **Decision:** confirm the field list (see the reply of 02/12/2026). |
+| 5.2 | **Tiered access:** a new permission for sensitive HR data (for example `hr.sensitive.view`), given only to Owner and Admin (and an optional HR role). Pay rates are visible to people with a payroll permission. Line managers keep seeing the rota and timesheets but **not** pay, date of birth or documents. People always see their own record. | ☐ | Permission keys only; no role names in code. |
+| 5.3 | **Separate tables** for sensitive fields (not columns on the staff profile), so ordinary staff queries can never return them. | ☐ | |
+| 5.4 | **Extra encryption** for the most sensitive identifiers (National Insurance number, if stored). The key is held in Supabase Vault and values are decrypted only inside an audited function. The database is already encrypted at rest (AES-256). | ☐ | **[V]** [Supabase security](https://www.supabase.com/security), [Supabase Vault](https://supabase.com/docs/guides/database/vault). pgsodium is being deprecated: use Vault. |
+| 5.5 | **Access log:** every time someone views a sensitive field or opens an HR document, record who, what and when. Owners can review it. | ☐ | |
+| 5.6 | **Documents** (contracts, right-to-work copies): a private bucket, organisation-prefixed paths, signed URLs that expire in minutes, no public links, and automatic deletion when the retention period ends (for example right to work: employment + 2 years). | ☐ | Needs a scheduled job (owner permission). |
+| 5.7 | **MFA required** for anyone with sensitive HR access. | ☐ | **Decision.** |
+| 5.8 | **UK-hosted database** before HR data is stored (new London project and data move), or a documented adequacy position for Ireland. | ☐ | **Decision.** A London project may cost money: check Supabase pricing and get approval first. |
+| 5.9 | **Date of birth** stored only for age-related rules (young-worker limits, minimum wage age bands); visible to HR, not line managers. | ☐ | |
+| 5.10 | **Retention defaults** per record type (§3) configured per business, with automatic deletion and a deletion log. | ☐ | |
+| 5.11 | **Leavers:** when someone leaves, their account access ends at once; their records are kept only for the retention periods, then deleted. | ☐ | |
+| 5.12 | **DPIA, privacy notice and DPA updated** for Stage I before any real HR data is entered. | ☐ | Links to 1.2, 1.4, 1.6. |
+
+## 6. Accessibility and product quality
+
+| # | Item | Status | Evidence / notes |
+|---|---|---|---|
+| 6.1 | WCAG 2.2 AA: contrast tokens, keyboard access (drag and drop has a keyboard alternative: the shift page), labels on every field, colour never the only signal (department colours also show the name). | ◐ | DESIGN_SYSTEM.md. A full audit is needed before launch. |
+| 6.2 | British English, GBP, DD/MM/YYYY, 24-hour time, Europe/London everywhere. | ☑ | CLAUDE.md; reviewed each stage. |
+| 6.3 | Lint, typecheck, unit, SQL and end-to-end tests pass on every change. | ☑ | CHANGELOG. |
+
+## 7. Commercial and hosting
+
+| # | Item | Status | Evidence / notes |
+|---|---|---|---|
+| 7.1 | **Vercel Hobby forbids commercial use:** move to Vercel Pro (or a verified alternative) before any customer pilot. | ☐ | ARCHITECTURE.md; paid, needs approval. |
+| 7.2 | Supabase plan suitable for production (backups, point-in-time recovery, support). | ☐ | Paid, needs approval. |
+| 7.3 | Customer **Terms of Service** and **Acceptable Use**; F&B Hub **Privacy Policy**; **DPA**; cookie statement. | ☐ | Solicitor review recommended (paid). |
+| 7.4 | Budget: £100 total; every spend recorded in BUDGET.md with owner approval. | ☑ | BUDGET.md. |
+| 7.5 | Competitor features matched on function only: no copied screens, text, branding or data. | ☑ | Rota research from public pages only (CHANGELOG H1b, rota views). |
+
+---
+
+### Sources checked on 02/12/2026
+- **ICO:**
+  - [Data protection fee](https://ico.org.uk/for-organisations/data-protection-fee/data-protection-fee)
+  - [Keeping employment records](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/employment/keeping-employment-records/collecting-and-keeping-employment-records)
+  - [Staff privacy notice example](https://ico.org.uk/media/4030871/staff-privacy-notice.pdf)
+- **GOV.UK:**
+  - [Right to work checks](https://www.gov.uk/check-job-applicant-right-to-work)
+  - [PAYE records](https://www.gov.uk/paye-for-employers/keeping-records)
+  - [Holiday entitlement](https://www.gov.uk/holiday-entitlement-rights/calculate-leave-entitlement)
+  - [Holiday reforms 2024](https://www.gov.uk/government/publications/simplifying-holiday-entitlement-and-holiday-pay-calculations/holiday-pay-and-entitlement-reforms-from-1-january-2024)
+  - [HMRC NMW manual](https://gov.uk/hmrc-internal-manuals/national-minimum-wage-manual/nmwm12040)
+- **Legislation:** [Working Time Regulations 1998, reg. 9](https://legislation.gov.uk/uksi/1998/1833/regulation/9/data.pdf)
+- **Acas:** [Working time](https://acas.org.uk/working-time-rules), [Irregular hours and part-year workers](https://www.acas.org.uk/irregular-hours-and-part-year-workers)
+- **Supabase:** [Security](https://www.supabase.com/security), [Vault](https://supabase.com/docs/guides/database/vault)

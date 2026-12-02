@@ -12,6 +12,7 @@ F&B Hub is a commercial, modular hospitality operations SaaS for the UK market: 
 - Do not assume a free tier permits commercial use; check terms (Vercel Hobby does not).
 - Do not fabricate research, statistics, pricing or competitor capabilities. Tag evidence [V]/[S]/[A].
 - Update docs when architecture or product decisions change; add entries to CHANGELOG.md and the migration log in docs/DATABASE_SCHEMA.md.
+- Keep docs/COMPLIANCE_CHECKLIST.md current: when a stage adds personal data, legal duties or new vendors, add or update its items (with [V]/[S]/[A] evidence) and tick only with evidence.
 
 ## Architecture rules
 - Stack: Next.js (App Router) + React + TypeScript (strict) + Tailwind + shadcn/ui; Supabase (Postgres, Auth, Storage, RLS). See docs/ARCHITECTURE.md.
