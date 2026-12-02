@@ -66,6 +66,14 @@ _Last updated: 01/12/2026_
 
 **Personal data (UK GDPR data minimisation):** staff profiles hold only work details. We do not store date of birth, National Insurance numbers, right-to-work documents, bank details or health information; the notes field warns managers not to record sensitive information. Onboarding steps such as "Right to work checked" are reminders only — F&B Hub does not verify legal compliance. Training records are "in-house training" completions, not accredited qualifications.
 
+## 1e. Access by approval and the public demo (02/12/2026)
+
+- **Creating workspaces:** a trigger on `organisations` checks every new workspace. A workspace can only be created by a platform admin (`private.platform_admins`, managed with SQL only), by someone whose email has an access grant, or through the demo starter. Anonymous sessions can never create ordinary workspaces.
+- **Request access form:** the one deliberately public write, through `request_access()`. It accepts at most 3 requests per email and 100 overall per day, and has a hidden spam-trap field. Only platform admins can read the requests (RLS).
+- **Demo:** uses Supabase anonymous sign-in. Each visitor gets their own workspace, with the same row-level security as any other. Demo workspaces cannot invite anyone, and expire after 24 hours; cleanup runs each time a demo starts. Anonymous users can convert to a normal account, but still need an access grant to create a workspace.
+- **Supabase settings for the owner to switch on:** Authentication, then Sign In / Providers, then "Allow anonymous sign-ins". Adding CAPTCHA (Turnstile) is recommended before wider promotion.
+- **Tests:** `supabase/tests/access_demo_test.sql` passed. It covers ungated creation refused, a granted user allowed, anonymous creation refused, demo seeded and reused, demo invitations blocked, and other workspaces invisible to the demo.
+
 ## 2. Rules (mandatory)
 
 1. **Never** commit secrets. Only `.env.example` with placeholder names is committed.

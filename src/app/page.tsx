@@ -1,171 +1,263 @@
+import Image from "next/image";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import {
-  AlertTriangle,
   ArrowRight,
-  CalendarCheck2,
-  CheckCircle2,
+  BookOpenCheck,
   ClipboardCheck,
-  Clock,
-  GraduationCap,
+  KeyRound,
+  ListChecks,
+  MessagesSquare,
+  MonitorSmartphone,
+  Play,
   ShieldCheck,
+  Thermometer,
   Users,
+  WifiOff,
 } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
-import { Ribbon, Wave } from "@/components/brand/decor";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/feedback";
+import desktopShot from "../../public/marketing/app-desktop.png";
+import phoneShot from "../../public/marketing/app-mobile.png";
+import handoverShot from "../../public/marketing/app-mobile-handover.png";
+
+/** A laptop outline around a real screenshot of the app. */
+function Laptop({ alt }: { alt: string }) {
+  return (
+    <div className="w-full">
+      <div className="rounded-t-xl border-[10px] border-b-0 border-[#0b1420] bg-[#0b1420] shadow-lg">
+        <Image
+          src={desktopShot}
+          alt={alt}
+          sizes="(min-width: 1024px) 720px, 92vw"
+          priority
+          className="block h-auto w-full rounded-t-sm"
+        />
+      </div>
+      <div className="relative mx-[-4%] h-3 rounded-b-xl bg-[#c9d2dd] shadow-md">
+        <div className="absolute top-0 left-1/2 h-1.5 w-24 -translate-x-1/2 rounded-b-md bg-[#aab5c3]" />
+      </div>
+    </div>
+  );
+}
+
+/** A phone outline around a real screenshot of the app. */
+function Phone({
+  src,
+  alt,
+  className,
+}: {
+  src: typeof phoneShot;
+  alt: string;
+  className?: string;
+}) {
+  return (
+    <div
+      className={`rounded-[2.2rem] border-[7px] border-[#0b1420] bg-[#0b1420] shadow-lg ${className ?? ""}`}
+    >
+      <Image
+        src={src}
+        alt={alt}
+        sizes="240px"
+        className="block aspect-[390/760] h-auto w-full rounded-[1.7rem] object-cover object-top"
+      />
+    </div>
+  );
+}
 
 export default async function HomePage() {
   const t = await getTranslations("marketing");
-  const questions = [
-    { icon: CalendarCheck2, text: t("questions.q1") },
-    { icon: Users, text: t("questions.q2") },
-    { icon: GraduationCap, text: t("questions.q3") },
-    { icon: ClipboardCheck, text: t("questions.q4") },
-    { icon: ShieldCheck, text: t("questions.q5") },
+
+  const facts = [
+    { icon: MonitorSmartphone, text: t("facts.devices") },
+    { icon: WifiOff, text: t("facts.offline") },
+    { icon: ShieldCheck, text: t("facts.private") },
   ];
-  const modules = t.raw("modules.items") as string[];
+  const modules = [
+    { icon: ClipboardCheck, key: "checklists" },
+    { icon: Thermometer, key: "temperatures" },
+    { icon: ListChecks, key: "tasks" },
+    { icon: MessagesSquare, key: "handovers" },
+    { icon: BookOpenCheck, key: "procedures" },
+    { icon: Users, key: "team" },
+  ] as const;
+  const steps = ["demo", "request", "setup"] as const;
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
-      {/* Dark hero */}
       <div className="bg-ink text-ink-foreground relative overflow-hidden">
-        <Ribbon className="top-0 right-0 hidden h-full w-[46%] opacity-90 lg:block" />
-        <header className="relative mx-auto flex h-20 w-full max-w-6xl items-center justify-between px-4 sm:px-8">
+        <div
+          className="pointer-events-none absolute -top-40 -right-40 size-[36rem] rounded-full bg-[radial-gradient(circle,rgb(28_155_145/0.28),transparent_65%)]"
+          aria-hidden
+        />
+        <header className="relative mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-5 sm:px-8">
           <Logo />
-          <nav className="flex items-center gap-2" aria-label="Account">
+          <nav aria-label={t("nav.label")} className="flex items-center gap-2">
             <Button asChild variant="inverse" size="sm" className="border-transparent">
               <Link href="/sign-in">{t("nav.signIn")}</Link>
             </Button>
             <Button asChild variant="accent" size="sm">
-              <Link href="/sign-up">{t("nav.getStarted")}</Link>
+              <Link href="/demo?start=1">{t("nav.demo")}</Link>
             </Button>
           </nav>
         </header>
 
-        <section className="relative mx-auto grid w-full max-w-6xl items-center gap-12 px-4 pt-10 pb-16 sm:px-8 sm:pt-16 lg:grid-cols-[1.1fr_1fr] lg:pb-24">
-          <div className="flex min-w-0 flex-col items-start gap-6">
+        <section className="relative mx-auto grid w-full max-w-6xl items-center gap-12 px-4 pt-8 pb-20 sm:px-8 sm:pt-14 lg:grid-cols-[0.9fr_1.1fr] lg:pb-28">
+          <div className="flex flex-col gap-6">
             <p className="eyebrow text-accent">{t("hero.eyebrow")}</p>
-            <h1 className="text-[2.75rem] leading-[1.04] sm:text-6xl lg:text-7xl">
-              <span className="font-light">{t("hero.titleLight")}</span>{" "}
-              <span className="font-extrabold">
-                {t("hero.titleBoldBefore")}{" "}
-                <span className="accent-word text-accent">{t("hero.titleAccent")}</span>{" "}
-                {t("hero.titleBoldAfter")}
-              </span>
+            <h1 className="text-4xl leading-tight font-bold tracking-tight sm:text-5xl lg:text-[3.4rem]">
+              {t("hero.title")}
             </h1>
-            <p className="text-ink-foreground/75 max-w-xl text-lg">{t("hero.subtitle")}</p>
+            <p className="text-ink-foreground/80 max-w-xl text-lg">{t("hero.subtitle")}</p>
             <div className="flex flex-col gap-3 sm:flex-row">
               <Button asChild size="lg" variant="accent">
-                <Link href="/sign-up">
-                  {t("hero.primaryCta")}
-                  <ArrowRight aria-hidden />
+                <Link href="/demo?start=1">
+                  <Play aria-hidden />
+                  {t("hero.demo")}
                 </Link>
               </Button>
               <Button asChild size="lg" variant="inverse">
-                <Link href="/sign-in">{t("hero.secondaryCta")}</Link>
+                <Link href="/request-access">{t("hero.request")}</Link>
               </Button>
             </div>
+            <p className="text-ink-muted text-sm">{t("hero.note")}</p>
           </div>
 
-          {/* Product preview built from real UI components (no stock imagery) */}
-          <div className="relative min-w-0 lg:rotate-[-2deg]">
-            <div className="bg-surface text-foreground rounded-xl p-5 shadow-lg sm:p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="font-display text-lg font-extrabold">{t("preview.title")}</p>
-                  <p className="text-muted-foreground text-sm">{t("preview.subtitle")}</p>
-                </div>
-                <span className="bg-accent/20 flex size-10 items-center justify-center rounded-full">
-                  <Clock className="size-5" aria-hidden />
-                </span>
-              </div>
-              <ul className="mt-5 flex flex-col gap-3">
-                <PreviewItem
-                  icon={<AlertTriangle className="text-danger size-5" aria-hidden />}
-                  title={t("preview.item1")}
-                  meta={t("preview.item1Meta")}
-                  badge={<Badge tone="danger">{t("preview.overdue")}</Badge>}
-                  accent="border-l-danger"
-                />
-                <PreviewItem
-                  icon={<ShieldCheck className="text-warning size-5" aria-hidden />}
-                  title={t("preview.item2")}
-                  meta={t("preview.item2Meta")}
-                  badge={<Badge tone="warning">{t("preview.pending")}</Badge>}
-                  accent="border-l-warning"
-                />
-                <PreviewItem
-                  icon={<CheckCircle2 className="text-success size-5" aria-hidden />}
-                  title={t("preview.item3")}
-                  meta={t("preview.item3Meta")}
-                  badge={<Badge tone="success">{t("preview.done")}</Badge>}
-                  accent="border-l-success"
-                />
-              </ul>
-            </div>
+          <div className="relative pb-10 sm:pb-16">
+            <Laptop alt={t("shots.desktop")} />
+            <Phone
+              src={phoneShot}
+              alt={t("shots.phone")}
+              className="absolute right-[-2%] bottom-0 w-[34%] max-w-[230px] sm:right-[-4%]"
+            />
           </div>
         </section>
-        <Wave className="relative" />
       </div>
 
       <main id="main" className="flex-1">
-        <section className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-8 sm:py-20">
-          <p className="eyebrow">F&amp;B Hub</p>
-          <h2 className="mt-3 text-4xl">
-            <span className="font-light">Built around</span>{" "}
-            <span className="font-extrabold">five questions</span>
-          </h2>
-          <ol className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            {questions.map(({ icon: Icon, text }, i) => (
-              <li
-                key={text}
-                className="border-border bg-surface flex flex-col gap-5 rounded-lg border p-5 shadow-md"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="bg-primary/10 flex size-11 items-center justify-center rounded-full">
-                    <Icon className="text-primary size-5" aria-hidden />
-                  </span>
-                  <span className="font-display text-muted-foreground text-sm font-extrabold">
-                    0{i + 1}
-                  </span>
-                </div>
-                <p className="font-display text-lg leading-snug font-semibold">{text}</p>
+        <section className="border-border bg-surface border-b">
+          <ul className="mx-auto grid w-full max-w-6xl gap-6 px-4 py-8 sm:grid-cols-3 sm:px-8">
+            {facts.map(({ icon: Icon, text }) => (
+              <li key={text} className="flex items-start gap-3">
+                <span className="bg-accent/12 text-accent-text flex size-10 shrink-0 items-center justify-center rounded-md">
+                  <Icon className="size-5" aria-hidden />
+                </span>
+                <span className="text-sm font-medium">{text}</span>
               </li>
             ))}
-          </ol>
+          </ul>
         </section>
 
-        <section className="bg-surface border-border border-y">
-          <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-8 sm:py-20">
-            <p className="eyebrow">{t("modules.eyebrow")}</p>
-            <h2 className="mt-3 text-4xl font-extrabold">{t("modules.title")}</h2>
-            <p className="text-muted-foreground mt-4 max-w-2xl text-lg">{t("audiences.body")}</p>
-            <ul className="mt-10 flex flex-wrap gap-3">
-              {modules.map((m) => (
-                <li
-                  key={m}
-                  className="border-foreground/15 font-display rounded-md border px-5 py-2.5 text-sm font-extrabold tracking-wide uppercase"
-                >
-                  {m}
+        <section className="mx-auto grid w-full max-w-6xl items-center gap-12 px-4 py-16 sm:px-8 sm:py-24 lg:grid-cols-2">
+          <div className="flex flex-col gap-4">
+            <p className="eyebrow">{t("managers.eyebrow")}</p>
+            <h2 className="text-3xl font-bold sm:text-4xl">{t("managers.title")}</h2>
+            <p className="text-muted-foreground text-lg">{t("managers.body")}</p>
+            <ul className="mt-2 flex flex-col gap-3">
+              {(["one", "two", "three"] as const).map((k) => (
+                <li key={k} className="flex gap-3">
+                  <ArrowRight className="text-accent-text mt-1 size-4 shrink-0" aria-hidden />
+                  <span>{t(`managers.points.${k}`)}</span>
                 </li>
               ))}
             </ul>
           </div>
+          <div className="border-border bg-surface overflow-hidden rounded-lg border shadow-lg">
+            <Image
+              src={desktopShot}
+              alt={t("shots.overview")}
+              sizes="(min-width: 1024px) 560px, 92vw"
+              className="h-auto w-full"
+            />
+          </div>
+        </section>
+
+        <section className="bg-surface border-border border-y">
+          <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-4 py-16 sm:px-8 sm:py-24 lg:grid-cols-[0.8fr_1.2fr]">
+            <div className="flex justify-center gap-6">
+              <Phone
+                src={handoverShot}
+                alt={t("shots.handover")}
+                className="w-[46%] max-w-[230px]"
+              />
+              <Phone
+                src={phoneShot}
+                alt={t("shots.phone")}
+                className="mt-12 w-[46%] max-w-[230px]"
+              />
+            </div>
+            <div className="flex flex-col gap-4">
+              <p className="eyebrow">{t("team.eyebrow")}</p>
+              <h2 className="text-3xl font-bold sm:text-4xl">{t("team.title")}</h2>
+              <p className="text-muted-foreground text-lg">{t("team.body")}</p>
+              <ul className="mt-2 flex flex-col gap-3">
+                {(["one", "two", "three"] as const).map((k) => (
+                  <li key={k} className="flex gap-3">
+                    <ArrowRight className="text-accent-text mt-1 size-4 shrink-0" aria-hidden />
+                    <span>{t(`team.points.${k}`)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-8 sm:py-24">
+          <p className="eyebrow">{t("modules.eyebrow")}</p>
+          <h2 className="mt-3 max-w-2xl text-3xl font-bold sm:text-4xl">{t("modules.title")}</h2>
+          <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {modules.map(({ icon: Icon, key }) => (
+              <li
+                key={key}
+                className="border-border bg-surface flex flex-col gap-2 rounded-lg border p-5"
+              >
+                <Icon className="text-accent-text size-6" aria-hidden />
+                <h3 className="text-lg font-semibold">{t(`modules.items.${key}.title`)}</h3>
+                <p className="text-muted-foreground text-sm">{t(`modules.items.${key}.body`)}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="text-muted-foreground mt-6 text-sm">{t("modules.next")}</p>
+        </section>
+
+        <section className="bg-surface border-border border-y">
+          <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-8 sm:py-20">
+            <p className="eyebrow">{t("access.eyebrow")}</p>
+            <h2 className="mt-3 text-3xl font-bold sm:text-4xl">{t("access.title")}</h2>
+            <ol className="mt-10 grid gap-6 md:grid-cols-3">
+              {steps.map((k, i) => (
+                <li key={k} className="flex gap-4">
+                  <span className="bg-ink text-ink-foreground flex size-10 shrink-0 items-center justify-center rounded-md font-bold">
+                    {i + 1}
+                  </span>
+                  <div>
+                    <h3 className="font-semibold">{t(`access.steps.${k}.title`)}</h3>
+                    <p className="text-muted-foreground mt-1 text-sm">
+                      {t(`access.steps.${k}.body`)}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
         </section>
 
         <section className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-8 sm:py-20">
-          <div className="bg-primary text-primary-foreground relative overflow-hidden rounded-xl px-6 py-12 sm:px-12">
-            <Ribbon className="-top-10 -right-24 hidden h-[140%] w-80 opacity-80 sm:block" />
-            <div className="relative flex flex-col items-start gap-5">
-              <h2 className="max-w-xl text-3xl font-extrabold sm:text-4xl">{t("cta.title")}</h2>
-              <p className="text-primary-foreground/80 text-lg">{t("cta.body")}</p>
+          <div className="bg-ink text-ink-foreground flex flex-col items-start gap-6 rounded-xl p-8 sm:p-12 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-col gap-3">
+              <KeyRound className="text-accent size-8" aria-hidden />
+              <h2 className="max-w-xl text-3xl font-bold">{t("cta.title")}</h2>
+              <p className="text-ink-foreground/80 max-w-xl text-lg">{t("cta.body")}</p>
+            </div>
+            <div className="flex flex-col gap-3 sm:flex-row">
               <Button asChild variant="accent" size="lg">
-                <Link href="/sign-up">
-                  {t("cta.button")}
-                  <ArrowRight aria-hidden />
+                <Link href="/demo?start=1">
+                  <Play aria-hidden />
+                  {t("hero.demo")}
                 </Link>
+              </Button>
+              <Button asChild variant="inverse" size="lg">
+                <Link href="/request-access">{t("hero.request")}</Link>
               </Button>
             </div>
           </div>
@@ -173,39 +265,11 @@ export default async function HomePage() {
       </main>
 
       <footer className="bg-ink text-ink-muted">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-10 text-sm sm:px-8">
-          <Logo className="text-ink-foreground" />
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-8 text-sm sm:px-8">
           <p>{t("disclaimer")}</p>
           <p>{t("footer", { year: new Date().getFullYear() })}</p>
         </div>
       </footer>
     </div>
-  );
-}
-
-function PreviewItem({
-  icon,
-  title,
-  meta,
-  badge,
-  accent,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  meta: string;
-  badge: React.ReactNode;
-  accent: string;
-}) {
-  return (
-    <li
-      className={`border-border bg-background flex items-center gap-3 rounded-md border border-l-4 p-3 ${accent}`}
-    >
-      {icon}
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold">{title}</p>
-        <p className="text-muted-foreground text-xs">{meta}</p>
-      </div>
-      {badge}
-    </li>
   );
 }

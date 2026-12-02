@@ -372,6 +372,8 @@ export type Database = {
           created_at: string;
           created_by: string | null;
           currency: string;
+          is_demo: boolean;
+          demo_expires_at: string | null;
           dashboard_widgets: string[];
           id: string;
           locale: string;
@@ -388,6 +390,8 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           currency?: string;
+          is_demo?: boolean;
+          demo_expires_at?: string | null;
           dashboard_widgets?: string[];
           id?: string;
           locale?: string;
@@ -723,6 +727,12 @@ export type Database = {
       sop_acknowledgements: Tbl<{
         id: string; organisation_id: string; version_id: string; user_id: string; acknowledged_at: string;
       }>;
+      access_grants: Tbl<{ email: string; note: string | null; granted_by: string | null; granted_at: string }>;
+      access_requests: Tbl<{
+        id: string; business_name: string; contact_name: string; email: string; phone: string | null;
+        message: string | null; status: "new" | "granted" | "declined"; handled_by: string | null;
+        handled_at: string | null; created_at: string;
+      }>;
       staff_profiles: Tbl<{
         membership_id: string; organisation_id: string; job_title: string | null; employment_type: string | null;
         start_date: string | null; phone: string | null; notes: string | null; updated_at: string;
@@ -774,6 +784,13 @@ export type Database = {
       sop_transition: {
         Args: { p_version_id: string; p_action: string; p_comment?: string | null };
         Returns: string;
+      };
+      am_platform_admin: { Args: Record<string, never>; Returns: boolean };
+      can_create_organisation: { Args: Record<string, never>; Returns: boolean };
+      start_demo: { Args: Record<string, never>; Returns: string };
+      request_access: {
+        Args: { p_business_name: string; p_contact_name: string; p_email: string; p_phone?: string | null; p_message?: string | null };
+        Returns: undefined;
       };
       sop_acknowledgement_status: {
         Args: { p_version_id: string };

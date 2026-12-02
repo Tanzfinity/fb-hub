@@ -23,69 +23,104 @@
   },
   "marketing": {
     "nav": {
+      "label": "Main",
       "signIn": "Sign in",
-      "getStarted": "Get started"
+      "demo": "Try the demo"
     },
     "hero": {
-      "eyebrow": "Hospitality operations, connected",
-      "titleLight": "Every shift,",
-      "titleBoldBefore": "run to",
-      "titleAccent": "your",
-      "titleBoldAfter": "standard.",
-      "subtitle": "Checklists, procedures, training, food safety records and handovers in one calm workspace — so your team knows what to do, and you can prove it was done.",
-      "primaryCta": "Create your workspace",
-      "secondaryCta": "Sign in"
+      "eyebrow": "Hospitality operations, in one place",
+      "title": "Run every shift to your standard.",
+      "subtitle": "Checklists, temperatures, tasks, handovers and procedures for hotels, restaurants and bars — on the manager's laptop and every team member's phone.",
+      "demo": "Try the demo",
+      "request": "Request access",
+      "note": "Access is by invitation while we onboard each business personally. No card or online payment."
     },
-    "questions": {
-      "title": "Built around five questions",
-      "q1": "What needs to happen today?",
-      "q2": "Who is responsible?",
-      "q3": "Do they know how to do it?",
-      "q4": "Has it been completed correctly?",
-      "q5": "Can management prove it?"
+    "shots": {
+      "desktop": "F&B Hub on a laptop: the manager's overview with the Action Centre listing an overdue task, a fridge reading outside its safe range and a procedure waiting for approval.",
+      "phone": "F&B Hub on a phone: an opening checklist where the walk-in fridge reading is outside its safe range and a corrective action has been raised.",
+      "handover": "F&B Hub on a phone: shift handovers with open issues carried over from the night shift.",
+      "overview": "The manager's overview in F&B Hub, with today's priorities, departments and shift handovers."
     },
-    "audiences": {
-      "title": "For every kind of hospitality business",
-      "body": "Cafés, restaurants, pubs, bars, hotels, B&Bs, caterers and multi-site groups — one platform, configured for how you work."
+    "facts": {
+      "devices": "Works in the browser on laptops, tablets and phones, and can be added to the home screen.",
+      "offline": "Checklists keep working without signal and send when the connection returns.",
+      "private": "Each business's data is kept separate, and people only see what their role allows."
     },
-    "disclaimer": "F&B Hub helps you keep records and run procedures. It does not guarantee food safety or legal compliance.",
-    "footer": "© {year} F&B Hub. All rights reserved.",
-    "preview": {
-      "title": "Action Centre",
-      "subtitle": "Today · Red Lion, Bath",
-      "item1": "Fridge 2 temperature check overdue",
-      "item1Meta": "Kitchen · due 09:00",
-      "item2": "New allergen procedure: 4 staff to acknowledge",
-      "item2Meta": "Front of house",
-      "item3": "Closing checklist completed",
-      "item3Meta": "Bar · 23:41 by Sam",
-      "overdue": "Overdue",
-      "pending": "Pending",
-      "done": "Done"
+    "managers": {
+      "eyebrow": "For managers",
+      "title": "Know what needs attention before it becomes a problem.",
+      "body": "The Action Centre brings overdue checks, out-of-range readings, procedures to approve and open handover issues into one list, most urgent first.",
+      "points": {
+        "one": "See every property you look after and switch between them in one click.",
+        "two": "Out-of-range temperatures raise a corrective action automatically, and it stays open until someone records what was done.",
+        "three": "Procedures are approved before staff see them, and you can see who has read each version."
+      }
+    },
+    "team": {
+      "eyebrow": "For your team",
+      "title": "Built for busy shifts, on the phone in their pocket.",
+      "body": "Large buttons, short steps and clear status, so checks get done properly in the middle of service.",
+      "points": {
+        "one": "Tick off checks and record temperatures in seconds, with photos where you need evidence.",
+        "two": "Hand over to the next shift with issues that stay open until they're resolved.",
+        "three": "Read the procedures that apply to their role and confirm they've understood them."
+      }
     },
     "modules": {
-      "eyebrow": "One platform, your modules",
-      "title": "Switch on only what you need",
-      "items": [
-        "Daily operations",
-        "SOP library",
-        "Training academy",
-        "Food safety",
-        "Allergens",
-        "Shift handovers",
-        "Tasks",
-        "Stock",
-        "Maintenance",
-        "Audits",
-        "Events",
-        "Reporting"
-      ]
+      "eyebrow": "What's included",
+      "title": "Everything a shift needs, switched on as you need it.",
+      "items": {
+        "checklists": {
+          "title": "Checklists",
+          "body": "Opening, closing, cleaning and food safety checks, scheduled for each property."
+        },
+        "temperatures": {
+          "title": "Temperatures and corrective actions",
+          "body": "Safe ranges on every reading; anything outside raises an action for the manager."
+        },
+        "tasks": {
+          "title": "Tasks",
+          "body": "One-off and repeating jobs for a person or a role, with due dates and comments."
+        },
+        "handovers": {
+          "title": "Shift handovers",
+          "body": "Notes and issues for the next shift, acknowledged by the incoming manager."
+        },
+        "procedures": {
+          "title": "Procedures (SOPs)",
+          "body": "Write, approve and publish procedures; staff read and acknowledge each version."
+        },
+        "team": {
+          "title": "Team records",
+          "body": "Profiles, onboarding steps, certificates with expiry reminders and a skills matrix."
+        }
+      },
+      "next": "Coming next: incident reporting, daily briefings and a staff rota."
+    },
+    "access": {
+      "eyebrow": "How to get started",
+      "title": "We set you up personally.",
+      "steps": {
+        "demo": {
+          "title": "Try the demo",
+          "body": "Explore a sample hotel straight away. No sign-up needed."
+        },
+        "request": {
+          "title": "Request access",
+          "body": "Tell us about your business. We'll get back to you."
+        },
+        "setup": {
+          "title": "Invite your team",
+          "body": "We approve your account, you create your workspace and invite your team by link."
+        }
+      }
     },
     "cta": {
-      "title": "Bring every shift into one place.",
-      "body": "Set up your workspace in minutes. No card required.",
-      "button": "Get started"
-    }
+      "title": "See it with a real shift's worth of work.",
+      "body": "The demo opens a sample hotel with today's checks, an out-of-range fridge, tasks, procedures and last night's handover."
+    },
+    "disclaimer": "F&B Hub helps you keep records and run procedures. It does not guarantee food safety or legal compliance.",
+    "footer": "© {year} F&B Hub. All rights reserved."
   },
   "auth": {
     "email": "Email address",
@@ -97,8 +132,10 @@
       "subtitle": "Sign in to your F&B Hub workspace.",
       "submit": "Sign in",
       "forgot": "Forgotten your password?",
-      "noAccount": "New to F&B Hub?",
-      "createAccount": "Create an account"
+      "noAccount": "New business?",
+      "createAccount": "Create an account",
+      "requestAccess": "Request access",
+      "invited": "Invited by your manager?"
     },
     "signUp": {
       "title": "Create your account",
@@ -262,6 +299,12 @@
         "checklists": "Checklists",
         "people": "People"
       }
+    },
+    "demo": {
+      "banner": "You're in the demo",
+      "expires": "It's deleted on {time}.",
+      "requestAccess": "Request access",
+      "exit": "Exit demo"
     }
   },
   "moduleCategories": {
@@ -1078,5 +1121,80 @@
       "certificateDates": "The expiry date can't be before the issue date.",
       "skillName": "Give the skill a name (2–80 characters)."
     }
+  },
+  "access": {
+    "request": {
+      "title": "Request access",
+      "subtitle": "F&B Hub is available by invitation while we onboard businesses personally. Tell us about yours and we'll be in touch.",
+      "businessName": "Business name",
+      "contactName": "Your name",
+      "email": "Work email",
+      "phone": "Phone",
+      "message": "Anything we should know?",
+      "messageHint": "For example how many properties you run and what you'd like to improve.",
+      "optional": "optional",
+      "submit": "Send request",
+      "haveAccount": "Already approved or invited?",
+      "signIn": "Sign in",
+      "sentTitle": "Thank you, we've got your request",
+      "sentBody": "We'll review it and email you when your access is ready. In the meantime, you can explore the demo.",
+      "tryDemo": "Try the demo",
+      "errors": {
+        "invalid": "Please fill in your business name, your name and a valid email address.",
+        "limit": "We've already received a request from this email. We'll be in touch.",
+        "generic": "Something went wrong. Please try again."
+      }
+    },
+    "pending": {
+      "title": "Your access isn't set up yet",
+      "body": "New workspaces are set up by invitation. If you've asked for access, we'll email you when it's ready. If you were invited by your manager, open the invitation link they sent you.",
+      "request": "Request access",
+      "demo": "Try the demo",
+      "signOut": "Sign out"
+    },
+    "admin": {
+      "title": "Access",
+      "description": "Approve the businesses that can create an F&B Hub workspace. Approved people sign up with the same email address.",
+      "requestsTitle": "Requests",
+      "requestsDescription": "From the Request access form.",
+      "noRequests": "No requests yet.",
+      "grantsTitle": "Approved emails",
+      "grantsDescription": "These people can create workspaces. Removing an email stops new workspaces; existing ones are not affected.",
+      "noGrants": "No approved emails yet.",
+      "email": "Email",
+      "note": "Note",
+      "optional": "optional",
+      "grant": "Approve",
+      "decline": "Decline",
+      "revoke": "Remove",
+      "granted": "Access approved.",
+      "declined": "Request declined.",
+      "revoked": "Access removed.",
+      "invalidEmail": "Enter a valid email address.",
+      "forbidden": "Only F&B Hub administrators can do that.",
+      "generic": "Something went wrong. Please try again.",
+      "status": {
+        "new": "New",
+        "granted": "Approved",
+        "declined": "Declined"
+      }
+    }
+  },
+  "demo": {
+    "title": "Try F&B Hub",
+    "description": "Explore a sample hotel workspace, exactly as a manager would see it.",
+    "points": {
+      "hotel": "The Harbour Hotel and its bistro, with today's checklists, an out-of-range fridge reading, tasks, procedures and last night's handover.",
+      "try": "Click anything: complete checks, resolve issues, write a handover.",
+      "private": "Your demo is private to you and deleted after 24 hours. No sign-up or card needed."
+    },
+    "start": "Start the demo",
+    "preparing": "Preparing your demo…",
+    "unavailable": "The demo isn't available right now. Please try again later, or request access.",
+    "busy": "The demo is very busy right now. Please try again in a few minutes.",
+    "signedIn": "You're signed in to F&B Hub.",
+    "openWorkspace": "Open your workspace",
+    "wantAccess": "Ready to use it for your business?",
+    "requestAccess": "Request access"
   }
 }

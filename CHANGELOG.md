@@ -4,6 +4,22 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Changed — 02/12/2026 · Access by approval, demo, new landing page, Training removed (owner decisions)
+- **Training removed permanently:** courses, quizzes, assignments and procedure-triggered training are gone from the app and the database. No training data existed. Certificates, skills and onboarding stay under Workforce.
+- **Access by approval:**
+  - New workspaces can only be created by people with an access grant, or by a platform admin.
+  - Visitors use **Request access**. The platform owner approves or declines requests on **/admin**.
+  - Invited staff still sign up through their invitation link.
+  - Without access, people see a "Your access isn't set up yet" screen.
+- **Try the demo:**
+  - Each visitor gets a private sample hotel: The Harbour Hotel and Quayside Bistro, with today's checks, an out-of-range fridge, tasks, procedures, a handover and team records.
+  - It uses a Supabase anonymous sign-in and is deleted after 24 hours.
+  - Demo workspaces can't invite anyone, and show a demo banner.
+- **New landing page:** real screenshots in laptop and phone frames, sections for managers and teams, the modules, how access works, and buttons for Try the demo and Request access. There is no public sign-up and no online payment.
+- **Clearer corrective-action titles:** e.g. "Walk-in fridge: 8°C (safe range 0 to 5°C)".
+- **Default property:** the earliest-created property becomes the default.
+- **Tests:** new access and demo database suite; Phase 4 suite rewritten for staff records (8/8); new end-to-end test `e2e/access.spec.ts`.
+
 ### Changed — 02/12/2026 · Redesign Stage B: layout and navigation
 - **Sidebar:** grouped into Operations, Knowledge and Administration. Overview, Tasks & Workflows, Workforce, Incidents & Handovers, SOP & Knowledge, Properties & Departments, Settings & Permissions. 240px wide, collapsible to icons (remembered on the device). All existing URLs keep working.
 - **Section tabs:** Tasks / Checklists / Action Centre under Tasks & Workflows; People / Skills matrix / Onboarding steps / Training under Workforce.

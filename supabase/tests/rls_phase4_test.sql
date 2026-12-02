@@ -26,6 +26,9 @@ begin
   select x, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
          'p4-' || substr(x::text, 1, 8) || '-' || sfx || '@example.test', now(), now(), now()
   from unnest(array[ua, um, us, ut, ub]) as x;
+  -- New workspaces need an access grant (since 02/12/2026).
+  insert into public.access_grants (email)
+  select email from auth.users where email like '%' || sfx || '%@example.test' on conflict do nothing;
 
   -- Q1 Staff Management can be switched on; Training no longer exists
   perform set_config('request.jwt.claims', c_a, true);

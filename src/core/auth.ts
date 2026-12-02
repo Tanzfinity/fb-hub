@@ -7,6 +7,8 @@ export type CurrentUser = {
   id: string;
   email: string | null;
   fullName: string | null;
+  /** A "Try the demo" visitor (Supabase anonymous sign-in). */
+  isAnonymous: boolean;
 };
 
 /**
@@ -30,6 +32,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     id: user.id,
     email: user.email ?? null,
     fullName: profile?.preferred_name ?? profile?.full_name ?? null,
+    isAnonymous: Boolean(user.is_anonymous),
   };
 });
 

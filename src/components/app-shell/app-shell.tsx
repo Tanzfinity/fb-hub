@@ -5,6 +5,7 @@ import { Logo, LogoMark } from "@/components/brand/logo";
 import { signOut } from "@/app/(auth)/actions";
 import type { OrganisationSummary, Workspace } from "@/core/tenancy";
 import type { Property } from "@/core/properties";
+import { formatDateTime } from "@/core/time";
 import { buildNavSections } from "./nav-items";
 import { Breadcrumbs, PropertySelect, SidebarToggle } from "./shell-controls";
 import { BottomTabLink, SidebarLink, type NavItem } from "./nav-link";
@@ -102,6 +103,26 @@ export async function AppShell({
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col">
+        {workspace.organisation.is_demo ? (
+          <div className="bg-accent text-accent-foreground flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-sm sm:px-8">
+            <span className="font-semibold">{t("demo.banner")}</span>
+            <span>
+              {t("demo.expires", {
+                time: workspace.organisation.demo_expires_at
+                  ? formatDateTime(workspace.organisation.demo_expires_at)
+                  : "",
+              })}
+            </span>
+            <Link href="/request-access" className="font-semibold underline underline-offset-2">
+              {t("demo.requestAccess")}
+            </Link>
+            <form action={signOut} className="ml-auto">
+              <button type="submit" className="font-semibold underline underline-offset-2">
+                {t("demo.exit")}
+              </button>
+            </form>
+          </div>
+        ) : null}
         {/* Top bar */}
         <header className="border-border bg-background/90 sticky top-0 z-20 flex h-16 items-center gap-3 border-b px-4 backdrop-blur sm:px-8">
           <Link href={base} className="lg:hidden" aria-label={workspace.organisation.name}>

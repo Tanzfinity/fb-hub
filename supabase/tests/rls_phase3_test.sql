@@ -24,6 +24,9 @@ begin
     (ua, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'p3-a-' || sfx || '@example.test', now(), now(), now()),
     (us, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'p3-s-' || sfx || '@example.test', now(), now(), now()),
     (ub, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'p3-b-' || sfx || '@example.test', now(), now(), now());
+  -- New workspaces need an access grant (since 02/12/2026).
+  insert into public.access_grants (email)
+  select email from auth.users where email like '%' || sfx || '%@example.test' on conflict do nothing;
 
   -- Q1 New restaurant organisations get their recommended modules switched on
   perform set_config('request.jwt.claims', c_a, true);

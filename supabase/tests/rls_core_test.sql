@@ -35,6 +35,9 @@ begin
     (ub, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'rls-b-' || sfx || '@example.test', '{"full_name":"Test Owner B"}', now(), now()),
     (uc, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'rls-c-' || sfx || '@example.test', '{}', now(), now()),
     (ud, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'rls-d-' || sfx || '@example.test', '{}', now(), now());
+  -- New workspaces need an access grant (since 02/12/2026).
+  insert into public.access_grants (email)
+  select email from auth.users where email like '%' || sfx || '%@example.test' on conflict do nothing;
 
   select count(*) into n from public.profiles where id in (ua, ub, uc, ud);
   if n <> 4 then raise exception 'RLS TEST FAILED: profiles not created by auth trigger (%).', n; end if;

@@ -198,6 +198,9 @@ Rules enforced in the database: staff records are visible to the person and to h
 | `20261201200340_p4_permissions_and_staff` | 01/12/2026 | `staff.view/manage`, `training.manage/assign`; Staff and Training modules available; `can_view_member`/`can_manage_member`; staff profiles, onboarding, certificates, skills |
 | `20261201200640_p4_training` | 01/12/2026 | Courses, versions, lessons, questions, answer keys, assignments, attempts; `save_course_draft`, `publish_course`, `submit_training_attempt`; SOP-publish → training assignment trigger |
 | `20261201200720_p4_action_centre_training` | 01/12/2026 | `action_items()` adds training due/overdue and expiring certificates |
+| `20261202004727_remove_training` | 02/12/2026 | Training module removed (owner decision): course/assignment/attempt tables, RPCs, permissions, module and widget dropped; `action_items()` without training |
+| `20261202005507_access_and_demo` | 02/12/2026 | `private.platform_admins`, `access_grants`, `access_requests`, `request_access()` (public, rate limited), `can_create_organisation()`, organisation access gate trigger, `organisations.is_demo/demo_expires_at`, `start_demo()` + `seed_demo()` + 24 h cleanup, demo invitations blocked |
+| `20261202010654_titles_and_demo_seed_fix` | 02/12/2026 | Corrective-action titles show the safe range; demo seed records readings on the right items |
 
 Tests (self-rolling-back): `supabase/tests/rls_core_test.sql` — **17/17** and `supabase/tests/rls_phase2_test.sql` — **14/14**, last run 01/12/2026.
 

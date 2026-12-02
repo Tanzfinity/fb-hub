@@ -110,6 +110,7 @@ The owner reviewed the audit and design proposal (`docs/design/experience-propos
 | D | Manager overview, approvals inbox, manager mobile, new role templates, department-level permissions | |
 | E | Reports and performance | |
 | F–G | Manager Copilot, staff SOP assistant, automation levels | Waiting for AI budget |
+| — | 02/12/2026 owner requests before Stage C: Training removed; access by approval with Request access and /admin; private demo sandbox; landing page with device mock-ups. No online payments | ✔ 02/12/2026 |
 | H | Rota, time and attendance, leave, Working Time checks | |
 | I | Onboarding and staff accounts (documents, pay rates, tips, payslips, payroll export). F&B Hub will not run payroll itself | Waiting for decisions on sensitive data |
 

@@ -37,6 +37,9 @@ begin
     (ux, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'p2-x-' || sfx || '@example.test', now(), now(), now()),
     (uu, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'p2-u-' || sfx || '@example.test', null, now(), now()),
     (ub, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'p2-b-' || sfx || '@example.test', now(), now(), now());
+  -- New workspaces need an access grant (since 02/12/2026).
+  insert into public.access_grants (email)
+  select email from auth.users where email like '%' || sfx || '%@example.test' on conflict do nothing;
 
   -- P1 Organisation creation seeds widgets from business types
   perform set_config('request.jwt.claims', c_a, true);

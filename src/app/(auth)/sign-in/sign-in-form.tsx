@@ -51,15 +51,25 @@ export function SignInForm({ next, linkError }: { next: string; linkError: boole
             <Link href="/forgot-password" className="text-primary hover:underline">
               {t("signIn.forgot")}
             </Link>
-            <p className="text-muted-foreground">
-              {t("signIn.noAccount")}{" "}
-              <Link
-                href={next === "/app" ? "/sign-up" : `/sign-up?next=${encodeURIComponent(next)}`}
-                className="text-primary font-medium hover:underline"
-              >
-                {t("signIn.createAccount")}
-              </Link>
-            </p>
+            {next.startsWith("/invite/") ? (
+              // Invited people create their account here, then accept the invitation.
+              <p className="text-muted-foreground">
+                {t("signIn.invited")}{" "}
+                <Link
+                  href={`/sign-up?next=${encodeURIComponent(next)}`}
+                  className="text-primary font-medium hover:underline"
+                >
+                  {t("signIn.createAccount")}
+                </Link>
+              </p>
+            ) : (
+              <p className="text-muted-foreground">
+                {t("signIn.noAccount")}{" "}
+                <Link href="/request-access" className="text-primary font-medium hover:underline">
+                  {t("signIn.requestAccess")}
+                </Link>
+              </p>
+            )}
           </div>
         </form>
       </CardContent>
