@@ -209,5 +209,5 @@ The PWA is the mobile strategy until there is evidence (push reliability on iOS,
 | 02/12/2026 | Light theme is the default (owner request); `<html data-theme="light">` unless the person chooses Dark or System. Navigation uses light surfaces, not the dark `ink` colour | Implemented |
 | 02/12/2026 | Reports are computed on request from existing records by one SECURITY INVOKER function (no warehouse or materialised tables yet); revisit if volumes need it | Implemented |
 | 02/12/2026 | Request path is kept to a minimum of database round trips: local session verification (`getClaims`), one `workspace_context()` call per page, a workspace `loading.tsx` for instant feedback | Implemented |
-| 02/12/2026 | Vercel Functions should run in Europe next to Supabase (eu-west-1, Ireland): recommended Function Region Dublin (dub1) or London (lhr1). Owner to set in Vercel; not changed by code | Proposed (owner action) |
+| 02/12/2026 | Vercel Functions run in London (lhr1), next to Supabase (eu-west-1, Ireland). Set by the owner in Vercel on 02/12/2026; it was previously a South America region | Implemented (owner) |
 | 01/12/2026 | F&B Hub will not run payroll (PAYE/NI/RTI/pensions); it exports approved hours and pay data to UK payroll software | Proposed |

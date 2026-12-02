@@ -12,6 +12,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Measured locally** (this sandbox adds ~170 ms per database call): tapping a menu item went from 1.3–1.9 s to 40–70 ms; a full page load from 1.5–2.5 s to 0.6–1.2 s; end-to-end suites run about twice as fast.
 - Pages that someone may not open still show "Page not found"; because pages now stream, the status code may be 200 instead of 404 (the page is marked noindex). Tests now check what the person sees.
 - **Tests:** new `supabase/tests/workspace_context_test.sql` (4/4); all seven end-to-end suites pass.
+- **Hosting (owner, 02/12/2026):** the Vercel Function Region was moved from South America to London (lhr1), next to the database in Ireland.
 
 ### Changed — 02/12/2026 · Reports from the day you started (owner request)
 - Reports now offer **Since you started** (from the day the business's workspace was created) and **Choose dates** (any range from that day to today), as well as the last 7, 30 and 90 days. The page says how far back reports go.
