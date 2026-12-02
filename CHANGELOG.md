@@ -7,6 +7,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 ### Added — 02/12/2026 · Push notifications to phones (Stage C, owner approved Option A)
 - **Notifications on this device:** a switch on the Me page (and More, for managers) turns on alerts for that phone or computer, so people are told about new issues, assignments, resolved reports, briefings, tasks and handovers even when F&B Hub is closed. Only a short title shows on the lock screen; details open in the app. On iPhone and iPad the app must first be added to the Home Screen.
 - **How it works:** new notifications are passed by ID to a Supabase Edge Function (`send-push`), which reads them itself, sends each one at most once and removes devices that have expired. The private push key is a Supabase secret; the app has no privileged database key. No paid service is used.
+- **Live:** the private key is saved as a Supabase secret, and the full chain (database trigger → Edge Function → signed push → expired device removed) was checked against Google's push service on 02/12/2026. The Edge Function's service role was given only the table rights sending needs (earlier security work had removed its defaults).
 - **Fixed:** on phones, the Notifications page could become wider than the screen and push the tab bar off the edge.
 - **Tests:** new database suite `push_test.sql` (5/5); the Stage C end-to-end test now also checks the Me page.
 

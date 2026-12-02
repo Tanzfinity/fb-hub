@@ -211,6 +211,7 @@ A briefing targets a property (or every property — needs `locations.access_all
 | `20261202010654_titles_and_demo_seed_fix` | 02/12/2026 | Corrective-action titles show the safe range; demo seed records readings on the right items |
 | `20261202012554_stage_c_incidents` | 02/12/2026 | `incidents` module + `incidents.report/manage`; `incident_reports` (reporter/owner/manager visibility, managers or owner update, column grants, notify on report/assign/resolve, audit); private `incident-photos` bucket; switched on for existing workspaces |
 | `20261202012635_stage_c_briefings` | 02/12/2026 | `briefings` module + `briefings.publish`; `briefings` (immutable, archive only) and `briefing_acknowledgements`; `private.briefing_audience()`; notify the audience on publish; switched on for existing workspaces |
+| `20261202121009_push_service_grants` | 02/12/2026 | Minimal grants for the Edge Function's service role: read notifications and set `pushed_at`; read, delete and update `last_used_at` on `push_subscriptions` |
 | `20261202110020_push_notifications` | 02/12/2026 | `pg_net`; `push_subscriptions` (owner-only), `save_push_subscription()`; `notifications.pushed_at`; trigger handing new notifications to the `send-push` Edge Function |
 | `20261202012717_stage_c_action_centre_and_demo` | 02/12/2026 | `action_items()` adds open issues and unread briefings; `seed_demo()` wraps the previous seed (`seed_demo_base`) and adds sample issues and a briefing |
 
