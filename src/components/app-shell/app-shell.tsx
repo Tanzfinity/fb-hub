@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { Bell, ChevronsUpDown, LogOut, MapPin, Plus } from "lucide-react";
+import { Bell, ChevronsUpDown, LogOut, MapPin, Plus, Search } from "lucide-react";
 import { Logo, LogoMark } from "@/components/brand/logo";
 import { signOut } from "@/app/(auth)/actions";
 import type { OrganisationSummary, Workspace } from "@/core/tenancy";
-import { buildNavItems } from "./nav-items";
+import type { Property } from "@/core/properties";
+import { buildNavSections } from "./nav-items";
+import { Breadcrumbs, PropertySelect, SidebarToggle } from "./shell-controls";
 import { BottomTabLink, SidebarLink, type NavItem } from "./nav-link";
 import { ThemeSwitch } from "./theme-switch";
 
@@ -16,13 +18,15 @@ import { ThemeSwitch } from "./theme-switch";
 export async function AppShell({
   workspace,
   organisations,
-  locationLabel,
+  property,
+  properties,
   unreadCount,
   children,
 }: {
   workspace: Workspace;
   organisations: OrganisationSummary[];
-  locationLabel: string;
+  property: Property | null;
+  properties: Property[];
   unreadCount: number;
   children: React.ReactNode;
 }) {
@@ -30,31 +34,34 @@ export async function AppShell({
   const tc = await getTranslations("common");
   const base = `/app/${workspace.organisation.slug}`;
 
-  const navItems: NavItem[] = (await buildNavItems(workspace)).map((item) =>
-    item.icon === "bell" ? { ...item, badge: unreadCount } : item,
-  );
-  // Phones: up to four destinations plus "More".
-  const mobileItems: NavItem[] =
-    navItems.length <= 5
-      ? navItems
-      : [
-          ...navItems.filter((i) => i.icon !== "bell" && i.icon !== "settings").slice(0, 4),
-          { href: `${base}/more`, label: t("nav.more"), icon: "more" },
-        ];
+  const sections = await buildNavSections(workspace);
+  const navItems = sections.flatMap((s) => s.items);
+  // Phones: up to four destinations plus "More" (which lists everything).
+  const operational = navItems.filter((i) => i.icon !== "settings" && i.icon !== "properties");
+  const mobileItems: NavItem[] = [
+    ...operational.slice(0, 4),
+    { href: `${base}/more`, label: t("nav.more"), icon: "more" },
+  ];
 
   const displayName = workspace.user.fullName ?? workspace.user.email ?? "";
 
   return (
     <div className="flex min-h-full flex-1">
       {/* Desktop sidebar */}
-      <div className="bg-ink hidden w-64 shrink-0 lg:block">
+      <div className="bg-ink collapsed:w-[72px] hidden w-60 shrink-0 transition-[width] lg:block">
         <aside className="text-ink-foreground sticky top-0 flex h-dvh flex-col">
-          <div className="flex h-16 items-center px-5">
+          <div className="collapsed:flex-col collapsed:justify-center collapsed:gap-2 collapsed:h-auto collapsed:py-3 flex h-16 items-center justify-between gap-2 px-4">
             <Link href={base} aria-label={workspace.organisation.name}>
-              <Logo />
+              <span className="collapsed:hidden">
+                <Logo />
+              </span>
+              <span className="collapsed:inline hidden">
+                <LogoMark />
+              </span>
             </Link>
+            <SidebarToggle collapseLabel={t("collapseMenu")} expandLabel={t("expandMenu")} />
           </div>
-          <div className="px-3 pb-3">
+          <div className="collapsed:hidden px-3 pb-3">
             <OrganisationSwitcher
               current={workspace.organisation}
               organisations={organisations}
@@ -62,22 +69,32 @@ export async function AppShell({
               newLabel={t("newOrganisation")}
             />
           </div>
-          <nav aria-label="Main" className="flex flex-1 flex-col gap-1 px-3">
-            {navItems.map((item) => (
-              <SidebarLink key={item.href} item={item} />
+          <nav aria-label="Main" className="flex flex-1 flex-col gap-4 overflow-y-auto px-3">
+            {sections.map((section) => (
+              <div key={section.label} className="flex flex-col gap-0.5">
+                <p className="text-ink-muted collapsed:sr-only px-3 pb-1 text-[11px] font-semibold tracking-wider uppercase">
+                  {section.label}
+                </p>
+                {section.items.map((item) => (
+                  <SidebarLink key={item.href} item={item} />
+                ))}
+              </div>
             ))}
           </nav>
           <div className="border-ink-foreground/10 border-t p-3">
-            <p className="truncate px-3 text-sm font-medium">{displayName}</p>
-            <p className="text-ink-muted truncate px-3 pb-2 text-xs">{workspace.role.name}</p>
-            <ThemeSwitch className="mb-2" />
+            <div className="collapsed:hidden">
+              <p className="truncate px-3 text-sm font-medium">{displayName}</p>
+              <p className="text-ink-muted truncate px-3 pb-2 text-xs">{workspace.role.name}</p>
+              <ThemeSwitch className="mb-2" />
+            </div>
             <form action={signOut}>
               <button
                 type="submit"
-                className="text-ink-muted hover:bg-ink-foreground/5 hover:text-ink-foreground flex h-10 w-full items-center gap-3 rounded-md px-3 text-sm"
+                title={tc("signOut")}
+                className="text-ink-muted hover:bg-ink-foreground/5 hover:text-ink-foreground collapsed:justify-center flex h-10 w-full items-center gap-3 rounded-md px-3 text-sm"
               >
                 <LogOut className="size-5" aria-hidden />
-                {tc("signOut")}
+                <span className="collapsed:sr-only">{tc("signOut")}</span>
               </button>
             </form>
           </div>
@@ -90,15 +107,51 @@ export async function AppShell({
           <Link href={base} className="lg:hidden" aria-label={workspace.organisation.name}>
             <LogoMark />
           </Link>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold lg:hidden">
-              {workspace.organisation.name}
-            </p>
-            <p className="text-muted-foreground flex items-center gap-1 truncate text-xs lg:text-sm">
-              <MapPin className="size-3.5 shrink-0" aria-hidden />
-              {locationLabel}
-            </p>
+          <div className="flex min-w-0 flex-1 items-center gap-4">
+            {properties.length > 1 && property ? (
+              <PropertySelect
+                orgSlug={workspace.organisation.slug}
+                current={property.id}
+                properties={properties}
+                label={t("propertySelect")}
+              />
+            ) : (
+              <p className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-sm">
+                <MapPin className="size-4 shrink-0" aria-hidden />
+                <span className="truncate font-semibold">
+                  {property?.name ?? t("noProperties")}
+                </span>
+              </p>
+            )}
+            <Breadcrumbs sections={sections} label={t("breadcrumbs")} />
           </div>
+          <form action={`${base}/search`} role="search" className="hidden md:block">
+            <label htmlFor="global-search" className="sr-only">
+              {t("search.label")}
+            </label>
+            <div className="relative">
+              <Search
+                className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2"
+                aria-hidden
+              />
+              <input
+                id="global-search"
+                name="q"
+                type="search"
+                minLength={2}
+                maxLength={80}
+                placeholder={t("search.placeholder")}
+                className="border-border bg-surface placeholder:text-muted-foreground focus-visible:border-primary h-9 w-56 rounded-md border pr-3 pl-8 text-sm lg:w-72"
+              />
+            </div>
+          </form>
+          <Link
+            href={`${base}/search`}
+            className="text-muted-foreground hover:bg-surface-muted flex size-11 items-center justify-center rounded-md md:hidden"
+            aria-label={t("search.label")}
+          >
+            <Search className="size-5" aria-hidden />
+          </Link>
           <Link
             href={`${base}/notifications`}
             className="text-muted-foreground hover:bg-surface-muted relative flex size-11 items-center justify-center rounded-md"

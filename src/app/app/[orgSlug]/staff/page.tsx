@@ -9,9 +9,10 @@ import { Badge, EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { londonToday } from "@/core/time";
-import { StaffTabs } from "@/modules/staff/components/staff-tabs";
+import { WorkforceTabs } from "@/components/app-shell/section-tabs";
 import { CertificateBadge } from "@/modules/staff/components/certificate-badge";
 import { listTeam } from "@/core/people";
+import { getCurrentProperty } from "@/core/properties";
 import {
   certificateStatus,
   currentCertificates,
@@ -34,7 +35,8 @@ export default async function StaffPage({ params }: PageProps<"/app/[orgSlug]/st
   const t = await getTranslations("staff");
 
   const supabase = await createClient();
-  const [team, { data: profiles }, { data: steps }, { data: progress }, { data: certs }] =
+  const { current } = await getCurrentProperty(ws);
+  const [teamAll, { data: profiles }, { data: steps }, { data: progress }, { data: certs }] =
     await Promise.all([
       listTeam(ws),
       supabase
@@ -57,6 +59,10 @@ export default async function StaffPage({ params }: PageProps<"/app/[orgSlug]/st
     ]);
 
   const today = londonToday();
+  // People working at the selected property, plus those not tied to one (e.g. owners).
+  const team = teamAll.filter(
+    (m) => !current || m.locationIds.length === 0 || m.locationIds.includes(current.id),
+  );
   const stepIds = new Set((steps ?? []).map((s) => s.id));
   const jobTitle = new Map((profiles ?? []).map((p) => [p.membership_id, p.job_title]));
   const worstCert = (membershipId: string) =>
@@ -71,7 +77,7 @@ export default async function StaffPage({ params }: PageProps<"/app/[orgSlug]/st
         title={t("title")}
         description={t("description")}
       />
-      <StaffTabs ws={ws} />
+      <WorkforceTabs ws={ws} />
       <Card>
         <CardContent className="pt-6">
           {team.length === 0 ? (

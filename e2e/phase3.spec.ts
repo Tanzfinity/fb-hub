@@ -54,7 +54,7 @@ test("Phase 3: daily operations, procedures, handovers, tasks and the Action Cen
     await page.getByLabel("Business or group name").fill("E2E Kitchen");
     await page.getByLabel("Workspace web address").fill(slug);
     await page.getByText("Restaurant", { exact: true }).click();
-    await page.getByLabel(/First location name/).fill("Main site");
+    await page.getByLabel(/First property name/).fill("Main site");
     await page.getByRole("button", { name: "Create workspace" }).click();
     await page.waitForURL(`**/app/${slug}`);
     await expect(page.getByRole("heading", { name: "Action Centre" })).toBeVisible();
@@ -71,7 +71,7 @@ test("Phase 3: daily operations, procedures, handovers, tasks and the Action Cen
     await page.goto(`/app/${slug}/settings/people`);
     await page.getByLabel("Their email address").fill(staff.email);
     await page.getByLabel("Role").selectOption({ label: "Team member" });
-    await page.getByLabel("Location").selectOption({ label: "Main site" });
+    await page.getByLabel("Property", { exact: true }).selectOption({ label: "Main site" });
     await page.getByRole("button", { name: "Create invitation link" }).click();
     const invite = await page.getByLabel("Invitation link").inputValue();
 
@@ -194,6 +194,13 @@ test("Phase 3: daily operations, procedures, handovers, tasks and the Action Cen
     await staffPage.getByRole("link", { name: /Deep clean the fryer/ }).click();
     await staffPage.getByRole("button", { name: "Mark as done" }).click();
     await expect(staffPage.getByText("Task completed.")).toBeVisible();
+
+    await page.goto(`/app/${slug}/search?q=fryer`);
+    await expect(page.getByRole("link", { name: /Deep clean the fryer/ })).toBeVisible();
+    await page.goto(`/app/${slug}/tasks`);
+    await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText(
+      "Tasks & Workflows",
+    );
   });
 
   // Checked before the next step, whose 404 responses are expected.

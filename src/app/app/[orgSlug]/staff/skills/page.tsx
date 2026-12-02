@@ -12,7 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { cn } from "@/lib/utils";
 import { addSkill } from "@/modules/staff/actions";
-import { StaffTabs } from "@/modules/staff/components/staff-tabs";
+import { WorkforceTabs } from "@/components/app-shell/section-tabs";
 import { listTeam } from "@/core/people";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -62,7 +62,7 @@ export default async function SkillsMatrixPage({
         title={t("skills.matrixTitle")}
         description={t("skills.matrixDescription")}
       />
-      <StaffTabs ws={ws} />
+      <WorkforceTabs ws={ws} />
       <Card>
         <CardContent className="pt-6">
           {!skills?.length ? (

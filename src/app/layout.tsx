@@ -7,10 +7,10 @@ import "./globals.css";
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
 
 /**
- * Applies the saved theme before first paint (no flash). Values: "light",
- * "dark" or absent (= follow the device). Kept tiny and dependency-free.
+ * Applies the saved theme ("light", "dark" or absent = follow the device) and
+ * the collapsed sidebar before first paint (no flash). Tiny and dependency-free.
  */
-const THEME_SCRIPT = `try{var t=localStorage.getItem("fbhub-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
+const THEME_SCRIPT = `try{var d=document.documentElement,t=localStorage.getItem("fbhub-theme");if(t==="light"||t==="dark")d.dataset.theme=t;if(localStorage.getItem("fbhub-sidebar")==="collapsed")d.dataset.sidebar="collapsed"}catch(e){}`;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("brand");

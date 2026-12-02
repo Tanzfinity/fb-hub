@@ -25,6 +25,7 @@ import { isWidgetKey, WIDGETS, type WidgetKey } from "@/core/widgets";
 import { timeZone } from "@/i18n/request";
 import { ActionList } from "@/components/action-centre/action-list";
 import { formatDate, formatDateTime, londonToday } from "@/core/time";
+import { getCurrentProperty } from "@/core/properties";
 
 const WIDGET_ICONS: Record<WidgetKey, LucideIcon> = {
   action_centre: ListChecks,
@@ -73,7 +74,7 @@ export default async function DashboardPage({ params }: PageProps<"/app/[orgSlug
         <p className="text-muted-foreground max-w-2xl">{t("intro")}</p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 [&>*]:min-w-0">
         {widgets.map((key) => (
           <Widget key={key} widget={key} workspace={workspace} />
         ))}
@@ -131,10 +132,11 @@ async function TodaysChecksWidget({ workspace }: { workspace: Workspace }) {
   const t = await getTranslations("app.dashboard");
   const tw = await getTranslations("widgets");
   const supabase = await createClient();
-  const { data } = await supabase.rpc("todays_checklists", {
-    p_organisation_id: workspace.organisation.id,
-  });
-  const rows = data ?? [];
+  const [{ data }, { current }] = await Promise.all([
+    supabase.rpc("todays_checklists", { p_organisation_id: workspace.organisation.id }),
+    getCurrentProperty(workspace),
+  ]);
+  const rows = (data ?? []).filter((r) => !current || r.location_id === current.id);
   const done = rows.filter((r) => r.run_status === "completed").length;
   const overdue = rows.filter((r) => r.is_overdue).length;
   return (
@@ -232,17 +234,25 @@ async function HandoversWidget({ workspace }: { workspace: Workspace }) {
   const t = await getTranslations("app.dashboard");
   const tw = await getTranslations("widgets");
   const supabase = await createClient();
+  const { current } = await getCurrentProperty(workspace);
+  const { data: propertyHandovers } = await supabase
+    .from("handovers")
+    .select("id")
+    .eq("organisation_id", workspace.organisation.id)
+    .in("location_id", current ? [current.id] : [])
+    .limit(1000);
+  const ids = (propertyHandovers ?? []).map((h) => h.id);
   const [{ data: latest }, { count: openIssues }] = await Promise.all([
     supabase
       .from("handovers")
       .select("id, shift_label, submitted_at, acknowledged_at")
-      .eq("organisation_id", workspace.organisation.id)
+      .in("id", ids)
       .order("submitted_at", { ascending: false })
       .limit(3),
     supabase
       .from("handover_items")
       .select("id", { count: "exact", head: true })
-      .eq("organisation_id", workspace.organisation.id)
+      .in("handover_id", ids)
       .eq("status", "open"),
   ]);
   const base = `/app/${workspace.organisation.slug}/handovers`;

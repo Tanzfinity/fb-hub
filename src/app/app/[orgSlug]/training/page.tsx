@@ -9,6 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, londonToday } from "@/core/time";
+import { WorkforceTabs } from "@/components/app-shell/section-tabs";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("training");
@@ -76,6 +77,7 @@ export default async function TrainingPage({ params }: PageProps<"/app/[orgSlug]
           ) : undefined
         }
       />
+      <WorkforceTabs ws={ws} />
 
       <Card>
         <CardHeader>

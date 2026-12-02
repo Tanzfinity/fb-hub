@@ -12,6 +12,8 @@ import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, formatTime, londonToday } from "@/core/time";
 import { startRun } from "@/modules/daily-operations/actions";
+import { WorkflowTabs } from "@/components/app-shell/section-tabs";
+import { getCurrentProperty } from "@/core/properties";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("checklists");
@@ -29,7 +31,8 @@ export default async function ChecklistsTodayPage({
   const canRun = can(ws, "checklists.complete");
 
   const supabase = await createClient();
-  const [{ data: today }, { data: onDemand }, { data: locations }] = await Promise.all([
+  const { current } = await getCurrentProperty(ws);
+  const [{ data: todayAll }, { data: onDemandAll }, { data: locationsAll }] = await Promise.all([
     supabase.rpc("todays_checklists", { p_organisation_id: ws.organisation.id }),
     supabase
       .from("checklist_templates")
@@ -47,7 +50,14 @@ export default async function ChecklistsTodayPage({
       .order("name"),
   ]);
 
-  const byLocation = new Map<string, NonNullable<typeof today>>();
+  // Only the selected property.
+  const today = (todayAll ?? []).filter((r) => !current || r.location_id === current.id);
+  const onDemand = (onDemandAll ?? []).filter(
+    (r) => !current || !r.location_id || r.location_id === current.id,
+  );
+  const locations = (locationsAll ?? []).filter((l) => !current || l.id === current.id);
+
+  const byLocation = new Map<string, typeof today>();
   for (const row of today ?? []) {
     byLocation.set(row.location_name, [...(byLocation.get(row.location_name) ?? []), row]);
   }
@@ -80,6 +90,7 @@ export default async function ChecklistsTodayPage({
           </>
         }
       />
+      <WorkflowTabs ws={ws} />
 
       {!today?.length ? (
         <Card>

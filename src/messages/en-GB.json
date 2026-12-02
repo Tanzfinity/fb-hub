@@ -156,8 +156,8 @@
     "slugHelp": "Used in your workspace link. Lowercase letters, numbers and hyphens.",
     "businessTypes": "What kind of business is it?",
     "businessTypesHelp": "Choose all that apply. This only shapes our recommendations.",
-    "firstLocation": "First location name",
-    "firstLocationHelp": "For example the site or venue name. You can add more later.",
+    "firstLocation": "First property name",
+    "firstLocationHelp": "For example the hotel, restaurant or venue name. You can add more later.",
     "submit": "Create workspace",
     "errors": {
       "slugTaken": "That web address is already taken. Please choose another.",
@@ -172,8 +172,8 @@
       "actions": "Action Centre",
       "operations": "Operations",
       "people": "People",
-      "knowledge": "Knowledge",
-      "settings": "Settings",
+      "knowledge": "SOP & Knowledge",
+      "settings": "Settings & Permissions",
       "more": "More",
       "checklists": "Checklists",
       "tasks": "Tasks",
@@ -181,11 +181,27 @@
       "procedures": "Procedures",
       "notifications": "Notifications",
       "staff": "Team",
-      "training": "Training"
+      "training": "Training",
+      "overview": "Overview",
+      "workflows": "Tasks & Workflows",
+      "workforce": "Workforce",
+      "incidents": "Incidents & Handovers",
+      "properties": "Properties & Departments",
+      "groups": {
+        "operations": "Operations",
+        "knowledge": "Knowledge",
+        "administration": "Administration"
+      },
+      "short": {
+        "workflows": "Tasks",
+        "workforce": "Team",
+        "incidents": "Handovers",
+        "knowledge": "SOPs"
+      }
     },
     "workspaceSwitcher": "Switch organisation",
-    "allLocations": "All locations",
-    "noLocations": "No locations yet",
+    "allLocations": "All properties",
+    "noLocations": "No properties yet",
     "dashboard": {
       "periods": {
         "morning": "morning",
@@ -198,13 +214,13 @@
       "actionCentreEmptyHint": "Overdue checks, outstanding acknowledgements and corrective actions will appear here, most urgent first.",
       "setupTitle": "Getting started",
       "setupOrg": "Organisation created",
-      "setupLocation": "Add your first location",
+      "setupLocation": "Add your first property",
       "setupTeam": "Invite your team",
       "setupModules": "Choose your modules",
       "stepDone": "(done)",
       "stepToDo": "(to do)",
       "greetingLead": "Good {period},",
-      "noDepartments": "No departments yet. Add them under Settings → Locations.",
+      "noDepartments": "No departments yet. Add them under Properties & Departments.",
       "widgetEmpty": "Nothing to show yet.",
       "widgetArrives": "Arrives with {module}.",
       "overdueCount": "{count} overdue",
@@ -220,7 +236,38 @@
     },
     "notFound": "We couldn't find that organisation, or you don't have access to it.",
     "newOrganisation": "New organisation",
-    "notificationsLabel": "Notifications ({count} unread)"
+    "notificationsLabel": "Notifications ({count} unread)",
+    "collapseMenu": "Collapse menu",
+    "expandMenu": "Expand menu",
+    "propertySelect": "Current property",
+    "noProperties": "No properties yet",
+    "breadcrumbs": "Breadcrumb",
+    "sectionTabs": {
+      "workflowsLabel": "Tasks & Workflows",
+      "workforceLabel": "Workforce",
+      "tasks": "Tasks",
+      "checklists": "Checklists",
+      "actionCentre": "Action Centre",
+      "people": "People",
+      "skills": "Skills matrix",
+      "onboarding": "Onboarding steps",
+      "training": "Training"
+    },
+    "search": {
+      "label": "Search",
+      "title": "Search",
+      "placeholder": "Search tasks, procedures, people…",
+      "hint": "Type at least 2 characters. Results only include what you have access to.",
+      "none": "Nothing found for “{q}”",
+      "noneHint": "Try a shorter word, or check the spelling.",
+      "groups": {
+        "tasks": "Tasks",
+        "procedures": "Procedures",
+        "courses": "Training courses",
+        "checklists": "Checklists",
+        "people": "People"
+      }
+    }
   },
   "moduleCategories": {
     "operations": "Operations",
@@ -261,7 +308,7 @@
     "remove": "Remove",
     "nav": {
       "organisation": "Organisation",
-      "locations": "Locations",
+      "locations": "Properties",
       "people": "People",
       "roles": "Roles",
       "modules": "Modules"
@@ -294,11 +341,11 @@
       "useRecommended": "Use the recommended set"
     },
     "locations": {
-      "addTitle": "Add a location",
-      "addDescription": "A site, venue or property. Departments and outlets belong to a location.",
-      "add": "Add location",
-      "created": "Location added.",
-      "name": "Location name",
+      "addTitle": "Add a property",
+      "addDescription": "A hotel, restaurant, bar or other venue. Departments and outlets belong to a property.",
+      "add": "Add property",
+      "created": "Property added.",
+      "name": "Property name",
       "addressLine1": "Address line 1",
       "addressLine2": "Address line 2",
       "town": "Town or city",
@@ -318,17 +365,17 @@
       "outletName": "Outlet name",
       "outletPlaceholder": "e.g. Garden bar",
       "addOutlet": "Add outlet",
-      "empty": "No locations yet",
-      "emptyBody": "Add your first site to organise departments and assign your team.",
-      "archivedTitle": "Archived locations"
+      "empty": "No properties yet",
+      "emptyBody": "Add your first property to organise departments and assign your team.",
+      "archivedTitle": "Archived properties"
     },
     "people": {
       "inviteTitle": "Invite someone",
       "inviteDescription": "Create a secure invitation link and send it however suits you — WhatsApp, text or email. It only works for the email address you enter and expires after 7 days.",
       "email": "Their email address",
       "role": "Role",
-      "location": "Location",
-      "noLocation": "No specific location",
+      "location": "Property",
+      "noLocation": "No specific property",
       "createLink": "Create invitation link",
       "invited": "Invitation link created for {email}.",
       "linkHelp": "Send this link to them. They'll sign in or create an account with that email address, then join.",
@@ -357,10 +404,10 @@
       "roleTitle": "Role",
       "roleDescription": "Their role decides what they can see and do. You can only choose roles that don't exceed your own permissions.",
       "saveRole": "Save role",
-      "locationsTitle": "Locations",
-      "locationsDescription": "People without access to every location only see the locations ticked here.",
-      "noLocationsYet": "Add a location first.",
-      "saveLocations": "Save locations",
+      "locationsTitle": "Properties",
+      "locationsDescription": "People without access to every property only see the properties ticked here.",
+      "noLocationsYet": "Add a property first.",
+      "saveLocations": "Save properties",
       "accessTitle": "Access",
       "suspendDescription": "Suspending removes their access straight away. Their records stay in place, and you can restore access at any time.",
       "reactivateDescription": "Restore this person's access to the organisation.",
@@ -450,7 +497,7 @@
     "maintenance": "Maintenance",
     "events": "Upcoming events",
     "audits": "Audits",
-    "location_comparison": "Location comparison"
+    "location_comparison": "Property comparison"
   },
   "moduleNames": {
     "daily_operations": "Daily Operations",
@@ -482,7 +529,7 @@
   "permissionGroups": {
     "org": "Organisation",
     "billing": "Billing",
-    "locations": "Locations",
+    "locations": "Properties",
     "people": "People",
     "roles": "Roles",
     "modules": "Modules",
@@ -505,7 +552,7 @@
   },
   "actionCentre": {
     "title": "Action Centre",
-    "description": "Everything that needs attention across your sites, most urgent first. Each item links straight to where it's fixed.",
+    "description": "Everything that needs attention across your properties, most urgent first. Each item links straight to where it's fixed.",
     "needsAttention": "Needs attention",
     "empty": "Nothing needs your attention right now.",
     "emptyHint": "Overdue checks, out-of-range readings, procedures to read, overdue tasks and handovers waiting for you will appear here.",
@@ -627,8 +674,8 @@
       "namePlaceholder": "e.g. Opening checks",
       "description": "Description",
       "category": "Type",
-      "location": "Location",
-      "allLocations": "All locations",
+      "location": "Property",
+      "allLocations": "All properties",
       "frequency": "When",
       "dueTime": "Due by",
       "dueTimeHint": "It shows as overdue after this time.",
@@ -715,13 +762,13 @@
       "priority": "Priority",
       "due": "Due",
       "recurrence": "Repeats",
-      "location": "Location"
+      "location": "Property"
     },
     "people": "People",
     "roles": "Roles",
     "anyone": "Anyone who is a {role}",
     "unassigned": "Unassigned",
-    "anyLocation": "Any location",
+    "anyLocation": "Any property",
     "create": "Create task",
     "views": {
       "mine": "My tasks",
@@ -786,7 +833,7 @@
     "acknowledgedBadge": "Acknowledged",
     "awaiting": "Awaiting acknowledgement",
     "taskCreated": "Task created",
-    "noLocations": "Add a location first (Settings → Locations).",
+    "noLocations": "Add a property first (Properties & Departments).",
     "byline": "By {name} at {time}",
     "submitted": "Handover submitted. Managers on the next shift have been notified.",
     "acknowledgedBy": "Acknowledged by {name} at {time}.",
@@ -829,9 +876,9 @@
     },
     "form": {
       "shiftTitle": "Shift",
-      "location": "Location",
+      "location": "Property",
       "department": "Department",
-      "wholeSite": "Whole site",
+      "wholeSite": "Whole property",
       "shift": "Shift",
       "notes": "Summary",
       "notesHint": "How did the shift go? Anything the next team should know.",
@@ -921,8 +968,8 @@
       "requiresAck": "Ask people to read and acknowledge it",
       "roles": "Roles",
       "rolesHint": "Only people in these roles.",
-      "locations": "Locations",
-      "locationsHint": "Only people working at these locations.",
+      "locations": "Properties",
+      "locationsHint": "Only people working at these properties.",
       "createDraft": "Save draft",
       "saveDraft": "Save draft",
       "saveAndSubmit": "Save and submit for approval"
@@ -933,7 +980,7 @@
   },
   "staff": {
     "title": "Team",
-    "description": "Profiles, onboarding, certificates and skills for the people at your sites.",
+    "description": "Profiles, onboarding, certificates and skills for the people at your properties.",
     "profileTitle": "Team member",
     "emptyTeam": "Nobody to show yet.",
     "onboardingProgress": "Onboarding {done}/{total}",
@@ -958,7 +1005,7 @@
       "startDate": "Start date",
       "phone": "Phone",
       "notes": "Manager notes",
-      "notesHint": "Visible to managers at this person's sites and to the person themselves. Don't record health or other sensitive information here.",
+      "notesHint": "Visible to managers at this person's properties and to the person themselves. Don't record health or other sensitive information here.",
       "save": "Save details"
     },
     "onboarding": {
@@ -1017,7 +1064,7 @@
     "skills": {
       "title": "Skills",
       "none": "No skills set up yet.",
-      "noneHint": "Add the skills that matter on your sites, such as grill, barista or cellar.",
+      "noneHint": "Add the skills that matter at your properties, such as grill, barista or cellar.",
       "matrixTitle": "Skills matrix",
       "matrixDescription": "Who can do what, so you can plan shifts and spot training gaps.",
       "person": "Person",
@@ -1092,7 +1139,7 @@
     },
     "assign": {
       "title": "Assign",
-      "description": "People you can assign at your sites. They'll get a notification.",
+      "description": "People you can assign at your properties. They'll get a notification.",
       "people": "People",
       "alreadyOpen": "Already assigned",
       "dueOn": "Complete by",

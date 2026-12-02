@@ -40,7 +40,7 @@ test("Phase 2: organisation setup, invitations, roles and access", async ({ brow
     await page.getByLabel("Workspace web address").fill(slug);
     await page.getByText("Pub", { exact: true }).click();
     await page.getByText("Restaurant", { exact: true }).click();
-    await page.getByLabel(/First location name/).fill("Main site");
+    await page.getByLabel(/First property name/).fill("Main site");
     await page.getByRole("button", { name: "Create workspace" }).click();
     await page.waitForURL(`**/app/${slug}`);
     await expect(page.getByRole("heading", { name: "Getting started" })).toBeVisible();
@@ -57,8 +57,26 @@ test("Phase 2: organisation setup, invitations, roles and access", async ({ brow
     await page.getByRole("button", { name: "Add outlet" }).click();
     await expect(page.getByText("Garden bar")).toBeVisible();
     await page.locator("#new-name").fill("Second site");
-    await page.getByRole("button", { name: "Add location" }).click();
+    await page.getByRole("button", { name: "Add property" }).click();
     await expect(page.getByRole("heading", { name: "Second site" })).toBeVisible();
+  });
+
+  await test.step("owner switches property and collapses the menu", async () => {
+    await page.goto(`/app/${slug}`);
+    const selector = page.getByLabel("Current property");
+    await expect(selector).toHaveValue(/.+/);
+    await selector.selectOption({ label: "Second site" });
+    await expect(page.locator('form[aria-busy="false"]').filter({ has: selector })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    await page.reload();
+    await expect(page.getByLabel("Current property").locator("option:checked")).toHaveText(
+      "Second site",
+    );
+    await page.getByRole("button", { name: "Collapse menu" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-sidebar", "collapsed");
+    await page.getByRole("button", { name: "Expand menu" }).click();
+    await expect(page.locator("html")).not.toHaveAttribute("data-sidebar", "collapsed");
+    await selector.selectOption({ label: "Main site" });
   });
 
   await test.step("owner customises the dashboard", async () => {
@@ -88,7 +106,7 @@ test("Phase 2: organisation setup, invitations, roles and access", async ({ brow
     await page.goto(`/app/${slug}/settings/people`);
     await page.getByLabel("Their email address").fill(staff.email);
     await page.getByLabel("Role").selectOption({ label: "Team member" });
-    await page.getByLabel("Location").selectOption({ label: "Main site" });
+    await page.getByLabel("Property", { exact: true }).selectOption({ label: "Main site" });
     await page.getByRole("button", { name: "Create invitation link" }).click();
     const linkInput = page.getByLabel("Invitation link");
     await expect(linkInput).toBeVisible();

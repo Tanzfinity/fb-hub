@@ -4,6 +4,17 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Changed — 02/12/2026 · Redesign Stage B: layout and navigation
+- **Sidebar:** grouped into Operations, Knowledge and Administration. Overview, Tasks & Workflows, Workforce, Incidents & Handovers, SOP & Knowledge, Properties & Departments, Settings & Permissions. 240px wide, collapsible to icons (remembered on the device). All existing URLs keep working.
+- **Section tabs:** Tasks / Checklists / Action Centre under Tasks & Workflows; People / Skills matrix / Onboarding steps / Training under Workforce.
+- **Header:** "Current property" selector for people working at more than one property (remembered per organisation; only offers properties the person may use), breadcrumbs, global search, notifications.
+- **Property-specific lists:** today's checklists, handovers and open issues, tasks (plus tasks not tied to a property), the team list and the dashboard widgets show the selected property. The Action Centre and notifications still cover every property the person can access.
+- **Global search** (`/search`) across tasks, procedures, training courses, checklist templates and people. Every query runs as the user under row-level security.
+- **Naming:** "Locations" are now **Properties** throughout the interface; the database is unchanged.
+- **Phone:** shorter tab-bar labels; Notifications moved to the header bell (its page is kept).
+- **Fixed:** dashboard cards were wider than the screen on phones.
+- End-to-end tests cover property switching, the collapsed menu, search and breadcrumbs.
+
 ### Changed — 01/12/2026 · Redesign Stage A: Modern Enterprise visual system
 - New owner-approved palette: deep navy, intelligence teal, soft grey. Text tones adjusted to pass WCAG 2.2 AA (see DESIGN_SYSTEM.md §A).
 - Inter only (Plus Jakarta Sans and Instrument Serif removed); 8px buttons and inputs, 10px cards; borders instead of card shadows; 3px teal focus ring.

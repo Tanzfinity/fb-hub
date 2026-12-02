@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
 import { AppShell } from "@/components/app-shell/app-shell";
 import { NoticeProvider } from "@/components/forms/notices";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspace, listMyOrganisations } from "@/core/tenancy";
+import { getCurrentProperty } from "@/core/properties";
 
 export async function generateMetadata({
   params,
@@ -16,17 +16,11 @@ export async function generateMetadata({
 export default async function WorkspaceLayout({ children, params }: LayoutProps<"/app/[orgSlug]">) {
   const { orgSlug } = await params;
   const workspace = await getWorkspace(orgSlug);
-  const t = await getTranslations("app");
 
   const supabase = await createClient();
-  const [organisations, { data: locations }, { count: unreadCount }] = await Promise.all([
+  const [organisations, { current, properties }, { count: unreadCount }] = await Promise.all([
     listMyOrganisations(),
-    supabase
-      .from("locations")
-      .select("id, name")
-      .eq("organisation_id", workspace.organisation.id)
-      .is("archived_at", null)
-      .order("name"),
+    getCurrentProperty(workspace),
     supabase
       .from("notifications")
       .select("id", { count: "exact", head: true })
@@ -34,18 +28,12 @@ export default async function WorkspaceLayout({ children, params }: LayoutProps<
       .is("read_at", null),
   ]);
 
-  const locationLabel =
-    !locations || locations.length === 0
-      ? t("noLocations")
-      : locations.length === 1
-        ? locations[0].name
-        : t("allLocations");
-
   return (
     <AppShell
       workspace={workspace}
       organisations={organisations}
-      locationLabel={locationLabel}
+      property={current}
+      properties={properties}
       unreadCount={unreadCount ?? 0}
     >
       <NoticeProvider>{children}</NoticeProvider>

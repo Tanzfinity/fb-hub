@@ -14,6 +14,8 @@ import { displayName, listPeople } from "@/core/people";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime, nowMs } from "@/core/time";
 import { createTask } from "@/modules/tasks/actions";
+import { WorkflowTabs } from "@/components/app-shell/section-tabs";
+import { getCurrentProperty } from "@/core/properties";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("tasks");
@@ -41,12 +43,15 @@ export default async function TasksPage({
   const base = `/app/${ws.organisation.slug}/tasks`;
 
   const supabase = await createClient();
+  const { current } = await getCurrentProperty(ws);
   let query = supabase
     .from("tasks")
     .select(
       "id, title, priority, due_at, status, assignee_id, assigned_role_id, recurrence, location_id",
     )
     .eq("organisation_id", ws.organisation.id);
+  // Tasks at the selected property, plus tasks not tied to any property.
+  if (current) query = query.or(`location_id.is.null,location_id.eq.${current.id}`);
   if (view === "done")
     query = query
       .in("status", ["done", "cancelled"])
@@ -90,6 +95,7 @@ export default async function TasksPage({
         title={t("title")}
         description={t("description")}
       />
+      <WorkflowTabs ws={ws} />
 
       <details className="group bg-surface border-border rounded-lg border shadow-md">
         <summary className="flex cursor-pointer list-none items-center gap-2 p-5 font-semibold [&::-webkit-details-marker]:hidden">

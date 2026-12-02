@@ -12,6 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace } from "@/core/tenancy";
 import { formatDateTime } from "@/core/time";
 import { resolveCorrectiveAction } from "@/modules/daily-operations/actions";
+import { WorkflowTabs } from "@/components/app-shell/section-tabs";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("actionCentre");
@@ -50,6 +51,7 @@ export default async function ActionCentrePage({ params }: PageProps<"/app/[orgS
         title={t("title")}
         description={t("description")}
       />
+      <WorkflowTabs ws={ws} />
 
       <Card>
         <CardHeader>

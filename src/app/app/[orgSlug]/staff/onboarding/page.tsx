@@ -14,7 +14,7 @@ import {
   addSuggestedOnboardingSteps,
   archiveOnboardingStep,
 } from "@/modules/staff/actions";
-import { StaffTabs } from "@/modules/staff/components/staff-tabs";
+import { WorkforceTabs } from "@/components/app-shell/section-tabs";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("staff");
@@ -46,7 +46,7 @@ export default async function OnboardingStepsPage({
         title={t("onboarding.stepsTitle")}
         description={t("onboarding.stepsDescription")}
       />
-      <StaffTabs ws={ws} />
+      <WorkforceTabs ws={ws} />
       <Card>
         <CardHeader>
           <CardTitle>{t("onboarding.title")}</CardTitle>

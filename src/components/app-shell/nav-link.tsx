@@ -6,6 +6,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   Bell,
   BookOpen,
+  Building2,
   ClipboardCheck,
   GraduationCap,
   Home,
@@ -27,6 +28,7 @@ const ICONS: Record<string, LucideIcon> = {
   tasks: SquareCheckBig,
   handovers: MessagesSquare,
   sops: BookOpen,
+  properties: Building2,
   staff: Users,
   training: GraduationCap,
   bell: Bell,
@@ -36,34 +38,49 @@ const ICONS: Record<string, LucideIcon> = {
 export type NavItem = {
   href: string;
   label: string;
+  /** Shorter label for the phone tab bar. */
+  short?: string;
   icon: keyof typeof ICONS;
   exact?: boolean;
   badge?: number;
+  /** Other path prefixes that belong to this entry (e.g. its section tabs). */
+  match?: string[];
+  /** Path prefixes that belong to a different entry. */
+  exclude?: string[];
 };
 
-function useIsActive(href: string, exact?: boolean) {
-  const pathname = usePathname();
-  return exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+const under = (pathname: string, prefix: string) =>
+  pathname === prefix || pathname.startsWith(`${prefix}/`);
+
+export function isNavItemActive(item: NavItem, pathname: string) {
+  if (item.exclude?.some((p) => under(pathname, p))) return false;
+  if (item.exact) return pathname === item.href;
+  return [item.href, ...(item.match ?? [])].some((p) => under(pathname, p));
+}
+
+function useIsActive(item: NavItem) {
+  return isNavItemActive(item, usePathname());
 }
 
 export function SidebarLink({ item }: { item: NavItem }) {
-  const active = useIsActive(item.href, item.exact);
+  const active = useIsActive(item);
   const Icon = ICONS[item.icon];
   return (
     <Link
       href={item.href}
       aria-current={active ? "page" : undefined}
+      title={item.label}
       className={cn(
-        "relative flex h-11 items-center gap-3 rounded-md px-4 text-sm font-semibold transition-colors",
+        "collapsed:justify-center collapsed:px-0 relative flex h-10 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors",
         active
           ? "bg-ink-foreground/10 text-ink-foreground before:bg-accent before:absolute before:top-2.5 before:bottom-2.5 before:left-0 before:w-1 before:rounded-full"
           : "text-ink-muted hover:bg-ink-foreground/5 hover:text-ink-foreground",
       )}
     >
-      <Icon className="size-5" aria-hidden />
-      <span className="flex-1">{item.label}</span>
+      <Icon className="size-5 shrink-0" aria-hidden />
+      <span className="collapsed:sr-only flex-1 truncate">{item.label}</span>
       {item.badge ? (
-        <span className="bg-accent text-accent-foreground min-w-6 rounded-md px-2 text-center text-xs leading-6 font-bold">
+        <span className="collapsed:hidden bg-accent text-accent-foreground min-w-6 rounded-md px-2 text-center text-xs leading-6 font-bold">
           {item.badge > 99 ? "99+" : item.badge}
         </span>
       ) : null}
@@ -72,7 +89,7 @@ export function SidebarLink({ item }: { item: NavItem }) {
 }
 
 export function BottomTabLink({ item }: { item: NavItem }) {
-  const active = useIsActive(item.href, item.exact);
+  const active = useIsActive(item);
   const Icon = ICONS[item.icon];
   return (
     <Link
@@ -84,7 +101,7 @@ export function BottomTabLink({ item }: { item: NavItem }) {
       )}
     >
       <Icon className="size-6" aria-hidden />
-      {item.label}
+      <span className="max-w-full truncate px-1">{item.short ?? item.label}</span>
     </Link>
   );
 }

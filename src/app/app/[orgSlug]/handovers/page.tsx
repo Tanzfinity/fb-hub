@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import { displayName, listPeople } from "@/core/people";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime } from "@/core/time";
+import { getCurrentProperty } from "@/core/properties";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("handovers");
@@ -26,18 +27,26 @@ export default async function HandoversPage({ params }: PageProps<"/app/[orgSlug
   const base = `/app/${ws.organisation.slug}/handovers`;
 
   const supabase = await createClient();
+  const { current } = await getCurrentProperty(ws);
+  // Open issues belong to a handover; limit them to the selected property's handovers.
+  const { data: propertyHandovers } = current
+    ? await supabase.from("handovers").select("id").eq("location_id", current.id).limit(1000)
+    : { data: null };
+  const handoverIds = propertyHandovers?.map((h) => h.id);
   const [{ data: handovers }, { data: openItems }, { data: locations }, people] = await Promise.all(
     [
       supabase
         .from("handovers")
         .select("id, location_id, shift_label, notes, author_id, submitted_at, acknowledged_at")
         .eq("organisation_id", ws.organisation.id)
+        .in("location_id", current ? [current.id] : [])
         .order("submitted_at", { ascending: false })
         .limit(30),
       supabase
         .from("handover_items")
         .select("id, handover_id, kind, body, severity, created_at, converted_task_id")
         .eq("organisation_id", ws.organisation.id)
+        .in("handover_id", handoverIds ?? [])
         .eq("status", "open")
         .order("created_at", { ascending: false })
         .limit(50),
