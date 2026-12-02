@@ -9,6 +9,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **White side menu:** the desktop menu is white with a thin border instead of dark navy, matching the phone. The active page is highlighted in the brand colour. The menu panels on the Me and More pages match.
 - **New landing-page screenshots** of the current app: the manager Overview on the laptop, a team member's phone with today's briefing and Report an issue, reporting an issue, and a checklist with an out-of-range fridge reading. The modules list now includes issues and incidents, daily briefings and phone alerts.
 - Fixed: the left phone picture on the landing page had an empty dark band at the bottom.
+- **Sign-in page:** the dark left-hand panel (desktop) now shows a collage of hospitality photos (a chef plating under heat lamps, plates at the pass, a hotel bedroom, a restaurant dining room) with the F&B Hub staff app on a phone. Photos are from Unsplash under the Unsplash Licence (free commercial use); credits in `public/auth/CREDITS.md`.
 
 ### Added — 02/12/2026 · Redesign Stage D: manager experience and department-level access
 - **New Overview for managers:** headline numbers for the selected property (checks today, open tasks with overdue, open issues with urgent, items waiting for you), today's priorities from the Action Centre, and a **Departments today** panel showing open issues and tasks per department. Your chosen widgets still appear below.

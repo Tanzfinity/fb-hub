@@ -1,27 +1,66 @@
+import Image from "next/image";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Logo } from "@/components/brand/logo";
-import { Ribbon } from "@/components/brand/decor";
+// Photos: Unsplash (unsplash.com/license — free for commercial use). See public/auth/CREDITS.md.
+import chefPlating from "../../../public/auth/chef-plating.jpg";
+import chefPass from "../../../public/auth/chef-pass.jpg";
+import hotelRoom from "../../../public/auth/hotel-room.jpg";
+import restaurant from "../../../public/auth/restaurant.jpg";
+import phoneShot from "../../../public/marketing/app-mobile.png";
+
+const photo = "h-full w-full rounded-xl object-cover shadow-lg";
 
 export default async function AuthLayout({ children }: { children: React.ReactNode }) {
   const t = await getTranslations("auth.panel");
   return (
     <div className="flex min-h-full flex-1">
-      {/* Brand panel (desktop) */}
-      <aside className="bg-ink text-ink-foreground relative hidden w-[44%] flex-col justify-between overflow-hidden p-12 lg:flex">
-        <Ribbon className="right-0 bottom-0 h-2/3 w-3/4 opacity-90" />
+      {/* Brand panel (desktop): real hospitality photos and the app on a phone. */}
+      <aside className="bg-ink text-ink-foreground sticky top-0 hidden h-dvh w-[44%] flex-col gap-6 overflow-hidden p-10 lg:flex xl:gap-8 xl:p-12">
+        <div
+          className="pointer-events-none absolute -top-40 -right-40 size-[32rem] rounded-full bg-[radial-gradient(circle,rgb(28_155_145/0.25),transparent_65%)]"
+          aria-hidden
+        />
         <Link href="/" aria-label="F&B Hub home" className="relative">
           <Logo />
         </Link>
+
+        <div className="flex min-h-0 flex-1 items-center" aria-hidden>
+          <div className="relative h-full max-h-[620px] w-full">
+            <div className="grid h-full grid-cols-5 grid-rows-6 gap-3">
+              <div className="col-span-3 row-span-4">
+                <Image src={chefPlating} alt="" sizes="22vw" priority className={photo} />
+              </div>
+              <div className="col-span-2 row-span-3">
+                <Image src={hotelRoom} alt="" sizes="15vw" className={photo} />
+              </div>
+              <div className="col-span-2 row-span-3">
+                <Image src={restaurant} alt="" sizes="15vw" className={photo} />
+              </div>
+              <div className="col-span-3 row-span-2">
+                <Image src={chefPass} alt="" sizes="22vw" className={`${photo} object-[50%_70%]`} />
+              </div>
+            </div>
+            <div className="absolute right-[-3%] bottom-[-3%] aspect-[390/760] h-[64%] max-h-[380px] rounded-[1.8rem] border-[6px] border-[#0b1420] bg-[#0b1420] shadow-2xl">
+              <Image
+                src={phoneShot}
+                alt=""
+                sizes="200px"
+                className="block h-full w-full rounded-[1.4rem] object-cover object-top"
+              />
+            </div>
+          </div>
+        </div>
+
         <div className="relative max-w-md">
-          <h2 className="text-5xl leading-[1.05]">
+          <h2 className="text-4xl leading-[1.05] xl:text-5xl">
             <span className="font-light">{t("titleLight")}</span>{" "}
             <span className="font-extrabold">
               {t("titleBold")} <span className="accent-word text-accent">{t("titleAccent")}</span>{" "}
               {t("titleEnd")}
             </span>
           </h2>
-          <p className="text-ink-foreground/70 mt-5 text-lg">{t("body")}</p>
+          <p className="text-ink-foreground/70 mt-4 text-lg">{t("body")}</p>
         </div>
       </aside>
 
