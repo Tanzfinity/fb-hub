@@ -204,4 +204,6 @@ The PWA is the mobile strategy until there is evidence (push reliability on iOS,
 | 02/12/2026 | Frontline staff (no team-management permissions, `isFrontline()`) get a separate phone home and tab bar; chosen by permissions, never role names | Implemented |
 | 02/12/2026 | Issues and briefings are separate modules (`incidents`, `briefings`), on by default; briefings are immutable once published | Implemented |
 | 02/12/2026 | Web Push sent by a Supabase Edge Function triggered via `pg_net`, ID-only payload, VAPID key as a Supabase secret (owner chose Option A) | Implemented |
+| 02/12/2026 | Department scoping is a narrowing rule on top of property access: a department on an assignment limits the person unless their role has `departments.access_all`; one SQL helper serves RLS and notifications | Implemented |
+| 02/12/2026 | Managers get Overview/Briefing/Approvals/Tasks/More on phones; the approvals inbox reads existing records (no separate approvals table) | Implemented |
 | 01/12/2026 | F&B Hub will not run payroll (PAYE/NI/RTI/pensions); it exports approved hours and pay data to UK payroll software | Proposed |

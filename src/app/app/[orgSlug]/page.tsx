@@ -21,6 +21,8 @@ import { Badge } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, isFrontline, type Workspace } from "@/core/tenancy";
 import { StaffHome } from "@/components/staff-home/staff-home";
+import { OverviewStats } from "@/components/overview/overview-stats";
+import { DepartmentsToday } from "@/components/overview/departments-today";
 import { isWidgetKey, WIDGETS, type WidgetKey } from "@/core/widgets";
 import { timeZone } from "@/i18n/request";
 import { ActionList } from "@/components/action-centre/action-list";
@@ -87,10 +89,15 @@ export default async function DashboardPage({ params }: PageProps<"/app/[orgSlug
         <p className="text-muted-foreground max-w-2xl">{t("intro")}</p>
       </div>
 
+      <OverviewStats ws={workspace} />
+
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 [&>*]:min-w-0">
-        {widgets.map((key) => (
-          <Widget key={key} widget={key} workspace={workspace} />
-        ))}
+        {widgets
+          .filter((key) => key !== "departments")
+          .map((key) => (
+            <Widget key={key} widget={key} workspace={workspace} />
+          ))}
+        <DepartmentsToday ws={workspace} />
       </div>
     </div>
   );

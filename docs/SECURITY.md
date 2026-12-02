@@ -91,6 +91,13 @@ _Last updated: 01/12/2026_
 - `notifications.pushed_at` cannot be changed by signed-in users.
 - Tests: `supabase/tests/push_test.sql` — 5/5.
 
+## 1h. Department-level access (Stage D, 02/12/2026)
+
+- One rule in SQL (`private.person_can_access_department`) decides department visibility for tasks, handovers, issues, staff records and notification recipients; the app never filters by department as a security control.
+- Narrowing only: existing assignments have no department, so no one gained or lost access when this shipped. Reporters, authors, assignees and issue owners always keep access to their own records.
+- `departments.access_all` is a permission key like any other; roles are never checked by name.
+- Tests: `supabase/tests/rls_stage_d_test.sql` — 10/10 (department manager sees own department only, cannot create or move work into another department, is not notified about it; duty manager and whole-property supervisor unaffected; department must belong to the task's property; cross-organisation isolation).
+
 ## 2. Rules (mandatory)
 
 1. **Never** commit secrets. Only `.env.example` with placeholder names is committed.

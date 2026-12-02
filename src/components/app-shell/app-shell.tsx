@@ -6,7 +6,7 @@ import { signOut } from "@/app/(auth)/actions";
 import { isFrontline, type OrganisationSummary, type Workspace } from "@/core/tenancy";
 import type { Property } from "@/core/properties";
 import { formatDateTime } from "@/core/time";
-import { buildNavSections, buildStaffTabs } from "./nav-items";
+import { buildManagerTabs, buildNavSections, buildStaffTabs } from "./nav-items";
 import { Breadcrumbs, PropertySelect, SidebarToggle } from "./shell-controls";
 import { BottomTabLink, SidebarLink, type NavItem } from "./nav-link";
 import { ThemeSwitch } from "./theme-switch";
@@ -36,13 +36,11 @@ export async function AppShell({
   const base = `/app/${workspace.organisation.slug}`;
 
   const sections = await buildNavSections(workspace);
-  const navItems = sections.flatMap((s) => s.items);
-  // Phones: up to four destinations plus "More" (which lists everything).
-  const operational = navItems.filter((i) => i.icon !== "settings" && i.icon !== "properties");
-  // Frontline staff get their own tab bar (Home, Tasks, Briefing, Alerts, Me).
+  // Phones: frontline staff get Home, Tasks, Briefing, Alerts and Me; managers get
+  // Overview, Briefing, Approvals, Tasks and More (which lists everything).
   const mobileItems: NavItem[] = isFrontline(workspace)
     ? await buildStaffTabs(workspace, unreadCount)
-    : [...operational.slice(0, 4), { href: `${base}/more`, label: t("nav.more"), icon: "more" }];
+    : await buildManagerTabs(workspace);
 
   const displayName = workspace.user.fullName ?? workspace.user.email ?? "";
 

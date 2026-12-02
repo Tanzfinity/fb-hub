@@ -343,51 +343,70 @@ export async function setMemberStatus(_: ActionResult, fd: FormData) {
   });
 }
 
+/**
+ * Where someone works: for each property, not there, the whole property, or one
+ * department. Form fields are `assign_<locationId>` = "" | "all" | <departmentId>.
+ * One department means department-level access (see can_access_department in SQL).
+ */
 export async function updateMemberLocations(_: ActionResult, fd: FormData) {
   return run(fd, ["people.manage"], async ({ ws, supabase, t }) => {
     const membershipId = uuidSchema.safeParse(fd.get("membershipId"));
     if (!membershipId.success) invalid(t);
-    const selected = new Set(
-      fd.getAll("locationIds").filter((v): v is string => uuidSchema.safeParse(v).success),
-    );
 
-    // Only locations the manager can see are considered.
-    const { data: visible } = await supabase
-      .from("locations")
-      .select("id")
-      .eq("organisation_id", ws.organisation.id);
+    // Only properties and departments the manager can see are considered.
+    const [{ data: visible }, { data: departments }] = await Promise.all([
+      supabase.from("locations").select("id").eq("organisation_id", ws.organisation.id),
+      supabase
+        .from("departments")
+        .select("id, location_id")
+        .eq("organisation_id", ws.organisation.id)
+        .is("archived_at", null),
+    ]);
     const visibleIds = new Set((visible ?? []).map((l) => l.id));
-    if ([...selected].some((id) => !visibleIds.has(id))) invalid(t);
+    const deptLocation = new Map((departments ?? []).map((d) => [d.id, d.location_id]));
+
+    const wanted = new Map<string, string | null>();
+    for (const [key, raw] of fd.entries()) {
+      if (!key.startsWith("assign_")) continue;
+      const locationId = key.slice("assign_".length);
+      const value = String(raw);
+      if (!visibleIds.has(locationId)) invalid(t);
+      if (value === "") continue;
+      if (value === "all") wanted.set(locationId, null);
+      else if (deptLocation.get(value) === locationId) wanted.set(locationId, value);
+      else invalid(t);
+    }
 
     const { data: current, error: readError } = await supabase
       .from("employee_assignments")
-      .select("id, location_id")
-      .eq("membership_id", membershipId.data)
-      .is("department_id", null);
+      .select("id, location_id, department_id")
+      .eq("membership_id", membershipId.data);
     if (readError) dbError(t, readError);
 
-    const currentIds = new Set((current ?? []).map((a) => a.location_id));
-    const toRemove = (current ?? []).filter(
-      (a) => visibleIds.has(a.location_id) && !selected.has(a.location_id),
-    );
-    const toAdd = [...selected].filter((id) => !currentIds.has(id));
+    const keep = new Set<string>();
+    const toRemove: string[] = [];
+    for (const a of current ?? []) {
+      if (!visibleIds.has(a.location_id)) continue;
+      const want = wanted.get(a.location_id);
+      if (want !== undefined && want === a.department_id && !keep.has(a.location_id)) {
+        keep.add(a.location_id);
+      } else {
+        toRemove.push(a.id);
+      }
+    }
+    const toAdd = [...wanted.entries()].filter(([locationId]) => !keep.has(locationId));
 
     if (toRemove.length > 0) {
-      const { error } = await supabase
-        .from("employee_assignments")
-        .delete()
-        .in(
-          "id",
-          toRemove.map((a) => a.id),
-        );
+      const { error } = await supabase.from("employee_assignments").delete().in("id", toRemove);
       if (error) dbError(t, error);
     }
     if (toAdd.length > 0) {
       const { error } = await supabase.from("employee_assignments").insert(
-        toAdd.map((locationId) => ({
+        toAdd.map(([locationId, departmentId]) => ({
           organisation_id: ws.organisation.id,
           membership_id: membershipId.data,
           location_id: locationId,
+          department_id: departmentId,
         })),
       );
       if (error) dbError(t, error);

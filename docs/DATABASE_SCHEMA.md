@@ -164,6 +164,10 @@ Rules enforced in the database: staff records are visible to the person and to h
 ### briefings / briefing_acknowledgements
 A briefing targets a property (or every property — needs `locations.access_all`) and optionally a department, for a date between yesterday and +14 days. Audience: people assigned there (or with access to every property). Only `archived_at` can change after publishing. Acknowledgements: one per person, as themselves, immutable; publishers see who has read.
 
+## 2d. Redesign Stage D – Department-level access (implemented 02/12/2026)
+
+`employee_assignments.department_id` (already present) now matters: an assignment with a department limits a person to that department at that property, unless their role has `departments.access_all` (or `locations.access_all`). Records with no department stay property-wide. The rule lives in one function, `private.person_can_access_department(org, person, location, department)`, used by RLS on `tasks`, `handovers`, `incident_reports`, by `can_view_member`/`can_manage_member` for staff records, and by `members_with_permission_in()` for notifications. `tasks.department_id` (optional, must belong to the task's property). Briefings already target departments by audience.
+
 ## 3. Later phases (outline only)
 
 - **Training:** courses, course_versions, lessons, quizzes, quiz_questions, training_assignments, training_attempts, certificates, skills, role_skill_requirements, competency_signoffs.
@@ -211,11 +215,12 @@ A briefing targets a property (or every property — needs `locations.access_all
 | `20261202010654_titles_and_demo_seed_fix` | 02/12/2026 | Corrective-action titles show the safe range; demo seed records readings on the right items |
 | `20261202012554_stage_c_incidents` | 02/12/2026 | `incidents` module + `incidents.report/manage`; `incident_reports` (reporter/owner/manager visibility, managers or owner update, column grants, notify on report/assign/resolve, audit); private `incident-photos` bucket; switched on for existing workspaces |
 | `20261202012635_stage_c_briefings` | 02/12/2026 | `briefings` module + `briefings.publish`; `briefings` (immutable, archive only) and `briefing_acknowledgements`; `private.briefing_audience()`; notify the audience on publish; switched on for existing workspaces |
+| `20261202121504_stage_d_roles_and_departments` | 02/12/2026 | `departments.access_all`; General/Department/Duty Manager templates (and roles for existing organisations); `person_can_access_department()`, `can_access_department()`, `members_with_permission_in()`; department scoping on tasks, handovers, issues and staff records; `tasks.department_id` |
 | `20261202121009_push_service_grants` | 02/12/2026 | Minimal grants for the Edge Function's service role: read notifications and set `pushed_at`; read, delete and update `last_used_at` on `push_subscriptions` |
 | `20261202110020_push_notifications` | 02/12/2026 | `pg_net`; `push_subscriptions` (owner-only), `save_push_subscription()`; `notifications.pushed_at`; trigger handing new notifications to the `send-push` Edge Function |
 | `20261202012717_stage_c_action_centre_and_demo` | 02/12/2026 | `action_items()` adds open issues and unread briefings; `seed_demo()` wraps the previous seed (`seed_demo_base`) and adds sample issues and a briefing |
 
-Tests (self-rolling-back): `rls_core_test.sql` — **17/17**, `rls_phase2_test.sql` — **14/14**, `rls_phase3_test.sql` — **15/15**, `rls_phase4_test.sql` — **8/8**, `access_demo_test.sql` — passed, `rls_stage_c_test.sql` — **14/14**, `push_test.sql` — **5/5**; last run 02/12/2026.
+Tests (self-rolling-back): `rls_core_test.sql` — **17/17**, `rls_phase2_test.sql` — **14/14**, `rls_phase3_test.sql` — **15/15**, `rls_phase4_test.sql` — **8/8**, `access_demo_test.sql` — passed, `rls_stage_c_test.sql` — **14/14**, `push_test.sql` — **5/5**, `rls_stage_d_test.sql` — **10/10**; last run 02/12/2026.
 
 ## 1b. Phase 2 additions (implemented)
 

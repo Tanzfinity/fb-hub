@@ -5,7 +5,6 @@ import { getTranslations } from "next-intl/server";
 import { ArrowLeft } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, Select } from "@/components/ui/form-controls";
-import { CheckboxTile } from "@/components/ui/checkbox-tile";
 import { Alert, Badge } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -38,7 +37,13 @@ export default async function MemberPage({
     .maybeSingle();
   if (!member) notFound();
 
-  const [{ data: profile }, roles, { data: locations }, { data: assignments }] = await Promise.all([
+  const [
+    { data: profile },
+    roles,
+    { data: locations },
+    { data: assignments },
+    { data: departments },
+  ] = await Promise.all([
     supabase
       .from("profiles")
       .select("full_name, preferred_name, email")
@@ -51,12 +56,24 @@ export default async function MemberPage({
       .eq("organisation_id", workspace.organisation.id)
       .is("archived_at", null)
       .order("name"),
-    supabase.from("employee_assignments").select("location_id").eq("membership_id", member.id),
+    supabase
+      .from("employee_assignments")
+      .select("location_id, department_id")
+      .eq("membership_id", member.id),
+    supabase
+      .from("departments")
+      .select("id, name, location_id")
+      .eq("organisation_id", workspace.organisation.id)
+      .is("archived_at", null)
+      .order("name"),
   ]);
 
   const currentRole = roles.find((r) => r.id === member.role_id);
   const canEditRole = currentRole?.assignable ?? false;
-  const assigned = new Set((assignments ?? []).map((a) => a.location_id));
+  // One value per property: "" (not there), "all" (whole property) or a department.
+  const assigned = new Map(
+    (assignments ?? []).map((a) => [a.location_id, a.department_id ?? "all"] as const),
+  );
   const name = profile?.preferred_name || profile?.full_name || profile?.email || t("unknown");
 
   return (
@@ -118,17 +135,27 @@ export default async function MemberPage({
               {(locations ?? []).length === 0 ? (
                 <p className="text-muted-foreground text-sm">{t("noLocationsYet")}</p>
               ) : (
-                <div className="grid gap-2">
+                <div className="grid gap-4">
                   {(locations ?? []).map((l) => (
-                    <CheckboxTile
-                      key={l.id}
-                      name="locationIds"
-                      value={l.id}
-                      label={l.name}
-                      defaultChecked={assigned.has(l.id)}
-                      disabled={!canEditRole}
-                    />
+                    <Field key={l.id} id={`assign-${l.id}`} label={l.name}>
+                      <Select
+                        name={`assign_${l.id}`}
+                        defaultValue={assigned.get(l.id) ?? ""}
+                        disabled={!canEditRole}
+                      >
+                        <option value="">{t("notAssigned")}</option>
+                        <option value="all">{t("wholeProperty")}</option>
+                        {(departments ?? [])
+                          .filter((d) => d.location_id === l.id)
+                          .map((d) => (
+                            <option key={d.id} value={d.id}>
+                              {t("onlyDepartment", { name: d.name })}
+                            </option>
+                          ))}
+                      </Select>
+                    </Field>
                   ))}
+                  <p className="text-muted-foreground text-sm">{t("departmentHint")}</p>
                 </div>
               )}
               {canEditRole && (locations ?? []).length > 0 ? (

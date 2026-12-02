@@ -4,6 +4,16 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Added — 02/12/2026 · Redesign Stage D: manager experience and department-level access
+- **New Overview for managers:** headline numbers for the selected property (checks today, open tasks with overdue, open issues with urgent, items waiting for you), today's priorities from the Action Centre, and a **Departments today** panel showing open issues and tasks per department. Your chosen widgets still appear below.
+- **Approvals inbox** (`/approvals`, in the menu with a count): procedures to approve or send back with a note, handovers to acknowledge, and issues nobody owns yet ("I'll take it").
+- **Manager phone tab bar:** Overview, Briefing, Approvals, Tasks and More. Frontline staff keep Home, Tasks, Briefing, Alerts and Me.
+- **New role templates:** General Manager (every department at their property), Department Manager (one department) and Duty Manager (whole property for a shift). Added to existing workspaces too. The existing roles are unchanged.
+- **Department-level access:** on a person's page (Settings → People), "Where they work" now offers "Whole property" or "Only <department>" for each property. Someone limited to one department, whose role can't see every department, sees only that department's tasks, issues, handovers and team (plus anything not tied to a department), and is only notified about those. A new permission, "See every department at the properties they work at", is given to Owner, Admin, Manager, General Manager and Duty Manager. Everyone's current access is unchanged until a department is chosen.
+- **Tasks** can now belong to a department ("Property or department" on the new-task form).
+- **Tests:** new database suite `rls_stage_d_test.sql` (10/10); Phase 3, Stage C and staff-record checks re-run and passing; new end-to-end test `e2e/stage-d.spec.ts`; all six end-to-end suites pass.
+- Invitations still choose a property only; set a department on the person's page after they join.
+
 ### Added — 02/12/2026 · Push notifications to phones (Stage C, owner approved Option A)
 - **Notifications on this device:** a switch on the Me page (and More, for managers) turns on alerts for that phone or computer, so people are told about new issues, assignments, resolved reports, briefings, tasks and handovers even when F&B Hub is closed. Only a short title shows on the lock screen; details open in the app. On iPhone and iPad the app must first be added to the Home Screen.
 - **How it works:** new notifications are passed by ID to a Supabase Edge Function (`send-push`), which reads them itself, sends each one at most once and removes devices that have expired. The private push key is a Supabase secret; the app has no privileged database key. No paid service is used.

@@ -239,7 +239,9 @@
       "briefing": "Briefing",
       "alerts": "Alerts",
       "me": "Me",
-      "home": "Home"
+      "home": "Home",
+      "approvals": "Approvals",
+      "overviewShort": "Overview"
     },
     "workspaceSwitcher": "Switch organisation",
     "allLocations": "All properties",
@@ -451,10 +453,10 @@
       "roleTitle": "Role",
       "roleDescription": "Their role decides what they can see and do. You can only choose roles that don't exceed your own permissions.",
       "saveRole": "Save role",
-      "locationsTitle": "Properties",
-      "locationsDescription": "People without access to every property only see the properties ticked here.",
+      "locationsTitle": "Where they work",
+      "locationsDescription": "Choose each property they work at, and whether they cover the whole property or one department.",
       "noLocationsYet": "Add a property first.",
-      "saveLocations": "Save properties",
+      "saveLocations": "Save",
       "accessTitle": "Access",
       "suspendDescription": "Suspending removes their access straight away. Their records stay in place, and you can restore access at any time.",
       "reactivateDescription": "Restore this person's access to the organisation.",
@@ -462,7 +464,11 @@
       "reactivate": "Restore access",
       "suspended": "Access suspended.",
       "reactivated": "Access restored.",
-      "notYourself": "You can't change your own access. Ask another manager."
+      "notYourself": "You can't change your own access. Ask another manager.",
+      "notAssigned": "Doesn't work here",
+      "wholeProperty": "Whole property",
+      "onlyDepartment": "Only {name}",
+      "departmentHint": "Choosing one department limits what managers and team members see to that department's tasks, issues, handovers and team, unless their role can see every department."
     },
     "roles": {
       "createTitle": "Create a custom role",
@@ -811,7 +817,7 @@
       "priority": "Priority",
       "due": "Due",
       "recurrence": "Repeats",
-      "location": "Property"
+      "location": "Property or department"
     },
     "people": "People",
     "roles": "Roles",
@@ -866,7 +872,8 @@
       "due": "Enter a valid due date and time.",
       "recurrenceNeedsDue": "Repeating tasks need a due date.",
       "comment": "Comments can be up to 2,000 characters."
-    }
+    },
+    "wholeProperty": "{name} (whole property)"
   },
   "handovers": {
     "title": "Shift handovers",
@@ -1292,7 +1299,8 @@
       "title": "Say what's wrong in a few words (3 to 120 characters).",
       "kind": "Choose what kind of issue it is.",
       "generic": "Please check the report details."
-    }
+    },
+    "taken": "You now own this issue."
   },
   "briefings": {
     "title": "Daily briefings",
@@ -1382,5 +1390,41 @@
       "signIn": "Sign in with your own account to turn on notifications.",
       "generic": "Notifications couldn't be turned on. Please try again."
     }
+  },
+  "approvals": {
+    "title": "Approvals",
+    "description": "Everything waiting for your decision, in one place.",
+    "waiting": "{count, plural, one {# item waiting for you} other {# items waiting for you}}",
+    "empty": "Nothing waiting for you",
+    "emptyBody": "Procedures to approve, handovers to acknowledge and issues without an owner will appear here.",
+    "sops": "Procedures to approve",
+    "sopsHint": "Read the procedure, then approve it or send it back with what to change.",
+    "handovers": "Handovers to acknowledge",
+    "handoversHint": "Acknowledge once you've read it and taken over the open issues.",
+    "issues": "Issues without an owner",
+    "issuesHint": "Take an issue to own it, or open it to assign someone else.",
+    "submittedBy": "{name} · {time}",
+    "someone": "A former team member",
+    "approve": "Approve and publish",
+    "requestChanges": "Request changes",
+    "whatToChange": "What needs to change?",
+    "sendBack": "Send back",
+    "acknowledge": "Acknowledge",
+    "takeIt": "I'll take it"
+  },
+  "overview": {
+    "label": "Today at a glance",
+    "checks": "Checks today",
+    "tasks": "Open tasks",
+    "issues": "Open issues",
+    "approvals": "Waiting for you",
+    "overdue": "{count} overdue",
+    "urgent": "{count} urgent",
+    "departmentsTitle": "Departments today",
+    "departmentsHint": "Open issues and tasks by department at this property.",
+    "noDepartments": "No departments at this property yet. Add them under Properties & Departments.",
+    "openIssues": "{count, plural, =0 {No open issues} one {# open issue} other {# open issues}}",
+    "openTasks": "{count, plural, =0 {no open tasks} one {# open task} other {# open tasks}}",
+    "propertyWide": "Whole property"
   }
 }

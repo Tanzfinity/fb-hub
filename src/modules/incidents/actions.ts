@@ -118,3 +118,25 @@ export async function updateIssue(_: ActionResult, fd: FormData) {
     return { message: d.status === "resolved" ? t("resolvedNotice") : t("updated") };
   });
 }
+
+/** "I'll take it": a manager becomes the owner and starts work on an unowned issue. */
+export async function takeIssue(_: ActionResult, fd: FormData) {
+  return runAction(
+    fd,
+    { namespace: NS, module: "incidents", permissions: ["incidents.manage"] },
+    async ({ ws, supabase, t }) => {
+      const id = z.uuid().safeParse(fd.get("issueId"));
+      if (!id.success) return invalidInput();
+      const { data, error } = await supabase
+        .from("incident_reports")
+        .update({ assigned_to: ws.user.id, status: "in_progress" })
+        .eq("id", id.data)
+        .eq("organisation_id", ws.organisation.id)
+        .is("assigned_to", null)
+        .select("id");
+      if (error) await throwDbError(error);
+      if (!data?.length) return invalidInput();
+      return { message: t("taken") };
+    },
+  );
+}

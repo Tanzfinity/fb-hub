@@ -16,7 +16,11 @@ const taskSchema = z.object({
   priority: z.enum(["low", "normal", "high", "urgent"]).default("normal"),
   dueAt: z.string().default(""),
   assignee: z.string().default(""),
-  locationId: z.union([z.uuid(), z.literal("")]).default(""),
+  // "" (any property), "loc:<locationId>" or "dept:<departmentId>".
+  place: z
+    .string()
+    .regex(/^$|^(loc|dept):[0-9a-f-]{36}$/)
+    .default(""),
   recurrence: z.enum(["none", "daily", "weekly"]).default("none"),
 });
 
@@ -47,11 +51,28 @@ export async function createTask(_: ActionResult, fd: FormData) {
         else return invalidInput();
       }
 
+      let locationId: string | null = null;
+      let departmentId: string | null = null;
+      const [placeKind, placeId] = d.place.split(":");
+      if (placeKind === "loc") locationId = placeId;
+      if (placeKind === "dept") {
+        const { data: dept } = await supabase
+          .from("departments")
+          .select("id, location_id")
+          .eq("id", placeId)
+          .eq("organisation_id", ws.organisation.id)
+          .maybeSingle();
+        if (!dept) return invalidInput();
+        departmentId = dept.id;
+        locationId = dept.location_id;
+      }
+
       const { data, error } = await supabase
         .from("tasks")
         .insert({
           organisation_id: ws.organisation.id,
-          location_id: d.locationId || null,
+          location_id: locationId,
+          department_id: departmentId,
           title: d.title,
           description: d.description || null,
           priority: d.priority,

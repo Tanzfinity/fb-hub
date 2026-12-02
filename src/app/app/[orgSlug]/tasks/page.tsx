@@ -58,22 +58,29 @@ export default async function TasksPage({
       .order("completed_at", { ascending: false })
       .limit(50);
   else query = query.eq("status", "open").order("due_at", { ascending: true, nullsFirst: false });
-  const [{ data: tasks }, people, { data: roles }, { data: locations }] = await Promise.all([
-    query,
-    listPeople(ws),
-    supabase
-      .from("roles")
-      .select("id, name")
-      .eq("organisation_id", ws.organisation.id)
-      .is("archived_at", null)
-      .order("name"),
-    supabase
-      .from("locations")
-      .select("id, name")
-      .eq("organisation_id", ws.organisation.id)
-      .is("archived_at", null)
-      .order("name"),
-  ]);
+  const [{ data: tasks }, people, { data: roles }, { data: locations }, { data: departments }] =
+    await Promise.all([
+      query,
+      listPeople(ws),
+      supabase
+        .from("roles")
+        .select("id, name")
+        .eq("organisation_id", ws.organisation.id)
+        .is("archived_at", null)
+        .order("name"),
+      supabase
+        .from("locations")
+        .select("id, name")
+        .eq("organisation_id", ws.organisation.id)
+        .is("archived_at", null)
+        .order("name"),
+      supabase
+        .from("departments")
+        .select("id, name, location_id")
+        .eq("organisation_id", ws.organisation.id)
+        .is("archived_at", null)
+        .order("name"),
+    ]);
   const myRole = ws.role.id;
   const visible = (tasks ?? []).filter((task) =>
     view === "mine" ? task.assignee_id === ws.user.id || task.assigned_role_id === myRole : true,
@@ -168,12 +175,19 @@ export default async function TasksPage({
               </Select>
             </Field>
             <Field id="task-location" label={t("fields.location")}>
-              <Select name="locationId" defaultValue="">
+              <Select name="place" defaultValue="">
                 <option value="">{t("anyLocation")}</option>
                 {(locations ?? []).map((l) => (
-                  <option key={l.id} value={l.id}>
-                    {l.name}
-                  </option>
+                  <optgroup key={l.id} label={l.name}>
+                    <option value={`loc:${l.id}`}>{t("wholeProperty", { name: l.name })}</option>
+                    {(departments ?? [])
+                      .filter((d) => d.location_id === l.id)
+                      .map((d) => (
+                        <option key={d.id} value={`dept:${d.id}`}>
+                          {`${l.name} · ${d.name}`}
+                        </option>
+                      ))}
+                  </optgroup>
                 ))}
               </Select>
             </Field>

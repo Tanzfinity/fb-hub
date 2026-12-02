@@ -9,6 +9,7 @@ import {
   Building2,
   ClipboardCheck,
   Home,
+  Inbox,
   ListChecks,
   Megaphone,
   Menu,
@@ -37,6 +38,7 @@ const ICONS: Record<string, LucideIcon> = {
   briefings: Megaphone,
   issues: TriangleAlert,
   profile: UserRound,
+  approvals: Inbox,
 };
 
 export type NavItem = {

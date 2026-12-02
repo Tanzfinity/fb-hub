@@ -1,6 +1,7 @@
 import "server-only";
 import { getTranslations } from "next-intl/server";
 import { can, canSeeSettings, type Workspace } from "@/core/tenancy";
+import { canApprove, countApprovals } from "@/components/approvals/approvals";
 import type { NavItem } from "./nav-link";
 
 export type NavSection = { label: string; items: NavItem[] };
@@ -17,6 +18,13 @@ export async function buildNavSections(ws: Workspace): Promise<NavSection[]> {
   const m = ws.enabledModules;
 
   const operations: NavItem[] = [{ href: base, label: t("overview"), icon: "home", exact: true }];
+  if (canApprove(ws))
+    operations.push({
+      href: `${base}/approvals`,
+      label: t("approvals"),
+      icon: "approvals",
+      badge: (await countApprovals(ws)) || undefined,
+    });
   operations.push({
     href: m.has("tasks")
       ? `${base}/tasks`
@@ -112,5 +120,34 @@ export async function buildStaffTabs(ws: Workspace, unreadCount: number): Promis
     icon: "profile",
     match: [`${base}/more`, `${base}/issues`, `${base}/handovers`, `${base}/sops`, `${base}/staff`],
   });
+  return tabs;
+}
+
+/**
+ * Phone tab bar for managers: Overview, Briefing, Approvals, Tasks and More.
+ * Issues and notifications are one tap away (Overview and the header bell).
+ */
+export async function buildManagerTabs(ws: Workspace): Promise<NavItem[]> {
+  const t = await getTranslations("app.nav");
+  const base = `/app/${ws.organisation.slug}`;
+  const m = ws.enabledModules;
+  const tabs: NavItem[] = [{ href: base, label: t("overviewShort"), icon: "home", exact: true }];
+  if (m.has("briefings"))
+    tabs.push({ href: `${base}/briefings`, label: t("briefing"), icon: "briefings" });
+  if (canApprove(ws))
+    tabs.push({
+      href: `${base}/approvals`,
+      label: t("approvals"),
+      icon: "approvals",
+      badge: (await countApprovals(ws)) || undefined,
+    });
+  if (m.has("tasks") || m.has("daily_operations"))
+    tabs.push({
+      href: m.has("tasks") ? `${base}/tasks` : `${base}/checklists`,
+      label: t("short.workflows"),
+      icon: "tasks",
+      match: [`${base}/tasks`, `${base}/checklists`, `${base}/actions`],
+    });
+  tabs.push({ href: `${base}/more`, label: t("more"), icon: "more" });
   return tabs;
 }
