@@ -1459,7 +1459,9 @@
     "minutes": "{n} min",
     "showTable": "Show as a table",
     "table": {
-      "date": "Date",
+      "day": "Date",
+      "week": "Week",
+      "month": "Month",
       "due": "Due",
       "done": "Done",
       "rate": "Done %"
@@ -1469,8 +1471,12 @@
       "hint": "Scheduled checklists that were due, done and done by their due time.",
       "completed": "Checklists done",
       "onTime": "Done on time",
-      "chartTitle": "Checklists done each day (% of due)",
-      "tooltip": "{date}: {done} of {due} done ({pct}%)",
+      "chartTitle": {
+        "day": "Checklists done each day (% of due)",
+        "week": "Checklists done each week (% of due)",
+        "month": "Checklists done each month (% of due)"
+      },
+      "tooltip": "{period}: {done} of {due} done ({pct}%)",
       "noneDue": "nothing due",
       "mostMissed": "Most often missed"
     },
@@ -1536,6 +1542,13 @@
       "briefingsPublished": "Briefings published",
       "briefingReads": "Briefings confirmed as read",
       "date": "Date"
-    }
+    },
+    "sinceStart": "Since you started",
+    "customDates": "Choose dates",
+    "from": "From",
+    "to": "To",
+    "show": "Show report",
+    "sinceNote": "Your reports go back to {date}, when you started using F&B Hub.",
+    "weekOf": "Week {start} – {end}"
   }
 }

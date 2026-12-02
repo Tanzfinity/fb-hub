@@ -1,22 +1,72 @@
 import { addDays } from "@/core/time";
 
 export const PERIODS = [7, 30, 90] as const;
-export type Period = (typeof PERIODS)[number];
+export type Preset = (typeof PERIODS)[number];
+/** A preset number of days, everything since the business started, or chosen dates. */
+export type Period = Preset | "all" | "custom";
 
-export function parsePeriod(value: unknown): Period {
-  const n = Number(value);
-  return (PERIODS as readonly number[]).includes(n) ? (n as Period) : 7;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Works out the report period from the URL. `since` is the day the business
+ * started using F&B Hub; nothing earlier is offered or reported.
+ */
+export function resolvePeriod(
+  input: { period?: unknown; from?: unknown; to?: unknown },
+  today: string,
+  since: string,
+): { period: Period; from: string; to: string } {
+  const clamp = (d: string) => (d < since ? since : d > today ? today : d);
+  if (input.period === "all") return { period: "all", from: since, to: today };
+  if (input.period === "custom" && typeof input.from === "string" && typeof input.to === "string") {
+    if (DATE.test(input.from) && DATE.test(input.to)) {
+      let from = clamp(input.from);
+      let to = clamp(input.to);
+      if (from > to) [from, to] = [to, from];
+      return { period: "custom", from, to };
+    }
+  }
+  const n = Number(input.period);
+  const preset = ((PERIODS as readonly number[]).includes(n) ? n : 7) as Preset;
+  return { period: preset, from: clamp(addDays(today, -(preset - 1))), to: today };
 }
 
-/** Inclusive local dates for "the last N days" ending today. */
-export function periodRange(period: Period, today: string) {
-  return { from: addDays(today, -(period - 1)), to: today };
+export type Bucket = { start: string; end: string; due: number; completed: number };
+export type Granularity = "day" | "week" | "month";
+
+/**
+ * Groups the daily series so a long period stays readable: days up to ~3 months,
+ * weeks (starting Monday) up to two years, then calendar months.
+ */
+export function bucketDays(days: { date: string; due: number; completed: number }[]): {
+  granularity: Granularity;
+  buckets: Bucket[];
+} {
+  const granularity: Granularity =
+    days.length <= 92 ? "day" : days.length <= 730 ? "week" : "month";
+  const keyOf = (date: string) => {
+    if (granularity === "day") return date;
+    if (granularity === "month") return `${date.slice(0, 7)}-01`;
+    const dow = new Date(`${date}T12:00:00Z`).getUTCDay(); // 0 = Sunday
+    return addDays(date, -((dow + 6) % 7));
+  };
+  const map = new Map<string, Bucket>();
+  for (const d of days) {
+    const key = keyOf(d.date);
+    const b = map.get(key) ?? { start: d.date, end: d.date, due: 0, completed: 0 };
+    b.end = d.date;
+    b.due += d.due;
+    b.completed += d.completed;
+    map.set(key, b);
+  }
+  return { granularity, buckets: [...map.values()] };
 }
 
 export type Report = {
   from: string;
   to: string;
   today: string;
+  since: string;
   checklists: {
     due: number;
     completed: number;

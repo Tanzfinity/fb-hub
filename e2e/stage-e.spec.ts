@@ -65,6 +65,9 @@ test("Stage E: reports and CSV download", async ({ browser }) => {
       "aria-current",
       "page",
     );
+    await page.getByRole("link", { name: "Since you started" }).click();
+    await page.waitForURL(/period=all/);
+    await expect(page.getByText(/Your reports go back to/)).toBeVisible();
   });
 
   await test.step("the CSV downloads", async () => {

@@ -1,14 +1,59 @@
 import { describe, expect, it } from "vitest";
-import { parsePeriod, percent, periodRange, toCsv } from "./report";
+import { bucketDays, percent, resolvePeriod, toCsv } from "./report";
 
 describe("reports helpers", () => {
-  it("accepts only the offered periods", () => {
-    expect(parsePeriod("30")).toBe(30);
-    expect(parsePeriod("5")).toBe(7);
-    expect(parsePeriod(undefined)).toBe(7);
+  const today = "2026-12-02";
+  it("offers presets, everything since the start, and chosen dates", () => {
+    expect(resolvePeriod({ period: "7" }, today, "2026-01-10")).toEqual({
+      period: 7,
+      from: "2026-11-26",
+      to: today,
+    });
+    expect(resolvePeriod({ period: "5" }, today, "2026-01-10").period).toBe(7);
+    expect(resolvePeriod({ period: "all" }, today, "2026-01-10")).toEqual({
+      period: "all",
+      from: "2026-01-10",
+      to: today,
+    });
+    expect(
+      resolvePeriod(
+        { period: "custom", from: "2026-03-01", to: "2026-03-31" },
+        today,
+        "2026-01-10",
+      ),
+    ).toEqual({ period: "custom", from: "2026-03-01", to: "2026-03-31" });
   });
-  it("counts today as the last day of the period", () => {
-    expect(periodRange(7, "2026-12-02")).toEqual({ from: "2026-11-26", to: "2026-12-02" });
+  it("never goes before the business started or past today", () => {
+    expect(resolvePeriod({ period: "90" }, today, "2026-11-30").from).toBe("2026-11-30");
+    expect(
+      resolvePeriod(
+        { period: "custom", from: "2020-01-01", to: "2030-01-01" },
+        today,
+        "2026-01-10",
+      ),
+    ).toEqual({ period: "custom", from: "2026-01-10", to: today });
+    expect(
+      resolvePeriod(
+        { period: "custom", from: "2026-05-01", to: "2026-04-01" },
+        today,
+        "2026-01-10",
+      ),
+    ).toEqual({ period: "custom", from: "2026-04-01", to: "2026-05-01" });
+  });
+  it("groups long periods into weeks and months", () => {
+    const series = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({
+        date: new Date(Date.UTC(2026, 0, 5 + i)).toISOString().slice(0, 10),
+        due: 1,
+        completed: 1,
+      }));
+    expect(bucketDays(series(30)).granularity).toBe("day");
+    const weeks = bucketDays(series(140));
+    expect(weeks.granularity).toBe("week");
+    expect(weeks.buckets[0]).toMatchObject({ start: "2026-01-05", end: "2026-01-11", due: 7 });
+    const months = bucketDays(series(800));
+    expect(months.granularity).toBe("month");
+    expect(months.buckets[0]).toMatchObject({ start: "2026-01-05", end: "2026-01-31", due: 27 });
   });
   it("only gives a percentage when there is something to measure", () => {
     expect(percent(3, 4)).toBe(75);

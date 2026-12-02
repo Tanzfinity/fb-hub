@@ -84,11 +84,15 @@ begin
   if (r -> 'issues' ->> 'reported')::int <> 2 then raise exception 'REPORTS TEST FAILED: R4 owner %', r -> 'issues'; end if;
   passed := passed + 1;
 
-  -- R5 Periods are validated
+  -- R5 Periods are validated and start no earlier than the business did
+  -- (since 20261202133701: up to ten years, never before the business started)
   ok := false;
-  begin perform public.report_operations(org_a, today - 400, today);
+  begin perform public.report_operations(org_a, today - 4000, today);
   exception when raise_exception then ok := true; end;
   if not ok then raise exception 'REPORTS TEST FAILED: R5 over-long period accepted'; end if;
+  r := public.report_operations(org_a, today - 365, today);
+  if (r ->> 'from')::date <> today or (r ->> 'since')::date <> today then
+    raise exception 'REPORTS TEST FAILED: R5 period not clamped to the start date (%)', r ->> 'from'; end if;
   passed := passed + 1;
 
   -- R6 Switching Reports off blocks reports

@@ -3,8 +3,8 @@ import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
-import { formatDate, londonToday } from "@/core/time";
-import { parsePeriod, periodRange, toCsv, type Report } from "@/modules/reporting/report";
+import { formatDate, isoToLondonLocal, londonToday } from "@/core/time";
+import { resolvePeriod, toCsv, type Report } from "@/modules/reporting/report";
 
 /**
  * CSV download of the report on screen. Same checks as the page: signed in,
@@ -22,10 +22,18 @@ export async function GET(
   }
   const t = await getTranslations("reports.csv");
   const sp = request.nextUrl.searchParams;
-  const period = parsePeriod(sp.get("period"));
   const all = sp.get("scope") === "all";
   const { current } = await getCurrentProperty(ws);
-  const { from, to } = periodRange(period, londonToday());
+  const since = isoToLondonLocal(ws.organisation.created_at).slice(0, 10);
+  const { from, to } = resolvePeriod(
+    {
+      period: sp.get("period") ?? undefined,
+      from: sp.get("from") ?? undefined,
+      to: sp.get("to") ?? undefined,
+    },
+    londonToday(),
+    since,
+  );
 
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("report_operations", {

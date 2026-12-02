@@ -1,12 +1,18 @@
 import { formatDate } from "@/core/time";
-import { percent } from "../report";
+import { bucketDays, percent, type Bucket, type Granularity } from "../report";
 
 type Day = { date: string; due: number; completed: number };
 
+const MONTH = new Intl.DateTimeFormat("en-GB", {
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
 /**
- * Checklist completion per day: one series (percentage of due checklists done),
- * so no legend; the card title names it. Each bar has a hover/focus tooltip and
- * the same figures are available as a table.
+ * Checklist completion over time: one series (percentage of due checklists done),
+ * so no legend; the card title names it. Long periods are grouped into weeks or
+ * months. Each bar has a hover/focus tooltip and the figures are also a table.
  */
 export function DailyChart({
   days,
@@ -14,19 +20,29 @@ export function DailyChart({
 }: {
   days: Day[];
   labels: {
-    chartLabel: string;
-    tooltip: (d: { date: string; completed: number; due: number; pct: number | null }) => string;
+    chartLabel: (granularity: Granularity) => string;
+    period: (granularity: Granularity, start: string, end: string) => string;
+    tooltip: (d: { period: string; completed: number; due: number; pct: number | null }) => string;
     noneDue: string;
     tableToggle: string;
-    date: string;
+    date: (granularity: Granularity) => string;
     due: string;
     done: string;
     rate: string;
   };
 }) {
-  const many = days.length > 31;
+  const { granularity, buckets } = bucketDays(days);
+  const name = (b: Bucket) =>
+    granularity === "day"
+      ? formatDate(b.start)
+      : granularity === "month"
+        ? labels.period("month", MONTH.format(new Date(`${b.start}T12:00:00Z`)), "")
+        : labels.period("week", formatDate(b.start), formatDate(b.end));
+  const many = buckets.length > 31;
+
   return (
     <div className="flex flex-col gap-3">
+      <h3 className="text-sm font-semibold">{labels.chartLabel(granularity)}</h3>
       <div className="relative">
         {/* Recessive guides at 0, 50 and 100% */}
         <div
@@ -43,20 +59,23 @@ export function DailyChart({
         </div>
         <ul
           className={`relative ml-8 flex h-40 items-end ${many ? "gap-[2px]" : "gap-1"}`}
-          aria-label={labels.chartLabel}
+          aria-label={labels.chartLabel(granularity)}
         >
-          {days.map((d) => {
-            const pct = percent(d.completed, d.due);
-            const text = labels.tooltip({ ...d, date: formatDate(d.date), pct });
+          {buckets.map((b) => {
+            const pct = percent(b.completed, b.due);
+            const text =
+              b.due === 0
+                ? `${name(b)}: ${labels.noneDue}`
+                : labels.tooltip({ period: name(b), completed: b.completed, due: b.due, pct });
             return (
-              <li key={d.date} className="group relative flex h-full min-w-0 flex-1 items-end">
+              <li key={b.start} className="group relative flex h-full min-w-0 flex-1 items-end">
                 <span
                   role="img"
                   tabIndex={0}
-                  aria-label={d.due === 0 ? `${formatDate(d.date)}: ${labels.noneDue}` : text}
+                  aria-label={text}
                   className="focus-visible:outline-ring flex h-full w-full items-end rounded-t-[4px] outline-offset-2 focus-visible:outline-2"
                 >
-                  {d.due === 0 ? (
+                  {b.due === 0 ? (
                     <span className="bg-border block h-[2px] w-full" />
                   ) : (
                     <span
@@ -69,15 +88,15 @@ export function DailyChart({
                   role="tooltip"
                   className="bg-foreground text-background pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 hidden -translate-x-1/2 rounded-md px-2 py-1 text-xs whitespace-nowrap shadow-md group-focus-within:block group-hover:block"
                 >
-                  {d.due === 0 ? `${formatDate(d.date)} · ${labels.noneDue}` : text}
+                  {text}
                 </span>
               </li>
             );
           })}
         </ul>
         <div className="text-muted-foreground mt-1 ml-8 flex justify-between text-xs" aria-hidden>
-          <span>{days[0] ? formatDate(days[0].date) : ""}</span>
-          <span>{days.length ? formatDate(days[days.length - 1].date) : ""}</span>
+          <span>{buckets[0] ? formatDate(buckets[0].start) : ""}</span>
+          <span>{buckets.length ? formatDate(buckets[buckets.length - 1].end) : ""}</span>
         </div>
       </div>
       <details>
@@ -88,20 +107,20 @@ export function DailyChart({
           <table className="w-full text-sm">
             <thead>
               <tr className="text-muted-foreground text-left">
-                <th className="py-1 font-medium">{labels.date}</th>
+                <th className="py-1 font-medium">{labels.date(granularity)}</th>
                 <th className="py-1 text-right font-medium">{labels.due}</th>
                 <th className="py-1 text-right font-medium">{labels.done}</th>
                 <th className="py-1 text-right font-medium">{labels.rate}</th>
               </tr>
             </thead>
             <tbody>
-              {days.map((d) => {
-                const pct = percent(d.completed, d.due);
+              {buckets.map((b) => {
+                const pct = percent(b.completed, b.due);
                 return (
-                  <tr key={d.date} className="border-border border-t">
-                    <td className="py-1">{formatDate(d.date)}</td>
-                    <td className="py-1 text-right tabular-nums">{d.due}</td>
-                    <td className="py-1 text-right tabular-nums">{d.completed}</td>
+                  <tr key={b.start} className="border-border border-t">
+                    <td className="py-1">{name(b)}</td>
+                    <td className="py-1 text-right tabular-nums">{b.due}</td>
+                    <td className="py-1 text-right tabular-nums">{b.completed}</td>
                     <td className="py-1 text-right tabular-nums">
                       {pct === null ? "—" : `${pct}%`}
                     </td>

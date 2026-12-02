@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Changed — 02/12/2026 · Reports from the day you started (owner request)
+- Reports now offer **Since you started** (from the day the business's workspace was created) and **Choose dates** (any range from that day to today), as well as the last 7, 30 and 90 days. The page says how far back reports go.
+- Long periods stay readable: the chart shows days up to about three months, weeks up to two years, then months; "Show as a table" and the CSV follow the same period (the CSV keeps every day).
+- The report function accepts periods of up to ten years and never starts before the business did (migration `20261202133701_reports_since_start`). `reports_test.sql` updated (7/7).
+
 ### Added — 02/12/2026 · Redesign Stage E: reports and performance
 - **Reports & Performance** (new menu entry, module switched on for every workspace): the last 7, 30 or 90 days, for the selected property or all your properties.
   - **Checklists and temperatures:** checklists done and done on time (against the schedule, so missed checklists count), a daily chart of the share done, the most-often-missed checklists, temperature readings out of range, and the typical time to fix a corrective action.

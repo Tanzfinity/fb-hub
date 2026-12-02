@@ -5,18 +5,19 @@ import { getTranslations } from "next-intl/server";
 import { Download } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Button } from "@/components/ui/button";
+import { Input, Label } from "@/components/ui/form-controls";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
-import { formatDate, londonToday } from "@/core/time";
+import { formatDate, isoToLondonLocal, londonToday } from "@/core/time";
 import { cn } from "@/lib/utils";
 import {
   PERIODS,
-  parsePeriod,
   percent,
-  periodRange,
+  resolvePeriod,
+  type Period,
   type Report,
 } from "@/modules/reporting/report";
 import { DailyChart } from "@/modules/reporting/components/daily-chart";
@@ -50,11 +51,13 @@ export default async function ReportsPage({
   const m = ws.enabledModules;
   const base = `/app/${ws.organisation.slug}/reports`;
 
-  const period = parsePeriod(sp.period);
   const scope = sp.scope === "all" ? "all" : "property";
   const { current, properties } = await getCurrentProperty(ws);
   const locationId = scope === "property" ? (current?.id ?? null) : null;
-  const { from, to } = periodRange(period, londonToday());
+  const today = londonToday();
+  // Reports go back to the day the business started using F&B Hub.
+  const since = isoToLondonLocal(ws.organisation.created_at).slice(0, 10);
+  const { period, from, to } = resolvePeriod(sp, today, since);
 
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("report_operations", {
@@ -65,7 +68,16 @@ export default async function ReportsPage({
   });
   const r = (error ? null : data) as Report | null;
 
-  const href = (p: number, s: string) => `${base}?period=${p}${s === "all" ? "&scope=all" : ""}`;
+  const query = (p: Period, s: string) => {
+    const q = new URLSearchParams({ period: String(p) });
+    if (p === "custom") {
+      q.set("from", from);
+      q.set("to", to);
+    }
+    if (s === "all") q.set("scope", "all");
+    return q.toString();
+  };
+  const href = (p: Period, s: string) => `${base}?${query(p, s)}`;
   const pct = (n: number | null) => (n === null ? "—" : `${n}%`);
   const hours = (n: number | null) => (n === null ? "—" : t("hours", { n }));
 
@@ -78,10 +90,7 @@ export default async function ReportsPage({
         actions={
           r ? (
             <Button asChild variant="secondary">
-              <a
-                href={`${base}/export?period=${period}${scope === "all" ? "&scope=all" : ""}`}
-                download
-              >
+              <a href={`${base}/export?${query(period, scope)}`} download>
                 <Download aria-hidden />
                 {t("download")}
               </a>
@@ -91,7 +100,7 @@ export default async function ReportsPage({
       />
 
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("filters")}>
-        {PERIODS.map((p) => (
+        {([...PERIODS, "all"] as const).map((p) => (
           <Link
             key={p}
             href={href(p, scope)}
@@ -103,9 +112,59 @@ export default async function ReportsPage({
                 : "hover:bg-surface-muted",
             )}
           >
-            {t("lastDays", { n: p })}
+            {p === "all" ? t("sinceStart") : t("lastDays", { n: p })}
           </Link>
         ))}
+        <details className="group relative">
+          <summary
+            aria-current={period === "custom" ? "page" : undefined}
+            className={cn(
+              "border-border flex h-9 cursor-pointer list-none items-center rounded-full border px-4 text-sm font-medium [&::-webkit-details-marker]:hidden",
+              period === "custom"
+                ? "bg-ink text-ink-foreground border-transparent"
+                : "hover:bg-surface-muted",
+            )}
+          >
+            {period === "custom" ? `${formatDate(from)} – ${formatDate(to)}` : t("customDates")}
+          </summary>
+          <form
+            method="get"
+            action={base}
+            className="border-border bg-surface absolute top-full left-0 z-20 mt-2 flex w-max max-w-[calc(100vw-2rem)] flex-wrap items-end gap-3 rounded-lg border p-3 shadow-lg"
+          >
+            <input type="hidden" name="period" value="custom" />
+            {scope === "all" ? <input type="hidden" name="scope" value="all" /> : null}
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="report-from">{t("from")}</Label>
+              <Input
+                id="report-from"
+                name="from"
+                type="date"
+                required
+                min={since}
+                max={today}
+                defaultValue={from}
+                className="h-10"
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="report-to">{t("to")}</Label>
+              <Input
+                id="report-to"
+                name="to"
+                type="date"
+                required
+                min={since}
+                max={today}
+                defaultValue={to}
+                className="h-10"
+              />
+            </div>
+            <Button type="submit" size="sm">
+              {t("show")}
+            </Button>
+          </form>
+        </details>
         {properties.length > 1 ? (
           <span className="flex gap-2 sm:ml-auto">
             {(["property", "all"] as const).map((s) => (
@@ -128,7 +187,8 @@ export default async function ReportsPage({
       </div>
 
       <p className="text-muted-foreground text-sm">
-        {t("periodNote", { from: formatDate(from), to: formatDate(to) })}
+        {t("periodNote", { from: formatDate(r?.from ?? from), to: formatDate(to) })}{" "}
+        {t("sinceNote", { date: formatDate(since) })}
       </p>
 
       {!r ? (
@@ -166,28 +226,26 @@ export default async function ReportsPage({
                     })}
                   />
                 </div>
-                <div>
-                  <h3 className="mb-3 text-sm font-semibold">{t("checklists.chartTitle")}</h3>
-                  <DailyChart
-                    days={r.checklists.daily}
-                    labels={{
-                      chartLabel: t("checklists.chartTitle"),
-                      tooltip: (d) =>
-                        t("checklists.tooltip", {
-                          date: d.date,
-                          done: d.completed,
-                          due: d.due,
-                          pct: d.pct ?? 0,
-                        }),
-                      noneDue: t("checklists.noneDue"),
-                      tableToggle: t("showTable"),
-                      date: t("table.date"),
-                      due: t("table.due"),
-                      done: t("table.done"),
-                      rate: t("table.rate"),
-                    }}
-                  />
-                </div>
+                <DailyChart
+                  days={r.checklists.daily}
+                  labels={{
+                    chartLabel: (g) => t(`checklists.chartTitle.${g}`),
+                    period: (g, start, end) => (g === "week" ? t("weekOf", { start, end }) : start),
+                    tooltip: (d) =>
+                      t("checklists.tooltip", {
+                        period: d.period,
+                        done: d.completed,
+                        due: d.due,
+                        pct: d.pct ?? 0,
+                      }),
+                    noneDue: t("checklists.noneDue"),
+                    tableToggle: t("showTable"),
+                    date: (g) => t(`table.${g}`),
+                    due: t("table.due"),
+                    done: t("table.done"),
+                    rate: t("table.rate"),
+                  }}
+                />
                 {r.checklists.most_missed.length ? (
                   <div>
                     <h3 className="mb-2 text-sm font-semibold">{t("checklists.mostMissed")}</h3>
