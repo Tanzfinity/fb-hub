@@ -151,6 +151,16 @@ _Last updated: 01/12/2026_
 - Platform admins are listed only in `private.platform_admins` (owner account only). The e2e account is granted admin temporarily while its test runs, then removed.
 - Tests: `supabase/tests/platform_admin_test.sql` — 6/6.
 
+## 1o. HR & Pay and two-step sign-in (Stage I, 02/12/2026)
+
+- **Storage:** `private.staff_personal`, `private.pay_rates` and `private.hr_access_log` are in the unexposed `private` schema with RLS on, no policies and no grants. Clients reach them only through SECURITY DEFINER functions (`hr_get_personal`, `hr_reveal_ni`, `hr_save_personal`, `pay_history`, `pay_current`, `pay_set_rate`, `payroll_export`, `labour_cost`, `hr_access_log_list`), executable by `authenticated` only.
+- **Who:** the person themselves (own details and own pay, without MFA); others need `hr.view` (details) or `pay.manage` (pay, export, labour cost), the module switched on, **and an `aal2` session** (`private.hr_can()`). Nobody can set their own pay. The HR access log needs `audit.view` plus `aal2`.
+- **Encryption:** NI numbers are encrypted with pgcrypto `pgp_sym_encrypt` using a random key stored in Supabase Vault (`hr_field_key`, created by the migration, never in the repository). `private.hr_key()` is not executable by any client role. The database is also encrypted at rest by Supabase.
+- **Logging:** every view or change of someone else's record, every full NI reveal, pay view, pay change and payroll export is written to `private.hr_access_log`. The log stores the action and field-change flags, never values.
+- **MFA:** Supabase Auth TOTP (free). Enrolment at `/account/security`; challenge at `/verify`; sign-in redirects to `/verify` when the person has a verified factor. The server reads `aal` from the verified session token; the database checks the same claim. Removing a factor requires an `aal2` session (Supabase rule). Recovery for a lost phone is a support process (no recovery codes in Supabase TOTP).
+- **Not stored:** bank details, health/sickness data, other special category data, documents (documents are deferred).
+- Tests: `supabase/tests/hr_pay_test.sql` — 12/12; `e2e/stage-i.spec.ts`.
+
 ## 2. Rules (mandatory)
 
 1. **Never** commit secrets. Only `.env.example` with placeholder names is committed.

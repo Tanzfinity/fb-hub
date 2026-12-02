@@ -4,6 +4,21 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Added — 02/12/2026 · Stage I: HR & Pay, behind two-step sign-in (owner decisions: collect less, tiered access, separate encrypted and logged storage, MFA)
+- **New module "HR & Pay"** (needs Staff Management). Owner and Admin get it; a new **HR & Payroll** role is available for a dedicated person. Two new permission keys: `hr.view` (personal details) and `pay.manage` (pay, labour cost, payroll export). Line managers get neither.
+- **Personal details** on each staff record: legal name, date of birth, National Insurance number, address, emergency contact and payroll ID. **Not stored, by design:** bank details (the payroll provider keeps them), health or sickness information and other special category data. People fill in their own details from "My staff record".
+- **Two-step sign-in (authenticator app, TOTP):** set up at **Two-step sign-in** (sidebar and the Me page). Anyone viewing or changing **someone else's** personal details or pay must have entered a code in this session; the database checks this, not only the screen. People with an app are asked for a code at every sign-in. Supabase's TOTP is free; SMS codes (a paid add-on) are not used.
+- **Separate, encrypted, logged storage:** the data is in tables the app cannot query directly, only through checked database functions. National Insurance numbers are also encrypted with a key held in Supabase Vault, shown masked ("•• •• •• 56 C"), and shown in full only on request.
+- **HR access log** (Workforce → HR access log): every view or change of someone else's details or pay, every full NI number shown and every payroll export, with who and when. Values are never written to the log.
+- **Pay:** hourly or salary rates with a start date; changes add a new rate and keep the history. People see their own pay. Nobody can set their own pay.
+- **Pay & payroll** page: everyone's current rate and a **payroll export** (approved timesheet hours × the rate in force each day, per property or all, CSV download). It's an estimate for the payroll provider: no holiday pay, tax, NI or pensions. F&B Hub does not run payroll.
+- **Labour cost on the rota:** the week's estimated cost (rota hours × hourly rates, totals only) for people with pay access.
+- **Fixes found while testing:**
+  - Recommending HR & Pay to business types without Staff Management stopped new workspaces being created. It is now only recommended where Staff Management is (migration `hr_pay_recommend_fix`).
+  - The NI error message used HMRC's "QQ" example, which isn't a valid prefix (migration `hr_ni_example`).
+  - Supabase refuses a code check from a different IP address than its challenge (seen through this sandbox's network proxy; could also happen when a phone switches networks). The app now retries with a fresh challenge.
+- **Tests:** `hr_pay_test.sql` 12/12 (no direct table access, self-service without MFA, MFA required for others, colleagues and managers refused, pay rules, export and labour cost figures, cross-tenant isolation, log access, module off); `e2e/stage-i.spec.ts`; `money.test.ts`.
+
 ### Added — 02/12/2026 · Platform admin: Businesses dashboard (owner request)
 - **/admin** is now an F&B Hub staff area (platform admins only; everyone else gets "not found") with three tabs:
   - **Overview:** counts of businesses (active, suspended, demo, archived), people, pending access requests, and recent admin activity.

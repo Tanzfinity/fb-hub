@@ -34,13 +34,13 @@ _Started 02/12/2026. A living list of everything F&B Hub must follow, so we can 
 | # | Item | Status | Evidence / notes |
 |---|---|---|---|
 | 2.1 | RLS, explicit policies and explicit grants on every table; nothing to `anon` unless deliberately public (only invitations, access requests and the tablet clock). | ☑ | Test suites listed in CLAUDE.md; Supabase advisor reviewed 02/12/2026. |
-| 2.2 | Cross-tenant isolation proven by tests for every module. | ☑ | 14 SQL suites. |
+| 2.2 | Cross-tenant isolation proven by tests for every module. | ☑ | 15 SQL suites (incl. `hr_pay_test.sql` 12/12). |
 | 2.3 | `SECURITY DEFINER` functions use `search_path = ''` and fully qualified names. | ☑ | Code review on each migration. |
 | 2.4 | Every server action follows: authenticate → organisation → membership/permission/module → Zod validation → act. | ☑ | `runAction()` / `run()`. |
 | 2.5 | No secrets in the repository; no service-role key in the app. | ☑ | The VAPID private key is a Supabase secret only. |
 | 2.6 | Storage buckets private, paths prefixed with the organisation, signed URLs only. | ☑ | Incident photos. Stage I documents must follow the same rule. |
 | 2.7 | **Leaked-password protection** in Supabase Auth (the advisor recommends it). | ☐ | Owner setting in Supabase. |
-| 2.8 | **Multi-factor authentication** for owners, admins and anyone who can see HR or pay data (Stage I). | ☐ | Recommended in §5. |
+| 2.8 | **Multi-factor authentication** for owners, admins and anyone who can see HR or pay data (Stage I). | ◐ | Built 02/12/2026: TOTP two-step sign-in, required (in the database) for anyone viewing other people's HR or pay data. Not yet required for all owners/admins. SECURITY.md §1o. |
 | 2.9 | Dependency and security review before launch; penetration test before scale. | ☐ | A pen test is paid, so it needs budget approval. |
 | 2.10 | Audit log of changes on key tables; approved records immutable. | ☑ | `audit_row_change` triggers; approved timesheets are locked. |
 | 2.11 | F&B Hub staff (platform admins) see business **metadata only**, never customer records; every admin action is logged; suspension blocks access without deleting data. | ☑ | `platform_admin_test.sql` 6/6; SECURITY.md §1n. Describe this access in the customer DPA (7.3). |
@@ -76,15 +76,15 @@ _Owner decisions are marked **Decision**._
 
 | # | Item | Status | Notes |
 |---|---|---|---|
-| 5.1 | **Collect less** _(owner decision 02/12/2026: include)_: only what a hospitality employer needs to run the team. Do **not** store bank details (the payroll provider holds them). Do **not** store health, sickness notes or other special category data in the first version. | ☐ | **Decision:** confirm the field list (see the reply of 02/12/2026). |
-| 5.2 | **Tiered access** _(owner decision 02/12/2026: include)_: a new permission for sensitive HR data (for example `hr.sensitive.view`), given only to Owner and Admin (and an optional HR role). Pay rates are visible to people with a payroll permission. Line managers keep seeing the rota and timesheets but **not** pay, date of birth or documents. People always see their own record. | ☐ | Permission keys only; no role names in code. |
-| 5.3 | **Separate tables** _(owner decision 02/12/2026: include, with 5.4 and 5.5)_ for sensitive fields (not columns on the staff profile), so ordinary staff queries can never return them. | ☐ | |
-| 5.4 | **Extra encryption** for the most sensitive identifiers (National Insurance number, if stored). The key is held in Supabase Vault and values are decrypted only inside an audited function. The database is already encrypted at rest (AES-256). | ☐ | **[V]** [Supabase security](https://www.supabase.com/security), [Supabase Vault](https://supabase.com/docs/guides/database/vault). pgsodium is being deprecated: use Vault. |
-| 5.5 | **Access log:** every time someone views a sensitive field or opens an HR document, record who, what and when. Owners can review it. | ☐ | |
+| 5.1 | **Collect less** _(owner decision 02/12/2026: include)_: only what a hospitality employer needs to run the team. Do **not** store bank details (the payroll provider holds them). Do **not** store health, sickness notes or other special category data in the first version. | ☑ | Built 02/12/2026: no bank, health or special category fields exist in `private.staff_personal`. SECURITY.md §1o. |
+| 5.2 | **Tiered access** _(owner decision 02/12/2026: include)_: a new permission for sensitive HR data (for example `hr.sensitive.view`), given only to Owner and Admin (and an optional HR role). Pay rates are visible to people with a payroll permission. Line managers keep seeing the rota and timesheets but **not** pay, date of birth or documents. People always see their own record. | ☑ | Built 02/12/2026 as `hr.view` (details) and `pay.manage` (pay); Owner, Admin and the new HR & Payroll role only. `hr_pay_test.sql` H3–H5. |
+| 5.3 | **Separate tables** _(owner decision 02/12/2026: include, with 5.4 and 5.5)_ for sensitive fields (not columns on the staff profile), so ordinary staff queries can never return them. | ☑ | Built 02/12/2026: `private.staff_personal`, `private.pay_rates`; no grants, function access only. `hr_pay_test.sql` H1. |
+| 5.4 | **Extra encryption** for the most sensitive identifiers (National Insurance number, if stored). The key is held in Supabase Vault and values are decrypted only inside an audited function. The database is already encrypted at rest (AES-256). | ☑ | Built 02/12/2026: NI encrypted with pgcrypto, key in Supabase Vault (`hr_field_key`), decrypted only in logged functions. SECURITY.md §1o. |
+| 5.5 | **Access log:** every time someone views a sensitive field or opens an HR document, record who, what and when. Owners can review it. | ☑ | Built 02/12/2026: `private.hr_access_log`, Workforce → HR access log (needs `audit.view` + two-step sign-in). No values logged. Documents deferred. |
 | 5.6 | **Documents** _(owner decision 02/12/2026: not in Stage I for now)_ (contracts, right-to-work copies): a private bucket, organisation-prefixed paths, signed URLs that expire in minutes, no public links, and automatic deletion when the retention period ends (for example right to work: employment + 2 years). | ☐ | Needs a scheduled job (owner permission). |
-| 5.7 | **MFA required** for anyone with sensitive HR access. | ☐ | Owner decision 02/12/2026: include. |
+| 5.7 | **MFA required** for anyone with sensitive HR access. | ☑ | Built 02/12/2026: `private.hr_can()` requires an `aal2` session. `hr_pay_test.sql` H3; `e2e/stage-i.spec.ts`. |
 | 5.8 | **UK-hosted database** before HR data is stored. | ☑ | Done 02/12/2026, at £0: a new Free-plan London project was built from the migrations and the Ireland one paused. **[V]** [Supabase regions](https://supabase.com/docs/guides/platform/regions), [billing](https://supabase.com/docs/guides/platform/billing-on-supabase). |
-| 5.9 | **Date of birth** stored only for age-related rules (young-worker limits, minimum wage age bands); visible to HR, not line managers. | ☐ | |
+| 5.9 | **Date of birth** stored only for age-related rules (young-worker limits, minimum wage age bands); visible to HR, not line managers. | ☑ | Built 02/12/2026: DOB in `private.staff_personal`, visible to the person and `hr.view` only (not line managers). Age-band rules not built yet. |
 | 5.10 | **Retention defaults** per record type (§3) configured per business, with automatic deletion and a deletion log. | ☐ | |
 | 5.11 | **Leavers:** when someone leaves, their account access ends at once; their records are kept only for the retention periods, then deleted. | ☐ | |
 | 5.12 | **DPIA, privacy notice and DPA updated** for Stage I before any real HR data is entered. | ☐ | Links to 1.2, 1.4, 1.6. |
