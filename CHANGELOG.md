@@ -4,6 +4,15 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Changed — 02/12/2026 · Faster page opening (owner report: buttons lag)
+- **Cause found by measurement:** opening a page made 7–8 database calls one after another, including two full sign-in checks with the Auth server, and the browser's background pre-loading of menu links repeated all of it. Nothing appeared until the server had finished.
+- **Sign-in is now checked locally** (`getClaims()`), verifying the session token with the project's public ES256 key instead of calling the Auth server on every request. The database still applies the same token.
+- **One database call** (`workspace_context()`) replaces the profile, organisation, membership, permissions, modules, organisation list, unread count and assignments lookups.
+- **Instant feedback:** a loading skeleton (`/app/[org]/loading.tsx`) appears as soon as a link is tapped.
+- **Measured locally** (this sandbox adds ~170 ms per database call): tapping a menu item went from 1.3–1.9 s to 40–70 ms; a full page load from 1.5–2.5 s to 0.6–1.2 s; end-to-end suites run about twice as fast.
+- Pages that someone may not open still show "Page not found"; because pages now stream, the status code may be 200 instead of 404 (the page is marked noindex). Tests now check what the person sees.
+- **Tests:** new `supabase/tests/workspace_context_test.sql` (4/4); all seven end-to-end suites pass.
+
 ### Changed — 02/12/2026 · Reports from the day you started (owner request)
 - Reports now offer **Since you started** (from the day the business's workspace was created) and **Choose dates** (any range from that day to today), as well as the last 7, 30 and 90 days. The page says how far back reports go.
 - Long periods stay readable: the chart shows days up to about three months, weeks up to two years, then months; "Show as a table" and the CSV follow the same period (the CSV keeps every day).

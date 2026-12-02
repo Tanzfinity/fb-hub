@@ -11,28 +11,39 @@ export type CurrentUser = {
   isAnonymous: boolean;
 };
 
-/**
- * Returns the signed-in user, verified with the Auth server (getUser), or null.
- * Deduplicated per request.
- */
-export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return null;
+export type SessionClaims = { id: string; email: string | null; isAnonymous: boolean };
 
+/**
+ * The signed-in user's identity from their session token, verified locally
+ * against the project's public signing key (ES256, cached JWKS). No network
+ * call per request; the database (RLS) trusts the same token. Deduplicated per
+ * request.
+ */
+export const getSessionClaims = cache(async (): Promise<SessionClaims | null> => {
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.getClaims();
+  const claims = data?.claims;
+  if (error || !claims?.sub) return null;
+  return {
+    id: claims.sub,
+    email: typeof claims.email === "string" && claims.email ? claims.email : null,
+    isAnonymous: Boolean(claims.is_anonymous),
+  };
+});
+
+/** Returns the signed-in user (identity plus display name), or null. Deduplicated per request. */
+export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
+  const claims = await getSessionClaims();
+  if (!claims) return null;
+  const supabase = await createClient();
   const { data: profile } = await supabase
     .from("profiles")
     .select("full_name, preferred_name")
-    .eq("id", user.id)
+    .eq("id", claims.id)
     .maybeSingle();
-
   return {
-    id: user.id,
-    email: user.email ?? null,
+    ...claims,
     fullName: profile?.preferred_name ?? profile?.full_name ?? null,
-    isAnonymous: Boolean(user.is_anonymous),
   };
 });
 

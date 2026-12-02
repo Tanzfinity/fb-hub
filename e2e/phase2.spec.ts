@@ -151,8 +151,8 @@ test("Phase 2: organisation setup, invitations, roles and access", async ({ brow
   });
 
   await test.step("a suspended member loses access immediately", async () => {
-    const response = await staffPage.goto(`/app/${slug}`);
-    expect(response?.status()).toBe(404);
+    await staffPage.goto(`/app/${slug}`);
+    await expect(staffPage.getByRole("heading", { name: "Page not found" })).toBeVisible();
   });
 
   expect(consoleErrors).toEqual([]);

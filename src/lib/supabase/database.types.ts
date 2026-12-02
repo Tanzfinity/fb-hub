@@ -812,6 +812,7 @@ export type Database = {
         Args: { p_organisation_id: string; p_from: string; p_to: string; p_location_id?: string | null };
         Returns: Json;
       };
+      workspace_context: { Args: { p_slug: string }; Returns: Json };
       save_push_subscription: {
         Args: { p_endpoint: string; p_p256dh: string; p_auth: string; p_user_agent?: string | null };
         Returns: undefined;

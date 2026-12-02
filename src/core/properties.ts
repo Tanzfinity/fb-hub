@@ -23,12 +23,7 @@ export const listMyProperties = cache(async (ws: Workspace): Promise<Property[]>
     .is("archived_at", null)
     .order("name");
   if (!all?.length || can(ws, "locations.access_all")) return all ?? [];
-  const { data: mine } = await supabase
-    .from("employee_assignments")
-    .select("location_id")
-    .eq("membership_id", ws.membershipId);
-  const ids = new Set((mine ?? []).map((a) => a.location_id));
-  return all.filter((l) => ids.has(l.id));
+  return all.filter((l) => ws.assignedLocationIds.has(l.id));
 });
 
 /**

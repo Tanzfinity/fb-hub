@@ -160,8 +160,8 @@ test("Stage C: staff home, briefings and issue reporting", async ({ browser }) =
   });
 
   await test.step("team members cannot publish briefings", async () => {
-    const res = await phone.goto(`/app/${slug}/briefings/new`);
-    expect(res?.status()).toBe(404);
+    await phone.goto(`/app/${slug}/briefings/new`);
+    await expect(phone.getByRole("heading", { name: "Page not found" })).toBeVisible();
   });
 
   await ownerCtx.close();

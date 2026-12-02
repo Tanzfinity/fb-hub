@@ -105,6 +105,11 @@ _Last updated: 01/12/2026_
 - No new tables; no personal data beyond names already visible to the manager (the CSV holds counts only).
 - Tests: `supabase/tests/reports_test.sql` — 7/7.
 
+## 1j. Session checks and the workspace lookup (performance, 02/12/2026)
+
+- Server code and the request proxy verify the session with `supabase.auth.getClaims()`: the access token's ES256 signature and expiry are checked locally against the project's public keys (JWKS, cached). This is the same token PostgREST and RLS trust. A signed-out or deleted user's existing token stays valid until it expires (at most the token lifetime, 1 hour by default); sensitive actions are still enforced by RLS and membership checks on every query.
+- `workspace_context()` is SECURITY INVOKER and returns null unless the caller is an active member; it exposes nothing the separate RLS-filtered queries did not. Tests: `supabase/tests/workspace_context_test.sql` — 4/4.
+
 ## 2. Rules (mandatory)
 
 1. **Never** commit secrets. Only `.env.example` with placeholder names is committed.

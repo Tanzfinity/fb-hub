@@ -81,7 +81,8 @@ test("Stage E: reports and CSV download", async ({ browser }) => {
 
   await test.step("team members cannot see reports", async () => {
     await expect(staffPage.getByRole("link", { name: "Reports & Performance" })).toHaveCount(0);
-    expect((await staffPage.goto(`/app/${slug}/reports`))?.status()).toBe(404);
+    await staffPage.goto(`/app/${slug}/reports`);
+    await expect(staffPage.getByRole("heading", { name: "Page not found" })).toBeVisible();
     expect((await staffPage.request.get(`/app/${slug}/reports/export`)).status()).toBe(404);
   });
 

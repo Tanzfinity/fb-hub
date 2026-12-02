@@ -33,10 +33,12 @@ export async function updateSession(request: NextRequest) {
     },
   );
 
-  // Do not add code between client creation and getUser(): it refreshes the session.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Do not add code between client creation and getClaims(): it refreshes the
+  // session when needed and verifies the token locally (no Auth server call).
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims?.sub
+    ? { id: data.claims.sub, is_anonymous: Boolean(data.claims.is_anonymous) }
+    : null;
 
   const path = request.nextUrl.pathname;
   const isProtected = PROTECTED_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`));

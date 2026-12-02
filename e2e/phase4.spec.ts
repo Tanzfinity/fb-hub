@@ -131,8 +131,10 @@ test("Phase 4: team records — profiles, onboarding, certificates and skills", 
 
   await test.step("team members cannot reach management pages", async () => {
     for (const path of ["staff/onboarding", "training"]) {
-      const res = await staffPage.goto(`/app/${slug}/${path}`);
-      expect(res?.status()).toBe(404);
+      await staffPage.goto(`/app/${slug}/${path}`);
+      // Workspace pages stream (instant loading screen), so the status can be 200;
+      // what matters is that the person sees "Page not found" and nothing else.
+      await expect(staffPage.getByRole("heading", { name: "Page not found" })).toBeVisible();
     }
   });
 

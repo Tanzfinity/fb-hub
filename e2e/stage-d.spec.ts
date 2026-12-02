@@ -66,6 +66,7 @@ test("Stage D: overview, approvals and department-level access", async ({ browse
 
     await page.goto(`/app/${slug}/settings/modules`);
     const tasks = page.getByRole("listitem").filter({ hasText: /^Task Management/ });
+    await expect(tasks).toBeVisible(); // wait for the page, not the loading screen
     if (await tasks.getByRole("button", { name: "Switch on" }).count()) {
       await tasks.getByRole("button", { name: "Switch on" }).click();
       await expect(page.getByText("Module switched on.")).toBeVisible();
