@@ -4,6 +4,17 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Added — 02/12/2026 · Platform admin: Businesses dashboard (owner request)
+- **/admin** is now an F&B Hub staff area (platform admins only; everyone else gets "not found") with three tabs:
+  - **Overview:** counts of businesses (active, suspended, demo, archived), people, pending access requests, and recent admin activity.
+  - **Businesses:** search and filter (all, active, suspended, demo, archived) with owner, created date, people, properties and modules.
+  - **Access:** the existing access requests and approved emails, moved here.
+- **Business page:** key facts, switch modules on or off, extend or end a demo, **suspend** (a reason is required) or reactivate, and the admin history for that business.
+- **Suspension:** members of a suspended business cannot open the workspace or reach its data (enforced in the database: `is_org_member`, `has_permission` and the tablet clock all exclude suspended businesses); they see a notice page instead. Nothing is deleted.
+- **Metadata only:** admins see counts and settings, never a business's records (checks, rota, people's details).
+- **Audit log:** every admin action (suspend, reactivate, module change, demo change, access approval or removal) is recorded in a private log that cannot be read or changed directly.
+- **Migration** `platform_admin_businesses`; **tests** `platform_admin_test.sql` (6/6) and `e2e/platform-admin.spec.ts`. All 14 end-to-end suites pass on London.
+
 ### Changed — 02/12/2026 · Database moved to London (owner decision)
 - New Supabase project **"F&B Hub app (London)"** (`eu-west-2`, Free plan, £0). The database was rebuilt from all 38 migrations and the `send-push` Edge Function redeployed. The old Ireland project is **paused**, not deleted, and can be restored for 90 days.
 - **Started clean**, as chosen: no data or accounts were copied. The automated test accounts were recreated; the owner signs up again.

@@ -50,7 +50,12 @@ export const getWorkspace = cache(async (slug: string): Promise<Workspace> => {
   // One round trip; runs under the caller's RLS (see workspace_context in SQL).
   const { data } = await supabase.rpc("workspace_context", { p_slug: slug });
   const ctx = data as WorkspaceContext | null;
-  if (!ctx?.organisation || !ctx.role) notFound();
+  if (!ctx?.organisation || !ctx.role) {
+    // A member of a suspended business gets an explanation instead of "Page not found".
+    const { data: suspended } = await supabase.rpc("my_suspended_workspace", { p_slug: slug });
+    if (suspended) redirect(`/suspended/${encodeURIComponent(slug)}`);
+    notFound();
+  }
 
   return {
     user: {

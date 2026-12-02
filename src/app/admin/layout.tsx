@@ -1,0 +1,34 @@
+import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import { Logo } from "@/components/brand/logo";
+import { AdminTabs } from "./admin-tabs";
+import { requireAdmin } from "./guard";
+
+/** F&B Hub's own admin area (platform admins only). */
+export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
+  await requireAdmin();
+  const t = await getTranslations("platformAdmin");
+  return (
+    <div className="flex min-h-full flex-1 flex-col items-center px-4 py-8">
+      <div className="flex w-full max-w-5xl flex-col gap-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link href="/app" aria-label="F&B Hub">
+            <Logo />
+          </Link>
+          <span className="text-muted-foreground text-sm font-semibold">{t("badge")}</span>
+        </div>
+        <AdminTabs
+          label={t("tabsLabel")}
+          tabs={[
+            { href: "/admin", label: t("tabs.overview") },
+            { href: "/admin/businesses", label: t("tabs.businesses") },
+            { href: "/admin/access", label: t("tabs.access") },
+          ]}
+        />
+        <main id="main" className="flex flex-col gap-6">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}

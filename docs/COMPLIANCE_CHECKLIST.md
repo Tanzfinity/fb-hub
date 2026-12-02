@@ -34,7 +34,7 @@ _Started 02/12/2026. A living list of everything F&B Hub must follow, so we can 
 | # | Item | Status | Evidence / notes |
 |---|---|---|---|
 | 2.1 | RLS, explicit policies and explicit grants on every table; nothing to `anon` unless deliberately public (only invitations, access requests and the tablet clock). | ☑ | Test suites listed in CLAUDE.md; Supabase advisor reviewed 02/12/2026. |
-| 2.2 | Cross-tenant isolation proven by tests for every module. | ☑ | 11 SQL suites. |
+| 2.2 | Cross-tenant isolation proven by tests for every module. | ☑ | 14 SQL suites. |
 | 2.3 | `SECURITY DEFINER` functions use `search_path = ''` and fully qualified names. | ☑ | Code review on each migration. |
 | 2.4 | Every server action follows: authenticate → organisation → membership/permission/module → Zod validation → act. | ☑ | `runAction()` / `run()`. |
 | 2.5 | No secrets in the repository; no service-role key in the app. | ☑ | The VAPID private key is a Supabase secret only. |
@@ -43,6 +43,7 @@ _Started 02/12/2026. A living list of everything F&B Hub must follow, so we can 
 | 2.8 | **Multi-factor authentication** for owners, admins and anyone who can see HR or pay data (Stage I). | ☐ | Recommended in §5. |
 | 2.9 | Dependency and security review before launch; penetration test before scale. | ☐ | A pen test is paid, so it needs budget approval. |
 | 2.10 | Audit log of changes on key tables; approved records immutable. | ☑ | `audit_row_change` triggers; approved timesheets are locked. |
+| 2.11 | F&B Hub staff (platform admins) see business **metadata only**, never customer records; every admin action is logged; suspension blocks access without deleting data. | ☑ | `platform_admin_test.sql` 6/6; SECURITY.md §1n. Describe this access in the customer DPA (7.3). |
 
 ## 3. Employment and workforce rules (UK)
 

@@ -2200,5 +2200,137 @@
     "amber": "Amber",
     "green": "Green",
     "slate": "Grey"
+  },
+  "suspended": {
+    "title": "Workspace suspended",
+    "heading": "{name} is suspended",
+    "since": "Suspended by F&B Hub on {when}",
+    "reason": "Reason: {reason}",
+    "noReason": "No reason was given.",
+    "help": "Your records are kept safely while the workspace is suspended. The business owner can contact F&B Hub to sort this out.",
+    "other": "Go to my other workspaces"
+  },
+  "platformAdmin": {
+    "badge": "F&B Hub admin",
+    "tabsLabel": "Admin sections",
+    "tabs": {
+      "overview": "Overview",
+      "businesses": "Businesses",
+      "access": "Access"
+    },
+    "overview": {
+      "title": "Overview",
+      "description": "The businesses using F&B Hub at a glance.",
+      "activity": "Recent admin actions",
+      "noActivity": "No admin actions yet.",
+      "stats": {
+        "businesses": "Businesses",
+        "active_this_week": "Active this week",
+        "new_this_month": "New this month",
+        "people": "People in businesses",
+        "suspended": "Suspended",
+        "demos": "Demo workspaces",
+        "requests_waiting": "Requests waiting"
+      }
+    },
+    "businesses": {
+      "title": "Businesses",
+      "description": "Every business using F&B Hub. You see facts and counts, never their checklists, rota, timesheets or staff records.",
+      "search": "Search",
+      "searchHint": "Name, web address or owner email",
+      "show": "Show",
+      "apply": "Show",
+      "count": "{count, plural, one {# business} other {# businesses}}",
+      "none": "No businesses match.",
+      "filters": {
+        "all": "All (not archived)",
+        "active": "Active",
+        "suspended": "Suspended",
+        "demo": "Demos",
+        "archived": "Archived"
+      },
+      "cols": {
+        "business": "Business",
+        "owner": "Owner",
+        "properties": "Properties",
+        "people": "People",
+        "modules": "Modules",
+        "joined": "Joined",
+        "lastActive": "Last active"
+      }
+    },
+    "badges": {
+      "suspended": "Suspended",
+      "demo": "Demo",
+      "archived": "Archived",
+      "active": "Active"
+    },
+    "business": {
+      "title": "Business",
+      "description": "Facts, modules and admin actions for this business.",
+      "back": "All businesses",
+      "facts": "Facts",
+      "suspendedTitle": "Suspended {when}",
+      "fields": {
+        "address": "Web address",
+        "owners": "Owners",
+        "joined": "Joined",
+        "lastActive": "Last active",
+        "types": "Type",
+        "people": "People",
+        "roles": "Roles",
+        "properties": "Properties",
+        "demoEnds": "Demo ends"
+      },
+      "propertyLine": "{name} ({departments, plural, =0 {no departments} one {# department} other {# departments}})",
+      "privacy": "For privacy, F&B Hub staff never see a business's operational records here. Last active is the latest change or sign-in.",
+      "modules": "Modules",
+      "modulesHint": "Switch modules on or off for this business. Modules that others depend on must stay on. Every change is logged.",
+      "needs": "needs {modules}",
+      "on": "On",
+      "off": "Off",
+      "switchOn": "Switch on {name}",
+      "switchOff": "Switch off {name}",
+      "demo": "Demo workspace",
+      "demoActions": {
+        "extend": "Extend by 7 days",
+        "end": "End the demo now"
+      },
+      "suspendTitle": "Suspend this business",
+      "suspendHint": "Everyone in the business loses access straight away, including the tablet clock. Their records are kept. Use this for unpaid accounts or misuse.",
+      "reason": "Reason (shown to the business)",
+      "reasonHint": "e.g. Invoice 1042 unpaid",
+      "suspend": "Suspend business",
+      "reactivateTitle": "Reactivate this business",
+      "reactivateHint": "Everyone gets access again straight away.",
+      "reactivate": "Reactivate business",
+      "history": "Admin history",
+      "noHistory": "No admin actions for this business yet."
+    },
+    "actions": {
+      "business_suspended": "Suspended",
+      "business_reactivated": "Reactivated",
+      "module_on": "Module switched on",
+      "module_off": "Module switched off",
+      "demo_extend": "Demo extended",
+      "demo_end": "Demo ended",
+      "access_granted": "Access approved",
+      "access_declined": "Request declined",
+      "access_revoked": "Access removed"
+    },
+    "messages": {
+      "granted": "Access approved.",
+      "declined": "Request declined.",
+      "revoked": "Access removed.",
+      "invalidEmail": "Enter a valid email address.",
+      "forbidden": "Only F&B Hub administrators can do that.",
+      "generic": "Something went wrong. Please try again.",
+      "suspended": "Business suspended. Its members no longer have access.",
+      "reactivated": "Business reactivated.",
+      "moduleOn": "Module switched on.",
+      "moduleOff": "Module switched off.",
+      "demoExtended": "Demo extended by 7 days.",
+      "demoEnded": "Demo ended. It will be deleted at the next clean-up."
+    }
   }
 }

@@ -142,6 +142,15 @@ _Last updated: 01/12/2026_
 - `Permissions-Policy` changed from `geolocation=()` to `geolocation=(self)` so F&B Hub's own pages can ask for location (third-party frames still cannot).
 - Tests: `supabase/tests/time_attendance_test.sql` — 9/9.
 
+## 1n. Platform admin and suspension (02/12/2026)
+
+- `/admin` is guarded on the server by `requireAdmin()` (signed in + `am_platform_admin()`); non-admins get 404. The UI is not the control: every `admin_*` RPC is SECURITY DEFINER, revoked from `anon`, and calls `private.require_platform_admin()` first.
+- Admin RPCs return **metadata only** (names, dates, counts, module switches); there is no route for an admin to read a customer's operational or personal records.
+- **Suspension** sets `organisations.suspended_at`; `private.is_org_member`, `private.has_permission`, `private.my_membership` and `private.kiosk_settings` exclude suspended businesses, so RLS locks members out everywhere. `my_suspended_workspace()` only tells a member that their own workspace is suspended.
+- `private.platform_audit_log` (not exposed, no grants) records every admin action with the admin's ID, business, action and details.
+- Platform admins are listed only in `private.platform_admins` (owner account only). The e2e account is granted admin temporarily while its test runs, then removed.
+- Tests: `supabase/tests/platform_admin_test.sql` — 6/6.
+
 ## 2. Rules (mandatory)
 
 1. **Never** commit secrets. Only `.env.example` with placeholder names is committed.

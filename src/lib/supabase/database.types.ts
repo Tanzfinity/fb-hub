@@ -384,6 +384,8 @@ export type Database = {
           name: string;
           onboarding_completed_at: string | null;
           slug: string;
+          suspended_at: string | null;
+          suspended_reason: string | null;
           timezone: string;
           updated_at: string;
         };
@@ -418,6 +420,8 @@ export type Database = {
           name?: string;
           onboarding_completed_at?: string | null;
           slug?: string;
+          suspended_at?: string | null;
+          suspended_reason?: string | null;
           timezone?: string;
           updated_at?: string;
         };
@@ -881,6 +885,26 @@ export type Database = {
       };
       workspace_context: { Args: { p_slug: string }; Returns: Json };
       clock_status: { Args: { p_org: string; p_location: string }; Returns: Json };
+      my_suspended_workspace: { Args: { p_slug: string }; Returns: Json };
+      admin_overview: { Args: Record<string, never>; Returns: Json };
+      admin_business: { Args: { p_org: string }; Returns: Json };
+      admin_businesses: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string; name: string; slug: string; created_at: string; owner_email: string | null;
+          is_demo: boolean; demo_expires_at: string | null; suspended_at: string | null;
+          suspended_reason: string | null; archived_at: string | null; properties: number;
+          members: number; modules: string[]; last_activity: string | null;
+        }[];
+      };
+      admin_set_suspension: { Args: { p_org: string; p_suspend: boolean; p_reason: string | null }; Returns: undefined };
+      admin_set_module: { Args: { p_org: string; p_module: string; p_on: boolean }; Returns: undefined };
+      admin_set_demo: { Args: { p_org: string; p_action: string }; Returns: undefined };
+      admin_activity: {
+        Args: { p_limit: number };
+        Returns: { action: string; organisation_name: string | null; detail: Json; admin_email: string | null; occurred_at: string }[];
+      };
+      admin_log_access: { Args: { p_action: string; p_email: string }; Returns: undefined };
       clock_resolve_qr: { Args: { p_code: string }; Returns: Json };
       clock_action: {
         Args: {
