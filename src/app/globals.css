@@ -8,8 +8,9 @@
  * See docs/DESIGN_SYSTEM.md. Never use raw colours in components; use these
  * tokens via Tailwind classes (bg-background, text-foreground, bg-primary, …).
  *
- * Theme: data-theme="light" | "dark" on <html> forces a theme; without it the
- * device preference decides (set before first paint by the script in layout.tsx).
+ * Theme: Light by default (data-theme="light" on <html>). "dark" forces dark; with
+ * no attribute ("System" choice) the device preference decides. Set before first
+ * paint by the script in layout.tsx.
  */
 
 :root {

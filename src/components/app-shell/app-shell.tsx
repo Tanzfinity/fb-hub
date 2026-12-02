@@ -47,8 +47,8 @@ export async function AppShell({
   return (
     <div className="flex min-h-full flex-1">
       {/* Desktop sidebar */}
-      <div className="bg-ink collapsed:w-[72px] hidden w-60 shrink-0 transition-[width] lg:block">
-        <aside className="text-ink-foreground sticky top-0 flex h-dvh flex-col">
+      <div className="bg-surface border-border collapsed:w-[72px] hidden w-60 shrink-0 border-r transition-[width] lg:block">
+        <aside className="text-foreground sticky top-0 flex h-dvh flex-col">
           <div className="collapsed:flex-col collapsed:justify-center collapsed:gap-2 collapsed:h-auto collapsed:py-3 flex h-16 items-center justify-between gap-2 px-4">
             <Link href={base} aria-label={workspace.organisation.name}>
               <span className="collapsed:hidden">
@@ -71,7 +71,7 @@ export async function AppShell({
           <nav aria-label="Main" className="flex flex-1 flex-col gap-4 overflow-y-auto px-3">
             {sections.map((section) => (
               <div key={section.label} className="flex flex-col gap-0.5">
-                <p className="text-ink-muted collapsed:sr-only px-3 pb-1 text-[11px] font-semibold tracking-wider uppercase">
+                <p className="text-muted-foreground collapsed:sr-only px-3 pb-1 text-[11px] font-semibold tracking-wider uppercase">
                   {section.label}
                 </p>
                 {section.items.map((item) => (
@@ -80,17 +80,19 @@ export async function AppShell({
               </div>
             ))}
           </nav>
-          <div className="border-ink-foreground/10 border-t p-3">
+          <div className="border-border border-t p-3">
             <div className="collapsed:hidden">
               <p className="truncate px-3 text-sm font-medium">{displayName}</p>
-              <p className="text-ink-muted truncate px-3 pb-2 text-xs">{workspace.role.name}</p>
+              <p className="text-muted-foreground truncate px-3 pb-2 text-xs">
+                {workspace.role.name}
+              </p>
               <ThemeSwitch className="mb-2" />
             </div>
             <form action={signOut}>
               <button
                 type="submit"
                 title={tc("signOut")}
-                className="text-ink-muted hover:bg-ink-foreground/5 hover:text-ink-foreground collapsed:justify-center flex h-10 w-full items-center gap-3 rounded-md px-3 text-sm"
+                className="text-muted-foreground hover:bg-surface-muted hover:text-foreground collapsed:justify-center flex h-10 w-full items-center gap-3 rounded-md px-3 text-sm"
               >
                 <LogOut className="size-5" aria-hidden />
                 <span className="collapsed:sr-only">{tc("signOut")}</span>
@@ -230,13 +232,13 @@ function OrganisationSwitcher({
   return (
     <details className="group relative">
       <summary
-        className="border-ink-foreground/15 hover:bg-ink-foreground/5 flex h-12 cursor-pointer list-none items-center gap-2 rounded-md border px-4 text-sm font-semibold [&::-webkit-details-marker]:hidden"
+        className="border-border hover:bg-surface-muted flex h-12 cursor-pointer list-none items-center gap-2 rounded-md border px-4 text-sm font-semibold [&::-webkit-details-marker]:hidden"
         aria-label={label}
       >
         <span className="min-w-0 flex-1 truncate">{current.name}</span>
-        <ChevronsUpDown className="text-ink-muted size-4" aria-hidden />
+        <ChevronsUpDown className="text-muted-foreground size-4" aria-hidden />
       </summary>
-      <div className="bg-surface text-foreground absolute inset-x-0 top-full z-30 mt-2 flex flex-col rounded-md p-1 shadow-lg">
+      <div className="bg-surface text-foreground border-border absolute inset-x-0 top-full z-30 mt-2 flex flex-col rounded-md border p-1 shadow-lg">
         {organisations.map((org) => (
           <Link
             key={org.id}

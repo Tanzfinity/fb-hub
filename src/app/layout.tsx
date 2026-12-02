@@ -10,7 +10,8 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "sw
  * Applies the saved theme ("light", "dark" or absent = follow the device) and
  * the collapsed sidebar before first paint (no flash). Tiny and dependency-free.
  */
-const THEME_SCRIPT = `try{var d=document.documentElement,t=localStorage.getItem("fbhub-theme");if(t==="light"||t==="dark")d.dataset.theme=t;if(localStorage.getItem("fbhub-sidebar")==="collapsed")d.dataset.sidebar="collapsed"}catch(e){}`;
+// Light is the default. "dark" forces dark; "system" follows the device setting.
+const THEME_SCRIPT = `try{var d=document.documentElement,t=localStorage.getItem("fbhub-theme");if(t==="dark")d.dataset.theme="dark";else if(t==="system")delete d.dataset.theme;if(localStorage.getItem("fbhub-sidebar")==="collapsed")d.dataset.sidebar="collapsed"}catch(e){}`;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("brand");
@@ -34,7 +35,12 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const t = await getTranslations("common");
   return (
-    <html lang="en-GB" className={`${inter.variable} h-full antialiased`} suppressHydrationWarning>
+    <html
+      lang="en-GB"
+      data-theme="light"
+      className={`${inter.variable} h-full antialiased`}
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>

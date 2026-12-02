@@ -48,7 +48,7 @@ export function SidebarToggle({
       aria-expanded={!collapsed}
       aria-label={collapsed ? expandLabel : collapseLabel}
       title={collapsed ? expandLabel : collapseLabel}
-      className="text-ink-muted hover:bg-ink-foreground/5 hover:text-ink-foreground flex size-9 items-center justify-center rounded-md"
+      className="text-muted-foreground hover:bg-surface-muted hover:text-foreground flex size-9 items-center justify-center rounded-md"
     >
       <Icon className="size-5" aria-hidden />
     </button>

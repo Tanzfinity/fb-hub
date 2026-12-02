@@ -79,8 +79,8 @@ export function SidebarLink({ item }: { item: NavItem }) {
       className={cn(
         "collapsed:justify-center collapsed:px-0 relative flex h-10 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors",
         active
-          ? "bg-ink-foreground/10 text-ink-foreground before:bg-accent before:absolute before:top-2.5 before:bottom-2.5 before:left-0 before:w-1 before:rounded-full"
-          : "text-ink-muted hover:bg-ink-foreground/5 hover:text-ink-foreground",
+          ? "bg-primary/8 text-primary before:bg-accent font-semibold before:absolute before:top-2.5 before:bottom-2.5 before:left-0 before:w-1 before:rounded-full"
+          : "text-muted-foreground hover:bg-surface-muted hover:text-foreground",
       )}
     >
       <Icon className="size-5 shrink-0" aria-hidden />

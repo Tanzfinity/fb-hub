@@ -28,7 +28,7 @@ export default async function MorePage({ params }: PageProps<"/app/[orgSlug]/mor
       {ws.user.isAnonymous ? null : <PushToggle />}
       <nav
         aria-label={t("more")}
-        className="bg-ink text-ink-foreground flex flex-col gap-1 rounded-lg p-3"
+        className="bg-surface border-border flex flex-col gap-1 rounded-lg border p-3"
       >
         {items.map((item) => (
           <SidebarLink key={item.href} item={item} />
@@ -37,7 +37,7 @@ export default async function MorePage({ params }: PageProps<"/app/[orgSlug]/mor
         <form action={signOut}>
           <button
             type="submit"
-            className="text-ink-muted hover:text-ink-foreground flex h-11 w-full items-center gap-3 rounded-md px-4 text-sm font-semibold"
+            className="text-muted-foreground hover:bg-surface-muted hover:text-foreground flex h-11 w-full items-center gap-3 rounded-md px-3 text-sm font-semibold"
           >
             <LogOut className="size-5" aria-hidden />
             {tc("signOut")}

@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Changed — 02/12/2026 · Clean light look on desktop, new screenshots
+- **Light by default:** the app now opens in Light whatever the computer's setting. Dark and System (follow the device) are still available under the theme switch.
+- **White side menu:** the desktop menu is white with a thin border instead of dark navy, matching the phone. The active page is highlighted in the brand colour. The menu panels on the Me and More pages match.
+- **New landing-page screenshots** of the current app: the manager Overview on the laptop, a team member's phone with today's briefing and Report an issue, reporting an issue, and a checklist with an out-of-range fridge reading. The modules list now includes issues and incidents, daily briefings and phone alerts.
+- Fixed: the left phone picture on the landing page had an empty dark band at the bottom.
+
 ### Added — 02/12/2026 · Redesign Stage D: manager experience and department-level access
 - **New Overview for managers:** headline numbers for the selected property (checks today, open tasks with overdue, open issues with urgent, items waiting for you), today's priorities from the Action Centre, and a **Departments today** panel showing open issues and tasks per department. Your chosen widgets still appear below.
 - **Approvals inbox** (`/approvals`, in the menu with a count): procedures to approve or send back with a note, handovers to acknowledge, and issues nobody owns yet ("I'll take it").

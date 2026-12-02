@@ -12,15 +12,15 @@ const listeners = new Set<() => void>();
 function read(): Theme {
   try {
     const v = localStorage.getItem(KEY);
-    return v === "light" || v === "dark" ? v : "system";
+    return v === "dark" || v === "system" ? v : "light";
   } catch {
-    return "system";
+    return "light";
   }
 }
 
 function apply(theme: Theme) {
   try {
-    if (theme === "system") localStorage.removeItem(KEY);
+    if (theme === "light") localStorage.removeItem(KEY);
     else localStorage.setItem(KEY, theme);
   } catch {
     // Storage unavailable (private mode): still apply for this page view.
@@ -44,12 +44,12 @@ const OPTIONS = [
 /** Light / Dark / System preference, saved on this device. */
 export function ThemeSwitch({ className }: { className?: string }) {
   const t = useTranslations("common.theme");
-  const theme = useSyncExternalStore(subscribe, read, () => "system" as Theme);
+  const theme = useSyncExternalStore(subscribe, read, () => "light" as Theme);
   return (
     <div
       role="radiogroup"
       aria-label={t("label")}
-      className={cn("border-ink-foreground/15 flex gap-1 rounded-md border p-1", className)}
+      className={cn("border-border flex gap-1 rounded-md border p-1", className)}
     >
       {OPTIONS.map(({ value, icon: Icon }) => (
         <button
@@ -58,7 +58,7 @@ export function ThemeSwitch({ className }: { className?: string }) {
           role="radio"
           aria-checked={theme === value}
           onClick={() => apply(value)}
-          className="text-ink-muted hover:text-ink-foreground aria-checked:bg-ink-foreground/10 aria-checked:text-ink-foreground flex h-9 flex-1 items-center justify-center gap-1.5 rounded-md text-xs font-semibold"
+          className="text-muted-foreground hover:text-foreground aria-checked:bg-surface-muted aria-checked:text-foreground flex h-9 flex-1 items-center justify-center gap-1.5 rounded-md text-xs font-semibold"
         >
           <Icon className="size-4" aria-hidden />
           {t(value)}

@@ -79,9 +79,9 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
 
       <nav
         aria-label={t("everything")}
-        className="bg-ink text-ink-foreground flex flex-col gap-1 rounded-lg p-3"
+        className="bg-surface border-border flex flex-col gap-1 rounded-lg border p-3"
       >
-        <p className="text-ink-muted px-3 pb-1 text-[11px] font-semibold tracking-wider uppercase">
+        <p className="text-muted-foreground px-3 pb-1 text-[11px] font-semibold tracking-wider uppercase">
           {t("everything")}
         </p>
         {items.map((item) => (
@@ -91,7 +91,7 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
         <form action={signOut}>
           <button
             type="submit"
-            className="text-ink-muted hover:text-ink-foreground flex h-11 w-full items-center gap-3 rounded-md px-4 text-sm font-semibold"
+            className="text-muted-foreground hover:bg-surface-muted hover:text-foreground flex h-11 w-full items-center gap-3 rounded-md px-3 text-sm font-semibold"
           >
             <LogOut className="size-5" aria-hidden />
             {tc("signOut")}

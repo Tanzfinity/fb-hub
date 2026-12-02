@@ -3,15 +3,18 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import {
   ArrowRight,
+  BellRing,
   BookOpenCheck,
   ClipboardCheck,
   KeyRound,
   ListChecks,
+  Megaphone,
   MessagesSquare,
   MonitorSmartphone,
   Play,
   ShieldCheck,
   Thermometer,
+  TriangleAlert,
   Users,
   WifiOff,
 } from "lucide-react";
@@ -19,7 +22,8 @@ import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import desktopShot from "../../public/marketing/app-desktop.png";
 import phoneShot from "../../public/marketing/app-mobile.png";
-import handoverShot from "../../public/marketing/app-mobile-handover.png";
+import reportShot from "../../public/marketing/app-mobile-report.png";
+import checksShot from "../../public/marketing/app-mobile-checks.png";
 
 /** A laptop outline around a real screenshot of the app. */
 function Laptop({ alt }: { alt: string }) {
@@ -77,6 +81,9 @@ export default async function HomePage() {
     { icon: ClipboardCheck, key: "checklists" },
     { icon: Thermometer, key: "temperatures" },
     { icon: ListChecks, key: "tasks" },
+    { icon: TriangleAlert, key: "issues" },
+    { icon: Megaphone, key: "briefings" },
+    { icon: BellRing, key: "alerts" },
     { icon: MessagesSquare, key: "handovers" },
     { icon: BookOpenCheck, key: "procedures" },
     { icon: Users, key: "team" },
@@ -174,15 +181,11 @@ export default async function HomePage() {
 
         <section className="bg-surface border-border border-y">
           <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-4 py-16 sm:px-8 sm:py-24 lg:grid-cols-[0.8fr_1.2fr]">
-            <div className="flex justify-center gap-6">
+            <div className="flex items-start justify-center gap-6">
+              <Phone src={reportShot} alt={t("shots.report")} className="w-[46%] max-w-[230px]" />
               <Phone
-                src={handoverShot}
-                alt={t("shots.handover")}
-                className="w-[46%] max-w-[230px]"
-              />
-              <Phone
-                src={phoneShot}
-                alt={t("shots.phone")}
+                src={checksShot}
+                alt={t("shots.checks")}
                 className="mt-12 w-[46%] max-w-[230px]"
               />
             </div>

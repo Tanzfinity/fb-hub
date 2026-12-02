@@ -36,10 +36,11 @@
       "note": "Access is by invitation while we onboard each business personally. No card or online payment."
     },
     "shots": {
-      "desktop": "F&B Hub on a laptop: the manager's overview with the Action Centre listing an overdue task, a fridge reading outside its safe range and a procedure waiting for approval.",
-      "phone": "F&B Hub on a phone: an opening checklist where the walk-in fridge reading is outside its safe range and a corrective action has been raised.",
-      "handover": "F&B Hub on a phone: shift handovers with open issues carried over from the night shift.",
-      "overview": "The manager's overview in F&B Hub, with today's priorities, departments and shift handovers."
+      "desktop": "F&B Hub on a laptop: the manager's overview with checks, tasks, issues and approvals for today, and the Action Centre listing an overdue checklist, an overdue task and a fridge reading outside its safe range.",
+      "phone": "F&B Hub on a team member's phone: today's briefing with an \"I've read this\" button and a large Report an issue button.",
+      "overview": "The manager's overview in F&B Hub, with today's numbers, priorities and departments.",
+      "report": "F&B Hub on a phone: reporting an issue, choosing from maintenance, accident or injury, guest complaint, stock, food safety and security.",
+      "checks": "F&B Hub on a phone: an opening checklist where the walk-in fridge reading is outside its safe range and a corrective action has been raised."
     },
     "facts": {
       "devices": "Works in the browser on laptops, tablets and phones, and can be added to the home screen.",
@@ -61,9 +62,9 @@
       "title": "Built for busy shifts, on the phone in their pocket.",
       "body": "Large buttons, short steps and clear status, so checks get done properly in the middle of service.",
       "points": {
-        "one": "Tick off checks and record temperatures in seconds, with photos where you need evidence.",
-        "two": "Hand over to the next shift with issues that stay open until they're resolved.",
-        "three": "Read the procedures that apply to their role and confirm they've understood them."
+        "one": "Read today's briefing and confirm it with one tap.",
+        "two": "Report an issue in seconds, with a photo, and the right manager is told straight away.",
+        "three": "Tick off checks and record temperatures, with alerts on their phone when something needs them."
       }
     },
     "modules": {
@@ -93,9 +94,21 @@
         "team": {
           "title": "Team records",
           "body": "Profiles, onboarding steps, certificates with expiry reminders and a skills matrix."
+        },
+        "issues": {
+          "title": "Issues and incidents",
+          "body": "Anyone can report a problem from their phone, with a photo; managers assign an owner and close it with a note."
+        },
+        "briefings": {
+          "title": "Daily briefings",
+          "body": "Managers publish today's briefing; the team reads it on their phone and confirms with one tap."
+        },
+        "alerts": {
+          "title": "Phone alerts",
+          "body": "Notifications on phones and computers when something needs someone, even with the app closed."
         }
       },
-      "next": "Coming next: incident reporting, daily briefings and a staff rota."
+      "next": "Coming next: reports and a staff rota."
     },
     "access": {
       "eyebrow": "How to get started",
@@ -117,7 +130,7 @@
     },
     "cta": {
       "title": "See it with a real shift's worth of work.",
-      "body": "The demo opens a sample hotel with today's checks, an out-of-range fridge, tasks, procedures and last night's handover."
+      "body": "The demo opens a sample hotel with today's briefing, checks, an out-of-range fridge, reported issues, tasks, procedures and last night's handover."
     },
     "disclaimer": "F&B Hub helps you keep records and run procedures. It does not guarantee food safety or legal compliance.",
     "footer": "© {year} F&B Hub. All rights reserved."
