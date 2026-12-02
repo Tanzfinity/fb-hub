@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import {
+  BarChart3,
   Bell,
   BookOpen,
   Building2,
@@ -39,6 +40,7 @@ const ICONS: Record<string, LucideIcon> = {
   issues: TriangleAlert,
   profile: UserRound,
   approvals: Inbox,
+  reports: BarChart3,
 };
 
 export type NavItem = {

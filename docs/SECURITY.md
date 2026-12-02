@@ -98,6 +98,13 @@ _Last updated: 01/12/2026_
 - `departments.access_all` is a permission key like any other; roles are never checked by name.
 - Tests: `supabase/tests/rls_stage_d_test.sql` — 10/10 (department manager sees own department only, cannot create or move work into another department, is not notified about it; duty manager and whole-property supervisor unaffected; department must belong to the task's property; cross-organisation isolation).
 
+## 1i. Reports (Stage E, 02/12/2026)
+
+- `report_operations()` is SECURITY INVOKER: it reads through the caller's RLS, so property and department scoping and module switches apply to every figure. It also refuses callers without `reports.view` or with the Reports module off (42501).
+- The CSV route (`/app/[org]/reports/export`) repeats the workspace, module and permission checks, sends `Cache-Control: private, no-store`, and neutralises spreadsheet formulas in cells.
+- No new tables; no personal data beyond names already visible to the manager (the CSV holds counts only).
+- Tests: `supabase/tests/reports_test.sql` — 7/7.
+
 ## 2. Rules (mandatory)
 
 1. **Never** commit secrets. Only `.env.example` with placeholder names is committed.

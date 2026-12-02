@@ -207,4 +207,5 @@ The PWA is the mobile strategy until there is evidence (push reliability on iOS,
 | 02/12/2026 | Department scoping is a narrowing rule on top of property access: a department on an assignment limits the person unless their role has `departments.access_all`; one SQL helper serves RLS and notifications | Implemented |
 | 02/12/2026 | Managers get Overview/Briefing/Approvals/Tasks/More on phones; the approvals inbox reads existing records (no separate approvals table) | Implemented |
 | 02/12/2026 | Light theme is the default (owner request); `<html data-theme="light">` unless the person chooses Dark or System. Navigation uses light surfaces, not the dark `ink` colour | Implemented |
+| 02/12/2026 | Reports are computed on request from existing records by one SECURITY INVOKER function (no warehouse or materialised tables yet); revisit if volumes need it | Implemented |
 | 01/12/2026 | F&B Hub will not run payroll (PAYE/NI/RTI/pensions); it exports approved hours and pay data to UK payroll software | Proposed |

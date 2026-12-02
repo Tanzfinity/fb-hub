@@ -246,7 +246,8 @@
         "workforce": "Team",
         "incidents": "Handovers",
         "knowledge": "SOPs",
-        "issues": "Issues"
+        "issues": "Issues",
+        "reports": "Reports"
       },
       "briefings": "Daily Briefings",
       "briefing": "Briefing",
@@ -254,7 +255,8 @@
       "me": "Me",
       "home": "Home",
       "approvals": "Approvals",
-      "overviewShort": "Overview"
+      "overviewShort": "Overview",
+      "reports": "Reports & Performance"
     },
     "workspaceSwitcher": "Switch organisation",
     "allLocations": "All properties",
@@ -1440,5 +1442,100 @@
     "openIssues": "{count, plural, =0 {No open issues} one {# open issue} other {# open issues}}",
     "openTasks": "{count, plural, =0 {no open tasks} one {# open task} other {# open tasks}}",
     "propertyWide": "Whole property"
+  },
+  "reports": {
+    "title": "Reports",
+    "description": "How the operation is running over time, from the records your team keeps in F&B Hub.",
+    "download": "Download CSV",
+    "filters": "Report period and property",
+    "lastDays": "Last {n} days",
+    "allProperties": "All my properties",
+    "thisProperty": "This property",
+    "periodNote": "From {from} to {to}. Figures include only the properties and departments you can see.",
+    "error": "The report couldn't be loaded. Please try again.",
+    "ofDue": "{done} of {due}",
+    "missedOf": "{missed} missed of {due}",
+    "hours": "{n} h",
+    "minutes": "{n} min",
+    "showTable": "Show as a table",
+    "table": {
+      "date": "Date",
+      "due": "Due",
+      "done": "Done",
+      "rate": "Done %"
+    },
+    "checklists": {
+      "title": "Checklists and temperatures",
+      "hint": "Scheduled checklists that were due, done and done by their due time.",
+      "completed": "Checklists done",
+      "onTime": "Done on time",
+      "chartTitle": "Checklists done each day (% of due)",
+      "tooltip": "{date}: {done} of {due} done ({pct}%)",
+      "noneDue": "nothing due",
+      "mostMissed": "Most often missed"
+    },
+    "temperatures": {
+      "outOfRange": "Readings out of range",
+      "ofReadings": "of {n} readings"
+    },
+    "corrective": {
+      "resolveTime": "Typical time to fix",
+      "counts": "{opened} raised · {open} open now"
+    },
+    "tasks": {
+      "title": "Tasks",
+      "completed": "Tasks completed",
+      "created": "{n} created",
+      "onTime": "Completed on time",
+      "overdueNow": "Overdue now"
+    },
+    "issues": {
+      "title": "Issues and incidents",
+      "reported": "Issues reported",
+      "resolved": "{n} resolved",
+      "resolveTime": "Typical time to resolve",
+      "openNow": "{n} open now",
+      "byKind": "Reported by type"
+    },
+    "handovers": {
+      "title": "Shift handovers",
+      "acknowledged": "Acknowledged",
+      "ackTime": "Typical time to acknowledge"
+    },
+    "briefings": {
+      "title": "Daily briefings",
+      "published": "Briefings published",
+      "reads": "Times confirmed as read"
+    },
+    "disclaimer": "Typical times are medians. Reports show what was recorded in F&B Hub; they are not proof of legal compliance.",
+    "csv": {
+      "organisation": "Organisation",
+      "property": "Property",
+      "allProperties": "All my properties",
+      "period": "Period",
+      "measure": "Measure",
+      "value": "Value",
+      "checklistsDue": "Checklists due",
+      "checklistsCompleted": "Checklists completed",
+      "checklistsOnTime": "Checklists completed on time",
+      "temperatureReadings": "Temperature readings",
+      "temperatureOutOfRange": "Temperature readings out of range",
+      "correctiveOpened": "Corrective actions raised",
+      "correctiveResolved": "Corrective actions resolved",
+      "correctiveMedianHours": "Corrective actions: median hours to resolve",
+      "tasksCreated": "Tasks created",
+      "tasksCompleted": "Tasks completed",
+      "tasksOnTime": "Tasks completed on time",
+      "tasksOverdueNow": "Tasks overdue now",
+      "issuesReported": "Issues reported",
+      "issuesResolved": "Issues resolved",
+      "issuesMedianHours": "Issues: median hours to resolve",
+      "handoversSubmitted": "Handovers submitted",
+      "handoversAcknowledged": "Handovers acknowledged",
+      "handoversMedianMinutes": "Handovers: median minutes to acknowledge",
+      "briefingsPublished": "Briefings published",
+      "briefingReads": "Briefings confirmed as read",
+      "date": "Date"
+    }
   }
 }

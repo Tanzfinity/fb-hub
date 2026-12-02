@@ -4,6 +4,17 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Added — 02/12/2026 · Redesign Stage E: reports and performance
+- **Reports & Performance** (new menu entry, module switched on for every workspace): the last 7, 30 or 90 days, for the selected property or all your properties.
+  - **Checklists and temperatures:** checklists done and done on time (against the schedule, so missed checklists count), a daily chart of the share done, the most-often-missed checklists, temperature readings out of range, and the typical time to fix a corrective action.
+  - **Tasks:** completed, completed on time, overdue now.
+  - **Issues:** reported, resolved, typical time to resolve, open now, by type.
+  - **Handovers:** acknowledged and typical time to acknowledge. **Briefings:** published and confirmed as read.
+  - **Download CSV** of the same figures plus the daily series (opens correctly in Excel).
+- **Who sees it:** the new permission "View reports" (Owner, Admin, Manager, General/Department/Duty Manager, Supervisor; not Team member). Every figure counts only the properties and departments the person can see, so a Department Manager's report covers their department.
+- "Typical" times are medians. Reports show what was recorded; they are not proof of legal compliance, and the page says so.
+- **Tests:** new database suite `reports_test.sql` (7/7); new end-to-end test `e2e/stage-e.spec.ts`.
+
 ### Changed — 02/12/2026 · Clean light look on desktop, new screenshots
 - **Light by default:** the app now opens in Light whatever the computer's setting. Dark and System (follow the device) are still available under the theme switch.
 - **White side menu:** the desktop menu is white with a thin border instead of dark navy, matching the phone. The active page is highlighted in the brand colour. The menu panels on the Me and More pages match.

@@ -58,6 +58,14 @@ export async function buildNavSections(ws: Workspace): Promise<NavSection[]> {
       match: [`${base}/issues`, `${base}/handovers`],
     });
 
+  if (m.has("reporting") && can(ws, "reports.view"))
+    operations.push({
+      href: `${base}/reports`,
+      label: t("reports"),
+      short: t("short.reports"),
+      icon: "reports",
+    });
+
   const knowledge: NavItem[] = [];
   if (m.has("sop_library"))
     knowledge.push({

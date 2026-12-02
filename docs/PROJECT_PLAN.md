@@ -107,8 +107,8 @@ The owner reviewed the audit and design proposal (`docs/design/experience-propos
 | A | Visual system: tokens, Inter, radii, theme preference | ✔ 01/12/2026 |
 | B | Grouped collapsible navigation, header (property selector, breadcrumbs, search), Properties naming | ✔ 02/12/2026 |
 | C | Staff mobile home, Report an issue / incidents, briefings with acknowledgement, web push (Edge Function) | ✔ Approved 02/12/2026 |
-| D | Manager overview, approvals inbox, manager mobile, new role templates, department-level permissions | ✔ 02/12/2026 (awaiting approval) |
-| E | Reports and performance | |
+| D | Manager overview, approvals inbox, manager mobile, new role templates, department-level permissions | ✔ Approved 02/12/2026 |
+| E | Reports and performance | ✔ 02/12/2026 (awaiting approval) |
 | F–G | Manager Copilot, staff SOP assistant, automation levels | Waiting for AI budget |
 | — | 02/12/2026 owner requests before Stage C: Training removed; access by approval with Request access and /admin; private demo sandbox; landing page with device mock-ups. No online payments | ✔ 02/12/2026 |
 | H | Rota, time and attendance, leave, Working Time checks | |
