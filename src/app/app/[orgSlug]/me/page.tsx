@@ -6,6 +6,7 @@ import { buildNavItems } from "@/components/app-shell/nav-items";
 import { SidebarLink } from "@/components/app-shell/nav-link";
 import { ThemeSwitch } from "@/components/app-shell/theme-switch";
 import { Card, CardContent } from "@/components/ui/card";
+import { PushToggle } from "@/components/push/push-toggle";
 import { signOut } from "@/app/(auth)/actions";
 import { getWorkspace } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
@@ -59,6 +60,8 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
           <p className="text-sm">{properties.map((p) => p.name).join(", ")}</p>
         </section>
       ) : null}
+
+      {ws.user.isAnonymous ? null : <PushToggle />}
 
       {ws.enabledModules.has("staff") ? (
         <Link

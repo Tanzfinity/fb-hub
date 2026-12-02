@@ -83,6 +83,14 @@ _Last updated: 01/12/2026_
 - **Tests:** `supabase/tests/rls_stage_c_test.sql` — 14/14, including cross-organisation isolation, spoofed reporters, other-site reporting, photo folder rules, edits to published briefings and duplicate acknowledgements.
 - **Staff home:** chosen by permissions only (`isFrontline()`); it is presentation, not a security control.
 
+## 1g. Push notifications (02/12/2026)
+
+- The private VAPID key exists only as a Supabase Edge Function secret entered by the owner; it is not in GitHub, Vercel or the app. The public key is in `src/lib/push.ts`.
+- The Edge Function uses the service key Supabase provides to functions; it never reaches the browser or Next.js. It accepts only a notification ID, ignores old or already-sent notifications, and sends only the title and an in-app link.
+- `push_subscriptions`: owner-only select/delete; inserts only through `save_push_subscription()` (no anonymous/demo users, https endpoints, max 10 devices per person).
+- `notifications.pushed_at` cannot be changed by signed-in users.
+- Tests: `supabase/tests/push_test.sql` — 5/5.
+
 ## 2. Rules (mandatory)
 
 1. **Never** commit secrets. Only `.env.example` with placeholder names is committed.

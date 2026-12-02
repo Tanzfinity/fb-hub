@@ -115,7 +115,7 @@ export function BottomTabLink({ item }: { item: NavItem }) {
           </span>
         ) : null}
       </span>
-      <span className="max-w-full truncate px-1">
+      <span className="relative max-w-full truncate px-1">
         {item.short ?? item.label}
         {item.badge ? <span className="sr-only"> ({item.badge})</span> : null}
       </span>

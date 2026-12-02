@@ -5,6 +5,7 @@ import { buildNavItems } from "@/components/app-shell/nav-items";
 import { SidebarLink } from "@/components/app-shell/nav-link";
 import { ThemeSwitch } from "@/components/app-shell/theme-switch";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { PushToggle } from "@/components/push/push-toggle";
 import { signOut } from "@/app/(auth)/actions";
 import { getWorkspace } from "@/core/tenancy";
 
@@ -24,6 +25,7 @@ export default async function MorePage({ params }: PageProps<"/app/[orgSlug]/mor
   return (
     <div className="flex flex-col gap-6">
       <PageHeader eyebrow={ws.organisation.name} title={t("more")} />
+      {ws.user.isAnonymous ? null : <PushToggle />}
       <nav
         aria-label={t("more")}
         className="bg-ink text-ink-foreground flex flex-col gap-1 rounded-lg p-3"

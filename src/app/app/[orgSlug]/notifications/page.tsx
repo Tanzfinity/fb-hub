@@ -73,7 +73,7 @@ export default async function NotificationsPage({
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span
                         className={cn(
-                          "truncate",
+                          "relative truncate",
                           n.read_at ? "text-muted-foreground" : "font-semibold",
                         )}
                       >

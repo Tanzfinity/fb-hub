@@ -211,9 +211,10 @@ A briefing targets a property (or every property — needs `locations.access_all
 | `20261202010654_titles_and_demo_seed_fix` | 02/12/2026 | Corrective-action titles show the safe range; demo seed records readings on the right items |
 | `20261202012554_stage_c_incidents` | 02/12/2026 | `incidents` module + `incidents.report/manage`; `incident_reports` (reporter/owner/manager visibility, managers or owner update, column grants, notify on report/assign/resolve, audit); private `incident-photos` bucket; switched on for existing workspaces |
 | `20261202012635_stage_c_briefings` | 02/12/2026 | `briefings` module + `briefings.publish`; `briefings` (immutable, archive only) and `briefing_acknowledgements`; `private.briefing_audience()`; notify the audience on publish; switched on for existing workspaces |
+| `20261202110020_push_notifications` | 02/12/2026 | `pg_net`; `push_subscriptions` (owner-only), `save_push_subscription()`; `notifications.pushed_at`; trigger handing new notifications to the `send-push` Edge Function |
 | `20261202012717_stage_c_action_centre_and_demo` | 02/12/2026 | `action_items()` adds open issues and unread briefings; `seed_demo()` wraps the previous seed (`seed_demo_base`) and adds sample issues and a briefing |
 
-Tests (self-rolling-back): `rls_core_test.sql` — **17/17**, `rls_phase2_test.sql` — **14/14**, `rls_phase3_test.sql` — **15/15**, `rls_phase4_test.sql` — **8/8**, `access_demo_test.sql` — passed, `rls_stage_c_test.sql` — **14/14**; last run 02/12/2026.
+Tests (self-rolling-back): `rls_core_test.sql` — **17/17**, `rls_phase2_test.sql` — **14/14**, `rls_phase3_test.sql` — **15/15**, `rls_phase4_test.sql` — **8/8**, `access_demo_test.sql` — passed, `rls_stage_c_test.sql` — **14/14**, `push_test.sql` — **5/5**; last run 02/12/2026.
 
 ## 1b. Phase 2 additions (implemented)
 

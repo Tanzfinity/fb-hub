@@ -92,7 +92,7 @@ export function IssueForm({
             return (
               <label
                 key={kind}
-                className="border-input bg-surface has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:outline-ring flex min-h-20 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md border-[1.5px] p-3 text-center text-sm font-medium has-focus-visible:outline-2"
+                className="border-input bg-surface has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:outline-ring relative flex min-h-20 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md border-[1.5px] p-3 text-center text-sm font-medium has-focus-visible:outline-2"
               >
                 <input
                   type="radio"
@@ -166,7 +166,7 @@ export function IssueForm({
           {INCIDENT_SEVERITIES.map((s) => (
             <label
               key={s}
-              className="border-input bg-surface has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:outline-ring flex min-h-12 cursor-pointer items-center justify-center rounded-md border-[1.5px] px-3 text-sm font-medium has-focus-visible:outline-2"
+              className="border-input bg-surface has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:outline-ring relative flex min-h-12 cursor-pointer items-center justify-center rounded-md border-[1.5px] px-3 text-sm font-medium has-focus-visible:outline-2"
             >
               <input
                 type="radio"
@@ -201,7 +201,7 @@ export function IssueForm({
             </Button>
           </div>
         ) : (
-          <label className="border-input bg-surface hover:bg-surface-muted has-focus-visible:outline-ring flex min-h-12 cursor-pointer items-center justify-center gap-2 self-start rounded-md border-[1.5px] border-dashed px-4 text-sm font-semibold has-focus-visible:outline-2">
+          <label className="border-input bg-surface hover:bg-surface-muted has-focus-visible:outline-ring relative flex min-h-12 cursor-pointer items-center justify-center gap-2 self-start rounded-md border-[1.5px] border-dashed px-4 text-sm font-semibold has-focus-visible:outline-2">
             {photoState === "uploading" ? (
               <Loader2 className="size-5 animate-spin" aria-hidden />
             ) : (

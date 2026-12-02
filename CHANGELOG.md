@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Added — 02/12/2026 · Push notifications to phones (Stage C, owner approved Option A)
+- **Notifications on this device:** a switch on the Me page (and More, for managers) turns on alerts for that phone or computer, so people are told about new issues, assignments, resolved reports, briefings, tasks and handovers even when F&B Hub is closed. Only a short title shows on the lock screen; details open in the app. On iPhone and iPad the app must first be added to the Home Screen.
+- **How it works:** new notifications are passed by ID to a Supabase Edge Function (`send-push`), which reads them itself, sends each one at most once and removes devices that have expired. The private push key is a Supabase secret; the app has no privileged database key. No paid service is used.
+- **Fixed:** on phones, the Notifications page could become wider than the screen and push the tab bar off the edge.
+- **Tests:** new database suite `push_test.sql` (5/5); the Stage C end-to-end test now also checks the Me page.
+
 ### Added — 02/12/2026 · Redesign Stage C: staff phone experience, issues and briefings
 - **Staff home:** people who work shifts (no team-management permissions) now get a phone-first home instead of the manager overview. It shows today's briefing with an "I've read this" button, a large **Report an issue** button, their own tasks, today's checks, their open reports and anything waiting for them. Decided by permissions, never by role name.
 - **Staff tab bar on phones:** Home, Tasks, Briefing, Alerts (with an unread count) and Me. The new **Me** page shows who you are, where you work, a link to your staff record and everything else in the app.
@@ -13,7 +19,6 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Navigation:** "Daily Briefings" in Operations; "Incidents & Handovers" opens the issue register, with Issues / Shift handovers tabs.
 - **Demo:** the sample hotel now includes two reported issues and today's briefing.
 - **Tests:** new database suite `rls_stage_c_test.sql` (14/14); `access_demo_test.sql` checks the new demo data; new end-to-end test `e2e/stage-c.spec.ts` (phone viewport: staff home, acknowledge, report with photo, manager resolves, reporter notified).
-- **Not included yet — push notifications to phones:** see docs/ARCHITECTURE.md ("Push notifications"). They need a decision from the owner before they can be built.
 
 ### Changed — 02/12/2026 · Access by approval, demo, new landing page, Training removed (owner decisions)
 - **Training removed permanently:** courses, quizzes, assignments and procedure-triggered training are gone from the app and the database. No training data existed. Certificates, skills and onboarding stay under Workforce.

@@ -146,6 +146,19 @@ test("Stage C: staff home, briefings and issue reporting", async ({ browser }) =
 
   expect(consoleErrors).toEqual([]);
 
+  await test.step("the Me page offers notifications on this device", async () => {
+    await phone
+      .getByRole("navigation", { name: "Main" })
+      .last()
+      .getByRole("link", { name: "Me", exact: true })
+      .click();
+    await phone.waitForURL(`**/app/${slug}/me`);
+    await expect(
+      phone.getByRole("heading", { name: "Notifications on this device" }),
+    ).toBeVisible();
+    await shot(phone, "c4-me");
+  });
+
   await test.step("team members cannot publish briefings", async () => {
     const res = await phone.goto(`/app/${slug}/briefings/new`);
     expect(res?.status()).toBe(404);

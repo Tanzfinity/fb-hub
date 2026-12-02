@@ -310,6 +310,7 @@ export type Database = {
           link: string | null;
           organisation_id: string;
           read_at: string | null;
+          pushed_at: string | null;
           recipient_id: string;
           title: string;
         };
@@ -708,6 +709,10 @@ export type Database = {
         severity: string; status: string; resolved_by: string | null; resolved_at: string | null;
         converted_task_id: string | null; created_at: string;
       }>;
+      push_subscriptions: Tbl<{
+        id: string; user_id: string; endpoint: string; p256dh: string; auth: string;
+        user_agent: string | null; created_at: string; last_used_at: string | null;
+      }>;
       incident_reports: Tbl<{
         id: string; organisation_id: string; location_id: string; department_id: string | null;
         kind: string; severity: string; title: string; description: string | null;
@@ -803,6 +808,10 @@ export type Database = {
       am_platform_admin: { Args: Record<string, never>; Returns: boolean };
       can_create_organisation: { Args: Record<string, never>; Returns: boolean };
       start_demo: { Args: Record<string, never>; Returns: string };
+      save_push_subscription: {
+        Args: { p_endpoint: string; p_p256dh: string; p_auth: string; p_user_agent?: string | null };
+        Returns: undefined;
+      };
       request_access: {
         Args: { p_business_name: string; p_contact_name: string; p_email: string; p_phone?: string | null; p_message?: string | null };
         Returns: undefined;
