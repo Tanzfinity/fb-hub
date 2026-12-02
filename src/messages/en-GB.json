@@ -577,7 +577,7 @@
     "events": "Events and Banqueting",
     "maintenance": "Equipment and Maintenance",
     "audits": "Audits and Inspections",
-    "reporting": "Reporting and Analytics",
+    "reporting": "Reports and Performance",
     "incidents": "Issues and Incidents",
     "briefings": "Daily Briefings"
   },
@@ -608,7 +608,8 @@
     "staff": "Team",
     "incidents": "Issues and incidents",
     "briefings": "Daily briefings",
-    "departments": "Departments"
+    "departments": "Departments",
+    "reports": "Reports"
   },
   "actions": {
     "saved": "Saved.",
