@@ -74,6 +74,15 @@ _Last updated: 01/12/2026_
 - **Supabase settings for the owner to switch on:** Authentication, then Sign In / Providers, then "Allow anonymous sign-ins". Adding CAPTCHA (Turnstile) is recommended before wider promotion.
 - **Tests:** `supabase/tests/access_demo_test.sql` passed. It covers ungated creation refused, a granted user allowed, anonymous creation refused, demo seeded and reused, demo invitations blocked, and other workspaces invisible to the demo.
 
+## 1f. Redesign Stage C: issues and briefings (02/12/2026)
+
+- **Issue reports:** the reporter is always the signed-in person (forced by trigger; the column is not writable). Staff see only their own reports and those assigned to them; managers with `incidents.manage` see every report at the properties they work at. Only managers can change priority or owner, and an owner must work at that property. Resolution is stamped by the database.
+- **Photos:** private bucket `incident-photos`. Uploads only into `{organisation}/{your user id}/`; the report must reference a photo in the reporter's own folder; a photo can be read (signed URL, 10 minutes) only by someone who can see its report.
+- **Briefings:** only `briefings.publish` holders can publish, only for properties they work at (every property needs `locations.access_all`). Published text is immutable; only archiving is allowed. Staff acknowledge as themselves, once.
+- **Sensitive content:** accident or injury reports may contain health information. Managers should record facts, not diagnoses. The register does not replace RIDDOR or other legal reporting duties, and the interface says so.
+- **Tests:** `supabase/tests/rls_stage_c_test.sql` — 14/14, including cross-organisation isolation, spoofed reporters, other-site reporting, photo folder rules, edits to published briefings and duplicate acknowledgements.
+- **Staff home:** chosen by permissions only (`isFrontline()`); it is presentation, not a security control.
+
 ## 2. Rules (mandatory)
 
 1. **Never** commit secrets. Only `.env.example` with placeholder names is committed.

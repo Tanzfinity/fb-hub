@@ -48,9 +48,11 @@ begin
     (select count(*) from public.tasks t join public.organisations o on o.id=t.organisation_id where o.slug=v_slug) tasks,
     (select count(*) from public.sop_documents d join public.organisations o on o.id=d.organisation_id where o.slug=v_slug) sops,
     (select count(*) from public.handover_items i join public.organisations o on o.id=i.organisation_id where o.slug=v_slug) items,
+    (select count(*) from public.incident_reports i join public.organisations o on o.id=i.organisation_id where o.slug=v_slug) issues,
+    (select count(*) from public.briefings b join public.organisations o on o.id=b.organisation_id where o.slug=v_slug) briefs,
     (select count(*) from public.action_items((select o.id from public.organisations o where o.slug = v_slug))) actions,
     (select o.is_demo from public.organisations o where o.slug = v_slug) demo;
-  if not r.demo or r.locs <> 2 or r.tpls <> 3 or r.cas <> 1 or r.tasks <> 4 or r.sops <> 2 or r.items <> 3 or r.actions < 3 then
+  if not r.demo or r.locs <> 2 or r.tpls <> 3 or r.cas <> 1 or r.tasks <> 4 or r.sops <> 2 or r.items <> 3 or r.issues <> 2 or r.briefs <> 1 or r.actions < 3 then
     raise exception 'TEST FAILED: D3 seed %', row_to_json(r); end if;
   ok := false;
   begin

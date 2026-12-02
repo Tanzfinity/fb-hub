@@ -130,6 +130,16 @@ has_permission(org_id uuid, permission_key text, location_id uuid default null) 
 | **Time** | Store `timestamptz` (UTC); display Europe/London; DD/MM/YYYY via `Intl` with `en-GB`. |
 | **Money** | GBP stored as integer pence. |
 
+## 7a. Push notifications (Stage C — waiting for an owner decision)
+
+In-app notifications already work (bell, Alerts tab, unread count). Sending them to a phone **when the app is closed** needs Web Push:
+
+- **Client side (free, no external service):** a service worker, a "Turn on notifications on this phone" button, and a `push_subscriptions` table with RLS (each person sees only their own). On iPhone this only works once the app has been added to the Home Screen.
+- **Sending side (the decision):** when a notification row is created, something trusted must read *the recipient's* push subscriptions and sign the message with a private VAPID key. A signed-in user must never be able to read other people's subscriptions, so this cannot run as the user.
+  - **Option A (recommended):** a Supabase Edge Function, triggered by a Database Webhook on `notifications` inserts, with the VAPID private key stored as a Supabase secret. Keeps the "no service-role key in the Next.js app" rule. Needs permission to deploy an Edge Function, add a webhook and set a secret on the "F&B Hub app" project. Expected to fit the free plan's allowances at pilot scale, but the current limits must be checked first [A].
+  - **Option B:** a Next.js route on Vercel holding a privileged database key. Simpler, but breaks the rule that the app has no service-role client. Not recommended.
+- Browser push services (Google, Mozilla, Apple) do not charge for Web Push [S]. No paid service is needed for either option.
+
 ## 8. Offline strategy (PWA)
 
 Scope for MVP: **checklist completion, temperature entries, handover notes**. Not offline: admin, SOP editing, approvals.
@@ -193,4 +203,7 @@ The PWA is the mobile strategy until there is evidence (push reliability on iOS,
 | 02/12/2026 | Public demo = per-visitor anonymous session plus a seeded, expiring demo workspace (`start_demo()`), isolated by the normal RLS | Implemented |
 | 02/12/2026 | Training module removed at the owner's request | Implemented |
 | 02/12/2026 | Navigation is grouped sections built from modules and permissions (`buildNavSections`); related pages share an entry and are linked by section tabs, so URLs never change | Implemented |
+| 02/12/2026 | Frontline staff (no team-management permissions, `isFrontline()`) get a separate phone home and tab bar; chosen by permissions, never role names | Implemented |
+| 02/12/2026 | Issues and briefings are separate modules (`incidents`, `briefings`), on by default; briefings are immutable once published | Implemented |
+| 02/12/2026 | Web Push delivery deferred until the owner chooses how to send (Edge Function recommended, §7a) | Proposed |
 | 01/12/2026 | F&B Hub will not run payroll (PAYE/NI/RTI/pensions); it exports approved hours and pay data to UK payroll software | Proposed |

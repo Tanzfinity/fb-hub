@@ -106,7 +106,7 @@ The owner reviewed the audit and design proposal (`docs/design/experience-propos
 |---|---|---|
 | A | Visual system: tokens, Inter, radii, theme preference | ✔ 01/12/2026 |
 | B | Grouped collapsible navigation, header (property selector, breadcrumbs, search), Properties naming | ✔ 02/12/2026 |
-| C | Staff mobile home, Report an issue / incidents, briefings with acknowledgement, web push | Next |
+| C | Staff mobile home, Report an issue / incidents, briefings with acknowledgement. Web push waits for an owner decision (see ARCHITECTURE "Push notifications") | ✔ 02/12/2026 (awaiting approval) |
 | D | Manager overview, approvals inbox, manager mobile, new role templates, department-level permissions | |
 | E | Reports and performance | |
 | F–G | Manager Copilot, staff SOP assistant, automation levels | Waiting for AI budget |

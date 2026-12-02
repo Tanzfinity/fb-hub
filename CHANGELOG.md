@@ -4,6 +4,17 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Added — 02/12/2026 · Redesign Stage C: staff phone experience, issues and briefings
+- **Staff home:** people who work shifts (no team-management permissions) now get a phone-first home instead of the manager overview. It shows today's briefing with an "I've read this" button, a large **Report an issue** button, their own tasks, today's checks, their open reports and anything waiting for them. Decided by permissions, never by role name.
+- **Staff tab bar on phones:** Home, Tasks, Briefing, Alerts (with an unread count) and Me. The new **Me** page shows who you are, where you work, a link to your staff record and everything else in the app.
+- **Issues and incidents (new module, on by default):** report an issue from a phone in seconds, with type (maintenance, accident or injury, guest complaint, stock, food safety, security, other), urgency, property, department and an optional photo. Managers at that property are notified (marked urgent for high and critical). Managers see a register (Open, Resolved, Mine), assign an owner and resolve it with a note of what was done; the reporter is told. Photos are kept in a private bucket and can only be viewed by people who can see the report. The register is a record-keeping aid and does not replace legal reporting duties.
+- **Daily briefings (new module, on by default):** managers publish a briefing for a property, a department or (with access to every property) everyone, for today or up to two weeks ahead. Staff are notified and confirm they've read it; managers see who has. Published briefings can't be edited, only archived.
+- **Action Centre:** now includes open issues (unassigned ones for managers, plus anything assigned to you) and briefings you still need to read.
+- **Navigation:** "Daily Briefings" in Operations; "Incidents & Handovers" opens the issue register, with Issues / Shift handovers tabs.
+- **Demo:** the sample hotel now includes two reported issues and today's briefing.
+- **Tests:** new database suite `rls_stage_c_test.sql` (14/14); `access_demo_test.sql` checks the new demo data; new end-to-end test `e2e/stage-c.spec.ts` (phone viewport: staff home, acknowledge, report with photo, manager resolves, reporter notified).
+- **Not included yet — push notifications to phones:** see docs/ARCHITECTURE.md ("Push notifications"). They need a decision from the owner before they can be built.
+
 ### Changed — 02/12/2026 · Access by approval, demo, new landing page, Training removed (owner decisions)
 - **Training removed permanently:** courses, quizzes, assignments and procedure-triggered training are gone from the app and the database. No training data existed. Certificates, skills and onboarding stay under Workforce.
 - **Access by approval:**

@@ -225,7 +225,7 @@ export async function StaffHome({ ws, greeting }: { ws: Workspace; greeting: Rea
           <CardTitle>{t("waitingForYou")}</CardTitle>
         </CardHeader>
         <CardContent>
-          <ActionList ws={ws} limit={6} />
+          <ActionList ws={ws} limit={6} exclude={m.has("briefings") ? ["briefing_unread"] : []} />
         </CardContent>
       </Card>
     </div>

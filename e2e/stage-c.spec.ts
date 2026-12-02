@@ -90,10 +90,13 @@ test("Stage C: staff home, briefings and issue reporting", async ({ browser }) =
   await test.step("the team member gets the staff home and acknowledges the briefing", async () => {
     await phone.goto(`/app/${slug}`);
     await expect(phone.getByRole("heading", { name: "Today's briefing" })).toBeVisible();
-    await expect(phone.getByText("Busy lunch: two large parties")).toBeVisible();
+    await expect(
+      phone.getByRole("link", { name: "Busy lunch: two large parties", exact: true }),
+    ).toBeVisible();
     const tabs = phone.getByRole("navigation", { name: "Main" }).last();
-    for (const name of ["Home", "Tasks", "Briefing", /Alerts/, "Me"])
-      await expect(tabs.getByRole("link", { name })).toBeVisible();
+    for (const name of ["Home", "Tasks", "Briefing", "Me"])
+      await expect(tabs.getByRole("link", { name, exact: true })).toBeVisible();
+    await expect(tabs.getByRole("link", { name: /^Alerts/ })).toBeVisible();
     await shot(phone, "c1-staff-home");
     await phone.getByRole("button", { name: "I've read this" }).click();
     await expect(phone.getByText(/You marked this as read at/)).toBeVisible();
@@ -136,7 +139,9 @@ test("Stage C: staff home, briefings and issue reporting", async ({ browser }) =
     await expect(page.getByText("Read by 1 person")).toBeVisible();
 
     await phone.goto(`/app/${slug}/notifications`);
-    await expect(phone.getByText(/Your report has been resolved: Dishwasher leaking/)).toBeVisible();
+    await expect(
+      phone.getByText(/Your report has been resolved: Dishwasher leaking/),
+    ).toBeVisible();
   });
 
   expect(consoleErrors).toEqual([]);

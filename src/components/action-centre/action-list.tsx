@@ -43,9 +43,18 @@ export async function getActionItems(ws: Workspace) {
 }
 
 /** Prioritised list of what needs attention. Each item links to where it is fixed. */
-export async function ActionList({ ws, limit }: { ws: Workspace; limit?: number }) {
+export async function ActionList({
+  ws,
+  limit,
+  exclude,
+}: {
+  ws: Workspace;
+  limit?: number;
+  /** Kinds already shown elsewhere on the page. */
+  exclude?: string[];
+}) {
   const t = await getTranslations("actionCentre");
-  const items = await getActionItems(ws);
+  const items = (await getActionItems(ws)).filter((i) => !exclude?.includes(i.kind));
   const shown = limit ? items.slice(0, limit) : items;
   const base = `/app/${ws.organisation.slug}`;
 

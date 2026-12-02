@@ -156,6 +156,14 @@ training_attempts (assignment_id, version_id, user_id, answers int[], score, pas
 
 Rules enforced in the database: staff records are visible to the person and to holders of `staff.view` who share a site with them (or have `locations.access_all`), via `private.can_view_member()`/`can_manage_member()`; course content changes only through `save_course_draft()`/`publish_course()`; attempts only through `submit_training_attempt()`, which scores server-side and on a pass completes the assignment and creates a training certificate; assignments can't be marked completed directly; training certificates can't be edited or deleted; a trigger on `sop_documents.current_version_id` assigns linked courses (due in 14 days) when a procedure version is published. `action_items()` gained `training_due`, `training_overdue` and `certificate_expiring`.
 
+## 2c. Redesign Stage C – Issues and briefings (implemented 02/12/2026)
+
+### incident_reports
+`kind` (maintenance, accident, guest, stock, food_safety, security, other), `severity` (low–critical), `title`, `description`, `photo_path`, `status` (open, in_progress, resolved), `reported_by` (forced to the caller), `assigned_to`, `resolution_notes`, `resolved_by/at` (stamped by trigger). Visible to the reporter, the owner (assignee) and `incidents.manage` holders at that property. Updates: managers (status, severity, owner, notes) or the owner (status, notes only). Owners must work at the property. Photos: bucket `incident-photos`, path `{org}/{uploader}/{uuid}.jpg`, upload only into your own folder, read only if you can see the report.
+
+### briefings / briefing_acknowledgements
+A briefing targets a property (or every property — needs `locations.access_all`) and optionally a department, for a date between yesterday and +14 days. Audience: people assigned there (or with access to every property). Only `archived_at` can change after publishing. Acknowledgements: one per person, as themselves, immutable; publishers see who has read.
+
 ## 3. Later phases (outline only)
 
 - **Training:** courses, course_versions, lessons, quizzes, quiz_questions, training_assignments, training_attempts, certificates, skills, role_skill_requirements, competency_signoffs.
@@ -201,8 +209,11 @@ Rules enforced in the database: staff records are visible to the person and to h
 | `20261202004727_remove_training` | 02/12/2026 | Training module removed (owner decision): course/assignment/attempt tables, RPCs, permissions, module and widget dropped; `action_items()` without training |
 | `20261202005507_access_and_demo` | 02/12/2026 | `private.platform_admins`, `access_grants`, `access_requests`, `request_access()` (public, rate limited), `can_create_organisation()`, organisation access gate trigger, `organisations.is_demo/demo_expires_at`, `start_demo()` + `seed_demo()` + 24 h cleanup, demo invitations blocked |
 | `20261202010654_titles_and_demo_seed_fix` | 02/12/2026 | Corrective-action titles show the safe range; demo seed records readings on the right items |
+| `20261202012554_stage_c_incidents` | 02/12/2026 | `incidents` module + `incidents.report/manage`; `incident_reports` (reporter/owner/manager visibility, managers or owner update, column grants, notify on report/assign/resolve, audit); private `incident-photos` bucket; switched on for existing workspaces |
+| `20261202012635_stage_c_briefings` | 02/12/2026 | `briefings` module + `briefings.publish`; `briefings` (immutable, archive only) and `briefing_acknowledgements`; `private.briefing_audience()`; notify the audience on publish; switched on for existing workspaces |
+| `20261202012717_stage_c_action_centre_and_demo` | 02/12/2026 | `action_items()` adds open issues and unread briefings; `seed_demo()` wraps the previous seed (`seed_demo_base`) and adds sample issues and a briefing |
 
-Tests (self-rolling-back): `supabase/tests/rls_core_test.sql` — **17/17** and `supabase/tests/rls_phase2_test.sql` — **14/14**, last run 01/12/2026.
+Tests (self-rolling-back): `rls_core_test.sql` — **17/17**, `rls_phase2_test.sql` — **14/14**, `rls_phase3_test.sql` — **15/15**, `rls_phase4_test.sql` — **8/8**, `access_demo_test.sql` — passed, `rls_stage_c_test.sql` — **14/14**; last run 02/12/2026.
 
 ## 1b. Phase 2 additions (implemented)
 
