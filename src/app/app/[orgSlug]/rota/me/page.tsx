@@ -287,11 +287,7 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
                         <Select id={`give-${w.id}`} name="returnShiftId" defaultValue="">
                           <option value="">{t("swap.giveNothing")}</option>
                           {upcoming
-                            .filter(
-                              (u) =>
-                                u.starts_at > nowIso &&
-                                !openSwapFor.has(u.id),
-                            )
+                            .filter((u) => u.starts_at > nowIso && !openSwapFor.has(u.id))
                             .map((u) => (
                               <option key={u.id} value={u.id}>
                                 {when(u)}
