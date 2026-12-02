@@ -57,7 +57,7 @@ export default async function HomePage() {
             </h1>
             <p className="text-ink-foreground/75 max-w-xl text-lg">{t("hero.subtitle")}</p>
             <div className="flex flex-col gap-3 sm:flex-row">
-              <Button asChild size="lg">
+              <Button asChild size="lg" variant="accent">
                 <Link href="/sign-up">
                   {t("hero.primaryCta")}
                   <ArrowRight aria-hidden />
@@ -146,7 +146,7 @@ export default async function HomePage() {
               {modules.map((m) => (
                 <li
                   key={m}
-                  className="border-foreground/15 font-display rounded-full border px-5 py-2.5 text-sm font-extrabold tracking-wide uppercase"
+                  className="border-foreground/15 font-display rounded-md border px-5 py-2.5 text-sm font-extrabold tracking-wide uppercase"
                 >
                   {m}
                 </li>

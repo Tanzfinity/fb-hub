@@ -186,3 +186,6 @@ The PWA is the mobile strategy until there is evidence (push reliability on iOS,
 | 01/12/2026 | Quiz answer keys are a separate table readable only by training managers; scoring happens only in `submit_training_attempt()` | Implemented |
 | 01/12/2026 | Modules talk through the database (e.g. SOP publish → training assignment trigger), not through imports; shared helpers live in `src/core` or `src/components` | Implemented |
 | 01/12/2026 | Writes to tables with non-updatable key columns use update-then-insert, not PostgREST upsert (which also updates key columns) | Implemented |
+| 01/12/2026 | Theme preference is stored on the device and applied by an inline pre-paint script, so pages stay statically renderable; saving it to the profile comes later | Implemented |
+| 01/12/2026 | "Properties" is an interface name for the existing `locations` table; no schema rename | Agreed |
+| 01/12/2026 | F&B Hub will not run payroll (PAYE/NI/RTI/pensions); it exports approved hours and pay data to UK payroll software | Proposed |

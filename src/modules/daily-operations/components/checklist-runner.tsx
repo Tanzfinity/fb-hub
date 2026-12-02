@@ -380,7 +380,7 @@ export function ChecklistRunner({
                         className="max-h-60 w-auto rounded-md object-contain"
                       />
                     ) : null}
-                    <label className="border-foreground/15 hover:bg-surface-muted inline-flex h-12 cursor-pointer items-center justify-center gap-2 self-start rounded-full border px-6 text-sm font-semibold">
+                    <label className="border-foreground/15 hover:bg-surface-muted inline-flex h-12 cursor-pointer items-center justify-center gap-2 self-start rounded-md border px-6 text-sm font-semibold">
                       <Camera className="size-5" aria-hidden />
                       {a.photoPath ? t("retakePhoto") : t("takePhoto")}
                       <input

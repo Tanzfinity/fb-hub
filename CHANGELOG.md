@@ -4,6 +4,14 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Changed — 01/12/2026 · Redesign Stage A: Modern Enterprise visual system
+- New owner-approved palette: deep navy, intelligence teal, soft grey. Text tones adjusted to pass WCAG 2.2 AA (see DESIGN_SYSTEM.md §A).
+- Inter only (Plus Jakarta Sans and Instrument Serif removed); 8px buttons and inputs, 10px cards; borders instead of card shadows; 3px teal focus ring.
+- Light / Dark / System theme switch in the sidebar and on the More page, applied before first paint.
+
+### Decisions — 01/12/2026 · Experience redesign
+- Owner approved the palette, the redesign before Phase 5, a rota plus onboarding and staff accounts (UK-adapted, comparable to workforce.com), and renaming Locations to Properties. AI budget is still open. See PROJECT_PLAN.md §3g and `docs/design/experience-proposal-2026-12.html`.
+
 ### Decisions — 01/12/2026 · Hosting
 - Owner deployed F&B Hub to Vercel (Hobby plan, owner testing only) at https://fb-hub-eight.vercel.app. Vercel Pro (or an alternative) needs budget approval before any customer pilot.
 

@@ -1,0 +1,575 @@
+<title>F&amp;B Hub Experience Proposal</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work — a design review document for the owner
+   IDEA an enterprise product spec: findings first, then the system, then the screens
+   PICTURE a coverage map of the brief (exists / refine / new) plus live HTML mock-ups
+   COLOUR the owner's approved palette: soft grey ground, deep navy ink, intelligence teal, semantic colours
+   TYPE Inter throughout, as specified
+   LAYOUT title + decision box across the top, coverage map beneath; sections stacked full width */
+:root{color-scheme:light dark;
+--bg:light-dark(#F4F6F8,#101A29);--surface:light-dark(#FFFFFF,#1B293B);--nav:light-dark(#14263D,#0D1725);
+--ink:light-dark(#172435,#F1F5F9);--muted:light-dark(#5A6A7E,#A8B6C7);--line:light-dark(#E2E8F0,#344357);
+--teal:#1C9B91;--teal-t:light-dark(#137A71,#3CC2B6);--ok:light-dark(#127250,#4CC895);--warn:light-dark(#8F5E12,#E8B45C);
+--crit:light-dark(#B23B3B,#F08585);--info:light-dark(#2E69A3,#79AEE3);--navy:#14263D}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.1;letter-spacing:-.02em;margin:0 0 10px}
+h2{font-size:22px;letter-spacing:-.01em;margin:0 0 6px}
+h3{font-size:16px;margin:18px 0 6px}
+p{margin:0 0 10px;max-width:75ch}
+.lead{font-size:17px;color:var(--muted);max-width:80ch}
+.top{display:grid;gap:24px;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.decide{border-left:4px solid var(--teal)}
+.decide ol{margin:6px 0 0;padding-left:20px}.decide li{margin-bottom:6px}
+.sec{border-top:1px solid var(--line)}
+.sec>.wrap>p.kicker{color:var(--muted);margin-bottom:14px}
+.cov{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:20px}
+.cov h3{margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.chip{display:inline-block;font-size:12.5px;padding:3px 9px;border-radius:6px;margin:0 4px 6px 0;border:1px solid var(--line);background:var(--surface)}
+.dot{width:10px;height:10px;border-radius:3px;display:inline-block}
+.ex{background:var(--ok)}.rf{background:var(--warn)}.nw{background:var(--teal)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;background:color-mix(in srgb,var(--surface),var(--bg) 60%)}
+td.y{color:var(--ok);font-weight:600}td.n{color:var(--muted)}td.p{color:var(--warn);font-weight:600}
+.tag{font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:5px;white-space:nowrap}
+.t-ex{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.t-rf{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}
+.t-nw{color:var(--teal-t);background:color-mix(in srgb,var(--teal) 14%,transparent)}
+.sw{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.s{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface);font-size:12.5px}
+.s i{display:block;height:46px}.s div{padding:8px 10px}.s b{display:block;font-size:13px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.note{font-size:13px;color:var(--muted)}
+.steps{display:grid;gap:8px;margin:8px 0 18px}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}
+.flow span{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:5px 9px}
+.flow span.nw{border-color:var(--teal);background:var(--surface)}
+.flow em{color:var(--muted);font-style:normal}
+ul.tight{margin:4px 0 10px;padding-left:20px}ul.tight li{margin-bottom:3px}
+/* ---------- Mock-up scope: uses the proposed tokens directly ---------- */
+.mk{--m-bg:#F4F6F8;--m-sf:#FFFFFF;--m-nav:#14263D;--m-ink:#172435;--m-mu:#5A6A7E;--m-ln:#E2E8F0;--m-tl:#137A71;--m-ok:#127250;--m-wn:#8F5E12;--m-cr:#B23B3B;--m-in:#2E69A3;
+font-size:12.5px;color:var(--m-ink);background:var(--m-bg);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.mk.dark{--m-bg:#101A29;--m-sf:#1B293B;--m-nav:#0D1725;--m-ink:#F1F5F9;--m-mu:#A8B6C7;--m-ln:#344357;--m-tl:#3CC2B6;--m-ok:#4CC895;--m-wn:#E8B45C;--m-cr:#F08585;--m-in:#79AEE3}
+.desk{display:grid;grid-template-columns:200px minmax(0,1fr) 230px;min-height:520px}
+.side{background:var(--m-nav);color:#E6ECF3;padding:12px 10px;font-size:12px}
+.side .lg{font-weight:700;font-size:14px;margin-bottom:12px;display:flex;gap:6px;align-items:center}
+.side .lg i{width:20px;height:20px;border-radius:5px;background:#1C9B91;display:inline-block}
+.side .gp{font-size:10.5px;letter-spacing:.06em;color:#8FA2B8;margin:12px 6px 4px}
+.side a{display:flex;justify-content:space-between;padding:6px 8px;border-radius:6px;color:#D5DEE8;text-decoration:none}
+.side a.on{background:rgba(28,155,145,.22);color:#fff;box-shadow:inset 3px 0 0 #1C9B91}
+.side a small{background:#D65353;color:#fff;border-radius:5px;padding:0 5px;font-size:10px}
+.main{padding:0 14px 14px;min-width:0}
+.hdr{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--m-ln);margin-bottom:12px;flex-wrap:wrap}
+.sel{border:1px solid var(--m-ln);background:var(--m-sf);border-radius:8px;padding:5px 9px;font-weight:600}
+.crumb{color:var(--m-mu)}
+.srch{flex:1;min-width:120px;border:1px solid var(--m-ln);background:var(--m-sf);border-radius:8px;padding:5px 9px;color:var(--m-mu)}
+.av{width:26px;height:26px;border-radius:50%;background:#1C9B91;color:#fff;display:grid;place-items:center;font-weight:600;font-size:11px}
+.pt{font-size:20px;font-weight:700;letter-spacing:-.01em;margin:0}
+.pts{color:var(--m-mu);margin:2px 0 12px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.k{background:var(--m-sf);border:1px solid var(--m-ln);border-radius:10px;padding:9px 10px}
+.k b{display:block;font-size:24px;line-height:1.1;letter-spacing:-.02em}
+.k span{color:var(--m-mu);font-size:11.5px}
+.k em{font-style:normal;font-size:11px;font-weight:600}
+.cols{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px}
+.pn{background:var(--m-sf);border:1px solid var(--m-ln);border-radius:10px;padding:10px}
+.pn h4{margin:0 0 8px;font-size:13px}
+.row{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--m-ln)}
+.row:first-of-type{border-top:0}
+.row .tx{flex:1;min-width:0}.row .tx small{display:block;color:var(--m-mu)}
+.bd{font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:5px;white-space:nowrap}
+.b-cr{color:var(--m-cr);background:color-mix(in srgb,var(--m-cr) 14%,transparent)}
+.b-wn{color:var(--m-wn);background:color-mix(in srgb,var(--m-wn) 16%,transparent)}
+.b-ok{color:var(--m-ok);background:color-mix(in srgb,var(--m-ok) 14%,transparent)}
+.b-in{color:var(--m-in);background:color-mix(in srgb,var(--m-in) 14%,transparent)}
+.b-ai{color:var(--m-tl);background:color-mix(in srgb,#1C9B91 16%,transparent)}
+.bar{height:6px;border-radius:3px;background:var(--m-ln);overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:#1C9B91}
+.cop{background:var(--m-sf);border-left:1px solid var(--m-ln);padding:12px;display:flex;flex-direction:column;gap:8px}
+.cop h4{margin:0;font-size:13px;display:flex;gap:6px;align-items:center}
+.cop h4 i{width:16px;height:16px;border-radius:4px;background:#1C9B91;display:inline-block}
+.msg{background:var(--m-bg);border:1px solid var(--m-ln);border-radius:8px;padding:8px}
+.msg.me{background:color-mix(in srgb,#1C9B91 12%,var(--m-sf));border-color:color-mix(in srgb,#1C9B91 40%,var(--m-ln))}
+.src{font-size:10.5px;color:var(--m-mu);margin-top:4px}
+.btn{display:inline-block;border-radius:8px;padding:5px 10px;font-weight:600;font-size:11.5px;border:1px solid var(--m-ln);background:var(--m-sf);color:var(--m-ink)}
+.btn.pr{background:#14263D;color:#fff;border-color:#14263D}
+.mk.dark .btn.pr{background:#1C9B91;color:#101A29;border-color:#1C9B91}
+.inp{border:1px solid var(--m-ln);border-radius:8px;padding:6px 8px;color:var(--m-mu);background:var(--m-bg)}
+.phones{display:flex;flex-wrap:wrap;gap:18px;justify-content:flex-start}
+.ph{width:250px;border-radius:26px;border:6px solid #0D1725;overflow:hidden;display:flex;flex-direction:column;height:520px}
+.ph .sb{display:flex;justify-content:space-between;padding:6px 14px 2px;font-size:10.5px;font-weight:600}
+.ph .bd2{flex:1;overflow:hidden;padding:4px 12px 8px;display:flex;flex-direction:column;gap:8px}
+.ph h5{margin:0;font-size:16px;letter-spacing:-.01em}
+.ph .hi{color:var(--m-mu);font-size:11.5px;margin:-4px 0 0}
+.shift{background:#14263D;color:#fff;border-radius:10px;padding:10px}
+.mk.dark .shift{background:#22344B}
+.shift small{color:#A8B6C7;display:block}.shift b{font-size:17px}
+.task{display:flex;gap:8px;align-items:center;background:var(--m-sf);border:1px solid var(--m-ln);border-radius:10px;padding:9px}
+.ck{width:20px;height:20px;border-radius:6px;border:2px solid var(--m-ln);flex:none}
+.ck.on{background:#1C9B91;border-color:#1C9B91}
+.big{display:flex;align-items:center;justify-content:center;gap:6px;border-radius:10px;padding:11px;font-weight:700;background:#D65353;color:#fff}
+.mk.dark .big{background:#F08585;color:#101A29}
+.tb{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--m-ln);background:var(--m-sf);font-size:9.5px;text-align:center;padding:6px 0 10px;color:var(--m-mu)}
+.tb i{display:block;width:16px;height:16px;border-radius:4px;margin:0 auto 2px;background:var(--m-ln)}
+.tb .on{color:var(--m-tl);font-weight:700}.tb .on i{background:#1C9B91}
+.cap{font-size:12.5px;color:var(--muted);margin-top:6px;max-width:250px}
+.statesrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.st{border-radius:8px;padding:7px 12px;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--surface)}
+@media(max-width:1000px){.desk{grid-template-columns:170px minmax(0,1fr)}.cop{display:none}.top{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:720px){.desk{grid-template-columns:minmax(0,1fr)}.side{display:none}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.cols,.grid2,.cov{grid-template-columns:minmax(0,1fr)}.phones{justify-content:center}}
+@media(max-width:600px){table{font-size:12.5px}th,td{padding:6px 5px}}
+</style>
+
+<header class="band">
+<div class="wrap">
+<div class="top">
+<div>
+<h1>F&amp;B Hub experience proposal</h1>
+<p class="lead">Most of the operational backbone you described already exists and is secured with row-level security. The work is mainly a new visual system, two role-shaped experiences (property managers and staff mobile), and three new capabilities: daily briefings, incident reporting and AI (Manager Copilot and a staff SOP assistant).</p>
+<p class="note">Assessment and planning only. No code, database, Supabase, Vercel or brand assets were changed. Everything marked "exists" was checked against the code and the live database on 01/12/2026. Mock-ups use sample data.</p>
+</div>
+<div class="card decide">
+<p style="margin:0 0 8px"><b>Your answers (01/12/2026):</b> palette approved; redesign before Phase 5; build a rota plus onboarding and staff accounts (see the rota and HR section); rename Locations to Properties. Still open: the AI budget, and the sensitive-data questions in the rota and HR section.</p>
+<b>Original decisions</b>
+<ol>
+<li><b>Palette.</b> Approve the new palette, with the darker text shades in §2. Five of the approved colours fail WCAG AA when used as small text.</li>
+<li><b>Order of work.</b> Do this redesign before the planned Phase 5 (food safety and allergens), or after it?</li>
+<li><b>AI budget and provider.</b> Copilot needs a paid AI API, a data processing agreement and a privacy-notice update. Nothing AI-related is built until you approve a spend limit.</li>
+<li><b>Shifts.</b> "My Shift" needs a rota. Should I build a simple rota, or wait for an integration with a rota system?</li>
+<li><b>Words.</b> Rename "Locations" to "Properties" in the interface. The database stays as it is.</li>
+</ol>
+</div>
+</div>
+
+<div class="cov">
+<div class="card"><h3><span class="dot ex"></span>Exists, verified</h3>
+<span class="chip">Email sign-in, invitations</span><span class="chip">Organisation → locations → departments → outlets</span><span class="chip">Custom roles, 22 permission keys</span><span class="chip">Location-scoped access</span><span class="chip">RLS on all 46 tables</span><span class="chip">Checklists and temperatures</span><span class="chip">Offline checklist completion</span><span class="chip">Corrective actions</span><span class="chip">Tasks, recurring tasks</span><span class="chip">Shift handovers</span><span class="chip">SOP approval and acknowledgement</span><span class="chip">Training courses and quizzes</span><span class="chip">Team profiles, certificates, skills</span><span class="chip">Action Centre</span><span class="chip">In-app notifications</span><span class="chip">Audit log</span><span class="chip">Installable web app</span></div>
+<div class="card"><h3><span class="dot rf"></span>Exists, needs refinement</h3>
+<span class="chip">Colours, type and radii (move from "Linen &amp; Ink" to the new palette)</span><span class="chip">Dark mode follows the device only; no user choice</span><span class="chip">Flat navigation, not grouped</span><span class="chip">Site shown, but no property selector</span><span class="chip">One dashboard for every role</span><span class="chip">Mobile bar is the desktop menu</span><span class="chip">Role templates don't match GM / Dept / Duty Manager</span><span class="chip">No department-level permissions</span><span class="chip">Owner role mixes account and operational rights</span><span class="chip">Incidents only as handover items</span></div>
+<div class="card"><h3><span class="dot nw"></span>Missing, new</h3>
+<span class="chip">Manager Copilot</span><span class="chip">Staff SOP assistant</span><span class="chip">Automation rules (levels 1–3)</span><span class="chip">Daily briefing and announcements</span><span class="chip">Report an issue / incidents</span><span class="chip">Approvals inbox</span><span class="chip">Shifts and rota</span><span class="chip">Reports and performance</span><span class="chip">Global search</span><span class="chip">Breadcrumbs</span><span class="chip">Theme preference</span><span class="chip">Escalation rules</span><span class="chip">Push notifications to phones</span><span class="chip">Integrations</span></div>
+</div>
+</div>
+</header>
+
+<section class="band sec"><div class="wrap">
+<h2>1. Current application audit</h2>
+<p class="kicker">What each area of your brief maps to today.</p>
+<div class="scroll"><table>
+<thead><tr><th>Area</th><th>Exists today (verified)</th><th>Refine</th><th>Missing</th></tr></thead>
+<tbody>
+<tr><td>Pages</td><td>Landing, sign-in/up, password reset, onboarding, invitation; workspace: Today, Checklists (today, templates, runs, history), Tasks, Handovers, Procedures, Training, Team (people, skills, onboarding), Action Centre, Notifications, More, Settings (organisation, locations, people, roles, modules)</td><td>Group into the proposed sections; split manager and staff home screens</td><td>Copilot, Briefings, Incidents, Reports, Integrations, Profile page</td></tr>
+<tr><td>Navigation</td><td>Dark sidebar driven by modules and permissions; header with site and notifications bell; mobile bottom bar of 4 items plus "More"</td><td>Grouped and collapsible sidebar; role-specific mobile bar</td><td>Property selector, breadcrumbs, search, theme choice</td></tr>
+<tr><td>Visual system</td><td>"Linen &amp; Ink": linen #F7F1EC, harbour teal #1F5C55, saffron, paprika; Inter body with Plus Jakarta Sans headings and Instrument Serif accents; 10–28px radii, pill buttons; tokens in <code>globals.css</code></td><td>Replace tokens with the approved palette; Inter only; 8/10px radii; flatter shadows</td><td>Dark tokens to the new spec; theme switch</td></tr>
+<tr><td>Authentication</td><td>Supabase email and password with confirmation; hashed single-use invitation links</td><td>Production email sender (paid, needs approval)</td><td>Single sign-on (later)</td></tr>
+<tr><td>Roles</td><td>Templates owner (22 permissions), admin (20), manager (14), supervisor (8), team member (2); custom roles; code checks permission keys, never role names</td><td>New templates: GM, Department Manager, Duty Manager, Supervisor, Frontline, Account Administrator</td><td>Department-scoped permissions</td></tr>
+<tr><td>Database and RLS</td><td>46 tables, all with RLS and explicit grants; composite keys stop cross-tenant references; 4 test suites with 60 checks</td><td>Add department to assignments and permission checks</td><td>Tables for briefings, incidents, shifts, AI proposals and automation rules</td></tr>
+<tr><td>Mobile</td><td>Responsive layout, 44px targets, offline checklists, installable</td><td>Staff-first home, less density</td><td>Phone push notifications (web push, no paid service needed)</td></tr>
+<tr><td>Workflows</td><td>Out-of-range reading → corrective action → notification; SOP approval → acknowledgement → training; handover issue → task; task assignment → notification</td><td>Ownership and escalation on all of them</td><td>Issue reporting, briefing acknowledgement, configured escalations</td></tr>
+<tr><td>AI</td><td class="n">None. No AI provider, no API key, no AI code.</td><td></td><td>Everything in §12</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band sec"><div class="wrap">
+<h2>2. Visual design system</h2>
+<p class="kicker">Your approved colours, with one addition: darker text shades of the same hues so text passes WCAG 2.2 AA. The bright colours stay for fills, icons, focus rings and large figures.</p>
+<div class="sw">
+<div class="s"><i style="background:#14263D"></i><div><b>Deep Navy #14263D</b>Primary brand, primary buttons, light-mode sidebar</div></div>
+<div class="s"><i style="background:#1C9B91"></i><div><b>Intelligence Teal #1C9B91</b>AI, focus ring, active nav, progress</div></div>
+<div class="s"><i style="background:#F4F6F8"></i><div><b>Soft Grey #F4F6F8</b>Page background</div></div>
+<div class="s"><i style="background:#FFFFFF"></i><div><b>White #FFFFFF</b>Cards, tables, inputs</div></div>
+<div class="s"><i style="background:#172435"></i><div><b>Dark Slate #172435</b>Primary text (14.5:1)</div></div>
+<div class="s"><i style="background:#64748B"></i><div><b>Slate Grey #64748B</b>Secondary text on white only (4.76:1)</div></div>
+<div class="s"><i style="background:#E2E8F0"></i><div><b>Light Grey #E2E8F0</b>Borders, dividers</div></div>
+</div>
+<h3>Contrast check (WCAG 2.2 AA: 4.5:1 for text, 3:1 for icons and controls)</h3>
+<div class="scroll"><table>
+<thead><tr><th>Colour</th><th>On white</th><th>On Soft Grey</th><th>Proposed text shade (light)</th><th>Proposed text shade (dark mode)</th></tr></thead>
+<tbody>
+<tr><td>Teal #1C9B91</td><td class="p">3.42 fails for text</td><td class="p">3.15</td><td><b style="color:#137A71">#137A71</b> 5.19 / 4.79</td><td>#3CC2B6 6.72 on card</td></tr>
+<tr><td>Success #16845B</td><td class="y">4.68</td><td class="p">4.32</td><td><b style="color:#127250">#127250</b> 5.92 / 5.46</td><td>#4CC895 7.01</td></tr>
+<tr><td>Warning #D99A32</td><td class="p">2.44 fails</td><td class="p">2.25</td><td><b style="color:#8F5E12">#8F5E12</b> 5.56 / 5.13</td><td>#E8B45C 7.79</td></tr>
+<tr><td>Critical #D65353</td><td class="p">4.02 fails</td><td class="p">3.71</td><td><b style="color:#B23B3B">#B23B3B</b> 5.86 / 5.41</td><td>#F08585 5.89</td></tr>
+<tr><td>Information #4285C5</td><td class="p">3.89 fails</td><td class="p">3.59</td><td><b style="color:#2E69A3">#2E69A3</b> 5.73 / 5.29</td><td>#79AEE3 6.29</td></tr>
+<tr><td>Slate Grey #64748B</td><td class="y">4.76</td><td class="p">4.39 fails</td><td><b style="color:#5A6A7E">#5A6A7E</b> 5.53 / 5.10</td><td>#A8B6C7 7.13 (as specified)</td></tr>
+</tbody></table></div>
+<p class="note">White text on a teal button is 3.42:1, so primary buttons use navy (15.3:1). Teal is kept for AI and active states. In dark mode, primary buttons are teal with dark navy text (5.1:1).</p>
+
+<h3>Component states</h3>
+<div class="statesrow">
+<span class="st" style="background:#14263D;color:#fff;border-color:#14263D">Default</span>
+<span class="st" style="background:#1E3653;color:#fff;border-color:#1E3653">Hover</span>
+<span class="st" style="background:#14263D;color:#fff;outline:3px solid #1C9B91;outline-offset:2px">Focus (teal ring, 2px offset)</span>
+<span class="st" style="border-color:#1C9B91;color:var(--teal-t)">Selected</span>
+<span class="st" style="opacity:.5">Disabled</span>
+<span class="st">⟳ Loading (spinner + aria-busy)</span>
+<span class="st" style="color:var(--ok)">✓ Success</span>
+<span class="st" style="color:var(--warn)">! Warning</span>
+<span class="st" style="color:var(--crit)">✕ Error</span>
+</div>
+<p class="note">Status always pairs colour with an icon and words, never colour alone.</p>
+</div></section>
+
+<section class="band sec"><div class="wrap">
+<h2>3–4. Light and dark themes, typography and spacing</h2>
+<div class="grid2">
+<div>
+<h3>Theme tokens</h3>
+<div class="scroll"><table>
+<thead><tr><th>Token</th><th>Light</th><th>Dark</th></tr></thead>
+<tbody>
+<tr><td>background</td><td>#F4F6F8</td><td>#101A29</td></tr>
+<tr><td>navigation</td><td>#14263D</td><td>#0D1725</td></tr>
+<tr><td>surface (cards)</td><td>#FFFFFF</td><td>#1B293B</td></tr>
+<tr><td>text</td><td>#172435</td><td>#F1F5F9 <span class="note">(proposed; not in brief)</span></td></tr>
+<tr><td>text-secondary</td><td>#5A6A7E <span class="note">(adjusted)</span></td><td>#A8B6C7</td></tr>
+<tr><td>border</td><td>#E2E8F0</td><td>#344357</td></tr>
+<tr><td>accent / AI</td><td>#1C9B91</td><td>#1C9B91</td></tr>
+<tr><td>primary button</td><td>#14263D, white text</td><td>#1C9B91, #101A29 text</td></tr>
+</tbody></table></div>
+<p class="note">Theme preference has three options: Light, Dark, System. It's stored on the user's profile so it follows them across devices, and is applied before first paint so there's no flash. Charts, modals, the Copilot panel and staff screens all read the same tokens.</p>
+</div>
+<div>
+<h3>Typography (Inter, system sans-serif fallback)</h3>
+<div class="scroll"><table>
+<thead><tr><th>Element</th><th>Size / weight</th><th>Example</th></tr></thead>
+<tbody>
+<tr><td>Page title</td><td>26px / 700, −0.01em</td><td style="font-size:22px;font-weight:700">Overview</td></tr>
+<tr><td>Section heading</td><td>17px / 600</td><td style="font-size:17px;font-weight:600">Today's priorities</td></tr>
+<tr><td>Card title</td><td>14px / 600</td><td style="font-size:14px;font-weight:600">Open incidents</td></tr>
+<tr><td>Body</td><td>14px / 400</td><td>Fridge 2 read 9 °C at 07:40.</td></tr>
+<tr><td>Secondary</td><td>12px / 500</td><td style="font-size:12px;color:var(--muted)">Kitchen · 07:40</td></tr>
+<tr><td>Table</td><td>13px / 400, tabular figures</td><td style="font-size:13px">12 · 4 · 1</td></tr>
+<tr><td>KPI figure</td><td>28px / 700, −0.02em</td><td style="font-size:28px;font-weight:700">94%</td></tr>
+<tr><td>Staff mobile body</td><td>16px / 400 (larger on purpose)</td><td style="font-size:16px">Restock bar fridge</td></tr>
+</tbody></table></div>
+<h3>Spacing, radius, elevation</h3>
+<ul class="tight"><li>4px scale: 4, 8, 12, 16, 20, 24.</li><li>Radius: cards 10px, buttons and inputs 8px, modals 12px, badges 6px.</li><li>Shadows: none on cards, which use a 1px border; one subtle shadow for menus and modals only.</li><li>Icons: Lucide, already in use; 16px desktop, 20px mobile.</li><li>Density: management tables use 36px rows; staff touch targets are at least 48px.</li></ul>
+</div>
+</div>
+</div></section>
+
+<section class="band sec"><div class="wrap">
+<h2>5–6. Desktop management layout and Overview screen</h2>
+<p class="kicker">Grouped, collapsible 240px sidebar; header with property selector, breadcrumbs, search, notifications and profile; optional Copilot panel. KPIs appear only where we already hold reliable data. Workforce figures wait for a rota.</p>
+<div class="mk">
+<div class="desk">
+<nav class="side" aria-label="Sample navigation">
+<div class="lg"><i></i>F&amp;B HUB</div>
+<div class="gp">OPERATIONS</div>
+<a class="on">Overview</a><a>Manager Copilot</a><a>Tasks &amp; Workflows <small>3</small></a><a>Workforce</a><a>Incidents &amp; Handovers <small>1</small></a><a>Reports &amp; Performance</a>
+<div class="gp">KNOWLEDGE</div><a>SOP &amp; Knowledge</a>
+<div class="gp">ADMINISTRATION</div><a>Properties &amp; Departments</a><a>Integrations</a><a>Settings &amp; Permissions</a>
+</nav>
+<div class="main">
+<div class="hdr"><span class="sel">The Harbour Hotel ▾</span><span class="crumb">Operations / Overview</span><span class="srch">Search tasks, SOPs, people…</span><span>🔔</span><span class="av">OM</span></div>
+<p class="pt">Good morning, Olivia</p>
+<p class="pts">Monday 01/12/2026 · Breakfast service · Sample data</p>
+<div class="kpis">
+<div class="k"><span>Checklists done today</span><b>14/18</b><em style="color:var(--m-wn)">2 overdue</em></div>
+<div class="k"><span>Open tasks</span><b>23</b><em style="color:var(--m-cr)">5 overdue</em></div>
+<div class="k"><span>Open incidents</span><b>2</b><em style="color:var(--m-cr)">1 critical</em></div>
+<div class="k"><span>Training overdue</span><b>4</b><em style="color:var(--m-mu)">3 people</em></div>
+</div>
+<div class="cols">
+<div class="pn"><h4>Today's priorities</h4>
+<div class="row"><span class="bd b-cr">Critical</span><div class="tx">Walk-in fridge at 9 °C<small>Kitchen · corrective action open 40 min</small></div><span class="btn">Open</span></div>
+<div class="row"><span class="bd b-cr">Critical</span><div class="tx">Guest slip in pool changing room<small>Spa · incident reported by Sam R.</small></div><span class="btn">Review</span></div>
+<div class="row"><span class="bd b-wn">Important</span><div class="tx">Opening checks overdue<small>Restaurant · due 07:00</small></div><span class="btn">Open</span></div>
+<div class="row"><span class="bd b-in">Approval</span><div class="tx">Allergen SOP v3 awaiting approval<small>Submitted by Head Chef</small></div><span class="btn">Approve</span></div>
+<div class="row"><span class="bd b-ok">Done</span><div class="tx">Night handover acknowledged<small>Reception · 06:55</small></div></div>
+</div>
+<div class="pn"><h4>Departments today</h4>
+<div class="row"><div class="tx">Kitchen<small>6/7 checks · 1 corrective action</small><div class="bar"><i style="width:86%"></i></div></div></div>
+<div class="row"><div class="tx">Restaurant<small>3/5 checks</small><div class="bar"><i style="width:60%"></i></div></div></div>
+<div class="row"><div class="tx">Housekeeping<small>4/4 checks</small><div class="bar"><i style="width:100%"></i></div></div></div>
+<div class="row"><div class="tx">Spa<small>1/2 checks · 1 incident</small><div class="bar"><i style="width:50%"></i></div></div></div>
+<div class="row"><span class="bd b-ai">AI insight</span><div class="tx">Fridge 2 has been out of range 3 times in 7 days<small>Suggest: raise a maintenance task</small></div></div>
+</div>
+</div>
+</div>
+<aside class="cop" aria-label="Sample Manager Copilot">
+<h4><i></i>Manager Copilot</h4>
+<div class="msg me">What needs my attention before lunch?</div>
+<div class="msg">Three things: the walk-in fridge (9 °C, open 40 min), the spa incident awaiting review, and Allergen SOP v3 awaiting your approval. Restaurant opening checks are 2 h late.<div class="src">Sources: corrective action #212 · incident #18 · SOP v3 · checklist run 07:00</div></div>
+<div class="msg">I can create a maintenance task for Fridge 2 and assign it to Maintenance.<div style="margin-top:6px;display:flex;gap:6px"><span class="btn pr">Approve</span><span class="btn">Edit</span></div><div class="src">Level 2: needs your approval</div></div>
+<div class="inp">Ask about The Harbour Hotel…</div>
+</aside>
+</div>
+</div>
+<p class="note">Other screens use the same frame: Tasks &amp; Workflows (table with filters by department, owner, status and due date; checklist templates as a tab), Workforce (people, training, certificates, skills; rota later), Incidents &amp; Handovers (one register with severity, owner and status), Reports (trends from existing records), and SOP &amp; Knowledge (library, approvals, read status).</p>
+
+<h3>Dark mode, same screen (compact)</h3>
+<div class="mk dark" style="max-width:760px">
+<div class="desk" style="grid-template-columns:170px minmax(0,1fr);min-height:0">
+<nav class="side" aria-label="Sample navigation, dark"><div class="lg"><i></i>F&amp;B HUB</div><div class="gp">OPERATIONS</div><a class="on">Overview</a><a>Manager Copilot</a><a>Tasks &amp; Workflows</a><a>Workforce</a></nav>
+<div class="main"><div class="hdr"><span class="sel">The Harbour Hotel ▾</span><span class="srch">Search…</span><span class="av">OM</span></div>
+<div class="kpis"><div class="k"><span>Checklists today</span><b>14/18</b><em style="color:var(--m-wn)">2 overdue</em></div><div class="k"><span>Open tasks</span><b>23</b><em style="color:var(--m-cr)">5 overdue</em></div><div class="k"><span>Incidents</span><b>2</b></div><div class="k"><span>Training overdue</span><b>4</b></div></div>
+<div class="pn"><div class="row"><span class="bd b-cr">Critical</span><div class="tx">Walk-in fridge at 9 °C<small>Kitchen · 40 min</small></div><span class="btn pr">Open</span></div></div>
+</div></div></div>
+</div></section>
+
+<section class="band sec"><div class="wrap">
+<h2>7. Manager mobile</h2>
+<p class="kicker">Bottom bar: Briefing · Copilot · Approvals · Tasks · More. Incidents and notifications are one tap from the briefing.</p>
+<div class="phones">
+<div><div class="mk ph"><div class="sb"><span>07:42</span><span>The Harbour Hotel ▾</span></div><div class="bd2">
+<h5>Daily briefing</h5><p class="hi">Monday 01/12 · generated 07:30, reviewed by you</p>
+<div class="pn"><h4>Today</h4><div class="row"><div class="tx">142 covers booked for lunch<small>Sample: needs a bookings integration</small></div></div><div class="row"><div class="tx">Wedding setup in Garden Room at 14:00</div></div><div class="row"><div class="tx">2 VIP arrivals, both with allergies noted</div></div></div>
+<div class="pn"><h4>Needs you</h4><div class="row"><span class="bd b-cr">2</span><div class="tx">Critical items</div><span class="btn">View</span></div><div class="row"><span class="bd b-in">3</span><div class="tx">Approvals</div><span class="btn">View</span></div></div>
+<span class="btn pr" style="text-align:center;padding:10px">Publish briefing to staff</span>
+</div><div class="tb"><span class="on"><i></i>Briefing</span><span><i></i>Copilot</span><span><i></i>Approvals</span><span><i></i>Tasks</span><span><i></i>More</span></div></div>
+<p class="cap">Briefing: AI drafts it from the day's data, the manager edits and publishes, and staff acknowledge it.</p></div>
+
+<div><div class="mk ph"><div class="sb"><span>11:05</span><span>The Harbour Hotel ▾</span></div><div class="bd2">
+<h5>Approvals</h5><p class="hi">3 waiting · oldest 2 h</p>
+<div class="task" style="display:block"><b>Allergen SOP v3</b><small style="display:block;color:var(--m-mu)">Change: new cross-contact step for sesame</small><div style="margin-top:8px;display:flex;gap:6px"><span class="btn pr">Approve</span><span class="btn">Request changes</span></div></div>
+<div class="task" style="display:block"><span class="bd b-ai">Copilot proposal</span><b style="display:block;margin-top:4px">Create maintenance task: Fridge 2</b><small style="display:block;color:var(--m-mu)">3 out-of-range readings in 7 days</small><div style="margin-top:8px;display:flex;gap:6px"><span class="btn pr">Approve</span><span class="btn">Dismiss</span></div></div>
+<div class="task" style="display:block"><b>Shift swap: Jo ↔ Ali, Tue</b><small style="display:block;color:var(--m-mu)">Needs rota module</small></div>
+</div><div class="tb"><span><i></i>Briefing</span><span><i></i>Copilot</span><span class="on"><i></i>Approvals</span><span><i></i>Tasks</span><span><i></i>More</span></div></div>
+<p class="cap">One inbox for everything waiting on a decision: SOPs, Copilot proposals and, later, rota changes.</p></div>
+
+<div><div class="mk dark ph"><div class="sb"><span>11:06</span><span>Copilot</span></div><div class="bd2">
+<h5>Manager Copilot</h5>
+<div class="msg me">Who hasn't read the new allergen SOP?</div>
+<div class="msg">4 of 19 people at The Harbour Hotel: Jo B. (Restaurant), Ali K., Mia T. (Bar), Sam R. (Spa). Shall I send them a reminder?<div class="src">Source: SOP v2 acknowledgements</div><div style="margin-top:6px;display:flex;gap:6px"><span class="btn pr">Send reminder</span><span class="btn">No</span></div></div>
+<div class="inp">Ask…</div>
+</div><div class="tb"><span><i></i>Briefing</span><span class="on"><i></i>Copilot</span><span><i></i>Approvals</span><span><i></i>Tasks</span><span><i></i>More</span></div></div>
+<p class="cap">Dark mode. Answers cite their source records. "Send reminder" is a level-3 action only if you've enabled that rule; otherwise it asks first.</p></div>
+</div>
+</div></section>
+
+<section class="band sec"><div class="wrap">
+<h2>8. Staff mobile</h2>
+<p class="kicker">A separate home for frontline staff, not a cut-down manager screen. Bottom bar: Home · Tasks · Briefing · Notifications · Profile. "Report an issue" is always one tap away.</p>
+<div class="phones">
+<div><div class="mk ph"><div class="sb"><span>06:58</span><span>●●●</span></div><div class="bd2">
+<h5>Morning, Sam</h5>
+<div class="shift"><small>My shift · Restaurant</small><b>07:00–15:00</b><small>Waiter · Supervisor: Priya N.</small></div>
+<div class="pn"><h4>Briefing <span class="bd b-wn">Please read</span></h4><div class="tx">Wedding in Garden Room from 14:00. Table 12 has a nut allergy.</div><span class="btn pr" style="margin-top:6px">I've read this</span></div>
+<div class="task"><span class="ck on"></span><div class="tx" style="flex:1">Opening checks<small style="display:block;color:var(--m-mu)">5/7 done · due 07:30</small></div></div>
+<div class="task"><span class="ck"></span><div class="tx" style="flex:1">Polish cutlery for wedding<small style="display:block;color:var(--m-mu)">Due 12:00</small></div></div>
+<div class="big">＋ Report an issue</div>
+</div><div class="tb"><span class="on"><i></i>Home</span><span><i></i>Tasks</span><span><i></i>Briefing</span><span><i></i>Alerts</span><span><i></i>Profile</span></div></div>
+<p class="cap">Home: shift, briefing to acknowledge, next tasks and Report an issue. "My shift" needs the rota.</p></div>
+
+<div><div class="mk ph"><div class="sb"><span>10:12</span><span>●●●</span></div><div class="bd2">
+<h5>Report an issue</h5><p class="hi">Pick one; you can add details after</p>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+<span class="task" style="justify-content:center;font-weight:600">🔧 Maintenance</span><span class="task" style="justify-content:center;font-weight:600">⚠ Incident</span><span class="task" style="justify-content:center;font-weight:600">🙋 Guest concern</span><span class="task" style="justify-content:center;font-weight:600">📦 Stock short</span></div>
+<div class="inp" style="min-height:56px">Dishwasher leaking at the door seal</div>
+<div class="task"><span>📷</span><div class="tx" style="flex:1">Add photo</div></div>
+<div class="task"><span>📍</span><div class="tx" style="flex:1">Kitchen · The Harbour Hotel</div></div>
+<span class="btn pr" style="text-align:center;padding:11px">Send to Duty Manager</span>
+</div><div class="tb"><span class="on"><i></i>Home</span><span><i></i>Tasks</span><span><i></i>Briefing</span><span><i></i>Alerts</span><span><i></i>Profile</span></div></div>
+<p class="cap">Three taps plus an optional note or photo. Department and property are filled in automatically.</p></div>
+
+<div><div class="mk dark ph"><div class="sb"><span>14:20</span><span>●●●</span></div><div class="bd2">
+<h5>SOP &amp; help</h5>
+<div class="inp">Search procedures…</div>
+<div class="msg me">How long do I wash my hands for?</div>
+<div class="msg">At least 20 seconds with soap and warm water, then dry with a paper towel.<div class="src">From: Handwashing SOP v2 (approved 14/11/2026)</div></div>
+<div class="task"><div class="tx" style="flex:1">Allergen handling<small style="display:block;color:var(--m-mu)">Read and acknowledged</small></div><span class="bd b-ok">✓</span></div>
+<div class="task"><div class="tx" style="flex:1">Closing down the bar<small style="display:block;color:var(--m-mu)">New version, please read</small></div><span class="bd b-wn">!</span></div>
+</div><div class="tb"><span class="on"><i></i>Home</span><span><i></i>Tasks</span><span><i></i>Briefing</span><span><i></i>Alerts</span><span><i></i>Profile</span></div></div>
+<p class="cap">Dark mode. The staff assistant answers only from approved SOPs the person is allowed to read, and always names the SOP.</p></div>
+</div>
+</div></section>
+
+<section class="band sec"><div class="wrap">
+<h2>9. Role and permission matrix (proposed)</h2>
+<p class="kicker">Roles stay as editable templates over permission keys, so the code never checks role names. Scope is property, then department. New keys are marked <span class="tag t-nw">new</span>.</p>
+<div class="scroll"><table>
+<thead><tr><th>Capability (permission keys)</th><th>Account admin</th><th>General Manager</th><th>Dept Manager</th><th>Duty Manager</th><th>Supervisor</th><th>Frontline</th></tr></thead>
+<tbody>
+<tr><td>Subscription, billing, organisation (org.manage, billing.manage)</td><td class="y">Yes</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+<tr><td>Properties and departments (locations.manage)</td><td class="y">Yes</td><td class="y">Own property</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+<tr><td>People, roles (people.manage, roles.manage)</td><td class="y">Yes</td><td class="y">Property</td><td class="p">Department</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+<tr><td>Overview, Action Centre, reports <span class="tag t-nw">reports.view</span></td><td class="n">—</td><td class="y">Property</td><td class="p">Department</td><td class="y">Property, own shift</td><td class="p">Department</td><td class="n">—</td></tr>
+<tr><td>Manager Copilot <span class="tag t-nw">copilot.use</span></td><td class="n">—</td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td><td class="p">Optional</td><td class="n">—</td></tr>
+<tr><td>Automation rules <span class="tag t-nw">automation.manage</span></td><td class="n">—</td><td class="y">Yes</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+<tr><td>Publish briefings <span class="tag t-nw">briefings.publish</span></td><td class="n">—</td><td class="y">Property</td><td class="y">Department</td><td class="y">Shift</td><td class="n">—</td><td class="n">—</td></tr>
+<tr><td>Tasks: assign to anyone (tasks.manage)</td><td class="n">—</td><td class="y">Yes</td><td class="y">Department</td><td class="y">Yes</td><td class="y">Department</td><td class="n">Own only</td></tr>
+<tr><td>Checklists: build / complete</td><td class="n">—</td><td class="y">Both</td><td class="y">Both</td><td class="p">Complete</td><td class="p">Complete</td><td class="p">Complete</td></tr>
+<tr><td>Incidents: report / manage <span class="tag t-nw">incidents.manage</span></td><td class="n">—</td><td class="y">Both</td><td class="y">Both</td><td class="y">Both</td><td class="p">Report, triage</td><td class="p">Report</td></tr>
+<tr><td>Handovers: write / acknowledge</td><td class="n">—</td><td class="y">Both</td><td class="y">Both</td><td class="y">Both</td><td class="y">Both</td><td class="p">Write</td></tr>
+<tr><td>SOPs: edit / approve / read</td><td class="n">—</td><td class="y">All</td><td class="p">Edit, approve own dept</td><td class="p">Read</td><td class="p">Read</td><td class="p">Read (own dept)</td></tr>
+<tr><td>Training: manage / assign / take</td><td class="n">—</td><td class="y">All</td><td class="p">Assign, take</td><td class="p">Assign, take</td><td class="p">Assign, take</td><td class="p">Take</td></tr>
+<tr><td>Team records: view / manage (staff.*)</td><td class="n">—</td><td class="y">Both</td><td class="p">Department</td><td class="p">View</td><td class="p">View dept</td><td class="p">Own only</td></tr>
+<tr><td>Staff SOP assistant <span class="tag t-nw">assistant.use</span></td><td class="n">—</td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+</tbody></table></div>
+<p class="note">Today access is scoped by location only. "Department" scoping needs a department on each assignment and a new database check. This is the largest security change in the plan and gets its own test suite. Multi-property managers switch properties with the selector; there is no group dashboard.</p>
+</div></section>
+
+<section class="band sec"><div class="wrap">
+<h2>10. Navigation</h2>
+<div class="grid2">
+<div>
+<h3>Managers: existing → proposed</h3>
+<div class="scroll"><table>
+<thead><tr><th>Today</th><th>Proposed home</th><th>Impact</th></tr></thead>
+<tbody>
+<tr><td>Today + Action Centre</td><td>Overview</td><td>Action Centre becomes the priorities panel; its URL stays</td></tr>
+<tr><td>—</td><td>Manager Copilot</td><td>New</td></tr>
+<tr><td>Tasks, Checklists</td><td>Tasks &amp; Workflows</td><td>Tabs; URLs kept</td></tr>
+<tr><td>Team, Training</td><td>Workforce</td><td>Tabs; learners still reach courses from SOP &amp; Knowledge</td></tr>
+<tr><td>Handovers</td><td>Incidents &amp; Handovers</td><td>Adds incident register</td></tr>
+<tr><td>Checklist history</td><td>Reports &amp; Performance</td><td>New section, starts with existing data</td></tr>
+<tr><td>Procedures</td><td>SOP &amp; Knowledge</td><td>Rename only</td></tr>
+<tr><td>Settings → Locations</td><td>Properties &amp; Departments</td><td>Moves out of Settings</td></tr>
+<tr><td>—</td><td>Integrations</td><td>Hidden until one exists</td></tr>
+<tr><td>Settings</td><td>Settings &amp; Permissions</td><td>Rename</td></tr>
+<tr><td>Notifications</td><td>Header bell only</td><td>Removed from sidebar; page kept</td></tr>
+</tbody></table></div>
+<p class="note">Sections still appear only when their module is switched on and the person has permission. Nothing is removed, and old links keep working.</p>
+</div>
+<div>
+<h3>Staff (mobile-first)</h3>
+<ul class="tight"><li><b>Home:</b> shift, briefing to acknowledge, next tasks, Report an issue, SOP search</li><li><b>Tasks:</b> my tasks and today's checklists in one list, with offline completion kept</li><li><b>Briefing:</b> today's and recent briefings and announcements, with acknowledgement</li><li><b>Notifications</b></li><li><b>Profile:</b> my training, certificates, theme, sign out</li></ul>
+<h3>Who gets which experience</h3>
+<p>It's decided by permissions, not by device. Anyone without manager permissions (for example, no <code>reports.view</code>) lands on the staff home on every device. Managers on a phone get the manager mobile bar. Managers can open "My tasks" to see the staff view of their own work.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band sec"><div class="wrap">
+<h2>11. Shared workflows</h2>
+<p class="kicker">Existing steps in plain boxes; <span class="tag t-nw">new</span> steps outlined in teal. Every workflow records owner, timestamps, status and an audit entry, and sends notifications.</p>
+<div class="steps">
+<b>Maintenance issue</b><div class="flow"><span class="nw">Staff reports (photo, area)</span><em>→</em><span class="nw">Categorised (rules first, AI suggestion optional)</span><em>→</em><span>Manager notified</span><em>→</em><span>Task created or proposed</span><em>→</em><span>Owner assigned</span><em>→</em><span class="nw">Escalates if not accepted in X min</span><em>→</em><span>Resolved with note</span></div>
+<b>Daily briefing</b><div class="flow"><span class="nw">Copilot drafts from today's data</span><em>→</em><span class="nw">Manager edits and publishes</span><em>→</em><span>Staff notified</span><em>→</em><span class="nw">Viewed and acknowledged</span><em>→</em><span class="nw">Manager sees who hasn't read it</span></div>
+<b>Task assignment</b><div class="flow"><span>Manager assigns (person or role)</span><em>→</em><span>Notification</span><em>→</em><span>Employee completes (+ note/photo <span class="tag t-nw">new</span>)</span><em>→</em><span>Status visible to manager</span><em>→</em><span class="nw">Overdue escalation</span></div>
+<b>Incident</b><div class="flow"><span class="nw">Employee submits</span><em>→</em><span>Relevant manager alerted</span><em>→</em><span class="nw">Review, severity, record</span><em>→</em><span>Follow-up tasks</span><em>→</em><span class="nw">Resolution tracked, immutable record</span></div>
+<b>Shift handover</b><div class="flow"><span>Outgoing writes notes and issues</span><em>→</em><span>Incoming manager notified</span><em>→</em><span>Acknowledged (not by author)</span><em>→</em><span>Issues → tasks</span><em>→</em><span class="nw">Incoming staff see the relevant parts</span></div>
+</div>
+</div></section>
+
+<section class="band sec"><div class="wrap">
+<h2>12. Manager Copilot and staff assistant</h2>
+<div class="grid2">
+<div>
+<h3>How it stays inside permissions</h3>
+<ul class="tight">
+<li>The AI never gets database credentials. It can only call a fixed list of read functions on the server, each run <b>as the signed-in user</b> with row-level security, so it sees exactly what that person can see.</li>
+<li>Every answer cites the records it used and links to them. If the data isn't there, it says so rather than guessing.</li>
+<li>Actions are never direct writes. The AI fills in a <b>proposal</b> that goes through the same server actions and permission checks as a human click.</li>
+<li>The staff assistant searches only published SOP versions the person may read. It has no access to team records, training scores, notes or management data.</li>
+<li>Every question, answer, proposal and action is logged with user and property. A per-property switch turns AI off.</li>
+</ul>
+</div>
+<div>
+<h3>Automation levels</h3>
+<div class="scroll"><table><thead><tr><th>Level</th><th>What it does</th><th>Examples</th></tr></thead><tbody>
+<tr><td>1 Intelligence</td><td>Reads, summarises, recommends</td><td>Daily briefing draft, risk summary, "who hasn't read SOP v3"</td></tr>
+<tr><td>2 Assisted</td><td>Prepares an action; a manager approves</td><td>Create maintenance task, assign training, publish briefing</td></tr>
+<tr><td>3 Controlled</td><td>Runs pre-approved low-risk rules, records and notifies, can be paused</td><td>Reminder to people who haven't acknowledged; nudge on overdue checklist</td></tr>
+</tbody></table></div>
+<p class="note">Never automated: employment decisions, deleting records, approving SOPs or allergen changes, changing permissions, anything about pay.</p>
+</div>
+</div>
+<h3>What it needs (not yet approved)</h3>
+<ul class="tight"><li><b>A paid AI API.</b> The account, model choice and cost per briefing or question will be checked against current provider pricing before I ask you to approve a monthly limit. I haven't assumed any prices.</li><li><b>Privacy:</b> a data processing agreement with the provider, the provider's no-training terms, and an update to the privacy notice. Hospitality data includes staff names and guest notes.</li><li><b>SOP search:</b> vector embeddings for the staff assistant (Postgres pgvector is available in Supabase). Generating embeddings also has a small usage cost.</li></ul>
+</div></section>
+
+<section class="band sec"><div class="wrap">
+<div class="grid2">
+<div>
+<h2>13. Responsive strategy</h2>
+<ul class="tight"><li><b>Desktop (≥1200px):</b> full sidebar, multi-column overview, Copilot as a side panel that closes to an icon so it doesn't take working space.</li><li><b>Tablet (768–1199px):</b> icon-only sidebar, tables drop secondary columns into an expandable row, Copilot as an overlay drawer.</li><li><b>Phone (&lt;768px):</b> role-specific bottom bar, card lists instead of tables, primary action fixed at the bottom, 48px targets, choices instead of typing, camera for photos.</li><li>The staff experience is designed at 375px first, then scaled up.</li></ul>
+</div>
+<div>
+<h2>14. Accessibility review</h2>
+<ul class="tight"><li><b>Already in place:</b> skip link, semantic headings, labelled form fields, visible focus, status never shown by colour alone, 44px targets, screen-reader text for read/unread states.</li><li><b>Palette:</b> needs the darker text shades in §2 to pass AA.</li><li><b>To add:</b> reduced-motion handling for new animations; Copilot messages announced politely to screen readers; keyboard shortcuts with a help panel; theme choice that respects system high-contrast mode.</li><li>Test each stage with axe and keyboard-only checks inside the existing end-to-end tests.</li></ul>
+</div>
+</div>
+</div></section>
+
+<section class="band sec"><div class="wrap">
+<h2>15. Technical recommendations</h2>
+<ul class="tight">
+<li><b>Tokens first:</b> swap the values in <code>globals.css</code> and the button and card shapes. Pages already use tokens rather than raw colours, so most screens change without being edited.</li>
+<li><b>Theme:</b> add a <code>theme</code> column on profiles, a no-flash script, and <code>data-theme</code> on the root element. Remove the device-only dark mode.</li>
+<li><b>Properties:</b> keep the <code>locations</code> table. Add a "current property" choice (cookie plus selector) that filters every page and the Action Centre.</li>
+<li><b>Department scope:</b> add <code>department_id</code> to employee assignments and a <code>private.can_access_department()</code> check, with a new RLS suite.</li>
+<li><b>New modules</b>, following the existing pattern (module flag, permissions, RLS, tests): <code>briefings</code> (with acknowledgements), <code>incidents</code> (replaces the handover-only incident type), <code>rota</code> (if chosen), <code>reporting</code>.</li>
+<li><b>AI:</b> server-only route, read tools as SECURITY INVOKER functions, <code>ai_proposals</code> and <code>automation_rules</code> tables, and an <code>ai_audit</code> log. A scheduled job for level 3 needs a free cron option checked first, or your approval for a paid one.</li>
+<li><b>Notifications:</b> web push (free, standards-based) for staff phones. Email needs a paid sender.</li>
+<li>Keep one app, one database and one auth system; the two experiences are different layouts over the same routes and permissions.</li>
+</ul>
+</div></section>
+
+<section class="band sec" id="rota-hr"><div class="wrap">
+<h2>Added 01/12/2026: Rota, time and attendance, onboarding and staff accounts</h2>
+<p class="kicker">You asked for a rota, onboarding and staff accounts (documents, HR, pay) with the same scope as workforce.com. I read its public feature pages; what they state is summarised below. F&amp;B Hub will offer comparable capabilities designed for UK hospitality, in its own design and words.</p>
+<div class="grid2">
+<div>
+<h3>What workforce.com's pages state [V]</h3>
+<ul class="tight">
+<li><b>Scheduling:</b> drag-and-drop with templates, publish with push alerts, shift swapping, reminders, claiming vacant shifts, availability, AI scheduling, labour forecasting, shift bidding, budget goals (/software/scheduling-software).</li>
+<li><b>Forecasting:</b> uses point-of-sale sales history, weather and staffing ratios to predict demand up to four weeks ahead (/software/labor-forecasting, /software/scheduling-software).</li>
+<li><b>Time and attendance:</b> time clock, mobile app with GPS clocking, timesheets, missed-clock-in alerts, overtime alerts, break management, automatic timesheet approval, attendance points (/software/time-and-attendance).</li>
+<li><b>Onboarding:</b> digital US tax and work forms (I-9, W-4), e-signatures, policy acknowledgement, bank details, emergency contacts, reminders for unfinished onboarding (/software/employee-onboarding).</li>
+<li><b>HR records:</b> one profile holding documents, e-signed contracts and acknowledged policies; custom fields, hierarchy and permissions; offboarding; performance reviews (/software/hris).</li>
+<li><b>Leave:</b> configurable leave policies with accrual rates by team and role, linked to scheduling (/software/pto-tracker).</li>
+<li><b>Pay:</b> runs payroll itself ("Full Service Payroll"), splits tips by hours worked, staff self-service payslips; the UK page mentions "submission to HMRC" (/software/payroll-software, /uk).</li>
+<li><b>Pricing:</b> per-user, quote-only; no prices published (/pricing).</li>
+</ul>
+</div>
+<div>
+<h3>Proposed for F&amp;B Hub (UK)</h3>
+<ul class="tight">
+<li><b>Rota:</b> weekly grid per property and department; templates and copy-week; open shifts staff can claim; swap requests with manager approval; availability and leave shown on the grid; publish with notification; labour cost from pay rates against a weekly budget.</li>
+<li><b>Working Time Regulations checks</b> (warnings, not legal advice): daily and weekly rest, rest breaks, 48-hour average week with opt-out recorded, young worker limits.</li>
+<li><b>Time and attendance:</b> clock in and out from the staff app, optionally limited to the property's location; breaks; timesheets compared with the rota; manager approval.</li>
+<li><b>Leave:</b> holiday requests and approval, allowance and balance per person; UK statutory rules configured per contract type (rules to be verified before build).</li>
+<li><b>Onboarding:</b> starter checklist (extends today's steps); new starter details form; contract and policy acknowledgement; right-to-work check record with the document copy; emergency contact.</li>
+<li><b>Staff account:</b> personal details, documents, contracts, leave, timesheets and payslip downloads (payslips uploaded from your payroll software).</li>
+<li><b>Pay:</b> pay rates and history, approved hours, tips allocation records, export of approved timesheets to UK payroll software. <b>F&amp;B Hub will not run payroll itself</b>: that means calculating PAYE and National Insurance, filing Real Time Information (RTI) submissions to HMRC, and pension auto-enrolment. Those are regulated, high-risk tasks better left to dedicated UK payroll software.</li>
+</ul>
+</div>
+</div>
+<h3>Sensitive data: needs your confirmation before this stage</h3>
+<ul class="tight">
+<li>This reverses an earlier safeguard. Phase 4 deliberately didn't store National Insurance numbers, bank details or right-to-work documents.</li>
+<li>Storing them needs:
+<ul class="tight"><li>a data protection impact assessment</li><li>a separate HR permission, so ordinary managers don't see pay, bank or NI data</li><li>a private, organisation-scoped document store with signed links</li><li>column-level protection for bank and NI fields</li><li>retention rules (for example, how long right-to-work copies are kept after employment ends)</li><li>an update to your privacy notice</li></ul></li>
+<li>Health and medical information stays out.</li>
+<li>Forecasting from sales needs a point-of-sale integration, so it comes later. The first version forecasts from your own rota history.</li>
+</ul>
+</div></section>
+
+<section class="band sec"><div class="wrap">
+<h2>16–17. Roadmap, risks and effort</h2>
+<p class="kicker">Each stage ends like the earlier phases: tests, a demo and your approval before the next one. Effort is relative (S ≈ under one phase, M ≈ one phase, L ≈ more than one phase).</p>
+<div class="scroll"><table>
+<thead><tr><th>Stage</th><th>Scope</th><th>Effort</th><th>Depends on</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><td>A. Visual system</td><td>New tokens, Inter only, radii, theme preference, component states</td><td>S</td><td>Palette approval</td><td>£0</td></tr>
+<tr><td>B. Layout and navigation</td><td>Grouped collapsible sidebar, header (property selector, breadcrumbs, search), section renames</td><td>M</td><td>A</td><td>£0</td></tr>
+<tr><td>C. Staff mobile</td><td>Staff home, bottom bar, Report an issue + incidents module, briefings with acknowledgement, web push</td><td>L</td><td>B</td><td>£0</td></tr>
+<tr><td>D. Manager experience</td><td>New Overview, approvals inbox, manager mobile, new role templates, department-level permissions</td><td>L</td><td>B, C</td><td>£0</td></tr>
+<tr><td>E. Reports</td><td>Trends from checklists, tasks, incidents, training</td><td>M</td><td>C</td><td>£0</td></tr>
+<tr><td>F. AI level 1</td><td>Copilot read-only with citations, briefing drafts, staff SOP assistant</td><td>L</td><td>D; budget and privacy approval</td><td>Usage-based (to be quoted)</td></tr>
+<tr><td>G. AI levels 2–3</td><td>Proposals, automation rules, pause switch, audit</td><td>M</td><td>F</td><td>As F, plus scheduler if paid</td></tr>
+<tr><td>H. Rota and attendance</td><td>Rota grid, templates, open shifts, swaps, availability, leave, Working Time checks, clock in/out, timesheets, labour cost vs budget, "My shift"</td><td>L+</td><td>B, C</td><td>£0</td></tr>
+<tr><td>I. Onboarding and staff accounts</td><td>Starter forms, contracts and acknowledgements, right-to-work record, document store, staff self-service, pay rates, tips records, payslip uploads, payroll export</td><td>L+</td><td>H; sensitive data decision</td><td>£0 (e-signature provider would be paid)</td></tr>
+</tbody></table></div>
+<h3>Main risks</h3>
+<ul class="tight">
+<li><b>Budget:</b> the £100 total is already needed for Supabase and hosting once a pilot starts (see BUDGET.md). AI usage would compete with that.</li>
+<li><b>AI accuracy:</b> mitigated with citations, read-only tools, approvals and no autonomous high-risk actions. It must never certify allergen or food safety.</li>
+<li><b>Department permissions:</b> touch most security policies. Mitigated with a dedicated test suite and staged rollout.</li>
+<li><b>Order of work:</b> doing this first delays food safety and allergens (Phase 5), which the original plan saw as core to MVP 1.</li>
+<li><b>Hosting:</b> the current Vercel Hobby plan is non-commercial; a pilot needs Pro.</li>
+<li><b>Brand:</b> your brief keeps the logo and name but replaces the colours you approved earlier ("Linen &amp; Ink"). I've treated the new palette as the decision; please confirm.</li>
+</ul>
+<p class="note">Nothing in this document has been implemented. I'm waiting for your explicit approval of the design and plan, and your answers to the five decisions at the top.</p>
+</div></section>

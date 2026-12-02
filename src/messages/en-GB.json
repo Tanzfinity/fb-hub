@@ -13,7 +13,13 @@
     "optional": "Optional",
     "signOut": "Sign out",
     "skipToContent": "Skip to main content",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "theme": {
+      "label": "Theme",
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System"
+    }
   },
   "marketing": {
     "nav": {

@@ -22,7 +22,7 @@ export function SettingsNav({ items, label }: { items: SettingsNavItem[]; label:
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex h-10 items-center rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-colors",
+                  "flex h-10 items-center rounded-md px-4 text-sm font-semibold whitespace-nowrap transition-colors",
                   active
                     ? "bg-ink text-ink-foreground"
                     : "border-foreground/15 text-muted-foreground hover:text-foreground border",

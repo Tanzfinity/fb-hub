@@ -93,6 +93,26 @@ All eight plan items delivered (see CHANGELOG). Deviations: signature checks, SO
 
 Delivered: team directory and profiles, onboarding steps, certificates with expiry reminders, skills matrix, training courses with versioned lessons and server-scored quizzes, assignments with due dates and progress, and the exit criterion — approving a procedure change assigns its linked course automatically (proven by `rls_phase4_test.sql` Q11 and `e2e/phase4.spec.ts`). Deferred: certificate document/photo uploads, automatic re-assignment when a training record expires (needs a scheduled job), role-based skill requirements, printable completion certificates, video in lessons. Verification: SECURITY.md §1d. Awaiting owner approval before Phase 5.
 
+## 3g. Experience redesign (approved 01/12/2026)
+
+The owner reviewed the audit and design proposal (`docs/design/experience-proposal-2026-12.html`) and decided:
+- **Palette:** the new Modern Enterprise palette is approved, with darker text tones for accessibility.
+- **Order:** the redesign comes **before** Phase 5 (food safety and allergens).
+- **Rota and HR:** build a rota system, plus onboarding and staff accounts (documents, HR, pay), with scope comparable to workforce.com but adapted for the UK and designed independently.
+- **Naming:** "Locations" become **Properties** in the interface; the database is unchanged.
+- **AI:** budget not yet decided, so the AI stages are on hold.
+
+| Stage | Scope | Status |
+|---|---|---|
+| A | Visual system: tokens, Inter, radii, theme preference | ✔ 01/12/2026 |
+| B | Grouped collapsible navigation, header (property selector, breadcrumbs, search), Properties naming | Next |
+| C | Staff mobile home, Report an issue / incidents, briefings with acknowledgement, web push | |
+| D | Manager overview, approvals inbox, manager mobile, new role templates, department-level permissions | |
+| E | Reports and performance | |
+| F–G | Manager Copilot, staff SOP assistant, automation levels | Waiting for AI budget |
+| H | Rota, time and attendance, leave, Working Time checks | |
+| I | Onboarding and staff accounts (documents, pay rates, tips, payslips, payroll export). F&B Hub will not run payroll itself | Waiting for decisions on sensitive data |
+
 ## 4. Outstanding decisions for the owner
 
 1. ~~Approve Phase 0~~ — approved 01/12/2026. MVP 1 scope change (temperatures + handovers in Phase 3) to be confirmed before Phase 3.

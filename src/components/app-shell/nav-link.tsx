@@ -54,7 +54,7 @@ export function SidebarLink({ item }: { item: NavItem }) {
       href={item.href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "relative flex h-11 items-center gap-3 rounded-full px-4 text-sm font-semibold transition-colors",
+        "relative flex h-11 items-center gap-3 rounded-md px-4 text-sm font-semibold transition-colors",
         active
           ? "bg-ink-foreground/10 text-ink-foreground before:bg-accent before:absolute before:top-2.5 before:bottom-2.5 before:left-0 before:w-1 before:rounded-full"
           : "text-ink-muted hover:bg-ink-foreground/5 hover:text-ink-foreground",
@@ -63,7 +63,7 @@ export function SidebarLink({ item }: { item: NavItem }) {
       <Icon className="size-5" aria-hidden />
       <span className="flex-1">{item.label}</span>
       {item.badge ? (
-        <span className="bg-accent text-accent-foreground min-w-6 rounded-full px-2 text-center text-xs leading-6 font-bold">
+        <span className="bg-accent text-accent-foreground min-w-6 rounded-md px-2 text-center text-xs leading-6 font-bold">
           {item.badge > 99 ? "99+" : item.badge}
         </span>
       ) : null}

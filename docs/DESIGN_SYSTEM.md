@@ -1,6 +1,38 @@
-# Design System — "Linen & Ink"
+# Design System — "Modern Enterprise"
 
-_Last updated: 01/12/2026 · Status: **adopted** (implemented in `src/app/globals.css` and `src/components`)_
+_Last updated: 01/12/2026 · Status: **adopted** (owner approved the palette on 01/12/2026; implemented in `src/app/globals.css`, Stage A of the redesign)_
+
+Full proposal with mock-ups: `docs/design/experience-proposal-2026-12.html`. The logo and product name are unchanged.
+
+## A. Colour tokens (current)
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| background | #F4F6F8 | #101A29 | Page |
+| surface | #FFFFFF | #1B293B | Cards, tables, inputs |
+| surface-muted | #EDF1F5 | #22344B | Hover, quiet fills |
+| border | #E2E8F0 | #344357 | Dividers, card edges |
+| input | #7D8CA3 | #6B7C93 | Form control edges (≥3:1, WCAG 1.4.11) |
+| foreground | #172435 | #F1F5F9 | Text |
+| muted-foreground | #5A6A7E | #A8B6C7 | Secondary text (#64748B fails 4.5:1 on #F4F6F8) |
+| primary | #14263D navy, white text | #1C9B91 teal, #101A29 text | Primary buttons, links |
+| accent | #1C9B91 | #1C9B91 | AI, active nav, focus ring, progress, highlights |
+| accent-text | #137A71 | #3CC2B6 | Teal used as text or small icons |
+| ink (navigation) | #14263D | #0D1725 | Sidebar, dark bands |
+| success / warning / danger / info (text tones) | #127250 / #8F5E12 / #B23B3B / #2E69A3 | #4CC895 / #E8B45C / #F08585 / #79AEE3 | Status text, always with an icon and words |
+
+The approved semantic fills (#16845B, #D99A32, #D65353, #4285C5) are too light for small text on white (2.4–4.0:1), so text uses the darker tones above. White text on teal is 3.4:1, so light-mode primary buttons are navy.
+
+## B. Type, shape, theme (current)
+
+- Inter only, with system sans-serif fallback. Sizes: page title 26px/700, section 17px/600, card title 14px/600, body 14px, secondary 12px, table 13px, KPI 28px/700; staff mobile body 16px.
+- Radius: inputs and buttons 8px, cards 10px, modals 12px. Cards have a 1px border and no shadow; only menus and modals have a shadow.
+- Focus: 3px teal outline, 2px offset.
+- Theme: Light, Dark or System, chosen in the sidebar footer or on the More page. It's saved on the device (localStorage `fbhub-theme`) and applied before first paint. Saving it to the user's profile comes later.
+
+---
+
+_The sections below describe the previous "Linen & Ink" identity (superseded 01/12/2026) and are kept for history._
 
 F&B Hub's visual identity is an **original blend** of five owner-selected references. Principles were borrowed; no logos, copy, images, layouts or exact colour values were copied.
 

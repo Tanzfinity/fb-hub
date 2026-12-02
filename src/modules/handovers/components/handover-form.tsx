@@ -106,7 +106,7 @@ export function HandoverForm({
                   key={s}
                   type="button"
                   onClick={() => setShift(t(`shifts.${s}`))}
-                  className="border-foreground/15 hover:bg-surface-muted h-9 rounded-full border px-4 text-sm font-semibold"
+                  className="border-foreground/15 hover:bg-surface-muted h-9 rounded-md border px-4 text-sm font-semibold"
                 >
                   {t(`shifts.${s}`)}
                 </button>

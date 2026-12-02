@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { LogOut } from "lucide-react";
 import { buildNavItems } from "@/components/app-shell/nav-items";
 import { SidebarLink } from "@/components/app-shell/nav-link";
+import { ThemeSwitch } from "@/components/app-shell/theme-switch";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { signOut } from "@/app/(auth)/actions";
 import { getWorkspace } from "@/core/tenancy";
@@ -30,10 +31,11 @@ export default async function MorePage({ params }: PageProps<"/app/[orgSlug]/mor
         {items.map((item) => (
           <SidebarLink key={item.href} item={item} />
         ))}
+        <ThemeSwitch className="my-2" />
         <form action={signOut}>
           <button
             type="submit"
-            className="text-ink-muted hover:text-ink-foreground flex h-11 w-full items-center gap-3 rounded-full px-4 text-sm font-semibold"
+            className="text-ink-muted hover:text-ink-foreground flex h-11 w-full items-center gap-3 rounded-md px-4 text-sm font-semibold"
           >
             <LogOut className="size-5" aria-hidden />
             {tc("signOut")}

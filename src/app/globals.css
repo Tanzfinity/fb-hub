@@ -1,76 +1,110 @@
 @import "tailwindcss";
 
 /*
- * F&B Hub design tokens — see docs/DESIGN_SYSTEM.md ("Linen & Ink").
- * Never use raw colours in components; use these tokens via Tailwind classes
- * (bg-background, text-foreground, bg-primary, text-danger, …).
+ * F&B Hub design tokens — Modern Enterprise palette (owner-approved 01/12/2026).
+ * See docs/DESIGN_SYSTEM.md. Never use raw colours in components; use these
+ * tokens via Tailwind classes (bg-background, text-foreground, bg-primary, …).
+ *
+ * Theme: data-theme="light" | "dark" on <html> forces a theme; without it the
+ * device preference decides (set before first paint by the script in layout.tsx).
  */
 
 :root {
   /* Surfaces */
-  --background: #f7f1ec; /* linen */
+  --background: #f4f6f8; /* soft grey */
   --surface: #ffffff;
-  --surface-muted: #f1e9e2;
-  --border: #e7ddd4;
-  --input: #cfc4ba;
+  --surface-muted: #edf1f5;
+  --border: #e2e8f0;
+  --input: #7d8ca3; /* 3.4:1 against white (WCAG 1.4.11) */
 
   /* Text */
-  --foreground: #1f2a30; /* ink */
-  --muted-foreground: #5f6b70;
+  --foreground: #172435; /* dark slate */
+  --muted-foreground: #5a6a7e; /* slate grey, darkened to pass AA on soft grey */
 
   /* Brand */
-  --primary: #1f5c55; /* deep harbour teal */
-  --primary-hover: #17483f;
+  --primary: #14263d; /* deep navy */
+  --primary-hover: #1e3653;
   --primary-foreground: #ffffff;
-  --accent: #f2b33d; /* saffron */
-  --accent-foreground: #1f2a30;
-  --highlight: #e8684a; /* paprika — decorative only, never for status */
-  --ink: #16201f; /* dark sections, sidebar */
-  --ink-foreground: #f4efe9;
-  --ink-muted: #9aa7a5;
+  --accent: #1c9b91; /* intelligence teal — AI, active states, highlights */
+  --accent-foreground: #101a29;
+  --accent-text: #137a71; /* teal for text and small icons (5.2:1) */
+  --highlight: #1c9b91;
+  --ink: #14263d; /* navigation and dark bands */
+  --ink-foreground: #e6ecf3;
+  --ink-muted: #a8b6c7;
 
-  /* Status (always paired with icon + text) */
-  --success: #23794b;
-  --warning: #9a5b00;
-  --danger: #b42318;
-  --info: #2b5c8a;
+  /* Status text tones (always paired with icon + text) */
+  --success: #127250;
+  --warning: #8f5e12;
+  --danger: #b23b3b;
+  --info: #2e69a3;
 
-  --ring: #1f5c55;
+  --ring: #1c9b91;
 
-  --shadow-sm: 0 1px 2px rgb(31 42 48 / 0.06);
-  --shadow-md: 0 8px 24px rgb(31 92 85 / 0.08), 0 2px 6px rgb(31 42 48 / 0.05);
-  --shadow-lg: 0 24px 60px rgb(31 42 48 / 0.12), 0 6px 18px rgb(31 42 48 / 0.06);
-  --shadow-glow: 0 10px 30px rgb(31 92 85 / 0.28);
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: 0 12px 32px rgb(20 38 61 / 0.12), 0 2px 6px rgb(20 38 61 / 0.06);
+  --shadow-glow: none;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #121a19;
-    --surface: #1a2423;
-    --surface-muted: #223030;
-    --border: #2f3d3c;
-    --input: #445452;
-    --foreground: #f4efe9;
-    --muted-foreground: #a3b0ae;
-    --primary: #6fc3b4;
-    --primary-hover: #8ad1c4;
-    --primary-foreground: #0e1c1a;
-    --accent: #f4c262;
-    --accent-foreground: #121a19;
-    --highlight: #f08a70;
-    --ink: #0c1312;
-    --ink-foreground: #f4efe9;
-    --ink-muted: #8d9a98;
-    --success: #5cc28a;
-    --warning: #f0b254;
-    --danger: #f2867e;
-    --info: #86b4e0;
-    --ring: #6fc3b4;
+  :root:not([data-theme="light"]) {
+    --background: #101a29;
+    --surface: #1b293b;
+    --surface-muted: #22344b;
+    --border: #344357;
+    --input: #6b7c93;
+    --foreground: #f1f5f9;
+    --muted-foreground: #a8b6c7;
+    --primary: #1c9b91;
+    --primary-hover: #2bb5a9;
+    --primary-foreground: #101a29;
+    --accent: #1c9b91;
+    --accent-foreground: #101a29;
+    --accent-text: #3cc2b6;
+    --highlight: #1c9b91;
+    --ink: #0d1725;
+    --ink-foreground: #e6ecf3;
+    --ink-muted: #a8b6c7;
+    --success: #4cc895;
+    --warning: #e8b45c;
+    --danger: #f08585;
+    --info: #79aee3;
+    --ring: #1c9b91;
     --shadow-sm: none;
     --shadow-md: none;
-    --shadow-lg: none;
+    --shadow-lg: 0 12px 32px rgb(0 0 0 / 0.4);
     --shadow-glow: none;
   }
+}
+
+:root[data-theme="dark"] {
+  --background: #101a29;
+  --surface: #1b293b;
+  --surface-muted: #22344b;
+  --border: #344357;
+  --input: #6b7c93;
+  --foreground: #f1f5f9;
+  --muted-foreground: #a8b6c7;
+  --primary: #1c9b91;
+  --primary-hover: #2bb5a9;
+  --primary-foreground: #101a29;
+  --accent: #1c9b91;
+  --accent-foreground: #101a29;
+  --accent-text: #3cc2b6;
+  --highlight: #1c9b91;
+  --ink: #0d1725;
+  --ink-foreground: #e6ecf3;
+  --ink-muted: #a8b6c7;
+  --success: #4cc895;
+  --warning: #e8b45c;
+  --danger: #f08585;
+  --info: #79aee3;
+  --ring: #1c9b91;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: 0 12px 32px rgb(0 0 0 / 0.4);
+  --shadow-glow: none;
 }
 
 @theme inline {
@@ -86,6 +120,7 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-accent-text: var(--accent-text);
   --color-highlight: var(--highlight);
   --color-ink: var(--ink);
   --color-ink-foreground: var(--ink-foreground);
@@ -97,13 +132,13 @@
   --color-ring: var(--ring);
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-jakarta), var(--font-inter), ui-sans-serif, sans-serif;
-  --font-serif: var(--font-instrument), ui-serif, Georgia, serif;
+  --font-display: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
-  --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
-  --radius-xl: 28px;
+  --radius-sm: 8px; /* inputs */
+  --radius-md: 8px; /* buttons, badges */
+  --radius-lg: 10px; /* cards */
+  --radius-xl: 12px; /* modals */
 
   --shadow-sm: var(--shadow-sm);
   --shadow-md: var(--shadow-md);
@@ -131,12 +166,12 @@
   h2,
   h3 {
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
-    line-height: 1.1;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
   }
 
   :focus-visible {
-    outline: 2px solid var(--ring);
+    outline: 3px solid var(--ring);
     outline-offset: 2px;
   }
 
@@ -155,16 +190,13 @@
   .eyebrow {
     font-size: 0.75rem;
     font-weight: 700;
-    letter-spacing: 0.16em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--primary);
+    color: var(--accent-text);
   }
 
-  /* The single italic serif accent word inside a headline. */
+  /* Emphasised word inside a headline (teal, same typeface). */
   .accent-word {
-    font-family: var(--font-serif);
-    font-style: italic;
-    font-weight: 400;
-    letter-spacing: 0;
+    color: var(--accent-text);
   }
 }

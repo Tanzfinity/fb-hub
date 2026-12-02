@@ -6,6 +6,7 @@ import { signOut } from "@/app/(auth)/actions";
 import type { OrganisationSummary, Workspace } from "@/core/tenancy";
 import { buildNavItems } from "./nav-items";
 import { BottomTabLink, SidebarLink, type NavItem } from "./nav-link";
+import { ThemeSwitch } from "./theme-switch";
 
 /**
  * Authenticated workspace chrome. Navigation is derived from the user's
@@ -69,10 +70,11 @@ export async function AppShell({
           <div className="border-ink-foreground/10 border-t p-3">
             <p className="truncate px-3 text-sm font-medium">{displayName}</p>
             <p className="text-ink-muted truncate px-3 pb-2 text-xs">{workspace.role.name}</p>
+            <ThemeSwitch className="mb-2" />
             <form action={signOut}>
               <button
                 type="submit"
-                className="text-ink-muted hover:bg-ink-foreground/5 hover:text-ink-foreground flex h-10 w-full items-center gap-3 rounded-full px-3 text-sm"
+                className="text-ink-muted hover:bg-ink-foreground/5 hover:text-ink-foreground flex h-10 w-full items-center gap-3 rounded-md px-3 text-sm"
               >
                 <LogOut className="size-5" aria-hidden />
                 {tc("signOut")}
@@ -156,7 +158,7 @@ function OrganisationSwitcher({
   return (
     <details className="group relative">
       <summary
-        className="border-ink-foreground/15 hover:bg-ink-foreground/5 flex h-12 cursor-pointer list-none items-center gap-2 rounded-full border px-4 text-sm font-semibold [&::-webkit-details-marker]:hidden"
+        className="border-ink-foreground/15 hover:bg-ink-foreground/5 flex h-12 cursor-pointer list-none items-center gap-2 rounded-md border px-4 text-sm font-semibold [&::-webkit-details-marker]:hidden"
         aria-label={label}
       >
         <span className="min-w-0 flex-1 truncate">{current.name}</span>
