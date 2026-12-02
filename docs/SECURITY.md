@@ -165,7 +165,7 @@ _Last updated: 01/12/2026_
 | Topic | Approach |
 |---|---|
 | Roles | Customer (hospitality business) = **controller** of employee data; F&B Hub = **processor**. Needs a Data Processing Agreement and privacy notice before any pilot. |
-| Data location | eu-west-1 (Ireland). EU→UK transfers are covered by UK adequacy regulations for the EU **[verify status at pilot time]**. Supabase sub-processors to be listed in our privacy notice. A London region (eu-west-2) would avoid the question entirely but requires a new project; decision recorded in PROJECT_PLAN outstanding decisions. |
+| Data location | **London (eu-west-2) since 02/12/2026** (previously eu-west-1, Ireland; that project is paused). EU→UK transfers are covered by UK adequacy regulations for the EU **[verify status at pilot time]**. Supabase sub-processors to be listed in our privacy notice. A London region (eu-west-2) would avoid the question entirely but requires a new project; decision recorded in PROJECT_PLAN outstanding decisions. |
 | Minimisation | No national insurance numbers, bank details, health data or right-to-work documents in MVP. Employee documents module (later) needs a DPIA first. |
 | Retention | Configurable per organisation; defaults documented before pilot (food safety records often kept for a defined period by policy). |
 | Data subject rights | Export and erasure procedures; audit logs pseudonymise actor on erasure rather than deleting records needed for food safety evidence (legal basis assessment required). |

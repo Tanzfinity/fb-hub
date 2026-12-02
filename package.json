@@ -12,7 +12,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "db:types": "supabase gen types typescript --project-id rsunrzmqwyklcxfbjdlz --schema public > src/lib/supabase/database.types.ts",
+    "db:types": "supabase gen types typescript --project-id ydqcnuypokrdcpplzaie --schema public > src/lib/supabase/database.types.ts",
     "e2e": "playwright test"
   },
   "dependencies": {

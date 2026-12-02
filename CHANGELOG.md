@@ -4,6 +4,16 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Changed — 02/12/2026 · Database moved to London (owner decision)
+- New Supabase project **"F&B Hub app (London)"** (`eu-west-2`, Free plan, £0). The database was rebuilt from all 38 migrations and the `send-push` Edge Function redeployed. The old Ireland project is **paused**, not deleted, and can be restored for 90 days.
+- **Started clean**, as chosen: no data or accounts were copied. The automated test accounts were recreated; the owner signs up again.
+- **New migration** `push_function_url_setting`: push notifications read the Edge Function address from a setting instead of a hard-coded project address.
+- **Verified on London:** all eleven end-to-end suites pass, and the Supabase security advisor shows the same known items as before.
+- **Owner steps** to finish the move:
+  - Vercel environment variables.
+  - Supabase Auth site URL and redirect URLs.
+  - The `VAPID_PRIVATE_KEY` Edge Function secret.
+
 ### Added — 02/12/2026 · Rota views: department colours, day view, filters and printing (owner request)
 - **Department colours:** each department has a rota colour, chosen in Properties & Departments (teal, blue, violet, pink, red, orange, amber, green or grey). Existing departments got a colour from their type.
   - Shifts, the day view and the printed rota show it, together with the department name.

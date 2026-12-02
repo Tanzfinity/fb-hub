@@ -121,7 +121,7 @@ The owner reviewed the audit and design proposal (`docs/design/experience-propos
 3. **Supabase ↔ GitHub integration:** is automatic migration deployment on `main` enabled? (Affects branch protection and review flow.)
 4. **Credentials:** provide the project URL and publishable key for local `.env.local` (never committed), when ready.
 5. ~~Design reference~~ — five reference sites reviewed and blended into the adopted "Linen & Ink" identity (01/12/2026, owner request).
-6. ~~Which Supabase project~~ — owner confirmed **"F&B Hub app"** (ref `rsunrzmqwyklcxfbjdlz`) is the F&B Hub project, 01/12/2026. The other project is unrelated and must not be touched.
+6. ~~Which Supabase project~~ — owner confirmed **"F&B Hub app"** (ref `rsunrzmqwyklcxfbjdlz`) is the F&B Hub project, 01/12/2026. The other project is unrelated and must not be touched. **02/12/2026:** owner chose to move to London: the new project **"F&B Hub app (London)"** (`ydqcnuypokrdcpplzaie`, eu-west-2, Free plan, £0) is now the F&B Hub project; the Ireland one is paused (restorable for 90 days).
 7. **Region:** stay on eu-west-1 (Ireland) or create a London (eu-west-2) project later? (Free plan allows only 2 active projects; both are in use.)
 8. **Customer interviews:** can you arrange 8–12 operator conversations before Phase 3?
 9. ~~Licence~~ — proprietary, all rights reserved (owner confirmed 01/12/2026).

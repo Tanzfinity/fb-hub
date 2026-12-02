@@ -1,6 +1,6 @@
 # Database Schema
 
-_Last updated: 01/12/2026 · Status: **Phase 1 Core schema applied** to "F&B Hub app" (`rsunrzmqwyklcxfbjdlz`, eu-west-1). Later sections are design only._
+_Last updated: 02/12/2026 · Live database: **"F&B Hub app (London)"** (`ydqcnuypokrdcpplzaie`, eu-west-2), rebuilt from every migration below on 02/12/2026. The previous Ireland project (`rsunrzmqwyklcxfbjdlz`, eu-west-1) is **paused**, not deleted, and can be restored until about 02/03/2027._
 
 Conventions:
 - `id uuid primary key default gen_random_uuid()`
@@ -215,6 +215,7 @@ A briefing targets a property (or every property — needs `locations.access_all
 | `20261202010654_titles_and_demo_seed_fix` | 02/12/2026 | Corrective-action titles show the safe range; demo seed records readings on the right items |
 | `20261202012554_stage_c_incidents` | 02/12/2026 | `incidents` module + `incidents.report/manage`; `incident_reports` (reporter/owner/manager visibility, managers or owner update, column grants, notify on report/assign/resolve, audit); private `incident-photos` bucket; switched on for existing workspaces |
 | `20261202012635_stage_c_briefings` | 02/12/2026 | `briefings` module + `briefings.publish`; `briefings` (immutable, archive only) and `briefing_acknowledgements`; `private.briefing_audience()`; notify the audience on publish; switched on for existing workspaces |
+| `20261202200000_push_function_url_setting` | 02/12/2026 | `private.app_settings` (not exposed); `private.queue_push()` reads `functions_base_url` from it instead of a hard-coded project address (set per project; London value set at the move) |
 | `20261202182200_department_colours` | 02/12/2026 | `departments.colour` (teal, blue, violet, pink, red, orange, amber, green, slate; column grants), existing departments coloured by type |
 | `20261202175210_time_attendance` | 02/12/2026 | `time_attendance` module, `time.clock` / `time.manage`; `clock_settings` (method kiosk/qr, position, radius, QR token, hashed tablet link), `clock_pins` (no client access), `time_entries` (with clock-event locations, originals on correction, approval lock), `time_breaks`; `clock_do`, `clock_action`, `clock_status`, `clock_resolve_qr`, `set_clock_pin`, `rotate_clock_qr`, `create_kiosk_link`, `kiosk_info`/`kiosk_clock` (anon, link + PIN), `add_time_entry`; late, away and short-break notifications |
 | `20261202170458_shift_swaps` | 02/12/2026 | `shift_swaps` (offer, take with optional give-back, approve/decline, withdraw) with triggers and notifications; quiet mode in `private.shift_after_change()` |
