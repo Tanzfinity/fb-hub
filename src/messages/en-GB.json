@@ -107,9 +107,33 @@
         "alerts": {
           "title": "Phone alerts",
           "body": "Notifications on phones and computers when something needs someone, even with the app closed."
+        },
+        "rota": {
+          "title": "Rota and leave",
+          "body": "Plan the week and publish it to the team, with open shifts, leave requests, staffing levels and Working Time warnings."
+        },
+        "time": {
+          "title": "Clocking and timesheets",
+          "body": "Clock in on a tablet or with a QR code, record breaks, and approve timesheets against the rota."
+        },
+        "pay": {
+          "title": "HR and pay",
+          "body": "Personal details and pay rates behind two-step sign-in, labour cost on the rota and a payroll export."
+        },
+        "allergens": {
+          "title": "Allergens",
+          "body": "The 14 allergens for every ingredient and dish. Only the Head Chef approves changes, and staff confirm they have read them."
+        },
+        "foodSafety": {
+          "title": "Cleaning and deliveries",
+          "body": "Cleaning schedules, goods-in checks, photo evidence and records you can print for an inspection."
+        },
+        "reports": {
+          "title": "Reports",
+          "body": "Checks, tasks, issues and hours across your properties, including the rota against hours actually worked."
         }
       },
-      "next": "Coming next: reports and a staff rota."
+      "next": "Each business switches on only the modules it needs."
     },
     "access": {
       "eyebrow": "How to get started",

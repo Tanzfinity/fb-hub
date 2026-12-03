@@ -5,6 +5,9 @@ import {
   ArrowRight,
   BellRing,
   BookOpenCheck,
+  CalendarDays,
+  ChartColumn,
+  Clock,
   ClipboardCheck,
   KeyRound,
   ListChecks,
@@ -13,9 +16,12 @@ import {
   MonitorSmartphone,
   Play,
   ShieldCheck,
+  SprayCan,
   Thermometer,
   TriangleAlert,
   Users,
+  Wallet,
+  Wheat,
   WifiOff,
 } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
@@ -88,6 +94,12 @@ export default async function HomePage() {
     { icon: MessagesSquare, key: "handovers" },
     { icon: BookOpenCheck, key: "procedures" },
     { icon: Users, key: "team" },
+    { icon: CalendarDays, key: "rota" },
+    { icon: Clock, key: "time" },
+    { icon: Wallet, key: "pay" },
+    { icon: Wheat, key: "allergens" },
+    { icon: SprayCan, key: "foodSafety" },
+    { icon: ChartColumn, key: "reports" },
   ] as const;
   const steps = ["demo", "request", "setup"] as const;
 
