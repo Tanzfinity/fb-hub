@@ -9,6 +9,16 @@ export const INCIDENT_KINDS = [
 ] as const;
 export type IncidentKind = (typeof INCIDENT_KINDS)[number];
 
+/** Food safety issues need one of these (Phase 5b). */
+export const FOOD_CATEGORIES = [
+  "complaint",
+  "suspected_illness",
+  "pest",
+  "foreign_body",
+  "other",
+] as const;
+export type FoodCategory = (typeof FOOD_CATEGORIES)[number];
+
 export const INCIDENT_SEVERITIES = ["low", "medium", "high", "critical"] as const;
 export type IncidentSeverity = (typeof INCIDENT_SEVERITIES)[number];
 

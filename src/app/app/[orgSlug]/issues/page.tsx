@@ -45,7 +45,9 @@ export default async function IssuesPage({
   const { current } = await getCurrentProperty(ws);
   let query = supabase
     .from("incident_reports")
-    .select("id, location_id, kind, severity, title, status, reported_by, reported_at, assigned_to")
+    .select(
+      "id, location_id, kind, food_category, severity, title, status, reported_by, reported_at, assigned_to",
+    )
     .eq("organisation_id", ws.organisation.id)
     .order("reported_at", { ascending: false })
     .limit(100);
@@ -135,7 +137,11 @@ export default async function IssuesPage({
                         <Badge tone={STATUS_TONE[issue.status as keyof typeof STATUS_TONE]}>
                           {t(`statuses.${issue.status}`)}
                         </Badge>
-                        <Badge>{t(`kinds.${issue.kind}`)}</Badge>
+                        <Badge>
+                          {issue.food_category
+                            ? `${t(`kinds.${issue.kind}`)} · ${t(`foodCategories.${issue.food_category}`)}`
+                            : t(`kinds.${issue.kind}`)}
+                        </Badge>
                       </span>
                       <span className="text-muted-foreground text-xs">
                         {[

@@ -61,3 +61,19 @@ export async function AllergenTabs({ ws }: { ws: Workspace }) {
   }
   return <SectionTabList tabs={tabs} label={t("allergensLabel")} />;
 }
+
+/** Tabs for "Food safety": temperatures, cleaning and deliveries, then set-up and records for managers. */
+export async function FoodSafetyTabs({ ws }: { ws: Workspace }) {
+  const t = await getTranslations("app.sectionTabs");
+  const base = `/app/${ws.organisation.slug}/food-safety`;
+  const tabs: SectionTab[] = [
+    { href: base, label: t("fsTemperatures"), exact: true },
+    { href: `${base}/cleaning`, label: t("fsCleaning") },
+    { href: `${base}/deliveries`, label: t("fsDeliveries") },
+  ];
+  if (can(ws, "food_safety.manage")) {
+    tabs.push({ href: `${base}/equipment`, label: t("fsEquipment") });
+    tabs.push({ href: `${base}/records`, label: t("fsRecords") });
+  }
+  return <SectionTabList tabs={tabs} label={t("foodSafetyLabel")} />;
+}

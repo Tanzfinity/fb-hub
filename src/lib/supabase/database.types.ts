@@ -804,6 +804,7 @@ export type Database = {
         photo_path: string | null; status: string; reported_by: string; reported_at: string;
         assigned_to: string | null; resolution_notes: string | null; resolved_by: string | null;
         resolved_at: string | null; updated_at: string;
+        food_category: "complaint" | "suspected_illness" | "pest" | "foreign_body" | "other" | null;
       }>;
       briefings: Tbl<{
         id: string; organisation_id: string; location_id: string | null; department_id: string | null;
@@ -897,6 +898,37 @@ export type Database = {
       allergen_acknowledgements: Tbl<{
         id: string; organisation_id: string; version_id: string; user_id: string; acknowledged_at: string;
       }>;
+      fs_equipment: Tbl<{
+        id: string; organisation_id: string; location_id: string; name: string;
+        kind: "fridge" | "freezer" | "hot_hold" | "display" | "other";
+        min_c: number | null; max_c: number | null; archived_at: string | null;
+        created_by: string | null; created_at: string; updated_at: string;
+      }>;
+      fs_temperature_logs: Tbl<{
+        id: string; organisation_id: string; location_id: string; equipment_id: string;
+        reading_c: number; min_c: number | null; max_c: number | null; in_range: boolean;
+        note: string | null; action_taken: string | null; corrective_action_id: string | null;
+        recorded_by: string | null; recorded_at: string; client_id: string | null;
+      }>;
+      fs_deliveries: Tbl<{
+        id: string; organisation_id: string; location_id: string; supplier_name: string;
+        items: string | null; invoice_ref: string | null; chilled_temp_c: number | null;
+        frozen_temp_c: number | null; packaging_ok: boolean; dates_ok: boolean;
+        outcome: "accepted" | "accepted_with_issue" | "rejected"; issue: string | null;
+        corrective_action_id: string | null; recorded_by: string | null; recorded_at: string;
+        client_id: string | null;
+      }>;
+      fs_cleaning_tasks: Tbl<{
+        id: string; organisation_id: string; location_id: string; title: string; area: string | null;
+        frequency: "daily" | "weekly" | "monthly"; method: string | null; chemicals: string | null;
+        sop_document_id: string | null; starts_on: string; archived_at: string | null;
+        created_by: string | null; created_at: string; updated_at: string;
+      }>;
+      fs_cleaning_signoffs: Tbl<{
+        id: string; organisation_id: string; location_id: string; task_id: string; period_start: string;
+        late: boolean; note: string | null; signed_by: string | null; signed_at: string;
+        client_id: string | null;
+      }>;
     };
     Views: {
       [_ in never]: never;
@@ -911,6 +943,15 @@ export type Database = {
       };
       allergen_save_ingredient: { Args: { p_ingredient: string; p_items: Json }; Returns: undefined };
       allergen_approve: { Args: { p_recipe: string; p_note?: string | null }; Returns: number };
+      fs_cleaning_schedule: {
+        Args: { p_org: string; p_from: string; p_to: string };
+        Returns: {
+          task_id: string; location_id: string; title: string; area: string | null;
+          frequency: "daily" | "weekly" | "monthly"; period_start: string; period_end: string;
+          status: "done" | "late" | "due" | "missed"; signoff_id: string | null;
+          signed_by: string | null; signed_at: string | null; note: string | null;
+        }[];
+      };
       action_items: {
         Args: { p_organisation_id: string };
         Returns: {

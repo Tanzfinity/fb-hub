@@ -250,7 +250,8 @@
         "issues": "Issues",
         "reports": "Reports",
         "rota": "Rota",
-        "allergens": "Allergens"
+        "allergens": "Allergens",
+        "foodSafety": "Food safety"
       },
       "briefings": "Daily Briefings",
       "briefing": "Briefing",
@@ -263,7 +264,8 @@
       "rota": "Rota & Leave",
       "clock": "Clock in & out",
       "timesheets": "Timesheets",
-      "allergens": "Allergens"
+      "allergens": "Allergens",
+      "foodSafety": "Food safety"
     },
     "workspaceSwitcher": "Switch organisation",
     "allLocations": "All properties",
@@ -354,7 +356,13 @@
       "allergenDishes": "Dishes",
       "allergenIngredients": "Ingredients",
       "allergenSuppliers": "Suppliers",
-      "allergensLabel": "Allergens"
+      "allergensLabel": "Allergens",
+      "foodSafetyLabel": "Food safety",
+      "fsTemperatures": "Temperatures",
+      "fsCleaning": "Cleaning",
+      "fsDeliveries": "Deliveries",
+      "fsEquipment": "Equipment",
+      "fsRecords": "Records for an inspection"
     },
     "search": {
       "label": "Search",
@@ -668,7 +676,8 @@
     "time": "Time & Attendance",
     "hr": "HR (personal details)",
     "pay": "Pay and payroll",
-    "allergens": "Allergens"
+    "allergens": "Allergens",
+    "food_safety": "Food safety"
   },
   "actions": {
     "saved": "Saved.",
@@ -702,7 +711,9 @@
       "briefing_unread": "Read today's briefing",
       "allergen_review": "Allergen information to review",
       "allergen_unapproved": "Dish to approve",
-      "allergen_unread": "Allergen change to read"
+      "allergen_unread": "Allergen change to read",
+      "cleaning_missed": "Cleaning not signed off",
+      "temperature_missing": "No temperature logged today"
     },
     "correctiveTitle": "Corrective actions",
     "correctiveDescription": "Raised automatically when a reading is outside its safe range. Record what was done so there is a complete record.",
@@ -1369,14 +1380,24 @@
       "status": "Status",
       "resolutionNotes": "What was done?",
       "resolutionHint": "For example: engineer booked for Thursday, seal replaced.",
-      "save": "Save changes"
+      "save": "Save changes",
+      "foodCategory": "What kind of food safety issue?",
+      "foodCategoryHint": "Don't record a guest's health or contact details here. Note where those are kept instead, and follow your food safety plan and any duty to tell your local authority."
     },
     "errors": {
       "title": "Say what's wrong in a few words (3 to 120 characters).",
       "kind": "Choose what kind of issue it is.",
-      "generic": "Please check the report details."
+      "generic": "Please check the report details.",
+      "foodCategory": "Choose what kind of food safety issue it is."
     },
-    "taken": "You now own this issue."
+    "taken": "You now own this issue.",
+    "foodCategories": {
+      "complaint": "Food complaint",
+      "suspected_illness": "Suspected illness",
+      "pest": "Pest sighting",
+      "foreign_body": "Foreign body",
+      "other": "Other food safety"
+    }
   },
   "briefings": {
     "title": "Daily briefings",
@@ -3211,6 +3232,237 @@
       "itemRemoved": "Removed from the recipe.",
       "crossContactSaved": "Cross-contact saved.",
       "crossContactRemoved": "Cross-contact removed."
+    }
+  },
+  "foodSafety": {
+    "title": "Food safety",
+    "optional": "optional",
+    "noProperty": "Add a property first, or ask to be assigned to one.",
+    "disclaimer": "These records support your food safety management system. They do not certify that food is safe or that the business meets the law.",
+    "archivedEquipment": "Removed equipment",
+    "kinds": {
+      "fridge": "Fridge",
+      "freezer": "Freezer",
+      "hot_hold": "Hot holding",
+      "display": "Chilled display",
+      "other": "Other"
+    },
+    "frequencies": {
+      "daily": "Daily",
+      "weekly": "Weekly",
+      "monthly": "Monthly"
+    },
+    "statuses": {
+      "done": "Done",
+      "late": "Signed off late",
+      "due": "Due",
+      "missed": "Missed"
+    },
+    "outcomes": {
+      "accepted": "Accepted",
+      "accepted_with_issue": "Accepted with an issue",
+      "rejected": "Rejected"
+    },
+    "issueCategories": {
+      "complaint": "Food complaint",
+      "suspected_illness": "Suspected illness",
+      "pest": "Pest sighting",
+      "foreign_body": "Foreign body",
+      "other": "Other food safety"
+    },
+    "issueStatuses": {
+      "open": "Open",
+      "in_progress": "In progress",
+      "resolved": "Resolved"
+    },
+    "limits": {
+      "label": "Limits",
+      "range": "{min} to {max}",
+      "below": "{max} or below",
+      "above": "{min} or above"
+    },
+    "columns": {
+      "when": "When",
+      "equipment": "Equipment",
+      "reading": "Reading",
+      "by": "By",
+      "action": "Action taken",
+      "period": "Date",
+      "task": "Task",
+      "status": "Status",
+      "signedBy": "Signed off",
+      "note": "Note",
+      "supplier": "Supplier",
+      "temps": "Temperatures",
+      "checks": "Checks",
+      "outcome": "Outcome"
+    },
+    "temperatures": {
+      "title": "Temperatures",
+      "description": "Log fridge, freezer and hot-holding temperatures. A reading outside the limits opens a corrective action.",
+      "readingFor": "Reading for {name} (°C)",
+      "log": "Log",
+      "logged": "Temperature logged.",
+      "loggedOut": "Temperature logged. It is outside the limits, so a corrective action has been opened and managers have been told.",
+      "outsideWarning": "This is outside the limits. Say what you did; a corrective action will be opened.",
+      "actionTaken": "What did you do?",
+      "actionPlaceholder": "For example: moved food to another fridge and called the engineer",
+      "lastToday": "Last today: {reading} at {time}",
+      "noneToday": "Nothing logged today.",
+      "inRange": "Within limits",
+      "outOfRange": "Outside limits",
+      "noEquipment": "No equipment at this property yet.",
+      "recentTitle": "Last 7 days",
+      "recentDescription": "Readings at this property. Records cannot be changed or deleted.",
+      "noRecent": "No readings in the last 7 days."
+    },
+    "deliveries": {
+      "title": "Deliveries",
+      "description": "Check deliveries as they arrive: temperature, packaging and dates. Rejecting or accepting with an issue opens a corrective action.",
+      "addHeading": "Record a delivery",
+      "addDescription": "At {property}.",
+      "fields": {
+        "supplier": "Supplier",
+        "invoice": "Delivery note or invoice number",
+        "items": "What was delivered",
+        "chilled": "Chilled food temperature (°C)",
+        "frozen": "Frozen food temperature (°C)",
+        "packagingOk": "Packaging clean and undamaged?",
+        "datesOk": "Use-by and best-before dates acceptable?",
+        "outcome": "Outcome",
+        "issue": "What was wrong?",
+        "issueHint": "Needed if you reject the delivery or accept it with an issue.",
+        "issueOptional": "if accepted"
+      },
+      "yes": "Yes",
+      "no": "No",
+      "ok": "OK",
+      "notOk": "Not OK",
+      "add": "Record delivery",
+      "recorded": "Delivery recorded.",
+      "recordedIssue": "Delivery recorded and a corrective action opened.",
+      "recentTitle": "Recent deliveries",
+      "none": "No deliveries recorded at this property yet.",
+      "invoiceShort": "Ref {ref}",
+      "chilledShort": "Chilled {reading}",
+      "frozenShort": "Frozen {reading}",
+      "packagingShort": "Packaging",
+      "datesShort": "Dates"
+    },
+    "cleaning": {
+      "title": "Cleaning",
+      "description": "Cleaning schedules for this property. Sign each task off when it is done; anything not signed off goes to the Action Centre.",
+      "dueTitle": "To do",
+      "dueDescription": "Daily tasks for today, weekly tasks for this week (Monday to Sunday) and monthly tasks for this month.",
+      "noneDue": "Nothing left to sign off.",
+      "signOff": "Sign off",
+      "signOffNamed": "Sign off {name}",
+      "signedOff": "Cleaning signed off.",
+      "missedTitle": "Missed",
+      "missedDescription": "Not signed off in time. If it was done, you can still sign it off for up to 7 days with a note.",
+      "lateNote": "Why was it signed off late?",
+      "signOffLate": "Sign off late",
+      "doneTitle": "Signed off (last 7 days)",
+      "noneDone": "Nothing signed off yet.",
+      "signedBy": "{name}, {when}",
+      "periodRange": "{from} to {to}",
+      "scheduleTitle": "Cleaning schedule",
+      "scheduleDescription": "Tasks at this property. To change how often a task is done, remove it and add a new one, so past records stay as they were.",
+      "noTasks": "No cleaning tasks yet.",
+      "chemicalsLabel": "Chemicals",
+      "archive": "Remove",
+      "archiveNamed": "Remove {name}",
+      "archived": "Cleaning task removed. Its records are kept.",
+      "addHeading": "Add a cleaning task",
+      "addDescription": "At {property}. It starts today.",
+      "fields": {
+        "title": "Task",
+        "area": "Area or equipment",
+        "frequency": "How often",
+        "method": "Method",
+        "chemicals": "Chemicals",
+        "chemicalsHint": "Product names and dilution, as on your cleaning plan.",
+        "sop": "Procedure",
+        "noSop": "None"
+      },
+      "add": "Add task",
+      "added": "Cleaning task added."
+    },
+    "equipment": {
+      "title": "Equipment",
+      "description": "Fridges, freezers and hot-holding units with the limits your food safety plan sets.",
+      "limitsNote": "Set limits from your own food safety plan. Suggestions: fridges 5°C or below and chilled food 8°C or below (gov.uk food hygiene guidance; 8°C is a legal limit in England, Wales and Northern Ireland), hot holding 63°C or above. Changing limits does not change past records.",
+      "listTitle": "At {property}",
+      "listDescription": "Change the name, type or limits, or remove equipment that is no longer used. Its records are kept.",
+      "none": "No equipment yet.",
+      "fields": {
+        "name": "Name",
+        "namePlaceholder": "For example: Walk-in fridge",
+        "kind": "Type",
+        "min": "Lowest allowed (°C)",
+        "max": "Highest allowed (°C)",
+        "minShort": "Lowest °C",
+        "maxShort": "Highest °C"
+      },
+      "suggestions": {
+        "fridge": "Suggested: 5°C or below (\"Set your fridge to 5°C or below\", gov.uk).",
+        "freezer": "Suggested: −18°C or below (a common freezer setting; check your own plan).",
+        "hot_hold": "Suggested: 63°C or above (\"Hot food must be kept at or above 63°C\", gov.uk).",
+        "display": "Suggested: 8°C or below (\"Chilled food must be kept at 8°C or below\", gov.uk).",
+        "other": "Set at least one limit."
+      },
+      "save": "Save",
+      "saveNamed": "Save {name}",
+      "updated": "Equipment updated.",
+      "archive": "Remove",
+      "archiveNamed": "Remove {name}",
+      "archived": "Equipment removed. Its records are kept.",
+      "addHeading": "Add equipment",
+      "addDescription": "At {property}.",
+      "add": "Add equipment",
+      "added": "Equipment added."
+    },
+    "records": {
+      "title": "Records for an inspection",
+      "description": "Temperatures, cleaning, deliveries, food safety issues and corrective actions for one property, ready to print.",
+      "print": "Print",
+      "from": "From",
+      "to": "To",
+      "show": "Show",
+      "clipped": "Showing the last {days} days of the range you chose.",
+      "period": "{from} to {to} · {property}",
+      "disclaimer": "This gathers what was recorded in F&B Hub. It is not a certificate and does not show that the business meets the law.",
+      "summary": "Summary",
+      "counts": {
+        "temperatures": "Temperature readings",
+        "cleaning": "Cleaning sign-offs",
+        "deliveries": "Deliveries",
+        "actions": "Corrective actions",
+        "outside": "{n} outside limits",
+        "missed": "{n} missed",
+        "issues": "{n} with issues"
+      },
+      "sections": {
+        "temperatures": "Temperatures",
+        "cleaning": "Cleaning",
+        "deliveries": "Deliveries",
+        "issues": "Food safety issues",
+        "actions": "Corrective actions"
+      },
+      "none": "Nothing recorded in this period.",
+      "resolvedOn": "Resolved {when}",
+      "stillOpen": "Still open",
+      "generated": "Printed from F&B Hub on {when}."
+    },
+    "errors": {
+      "reading": "Enter a temperature in °C, for example 3.5 or −18.",
+      "supplier": "Enter the supplier (2 to 120 characters).",
+      "issue": "Say what was wrong with the delivery.",
+      "generic": "Please check the details.",
+      "taskTitle": "Enter the task (2 to 120 characters) and how often.",
+      "equipmentName": "Enter a name (2 to 80 characters) and a type.",
+      "limits": "Set at least one limit.",
+      "limitsOrder": "The lowest limit must be below the highest."
     }
   }
 }

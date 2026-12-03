@@ -38,6 +38,8 @@ export const PERMISSIONS = [
   "allergens.manage",
   "allergens.approve",
   "allergens.assign",
+  "food_safety.record",
+  "food_safety.manage",
 ] as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[number];

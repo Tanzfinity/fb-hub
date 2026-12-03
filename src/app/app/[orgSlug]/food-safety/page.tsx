@@ -1,0 +1,201 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import { Thermometer } from "lucide-react";
+import { PageHeader } from "@/components/app-shell/page-header";
+import { FoodSafetyTabs } from "@/components/app-shell/section-tabs";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
+import { createClient } from "@/lib/supabase/server";
+import { getCurrentProperty } from "@/core/properties";
+import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { formatDateTime, isoDateDaysAgo, isoToLondonLocal, londonToday } from "@/core/time";
+import { TemperatureForm } from "@/modules/food-safety/components/temperature-form";
+import { loadNames } from "@/modules/food-safety/data";
+import { describeLimits, formatCelsius } from "@/modules/food-safety/format";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("foodSafety");
+  return { title: t("temperatures.title") };
+}
+
+/** Equipment at the current property: quick logging and the last week's readings. */
+export default async function TemperaturesPage({
+  params,
+}: PageProps<"/app/[orgSlug]/food-safety">) {
+  const { orgSlug } = await params;
+  const ws = await getWorkspace(orgSlug);
+  requireModule(ws, "food_safety");
+  const t = await getTranslations("foodSafety");
+  const { current } = await getCurrentProperty(ws);
+  const canRecord = can(ws, "food_safety.record");
+  const canManage = can(ws, "food_safety.manage");
+  const base = `/app/${ws.organisation.slug}`;
+  const limitWords = {
+    range: t("limits.range"),
+    below: t("limits.below"),
+    above: t("limits.above"),
+  };
+
+  const header = (
+    <>
+      <PageHeader
+        eyebrow={t("title")}
+        title={t("temperatures.title")}
+        description={t("temperatures.description")}
+      />
+      <FoodSafetyTabs ws={ws} />
+    </>
+  );
+  if (!current) {
+    return (
+      <div className="flex flex-col gap-6">
+        {header}
+        <Alert tone="info">{t("noProperty")}</Alert>
+      </div>
+    );
+  }
+
+  const supabase = await createClient();
+  const [{ data: equipment }, { data: logs }] = await Promise.all([
+    supabase
+      .from("fs_equipment")
+      .select("id, name, kind, min_c, max_c")
+      .eq("organisation_id", ws.organisation.id)
+      .eq("location_id", current.id)
+      .is("archived_at", null)
+      .order("name"),
+    supabase
+      .from("fs_temperature_logs")
+      .select("id, equipment_id, reading_c, in_range, action_taken, recorded_by, recorded_at")
+      .eq("organisation_id", ws.organisation.id)
+      .eq("location_id", current.id)
+      .gte("recorded_at", `${isoDateDaysAgo(7)}T00:00:00Z`)
+      .order("recorded_at", { ascending: false })
+      .limit(100),
+  ]);
+  const names = await loadNames(
+    supabase,
+    (logs ?? []).map((l) => l.recorded_by),
+  );
+  const today = londonToday();
+  const nameOf = new Map((equipment ?? []).map((e) => [e.id, e.name]));
+  const lastToday = new Map<string, NonNullable<typeof logs>[number]>();
+  for (const l of logs ?? []) {
+    if (!lastToday.has(l.equipment_id) && isoToLondonLocal(l.recorded_at).startsWith(today))
+      lastToday.set(l.equipment_id, l);
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      {header}
+      <p className="text-muted-foreground text-sm">{t("disclaimer")}</p>
+
+      {(equipment ?? []).length ? (
+        <div className="grid gap-4 md:grid-cols-2">
+          {(equipment ?? []).map((e) => {
+            const last = lastToday.get(e.id);
+            return (
+              <Card key={e.id}>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Thermometer className="text-accent-text size-5" aria-hidden />
+                    {e.name}
+                  </CardTitle>
+                  <CardDescription>
+                    {t(`kinds.${e.kind}`)} · {t("limits.label")}:{" "}
+                    {describeLimits(e.min_c, e.max_c, limitWords)}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-3">
+                  {last ? (
+                    <p className="text-sm">
+                      {t("temperatures.lastToday", {
+                        reading: formatCelsius(last.reading_c),
+                        time: isoToLondonLocal(last.recorded_at).slice(11, 16),
+                      })}{" "}
+                      <Badge tone={last.in_range ? "success" : "danger"}>
+                        {last.in_range ? t("temperatures.inRange") : t("temperatures.outOfRange")}
+                      </Badge>
+                    </p>
+                  ) : (
+                    <p className="text-muted-foreground text-sm">{t("temperatures.noneToday")}</p>
+                  )}
+                  {canRecord ? (
+                    <TemperatureForm
+                      orgSlug={ws.organisation.slug}
+                      equipment={{ id: e.id, name: e.name, min_c: e.min_c, max_c: e.max_c }}
+                    />
+                  ) : null}
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      ) : (
+        <Card>
+          <CardContent>
+            <EmptyState
+              icon={Thermometer}
+              title={t("temperatures.noEquipment")}
+              action={
+                canManage ? (
+                  <Button asChild variant="secondary">
+                    <Link href={`${base}/food-safety/equipment`}>{t("equipment.addHeading")}</Link>
+                  </Button>
+                ) : undefined
+              }
+            />
+          </CardContent>
+        </Card>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("temperatures.recentTitle")}</CardTitle>
+          <CardDescription>{t("temperatures.recentDescription")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {(logs ?? []).length ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="text-muted-foreground text-left">
+                  <tr>
+                    <th className="py-2 pr-3 font-medium">{t("columns.when")}</th>
+                    <th className="py-2 pr-3 font-medium">{t("columns.equipment")}</th>
+                    <th className="py-2 pr-3 font-medium">{t("columns.reading")}</th>
+                    <th className="py-2 pr-3 font-medium">{t("columns.by")}</th>
+                    <th className="py-2 font-medium">{t("columns.action")}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-border divide-y">
+                  {(logs ?? []).map((l) => (
+                    <tr key={l.id}>
+                      <td className="py-2 pr-3 whitespace-nowrap tabular-nums">
+                        {formatDateTime(l.recorded_at)}
+                      </td>
+                      <td className="py-2 pr-3">
+                        {nameOf.get(l.equipment_id) ?? t("archivedEquipment")}
+                      </td>
+                      <td className="py-2 pr-3 whitespace-nowrap tabular-nums">
+                        {formatCelsius(l.reading_c)}{" "}
+                        {l.in_range ? null : (
+                          <Badge tone="danger">{t("temperatures.outOfRange")}</Badge>
+                        )}
+                      </td>
+                      <td className="py-2 pr-3">{names.get(l.recorded_by ?? "") ?? ""}</td>
+                      <td className="py-2">{l.action_taken ?? ""}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="text-muted-foreground text-sm">{t("temperatures.noRecent")}</p>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

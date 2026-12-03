@@ -1,0 +1,214 @@
+import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
+import { Truck } from "lucide-react";
+import { PageHeader } from "@/components/app-shell/page-header";
+import { FoodSafetyTabs } from "@/components/app-shell/section-tabs";
+import { ActionForm } from "@/components/forms/action-form";
+import { SubmitButton } from "@/components/forms/submit-button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
+import { Field, Input } from "@/components/ui/form-controls";
+import { createClient } from "@/lib/supabase/server";
+import { getCurrentProperty } from "@/core/properties";
+import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { formatDateTime } from "@/core/time";
+import { recordDelivery } from "@/modules/food-safety/actions";
+import { OutcomeFields } from "@/modules/food-safety/components/outcome-fields";
+import { loadNames } from "@/modules/food-safety/data";
+import { formatCelsius } from "@/modules/food-safety/format";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("foodSafety");
+  return { title: t("deliveries.title") };
+}
+
+const OUTCOME_TONE = {
+  accepted: "success",
+  accepted_with_issue: "warning",
+  rejected: "danger",
+} as const;
+
+/** Goods-in checks: record a delivery, and the last 30 at this property. */
+export default async function DeliveriesPage({
+  params,
+}: PageProps<"/app/[orgSlug]/food-safety/deliveries">) {
+  const { orgSlug } = await params;
+  const ws = await getWorkspace(orgSlug);
+  requireModule(ws, "food_safety");
+  const t = await getTranslations("foodSafety");
+  const { current } = await getCurrentProperty(ws);
+  const canRecord = can(ws, "food_safety.record");
+
+  const header = (
+    <>
+      <PageHeader
+        eyebrow={t("title")}
+        title={t("deliveries.title")}
+        description={t("deliveries.description")}
+      />
+      <FoodSafetyTabs ws={ws} />
+    </>
+  );
+  if (!current) {
+    return (
+      <div className="flex flex-col gap-6">
+        {header}
+        <Alert tone="info">{t("noProperty")}</Alert>
+      </div>
+    );
+  }
+
+  const supabase = await createClient();
+  const { data: deliveries } = await supabase
+    .from("fs_deliveries")
+    .select(
+      "id, supplier_name, items, invoice_ref, chilled_temp_c, frozen_temp_c, packaging_ok, dates_ok, outcome, issue, recorded_by, recorded_at",
+    )
+    .eq("organisation_id", ws.organisation.id)
+    .eq("location_id", current.id)
+    .order("recorded_at", { ascending: false })
+    .limit(30);
+  const names = await loadNames(
+    supabase,
+    (deliveries ?? []).map((d) => d.recorded_by),
+  );
+  const yesNo = (v: boolean) => (v ? t("deliveries.ok") : t("deliveries.notOk"));
+
+  return (
+    <div className="flex flex-col gap-6">
+      {header}
+
+      {canRecord ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("deliveries.addHeading")}</CardTitle>
+            <CardDescription>
+              {t("deliveries.addDescription", { property: current.name })}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ActionForm action={recordDelivery} className="gap-5">
+              <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
+              <input type="hidden" name="locationId" value={current.id} />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field id="delivery-supplier" label={t("deliveries.fields.supplier")}>
+                  <Input name="supplierName" required minLength={2} maxLength={120} />
+                </Field>
+                <Field
+                  id="delivery-invoice"
+                  label={t("deliveries.fields.invoice")}
+                  optionalLabel={t("optional")}
+                >
+                  <Input name="invoiceRef" maxLength={60} />
+                </Field>
+              </div>
+              <Field
+                id="delivery-items"
+                label={t("deliveries.fields.items")}
+                optionalLabel={t("optional")}
+              >
+                <Input name="items" maxLength={500} />
+              </Field>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field
+                  id="delivery-chilled"
+                  label={t("deliveries.fields.chilled")}
+                  optionalLabel={t("optional")}
+                >
+                  <Input
+                    name="chilledTemp"
+                    inputMode="decimal"
+                    placeholder="°C"
+                    className="tabular-nums"
+                  />
+                </Field>
+                <Field
+                  id="delivery-frozen"
+                  label={t("deliveries.fields.frozen")}
+                  optionalLabel={t("optional")}
+                >
+                  <Input
+                    name="frozenTemp"
+                    inputMode="decimal"
+                    placeholder="°C"
+                    className="tabular-nums"
+                  />
+                </Field>
+              </div>
+              {(["packagingOk", "datesOk"] as const).map((name) => (
+                <fieldset key={name}>
+                  <legend className="mb-2 text-sm font-medium">
+                    {t(`deliveries.fields.${name}`)}
+                  </legend>
+                  <div className="flex gap-2">
+                    {(["yes", "no"] as const).map((v) => (
+                      <label
+                        key={v}
+                        className="border-input bg-surface has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:outline-ring relative flex min-h-11 cursor-pointer items-center justify-center rounded-md border-[1.5px] px-5 text-sm font-medium has-focus-visible:outline-2"
+                      >
+                        <input
+                          type="radio"
+                          name={name}
+                          value={v}
+                          required
+                          defaultChecked={v === "yes"}
+                          className="sr-only"
+                        />
+                        {t(`deliveries.${v}`)}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              ))}
+              <OutcomeFields />
+              <SubmitButton className="self-start">{t("deliveries.add")}</SubmitButton>
+            </ActionForm>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("deliveries.recentTitle")}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {(deliveries ?? []).length ? (
+            <ul className="divide-border flex flex-col divide-y">
+              {(deliveries ?? []).map((d) => (
+                <li key={d.id} className="flex flex-col gap-1 py-3">
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold">{d.supplier_name}</span>
+                    <Badge tone={OUTCOME_TONE[d.outcome]}>{t(`outcomes.${d.outcome}`)}</Badge>
+                    <span className="text-muted-foreground text-sm tabular-nums">
+                      {formatDateTime(d.recorded_at)}
+                    </span>
+                  </span>
+                  <span className="text-muted-foreground text-sm">
+                    {[
+                      d.items,
+                      d.invoice_ref ? t("deliveries.invoiceShort", { ref: d.invoice_ref }) : null,
+                      d.chilled_temp_c !== null
+                        ? t("deliveries.chilledShort", { reading: formatCelsius(d.chilled_temp_c) })
+                        : null,
+                      d.frozen_temp_c !== null
+                        ? t("deliveries.frozenShort", { reading: formatCelsius(d.frozen_temp_c) })
+                        : null,
+                      `${t("deliveries.packagingShort")}: ${yesNo(d.packaging_ok)}`,
+                      `${t("deliveries.datesShort")}: ${yesNo(d.dates_ok)}`,
+                      names.get(d.recorded_by ?? ""),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                  {d.issue ? <span className="text-sm">{d.issue}</span> : null}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState icon={Truck} title={t("deliveries.none")} />
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

@@ -168,6 +168,28 @@ A briefing targets a property (or every property — needs `locations.access_all
 
 `employee_assignments.department_id` (already present) now matters: an assignment with a department limits a person to that department at that property, unless their role has `departments.access_all` (or `locations.access_all`). Records with no department stay property-wide. The rule lives in one function, `private.person_can_access_department(org, person, location, department)`, used by RLS on `tasks`, `handovers`, `incident_reports`, by `can_view_member`/`can_manage_member` for staff records, and by `members_with_permission_in()` for notifications. `tasks.department_id` (optional, must belong to the task's property). Briefings already target departments by audience.
 
+## 2e. Phase 5b – Food safety records (implemented 03/12/2026)
+
+Module `food_safety`; permissions `food_safety.record` (roles with `checklists.complete`) and `food_safety.manage` (roles with `checklists.manage`). Every table has `organisation_id` and `location_id`; reading needs the module and access to the property.
+
+### fs_equipment
+`name` (unique per property), `kind` (fridge, freezer, hot_hold, display, other), `min_c` / `max_c` (`numeric(4,1)`, at least one, min below max), `archived_at`. Managers add, edit and archive; never deleted.
+
+### fs_temperature_logs
+`equipment_id`, `reading_c`, limits copied from the equipment, `in_range` (computed), `action_taken` (required when out of range), `note`, `corrective_action_id`, `recorded_by` / `recorded_at` (set by trigger), `client_id` (unique). Out of range opens a corrective action (`source_type = 'temperature'`) through `private.fs_open_action()`, which notifies `actions.resolve` holders. Immutable; archived equipment refuses readings.
+
+### fs_deliveries
+`supplier_name`, `items`, `invoice_ref`, `chilled_temp_c`, `frozen_temp_c`, `packaging_ok`, `dates_ok`, `outcome` (accepted, accepted_with_issue, rejected), `issue` (required unless accepted), `corrective_action_id`, `recorded_by` / `recorded_at`, `client_id`. Anything but accepted opens a corrective action (`source_type = 'delivery'`). Immutable.
+
+### fs_cleaning_tasks / fs_cleaning_signoffs
+Tasks: `title`, `area`, `frequency` (daily, weekly, monthly; cannot change), `method`, `chemicals`, `sop_document_id` (same organisation), `starts_on` (today or earlier), `archived_at`. Sign-offs: `task_id`, `period_start` (unique per task), `late`, `note` (required when late), `signed_by` / `signed_at`, `client_id`. A sign-off is for the current period, or a period that ended up to 7 days ago (late). `public.fs_cleaning_schedule(org, from, to)` (SQL, not `SECURITY DEFINER`, so RLS applies; up to 92 days, ending today) lists each period as done, late, due or missed. Periods: `private.fs_period_start()` / `fs_period_end()` (ISO week from Monday, calendar month).
+
+### incident_reports.food_category
+complaint, suspected_illness, pest, foreign_body, other. Required for `kind = 'food_safety'` (trigger on insert); must be empty for other kinds (check).
+
+### Temperature limits (evidence)
+Suggested limits are only defaults the business can change. [V] FSA "Food hygiene for businesses": fridges "5°C or below"; chilled food "8°C or below" (legal requirement in England, Wales and Northern Ireland, recommended in Scotland); hot food "at or above 63°C". [A] Freezer −18°C is common practice and was not found on the FSA pages read.
+
 ## 3. Later phases (outline only)
 
 - **Training:** courses, course_versions, lessons, quizzes, quiz_questions, training_assignments, training_attempts, certificates, skills, role_skill_requirements, competency_signoffs.
@@ -231,6 +253,9 @@ A briefing targets a property (or every property — needs `locations.access_all
 | `20261203035535_showcase_demo_absence_note` | 03/12/2026 | The demo's absence notes no longer give a reason (managers record the type only) |
 | `20261203041216_rls_set_based_checks` | 03/12/2026 | Performance: set-returning twins of the RLS helpers (`private.rls_member_orgs`, `rls_module_orgs`, `rls_permission_orgs`, `rls_my_memberships`, `rls_assigned_locations`, `rls_all_department_orgs`, `rls_department_assignments`, `rls_manageable_members`, `rls_viewable_members`; `SECURITY DEFINER`, `search_path = ''`, execute for `authenticated` only) and `private.rls_rewrite()` (no grants), which turns a helper call on row columns into the same condition as a set test |
 | `20261203042254_rls_set_based_policies` | 03/12/2026 | Rewrites 152 of 179 policies with `private.rls_rewrite()` so permission, location, department and person checks run once per statement instead of once per row. Same rules; proved equivalent (see SECURITY.md §1u) |
+| `20261203112400_p5b_food_safety` | 03/12/2026 | Phase 5b: `food_safety` module available; permissions `food_safety.record` and `food_safety.manage`; `corrective_actions.source_type` adds `temperature` and `delivery`; tables `fs_equipment`, `fs_temperature_logs`, `fs_deliveries`, `fs_cleaning_tasks`, `fs_cleaning_signoffs` (records immutable; who and when set by triggers); `private.fs_period_start()`, `fs_period_end()`, `fs_open_action()`; `fs_cleaning_schedule()`; `incident_reports.food_category` |
+| `20261203112418_p5b_action_centre` | 03/12/2026 | `action_items()` adds `cleaning_missed` (missed periods that ended in the last 7 days) and `temperature_missing` (no reading today after 12:00, organisation time) |
+| `20261203112527_p5b_cleaning_start_date` | 03/12/2026 | `fs_cleaning_tasks.starts_on` has no default; the trigger sets it to the given date or today, never later than today |
 | `20261203022422_p5a_allergens` | 03/12/2026 | Phase 5a: `allergens` module available; permissions `allergens.manage` and `allergens.approve`; reference table `allergens` (the 14, with named cereals and nuts); `allergen_suppliers`, `allergen_ingredients` (+ `allergen_ingredient_allergens`, 14 rows seeded per ingredient), `allergen_recipes` (dishes and sub-recipes, review flag), `allergen_recipe_items`, `allergen_recipe_cross_contact`, immutable `allergen_dish_versions`, `allergen_acknowledgements`; change-control triggers (`private.allergen_flag`), loop and archive guards; `allergen_suggestion()`, `allergen_save_ingredient()`, `allergen_approve()` (needs `allergens.approve` and Kitchen or every-department access, blocked while anything is not checked); private bucket `allergen-specs`; `action_items()` adds `allergen_review`, `allergen_unapproved`, `allergen_unread` |
 | `20261202182200_department_colours` | 02/12/2026 | `departments.colour` (teal, blue, violet, pink, red, orange, amber, green, slate; column grants), existing departments coloured by type |
 | `20261202175210_time_attendance` | 02/12/2026 | `time_attendance` module, `time.clock` / `time.manage`; `clock_settings` (method kiosk/qr, position, radius, QR token, hashed tablet link), `clock_pins` (no client access), `time_entries` (with clock-event locations, originals on correction, approval lock), `time_breaks`; `clock_do`, `clock_action`, `clock_status`, `clock_resolve_qr`, `set_clock_pin`, `rotate_clock_qr`, `create_kiosk_link`, `kiosk_info`/`kiosk_clock` (anon, link + PIN), `add_time_entry`; late, away and short-break notifications |

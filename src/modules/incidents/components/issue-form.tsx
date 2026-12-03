@@ -23,7 +23,12 @@ import { Input, Label, Select, Textarea } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/client";
 import { compressImage } from "@/lib/images";
 import { reportIssue } from "../actions";
-import { INCIDENT_KINDS, INCIDENT_SEVERITIES, type IncidentKind } from "../constants";
+import {
+  FOOD_CATEGORIES,
+  INCIDENT_KINDS,
+  INCIDENT_SEVERITIES,
+  type IncidentKind,
+} from "../constants";
 
 const KIND_ICONS: Record<IncidentKind, LucideIcon> = {
   maintenance: Wrench,
@@ -43,6 +48,7 @@ export function IssueForm({
   locations,
   departments,
   defaultLocationId,
+  defaultKind,
 }: {
   orgSlug: string;
   orgId: string;
@@ -50,8 +56,10 @@ export function IssueForm({
   locations: { id: string; name: string }[];
   departments: { id: string; name: string; location_id: string | null }[];
   defaultLocationId: string | null;
+  defaultKind?: IncidentKind;
 }) {
   const t = useTranslations("incidents");
+  const [kind, setKind] = useState<IncidentKind>(defaultKind ?? "maintenance");
   const [locationId, setLocationId] = useState(defaultLocationId ?? locations[0]?.id ?? "");
   const [photo, setPhoto] = useState<{ path: string; preview: string } | null>(null);
   const [photoState, setPhotoState] = useState<"idle" | "uploading" | "error">("idle");
@@ -87,28 +95,47 @@ export function IssueForm({
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-3 text-sm font-medium">{t("form.kind")}</legend>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {INCIDENT_KINDS.map((kind) => {
-            const Icon = KIND_ICONS[kind];
+          {INCIDENT_KINDS.map((k) => {
+            const Icon = KIND_ICONS[k];
             return (
               <label
-                key={kind}
+                key={k}
                 className="border-input bg-surface has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:outline-ring relative flex min-h-20 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md border-[1.5px] p-3 text-center text-sm font-medium has-focus-visible:outline-2"
               >
                 <input
                   type="radio"
                   name="kind"
-                  value={kind}
+                  value={k}
                   required
-                  defaultChecked={kind === "maintenance"}
+                  checked={kind === k}
+                  onChange={() => setKind(k)}
                   className="sr-only"
                 />
                 <Icon className="text-accent-text size-6" aria-hidden />
-                {t(`kinds.${kind}`)}
+                {t(`kinds.${k}`)}
               </label>
             );
           })}
         </div>
       </fieldset>
+
+      {kind === "food_safety" ? (
+        <fieldset className="flex flex-col gap-3">
+          <legend className="mb-3 text-sm font-medium">{t("form.foodCategory")}</legend>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {FOOD_CATEGORIES.map((c) => (
+              <label
+                key={c}
+                className="border-input bg-surface has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:outline-ring relative flex min-h-12 cursor-pointer items-center justify-center rounded-md border-[1.5px] px-3 text-center text-sm font-medium has-focus-visible:outline-2"
+              >
+                <input type="radio" name="foodCategory" value={c} required className="sr-only" />
+                {t(`foodCategories.${c}`)}
+              </label>
+            ))}
+          </div>
+          <p className="text-muted-foreground text-sm">{t("form.foodCategoryHint")}</p>
+        </fieldset>
+      ) : null}
 
       <div className="flex flex-col gap-2">
         <Label htmlFor="issue-title">{t("form.title")}</Label>

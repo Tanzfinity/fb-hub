@@ -10,7 +10,9 @@ import {
   Megaphone,
   MessagesSquare,
   ShieldAlert,
+  SprayCan,
   SquareCheckBig,
+  Thermometer,
   TriangleAlert,
   UtensilsCrossed,
   type LucideIcon,
@@ -33,6 +35,8 @@ const ICONS: Record<string, LucideIcon> = {
   allergen_review: ShieldAlert,
   allergen_unapproved: UtensilsCrossed,
   allergen_unread: BookOpenCheck,
+  cleaning_missed: SprayCan,
+  temperature_missing: Thermometer,
 };
 
 const SEVERITY = {

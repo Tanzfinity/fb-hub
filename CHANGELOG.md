@@ -4,6 +4,21 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Added — 03/12/2026 · Phase 5b: food safety records
+- **Food safety** (new module, recommended for restaurants and catering, so it is switched on when such a workspace is created; existing workspaces switch it on in Settings → Modules). Tabs: Temperatures, Cleaning, Deliveries, and for managers Equipment and Records.
+- **Equipment temperatures:** a register of fridges, freezers, hot holding and display units with their limits per property. Choosing a type pre-fills a suggested limit (fridge 5°C, display 8°C, hot holding 63°C from FSA guidance; freezer −18°C as a common practice, not an FSA figure), which the business can change. Quick logging from a card per unit. A reading outside the limits asks "What did you do?" and opens a corrective action that managers are told about. Limits are copied onto each reading, so later changes do not rewrite history.
+- **Deliveries:** goods-in checks with supplier, items, invoice reference, chilled and frozen temperatures, packaging and date checks, and an outcome (accepted, accepted with an issue, rejected). An issue must be described unless the delivery is accepted, and anything other than accepted opens a corrective action.
+- **Cleaning schedules:** tasks by area or equipment with a daily, weekly or monthly frequency, method, chemicals and an optional link to a procedure (SOP Library). Staff sign off each period once; a missed period can be signed off late (with a note) for up to 7 days. Missed periods appear in the Action Centre.
+- **Action Centre:** "Cleaning missed" and "No temperature logged today" (after 12:00, per unit).
+- **Report an issue:** a Food safety issue now needs a category (customer complaint, suspected illness, pest sighting, foreign body, other). The form says not to record a guest's health or contact details.
+- **Records for an inspection:** a printable page for a date range (up to 92 days) with temperatures, cleaning, deliveries, food safety issues and the related corrective actions. It gathers what was recorded and says it is not a certificate.
+- Temperature logs, deliveries and sign-offs cannot be edited or deleted; who and when are set by the server.
+- **Tests:** `food_safety_test.sql` 12/12; `rls_stage_c_test.sql` 14/14 and `rls_phase3_test.sql` 15/15 re-run; 7 new unit tests; `e2e/phase5b-food-safety.spec.ts`.
+- Migrations `p5b_food_safety`, `p5b_action_centre`, `p5b_cleaning_start_date`.
+
+### Changed — 03/12/2026 · Showcase demo: rebuilt only on request (owner decision)
+- The demo is not rebuilt automatically. It is rebuilt only when the owner asks.
+
 ### Fixed — 03/12/2026 · Slow buttons and pages (owner report)
 - Cause: database security rules (RLS) re-checked permissions, departments and people for every single row, about 1 ms a row. In a 70-person business the rota took 1.4 s and timesheets 1.2 s to read, and every button that saved something waited for the page to be read again.
 - Fix: the rules now work out once per query which organisations, locations, departments and people you can reach, then compare each row with that list. The rules themselves are unchanged.

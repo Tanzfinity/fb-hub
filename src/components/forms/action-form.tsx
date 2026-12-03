@@ -16,11 +16,14 @@ export function ActionForm({
   children,
   className,
   hideSuccess = false,
+  onSuccess,
 }: {
   action: (state: ActionResult, formData: FormData) => Promise<ActionResult>;
   children: React.ReactNode;
   className?: string;
   hideSuccess?: boolean;
+  /** Called after a successful submit (client components only), e.g. to clear controlled inputs. */
+  onSuccess?: () => void;
 }) {
   const notice = useNotice();
   const [state, formAction] = useActionState(async (prev: ActionResult, fd: FormData) => {
@@ -28,6 +31,7 @@ export function ActionForm({
     if (notice && !hideSuccess && result.status === "success" && result.message) {
       notice(result.message);
     }
+    if (result.status === "success") onSuccess?.();
     return result;
   }, {});
   return (

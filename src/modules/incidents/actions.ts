@@ -6,6 +6,7 @@ import type { ActionResult } from "@/core/action-result";
 import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
 import { can } from "@/core/tenancy";
 import {
+  FOOD_CATEGORIES,
   INCIDENT_KINDS,
   INCIDENT_SEVERITIES,
   INCIDENT_STATUSES,
@@ -24,6 +25,7 @@ const reportSchema = z.object({
   title: z.string().trim().min(3, "title").max(120, "title"),
   description: z.string().trim().max(2000).default(""),
   photoPath: z.preprocess(emptyToNull, z.string().max(300).nullable()),
+  foodCategory: z.preprocess(emptyToNull, z.enum(FOOD_CATEGORIES).nullable()),
 });
 
 export async function reportIssue(_: ActionResult, fd: FormData) {
@@ -40,6 +42,7 @@ export async function reportIssue(_: ActionResult, fd: FormData) {
         title: fd.get("title"),
         description: fd.get("description") ?? "",
         photoPath: fd.get("photoPath"),
+        foodCategory: fd.get("foodCategory"),
       });
       if (!parsed.success) {
         const field = parsed.error.issues[0]?.path[0];
@@ -52,6 +55,8 @@ export async function reportIssue(_: ActionResult, fd: FormData) {
         );
       }
       const d = parsed.data;
+      if (d.kind === "food_safety" && !d.foodCategory)
+        throw new ActionError(t("errors.foodCategory"));
       if (d.photoPath && !isOwnPhotoPath(d.photoPath, ws.organisation.id, ws.user.id)) {
         return invalidInput();
       }
@@ -66,6 +71,7 @@ export async function reportIssue(_: ActionResult, fd: FormData) {
           title: d.title,
           description: d.description || null,
           photo_path: d.photoPath,
+          food_category: d.kind === "food_safety" ? d.foodCategory : null,
         })
         .select("id")
         .single();

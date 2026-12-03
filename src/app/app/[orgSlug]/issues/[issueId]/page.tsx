@@ -81,7 +81,11 @@ export default async function IssuePage({
         <Badge tone={STATUS_TONE[issue.status as keyof typeof STATUS_TONE]}>
           {t(`statuses.${issue.status}`)}
         </Badge>
-        <Badge>{t(`kinds.${issue.kind}`)}</Badge>
+        <Badge>
+          {issue.food_category
+            ? `${t(`kinds.${issue.kind}`)} · ${t(`foodCategories.${issue.food_category}`)}`
+            : t(`kinds.${issue.kind}`)}
+        </Badge>
       </div>
 
       <Card>

@@ -1,0 +1,36 @@
+/**
+ * Food safety records (Phase 5b). Limits are the business's own: these are only
+ * suggestions when adding equipment, with their sources:
+ *  - fridge 5°C or below: "Set your fridge to 5°C or below" (gov.uk, Food hygiene
+ *    for businesses: Chilling and freezing) [V]
+ *  - display 8°C or below: "Chilled food must be kept at 8°C or below. This is a legal
+ *    requirement in England, Wales and Northern Ireland. It's recommended in Scotland." (same page) [V]
+ *  - hot holding 63°C or above: "Hot food must be kept at or above 63°C" (gov.uk, Cooking) [V]
+ *  - freezer -18°C or below: common industry setting, not found on the FSA pages [A]
+ */
+export const EQUIPMENT_KINDS = ["fridge", "freezer", "hot_hold", "display", "other"] as const;
+export type EquipmentKind = (typeof EQUIPMENT_KINDS)[number];
+
+export const SUGGESTED_LIMITS: Record<EquipmentKind, { min: number | null; max: number | null }> = {
+  fridge: { min: null, max: 5 },
+  freezer: { min: null, max: -18 },
+  hot_hold: { min: 63, max: null },
+  display: { min: null, max: 8 },
+  other: { min: null, max: null },
+};
+
+export const CLEANING_FREQUENCIES = ["daily", "weekly", "monthly"] as const;
+export type CleaningFrequency = (typeof CLEANING_FREQUENCIES)[number];
+
+export const DELIVERY_OUTCOMES = ["accepted", "accepted_with_issue", "rejected"] as const;
+export type DeliveryOutcome = (typeof DELIVERY_OUTCOMES)[number];
+
+export const CLEANING_STATUS_TONE = {
+  done: "success",
+  late: "warning",
+  due: "info",
+  missed: "danger",
+} as const;
+
+/** Longest date range for the inspection records page. */
+export const MAX_RECORD_DAYS = 92;

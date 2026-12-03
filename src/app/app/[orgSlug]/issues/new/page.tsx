@@ -13,8 +13,12 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("report") };
 }
 
-export default async function ReportIssuePage({ params }: PageProps<"/app/[orgSlug]/issues/new">) {
+export default async function ReportIssuePage({
+  params,
+  searchParams,
+}: PageProps<"/app/[orgSlug]/issues/new">) {
   const { orgSlug } = await params;
+  const { kind } = await searchParams;
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "incidents");
   if (!can(ws, "incidents.report")) notFound();
@@ -47,6 +51,7 @@ export default async function ReportIssuePage({ params }: PageProps<"/app/[orgSl
           locations={properties.map(({ id, name }) => ({ id, name }))}
           departments={departments ?? []}
           defaultLocationId={current?.id ?? null}
+          defaultKind={kind === "food_safety" ? "food_safety" : undefined}
         />
       )}
     </div>

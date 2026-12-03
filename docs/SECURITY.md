@@ -202,6 +202,15 @@ _Last updated: 01/12/2026_
 - Evidence [V]: (1) about 13,400 comparisons of each old helper against its rewritten form, for all 73 users plus a signed-out session, across every organisation, location, department, membership and policy permission or module key: 0 differences. (2) The rows each user can see in all 71 RLS tables, hashed before and after inside a rolled-back transaction, for owner, general manager, duty manager, Head Chef, department manager, supervisor, team member and other businesses' users: 0 differences. (3) `rls_core_test` 17/17, `rls_stage_d_test` 10/10.
 - **Rule for new policies:** write checks as `organisation_id IN (SELECT private.rls_permission_orgs('…'))` (or the other `rls_*` helpers), not `private.has_permission(organisation_id, …)` on row columns, or run the new policy through `private.rls_rewrite()`.
 
+## 1v. Food safety records (Phase 5b, 03/12/2026)
+- Five new tables (`fs_*`), each with `organisation_id`, RLS, explicit policies written with the set-based helpers (§1u) and column-level `GRANT`s; nothing for `anon`. Reading needs the `food_safety` module and access to the property; recording needs `food_safety.record` (or `manage`) and access to the property; setting up equipment and cleaning tasks needs `food_safety.manage`.
+- Records are evidence: temperature logs, deliveries and cleaning sign-offs have no `UPDATE` or `DELETE` grants for anyone, owners included. `recorded_by` / `signed_by` and the times are set by triggers, so they cannot be back-dated or attributed to someone else. Limits are copied onto each reading.
+- Out-of-range readings and anything other than an accepted delivery open a corrective action inside the same insert (trigger), so a record cannot be saved without its action. A late cleaning sign-off needs a note and is marked late; future periods and periods more than 7 days past are refused.
+- `fs_cleaning_schedule()` is not `SECURITY DEFINER`: it reads through RLS as the caller.
+- Food safety issues: the category is required, and the form tells staff not to record a guest's health or contact details ("collect less").
+- The records page only gathers what was recorded and says it is not a certificate. No wording says the business is compliant or food is safe.
+- Tests: `food_safety_test.sql` 12/12 — module off (F1), only managers set up equipment (F2), server-set who/when and copied limits (F3), out of range opens an action and notifies (F4), immutability for owners too (F5), property isolation (F6), deliveries (F7), cleaning periods (F8), missed and late (F9), archived items and fixed frequency (F10), issue categories (F11), cross-organisation isolation (F12). `rls_stage_c_test.sql` 14/14 and `rls_phase3_test.sql` 15/15 re-run (incident reports and `action_items()` changed). Security advisor: nothing new. `e2e/phase5b-food-safety.spec.ts` passes.
+
 ## 2. Rules (mandatory)
 
 1. **Never** commit secrets. Only `.env.example` with placeholder names is committed.

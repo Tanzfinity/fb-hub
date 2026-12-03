@@ -18,6 +18,7 @@ import {
   Menu,
   MessagesSquare,
   Settings,
+  ShieldCheck,
   SquareCheckBig,
   Timer,
   TriangleAlert,
@@ -49,6 +50,7 @@ const ICONS: Record<string, LucideIcon> = {
   clock: Clock,
   timesheets: Timer,
   allergens: UtensilsCrossed,
+  foodSafety: ShieldCheck,
 };
 
 export type NavItem = {
