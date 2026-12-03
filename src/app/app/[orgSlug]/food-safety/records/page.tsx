@@ -27,6 +27,7 @@ import {
 import { loadNames, signPhotos } from "@/modules/food-safety/data";
 import { daysBetween, describeLimits, formatCelsius } from "@/modules/food-safety/format";
 import { PrintButton } from "@/modules/time/components/print-button";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("foodSafety");
@@ -102,29 +103,42 @@ export default async function FoodSafetyRecordsPage({
       .select("id, name")
       .eq("organisation_id", org)
       .eq("location_id", current.id),
-    supabase
-      .from("fs_temperature_logs")
-      .select(
-        "id, equipment_id, reading_c, min_c, max_c, in_range, action_taken, note, recorded_by, recorded_at, photo_path",
-      )
-      .eq("organisation_id", org)
-      .eq("location_id", current.id)
-      .gte("recorded_at", startIso)
-      .lt("recorded_at", endIso)
-      .order("recorded_at")
-      .limit(3000),
-    supabase.rpc("fs_cleaning_schedule", { p_org: org, p_from: from, p_to: to }),
-    supabase
-      .from("fs_deliveries")
-      .select(
-        "id, supplier_name, items, chilled_temp_c, frozen_temp_c, packaging_ok, dates_ok, outcome, issue, recorded_by, recorded_at, photo_path",
-      )
-      .eq("organisation_id", org)
-      .eq("location_id", current.id)
-      .gte("recorded_at", startIso)
-      .lt("recorded_at", endIso)
-      .order("recorded_at")
-      .limit(1000),
+    fetchAll((a, b) =>
+      supabase
+        .from("fs_temperature_logs")
+        .select(
+          "id, equipment_id, reading_c, min_c, max_c, in_range, action_taken, note, recorded_by, recorded_at, photo_path",
+        )
+        .eq("organisation_id", org)
+        .eq("location_id", current.id)
+        .gte("recorded_at", startIso)
+        .lt("recorded_at", endIso)
+        .order("recorded_at")
+        .order("id")
+        .range(a, b),
+    ),
+    fetchAll((a, b) =>
+      supabase
+        .rpc("fs_cleaning_schedule", { p_org: org, p_from: from, p_to: to })
+        .order("period_start", { ascending: false })
+        .order("title")
+        .order("task_id")
+        .range(a, b),
+    ),
+    fetchAll((a, b) =>
+      supabase
+        .from("fs_deliveries")
+        .select(
+          "id, supplier_name, items, chilled_temp_c, frozen_temp_c, packaging_ok, dates_ok, outcome, issue, recorded_by, recorded_at, photo_path",
+        )
+        .eq("organisation_id", org)
+        .eq("location_id", current.id)
+        .gte("recorded_at", startIso)
+        .lt("recorded_at", endIso)
+        .order("recorded_at")
+        .order("id")
+        .range(a, b),
+    ),
     ws.enabledModules.has("incidents")
       ? supabase
           .from("incident_reports")
@@ -136,23 +150,31 @@ export default async function FoodSafetyRecordsPage({
           .lt("reported_at", endIso)
           .order("reported_at")
       : Promise.resolve({ data: null }),
-    supabase
-      .from("corrective_actions")
-      .select("id, source_type, title, status, resolution, created_at, resolved_at")
-      .eq("organisation_id", org)
-      .eq("location_id", current.id)
-      .in("source_type", ["temperature", "delivery", "checklist"])
-      .gte("created_at", startIso)
-      .lt("created_at", endIso)
-      .order("created_at"),
-    supabase
-      .from("fs_cleaning_signoffs")
-      .select("id, photo_path")
-      .eq("organisation_id", org)
-      .eq("location_id", current.id)
-      .gte("period_start", addDays(from, -31))
-      .lte("period_start", to)
-      .not("photo_path", "is", null),
+    fetchAll((a, b) =>
+      supabase
+        .from("corrective_actions")
+        .select("id, source_type, title, status, resolution, created_at, resolved_at")
+        .eq("organisation_id", org)
+        .eq("location_id", current.id)
+        .in("source_type", ["temperature", "delivery", "checklist"])
+        .gte("created_at", startIso)
+        .lt("created_at", endIso)
+        .order("created_at")
+        .order("id")
+        .range(a, b),
+    ),
+    fetchAll((a, b) =>
+      supabase
+        .from("fs_cleaning_signoffs")
+        .select("id, photo_path")
+        .eq("organisation_id", org)
+        .eq("location_id", current.id)
+        .gte("period_start", addDays(from, -31))
+        .lte("period_start", to)
+        .not("photo_path", "is", null)
+        .order("id")
+        .range(a, b),
+    ),
     canOwn && retentionMonths
       ? supabase.rpc("fs_purge_expired", { p_org: org, p_dry_run: true })
       : Promise.resolve({ data: null }),

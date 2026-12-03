@@ -61,6 +61,21 @@ async function freshCode(page: Page, secret: string, lastWindow: number) {
   return next;
 }
 
+
+/** Publishes the week from the rota board (R1 publish dialog). */
+async function publishWeek(page: Page, changes: number) {
+  await page.getByRole("button", { name: new RegExp(`^Publish ${changes} change`) }).click();
+  const dialog = page.getByRole("dialog", { name: "Publish this week" });
+  await dialog.getByRole("checkbox").last().check();
+  const reasons = dialog.getByRole("textbox");
+  for (let i = 0; i < (await reasons.count()); i++) {
+    await reasons.nth(i).fill("Agreed with the team");
+  }
+  await dialog.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText("Published", { exact: true })).toBeVisible();
+}
+
 test("Stage I: personal details, two-step sign-in, pay and the access log", async ({ browser }) => {
   test.setTimeout(240_000);
   const slug = `e2e-${Date.now().toString(36)}`;
@@ -218,8 +233,7 @@ test("Stage I: personal details, two-step sign-in, pay and the access log", asyn
     await page.getByLabel("Finish").fill("15:00");
     await page.getByRole("button", { name: "Add shift" }).click();
     await expect(page.getByText(/Shift added/).last()).toBeVisible();
-    await page.getByRole("button", { name: /Publish 1 shift/ }).click();
-    await expect(page.getByText(/1 shift published/)).toBeVisible();
+    await publishWeek(page, 1);
 
     // Timesheets: add the time as rostered, then approve it.
     await page.goto(`/app/${slug}/rota/timesheets?week=${week}`);

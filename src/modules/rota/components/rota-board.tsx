@@ -687,11 +687,16 @@ export function RotaBoard(props: RotaBoardProps) {
     </tr>
   );
 
+  // Staff only ever see published shifts, so the planning states are for managers.
   const legend: [string, string][] = [
     ["dept-tint border-border border", tb("key.shift")],
-    ["border-border border border-dashed", tb("key.draft")],
-    ["border-border border ring-1 ring-warning", tb("key.changed")],
-    ["border-border border ring-2 ring-accent", tb("key.unsaved")],
+    ...(manager
+      ? ([
+          ["border-border border border-dashed", tb("key.draft")],
+          ["border-border border ring-1 ring-warning", tb("key.changed")],
+          ["border-border border ring-2 ring-accent", tb("key.unsaved")],
+        ] as [string, string][])
+      : []),
     ["bg-surface-muted border border-border", tb("key.open")],
     ["bg-leave/25", tb("key.leave")],
     ["bg-surface-muted/70 border border-border", tb("key.unavailable")],

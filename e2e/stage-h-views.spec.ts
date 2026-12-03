@@ -134,8 +134,11 @@ test("Rota views: colours, department filter, day view and printing", async ({ b
       dept: "Bar",
     });
     await addShift(page, { who: "Sam Staff", day: 2, start: "18:00", end: "23:30", dept: "Bar" });
-    await page.getByRole("button", { name: "Publish 3 shifts" }).click();
-    await expect(page.getByText(/3 shifts published/)).toBeVisible();
+    await page.getByRole("button", { name: /^Publish 3 changes/ }).click();
+    const publish = page.getByRole("dialog", { name: "Publish this week" });
+    await publish.getByRole("checkbox").check();
+    await publish.getByRole("button", { name: "Publish" }).click();
+    await expect(page.getByText("Published", { exact: true })).toBeVisible();
     await expect(
       page.getByRole("list", { name: "Department colours" }).getByText("Bar"),
     ).toBeVisible();

@@ -25,6 +25,7 @@ import {
 } from "@/core/time";
 import { leaveBalance, leaveYear } from "@/modules/rota/planning";
 import { attendancePatterns, expiringCertificates, overtimeWeeks } from "@/modules/rota/reports";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("workforceReports");
@@ -90,7 +91,14 @@ export default async function WorkforceReportsPage({
       ? supabase.rpc("attendance_summary", { p_location: current.id, p_from: from, p_to: to })
       : none,
     access.attendance && current
-      ? supabase.rpc("overtime_summary", { p_location: current.id, p_from: from, p_to: to })
+      ? fetchAll((a, b) =>
+          supabase
+            .rpc("overtime_summary", { p_location: current.id, p_from: from, p_to: to })
+            .order("week_start")
+            .order("full_name")
+            .order("membership_id")
+            .range(a, b),
+        )
       : none,
     payOk && ws.enabledModules.has("time_attendance")
       ? supabase.rpc("labour_cost_breakdown", { p_org: org, p_from: from, p_to: to })

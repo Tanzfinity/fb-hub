@@ -15,6 +15,7 @@ import {
   type Flag,
   type Shift,
 } from "./attendance";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 
 export type TimesheetRow = {
   entry: Entry & {
@@ -41,25 +42,33 @@ export async function loadTimesheetWeek(ws: Workspace, locationId: string, monda
   const nowIso = new Date(nowMs()).toISOString();
   const [team, entriesRes, shiftsRes] = await Promise.all([
     listTeam(ws),
-    supabase
-      .from("time_entries")
-      .select(
-        "id, membership_id, shift_id, clock_in_at, clock_out_at, break_minutes_override, in_outside, out_outside, in_distance_m, out_distance_m, status, method, manager_note, original_clock_in_at, original_clock_out_at, auto_approved",
-      )
-      .eq("organisation_id", org)
-      .eq("location_id", locationId)
-      .gte("clock_in_at", startIso)
-      .lt("clock_in_at", endIso)
-      .order("clock_in_at"),
-    supabase
-      .from("shifts")
-      .select("id, membership_id, starts_at, ends_at, break_minutes")
-      .eq("organisation_id", org)
-      .eq("location_id", locationId)
-      .eq("status", "published")
-      .gte("starts_at", startIso)
-      .lt("starts_at", endIso)
-      .order("starts_at"),
+    fetchAll((from, to) =>
+      supabase
+        .from("time_entries")
+        .select(
+          "id, membership_id, shift_id, clock_in_at, clock_out_at, break_minutes_override, in_outside, out_outside, in_distance_m, out_distance_m, status, method, manager_note, original_clock_in_at, original_clock_out_at, auto_approved",
+        )
+        .eq("organisation_id", org)
+        .eq("location_id", locationId)
+        .gte("clock_in_at", startIso)
+        .lt("clock_in_at", endIso)
+        .order("clock_in_at")
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAll((from, to) =>
+      supabase
+        .from("shifts")
+        .select("id, membership_id, starts_at, ends_at, break_minutes")
+        .eq("organisation_id", org)
+        .eq("location_id", locationId)
+        .eq("status", "published")
+        .gte("starts_at", startIso)
+        .lt("starts_at", endIso)
+        .order("starts_at")
+        .order("id")
+        .range(from, to),
+    ),
   ]);
   const ids = (entriesRes.data ?? []).map((e) => e.id);
   const { data: breaksData } = ids.length

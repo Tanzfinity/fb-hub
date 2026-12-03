@@ -151,7 +151,9 @@ test("Stage H4: department rota, training shifts and naming someone on an open s
       training: true,
     });
     await expect(page.getByText("Training", { exact: true }).first()).toBeVisible();
-    await expect(page.getByLabel("Week totals").getByText("Training hours")).toBeVisible();
+    await page.getByRole("group", { name: "Show the rota as" }).getByRole("button", { name: "Stats" }).click();
+    await expect(page.getByText("Training hours").first()).toBeVisible();
+    await page.getByRole("group", { name: "Show the rota as" }).getByRole("button", { name: "Grid" }).click();
     await shot(page, "h4-owner-week");
   });
 

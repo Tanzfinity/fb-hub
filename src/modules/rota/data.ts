@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAll, fetchAllInWindows } from "@/lib/supabase/fetch-all";
 import { listTeam } from "@/core/people";
 import { can, type Workspace } from "@/core/tenancy";
 import { addDays } from "@/core/time";
@@ -52,6 +53,7 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
   const [
     team,
     shiftsRes,
+    historyRes,
     leaveRes,
     availabilityRes,
     peopleRes,
@@ -67,15 +69,44 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
     removalsRes,
   ] = await Promise.all([
     listTeam(ws),
-    supabase
-      .from("shifts")
-      .select(
-        "id, membership_id, department_id, starts_at, ends_at, break_minutes, break_start, role_label, notes, status, location_id, is_training, changed_since_publish, required_skill_id, published_version",
-      )
-      .eq("organisation_id", org)
-      .gte("starts_at", historyStart)
-      .lt("starts_at", endIso)
-      .order("starts_at"),
+    // This week's shifts at every property (people also work elsewhere).
+    fetchAll((from, to) =>
+      supabase
+        .from("shifts")
+        .select(
+          "id, membership_id, department_id, starts_at, ends_at, break_minutes, break_start, role_label, notes, status, location_id, is_training, changed_since_publish, required_skill_id, published_version",
+        )
+        .eq("organisation_id", org)
+        .gte("starts_at", startIso)
+        .lt("starts_at", endIso)
+        .order("starts_at")
+        .order("id")
+        .range(from, to),
+    ),
+    // Earlier weeks, only for the Working Time checks (managers).
+    manager
+      ? fetchAllInWindows(historyStart, startIso, 4, (a, b, from, to) =>
+          supabase
+            .from("shifts")
+            .select("id, membership_id, starts_at, ends_at, break_minutes")
+            .eq("organisation_id", org)
+            .not("membership_id", "is", null)
+            .gte("starts_at", a)
+            .lt("starts_at", b)
+            .order("starts_at")
+            .order("id")
+            .range(from, to),
+        )
+      : Promise.resolve({
+          data: [] as {
+            id: string;
+            membership_id: string | null;
+            starts_at: string;
+            ends_at: string;
+            break_minutes: number;
+          }[],
+          error: null,
+        }),
     supabase
       .from("leave_requests")
       .select("id, membership_id, starts_on, ends_on, status, kind, leave_type_id")
@@ -181,9 +212,7 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
     void _v;
     return rest;
   });
-  const weekShifts: RotaShift[] = allShifts.filter(
-    (s) => s.location_id === locationId && s.starts_at >= startIso && s.starts_at < endIso,
-  );
+  const weekShifts: RotaShift[] = allShifts.filter((s) => s.location_id === locationId);
   // A department manager plans only their own departments and team.
   const scope = managerScope(
     ws,
@@ -221,7 +250,7 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
     warnings = workingTimeWarnings({
       weekStartIso: startIso,
       weekEndIso: endIso,
-      shifts: allShifts
+      shifts: [...(historyRes.data ?? []), ...allShifts]
         .filter((s) => s.membership_id && ids.has(s.membership_id))
         .map((s) => ({
           id: s.id,
@@ -323,13 +352,18 @@ export async function candidateContext(ws: Workspace, locationId: string, monday
   const to = new Date(new Date(endIso).getTime() + 24 * 3600 * 1000).toISOString();
   const [team, shiftsRes, leaveRes, availabilityRes, settingsRes] = await Promise.all([
     listTeam(ws),
-    supabase
-      .from("shifts")
-      .select("id, membership_id, starts_at, ends_at, break_minutes")
-      .eq("organisation_id", org)
-      .not("membership_id", "is", null)
-      .gte("ends_at", from)
-      .lt("starts_at", to),
+    fetchAll((a, b) =>
+      supabase
+        .from("shifts")
+        .select("id, membership_id, starts_at, ends_at, break_minutes")
+        .eq("organisation_id", org)
+        .not("membership_id", "is", null)
+        .gte("ends_at", from)
+        .lt("starts_at", to)
+        .order("starts_at")
+        .order("id")
+        .range(a, b),
+    ),
     supabase
       .from("leave_requests")
       .select("membership_id, starts_on, ends_on")

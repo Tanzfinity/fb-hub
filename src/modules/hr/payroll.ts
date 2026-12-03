@@ -1,6 +1,7 @@
 import "server-only";
 import type { Workspace } from "@/core/tenancy";
 import type { Supabase } from "@/core/server-action";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -78,12 +79,23 @@ export async function loadPayrollChecks(
   to: string,
   locationId: string | null,
 ): Promise<{ checks: PayrollCheck[]; error: string | null }> {
-  const { data, error } = await supabase.rpc("payroll_checks", {
-    p_org: ws.organisation.id,
-    p_from: from,
-    p_to: to,
-    p_location: locationId,
-  });
+  const { data, error } = await fetchAll((a, b) =>
+    supabase
+      .rpc("payroll_checks", {
+        p_org: ws.organisation.id,
+        p_from: from,
+        p_to: to,
+        p_location: locationId,
+      })
+      // The function's own order: blocking first, then name and day.
+      .order("severity")
+      .order("full_name")
+      .order("work_date", { nullsFirst: true })
+      .order("check_key")
+      .order("membership_id")
+      .order("detail")
+      .range(a, b),
+  );
   if (error) return { checks: [], error: error.code === "P0001" ? error.message : "generic" };
   return {
     checks: (data ?? []).map((c) => ({

@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Fixed — 03/12/2026 · Rota weeks missing shifts in larger businesses
+- Supabase returns at most 1,000 rows per request. The rota board loaded 17 weeks of shifts for the whole business in one request (for the Working Time average), so in a business with more than about 60 shifts a week the later weeks came back partly or completely empty: the board showed missing shifts, Build week did not see who was already working, and saving changes to those weeks failed with "the rota has changed". Found while checking the Oakmere demo (about 300 shifts a week).
+- New `fetchAll` / `fetchAllInWindows` helpers (`src/lib/supabase/fetch-all.ts`) read every page. Used for the board (this week's shifts, plus earlier weeks with only the columns the Working Time checks need), saving the board, ranking people for a shift, Build week's copy, the 2-week and month views, and timesheets. Also for the food safety inspection records (temperature readings were capped at 1,000 even though up to 3,000 were asked for; deliveries, corrective actions, cleaning sign-off photos and the cleaning schedule), the overtime summary in Workforce reports and the payroll checks, keeping each list's previous order.
+- Tests: `fetch-all.test.ts`; checked in the browser on the demo (full weeks shown, Build week leaves out clashes, Review runs on a draft week).
+- The rota board's key no longer lists Draft, Changed since published and Unsaved change to team members, who only ever see published shifts.
+- End-to-end specs brought up to date with the R1–R5 rota board (publish dialog, Stats and tools panel, Stats view, the planning page's opening hours): `stage-h`, `stage-h-planning`, `stage-h-views`, `stage-h3c`, `stage-h4`, `stage-i`.
+
 ### Changed — 03/12/2026 · Showcase demo: rota planning sample data (owner request)
 - The Oakmere demo now includes the R4–R6 rota features: opening hours (the brasserie is closed on Mondays), Breakfast/Lunch/Dinner time bands, a private dinner and a wine tasting next week, a festive leave blackout, weekly hours and cost budgets (a little over or under in some weeks), daily covers and sales forecasts with a covers-per-staff-hour ratio, two manager comments, staff tags (Key holder, First aider, Personal licence), regular shifts for twelve people (two of them every other week) and a locked week two weeks ago. All fictional; nothing is published or announced.
 - Migration `showcase_demo_rota_planning` adds `private.demo_rota_planning()`, which `build_showcase_demo()` calls after the countersign step.

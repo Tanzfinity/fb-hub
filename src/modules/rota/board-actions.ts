@@ -15,6 +15,7 @@ import { checkRota, eachDay, gate, readRules, type CheckShift, type Issue } from
 import { londonParts, REFERENCE_WEEKS } from "./working-time";
 import { weekBounds, weekDays } from "./week";
 import { loadBlackouts } from "./calendar";
+import { fetchAllInWindows } from "@/lib/supabase/fetch-all";
 
 /**
  * Reviews and saves a set of draft rota changes from the board. The server
@@ -112,14 +113,19 @@ async function buildReview(
 
   const [shiftsRes, leaveRes, availRes, offRes, peopleRes, skillsRes, reqRes, settingsRes] =
     await Promise.all([
-      supabase
-        .from("shifts")
-        .select(
-          "id, location_id, membership_id, department_id, starts_at, ends_at, break_minutes, role_label, is_training, required_skill_id, status",
-        )
-        .eq("organisation_id", org)
-        .gte("starts_at", historyStart)
-        .lt("starts_at", endIso),
+      fetchAllInWindows(historyStart, endIso, 4, (a, b, from, to) =>
+        supabase
+          .from("shifts")
+          .select(
+            "id, location_id, membership_id, department_id, starts_at, ends_at, break_minutes, role_label, is_training, required_skill_id, status",
+          )
+          .eq("organisation_id", org)
+          .gte("starts_at", a)
+          .lt("starts_at", b)
+          .order("starts_at")
+          .order("id")
+          .range(from, to),
+      ),
       supabase
         .from("leave_requests")
         .select("membership_id, starts_on, ends_on")

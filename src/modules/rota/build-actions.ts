@@ -12,6 +12,7 @@ import { IMPORT_MAX_ROWS, parseCsv, parseShiftRows, type ImportProblem } from ".
 import { rankCandidates } from "./planning";
 import { regularForWeek } from "./regular";
 import { shiftTimes, weekBounds, weekDays } from "./week";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 
 /**
  * Building a week on the rota board: copying an earlier week, regular
@@ -154,16 +155,20 @@ export async function proposeWeek(
     } else {
       const back = d.source === "lastWeek" ? 7 : 14;
       const src = weekBounds(addDays(d.week, -back));
-      const { data, error } = await supabase
-        .from("shifts")
-        .select(
-          "membership_id, department_id, starts_at, ends_at, break_minutes, break_start, role_label, notes, is_training, required_skill_id",
-        )
-        .eq("organisation_id", org)
-        .eq("location_id", d.locationId)
-        .gte("starts_at", src.startIso)
-        .lt("starts_at", src.endIso)
-        .order("starts_at");
+      const { data, error } = await fetchAll((from, to) =>
+        supabase
+          .from("shifts")
+          .select(
+            "id, membership_id, department_id, starts_at, ends_at, break_minutes, break_start, role_label, notes, is_training, required_skill_id",
+          )
+          .eq("organisation_id", org)
+          .eq("location_id", d.locationId)
+          .gte("starts_at", src.startIso)
+          .lt("starts_at", src.endIso)
+          .order("starts_at")
+          .order("id")
+          .range(from, to),
+      );
       if (error) throw new ActionError(t("build.loadFailed"));
       if (!data?.length) throw new ActionError(t("nothingToCopy"));
       for (const s of data) {

@@ -112,9 +112,10 @@ test("Stage H3c: availability approval, rota views, workforce reports and birthd
 
   await test.step("owner asks for availability approval and sets a Wednesday staffing level", async () => {
     await page.goto(`/app/${slug}/rota/planning`);
-    await page.getByText("Wed", { exact: true }).click();
-    await page.getByLabel("From").fill("12:00");
-    await page.getByLabel("Until").fill("14:00");
+    // The staffing level form's day (opening hours below also list the days).
+    await page.getByText("Wed", { exact: true }).first().click();
+    await page.locator("#req-start").fill("12:00");
+    await page.locator("#req-end").fill("14:00");
     await page.getByLabel("People needed").fill("2");
     await page.getByRole("button", { name: "Add staffing level" }).click();
     await expect(page.getByText("Staffing level saved.")).toBeVisible();
@@ -150,9 +151,9 @@ test("Stage H3c: availability approval, rota views, workforce reports and birthd
     await page.goto(`/app/${slug}/rota?week=${week}`);
     await addShift(page, { dayIndex: 2, start: "09:00", end: "13:00" });
     await addShift(page, { dayIndex: 4, start: "17:00", end: "23:00" });
-    const totals = page.getByLabel("Week totals");
+    const totals = page.getByLabel("Stats and tools");
     await expect(totals.getByText("Rota hours")).toBeVisible();
-    await expect(totals.getByText("Not published")).toBeVisible();
+    await expect(page.getByText("Draft: not published yet")).toBeVisible();
     await page.locator("#rota-sort").selectOption("hours");
     await page.waitForURL(/sort=hours/);
     await shot(page, "h3c-week-totals");

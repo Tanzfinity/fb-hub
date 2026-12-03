@@ -15,6 +15,7 @@ import { addDays, formatDate, isoToLondonLocal, londonLocalToIso, londonToday } 
 import { cn } from "@/lib/utils";
 import { mondayOf, rangeDays } from "@/modules/rota/week";
 import { workedHours } from "@/modules/rota/working-time";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("rota.range");
@@ -62,14 +63,18 @@ export default async function RotaRangePage({
   const toIso = londonLocalToIso(`${addDays(days[days.length - 1], 1)}T00:00`)!;
   const [team, shiftsRes, leaveRes, departmentsRes] = await Promise.all([
     listTeam(ws),
-    supabase
-      .from("shifts")
-      .select("id, membership_id, department_id, starts_at, ends_at, break_minutes, status")
-      .eq("organisation_id", org)
-      .eq("location_id", current.id)
-      .gte("starts_at", fromIso)
-      .lt("starts_at", toIso)
-      .order("starts_at"),
+    fetchAll((from, to) =>
+      supabase
+        .from("shifts")
+        .select("id, membership_id, department_id, starts_at, ends_at, break_minutes, status")
+        .eq("organisation_id", org)
+        .eq("location_id", current.id)
+        .gte("starts_at", fromIso)
+        .lt("starts_at", toIso)
+        .order("starts_at")
+        .order("id")
+        .range(from, to),
+    ),
     supabase
       .from("leave_requests")
       .select("membership_id, starts_on, ends_on")

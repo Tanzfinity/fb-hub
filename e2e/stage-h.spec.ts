@@ -61,6 +61,21 @@ async function addShift(
   await expect(add).toBeEnabled(); // the form has reset for the next shift
 }
 
+
+/** Publishes the week from the rota board (R1 publish dialog). */
+async function publishWeek(page: Page, changes: number) {
+  await page.getByRole("button", { name: new RegExp(`^Publish ${changes} change`) }).click();
+  const dialog = page.getByRole("dialog", { name: "Publish this week" });
+  await dialog.getByRole("checkbox").last().check();
+  const reasons = dialog.getByRole("textbox");
+  for (let i = 0; i < (await reasons.count()); i++) {
+    await reasons.nth(i).fill("Agreed with the team");
+  }
+  await dialog.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText("Published", { exact: true })).toBeVisible();
+}
+
 test("Stage H1: rota, open shifts, leave and approvals", async ({ browser }) => {
   const slug = `e2e-${Date.now().toString(36)}`;
   const week = nextMonday();
@@ -123,8 +138,7 @@ test("Stage H1: rota, open shifts, leave and approvals", async ({ browser }) => 
     await expect(grid.getByText(/Only 8 h rest before this shift/)).toBeAttached();
     await shot(page, "h1-rota-draft");
 
-    await page.getByRole("button", { name: "Publish 3 shifts" }).click();
-    await expect(page.getByText("3 shifts published. The team has been told.")).toBeVisible();
+    await publishWeek(page, 3);
     await expect(page.getByRole("button", { name: "All published" })).toBeDisabled();
   });
 
@@ -201,8 +215,22 @@ test("Stage H1: rota, open shifts, leave and approvals", async ({ browser }) => 
       .toISOString()
       .slice(0, 10);
     await page.goto(`/app/${slug}/rota?week=${following}`);
-    await page.getByRole("button", { name: "Copy last week" }).click();
-    await expect(page.getByText(/3 shifts copied as drafts/)).toBeVisible();
+    // Build week → Copy last week: a preview, then unsaved changes to review and save.
+    await page.getByRole("button", { name: "Build week" }).click();
+    const build = page.getByRole("dialog", { name: "Build this week" });
+    await build.getByRole("button", { name: /Copy last week/ }).click();
+    await expect(build.getByRole("heading", { name: "3 changes to add" })).toBeVisible();
+    await build.getByRole("button", { name: "Add 3 changes to the board" }).click();
+    const saveBar = page.getByRole("region", { name: "Unsaved rota changes" });
+    await saveBar.getByRole("button", { name: "Review and save" }).click();
+    const review = page.getByRole("dialog", { name: "Review and save changes" });
+    await expect(review.getByText(/No problems found|warning|check/).first()).toBeVisible();
+    const reason = review.getByRole("textbox");
+    for (let i = 0; i < (await reason.count()); i++) await reason.nth(i).fill("Agreed with the team");
+    const confirm = review.getByRole("checkbox");
+    if (await confirm.count()) await confirm.check();
+    await review.getByRole("button", { name: "Save changes" }).click();
+    await expect(saveBar).toBeHidden();
     await page
       .getByRole("table")
       .getByRole("link", { name: /07:00–15:00/ })
