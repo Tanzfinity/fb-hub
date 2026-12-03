@@ -32,6 +32,8 @@ export default async function AllergenLookupPage({
   const t = await getTranslations("allergens");
   const base = `/app/${ws.organisation.slug}/allergens`;
   const manager = can(ws, "allergens.manage") || can(ws, "allergens.approve");
+  // Owners and admins appoint the Head Chef but cannot change allergen information.
+  const canAppoint = !manager && can(ws, "allergens.assign");
 
   const supabase = await createClient();
   const { data: recipes } = await supabase
@@ -82,6 +84,18 @@ export default async function AllergenLookupPage({
       <Alert tone="warning" title={t("checkTitle")}>
         {t("checkBody")}
       </Alert>
+
+      {canAppoint ? (
+        <Alert tone="info" title={t("lookup.readOnlyTitle")}>
+          {t("lookup.readOnlyBody")}{" "}
+          <Link
+            href={`/app/${ws.organisation.slug}/settings/people`}
+            className="font-medium underline"
+          >
+            {t("lookup.appointLink")}
+          </Link>
+        </Alert>
+      ) : null}
 
       {toRead.length > 0 ? (
         <Alert tone="info" title={t("lookup.changedTitle", { count: toRead.length })}>

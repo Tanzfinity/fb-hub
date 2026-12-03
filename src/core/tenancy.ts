@@ -149,13 +149,19 @@ export async function getAssignableRoles(workspace: Workspace) {
   for (const p of perms ?? []) {
     byRole.set(p.role_id, [...(byRole.get(p.role_id) ?? []), p.permission_key]);
   }
+  // Mirrors private.holds_all_role_permissions(): whoever holds allergens.assign
+  // may appoint the Head Chef without holding the allergen permissions themselves.
+  const canAppointHeadChef = workspace.permissions.has("allergens.assign");
+  const holds = (k: string) =>
+    isPermissionKey(k) &&
+    (workspace.permissions.has(k) ||
+      (canAppointHeadChef && (k === "allergens.manage" || k === "allergens.approve")));
   const all = (roles ?? []).map((r) => {
     const keys = byRole.get(r.id) ?? [];
     return {
       ...r,
       permissionKeys: keys,
-      assignable:
-        !r.archived_at && keys.every((k) => isPermissionKey(k) && workspace.permissions.has(k)),
+      assignable: !r.archived_at && keys.every(holds),
     };
   });
   return all;

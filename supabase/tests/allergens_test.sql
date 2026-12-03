@@ -1,15 +1,17 @@
 -- F&B Hub · Phase 5a tests: allergen management. Who can see and change what,
 -- the 14 allergens per ingredient, suggested allergens through sub-recipes,
--- approval rules (Kitchen scope, nothing unchecked), immutable versions, change
--- control, read confirmations, loops, and isolation between organisations.
+-- approval rules (Head Chef only, nothing unchecked), immutable versions, change
+-- control, read confirmations, loops, isolation between organisations, and the
+-- owner appointing the Head Chef without being able to change allergens.
 -- Self-rolling-back. success → "ALLERGEN TESTS PASSED". Development database only.
 do $t$
 declare
+  -- uk: Head Chef (Kitchen); ubar: Department Manager (Bar); us: team member
   uo uuid := gen_random_uuid(); uk uuid := gen_random_uuid(); ubar uuid := gen_random_uuid();
   us uuid := gen_random_uuid(); ub uuid := gen_random_uuid();
   sfx text := substr(md5(random()::text), 1, 8);
   org_a uuid; org_b uuid; loc uuid; kitchen uuid; bar uuid; mk uuid; mbar uuid; ms uuid;
-  i_flour uuid; i_butter uuid; i_new uuid; r_pastry uuid; r_pie uuid; v1 uuid; v2 uuid;
+  i_flour uuid; i_butter uuid; i_new uuid; r_pastry uuid; r_pie uuid; v1 uuid; v2 uuid; custom uuid;
   n int; ok boolean; passed int := 0; rec record; items jsonb;
   c_o text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_k text := json_build_object('sub', uk, 'role', 'authenticated', 'aal', 'aal1')::text;
@@ -38,7 +40,7 @@ begin
   insert into public.departments (organisation_id, location_id, name, kind) values (org_a, loc, 'Kitchen', 'kitchen') returning id into kitchen;
   insert into public.departments (organisation_id, location_id, name, kind) values (org_a, loc, 'Bar', 'bar') returning id into bar;
   insert into public.memberships (organisation_id, user_id, role_id)
-  select org_a, x.u, r.id from (values (uk, 'department_manager'), (ubar, 'department_manager'), (us, 'team_member')) x(u, k)
+  select org_a, x.u, r.id from (values (uk, 'head_chef'), (ubar, 'department_manager'), (us, 'team_member')) x(u, k)
   join public.roles r on r.organisation_id = org_a and r.key = x.k;
   select id into mk from public.memberships where organisation_id = org_a and user_id = uk;
   select id into mbar from public.memberships where organisation_id = org_a and user_id = ubar;
@@ -133,13 +135,19 @@ begin
   if not ok then raise exception 'ALLERGEN TEST FAILED: A4 suggestion wrong'; end if;
   passed := passed + 1;
 
-  -- A5 Only approvers with Kitchen (or every-department) scope approve; staff and the Bar manager cannot
+  -- A5 Only the Head Chef approves; a department manager, the owner and staff cannot
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  ok := false;
+  begin perform public.allergen_approve(r_pie, null); exception when insufficient_privilege then ok := true; end;
+  reset role;
+  if not ok then raise exception 'ALLERGEN TEST FAILED: A5 owner approved a dish'; end if;
   perform set_config('request.jwt.claims', c_bar, true);
   set local role authenticated;
   ok := false;
   begin perform public.allergen_approve(r_pie, null); exception when insufficient_privilege then ok := true; end;
   reset role;
-  if not ok then raise exception 'ALLERGEN TEST FAILED: A5 Bar manager approved a dish'; end if;
+  if not ok then raise exception 'ALLERGEN TEST FAILED: A5 department manager approved a dish'; end if;
   perform set_config('request.jwt.claims', c_s, true);
   set local role authenticated;
   ok := false;
@@ -152,7 +160,7 @@ begin
   select approved_version_id into v1 from public.allergen_recipes where id = r_pie;
   select jsonb_array_length(allergens) into n from public.allergen_dish_versions where id = v1;
   reset role;
-  if v1 is null or n <> 4 then raise exception 'ALLERGEN TEST FAILED: A5 Kitchen manager approval (% allergens)', n; end if;
+  if v1 is null or n <> 4 then raise exception 'ALLERGEN TEST FAILED: A5 Head Chef approval (% allergens)', n; end if;
   if (select components -> 0 ->> 'label' from public.allergen_dish_versions where id = v1) <> 'Pastry' then
     raise exception 'ALLERGEN TEST FAILED: A5 component breakdown missing';
   end if;
@@ -266,6 +274,48 @@ begin
   if not ok then raise exception 'ALLERGEN TEST FAILED: A10 another organisation uploaded a spec sheet'; end if;
   passed := passed + 1;
 
-  raise exception 'ALLERGEN TESTS PASSED (%/10)', passed;
+  -- A11 Only the Head Chef changes allergen information. The owner reads it and
+  --     can appoint a Head Chef, but cannot change ingredients or dishes, and
+  --     cannot give the allergen permissions to any other role.
+  if exists (select 1 from public.role_permissions rp join public.roles r on r.id = rp.role_id
+             where r.organisation_id = org_a and rp.permission_key in ('allergens.manage', 'allergens.approve')
+               and r.key <> 'head_chef') then
+    raise exception 'ALLERGEN TEST FAILED: A11 a role other than Head Chef can change allergens';
+  end if;
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  select count(*) into n from public.allergen_ingredients where organisation_id = org_a;
+  ok := false;
+  begin insert into public.allergen_ingredients (organisation_id, name) values (org_a, 'Owner added');
+  exception when insufficient_privilege then ok := true; end;
+  if not ok or n <> 2 then reset role; raise exception 'ALLERGEN TEST FAILED: A11 owner added an ingredient or saw %', n; end if;
+  ok := false;
+  begin perform public.allergen_save_ingredient(i_flour, items); exception when insufficient_privilege then ok := true; end;
+  if not ok then reset role; raise exception 'ALLERGEN TEST FAILED: A11 owner changed allergens'; end if;
+  update public.allergen_recipes set name = 'Renamed by owner' where id = r_pie;
+  get diagnostics n = row_count;
+  if n <> 0 then reset role; raise exception 'ALLERGEN TEST FAILED: A11 owner renamed a dish'; end if;
+  -- Appointing: move the Bar manager to Head Chef, and invite one
+  update public.memberships set role_id = (select id from public.roles where organisation_id = org_a and key = 'head_chef')
+  where id = mbar;
+  get diagnostics n = row_count;
+  if n <> 1 then reset role; raise exception 'ALLERGEN TEST FAILED: A11 owner could not appoint a Head Chef'; end if;
+  insert into public.invitations (organisation_id, email, role_id, token_hash)
+  values (org_a, 'chef-' || sfx || '@example.test', (select id from public.roles where organisation_id = org_a and key = 'head_chef'), encode(sha256(convert_to(sfx, 'UTF8')), 'hex'));
+  -- ... but not hand the allergen permissions to a custom role
+  insert into public.roles (organisation_id, key, name) values (org_a, 'sous_' || sfx, 'Sous chef') returning id into custom;
+  ok := false;
+  begin insert into public.role_permissions (organisation_id, role_id, permission_key) values (org_a, custom, 'allergens.manage');
+  exception when insufficient_privilege then ok := true; end;
+  reset role;
+  if not ok then raise exception 'ALLERGEN TEST FAILED: A11 owner granted allergens.manage to a custom role'; end if;
+  perform set_config('request.jwt.claims', c_bar, true);
+  set local role authenticated;
+  ok := private.can_approve_allergens(org_a);
+  reset role;
+  if not ok then raise exception 'ALLERGEN TEST FAILED: A11 appointed Head Chef cannot approve'; end if;
+  passed := passed + 1;
+
+  raise exception 'ALLERGEN TESTS PASSED (%/11)', passed;
 end;
 $t$;

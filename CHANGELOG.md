@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Changed — 03/12/2026 · Allergens: Head Chef only (owner decision)
+- **Only the Head Chef** adds and changes suppliers, ingredients, dishes, sub-recipes and their allergens, and approves allergen information. Every other person — owners and managers included — can only read the approved information, confirm they have read changes, and print or download the chart.
+- New **Head Chef** role in every workspace (existing ones included), with the Department Manager's permissions plus allergen management and approval. Owners and admins appoint a Head Chef in Settings → People (invite, or change someone's role) with the new `allergens.assign` permission, which does not let them change allergen information. The allergen permissions cannot be given to any other role, including custom roles.
+- Approval no longer needs a Kitchen department assignment; the Head Chef role is the rule.
+- Owners and admins see "Only the Head Chef changes allergen information" on the allergen pages, with a link to People. Wording now says "the Head Chef" where it said "a manager".
+- **Tests:** `allergens_test.sql` 11/11 (new A11); `rls_core_test.sql` 17/17 and `rls_phase2_test.sql` 14/14 re-run (P13 updated: Allergens no longer depends on Menu Knowledge, so it now checks Rota → Time & Attendance); `access_demo_test.sql` passed; `e2e/phase5a-allergens.spec.ts` rewritten (the owner appoints Sam as Head Chef, Sam does the allergen work, the owner is read-only), with `phase2` and `stage-d` re-run.
+
 ### Added — 03/12/2026 · Phase 5a: allergens and recipe change control
 - **Allergens** (Knowledge → Allergens; the Allergen Management module is recommended for restaurants and catering businesses and switched on when such a workspace is created; other workspaces can switch it on in Settings → Modules). Tabs: Look up, Chart, and for managers Dishes, Ingredients, Suppliers.
 - **Ingredients:** the 14 allergens with the FSA names (docs/ALLERGEN_SOURCES.md). Each is Contains, May contain, Not present or Not checked; "Contains" cereals containing gluten or tree nuts must name which ones; "May contain" needs a reason. Records where the information came from (spec sheet, label, supplier statement), who checked it and when, the full ingredient list, the supplier and a specification sheet (private upload, PDF or photo, 10 MB).

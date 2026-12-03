@@ -37,6 +37,7 @@ export const PERMISSIONS = [
   "pay.manage",
   "allergens.manage",
   "allergens.approve",
+  "allergens.assign",
 ] as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[number];

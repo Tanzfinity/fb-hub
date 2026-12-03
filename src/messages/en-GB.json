@@ -3008,7 +3008,7 @@
       "recipe_details": "Dish details changed ({subject})."
     },
     "lookup": {
-      "description": "Approved allergen information for each dish. Only versions a manager has approved are shown.",
+      "description": "Approved allergen information for each dish. Only versions the Head Chef has approved are shown.",
       "changedTitle": "{count, plural, one {# dish has} other {# dishes have}} new allergen information",
       "changedBody": "Open each dish marked “Changed” and confirm you have read it.",
       "search": "Search dishes",
@@ -3017,10 +3017,13 @@
       "noMatch": "No approved dishes match your search",
       "empty": "No approved dishes yet",
       "emptyManager": "Add dishes and their ingredients, then approve them so staff can see them here.",
-      "emptyStaff": "Ask the kitchen or a manager. Until a dish is approved here, do not guess.",
+      "emptyStaff": "Ask the Head Chef. Until a dish is approved here, do not guess.",
       "goToDishes": "Go to dishes",
       "changed": "Changed",
-      "confirmed": "Thanks, we’ve recorded that you read it."
+      "confirmed": "Thanks, we’ve recorded that you read it.",
+      "readOnlyTitle": "Only the Head Chef changes allergen information",
+      "readOnlyBody": "You can read, print and confirm allergen information. Dishes, ingredients and approvals are kept by the Head Chef. To appoint one, invite them or change someone’s role to Head Chef.",
+      "appointLink": "Go to People"
     },
     "dishes": {
       "title": "Dishes",
@@ -3064,7 +3067,7 @@
       "confirmRead": "I have read this",
       "readCount": "{count, plural, =0 {Nobody has} one {# person has} other {# people have}} confirmed reading this version.",
       "notApprovedTitle": "Not approved",
-      "notApprovedBody": "Staff cannot see this dish until a manager approves its allergen information.",
+      "notApprovedBody": "Staff cannot see this dish until the Head Chef approves its allergen information.",
       "linesHeading": "Ingredients and sub-recipes",
       "linesDescription": "Everything that goes into this recipe. Changing this list marks an approved dish as needing review.",
       "unknownLine": "Removed item",
@@ -3111,7 +3114,7 @@
       "note": "Approval note",
       "noteHint": "What changed, for staff and the record",
       "confirm": "I have checked the suggested allergens against the ingredients and how this dish is prepared",
-      "confirmHint": "Approval needs Kitchen or all-department access.",
+      "confirmHint": "Only the Head Chef can approve allergen information.",
       "approve": "Approve and publish",
       "approved": "Version {number} approved and shown to staff."
     },
@@ -3183,7 +3186,7 @@
       "may": "May contain",
       "none": "–",
       "empty": "No approved dishes yet",
-      "emptyBody": "Dishes appear here once a manager approves their allergen information.",
+      "emptyBody": "Dishes appear here once the Head Chef approves their allergen information.",
       "versionColumn": "Version",
       "approvedOn": "Approved on",
       "approvedByColumn": "Approved by",

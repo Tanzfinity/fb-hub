@@ -221,21 +221,23 @@ begin
 
   -- P13 Module rules: availability and dependencies are enforced
   reset role;
-  update public.modules set status = 'available' where key in ('menu_knowledge', 'allergens');
+  -- Allergens no longer depends on Menu Knowledge (Phase 5a), so P13 uses Rota -> Time & Attendance,
+  -- starting from neither module on (business templates may switch them on at creation).
+  delete from public.organisation_modules where organisation_id = org_a and module_key in ('rota', 'time_attendance');
   perform set_config('request.jwt.claims', c_a, true);
   set local role authenticated;
   ok := false;
   begin insert into public.organisation_modules (organisation_id, module_key) values (org_a, 'stock'); exception when insufficient_privilege or raise_exception then ok := true; end;
   if not ok then raise exception 'PHASE 2 TEST FAILED: P13 coming-soon module enabled'; end if;
   ok := false;
-  begin insert into public.organisation_modules (organisation_id, module_key) values (org_a, 'allergens'); exception when raise_exception then ok := true; end;
+  begin insert into public.organisation_modules (organisation_id, module_key) values (org_a, 'time_attendance'); exception when raise_exception then ok := true; end;
   if not ok then raise exception 'PHASE 2 TEST FAILED: P13 dependency not enforced'; end if;
-  insert into public.organisation_modules (organisation_id, module_key) values (org_a, 'menu_knowledge');
-  insert into public.organisation_modules (organisation_id, module_key) values (org_a, 'allergens');
+  insert into public.organisation_modules (organisation_id, module_key) values (org_a, 'rota');
+  insert into public.organisation_modules (organisation_id, module_key) values (org_a, 'time_attendance');
   ok := false;
-  begin update public.organisation_modules set disabled_at = now() where organisation_id = org_a and module_key = 'menu_knowledge'; exception when raise_exception then ok := true; end;
+  begin update public.organisation_modules set disabled_at = now() where organisation_id = org_a and module_key = 'rota'; exception when raise_exception then ok := true; end;
   if not ok then raise exception 'PHASE 2 TEST FAILED: P13 disabled a module others depend on'; end if;
-  update public.organisation_modules set disabled_at = now() where organisation_id = org_a and module_key = 'allergens';
+  update public.organisation_modules set disabled_at = now() where organisation_id = org_a and module_key = 'time_attendance';
   get diagnostics n = row_count;
   if n <> 1 then raise exception 'PHASE 2 TEST FAILED: P13 could not disable module'; end if;
   passed := passed + 1;
@@ -246,7 +248,7 @@ begin
   set local role authenticated;
   ok := false;
   begin
-    update public.organisation_modules set disabled_at = null where organisation_id = org_a and module_key = 'allergens';
+    update public.organisation_modules set disabled_at = null where organisation_id = org_a and module_key = 'time_attendance';
     get diagnostics n = row_count;
     ok := (n = 0);
   exception when insufficient_privilege then ok := true; end;
