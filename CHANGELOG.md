@@ -4,6 +4,9 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Docs — 03/12/2026 · Progress after the leave window
+- The owner accepted the leave window ("Perfect"); the showcase demo was rebuilt at the owner's request and now has the owner's leave types. PROGRESS.md and PROJECT_PLAN.md updated (status, what is left, sick-leave compliance decision).
+
 ### Added — 03/12/2026 · Leave window on the rota, the owner's leave types and sick leave (owner request)
 - **Two-step leave window:** "Record leave" (from a cell's options menu, or the new button by "Build week") opens **Leave details**: who is taking leave, when it starts, a searchable list of leave types, and Full day / Part day (from–to times) / Multiple days (last day). **Review and submit** then shows the shifts the leave overlaps and asks whether to keep them on the rota, make them open shifts or delete them; hours per day and team (with a row per day); holiday entitlement, booked, pending and what is left after this leave ("Insufficient balance" below zero); payable hours; the reason; and whether to create it as Approved or Pending. Previous goes back without losing anything. One hours-per-day figure and one team apply to the whole leave (not set day by day).
 - **Saved straight away and can be deleted:** recording leave is not a draft change; it is saved with the chosen handling of shifts in one database transaction (`record_leave_with_shifts()`), and any day off marked on those days is cleared. On the board, a leave badge opens a menu with **Delete leave**: it is kept in the person's history as cancelled and they are notified. Managers can delete any pending or approved leave for people they manage, including requests the person made; staff can still cancel only their own requests.

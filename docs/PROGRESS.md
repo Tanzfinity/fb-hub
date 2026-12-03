@@ -9,7 +9,7 @@ _Last updated: 03/12/2026 · One-page summary of where Taventra Hub stands. Deta
 - **Database:** Supabase project "Taventra Hub app (London)" (`ydqcnuypokrdcpplzaie`, eu-west-2, Free plan). The old Ireland project is paused.
 - **Hosting:** Vercel Hobby (project `fb-hub`), for the owner's own testing only. Each push to the branch builds a new deployment; the latest (`a16c87f`) deployed successfully.
 - **Spend:** £0 of the £100 budget (see [BUDGET.md](BUDGET.md)).
-- **Phase:** Phases 0–5 are complete and approved, along with redesign Stages A–E, H and I. The rota board work (R1–R6) and the fixes of 03/12/2026 are delivered and waiting for the owner's review. Phases 6–8 and the AI stages have not started.
+- **Phase:** Phases 0–5 are complete and approved, along with redesign Stages A–E, H and I. The rota board work (R1–R6), the rota board improvements and the fixes of 03/12/2026 are delivered and waiting for the owner's formal approval. The leave window was accepted by the owner on 03/12/2026 ("Perfect"). Phases 6–8 and the AI stages have not started.
 
 ## 2. What is built
 
@@ -28,6 +28,7 @@ _Last updated: 03/12/2026 · One-page summary of where Taventra Hub stands. Deta
 | Food safety records (Phase 5b) | Equipment temperatures, deliveries, cleaning schedules, food safety issues, printable records for an inspection | ✔ Approved 03/12/2026 |
 | Food safety hardening (Phase 5c) | Offline temperatures and cleaning, photo evidence, checklist countersigning, how long records are kept (deleted by the owner, not automatically) | ✔ Approved 03/12/2026 |
 | Rota board (R1–R6) | See §3 | Delivered 03/12/2026, waiting for review |
+| Leave window | Two-step leave recording on the rota, the owner's leave types, sick leave without reasons, delete leave | ✔ Accepted by the owner 03/12/2026 |
 
 ## 3. Delivered, waiting for your review
 
@@ -43,18 +44,18 @@ _Last updated: 03/12/2026 · One-page summary of where Taventra Hub stands. Deta
 
 **Rota board improvements (03/12/2026, owner request):** lighter and faster board, smooth drag to move or copy, "Day off" on empty cells, change a person's shifts to someone else from their name, "Add person", full screen and a closed-by-default stats panel for more room, and a Department filter that takes several departments at once. Vercel Functions pinned to London in `vercel.json`.
 
-**Leave window (03/12/2026, owner request):** "Record leave" on the rota opens a two-step window like the owner's previous system. Step 1: who, start date, a searchable list of leave types, and full day, part day or several days. Step 2 (Review and submit): the shifts the leave overlaps, with a choice to keep them, make them open shifts or delete them; hours per day and team; holiday entitlement and what is left ("Insufficient balance" when it goes below zero); payable hours; a reason (required for some types); approved or pending. It saves at once, and the leave can be deleted again from its badge on the rota (kept in history as cancelled, and the person is told). The default types are now the owner's list, including Statutory sick leave, which records only that someone was off (no reason, no documents). No document uploads.
+**Leave window (03/12/2026, owner request; accepted by the owner 03/12/2026):** "Record leave" on the rota opens a two-step window like the owner's previous system. Step 1: who, start date, a searchable list of leave types, and full day, part day or several days. Step 2 (Review and submit): the shifts the leave overlaps, with a choice to keep them, make them open shifts or delete them; hours per day and team; holiday entitlement and what is left ("Insufficient balance" when it goes below zero); payable hours; a reason (required for some types); approved or pending. It saves at once, and the leave can be deleted again from its badge on the rota (kept in history as cancelled, and the person is told). The default types are now the owner's list, including Statutory sick leave, which records only that someone was off (no reason, no documents). No document uploads.
 
 ## 4. Showcase demo
 
 - **What it is:** "Oakmere House Hotel & Brasserie", a fictional hotel and brasserie with 70 people. It covers rotas, tasks, checklists, procedures, incidents, briefings, allergens, food safety records, countersigned checklists and the R4–R6 rota planning data.
 - **Sign-in:** `demo@fbhub.test`. The password is never stored in the repository; the owner keeps it.
-- **Last rebuilt:** 03/12/2026. It is rebuilt only when the owner asks (`select private.build_showcase_demo();`). Visitors can change the demo, and their changes stay until the next rebuild.
+- **Last rebuilt:** 03/12/2026 (late evening, owner request, after the leave window; it now has the owner's leave types). It is rebuilt only when the owner asks (`select private.build_showcase_demo();`). Visitors can change the demo, and their changes stay until the next rebuild.
 - **HR & Pay is off in the demo**, because that module needs two-step sign-in.
 
 ## 5. Tests (all passing on 03/12/2026)
 
-- **Database:** 27 SQL suites (security and behaviour, listed in CLAUDE.md).
+- **Database:** 27 SQL suites (security and behaviour, listed in CLAUDE.md); `leave_types_test.sql` is now 12/12.
 - **Unit:** 150 tests.
 - **End-to-end:** 19 browser specs on fresh test businesses. The platform-admin spec runs only when the test owner is temporarily made a platform admin.
 - **How to run the end-to-end specs:**
@@ -79,6 +80,7 @@ _Last updated: 03/12/2026 · One-page summary of where Taventra Hub stands. Deta
 - **Phase 8:** pilot and launch preparation (security and performance testing, legal, pilot onboarding).
 - **HR:** staff documents (deferred by the owner), tips, minimum-wage age checks.
 - **Rota:** shift reminders (need a scheduled job), holiday pay for irregular hours.
+- **Leave:** document uploads for leave (left out at the owner's request), different hours or team for each day of one leave, demo sample data for sick, part-day and pending leave.
 - **Allergens:** customer allergen requirements, menus and PPDS labels, free-from claims.
 - **Food safety:** probe and sensor integrations (paid hardware), HACCP plan builder, supplier approval.
 
