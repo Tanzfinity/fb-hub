@@ -119,7 +119,9 @@ export async function AppShell({
               <>
                 <span className="font-semibold">{t("demo.banner")}</span>
                 <span>
-                  {t("demo.expires", { time: formatDateTime(workspace.organisation.demo_expires_at) })}
+                  {t("demo.expires", {
+                    time: formatDateTime(workspace.organisation.demo_expires_at),
+                  })}
                 </span>
               </>
             ) : (
