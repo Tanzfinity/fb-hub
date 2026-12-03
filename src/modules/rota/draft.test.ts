@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { applyDraft, diffDraft, onDate, summarise, type BoardBase, type BoardShift } from "./draft";
+import {
+  applyDraft,
+  diffDraft,
+  onDate,
+  summarise,
+  type BoardBase,
+  type BoardShift,
+  type DraftOp,
+} from "./draft";
 
 const LOC = "loc-1";
 const shift = (over: Partial<BoardShift>): BoardShift => ({
@@ -114,14 +122,14 @@ describe("batches (Build week)", () => {
   it("adds several shifts and assignments as one change, and removing it undoes them all", () => {
     const added = shift({ id: "new-srv-1", membershipId: "ann", status: "draft" });
     const open = shift({ id: "new-srv-2", membershipId: null, status: "draft" });
-    const batch = {
+    const batch: DraftOp = {
       kind: "batch",
       ops: [
         { kind: "add", shift: added },
         { kind: "add", shift: open },
         { kind: "assign", id: "new-srv-2", membershipId: "bob" },
       ],
-    } as const;
+    };
     const d = applyDraft(base, [batch]);
     expect(d.shifts.find((s) => s.id === "new-srv-2")?.membershipId).toBe("bob");
     const changes = diffDraft(base, [batch], LOC);
