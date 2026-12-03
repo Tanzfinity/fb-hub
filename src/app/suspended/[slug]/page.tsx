@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title"), robots: { index: false, follow: false } };
 }
 
-/** Shown to members of a business that F&B Hub has suspended. */
+/** Shown to members of a business that Taventra Hub has suspended. */
 export default async function SuspendedPage({ params }: PageProps<"/suspended/[slug]">) {
   const { slug } = await params;
   await requireUser(`/suspended/${slug}`);
@@ -24,7 +24,7 @@ export default async function SuspendedPage({ params }: PageProps<"/suspended/[s
   if (!info) notFound();
   return (
     <div className="flex min-h-full flex-1 flex-col items-center px-4 py-12">
-      <Link href="/app" className="mb-8" aria-label="F&B Hub">
+      <Link href="/app" className="mb-8" aria-label="Taventra Hub">
         <Logo />
       </Link>
       <main id="main" className="flex w-full max-w-lg flex-col gap-4">

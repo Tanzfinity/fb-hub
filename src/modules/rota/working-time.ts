@@ -4,7 +4,7 @@ import { isoToLondonLocal } from "@/core/time";
  * Working Time Regulations 1998 checks for a rota, as warnings for a manager to
  * review. They are not legal advice, and some rules have exceptions (for
  * example compensatory rest, or a 48-hour break per fortnight instead of 24
- * hours per week) that F&B Hub cannot know about.
+ * hours per week) that Taventra Hub cannot know about.
  */
 export type WtShift = {
   id: string;

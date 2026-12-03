@@ -41,13 +41,13 @@ Nine colours a business can give each department: teal, blue, violet, pink, red,
 
 _The sections below describe the previous "Linen & Ink" identity (superseded 01/12/2026) and are kept for history._
 
-F&B Hub's visual identity is an **original blend** of five owner-selected references. Principles were borrowed; no logos, copy, images, layouts or exact colour values were copied.
+Taventra Hub's visual identity is an **original blend** of five owner-selected references. Principles were borrowed; no logos, copy, images, layouts or exact colour values were copied.
 
 ## 1. Reference synthesis
 
 All five sites were reviewed on 01/12/2026 with a headless browser (desktop 1440 px and iPhone 13), reading computed fonts, colours, radii and shadows.
 
-| Reference | What we took (principle) | How F&B Hub expresses it |
+| Reference | What we took (principle) | How Taventra Hub expresses it |
 |---|---|---|
 | **glowsince.com** | Calm premium mood; dark hero; huge light-weight headline with one italic serif accent word; uppercase tracked eyebrows; wave transitions | Dark **ink** hero, `accent-word` in Instrument Serif italic, `.eyebrow`, wave divider |
 | **sirvoy.com** | Warm blush page background, charcoal text, coral highlight, pill buttons, large rounded cards, soft deep shadows | **Linen** background, ink text, **paprika** highlight (decorative only), pill buttons, 20 px card radius, layered shadows |
@@ -135,4 +135,4 @@ WCAG 2.2 AA: keyboard navigation, 2 px focus ring in primary, semantic HTML, lab
 
 - Run an automated contrast check across all token pairs in CI (Phase 2).
 - Validate employee mobile flows with real staff in Phase 3.
-- Trademark check of the "F&B Hub" name and mark before launch.
+- Trademark check of the "Taventra Hub" name and mark before launch.

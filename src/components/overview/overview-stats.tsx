@@ -25,7 +25,7 @@ type Stat = {
 };
 
 /**
- * Headline numbers for the selected property, only where F&B Hub holds the data:
+ * Headline numbers for the selected property, only where Taventra Hub holds the data:
  * today's checks, open tasks, open issues and approvals waiting. Every count
  * runs under the manager's RLS, so department scoping applies.
  */

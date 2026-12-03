@@ -6,7 +6,7 @@ _Last updated: 01/12/2026 · Current phase: **Phase 2 complete (01/12/2026) — 
 
 | Question | Finding |
 |---|---|
-| What is configured? | Private GitHub repo `Tanzfinity/fb-hub` (default branch `main`). Supabase organisation "F&B Hub" (Free plan) with project **"F&B Hub app"** (`eu-west-1`, Postgres 17, healthy). |
+| What is configured? | Private GitHub repo `Tanzfinity/fb-hub` (default branch `main`). Supabase organisation "Taventra Hub" (Free plan) with project **"Taventra Hub app"** (`eu-west-1`, Postgres 17, healthy). |
 | What is missing? | All application code; `supabase/` config and migrations; environment variable template; CI; licence decision. |
 | Does it run locally? | No — there is no code yet. Node 22 and pnpm are available in the dev container. Docker daemon is **not** available in the cloud container, so the local Supabase stack cannot run there (it can on the owner's machine). |
 | Are Supabase credentials available? | Not in the dev environment (no env vars). The Supabase management connection is available read-only for inspection. Phase 1 needs the project URL + publishable key (public, safe for browser) — **no service-role key**. |
@@ -50,7 +50,7 @@ _Last updated: 01/12/2026 · Current phase: **Phase 2 complete (01/12/2026) — 
 8. **CI** — GitHub Actions: install, lint, typecheck, unit tests, build. (No deployment job.)
 9. **Docs** — update DATABASE_SCHEMA migration log, CHANGELOG, README setup instructions.
 
-**Where migrations run:** written and reviewed in the repo. Applying them to the remote "F&B Hub app" project changes external configuration and therefore **requires owner approval**. Preferred: owner runs the local Supabase stack (Docker) for development; remote apply after review.
+**Where migrations run:** written and reviewed in the repo. Applying them to the remote "Taventra Hub app" project changes external configuration and therefore **requires owner approval**. Preferred: owner runs the local Supabase stack (Docker) for development; remote apply after review.
 
 ## 3a. Phase 1 completion report (01/12/2026)
 
@@ -113,7 +113,7 @@ The owner reviewed the audit and design proposal (`docs/design/experience-propos
 | — | 02/12/2026 owner requests before Stage C: Training removed; access by approval with Request access and /admin; private demo sandbox; landing page with device mock-ups. No online payments | ✔ 02/12/2026 |
 | H | Rota, time and attendance, leave, Working Time checks | H1 (rota, open shifts, leave, availability, Working Time warnings) ✔ approved 02/12/2026. H1b (staffing levels, suggestions and auto-fill, drag and drop, templates, swaps, leave balances) ✔ approved 02/12/2026. H2 (clocking by tablet or QR with location, breaks, timesheets, approval) ✔ 02/12/2026. Rota views (department colours, day view, department filter, grouping, printing) ✔ 02/12/2026. H3 (owner request 02/12/2026, from the workforce.com comparison): H3a types of leave and bank holidays ✔ 03/12/2026; H3b payroll checks, rota vs actual, automatic approval ✔ 03/12/2026; H3c more views, staffing chart, availability approval, reports, overview additions ✔ 03/12/2026 — H3 ✔ approved 03/12/2026. H4 (owner request 03/12/2026): department managers plan only their departments, training shifts kept apart in cost, naming someone on an open shift ✔ 03/12/2026 — ✔ approved 03/12/2026. Later: labour cost (needs pay rates, Stage I), shift reminders (needs a scheduled job), holiday pay for irregular hours. H2 (clocking, timesheets, swaps, labour cost) next |
 | — | 02/12/2026 owner request before Stage I: platform admin Businesses dashboard (overview, search, modules, demos, suspend/reactivate, audit log) | ✔ approved 02/12/2026 |
-| I | Onboarding and staff accounts (documents, pay rates, tips, payslips, payroll export). F&B Hub will not run payroll itself | Stage I ✔ approved 02/12/2026: HR & Pay module (personal details with encrypted NI, pay rates, payroll export, rota labour cost, HR access log) behind two-step sign-in. Later: documents (deferred by owner), retention and automatic deletion (needs a scheduled job), tips, minimum-wage age checks |
+| I | Onboarding and staff accounts (documents, pay rates, tips, payslips, payroll export). Taventra Hub will not run payroll itself | Stage I ✔ approved 02/12/2026: HR & Pay module (personal details with encrypted NI, pay rates, payroll export, rota labour cost, HR access log) behind two-step sign-in. Later: documents (deferred by owner), retention and automatic deletion (needs a scheduled job), tips, minimum-wage age checks |
 
 ## 3h. Phase 5a completion report (03/12/2026) — allergens and recipe change control
 Delivered (staff-facing only): suppliers; ingredients with the 14 allergens (Contains needs the named cereal or nut, May contain needs a reason), source, checked by and date, full ingredient list and a spec-sheet upload; dishes and sub-recipes with lines and kitchen cross-contact; computed suggested allergens; approval into immutable dish versions (blocked while anything is not checked; needs `allergens.approve`); change control ("Needs review", last approved version stays live); staff notification of a new version and read confirmation; staff lookup with "always check" wording; approved-only chart with print and CSV; three Action Centre items. Left out on purpose: customer allergen requirements ("collect less"), menus and PPDS labels, free-from claims. Scotland (Food Standards Scotland) still to review (checklist 4.5). Verification: SECURITY.md §1s. Awaiting owner approval before 5b (food safety records).
@@ -131,11 +131,11 @@ Delivered: temperature readings and cleaning sign-offs work offline (kept on the
 ## 4. Outstanding decisions for the owner
 
 1. ~~Approve Phase 0~~ — approved 01/12/2026. MVP 1 scope change (temperatures + handovers in Phase 3) to be confirmed before Phase 3.
-2. **Phase 1 database target:** may I apply reviewed migrations to the remote "F&B Hub app" project, or should development stay local-only for now?
+2. **Phase 1 database target:** may I apply reviewed migrations to the remote "Taventra Hub app" project, or should development stay local-only for now?
 3. **Supabase ↔ GitHub integration:** is automatic migration deployment on `main` enabled? (Affects branch protection and review flow.)
 4. **Credentials:** provide the project URL and publishable key for local `.env.local` (never committed), when ready.
 5. ~~Design reference~~ — five reference sites reviewed and blended into the adopted "Linen & Ink" identity (01/12/2026, owner request).
-6. ~~Which Supabase project~~ — owner confirmed **"F&B Hub app"** (ref `rsunrzmqwyklcxfbjdlz`) is the F&B Hub project, 01/12/2026. The other project is unrelated and must not be touched. **02/12/2026:** owner chose to move to London: the new project **"F&B Hub app (London)"** (`ydqcnuypokrdcpplzaie`, eu-west-2, Free plan, £0) is now the F&B Hub project; the Ireland one is paused (restorable for 90 days).
+6. ~~Which Supabase project~~ — owner confirmed **"Taventra Hub app"** (ref `rsunrzmqwyklcxfbjdlz`) is the Taventra Hub project, 01/12/2026. The other project is unrelated and must not be touched. **02/12/2026:** owner chose to move to London: the new project **"Taventra Hub app (London)"** (`ydqcnuypokrdcpplzaie`, eu-west-2, Free plan, £0) is now the Taventra Hub project; the Ireland one is paused (restorable for 90 days).
 7. **Region:** stay on eu-west-1 (Ireland) or create a London (eu-west-2) project later? (Free plan allows only 2 active projects; both are in use.)
 8. **Customer interviews:** can you arrange 8–12 operator conversations before Phase 3?
 9. ~~Licence~~ — proprietary, all rights reserved (owner confirmed 01/12/2026).

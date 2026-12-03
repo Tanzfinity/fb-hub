@@ -1,4 +1,4 @@
-/* F&B Hub service worker: push notifications only (no caching). */
+/* Taventra Hub service worker: push notifications only (no caching). */
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
@@ -9,11 +9,11 @@ self.addEventListener("push", (event) => {
   } catch {
     data = {};
   }
-  const title = typeof data.title === "string" && data.title ? data.title : "F&B Hub";
+  const title = typeof data.title === "string" && data.title ? data.title : "Taventra Hub";
   const url = typeof data.url === "string" && data.url.startsWith("/") ? data.url : "/";
   event.waitUntil(
     self.registration.showNotification(title, {
-      body: "Tap to open F&B Hub.",
+      body: "Tap to open Taventra Hub.",
       icon: "/icon.svg",
       badge: "/icon.svg",
       tag: typeof data.tag === "string" ? data.tag : undefined,

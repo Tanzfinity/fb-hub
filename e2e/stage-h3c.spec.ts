@@ -179,7 +179,7 @@ test("Stage H3c: availability approval, rota views, workforce reports and birthd
     await page.goto(`/app/${slug}/staff/reports`);
     await expect(page.getByRole("heading", { name: "Workforce reports" })).toBeVisible();
     await expect(page.getByText("Use with care")).toBeVisible();
-    await expect(page.getByText(/F&B Hub does not make decisions about anyone/)).toBeVisible();
+    await expect(page.getByText(/Taventra Hub does not make decisions about anyone/)).toBeVisible();
     await expect(page.getByRole("heading", { name: "Overtime" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Rota changes" })).toBeVisible();
     await expect(page.getByText(/added a shift/).first()).toBeVisible();

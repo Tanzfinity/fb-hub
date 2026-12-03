@@ -55,7 +55,7 @@ export default async function ReportsPage({
   const { current, properties } = await getCurrentProperty(ws);
   const locationId = scope === "property" ? (current?.id ?? null) : null;
   const today = londonToday();
-  // Reports go back to the day the business started using F&B Hub.
+  // Reports go back to the day the business started using Taventra Hub.
   const since = isoToLondonLocal(ws.organisation.created_at).slice(0, 10);
   const { period, from, to } = resolvePeriod(sp, today, since);
 

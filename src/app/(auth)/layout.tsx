@@ -21,7 +21,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
           className="pointer-events-none absolute -top-40 -right-40 size-[32rem] rounded-full bg-[radial-gradient(circle,rgb(28_155_145/0.25),transparent_65%)]"
           aria-hidden
         />
-        <Link href="/" aria-label="F&B Hub home" className="relative">
+        <Link href="/" aria-label="Taventra Hub home" className="relative">
           <Logo />
         </Link>
 
@@ -65,7 +65,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
       </aside>
 
       <div className="flex flex-1 flex-col items-center justify-center px-4 py-10 sm:py-16">
-        <Link href="/" className="mb-8 lg:hidden" aria-label="F&B Hub home">
+        <Link href="/" className="mb-8 lg:hidden" aria-label="Taventra Hub home">
           <Logo />
         </Link>
         <main id="main" className="w-full max-w-md">

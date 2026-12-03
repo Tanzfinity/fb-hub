@@ -134,7 +134,7 @@ has_permission(org_id uuid, permission_key text, location_id uuid default null) 
 
 - **Device registration:** the Me/More page switch registers `public/sw.js` (push and notification clicks only, no caching), subscribes with the public VAPID key (`src/lib/push.ts`) and saves the subscription through `save_push_subscription()` (signed-in, non-demo users; a shared device moves to whoever uses it now). `push_subscriptions` is readable and deletable only by its owner.
 - **Sending:** an `after insert` trigger on `notifications` calls the `send-push` Edge Function through `pg_net` with the notification ID only, and only when the recipient has a device. The function (no JWT, it authenticates nothing from the caller) claims the notification by setting `pushed_at` (fresh notifications only, at most once), reads the recipient's devices with the Supabase-provided service key, signs with `VAPID_PRIVATE_KEY` (Edge Function secret) and removes endpoints that return 404/410.
-- **Privacy:** the push contains only the title and a relative link; lock screens show "Tap to open F&B Hub." as the body.
+- **Privacy:** the push contains only the title and a relative link; lock screens show "Tap to open Taventra Hub." as the body.
 - **Limits:** on iPhone/iPad, Web Push works only for the app added to the Home Screen. Browser push services do not charge for Web Push [S]; Edge Function use is expected to stay within the free plan at pilot scale, to be confirmed against current Supabase limits [A].
 - Source: `supabase/functions/send-push/index.ts` (deployed by the MCP tools; Deno, excluded from the Next.js typecheck and lint).
 
@@ -211,4 +211,4 @@ The PWA is the mobile strategy until there is evidence (push reliability on iOS,
 | 02/12/2026 | Request path is kept to a minimum of database round trips: local session verification (`getClaims`), one `workspace_context()` call per page, a workspace `loading.tsx` for instant feedback | Implemented |
 | 02/12/2026 | Vercel Functions run in London (lhr1), next to Supabase (eu-west-1, Ireland). Set by the owner in Vercel on 02/12/2026; it was previously a South America region | Implemented (owner) |
 | 02/12/2026 | **Database moved to London** (Supabase `eu-west-2`, project `ydqcnuypokrdcpplzaie`) so staff and HR data stay in the UK. A region cannot be changed, so a new Free-plan project was built from the migrations and the Ireland project paused (the Free plan allows two active projects). Started clean (test data only). Cost £0 | Implemented; owner to update Vercel env vars and Auth URLs |
-| 01/12/2026 | F&B Hub will not run payroll (PAYE/NI/RTI/pensions); it exports approved hours and pay data to UK payroll software | Proposed |
+| 01/12/2026 | Taventra Hub will not run payroll (PAYE/NI/RTI/pensions); it exports approved hours and pay data to UK payroll software | Proposed |

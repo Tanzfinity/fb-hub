@@ -8,12 +8,12 @@ _Last updated: 01/12/2026_
 |---|---|
 | GitHub repository `Tanzfinity/fb-hub` | Private ✔. Empty (no commits on any branch). |
 | Secrets in repository | None (repository empty). `.gitignore` now excludes `.env*` except `.env.example`. |
-| Supabase project "F&B Hub app" | Healthy, Postgres 17, region **eu-west-1 (Ireland)**. Empty `public` schema, no migrations, no storage buckets. |
+| Supabase project "Taventra Hub app" | Healthy, Postgres 17, region **eu-west-1 (Ireland)**. Empty `public` schema, no migrations, no storage buckets. |
 | Supabase security advisors | No findings (nothing to lint yet). |
 | Supabase plan | **Free** — no paid features (e.g. automated daily backups, point-in-time recovery, no-pause guarantee) **[verify current terms]**. |
 | Supabase credentials in dev environment | None present. Phase 1 local development uses a local Supabase stack or, with approval, the remote project's **publishable/anon key only**. |
 | Supabase ↔ GitHub integration | Reported as connected by the owner. **Not inspectable from here.** If "deploy migrations on push to production branch" is enabled, merging `supabase/migrations` into `main` will change the live database. Confirm settings before the first merge. |
-| Second Supabase project "ai-act-ready" in same organisation | Unrelated to F&B Hub; occupies the second free-tier project slot. |
+| Second Supabase project "ai-act-ready" in same organisation | Unrelated to Taventra Hub; occupies the second free-tier project slot. |
 
 ## 1a. Phase 1 verification (01/12/2026)
 
@@ -64,7 +64,7 @@ _Last updated: 01/12/2026_
 | Browser end-to-end tests (`e2e/phase2–4.spec.ts`) | All three passed on a production build. No console errors. Test data deleted afterwards |
 | Supabase security advisor | Warnings only for deliberate RPCs (now also `save_course_draft`, `publish_course`, `submit_training_attempt`, each checking module and permission inside) |
 
-**Personal data (UK GDPR data minimisation):** staff profiles hold only work details. We do not store date of birth, National Insurance numbers, right-to-work documents, bank details or health information; the notes field warns managers not to record sensitive information. Onboarding steps such as "Right to work checked" are reminders only — F&B Hub does not verify legal compliance. Training records are "in-house training" completions, not accredited qualifications.
+**Personal data (UK GDPR data minimisation):** staff profiles hold only work details. We do not store date of birth, National Insurance numbers, right-to-work documents, bank details or health information; the notes field warns managers not to record sensitive information. Onboarding steps such as "Right to work checked" are reminders only — Taventra Hub does not verify legal compliance. Training records are "in-house training" completions, not accredited qualifications.
 
 ## 1e. Access by approval and the public demo (02/12/2026)
 
@@ -139,7 +139,7 @@ _Last updated: 01/12/2026_
   - `kiosk_clock` also needs the person's PIN; five wrong PINs lock that person for 15 minutes, and failed attempts are kept because the function returns instead of raising.
 - Staff see only their own time; time managers see their team at properties they can access. Staff cannot insert or change entries. Managers correct with column grants; originals are kept by trigger. Approved entries are immutable, and approving your own entry is refused.
 - **Location data (UK GDPR):** recorded only at clock events, never in the background. The person is told on screen each time, on the tablet and on the poster. It is visible only to the person and their time managers; external map services are not used. Customers should cover this in their staff privacy notice, and a DPIA is recommended before a pilot (see §3).
-- `Permissions-Policy` changed from `geolocation=()` to `geolocation=(self)` so F&B Hub's own pages can ask for location (third-party frames still cannot).
+- `Permissions-Policy` changed from `geolocation=()` to `geolocation=(self)` so Taventra Hub's own pages can ask for location (third-party frames still cannot).
 - Tests: `supabase/tests/time_attendance_test.sql` — 9/9.
 
 ## 1n. Platform admin and suspension (02/12/2026)
@@ -242,7 +242,7 @@ _Last updated: 01/12/2026_
 
 | Topic | Approach |
 |---|---|
-| Roles | Customer (hospitality business) = **controller** of employee data; F&B Hub = **processor**. Needs a Data Processing Agreement and privacy notice before any pilot. |
+| Roles | Customer (hospitality business) = **controller** of employee data; Taventra Hub = **processor**. Needs a Data Processing Agreement and privacy notice before any pilot. |
 | Data location | **London (eu-west-2) since 02/12/2026** (previously eu-west-1, Ireland; that project is paused). EU→UK transfers are covered by UK adequacy regulations for the EU **[verify status at pilot time]**. Supabase sub-processors to be listed in our privacy notice. A London region (eu-west-2) would avoid the question entirely but requires a new project; decision recorded in PROJECT_PLAN outstanding decisions. |
 | Minimisation | No national insurance numbers, bank details, health data or right-to-work documents in MVP. Employee documents module (later) needs a DPIA first. |
 | Retention | Configurable per organisation; defaults documented before pilot (food safety records often kept for a defined period by policy). |
@@ -253,7 +253,7 @@ _Last updated: 01/12/2026_
 
 ## 4. Product liability wording
 
-- F&B Hub supports record-keeping; it **does not guarantee** food safety, allergen accuracy or legal compliance.
+- Taventra Hub supports record-keeping; it **does not guarantee** food safety, allergen accuracy or legal compliance.
 - Allergen information is shown as **approved by [named manager] on [date]**; the system never states a dish is safe for an allergic customer.
 - Starter templates are labelled as examples to be adapted and approved by the business.
 - Wording to be reviewed by a qualified adviser before commercial launch (cost not yet approved).

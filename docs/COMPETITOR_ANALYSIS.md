@@ -29,7 +29,7 @@ _Last updated: 01/12/2026 · Evidence tags: **[V]** verified primary · **[S]** 
 - **Positioning:** States it is *not* a food safety management system but works alongside one. **[V]**
 - **Strengths:** Hospitality-specific, UK-centred, simple daily-routine model, transparent entry pricing, strong reviews (4.9/5 from 7 Capterra reviews **[S]**), trade-body partnerships (e.g. BII partner page **[V]**).
 - **Weaknesses / complaints (small, partly dated sample):** historically web-only and "clunky on mobile" (2019) **[S]**; offline added recently, and offline completions not synced before scoring count as missed **[V]**; reporting/analytics wanted (older review) **[S]**; per-site pricing may cost more than per-seat for tiny teams (one review) **[S]**; EHOs sometimes unfamiliar with digital records (one review) **[S]**.
-- **Threat level to F&B Hub:** **High** in the daily-ops/food-safety space. We should not try to out-checklist Trail; we compete on the connected SOP/training/allergen loop and handovers.
+- **Threat level to Taventra Hub:** **High** in the daily-ops/food-safety space. We should not try to out-checklist Trail; we compete on the connected SOP/training/allergen loop and handovers.
 
 ### 2.2 Fourth
 - **What it is:** Enterprise hospitality platform: workforce management (incl. HotSchedules), inventory, procurement, recipe & menu engineering, allergen/nutrition publishing; Adaco for hotels. **[V]/[S]**

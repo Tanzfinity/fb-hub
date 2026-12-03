@@ -1,4 +1,4 @@
-// F&B Hub · send-push Edge Function (Web Push).
+// Taventra Hub · send-push Edge Function (Web Push).
 // Called by the notifications_queue_push database trigger with a notification ID
 // only. It reads the notification itself, claims it (each one is pushed at most
 // once, and only within 10 minutes of being created), and sends the title to the

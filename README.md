@@ -1,8 +1,8 @@
-# F&B Hub
+# Taventra Hub
 
 **One intelligent operational workspace for hospitality teams.**
 
-F&B Hub is a modular hospitality operations SaaS for the UK — helping cafés, restaurants, pubs, bars, hotels, B&Bs, caterers and multi-site groups manage daily operations, procedures, training, food safety, handovers and management visibility in one place.
+Taventra Hub is a modular hospitality operations SaaS for the UK — helping cafés, restaurants, pubs, bars, hotels, B&Bs, caterers and multi-site groups manage daily operations, procedures, training, food safety, handovers and management visibility in one place.
 
 > Status: **Phase 2 (onboarding and modules) complete.** Organisations, locations, people, invitations, custom roles, module catalogue and configurable dashboards are working. Phase 3 awaits approval.
 

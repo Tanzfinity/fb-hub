@@ -1,6 +1,6 @@
-# F&B Hub — Compliance and launch checklist
+# Taventra Hub — Compliance and launch checklist
 
-_Started 02/12/2026. A living list of everything F&B Hub must follow, so we can check it item by item before any customer pilot and again before launch._
+_Started 02/12/2026. A living list of everything Taventra Hub must follow, so we can check it item by item before any customer pilot and again before launch._
 
 - **How to use:** tick items as they are done, and add the date and where the evidence is. Do not tick anything from memory.
 - **Not legal advice:** this list records what we found and decided. Before launch, a UK employment and data protection solicitor should check the legal items. That is a paid service and needs owner approval (see BUDGET.md).
@@ -13,10 +13,10 @@ _Started 02/12/2026. A living list of everything F&B Hub must follow, so we can 
 
 | # | Item | Status | Evidence / notes |
 |---|---|---|---|
-| 1.1 | **Roles agreed.** Each customer business is the **controller** of its staff data; F&B Hub is a **processor** for it. F&B Hub is a controller only for its own account data (customer contacts, billing, access requests). | ◐ | SECURITY.md §3. |
+| 1.1 | **Roles agreed.** Each customer business is the **controller** of its staff data; Taventra Hub is a **processor** for it. Taventra Hub is a controller only for its own account data (customer contacts, billing, access requests). | ◐ | SECURITY.md §3. |
 | 1.2 | **Data Processing Agreement** (UK GDPR Art. 28 terms) for customers to accept before use. | ☐ | Needs a solicitor-checked template. |
-| 1.3 | **ICO data protection fee** paid by F&B Hub (as controller of its own customer data) before taking customers. Fees are tiered, £40–£2,900, and only controllers pay. | ☐ | **[V]** [ICO: data protection fee](https://ico.org.uk/for-organisations/data-protection-fee/data-protection-fee), 02/12/2026. A rise of 29.8% has been announced but we could not confirm it is in force **[S]** ([GOV.UK response](https://gov.uk/government/consultations/data-protection-fee-regime-proposed-changes/outcome/data-protection-fee-regime-government-response)). This is spend, so it needs owner approval. |
-| 1.4 | **Privacy notice** for the F&B Hub website and app, plus a **staff privacy notice template** customers can adapt (the ICO publishes an example). | ☐ | **[V]** [ICO staff privacy notice example](https://ico.org.uk/media/4030871/staff-privacy-notice.pdf). |
+| 1.3 | **ICO data protection fee** paid by Taventra Hub (as controller of its own customer data) before taking customers. Fees are tiered, £40–£2,900, and only controllers pay. | ☐ | **[V]** [ICO: data protection fee](https://ico.org.uk/for-organisations/data-protection-fee/data-protection-fee), 02/12/2026. A rise of 29.8% has been announced but we could not confirm it is in force **[S]** ([GOV.UK response](https://gov.uk/government/consultations/data-protection-fee-regime-proposed-changes/outcome/data-protection-fee-regime-government-response)). This is spend, so it needs owner approval. |
+| 1.4 | **Privacy notice** for the Taventra Hub website and app, plus a **staff privacy notice template** customers can adapt (the ICO publishes an example). | ☐ | **[V]** [ICO staff privacy notice example](https://ico.org.uk/media/4030871/staff-privacy-notice.pdf). |
 | 1.5 | **Record of processing activities** (what data, why, lawful basis, who sees it, how long kept) for each module. | ☐ | Draft from DATABASE_SCHEMA.md. |
 | 1.6 | **DPIA** (data protection impact assessment) before a pilot, covering clock-in location (H2) and any HR, pay or document data (Stage I). | ☐ | Location data: SECURITY.md §1m. |
 | 1.7 | **Lawful basis** recorded per purpose (mostly contract or legal obligation for employment records; legitimate interests for location at clock-in, with a balancing test). | ☐ | **[A]** To be confirmed in the DPIA. |
@@ -43,7 +43,7 @@ _Started 02/12/2026. A living list of everything F&B Hub must follow, so we can 
 | 2.8 | **Multi-factor authentication** for owners, admins and anyone who can see HR or pay data (Stage I). | ◐ | Built 02/12/2026: TOTP two-step sign-in, required (in the database) for anyone viewing other people's HR or pay data. Not yet required for all owners/admins. SECURITY.md §1o. |
 | 2.9 | Dependency and security review before launch; penetration test before scale. | ☐ | A pen test is paid, so it needs budget approval. |
 | 2.10 | Audit log of changes on key tables; approved records immutable. | ☑ | `audit_row_change` triggers; approved timesheets are locked. |
-| 2.11 | F&B Hub staff (platform admins) see business **metadata only**, never customer records; every admin action is logged; suspension blocks access without deleting data. | ☑ | `platform_admin_test.sql` 6/6; SECURITY.md §1n. Describe this access in the customer DPA (7.3). |
+| 2.11 | Taventra Hub staff (platform admins) see business **metadata only**, never customer records; every admin action is logged; suspension blocks access without deleting data. | ☑ | `platform_admin_test.sql` 6/6; SECURITY.md §1n. Describe this access in the customer DPA (7.3). |
 
 ## 3. Employment and workforce rules (UK)
 
@@ -52,20 +52,20 @@ _Started 02/12/2026. A living list of everything F&B Hub must follow, so we can 
 | 3.1 | **Working Time records:** keep records adequate to show compliance with the limits (48-hour average, night work, young workers) for **2 years** from when they were made. Opt-out agreements and a list of opted-out workers must be kept. | ◐ | **[V]** [Working Time Regulations 1998 reg. 9](https://legislation.gov.uk/uksi/1998/1833/regulation/9/data.pdf) and reg. 4(2). The rota keeps shifts and timesheets; opt-outs are recorded in Working Time settings. Retention not automated yet. |
 | 3.2 | Working Time warnings (11 h daily rest, 20-minute break over 6 h, 24 h weekly rest, 48 h average) shown as **guidance, not legal advice**. | ☑ | H1; the disclaimer is on the rota page. |
 | 3.3 | **Young workers** (under 18) have stricter limits. These need date of birth (Stage I) before we can check them. | ☐ | **[S]** [Acas: Working Time Regulations](https://acas.org.uk/working-time-rules). |
-| 3.4 | **Annual leave:** statutory minimum 5.6 weeks; the business default in F&B Hub is 28 days (full time, five days a week). | ◐ | **[V]** [GOV.UK holiday entitlement](https://www.gov.uk/holiday-entitlement-rights/calculate-leave-entitlement). |
+| 3.4 | **Annual leave:** statutory minimum 5.6 weeks; the business default in Taventra Hub is 28 days (full time, five days a week). | ◐ | **[V]** [GOV.UK holiday entitlement](https://www.gov.uk/holiday-entitlement-rights/calculate-leave-entitlement). |
 | 3.5 | **Irregular-hours and part-year workers:** holiday builds up at **12.07% of hours worked** in each pay period, for leave years from 1 April 2024. Needs timesheet hours (now available from H2) and pay data. | ☐ | **[V]** [GOV.UK holiday reforms 2024](https://www.gov.uk/government/publications/simplifying-holiday-entitlement-and-holiday-pay-calculations/holiday-pay-and-entitlement-reforms-from-1-january-2024); **[S]** [Acas](https://www.acas.org.uk/irregular-hours-and-part-year-workers). |
 | 3.6 | **Annual leave records** to be kept for **6 years from 6 April 2026**. | ☐ | **[S]** Brightmine summary only; verify against legislation.gov.uk before relying on it. |
 | 3.7 | **Right to work:** copies kept for the length of employment **plus 2 years**, then deleted. | ☐ | **[V]** [GOV.UK: checking right to work](https://www.gov.uk/check-job-applicant-right-to-work). Stage I. |
-| 3.8 | **PAYE records** kept for at least **3 years from the end of the tax year**. F&B Hub will not run payroll; any payroll export must be kept by the customer. | ☐ | **[V]** [GOV.UK: PAYE keeping records](https://www.gov.uk/paye-for-employers/keeping-records). |
+| 3.8 | **PAYE records** kept for at least **3 years from the end of the tax year**. Taventra Hub will not run payroll; any payroll export must be kept by the customer. | ☐ | **[V]** [GOV.UK: PAYE keeping records](https://www.gov.uk/paye-for-employers/keeping-records). |
 | 3.9 | **National Minimum Wage records** kept for **6 years** (pay periods from 1 April 2021). Relevant if pay rates and hours are stored. | ☐ | **[V]** [HMRC NMW manual NMWM12040](https://gov.uk/hmrc-internal-manuals/national-minimum-wage-manual/nmwm12040). |
-| 3.10 | **Auto-enrolment pension records** (6 years; opt-out notices 4 years) belong to the payroll provider, not F&B Hub. | ☐ | **[S]** LITRG; check with The Pensions Regulator. |
+| 3.10 | **Auto-enrolment pension records** (6 years; opt-out notices 4 years) belong to the payroll provider, not Taventra Hub. | ☐ | **[S]** LITRG; check with The Pensions Regulator. |
 | 3.11 | Timesheets are "what was recorded"; corrections keep the original times; approval is by someone other than the worker. | ☑ | H2. |
 
 ## 4. Food safety and allergens (Phase 5)
 
 | # | Item | Status | Evidence / notes |
 |---|---|---|---|
-| 4.1 | Never claim F&B Hub guarantees food safety or legal compliance; wording reviewed on every page and in marketing. | ◐ | CLAUDE.md; reports and rota disclaimers. |
+| 4.1 | Never claim Taventra Hub guarantees food safety or legal compliance; wording reviewed on every page and in marketing. | ◐ | CLAUDE.md; reports and rota disclaimers. |
 | 4.2 | Never auto-certify a dish as safe for an allergic customer; allergen changes need authorised human approval. | ☑ | **[V]** Phase 5a (03/12/2026): suggestions are only shown to managers; a dish reaches staff only through `allergen_approve()` (needs `allergens.approve`, held only by the Head Chef role since the owner decision of 03/12/2026, a ticked confirmation, and no "Not checked" ingredient). Any change marks the dish "Needs review". Proven by `allergens_test.sql` A5–A7 and A11 and `e2e/phase5a-allergens.spec.ts`. |
 | 4.3 | Allergen labelling rules for prepacked for direct sale (PPDS) food and the 14 allergens reviewed with primary sources before Phase 5. | ◐ | **[V]** Reviewed 03/12/2026 for England, Wales and Northern Ireland: Annex II of Regulation 1169/2011 (legislation.gov.uk) and FSA guidance on GOV.UK (business guidance, 2025 non-prepacked best practice, technical guidance incl. PPDS, PAL). Facts, links and product rules in docs/ALLERGEN_SOURCES.md. Scotland (Food Standards Scotland) still to review — see 4.5. |
 | 4.5 | Food Standards Scotland allergen guidance reviewed before selling to Scottish businesses. | ☐ | **[A]** Not yet read; foodstandards.gov.scot is not on the environment's allowed hosts. |
@@ -97,7 +97,7 @@ _Owner decisions are marked **Decision**._
 | 5.10 | **Retention defaults** per record type (§3) configured per business, with automatic deletion and a deletion log. | ☐ | |
 | 5.11 | **Birthdays (optional)**: shared only if the person chooses, day and month only (no year), visible to colleagues in the same organisation, removable by the person at any time. Lawful basis to confirm (consent is the likely basis because it is optional) and mention it in the staff privacy notice. **[A]** | ☐ | Built 03/12/2026 (H3c): `birthdays` table, set and removed only by the person; SECURITY.md §1q; `workforce_h3c_test.sql` W3. The privacy notice wording is for the owner to confirm. |
 | 5.12 | **Attendance reports and automated decisions**: lateness and absence figures are shown to managers as prompts for a conversation, with fair-use wording, and never used to make decisions automatically (UK GDPR Article 22 limits solely automated decisions with significant effects). **[A]** Consider an equality check: patterns can relate to disability or caring responsibilities. | ☑ | Built 03/12/2026 (H3c): Workforce → Reports shows "Use with care" wording; no automatic action is taken. No reasons or health information are collected (5.1). |
-| 5.13 | **Training shifts and pay**: time spent training is paid at the person's normal rate and recorded as training (who, when, department, hours, pay for people with pay access). No new personal data category; it is part of working-time and pay records. **[A]** Training time is working time and must be paid at least the National Minimum / Living Wage — check with the payroll provider; F&B Hub only records it. | ☑ | Built 03/12/2026 (H4): training is paid at the same rate and shown apart from operational labour cost; payroll totals include it. |
+| 5.13 | **Training shifts and pay**: time spent training is paid at the person's normal rate and recorded as training (who, when, department, hours, pay for people with pay access). No new personal data category; it is part of working-time and pay records. **[A]** Training time is working time and must be paid at least the National Minimum / Living Wage — check with the payroll provider; Taventra Hub only records it. | ☑ | Built 03/12/2026 (H4): training is paid at the same rate and shown apart from operational labour cost; payroll totals include it. |
 | 5.11 | **Leavers:** when someone leaves, their account access ends at once; their records are kept only for the retention periods, then deleted. | ☐ | |
 | 5.12 | **DPIA, privacy notice and DPA updated** for Stage I before any real HR data is entered. | ☐ | Links to 1.2, 1.4, 1.6. |
 
@@ -115,7 +115,7 @@ _Owner decisions are marked **Decision**._
 |---|---|---|---|
 | 7.1 | **Vercel Hobby forbids commercial use:** move to Vercel Pro (or a verified alternative) before any customer pilot. | ☐ | ARCHITECTURE.md; paid, needs approval. |
 | 7.2 | Supabase plan suitable for production (backups, point-in-time recovery, support). | ☐ | Paid, needs approval. |
-| 7.3 | Customer **Terms of Service** and **Acceptable Use**; F&B Hub **Privacy Policy**; **DPA**; cookie statement. | ☐ | Solicitor review recommended (paid). |
+| 7.3 | Customer **Terms of Service** and **Acceptable Use**; Taventra Hub **Privacy Policy**; **DPA**; cookie statement. | ☐ | Solicitor review recommended (paid). |
 | 7.4 | Budget: £100 total; every spend recorded in BUDGET.md with owner approval. | ☑ | BUDGET.md. |
 | 7.5 | Competitor features matched on function only: no copied screens, text, branding or data. | ☑ | Rota research from public pages only (CHANGELOG H1b, rota views). |
 

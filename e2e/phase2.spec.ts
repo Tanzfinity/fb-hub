@@ -121,7 +121,7 @@ test("Phase 2: organisation setup, invitations, roles and access", async ({ brow
   await test.step("the invitee signs in from the link and joins", async () => {
     await staffPage.goto(new URL(inviteLink).pathname);
     await expect(
-      staffPage.getByRole("heading", { name: "Join E2E Arms on F&B Hub" }),
+      staffPage.getByRole("heading", { name: "Join E2E Arms on Taventra Hub" }),
     ).toBeVisible();
     await staffPage.getByRole("link", { name: "I already have an account" }).click();
     await staffPage.getByLabel("Email address").fill(staff.email);

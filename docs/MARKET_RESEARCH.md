@@ -1,6 +1,6 @@
 # Market Research
 
-_Last updated: 01/12/2026 · Status: Phase 0 desk research · Owner: F&B Hub product_
+_Last updated: 01/12/2026 · Status: Phase 0 desk research · Owner: Taventra Hub product_
 
 ## 1. Method and evidence standard
 
@@ -40,7 +40,7 @@ Review-site evidence (Capterra, G2, GetApp, Trustpilot) is based on small sample
 - **Allergens:** 14 regulated allergens. PPDS ("Natasha's Law", since 01/10/2021) requires name and full ingredients list with allergens emphasised on prepacked-for-direct-sale food. **[V]** FSA published new best-practice guidance on allergen information for non-prepacked food on 05/03/2025. **[V]** (detail of requirements to be reviewed before Phase 5).
 - **Data protection:** UK GDPR and Data Protection Act 2018 apply to employee data (training records, documents, possibly right-to-work evidence). **[V]**
 
-**Implication:** F&B Hub can credibly support record-keeping and evidence, but must **never** claim to guarantee compliance or food safety, and must never auto-certify a dish as allergen-safe. One competitor (Trail) explicitly positions itself as "not a food safety management system" but a tool alongside one **[V]** — a sensible, defensible stance we should mirror.
+**Implication:** Taventra Hub can credibly support record-keeping and evidence, but must **never** claim to guarantee compliance or food safety, and must never auto-certify a dish as allergen-safe. One competitor (Trail) explicitly positions itself as "not a food safety management system" but a tool alongside one **[V]** — a sensible, defensible stance we should mirror.
 
 ## 3. Problem investigation (the 16 market problems)
 
@@ -79,7 +79,7 @@ Confidence = how strongly current evidence supports the problem as a buying trig
 
 ## 5. Key conclusions
 
-1. Checklists, temperature logs, photo evidence, task assignment and offline completion are **table stakes**. F&B Hub must do them well, but they will not win customers on their own.
+1. Checklists, temperature logs, photo evidence, task assignment and offline completion are **table stakes**. Taventra Hub must do them well, but they will not win customers on their own.
 2. The defensible opportunity is the **closed loop**: change → approval → targeted notification → training/acknowledgement → proof, across SOPs, allergens and food safety, packaged for small operators at site-based pricing.
 3. A **manager action list** that replaces dashboards with prioritised, clickable actions is a plausible differentiator but must be validated; Trail's site scores already cover part of this.
 4. Pricing structure (site-based, unlimited staff, modular) is likely as important as features for the beachhead.

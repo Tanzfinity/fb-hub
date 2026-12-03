@@ -1,11 +1,11 @@
 # Allergen rules: official sources (Phase 5)
 
-The allergen rules F&B Hub follows. Every fact below comes from an official UK source: the Food Standards Agency (FSA) guidance on GOV.UK and legislation on legislation.gov.uk. All sources were read in full on **03/12/2026**.
+The allergen rules Taventra Hub follows. Every fact below comes from an official UK source: the Food Standards Agency (FSA) guidance on GOV.UK and legislation on legislation.gov.uk. All sources were read in full on **03/12/2026**.
 
 - **[V]**: quoted or closely paraphrased from the source named on the same line.
 - **[A]**: our own product decision, based on the sources above it.
 
-F&B Hub is a record-keeping and communication tool. It does not decide whether food is safe, and it does not make a business compliant. Those duties stay with the food business operator (FBO).
+Taventra Hub is a record-keeping and communication tool. It does not decide whether food is safe, and it does not make a business compliant. Those duties stay with the food business operator (FBO).
 
 ## 1. Sources
 

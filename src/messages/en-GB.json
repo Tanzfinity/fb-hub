@@ -1,6 +1,6 @@
 {
   "brand": {
-    "name": "F&B Hub",
+    "name": "Taventra Hub",
     "tagline": "One intelligent operational workspace for hospitality teams."
   },
   "common": {
@@ -37,11 +37,11 @@
       "note": "Access is by invitation while we onboard each business personally. No card or online payment."
     },
     "shots": {
-      "desktop": "F&B Hub on a laptop: the manager's overview with checks, tasks, issues and approvals for today, and the Action Centre listing an overdue checklist, an overdue task and a fridge reading outside its safe range.",
-      "phone": "F&B Hub on a team member's phone: today's briefing with an \"I've read this\" button and a large Report an issue button.",
-      "overview": "The manager's overview in F&B Hub, with today's numbers, priorities and departments.",
-      "report": "F&B Hub on a phone: reporting an issue, choosing from maintenance, accident or injury, guest complaint, stock, food safety and security.",
-      "checks": "F&B Hub on a phone: an opening checklist where the walk-in fridge reading is outside its safe range and a corrective action has been raised."
+      "desktop": "Taventra Hub on a laptop: the manager's overview with checks, tasks, issues and approvals for today, and the Action Centre listing an overdue checklist, an overdue task and a fridge reading outside its safe range.",
+      "phone": "Taventra Hub on a team member's phone: today's briefing with an \"I've read this\" button and a large Report an issue button.",
+      "overview": "The manager's overview in Taventra Hub, with today's numbers, priorities and departments.",
+      "report": "Taventra Hub on a phone: reporting an issue, choosing from maintenance, accident or injury, guest complaint, stock, food safety and security.",
+      "checks": "Taventra Hub on a phone: an opening checklist where the walk-in fridge reading is outside its safe range and a corrective action has been raised."
     },
     "facts": {
       "devices": "Works in the browser on laptops, tablets and phones, and can be added to the home screen.",
@@ -133,8 +133,8 @@
       "title": "See it with a real shift's worth of work.",
       "body": "The demo opens a sample hotel with today's briefing, checks, an out-of-range fridge, reported issues, tasks, procedures and last night's handover."
     },
-    "disclaimer": "F&B Hub helps you keep records and run procedures. It does not guarantee food safety or legal compliance.",
-    "footer": "© {year} F&B Hub. All rights reserved."
+    "disclaimer": "Taventra Hub helps you keep records and run procedures. It does not guarantee food safety or legal compliance.",
+    "footer": "© {year} Taventra Hub. All rights reserved."
   },
   "auth": {
     "email": "Email address",
@@ -143,7 +143,7 @@
     "fullName": "Your name",
     "signIn": {
       "title": "Welcome back",
-      "subtitle": "Sign in to your F&B Hub workspace.",
+      "subtitle": "Sign in to your Taventra Hub workspace.",
       "submit": "Sign in",
       "forgot": "Forgotten your password?",
       "noAccount": "New business?",
@@ -552,7 +552,7 @@
       "descriptionLabel": "Description",
       "create": "Create role",
       "listTitle": "Roles",
-      "listDescription": "Standard roles are maintained by F&B Hub. Custom roles are yours to change.",
+      "listDescription": "Standard roles are maintained by Taventra Hub. Custom roles are yours to change.",
       "system": "Standard",
       "custom": "Custom",
       "summary": "{permissions, plural, one {# permission} other {# permissions}} · {members, plural, one {# person} other {# people}}",
@@ -591,7 +591,7 @@
   },
   "invite": {
     "title": "Invitation",
-    "heading": "Join {organisation} on F&B Hub",
+    "heading": "Join {organisation} on Taventra Hub",
     "details": "You've been invited as {role}. This invitation is for {email}.",
     "signInFirst": "Sign in or create an account with that email address to accept.",
     "createAccount": "Create an account",
@@ -1176,7 +1176,7 @@
       "undone": "Step marked as not done.",
       "stepsTitle": "Onboarding steps",
       "stepsDescription": "The steps every new starter goes through. Tick them off on each person's profile.",
-      "legalNote": "These are reminders for your own process. F&B Hub doesn't store right-to-work documents or check that legal requirements are met.",
+      "legalNote": "These are reminders for your own process. Taventra Hub doesn't store right-to-work documents or check that legal requirements are met.",
       "remove": "Remove step: {title}",
       "newStep": "New step",
       "newStepPlaceholder": "e.g. Issued locker key",
@@ -1248,7 +1248,7 @@
   "access": {
     "request": {
       "title": "Request access",
-      "subtitle": "F&B Hub is available by invitation while we onboard businesses personally. Tell us about yours and we'll be in touch.",
+      "subtitle": "Taventra Hub is available by invitation while we onboard businesses personally. Tell us about yours and we'll be in touch.",
       "businessName": "Business name",
       "contactName": "Your name",
       "email": "Work email",
@@ -1277,7 +1277,7 @@
     },
     "admin": {
       "title": "Access",
-      "description": "Approve the businesses that can create an F&B Hub workspace. Approved people sign up with the same email address.",
+      "description": "Approve the businesses that can create an Taventra Hub workspace. Approved people sign up with the same email address.",
       "requestsTitle": "Requests",
       "requestsDescription": "From the Request access form.",
       "noRequests": "No requests yet.",
@@ -1294,7 +1294,7 @@
       "declined": "Request declined.",
       "revoked": "Access removed.",
       "invalidEmail": "Enter a valid email address.",
-      "forbidden": "Only F&B Hub administrators can do that.",
+      "forbidden": "Only Taventra Hub administrators can do that.",
       "generic": "Something went wrong. Please try again.",
       "status": {
         "new": "New",
@@ -1304,7 +1304,7 @@
     }
   },
   "demo": {
-    "title": "Try F&B Hub",
+    "title": "Try Taventra Hub",
     "description": "Explore a sample hotel workspace, exactly as a manager would see it.",
     "points": {
       "hotel": "The Harbour Hotel and its bistro, with today's checklists, an out-of-range fridge reading, tasks, procedures and last night's handover.",
@@ -1315,7 +1315,7 @@
     "preparing": "Preparing your demo…",
     "unavailable": "The demo isn't available right now. Please try again later, or request access.",
     "busy": "The demo is very busy right now. Please try again in a few minutes.",
-    "signedIn": "You're signed in to F&B Hub.",
+    "signedIn": "You're signed in to Taventra Hub.",
     "openWorkspace": "Open your workspace",
     "wantAccess": "Ready to use it for your business?",
     "requestAccess": "Request access"
@@ -1512,15 +1512,15 @@
   },
   "push": {
     "title": "Notifications on this device",
-    "off": "Get an alert on this phone or computer when something needs you, even when F&B Hub is closed.",
+    "off": "Get an alert on this phone or computer when something needs you, even when Taventra Hub is closed.",
     "on": "On. This device will get an alert when something needs you.",
-    "blocked": "Notifications are blocked for F&B Hub in this browser's settings. Allow them there, then come back.",
+    "blocked": "Notifications are blocked for Taventra Hub in this browser's settings. Allow them there, then come back.",
     "unsupported": "This browser can't receive notifications. Try Chrome, Edge, Firefox or Safari.",
-    "installFirst": "On iPhone and iPad, first add F&B Hub to your Home Screen (Share, then Add to Home Screen), open it from there, and turn notifications on.",
+    "installFirst": "On iPhone and iPad, first add Taventra Hub to your Home Screen (Share, then Add to Home Screen), open it from there, and turn notifications on.",
     "turnOn": "Turn on notifications",
     "turnOff": "Turn off on this device",
     "working": "Just a moment…",
-    "privacy": "Alerts show only a short title on the lock screen; the details open in F&B Hub. Turn this off before handing the device to someone else.",
+    "privacy": "Alerts show only a short title on the lock screen; the details open in Taventra Hub. Turn this off before handing the device to someone else.",
     "errors": {
       "signIn": "Sign in with your own account to turn on notifications.",
       "generic": "Notifications couldn't be turned on. Please try again."
@@ -1586,7 +1586,7 @@
   },
   "reports": {
     "title": "Reports",
-    "description": "How the operation is running over time, from the records your team keeps in F&B Hub.",
+    "description": "How the operation is running over time, from the records your team keeps in Taventra Hub.",
     "download": "Download CSV",
     "filters": "Report period and property",
     "lastDays": "Last {n} days",
@@ -1654,7 +1654,7 @@
       "published": "Briefings published",
       "reads": "Times confirmed as read"
     },
-    "disclaimer": "Typical times are medians. Reports show what was recorded in F&B Hub; they are not proof of legal compliance.",
+    "disclaimer": "Typical times are medians. Reports show what was recorded in Taventra Hub; they are not proof of legal compliance.",
     "csv": {
       "organisation": "Organisation",
       "property": "Property",
@@ -1689,7 +1689,7 @@
     "from": "From",
     "to": "To",
     "show": "Show report",
-    "sinceNote": "Your reports go back to {date}, when you started using F&B Hub.",
+    "sinceNote": "Your reports go back to {date}, when you started using Taventra Hub.",
     "weekOf": "Week {start} – {end}"
   },
   "rota": {
@@ -1789,7 +1789,7 @@
       "claims": "My open-shift requests",
       "claimMade": "Asked on {date}",
       "leave": "Leave",
-      "leaveHint": "Ask for time off. Your manager approves it in F&B Hub and you'll get a notification.",
+      "leaveHint": "Ask for time off. Your manager approves it in Taventra Hub and you'll get a notification.",
       "kind": "Type",
       "from": "From",
       "to": "To (inclusive)",
@@ -1949,7 +1949,7 @@
         "swapsHint": "Turn off to let a colleague take an offered shift straight away.",
         "leaveYear": "Leave year starts in",
         "leaveDays": "Annual leave days (full time)",
-        "leaveHint": "The UK statutory minimum is 5.6 weeks a year (28 days for a five-day week, bank holidays included). Part-time and irregular-hours workers are entitled to a pro-rata amount; set it per person in Working Time settings. F&B Hub counts each requested day as one day.",
+        "leaveHint": "The UK statutory minimum is 5.6 weeks a year (28 days for a five-day week, bank holidays included). Part-time and irregular-hours workers are entitled to a pro-rata amount; set it per person in Working Time settings. Taventra Hub counts each requested day as one day.",
         "save": "Save settings",
         "availabilityNeedsApproval": "Availability needs a manager's approval",
         "availabilityHint": "When on, new availability waits in Approvals and is only used for the rota once approved."
@@ -2125,7 +2125,7 @@
       "types": {
         "title": "Types of leave",
         "hint": "Set how each type is paid and who can ask for it. Changes apply to new leave; leave already booked keeps its type.",
-        "noHealth": "Record only the type of absence, never the reason. Health information (including sickness) is special category data, and F&B Hub does not store it until your business has the right policy and assessment in place. Your payroll provider calculates statutory sick, maternity and paternity pay.",
+        "noHealth": "Record only the type of absence, never the reason. Health information (including sickness) is special category data, and Taventra Hub does not store it until your business has the right policy and assessment in place. Your payroll provider calculates statutory sick, maternity and paternity pay.",
         "save": "Save",
         "archive": "Archive",
         "restore": "Bring back",
@@ -2307,7 +2307,7 @@
       "elsewhere": "You're clocked in at another property. Clock out there first.",
       "scanToIn": "Scan the QR code to clock in",
       "scanToOut": "Scan the QR code to clock out",
-      "scanBody": "Use your phone's camera on the F&B Hub QR code at {place}. It opens this page with the buttons.",
+      "scanBody": "Use your phone's camera on the Taventra Hub QR code at {place}. It opens this page with the buttons.",
       "stateOut": "You're not clocked in",
       "stateIn": "Clocked in since {since}",
       "stateBreak": "You're on a break",
@@ -2316,7 +2316,7 @@
       "out": "Clock out",
       "breakStart": "Start break",
       "breakEnd": "End break",
-      "locationDenied": "F&B Hub needs your location to clock in. Allow location for this site in your browser settings, then try again.",
+      "locationDenied": "Taventra Hub needs your location to clock in. Allow location for this site in your browser settings, then try again.",
       "locationUnavailable": "Your location couldn't be found. Move near a window or turn on location, then try again.",
       "failed": "That didn't work. Please try again.",
       "locating": "Finding your location…",
@@ -2348,11 +2348,11 @@
       },
       "back": "Back",
       "hello": "Hello, {name}",
-      "noPin": "You need a PIN first. Set it in F&B Hub on your phone: Rota, My shifts, Tablet PIN.",
+      "noPin": "You need a PIN first. Set it in Taventra Hub on your phone: Rota, My shifts, Tablet PIN.",
       "enterPin": "Enter your PIN",
       "delete": "Delete",
       "ok": "OK",
-      "privacy": "F&B Hub records the time and this tablet's location when you clock in or out."
+      "privacy": "Taventra Hub records the time and this tablet's location when you clock in or out."
     },
     "pin": {
       "hasPin": "You have a PIN. You can change it here.",
@@ -2371,7 +2371,7 @@
       "method": "Method",
       "methods": {
         "qr": "QR code on their phone",
-        "qrHint": "Put up the QR poster. Staff scan it with their own phone, signed in to F&B Hub.",
+        "qrHint": "Put up the QR poster. Staff scan it with their own phone, signed in to Taventra Hub.",
         "kiosk": "Tablet at the property",
         "kioskHint": "A shared tablet stays at the property. Staff tap their name and enter their PIN."
       },
@@ -2411,7 +2411,7 @@
       "heading": "Clock in here",
       "alt": "Clock-in QR code",
       "step1": "Open your phone camera and point it at the code.",
-      "step2": "Sign in to F&B Hub if asked.",
+      "step2": "Sign in to Taventra Hub if asked.",
       "step3": "Tap Clock in, Start break or Clock out.",
       "privacy": "Your location is recorded only when you clock in or out.",
       "print": "Print"
@@ -2460,7 +2460,7 @@
         "noteHint": "e.g. Forgot to clock in",
         "submit": "Add time"
       },
-      "disclaimer": "Timesheets show what was recorded. Check them before using them for pay; F&B Hub does not run payroll.",
+      "disclaimer": "Timesheets show what was recorded. Check them before using them for pay; Taventra Hub does not run payroll.",
       "workedIt": "They worked it",
       "recordAbsence": "Record an absence",
       "noShowsHint": "If they worked the shift but forgot to clock, add the time as rostered. Otherwise record an absence.",
@@ -2521,14 +2521,14 @@
   "suspended": {
     "title": "Workspace suspended",
     "heading": "{name} is suspended",
-    "since": "Suspended by F&B Hub on {when}",
+    "since": "Suspended by Taventra Hub on {when}",
     "reason": "Reason: {reason}",
     "noReason": "No reason was given.",
-    "help": "Your records are kept safely while the workspace is suspended. The business owner can contact F&B Hub to sort this out.",
+    "help": "Your records are kept safely while the workspace is suspended. The business owner can contact Taventra Hub to sort this out.",
     "other": "Go to my other workspaces"
   },
   "platformAdmin": {
-    "badge": "F&B Hub admin",
+    "badge": "Taventra Hub admin",
     "tabsLabel": "Admin sections",
     "tabs": {
       "overview": "Overview",
@@ -2537,7 +2537,7 @@
     },
     "overview": {
       "title": "Overview",
-      "description": "The businesses using F&B Hub at a glance.",
+      "description": "The businesses using Taventra Hub at a glance.",
       "activity": "Recent admin actions",
       "noActivity": "No admin actions yet.",
       "stats": {
@@ -2552,7 +2552,7 @@
     },
     "businesses": {
       "title": "Businesses",
-      "description": "Every business using F&B Hub. You see facts and counts, never their checklists, rota, timesheets or staff records.",
+      "description": "Every business using Taventra Hub. You see facts and counts, never their checklists, rota, timesheets or staff records.",
       "search": "Search",
       "searchHint": "Name, web address or owner email",
       "show": "Show",
@@ -2600,7 +2600,7 @@
         "demoEnds": "Demo ends"
       },
       "propertyLine": "{name} ({departments, plural, =0 {no departments} one {# department} other {# departments}})",
-      "privacy": "For privacy, F&B Hub staff never see a business's operational records here. Last active is the latest change or sign-in.",
+      "privacy": "For privacy, Taventra Hub staff never see a business's operational records here. Last active is the latest change or sign-in.",
       "modules": "Modules",
       "modulesHint": "Switch modules on or off for this business. Modules that others depend on must stay on. Every change is logged.",
       "needs": "needs {modules}",
@@ -2640,7 +2640,7 @@
       "declined": "Request declined.",
       "revoked": "Access removed.",
       "invalidEmail": "Enter a valid email address.",
-      "forbidden": "Only F&B Hub administrators can do that.",
+      "forbidden": "Only Taventra Hub administrators can do that.",
       "generic": "Something went wrong. Please try again.",
       "suspended": "Business suspended. Its members no longer have access.",
       "reactivated": "Business reactivated.",
@@ -2660,7 +2660,7 @@
     },
     "manage": {
       "title": "Two-step sign-in",
-      "intro": "After your password, F&B Hub asks for a 6-digit code from an authenticator app on your phone (for example Google Authenticator, Microsoft Authenticator or 1Password). It is required to see staff personal details and pay.",
+      "intro": "After your password, Taventra Hub asks for a 6-digit code from an authenticator app on your phone (for example Google Authenticator, Microsoft Authenticator or 1Password). It is required to see staff personal details and pay.",
       "appTitle": "Authenticator app",
       "appName": "Authenticator app",
       "isOn": "On: you will be asked for a code when you sign in.",
@@ -2683,17 +2683,17 @@
       "removeError": "Could not remove it. Enter a code first, then try again.",
       "verifyToChange": "To change this, first confirm it is you.",
       "verifyNow": "Enter a code",
-      "lostPhone": "Lost your phone? Ask the owner of your business to contact F&B Hub support; we will check it is you before removing the app.",
+      "lostPhone": "Lost your phone? Ask the owner of your business to contact Taventra Hub support; we will check it is you before removing the app.",
       "back": "Back"
     },
     "verify": {
       "title": "Enter your code",
-      "intro": "Open your authenticator app and enter the 6-digit code for F&B Hub.",
+      "intro": "Open your authenticator app and enter the 6-digit code for Taventra Hub.",
       "codeLabel": "6-digit code",
       "codeHint": "The code changes every 30 seconds.",
       "submit": "Continue",
       "wrongCode": "That code did not work. Check the time on your phone and try the newest code.",
-      "lostPhone": "Lost your phone? Ask the owner of your business to contact F&B Hub support."
+      "lostPhone": "Lost your phone? Ask the owner of your business to contact Taventra Hub support."
     }
   },
   "hr": {
@@ -2729,7 +2729,7 @@
       "emergencyPhone": "Emergency contact phone",
       "payrollId": "Payroll ID",
       "payrollIdHint": "The person's reference in your payroll software",
-      "notStored": "F&B Hub does not store bank details or health information. Your payroll provider holds bank details.",
+      "notStored": "Taventra Hub does not store bank details or health information. Your payroll provider holds bank details.",
       "save": "Save personal details"
     },
     "pay": {
@@ -2747,7 +2747,7 @@
       "salary": "Annual salary",
       "amountLabel": "Amount (£)",
       "amountHint": "An hourly rate, or the yearly salary",
-      "minimumWage": "Check rates against the National Minimum Wage and National Living Wage for the person's age. F&B Hub does not check this for you.",
+      "minimumWage": "Check rates against the National Minimum Wage and National Living Wage for the person's age. Taventra Hub does not check this for you.",
       "save": "Add pay rate"
     },
     "payPage": {
@@ -2774,7 +2774,7 @@
       "unapproved": "Not yet approved",
       "csv": "Download CSV",
       "empty": "No finished timesheets in this period.",
-      "disclaimer": "An estimate to help prepare payroll. Paid leave uses the hours a day on the leave (or contracted hours ÷ 5) for each weekday of it. It does not include overtime rules, tips, tax, National Insurance, pensions or statutory pay. F&B Hub does not run payroll; your payroll provider calculates pay.",
+      "disclaimer": "An estimate to help prepare payroll. Paid leave uses the hours a day on the leave (or contracted hours ÷ 5) for each weekday of it. It does not include overtime rules, tips, tax, National Insurance, pensions or statutory pay. Taventra Hub does not run payroll; your payroll provider calculates pay.",
       "csvPeriod": "Period",
       "csvName": "Name",
       "csvPayType": "Pay type",
@@ -2849,7 +2849,7 @@
       "title": "Attendance",
       "description": "Published shifts at this property that have finished. Late and early mean more than 5 minutes from the shift times.",
       "fairUseTitle": "Use with care",
-      "fairUse": "These figures show patterns, not reasons. Lateness and missed shifts can have causes such as caring responsibilities, transport, health or a disability. Talk to the person and check the facts before taking any action, follow your own procedures, and get HR or legal advice where needed. F&B Hub does not make decisions about anyone.",
+      "fairUse": "These figures show patterns, not reasons. Lateness and missed shifts can have causes such as caring responsibilities, transport, health or a disability. Talk to the person and check the facts before taking any action, follow your own procedures, and get HR or legal advice where needed. Taventra Hub does not make decisions about anyone.",
       "patterns": "Patterns worth a conversation",
       "pattern": {
         "late": "late {late} times",
@@ -2899,7 +2899,7 @@
     "rotaChanges": {
       "title": "Rota changes",
       "description": "Shifts added, changed or removed in this period (latest 100).",
-      "system": "F&B Hub",
+      "system": "Taventra Hub",
       "action": {
         "insert": "added a shift",
         "update": "changed a shift",
@@ -3445,7 +3445,7 @@
       "show": "Show",
       "clipped": "Showing the last {days} days of the range you chose.",
       "period": "{from} to {to} · {property}",
-      "disclaimer": "This gathers what was recorded in F&B Hub. It is not a certificate and does not show that the business meets the law.",
+      "disclaimer": "This gathers what was recorded in Taventra Hub. It is not a certificate and does not show that the business meets the law.",
       "summary": "Summary",
       "counts": {
         "temperatures": "Temperature readings",
@@ -3466,7 +3466,7 @@
       "none": "Nothing recorded in this period.",
       "resolvedOn": "Resolved {when}",
       "stillOpen": "Still open",
-      "generated": "Printed from F&B Hub on {when}."
+      "generated": "Printed from Taventra Hub on {when}."
     },
     "errors": {
       "reading": "Enter a temperature in °C, for example 3.5 or −18.",

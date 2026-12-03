@@ -1,6 +1,6 @@
-# CLAUDE.md — F&B Hub permanent project rules
+# CLAUDE.md — Taventra Hub permanent project rules
 
-F&B Hub is a commercial, modular hospitality operations SaaS for the UK market: "One intelligent operational workspace for hospitality teams." Treat every change as production code.
+Taventra Hub is a commercial, modular hospitality operations SaaS for the UK market: "One intelligent operational workspace for hospitality teams." Treat every change as production code.
 
 ## Locale
 - British English everywhere (UI, docs, code comments). GBP (£), stored as integer pence. Dates DD/MM/YYYY, 24-hour time, timezone Europe/London (store `timestamptz` in UTC).

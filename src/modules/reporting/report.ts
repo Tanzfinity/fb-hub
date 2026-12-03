@@ -9,7 +9,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * Works out the report period from the URL. `since` is the day the business
- * started using F&B Hub; nothing earlier is offered or reported.
+ * started using Taventra Hub; nothing earlier is offered or reported.
  */
 export function resolvePeriod(
   input: { period?: unknown; from?: unknown; to?: unknown },

@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const SHOW = ["all", "active", "suspended", "demo", "archived"] as const;
 
-/** Every business using F&B Hub: metadata and counts only, never their operational data. */
+/** Every business using Taventra Hub: metadata and counts only, never their operational data. */
 export default async function AdminBusinessesPage({
   searchParams,
 }: PageProps<"/admin/businesses">) {

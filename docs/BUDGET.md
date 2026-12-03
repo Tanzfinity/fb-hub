@@ -9,7 +9,7 @@ _Last updated: 01/12/2026 · Total budget: **£100** · Approved spend to date: 
 | Service | Purpose | Current plan | Est. cost | Actual | Free-tier limitations | Future upgrade requirement |
 |---|---|---|---|---|---|---|
 | GitHub | Code hosting, PRs, CI (Actions) | Free (private repo) | £0 | £0 | Actions minutes quota for private repos | Likely none for MVP |
-| Supabase | Postgres, Auth, Storage, Realtime | **Free** (org "F&B Hub") | £0 | £0 | 500 MB DB per project; 1 GB file storage; 5 GB egress; 50,000 MAU; **2 active projects max (both slots used)**; **pauses after ~1 week inactivity**; no paid backup features [verify]; built-in email sender is for testing only [verify] | **Pro (~US$25/month)** before real customer data (backups, no pausing). Exceeds £100 within ~4 months alone. |
+| Supabase | Postgres, Auth, Storage, Realtime | **Free** (org "Taventra Hub") | £0 | £0 | 500 MB DB per project; 1 GB file storage; 5 GB egress; 50,000 MAU; **2 active projects max (both slots used)**; **pauses after ~1 week inactivity**; no paid backup features [verify]; built-in email sender is for testing only [verify] | **Pro (~US$25/month)** before real customer data (backups, no pausing). Exceeds £100 within ~4 months alone. |
 | Google Fonts (Inter, Fraunces) | Typography | Free, OFL licence | £0 | £0 | — | — |
 | shadcn/ui, Lucide, Tailwind, Next.js | UI/framework | Open source (MIT) | £0 | £0 | — | — |
 | Claude Code | Development | Owner's existing subscription | Not part of this budget | — | — | — |

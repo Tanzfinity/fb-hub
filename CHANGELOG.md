@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Changed — 03/12/2026 · Renamed to Taventra Hub, new logo (owner request)
+- The product is now **Taventra Hub** everywhere people see it: page titles, sign-in and onboarding, the app shell, push notifications, the installable app name, reports, the platform admin and the docs. Earlier entries in this changelog keep the old name as history.
+- New logo in the same minimal style: the three spokes now form a "T", with the amber hub where they meet, in the same rounded square and colours. Wordmark: heavy "Taventra", light "Hub". The browser and app icon use the same mark.
+- Database text that showed the name (platform admin error, showcase demo procedures and briefing) updated by migration `rename_taventra_hub`. The current demo still shows the old name in one procedure, one briefing and its notifications until it is rebuilt.
+- Not changed: Supabase Auth email templates and sender name, if they use the old name (external settings, not changed without permission); the landing page screenshots in `public/marketing` still show the old logo until they are retaken. Internal names people don't see: the repository, the Vercel project `fb-hub`, the Supabase project name, device storage keys (`fbhub.*`, so records waiting offline are not lost) and database setting names.
+
 ### Changed — 03/12/2026 · Showcase demo builder: countersigned checklists (after 5c approval)
 - Yesterday's kitchen opening checks now include a fridge reading outside the range (its corrective action is shown resolved) and are left uncountersigned, so the demo login sees "Checklist to countersign" in the Action Centre and can try it. The checks from the day before are countersigned by the General Manager with a note.
 - Photo evidence is not added to the demo (photos are files uploaded from a device, not database rows). Records kept: everything (no retention period set).

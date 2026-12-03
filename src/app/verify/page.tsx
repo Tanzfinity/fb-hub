@@ -26,7 +26,7 @@ export default async function VerifyPage({ searchParams }: PageProps<"/verify">)
 
   return (
     <div className="flex min-h-full flex-1 flex-col items-center px-4 py-12">
-      <Link href="/app" className="mb-8" aria-label="F&B Hub">
+      <Link href="/app" className="mb-8" aria-label="Taventra Hub">
         <Logo />
       </Link>
       <main id="main" className="flex w-full max-w-sm flex-col gap-4">
