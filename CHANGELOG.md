@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Changed — 03/12/2026 · Showcase demo: rota planning sample data (owner request)
+- The Oakmere demo now includes the R4–R6 rota features: opening hours (the brasserie is closed on Mondays), Breakfast/Lunch/Dinner time bands, a private dinner and a wine tasting next week, a festive leave blackout, weekly hours and cost budgets (a little over or under in some weeks), daily covers and sales forecasts with a covers-per-staff-hour ratio, two manager comments, staff tags (Key holder, First aider, Personal licence), regular shifts for twelve people (two of them every other week) and a locked week two weeks ago. All fictional; nothing is published or announced.
+- Migration `showcase_demo_rota_planning` adds `private.demo_rota_planning()`, which `build_showcase_demo()` calls after the countersign step.
+
 ### Added — 03/12/2026 · Rota R6: Build week, regular shifts, import, Excel export, timesheets from the rota (owner request)
 - **Build week** (rota board): copy last week, copy two weeks ago (for fortnightly rotas), build from regular shifts, suggest people for open shifts, or import a spreadsheet. Each shows a **preview** first (what will be added and what is left out, with reasons); "Add to the board" turns it into **unsaved changes**, undone together with one Undo, and checked again on Review and save. Nothing is saved, published or announced from Build week.
 - **Regular shifts** (Rota → People): each person's usual shifts, every week or every other week from a chosen week, optionally until a date. People can see their own; rota managers set them for the people they plan.
