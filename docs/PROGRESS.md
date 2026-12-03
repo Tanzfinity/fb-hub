@@ -9,7 +9,7 @@ _Last updated: 03/12/2026 · One-page summary of where Taventra Hub stands. Deta
 - **Database:** Supabase project "Taventra Hub app (London)" (`ydqcnuypokrdcpplzaie`, eu-west-2, Free plan). The old Ireland project is paused.
 - **Hosting:** Vercel Hobby (project `fb-hub`), for the owner's own testing only. Each push to the branch builds a new deployment; the latest (`a16c87f`) deployed successfully.
 - **Spend:** £0 of the £100 budget (see [BUDGET.md](BUDGET.md)).
-- **Phase:** Phases 0–5 are complete and approved, along with redesign Stages A–E, H and I. The rota board work (R1–R6), the rota board improvements and the fixes of 03/12/2026 are delivered and waiting for the owner's formal approval. The leave window was accepted by the owner on 03/12/2026 ("Perfect"). Phases 6–8 and the AI stages have not started.
+- **Phase:** Phases 0–5 are complete and approved, along with redesign Stages A–E, H and I. The rota board work (R1–R6), the rota board improvements and the fixes of 03/12/2026 were approved by the owner on 03/12/2026, who will check them all again and may come back with changes. The leave window was accepted by the owner on 03/12/2026 ("Perfect"). Phases 6–8 and the AI stages have not started.
 
 ## 2. What is built
 
@@ -27,10 +27,10 @@ _Last updated: 03/12/2026 · One-page summary of where Taventra Hub stands. Deta
 | Allergens (Phase 5a) | Suppliers, ingredients with the 14 allergens, dishes and sub-recipes, approval into fixed versions by the Head Chef only, change control, staff read confirmation, chart | ✔ Approved 03/12/2026 |
 | Food safety records (Phase 5b) | Equipment temperatures, deliveries, cleaning schedules, food safety issues, printable records for an inspection | ✔ Approved 03/12/2026 |
 | Food safety hardening (Phase 5c) | Offline temperatures and cleaning, photo evidence, checklist countersigning, how long records are kept (deleted by the owner, not automatically) | ✔ Approved 03/12/2026 |
-| Rota board (R1–R6) | See §3 | Delivered 03/12/2026, waiting for review |
+| Rota board (R1–R6) | See §3 | ✔ Approved 03/12/2026 (owner will re-check) |
 | Leave window | Two-step leave recording on the rota, the owner's leave types, sick leave without reasons, delete leave | ✔ Accepted by the owner 03/12/2026 |
 
-## 3. Delivered, waiting for your review
+## 3. Recently delivered (approved 03/12/2026; owner will re-check the rota)
 
 **Rota board, R1–R6 (03/12/2026, owner request):**
 - **R1–R3:** a fixed-header grid; changes stay as drafts until you review and save them; drag to move, Shift-drag to copy; undo; checks before saving (each set to block, allow with a reason, warn or off); publish and revert; history of every change.
@@ -62,7 +62,7 @@ _Last updated: 03/12/2026 · One-page summary of where Taventra Hub stands. Deta
   - **Leftover test businesses:** the specs leave their test businesses behind, so delete them between batches. A full run in one go hits the five-business limit.
   - **Leftover two-step sign-in:** if `stage-i` fails partway through, it leaves two-step sign-in switched on for the owner test account. Remove it before running the specs again.
 
-## 6. Known gaps (built features)
+## 6. Known gaps (built features) — next step chosen by the owner 03/12/2026
 
 - **Rota templates:** templates still write drafts straight to the database instead of going through the board's review.
 - **Touch dragging:** there is no touch-and-hold drag on the rota board; touch uses the shift menu's Move and Copy.
