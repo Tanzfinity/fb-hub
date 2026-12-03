@@ -19,6 +19,7 @@ import {
 } from "@/modules/rota/planning-actions";
 import { LEVELS, readRules, RULES } from "@/modules/rota/checks";
 import { createTag, deleteTag, setPersonTags } from "@/modules/rota/tag-actions";
+import { CalendarSettings } from "@/modules/rota/components/calendar-settings";
 import { listTeam } from "@/core/people";
 import { DEPARTMENT_COLOURS, deptClass } from "@/core/department-colours";
 
@@ -77,7 +78,7 @@ export default async function RotaPlanningPage({
       supabase
         .from("rota_settings")
         .select(
-          "swaps_need_approval, availability_needs_approval, leave_year_start_month, default_leave_days, validation_rules",
+          "swaps_need_approval, availability_needs_approval, leave_year_start_month, default_leave_days, validation_rules, covers_per_labour_hour",
         )
         .eq("organisation_id", org)
         .maybeSingle(),
@@ -307,6 +308,15 @@ export default async function RotaPlanningPage({
           </ActionForm>
         </CardContent>
       </Card>
+
+      {current ? (
+        <CalendarSettings
+          ws={ws}
+          locationId={current.id}
+          orgWide={orgWide}
+          coversPerHour={settings.data?.covers_per_labour_hour ?? null}
+        />
+      ) : null}
 
       <Card id="tags">
         <CardHeader>

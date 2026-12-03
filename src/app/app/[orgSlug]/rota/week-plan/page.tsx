@@ -1,0 +1,328 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { PageHeader } from "@/components/app-shell/page-header";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Alert, Badge } from "@/components/ui/feedback";
+import { Input, Label, Select, Textarea } from "@/components/ui/form-controls";
+import { ActionForm } from "@/components/forms/action-form";
+import { SubmitButton } from "@/components/forms/submit-button";
+import { createClient } from "@/lib/supabase/server";
+import { listTeam } from "@/core/people";
+import { getCurrentProperty } from "@/core/properties";
+import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { addDays, formatDate, formatDateTime, londonToday } from "@/core/time";
+import { formatPence } from "@/core/money";
+import { parseWeek } from "@/modules/rota/week";
+import { addRotaComment, deleteRotaComment, saveWeekPlan } from "@/modules/rota/calendar-actions";
+import { suggestedHours } from "@/modules/rota/forecast";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("rota.weekPlan");
+  return { title: t("title") };
+}
+
+const pounds = (pence: number | null | undefined) =>
+  pence === null || pence === undefined ? "" : (pence / 100).toFixed(2);
+
+/**
+ * A week's plan at a property: labour budget, demand forecast (typed in by the
+ * manager, never fetched from anywhere), and comments on each day. Managers only.
+ */
+export default async function WeekPlanPage({
+  params,
+  searchParams,
+}: PageProps<"/app/[orgSlug]/rota/week-plan">) {
+  const { orgSlug } = await params;
+  const sp = await searchParams;
+  const ws = await getWorkspace(orgSlug);
+  requireModule(ws, "rota");
+  if (!can(ws, "rota.manage")) notFound();
+  const t = await getTranslations("rota.weekPlan");
+  const tr = await getTranslations("rota");
+  const tw = await getTranslations("rota.weekdays");
+  const { current } = await getCurrentProperty(ws);
+  if (!current) return <Alert tone="info">{tr("noProperty")}</Alert>;
+  const monday = parseWeek(sp.week, londonToday());
+  const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+  const base = `/app/${ws.organisation.slug}/rota`;
+  const slug = ws.organisation.slug;
+  const supabase = await createClient();
+  const org = ws.organisation.id;
+  const [budget, forecasts, comments, events, settings, lock, team] = await Promise.all([
+    supabase
+      .from("rota_budgets")
+      .select("hours_budget, cost_budget_pence, updated_at")
+      .eq("organisation_id", org)
+      .eq("location_id", current.id)
+      .eq("week_start", monday)
+      .maybeSingle(),
+    supabase
+      .from("rota_forecasts")
+      .select("day, covers, sales_pence, note")
+      .eq("organisation_id", org)
+      .eq("location_id", current.id)
+      .gte("day", monday)
+      .lte("day", days[6]),
+    supabase
+      .from("rota_comments")
+      .select("id, day, membership_id, body, author_id, created_at")
+      .eq("organisation_id", org)
+      .eq("location_id", current.id)
+      .gte("day", monday)
+      .lte("day", days[6])
+      .order("created_at"),
+    supabase
+      .from("rota_events")
+      .select("kind, name, starts_on, ends_on")
+      .eq("organisation_id", org)
+      .eq("location_id", current.id)
+      .lte("starts_on", days[6])
+      .gte("ends_on", monday),
+    supabase
+      .from("rota_settings")
+      .select("covers_per_labour_hour")
+      .eq("organisation_id", org)
+      .maybeSingle(),
+    supabase
+      .from("rota_week_locks")
+      .select("locked_at")
+      .eq("organisation_id", org)
+      .eq("location_id", current.id)
+      .eq("week_start", monday)
+      .maybeSingle(),
+    listTeam(ws),
+  ]);
+  const fc = new Map((forecasts.data ?? []).map((f) => [f.day, f]));
+  const names = new Map(team.map((p) => [p.membershipId, p.name]));
+  const authors = new Map(team.map((p) => [p.userId, p.name]));
+  const ratio = settings.data?.covers_per_labour_hour ?? null;
+  const dayName = (d: string) =>
+    `${tw(String(((new Date(`${d}T12:00:00Z`).getUTCDay() + 6) % 7) + 1))} ${formatDate(d)}`;
+  const link = (w: string) => `${base}/week-plan?week=${w}`;
+
+  return (
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+      <PageHeader
+        eyebrow={`${ws.organisation.name} · ${current.name}`}
+        title={t("title")}
+        description={t("description")}
+        back={{ href: `${base}?week=${monday}`, label: tr("backToRota") }}
+      />
+      <div className="flex flex-wrap items-center gap-2">
+        <Button asChild variant="secondary" size="sm">
+          <Link href={link(addDays(monday, -7))} aria-label={tr("previousWeek")}>
+            <ChevronLeft aria-hidden />
+          </Link>
+        </Button>
+        <p className="font-semibold">
+          {tr("weekOf", { start: formatDate(monday), end: formatDate(days[6]) })}
+        </p>
+        <Button asChild variant="secondary" size="sm">
+          <Link href={link(addDays(monday, 7))} aria-label={tr("nextWeek")}>
+            <ChevronRight aria-hidden />
+          </Link>
+        </Button>
+        {lock.data ? <Badge tone="warning">{t("locked")}</Badge> : null}
+      </div>
+      {(events.data ?? []).length ? (
+        <ul className="flex flex-wrap gap-2">
+          {(events.data ?? []).map((e, i) => (
+            <li key={i}>
+              <Badge tone={e.kind === "blackout" ? "danger" : "info"}>
+                {e.kind === "blackout" ? t("blackout", { name: e.name }) : e.name}
+              </Badge>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("planTitle")}</CardTitle>
+          <CardDescription>{t("planHint")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ActionForm action={saveWeekPlan}>
+            <input type="hidden" name="orgSlug" value={slug} />
+            <input type="hidden" name="locationId" value={current.id} />
+            <input type="hidden" name="week" value={monday} />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="hours-budget">{t("hoursBudget")}</Label>
+                <Input
+                  id="hours-budget"
+                  name="hoursBudget"
+                  type="number"
+                  min="0"
+                  step="0.5"
+                  defaultValue={budget.data?.hours_budget ?? ""}
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="cost-budget">{t("costBudget")}</Label>
+                <Input
+                  id="cost-budget"
+                  name="costBudget"
+                  inputMode="decimal"
+                  placeholder="0.00"
+                  defaultValue={pounds(budget.data?.cost_budget_pence)}
+                />
+              </div>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[560px] text-sm">
+                <caption className="sr-only">{t("forecastTitle")}</caption>
+                <thead>
+                  <tr className="border-border border-b text-left text-xs">
+                    <th scope="col" className="p-2">
+                      {t("day")}
+                    </th>
+                    <th scope="col" className="p-2">
+                      {t("covers")}
+                    </th>
+                    <th scope="col" className="p-2">
+                      {t("sales")}
+                    </th>
+                    <th scope="col" className="p-2">
+                      {t("note")}
+                    </th>
+                    <th scope="col" className="p-2 text-right">
+                      {t("suggested")}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {days.map((d) => {
+                    const f = fc.get(d);
+                    const suggest = suggestedHours(f?.covers ?? null, ratio);
+                    return (
+                      <tr key={d} className="border-border border-b">
+                        <th scope="row" className="p-2 text-left font-semibold whitespace-nowrap">
+                          {dayName(d)}
+                        </th>
+                        <td className="p-2">
+                          <Input
+                            name={`covers_${d}`}
+                            type="number"
+                            min="0"
+                            aria-label={t("coversFor", { day: dayName(d) })}
+                            defaultValue={f?.covers ?? ""}
+                            className="w-24"
+                          />
+                        </td>
+                        <td className="p-2">
+                          <Input
+                            name={`sales_${d}`}
+                            inputMode="decimal"
+                            aria-label={t("salesFor", { day: dayName(d) })}
+                            defaultValue={pounds(f?.sales_pence)}
+                            className="w-28"
+                          />
+                        </td>
+                        <td className="p-2">
+                          <Input
+                            name={`note_${d}`}
+                            maxLength={200}
+                            aria-label={t("noteFor", { day: dayName(d) })}
+                            defaultValue={f?.note ?? ""}
+                          />
+                        </td>
+                        <td className="p-2 text-right tabular-nums">
+                          {suggest === null ? "–" : t("hours", { n: suggest })}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <p className="text-muted-foreground text-xs">
+              {ratio ? t("ratioUsed", { n: ratio }) : t("noRatio")}
+            </p>
+            <SubmitButton size="md" className="self-start">
+              {t("save")}
+            </SubmitButton>
+          </ActionForm>
+          {budget.data?.cost_budget_pence ? (
+            <p className="text-muted-foreground mt-3 text-xs">
+              {t("costBudgetNow", { amount: formatPence(budget.data.cost_budget_pence) })}
+            </p>
+          ) : null}
+        </CardContent>
+      </Card>
+
+      <Card id="comments">
+        <CardHeader>
+          <CardTitle>{t("commentsTitle")}</CardTitle>
+          <CardDescription>{t("commentsHint")}</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          {(comments.data ?? []).length ? (
+            <ul className="flex flex-col gap-2">
+              {(comments.data ?? []).map((c) => (
+                <li key={c.id} className="border-border rounded-md border p-2 text-sm">
+                  <p className="text-muted-foreground text-xs">
+                    {dayName(c.day)}
+                    {c.membership_id
+                      ? ` · ${names.get(c.membership_id) ?? tr("someone")}`
+                      : ""} · {authors.get(c.author_id) ?? tr("someone")} ·{" "}
+                    {formatDateTime(c.created_at)}
+                  </p>
+                  <p className="whitespace-pre-wrap">{c.body}</p>
+                  {c.author_id === ws.user.id ? (
+                    <ActionForm action={deleteRotaComment} hideSuccess className="mt-1 gap-0">
+                      <input type="hidden" name="orgSlug" value={slug} />
+                      <input type="hidden" name="commentId" value={c.id} />
+                      <SubmitButton size="sm" variant="ghost" className="self-start">
+                        {t("deleteComment")}
+                      </SubmitButton>
+                    </ActionForm>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-muted-foreground text-sm">{t("noComments")}</p>
+          )}
+          <ActionForm action={addRotaComment} className="grid gap-3 sm:grid-cols-2">
+            <input type="hidden" name="orgSlug" value={slug} />
+            <input type="hidden" name="locationId" value={current.id} />
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="comment-day">{t("day")}</Label>
+              <Select id="comment-day" name="day" defaultValue={days[0]}>
+                {days.map((d) => (
+                  <option key={d} value={d}>
+                    {dayName(d)}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="comment-person">{t("about")}</Label>
+              <Select id="comment-person" name="membershipId" defaultValue="">
+                <option value="">{t("aboutDay")}</option>
+                {team.map((p) => (
+                  <option key={p.membershipId} value={p.membershipId}>
+                    {p.name}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1 sm:col-span-2">
+              <Label htmlFor="comment-body">{t("comment")}</Label>
+              <Textarea id="comment-body" name="body" required maxLength={500} rows={2} />
+            </div>
+            <SubmitButton size="md" className="self-start">
+              {t("addComment")}
+            </SubmitButton>
+          </ActionForm>
+          <p className="text-muted-foreground text-xs">{t("commentsPrivacy")}</p>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
