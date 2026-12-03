@@ -3,8 +3,8 @@
 import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
 import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
-import { addDays, isoToLondonLocal } from "@/core/time";
-import { mondayOf, shiftTimes, weekBounds } from "./week";
+import { isoToLondonLocal } from "@/core/time";
+import { weekBounds } from "./week";
 import { LEVELS, RULES } from "./checks";
 
 /**
@@ -102,56 +102,6 @@ export async function saveTemplate(_: ActionResult, fd: FormData) {
     );
     if (rowsError) await throwDbError(rowsError);
     return { message: t("templateSaved", { count: shifts.length }) };
-  });
-}
-
-/** Adds a template's shifts to a week as drafts (clashing shifts are skipped). */
-export async function applyTemplate(_: ActionResult, fd: FormData) {
-  return runAction(fd, MANAGE, async ({ ws, supabase, t }) => {
-    const parsed = z
-      .object({ templateId: z.uuid(), week: z.string().regex(DATE) })
-      .safeParse({ templateId: fd.get("templateId"), week: fd.get("week") });
-    if (!parsed.success) return invalidInput();
-    const monday = mondayOf(parsed.data.week);
-    const [{ data: tpl }, { data: rows }] = await Promise.all([
-      supabase
-        .from("rota_templates")
-        .select("id, location_id")
-        .eq("id", parsed.data.templateId)
-        .eq("organisation_id", ws.organisation.id)
-        .maybeSingle(),
-      supabase
-        .from("rota_template_shifts")
-        .select(
-          "weekday, start_time, end_time, break_minutes, break_start, membership_id, department_id, role_label, notes, is_training",
-        )
-        .eq("template_id", parsed.data.templateId),
-    ]);
-    if (!tpl) return invalidInput();
-    let added = 0;
-    for (const r of rows ?? []) {
-      const times = shiftTimes(
-        addDays(monday, r.weekday - 1),
-        r.start_time.slice(0, 5),
-        r.end_time.slice(0, 5),
-      );
-      if (!times) continue;
-      const { error } = await supabase.from("shifts").insert({
-        organisation_id: ws.organisation.id,
-        location_id: tpl.location_id,
-        membership_id: r.membership_id,
-        department_id: r.department_id,
-        starts_at: times.startsAt,
-        ends_at: times.endsAt,
-        break_minutes: r.break_minutes,
-        break_start: r.break_start,
-        role_label: r.role_label,
-        notes: r.notes,
-        is_training: r.is_training,
-      });
-      if (!error) added++;
-    }
-    return { message: t("templateApplied", { added, skipped: (rows?.length ?? 0) - added }) };
   });
 }
 

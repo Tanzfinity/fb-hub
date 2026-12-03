@@ -1895,7 +1895,6 @@
     "nothingToFill": "There are no draft open shifts this week.",
     "nothingToSave": "Add shifts to this week before saving it as a template.",
     "templateSaved": "{count, plural, one {Template saved with # shift.} other {Template saved with # shifts.}}",
-    "templateApplied": "{added, plural, one {# shift added as a draft} other {# shifts added as drafts}}{skipped, plural, =0 {.} other {, # skipped because they clashed.}}",
     "templateDeleted": "Template deleted.",
     "requirementSaved": "Staffing level saved.",
     "requirementRemoved": "Staffing level removed.",
@@ -1924,13 +1923,12 @@
     },
     "templates": {
       "title": "Templates",
-      "use": "Add a template to this week",
+      "use": "Use a template",
       "none": "No templates yet. Save a good week to reuse it.",
-      "apply": "Use {name}",
-      "applyHint": "Shifts are added as drafts; any that clash with shifts already on the rota are skipped.",
       "saveAs": "Save this week as a template",
       "nameHint": "e.g. Standard week, Christmas week",
-      "save": "Save template"
+      "save": "Save template",
+      "useHint": "To add a template's shifts to this week, choose Build week on the board and pick the template. You see a preview first, and the shifts become unsaved changes that you review and save."
     },
     "suggest": {
       "title": "Who could take this shift",
@@ -2423,7 +2421,7 @@
         "addHelp": "They get a row on this week's board so you can give them shifts.",
         "nobodyToAdd": "Everyone is already on the rota."
       },
-      "dragHint": "Drag a shift to move it; hold Shift while dropping to copy it. Each shift's menu can also move or copy it.",
+      "dragHint": "Drag a shift to move it; hold Shift while dropping to copy it. On a touch screen, press and hold a shift for half a second, then drag it; keep a second finger on the screen to copy it. Each shift's menu can also move or copy it.",
       "peopleShown": "{n, plural, one {# person} other {# people}}",
       "openCount": "{n, plural, =0 {None} one {# shift} other {# shifts}}",
       "dayHours": "{planned} h of {target} h needed",
@@ -2735,7 +2733,12 @@
         "regular": "Regular schedules",
         "regularHint": "Each person's usual shifts (set under People).",
         "fill": "Suggest people for open shifts",
-        "fillHint": "{count, plural, =0 {No open shifts on the board.} one {# open shift: free people first, then those furthest below their contracted hours.} other {# open shifts: free people first, then those furthest below their contracted hours.}}"
+        "fillHint": "{count, plural, =0 {No open shifts on the board.} one {# open shift: free people first, then those furthest below their contracted hours.} other {# open shifts: free people first, then those furthest below their contracted hours.}}",
+        "template": "Use a template",
+        "templateHint": "Add a saved week's shifts to this week.",
+        "templatePick": "Template",
+        "templatePreview": "Preview template",
+        "noTemplates": "No templates at this property yet. Save a week as a template below the board."
       },
       "import": {
         "title": "Import from a spreadsheet",
@@ -2763,7 +2766,9 @@
       "loadFailed": "Could not load the shifts. Please try again.",
       "noRegular": "No regular schedules at this property yet. Add them under People.",
       "clashes": "{count, plural, one {# shift clashes} other {# shifts clash}} with shifts already on the board.",
-      "noOneFree": "{count, plural, one {# open shift has} other {# open shifts have}} nobody free without breaking a rule."
+      "noOneFree": "{count, plural, one {# open shift has} other {# open shifts have}} nobody free without breaking a rule.",
+      "notYourDepartment": "{count, plural, one {# shift skipped – not your department.} other {# shifts skipped – not your department.}}",
+      "emptyTemplate": "That template has no shifts."
     },
     "import": {
       "tooBig": "Choose a file under 1 MB.",
@@ -3549,6 +3554,20 @@
       },
       "empty": "No rota changes in this period."
     },
+    "downloads": {
+      "title": "Downloads",
+      "description": "Rota, timesheet and payroll files downloaded in this period (latest 100). The file's contents are not kept.",
+      "kind": {
+        "rota": "downloaded the rota",
+        "timesheets": "downloaded timesheets",
+        "payroll": "downloaded the payroll export",
+        "other": "downloaded a file"
+      },
+      "week": "week of {date}",
+      "period": "{from} to {to}",
+      "detail": "{format}, {rows, plural, one {# row} other {# rows}}",
+      "empty": "No downloads in this period."
+    },
     "leave": {
       "title": "Leave balances",
       "description": "Annual leave for the leave year {from} to {to}. Days left = entitlement less approved days.",
@@ -3805,7 +3824,7 @@
       "allergensHeading": "The 14 allergens",
       "allergensDescription": "Record each allergen from the specification sheet or label. “May contain” needs a reason. Saving marks approved dishes that use this ingredient as needing review.",
       "whichKinds": "Which ones (required for Contains)",
-      "notePlaceholder": "Note or reason (required for May contain)",
+      "notePlaceholder": "Reason (required for May contain), e.g. the supplier's label or your own cross-contact risk check",
       "noteLabel": "Note for {allergen}",
       "saveAllergens": "Save allergens",
       "specHeading": "Specification sheet",

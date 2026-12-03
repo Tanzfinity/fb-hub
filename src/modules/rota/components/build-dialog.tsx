@@ -2,22 +2,29 @@
 
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
-import { CalendarSync, Copy, FileUp, Repeat, Wand2 } from "lucide-react";
+import { CalendarSync, Copy, FileUp, LayoutTemplate, Repeat, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
+import { Select } from "@/components/ui/form-controls";
 import type { ActionResult } from "@/core/action-result";
 import { isoToLondonLocal } from "@/core/time";
-import { previewImport, proposeFill, proposeWeek, type BuildProposal } from "../build-actions";
+import {
+  previewImport,
+  proposeFill,
+  proposeTemplate,
+  proposeWeek,
+  type BuildProposal,
+} from "../build-actions";
 import { shiftDate, type BoardShift, type DraftOp } from "../draft";
 
-type Source = "lastWeek" | "twoWeeksAgo" | "regular" | "fill" | "import";
+type Source = "lastWeek" | "twoWeeksAgo" | "regular" | "fill" | "template" | "import";
 
 const hhmm = (iso: string) => isoToLondonLocal(iso).slice(11, 16);
 const PREVIEW_ROWS = 60;
 
 /**
- * Builds the week from an earlier week, the regular schedules, suggestions for
- * open shifts or a spreadsheet. Shows a preview first; "Add to the board"
+ * Builds the week from an earlier week, the regular schedules, a saved
+ * template, suggestions for open shifts or a spreadsheet. Shows a preview first; "Add to the board"
  * turns it into unsaved changes (undone together), which are then reviewed
  * and saved as usual. Nothing is saved or published from here.
  */
@@ -29,6 +36,7 @@ export function BuildDialog({
   names,
   departments,
   days,
+  templates,
   onAdd,
   onClose,
 }: {
@@ -40,6 +48,8 @@ export function BuildDialog({
   names: Map<string, string>;
   departments: Map<string, string>;
   days: { date: string; label: string }[];
+  /** Saved templates at this property. */
+  templates: { id: string; name: string }[];
   onAdd: (op: DraftOp, count: number) => void;
   onClose: () => void;
 }) {
@@ -48,6 +58,7 @@ export function BuildDialog({
   const [source, setSource] = useState<Source | null>(null);
   const [built, setBuilt] = useState<BuildProposal | null>(null);
   const [runError, setRunError] = useState<string | null>(null);
+  const [templateId, setTemplateId] = useState(templates[0]?.id ?? "");
   const [pending, start] = useTransition();
   const [imported, importAction, importing] = useActionState<ActionResult, FormData>(
     previewImport,
@@ -98,17 +109,29 @@ export function BuildDialog({
               })),
               busy,
             })
-          : await proposeWeek({
-              orgSlug,
-              locationId,
-              week,
-              source: s,
-              busy: busy.map(({ membershipId, startsAt, endsAt }) => ({
-                membershipId,
-                startsAt,
-                endsAt,
-              })),
-            });
+          : s === "template"
+            ? await proposeTemplate({
+                orgSlug,
+                locationId,
+                week,
+                templateId,
+                busy: busy.map(({ membershipId, startsAt, endsAt }) => ({
+                  membershipId,
+                  startsAt,
+                  endsAt,
+                })),
+              })
+            : await proposeWeek({
+                orgSlug,
+                locationId,
+                week,
+                source: s,
+                busy: busy.map(({ membershipId, startsAt, endsAt }) => ({
+                  membershipId,
+                  startsAt,
+                  endsAt,
+                })),
+              });
       if (r.status === "error") setRunError(r.message ?? t("failed"));
       else setBuilt(r.data as BuildProposal);
     });
@@ -157,7 +180,11 @@ export function BuildDialog({
     );
   };
 
-  const choices: { key: Exclude<Source, "import">; icon: React.ReactNode; disabled?: boolean }[] = [
+  const choices: {
+    key: Exclude<Source, "import" | "template">;
+    icon: React.ReactNode;
+    disabled?: boolean;
+  }[] = [
     { key: "lastWeek", icon: <Copy aria-hidden /> },
     { key: "twoWeeksAgo", icon: <Repeat aria-hidden /> },
     { key: "regular", icon: <CalendarSync aria-hidden /> },
@@ -202,6 +229,45 @@ export function BuildDialog({
               </span>
             </Button>
           ))}
+        </div>
+
+        <div className="border-border flex flex-col gap-2 rounded-md border p-3">
+          <label htmlFor="build-template" className="flex items-center gap-2 text-sm font-semibold">
+            <LayoutTemplate className="size-4" aria-hidden />
+            {t("source.template")}
+          </label>
+          {templates.length ? (
+            <>
+              <p id="build-template-hint" className="text-muted-foreground text-xs">
+                {t("source.templateHint")}
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <Select
+                  id="build-template"
+                  value={templateId}
+                  onChange={(e) => setTemplateId(e.target.value)}
+                  aria-describedby="build-template-hint"
+                  className="w-auto min-w-48"
+                >
+                  {templates.map((tpl) => (
+                    <option key={tpl.id} value={tpl.id}>
+                      {tpl.name}
+                    </option>
+                  ))}
+                </Select>
+                <Button
+                  size="sm"
+                  variant={source === "template" ? "primary" : "secondary"}
+                  disabled={busyNow || !templateId}
+                  onClick={() => run("template")}
+                >
+                  {t("source.templatePreview")}
+                </Button>
+              </div>
+            </>
+          ) : (
+            <p className="text-muted-foreground text-xs">{t("source.noTemplates")}</p>
+          )}
         </div>
 
         <form

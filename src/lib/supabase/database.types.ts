@@ -1028,6 +1028,7 @@ export type Database = {
           due_at: string | null; link: string; ref_id: string;
         }[];
       };
+      log_export: { Args: { p_org: string; p_kind: string; p_detail: Json }; Returns: undefined };
       todays_checklists: {
         Args: { p_organisation_id: string };
         Returns: {

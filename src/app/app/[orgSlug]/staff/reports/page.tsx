@@ -75,6 +75,7 @@ export default async function WorkforceReportsPage({
     cost,
     payChanges,
     rotaChanges,
+    downloads,
     leavers,
     joiners,
     profiles,
@@ -113,6 +114,18 @@ export default async function WorkforceReportsPage({
           .gte("occurred_at", londonLocalToIso(`${from}T00:00`)!)
           .lt("occurred_at", londonLocalToIso(`${addDays(to, 1)}T00:00`)!)
           .order("occurred_at", { ascending: false })
+          .limit(100)
+      : none,
+    access.downloads
+      ? supabase
+          .from("audit_logs")
+          .select("id, actor_id, changes, occurred_at")
+          .eq("organisation_id", org)
+          .eq("entity_type", "export")
+          .gte("occurred_at", londonLocalToIso(`${from}T00:00`)!)
+          .lt("occurred_at", londonLocalToIso(`${addDays(to, 1)}T00:00`)!)
+          .order("occurred_at", { ascending: false })
+          .order("id", { ascending: false })
           .limit(100)
       : none,
     access.leavers ? supabase.rpc("team_leavers", { p_org: org, p_from: from, p_to: to }) : none,
@@ -577,6 +590,57 @@ export default async function WorkforceReportsPage({
               </ul>
             ) : (
               <p className="text-muted-foreground text-sm">{t("rotaChanges.empty")}</p>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {access.downloads ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("downloads.title")}</CardTitle>
+            <CardDescription>{t("downloads.description")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {(downloads.data ?? []).length ? (
+              <ul className="divide-border flex flex-col divide-y text-sm">
+                {(downloads.data ?? []).map((r) => {
+                  const c = (r.changes ?? {}) as Record<string, string | number | undefined>;
+                  const kind = ["rota", "timesheets", "payroll"].includes(String(c.kind))
+                    ? String(c.kind)
+                    : "other";
+                  const period = c.week
+                    ? t("downloads.week", { date: formatDate(String(c.week)) })
+                    : c.from && c.to
+                      ? t("downloads.period", {
+                          from: formatDate(String(c.from)),
+                          to: formatDate(String(c.to)),
+                        })
+                      : "";
+                  return (
+                    <li key={r.id} className="flex flex-wrap justify-between gap-2 py-2">
+                      <span>
+                        <span className="font-semibold">
+                          {displayName(people, r.actor_id) || t("rotaChanges.system")}
+                        </span>{" "}
+                        {t(`downloads.kind.${kind}`)}
+                        {period ? ` · ${period}` : ""}
+                        <span className="text-muted-foreground block text-xs">
+                          {t("downloads.detail", {
+                            format: String(c.format ?? "csv").toUpperCase(),
+                            rows: Number(c.rows ?? 0),
+                          })}
+                        </span>
+                      </span>
+                      <span className="text-muted-foreground text-xs">
+                        {formatDateTime(r.occurred_at)}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="text-muted-foreground text-sm">{t("downloads.empty")}</p>
             )}
           </CardContent>
         </Card>

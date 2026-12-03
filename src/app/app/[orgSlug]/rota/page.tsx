@@ -406,6 +406,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
     plannable: data.plannable,
     requireDepartment: !data.scope.all,
     leaveTypes: data.leaveTypes,
+    templates: data.templates,
     bankHolidays: Object.fromEntries(data.bankHolidays),
     targetHours: manager ? targetHours : {},
     shiftWarnings: manager ? shiftWarnings : {},

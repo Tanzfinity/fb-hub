@@ -2,9 +2,16 @@ import { type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { formatDate, londonToday } from "@/core/time";
 import { can, getWorkspace } from "@/core/tenancy";
+import { exportNotRecorded, logExport } from "@/core/export-audit";
 import { createClient } from "@/lib/supabase/server";
 import { toCsv } from "@/modules/reporting/report";
-import { DATE_RE, defaultPeriod, hours, loadPayroll, loadPayrollChecks } from "@/modules/hr/payroll";
+import {
+  DATE_RE,
+  defaultPeriod,
+  hours,
+  loadPayroll,
+  loadPayrollChecks,
+} from "@/modules/hr/payroll";
 
 /** CSV for the payroll provider: approved hours and estimated gross pay per person. Logged. */
 export async function GET(
@@ -33,6 +40,14 @@ export async function GET(
   if (checks.checks.some((c) => c.severity === "block")) return new Response(null, { status: 409 });
   const { rows, error } = await loadPayroll(supabase, ws, from, to, loc);
   if (error) return new Response(null, { status: 400 });
+  const logged = await logExport(ws, "payroll", {
+    from,
+    to,
+    locationId: loc,
+    format: "csv",
+    rows: rows.length,
+  });
+  if (!logged) return exportNotRecorded();
   const t = await getTranslations("hr.payroll");
   const csv = toCsv([
     [t("csvPeriod"), `${formatDate(from)} – ${formatDate(to)}`],

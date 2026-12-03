@@ -9,7 +9,7 @@ _Last updated: 03/12/2026 · One-page summary of where Taventra Hub stands. Deta
 - **Database:** Supabase project "Taventra Hub app (London)" (`ydqcnuypokrdcpplzaie`, eu-west-2, Free plan). The old Ireland project is paused.
 - **Hosting:** Vercel Hobby (project `fb-hub`), for the owner's own testing only. Each push to the branch builds a new deployment; the latest (`a16c87f`) deployed successfully.
 - **Spend:** £0 of the £100 budget (see [BUDGET.md](BUDGET.md)).
-- **Phase:** Phases 0–5 are complete and approved, along with redesign Stages A–E, H and I. The rota board work (R1–R6), the rota board improvements and the fixes of 03/12/2026 were approved by the owner on 03/12/2026, who will check them all again and may come back with changes. The leave window was accepted by the owner on 03/12/2026 ("Perfect"). Phases 6–8 and the AI stages have not started.
+- **Phase:** Phases 0–5 are complete and approved, along with redesign Stages A–E, H and I. The rota board work (R1–R6), the rota board improvements and the fixes of 03/12/2026 were approved by the owner on 03/12/2026, who will check them all again and may come back with changes. The leave window was accepted by the owner on 03/12/2026 ("Perfect"). The known gaps G1–G6 were fixed on 03/12/2026 and await the owner's review. Phases 6–8 and the AI stages have not started.
 
 ## 2. What is built
 
@@ -55,22 +55,26 @@ _Last updated: 03/12/2026 · One-page summary of where Taventra Hub stands. Deta
 
 ## 5. Tests (all passing on 03/12/2026)
 
-- **Database:** 27 SQL suites (security and behaviour, listed in CLAUDE.md); `leave_types_test.sql` is now 12/12.
+- **Database:** 28 SQL suites (security and behaviour, listed in CLAUDE.md); new `export_audit_test.sql` 6/6.
 - **Unit:** 150 tests.
-- **End-to-end:** 19 browser specs on fresh test businesses. The platform-admin spec runs only when the test owner is temporarily made a platform admin.
+- **End-to-end:** 20 browser specs (new: `rota-timesheets`) on fresh test businesses. The platform-admin spec runs only when the test owner is temporarily made a platform admin.
 - **How to run the end-to-end specs:**
   - **Leftover test businesses:** the specs leave their test businesses behind, so delete them between batches. A full run in one go hits the five-business limit.
   - **Leftover two-step sign-in:** if `stage-i` fails partway through, it leaves two-step sign-in switched on for the owner test account. Remove it before running the specs again.
 
-## 6. Known gaps (built features) — next step chosen by the owner 03/12/2026
+## 6. Known gaps (built features)
 
-- **Rota templates:** templates still write drafts straight to the database instead of going through the board's review.
-- **Touch dragging:** there is no touch-and-hold drag on the rota board; touch uses the shift menu's Move and Copy.
-- **Department managers:** their Build week proposals may be refused at save, with a database message.
-- **Downloads:** rota downloads (CSV, Excel) are not written to the audit log.
-- **Timesheets test:** no end-to-end test yet for creating timesheets from the rota.
+Fixed on 03/12/2026 (G1–G6, owner approved the plan; awaiting the owner's review — see CHANGELOG):
+- ~~Rota templates wrote drafts straight to the database~~ — now through Build week and Review and save.
+- ~~No touch drag on the rota~~ — press and hold half a second, then drag; second finger copies.
+- ~~Department managers' Build week refused at save~~ — other departments are skipped in the preview.
+- ~~Downloads not audited~~ — rota, timesheet and payroll downloads are in the audit log and on Workforce reports.
+- ~~No end-to-end test for timesheets from the rota~~ — `e2e/rota-timesheets.spec.ts`.
+- ~~Scotland allergen guidance not reviewed~~ — reviewed; same rules as the FSA; checklist 4.5 ticked. FSS's 2026 consultation outcome still to re-check (4.6).
+
+Still open:
 - **Old name in places:** Supabase Auth email templates and sender name may still use the old product name. These are external settings, not changed without permission.
-- **Scotland:** the allergen guidance from Food Standards Scotland is still to be reviewed (compliance checklist 4.5).
+- **Food Standards Scotland temperature guidance** not yet reviewed (checklist 4.8).
 
 ## 7. Deferred or not started
 

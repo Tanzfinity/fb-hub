@@ -1,6 +1,7 @@
 import { type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { can, getWorkspace } from "@/core/tenancy";
+import { exportNotRecorded, logExport } from "@/core/export-audit";
 import { getCurrentProperty } from "@/core/properties";
 import { formatDate, isoToLondonLocal, londonToday } from "@/core/time";
 import { toCsv } from "@/modules/reporting/report";
@@ -60,6 +61,13 @@ export async function GET(
       r.entry.managerNote ?? "",
     ]),
   ];
+  const logged = await logExport(ws, "timesheets", {
+    week: monday,
+    locationId: current.id,
+    format: "csv",
+    rows: data.rows.length,
+  });
+  if (!logged) return exportNotRecorded();
   const file = `timesheets-${current.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}-${monday}.csv`;
   return new Response(`﻿${toCsv(rows)}`, {
     headers: {

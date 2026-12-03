@@ -7,6 +7,8 @@ export function workforceReportAccess(ws: Workspace) {
     attendance: m.has("time_attendance") && can(ws, "time.manage"),
     pay: m.has("hr_pay") && can(ws, "pay.manage"),
     rotaChanges: m.has("rota") && can(ws, "audit.view"),
+    downloads:
+      (m.has("rota") || m.has("time_attendance") || m.has("hr_pay")) && can(ws, "audit.view"),
     leave: m.has("rota") && can(ws, "rota.manage"),
     training: m.has("rota") && can(ws, "rota.manage"),
     people: m.has("staff") && can(ws, "staff.view"),

@@ -2,6 +2,7 @@ import ExcelJS from "exceljs";
 import { type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { can, getWorkspace } from "@/core/tenancy";
+import { exportNotRecorded, logExport } from "@/core/export-audit";
 import { getCurrentProperty } from "@/core/properties";
 import { addDays, formatDate, isoToLondonLocal, londonToday } from "@/core/time";
 import { toCsv } from "@/modules/reporting/report";
@@ -61,7 +62,15 @@ export async function GET(
     ]),
   ];
   const stem = `rota-${current.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}-${monday}`;
-  if (request.nextUrl.searchParams.get("format") === "xlsx") {
+  const xlsx = request.nextUrl.searchParams.get("format") === "xlsx";
+  const logged = await logExport(ws, "rota", {
+    week: monday,
+    locationId: current.id,
+    format: xlsx ? "xlsx" : "csv",
+    rows: data.shifts.length,
+  });
+  if (!logged) return exportNotRecorded();
+  if (xlsx) {
     const book = new ExcelJS.Workbook();
     book.creator = "Taventra Hub";
     const list = book.addWorksheet(t("sheetList"), { views: [{ state: "frozen", ySplit: 1 }] });

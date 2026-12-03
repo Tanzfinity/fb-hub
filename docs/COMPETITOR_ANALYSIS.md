@@ -57,6 +57,7 @@ _Last updated: 01/12/2026 · Evidence tags: **[V]** verified primary · **[S]** 
 
 ### 2.6 Specialists (food safety & allergens)
 - FoodDocs (HACCP, native apps, traceability), Hubl, Paddl (AI HACCP plans, SFBB packs, 14-allergen matrices, £69/location/month), Checkit (sensors; FSA pilot), Kafoodle/Nutritics/Apicbase (recipes, allergens, nutrition). **[S]**
+- **MenuCal** is a free Food Standards Scotland tool that helps businesses manage allergen information, make PPDS labels and calculate calories. **[V]** (https://www.foodstandards.gov.scot/business-guidance/running-a-food-business/tools-and-training/menucal, read 03/12/2026) A free official option sets a floor for what Scottish customers will pay for allergen records alone. **[A]**
 - **Implication:** Allergen *calculation* is a solved, competitive space. Our angle is **change control and staff communication** around allergens, not being the best nutrition database.
 
 ## 3. What is standard vs genuinely differentiating

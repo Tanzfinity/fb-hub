@@ -68,6 +68,8 @@ import { setWeekLock } from "../calendar-actions";
  */
 
 type Option = { id: string; name: string };
+/** How long a finger rests on a shift before it can be dragged. */
+const HOLD_MS = 500;
 export type BoardPerson = {
   membershipId: string;
   name: string;
@@ -108,6 +110,8 @@ export type RotaBoardProps = {
   plannable: Option[];
   requireDepartment: boolean;
   leaveTypes: LeaveTypeOption[];
+  /** Saved templates at this property (managers only). */
+  templates: { id: string; name: string }[];
   bankHolidays: Record<string, string>;
   /** Hours needed each day from the staffing levels. */
   targetHours: Record<string, number>;
@@ -295,11 +299,23 @@ export function RotaBoard(props: RotaBoardProps) {
     return () => window.removeEventListener("keydown", onKey);
   }, [undo]);
 
-  // ---- Drag and drop (mouse and pen; touch uses the shift menu's Move/Copy) ----
+  // ---- Drag and drop ----
+  // Mouse and pen drag after a small movement. On a touch screen a swipe still
+  // scrolls: press and hold a shift for half a second, then drag it (a second
+  // finger on the screen makes it a copy). The shift menu's Move/Copy remain.
   // Nothing re-renders while dragging: a small label follows the pointer and the
   // cell under it is highlighted directly, so dragging stays smooth on big rotas.
   // The move or copy becomes a draft change when the shift is dropped.
-  const pending = useRef<{ id: string; x: number; y: number; pointer: number } | null>(null);
+  const pending = useRef<{
+    id: string;
+    x: number;
+    y: number;
+    pointer: number;
+    /** Touch only: the hold timer, until the hold has started the drag. */
+    hold?: ReturnType<typeof setTimeout>;
+    touch?: boolean;
+  } | null>(null);
+  const beginRef = useRef<((copy: boolean) => void) | null>(null);
   const justDragged = useRef(false);
   const dragRef = useRef<{ id: string; label: string; copy: boolean } | null>(null);
   const ghostRef = useRef<HTMLDivElement>(null);
@@ -338,39 +354,80 @@ export function RotaBoard(props: RotaBoardProps) {
       document.body.style.removeProperty("cursor");
       dragRef.current = null;
     };
+    const begin = (copy: boolean) => {
+      const p = pending.current;
+      if (!p) return false;
+      const s = draftShiftsRef.current.find((x) => x.id === p.id);
+      if (!s) return false;
+      dragRef.current = { id: p.id, label: `${hhmm(s.startsAt)}–${hhmm(s.endsAt)}`, copy };
+      sourceRef.current = document.querySelector<HTMLElement>(`[data-shift="${p.id}"]`);
+      sourceRef.current?.setAttribute("data-dragging", "");
+      if (ghostRef.current) ghostRef.current.hidden = false;
+      document.body.style.cursor = "grabbing";
+      window.getSelection()?.removeAllRanges();
+      return true;
+    };
+    // The touch hold timer starts the drag where the finger is.
+    beginRef.current = (copy) => {
+      const p = pending.current;
+      if (!p) return;
+      p.hold = undefined;
+      if (!begin(copy)) return;
+      navigator.vibrate?.(10);
+      paint(p.x, p.y);
+    };
     const onMove = (e: PointerEvent) => {
       const p = pending.current;
       if (!p || e.pointerId !== p.pointer) return;
+      if (p.touch) {
+        // Before the hold completes, moving the finger is a scroll, not a drag.
+        if (!dragRef.current) {
+          if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10) {
+            clearTimeout(p.hold);
+            pending.current = null;
+          }
+          return;
+        }
+        paint(e.clientX, e.clientY);
+        return;
+      }
       if (!dragRef.current) {
         // A drag only starts after the pointer moves a little, so clicks stay clicks.
         if (Math.hypot(e.clientX - p.x, e.clientY - p.y) < 6) return;
-        const s = draftShiftsRef.current.find((x) => x.id === p.id);
-        if (!s) return;
-        dragRef.current = {
-          id: p.id,
-          label: `${hhmm(s.startsAt)}–${hhmm(s.endsAt)}`,
-          copy: e.shiftKey || e.altKey,
-        };
-        sourceRef.current = document.querySelector<HTMLElement>(`[data-shift="${p.id}"]`);
-        sourceRef.current?.setAttribute("data-dragging", "");
-        if (ghostRef.current) ghostRef.current.hidden = false;
-        document.body.style.cursor = "grabbing";
-        window.getSelection()?.removeAllRanges();
+        if (!begin(e.shiftKey || e.altKey)) return;
       }
       e.preventDefault();
-      dragRef.current.copy = e.shiftKey || e.altKey;
+      dragRef.current!.copy = e.shiftKey || e.altKey;
       paint(e.clientX, e.clientY);
+    };
+    // While a touch drag is on, the page must not scroll or zoom; a second
+    // finger turns the move into a copy.
+    const onTouch = (e: TouchEvent) => {
+      const d = dragRef.current;
+      if (!d || !pending.current?.touch) return;
+      if (e.cancelable) e.preventDefault();
+      if (e.touches.length > 1 && !d.copy) {
+        d.copy = true;
+        const t = e.touches[0];
+        paint(t.clientX, t.clientY);
+      }
+    };
+    // A long press would otherwise open the browser's link or text menu.
+    const onContext = (e: Event) => {
+      if (pending.current?.touch) e.preventDefault();
     };
     const finish = (e: PointerEvent, cancel: boolean) => {
       const p = pending.current;
       if (!p || e.pointerId !== p.pointer) return;
+      clearTimeout(p.hold);
       pending.current = null;
       const d = dragRef.current;
       const over = cancel ? null : cellAt(e.clientX, e.clientY);
       stop();
       if (!d) return;
       justDragged.current = true;
-      setTimeout(() => (justDragged.current = false), 0);
+      // A touch screen may send its click a little after the finger lifts.
+      setTimeout(() => (justDragged.current = false), p.touch ? 400 : 0);
       if (!over) return;
       const target = { membershipId: over.dataset.member || null, date: over.dataset.date! };
       const s = draftShiftsRef.current.find((x) => x.id === d.id);
@@ -403,6 +460,7 @@ export function RotaBoard(props: RotaBoardProps) {
         }
       }
       if (e.key === "Escape") {
+        clearTimeout(pending.current?.hold);
         pending.current = null;
         stop();
       }
@@ -412,7 +470,15 @@ export function RotaBoard(props: RotaBoardProps) {
     window.addEventListener("pointercancel", onCancel);
     window.addEventListener("keydown", onKey);
     window.addEventListener("keyup", onKey);
+    window.addEventListener("touchstart", onTouch, { passive: false });
+    window.addEventListener("touchmove", onTouch, { passive: false });
+    window.addEventListener("contextmenu", onContext);
     return () => {
+      window.removeEventListener("touchstart", onTouch);
+      window.removeEventListener("touchmove", onTouch);
+      window.removeEventListener("contextmenu", onContext);
+      clearTimeout(pending.current?.hold);
+      beginRef.current = null;
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onCancel);
@@ -574,9 +640,17 @@ export function RotaBoard(props: RotaBoardProps) {
         className="rota-chip"
         data-shift={s.id}
         onPointerDown={(e) => {
-          if (e.button !== 0 || e.pointerType === "touch") return;
+          if (e.button !== 0 || pending.current) return;
           if ((e.target as HTMLElement).closest("button")) return;
-          pending.current = { id: s.id, x: e.clientX, y: e.clientY, pointer: e.pointerId };
+          const touch = e.pointerType === "touch";
+          pending.current = {
+            id: s.id,
+            x: e.clientX,
+            y: e.clientY,
+            pointer: e.pointerId,
+            touch,
+            hold: touch ? setTimeout(() => beginRef.current?.(false), HOLD_MS) : undefined,
+          };
         }}
       >
         {isNewId(s.id) ? (
@@ -1898,6 +1972,7 @@ export function RotaBoard(props: RotaBoardProps) {
           names={names}
           departments={new Map(props.departments.map((d) => [d.id, d.name]))}
           days={days}
+          templates={props.templates}
           onClose={() => setBuilding(false)}
           onAdd={(op, count) => {
             push(op);

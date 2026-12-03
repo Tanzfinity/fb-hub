@@ -4,13 +4,22 @@ import ExcelJS from "exceljs";
 import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
 import { listTeam } from "@/core/people";
-import { ActionError, invalidInput, runAction } from "@/core/server-action";
+import {
+  ActionError,
+  invalidInput,
+  runAction,
+  throwDbError,
+  type Translate,
+} from "@/core/server-action";
+import type { Workspace } from "@/core/tenancy";
 import { addDays } from "@/core/time";
-import { candidateContext } from "./data";
+import type { createClient } from "@/lib/supabase/server";
+import { candidateContext, managerScope } from "./data";
 import { NEW_PREFIX, onDate, shiftDate, type BoardShift } from "./draft";
 import { IMPORT_MAX_ROWS, parseCsv, parseShiftRows, type ImportProblem } from "./import-parse";
 import { rankCandidates } from "./planning";
 import { regularForWeek } from "./regular";
+import { plansDepartment } from "./scope";
 import { shiftTimes, weekBounds, weekDays } from "./week";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 
@@ -84,6 +93,45 @@ const busySchema = z
   .max(2000);
 
 /**
+ * A department manager plans only their own departments: shifts elsewhere
+ * (and property-wide shifts) are left out of a proposal and listed as skipped,
+ * rather than failing when the week is saved.
+ */
+async function departmentFilter(
+  ws: Workspace,
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  locationId: string,
+) {
+  const { data, error } = await supabase
+    .from("employee_assignments")
+    .select("department_id")
+    .eq("organisation_id", ws.organisation.id)
+    .eq("location_id", locationId)
+    .eq("membership_id", ws.membershipId);
+  if (error) await throwDbError(error);
+  const scope = managerScope(ws, data ?? []);
+  return (adds: BoardShift[]) => {
+    const kept = adds.filter((s) => plansDepartment(scope, s.departmentId));
+    return { kept, dropped: adds.length - kept.length };
+  };
+}
+
+/** Applies the department filter to a proposal and adds the "skipped" line. */
+function scoped(
+  filter: Awaited<ReturnType<typeof departmentFilter>>,
+  adds: BoardShift[],
+  skipped: string[],
+  t: Translate,
+): BuildProposal {
+  const { kept, dropped } = filter(adds);
+  return {
+    adds: kept,
+    assigns: [],
+    skipped: dropped ? [t("build.notYourDepartment", { count: dropped }), ...skipped] : skipped,
+  };
+}
+
+/**
  * Copies an earlier week (last week, or two weeks ago for a fortnightly
  * pattern) or the regular schedules into this week. `busy` is the person's
  * shifts on the board now (including unsaved changes); clashes are left out.
@@ -101,10 +149,13 @@ export async function proposeWeek(
   const d = parsed.data;
   return runAction({ orgSlug: d.orgSlug }, MANAGE, async ({ ws, supabase, t }) => {
     const org = ws.organisation.id;
+    const inScope = await departmentFilter(ws, supabase, d.locationId);
     const adds: BoardShift[] = [];
     let clashes = 0;
+    let elsewhere = 0;
     const busy = [...d.busy];
     const take = (s: BoardShift) => {
+      if (!inScope([s]).kept.length) return elsewhere++;
       if (overlaps(busy, s)) return clashes++;
       adds.push(s);
       if (s.membershipId)
@@ -192,8 +243,86 @@ export async function proposeWeek(
         );
       }
     }
-    const skipped = clashes ? [t("build.clashes", { count: clashes })] : [];
+    const skipped = [
+      ...(elsewhere ? [t("build.notYourDepartment", { count: elsewhere })] : []),
+      ...(clashes ? [t("build.clashes", { count: clashes })] : []),
+    ];
     const proposal: BuildProposal = { adds, assigns: [], skipped };
+    return { message: "", data: proposal };
+  });
+}
+
+/**
+ * Adds a saved template's shifts to this week as a proposal. Like copying a
+ * week, shifts that clash with the board are left out; nothing is saved here.
+ */
+export async function proposeTemplate(
+  input: z.input<typeof weekInput> & { templateId: string; busy: Busy[] },
+): Promise<ActionResult> {
+  const parsed = weekInput.extend({ templateId: z.uuid(), busy: busySchema }).safeParse(input);
+  if (!parsed.success) return invalidInput();
+  const d = parsed.data;
+  return runAction({ orgSlug: d.orgSlug }, MANAGE, async ({ ws, supabase, t }) => {
+    const [tpl, rows, inScope] = await Promise.all([
+      supabase
+        .from("rota_templates")
+        .select("id")
+        .eq("id", d.templateId)
+        .eq("organisation_id", ws.organisation.id)
+        .eq("location_id", d.locationId)
+        .maybeSingle(),
+      supabase
+        .from("rota_template_shifts")
+        .select(
+          "id, weekday, start_time, end_time, break_minutes, break_start, membership_id, department_id, role_label, notes, is_training",
+        )
+        .eq("template_id", d.templateId)
+        .order("weekday")
+        .order("start_time")
+        .order("id"),
+      departmentFilter(ws, supabase, d.locationId),
+    ]);
+    if (tpl.error || rows.error) throw new ActionError(t("build.loadFailed"));
+    if (!tpl.data) return invalidInput();
+    const busy = [...d.busy];
+    const adds: BoardShift[] = [];
+    let clashes = 0;
+    for (const r of rows.data ?? []) {
+      const times = shiftTimes(
+        addDays(d.week, r.weekday - 1),
+        r.start_time.slice(0, 5),
+        r.end_time.slice(0, 5),
+      );
+      if (!times) continue;
+      const s = draftShift({
+        membershipId: r.membership_id,
+        departmentId: r.department_id,
+        ...times,
+        breakMinutes: r.break_minutes,
+        breakStart: r.break_start,
+        roleLabel: r.role_label,
+        notes: r.notes,
+        isTraining: r.is_training,
+      });
+      if (!inScope([s]).kept.length) {
+        adds.push(s); // counted by scoped() below
+        continue;
+      }
+      if (overlaps(busy, s)) {
+        clashes++;
+        continue;
+      }
+      adds.push(s);
+      if (s.membershipId)
+        busy.push({ membershipId: s.membershipId, startsAt: s.startsAt, endsAt: s.endsAt });
+    }
+    if (!(rows.data ?? []).length) throw new ActionError(t("build.emptyTemplate"));
+    const proposal = scoped(
+      inScope,
+      adds,
+      clashes ? [t("build.clashes", { count: clashes })] : [],
+      t,
+    );
     return { message: "", data: proposal };
   });
 }
@@ -334,13 +463,14 @@ export async function previewImport(_: ActionResult, fd: FormData): Promise<Acti
       throw new ActionError(t("import.unreadable"));
     }
     const { locationId, week } = parsed.data;
-    const [team, { data: departments }] = await Promise.all([
+    const [team, { data: departments }, inScope] = await Promise.all([
       listTeam(ws),
       supabase
         .from("departments")
         .select("id, name")
         .eq("organisation_id", ws.organisation.id)
         .eq("location_id", locationId),
+      departmentFilter(ws, supabase, locationId),
     ]);
     const result = parseShiftRows(rows, {
       people: team
@@ -369,13 +499,14 @@ export async function previewImport(_: ActionResult, fd: FormData): Promise<Acti
     }
     const label = (p: ImportProblem, value?: string) =>
       t(`import.problems.${p}`, { value: value ?? "" });
-    const proposal: BuildProposal = {
+    const proposal = scoped(
+      inScope,
       adds,
-      assigns: [],
-      skipped: result.problems
+      result.problems
         .sort((a, b) => a.line - b.line)
         .map((p) => t("import.line", { line: p.line, problem: label(p.problem, p.value) })),
-    };
+      t,
+    );
     return { message: "", data: proposal };
   });
 }

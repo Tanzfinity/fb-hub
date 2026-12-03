@@ -62,7 +62,6 @@ async function addShift(
   await expect(add).toBeEnabled();
 }
 
-
 /** Publishes the week from the rota board (R1 publish dialog). */
 async function publishWeek(page: Page, changes: number) {
   await page.getByRole("button", { name: new RegExp(`^Publish ${changes} change`) }).click();
@@ -203,10 +202,22 @@ test("Stage H1b: rota planning, templates, swaps and leave balance", async ({ br
     await expect(page.getByText(/Template saved with 2 shifts/)).toBeVisible();
     await publishWeek(page, 2);
 
+    // Using a template goes through Build week: a preview, then unsaved changes.
     await page.goto(`/app/${slug}/rota?week=${plusDays(week, 7)}`);
-    await page.getByText("Templates", { exact: true }).click();
-    await page.getByRole("button", { name: "Use Standard week" }).click();
-    await expect(page.getByText(/2 shifts added as drafts/)).toBeVisible();
+    await page.getByRole("button", { name: "Build week" }).click();
+    const build = page.getByRole("dialog", { name: "Build this week" });
+    await build.getByLabel("Use a template").selectOption({ label: "Standard week" });
+    await build.getByRole("button", { name: "Preview template" }).click();
+    await expect(build.getByRole("heading", { name: "2 changes to add" })).toBeVisible();
+    await build.getByRole("button", { name: "Add 2 changes to the board" }).click();
+    const saveBar = page.getByRole("region", { name: "Unsaved rota changes" });
+    await expect(saveBar).toContainText("2 unsaved changes");
+    await saveBar.getByRole("button", { name: "Review and save" }).click();
+    const review = page.getByRole("dialog", { name: "Review and save changes" });
+    const confirm = review.getByRole("checkbox");
+    if (await confirm.count()) await confirm.check();
+    await review.getByRole("button", { name: "Save changes" }).click();
+    await expect(saveBar).toBeHidden();
   });
 
   await test.step("the team member sees their leave balance and offers a shift", async () => {

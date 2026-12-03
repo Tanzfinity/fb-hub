@@ -272,7 +272,7 @@ test("Rota board: drafts, drag to move or copy, save, publish and revert", async
         `Date,Person,Start,End\n${uk(sunday)},Sam Staff,12:00,16:00\n${uk(sunday)},Nobody Here,12:00,16:00\n`,
       ),
     });
-    await build.getByRole("button", { name: "Preview" }).click();
+    await build.getByRole("button", { name: "Preview", exact: true }).click();
     await expect(build.getByText("1 change to add")).toBeVisible();
     await expect(build.getByText(/Row 3: nobody called "Nobody Here"/)).toBeVisible();
     if (shots) await page.screenshot({ path: `${shots}/rota-build.png` });
