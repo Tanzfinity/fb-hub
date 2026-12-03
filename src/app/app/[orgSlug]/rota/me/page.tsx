@@ -68,6 +68,7 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
     mine,
     yearLeave,
     team,
+    leaveTypes,
     myTime,
     pinStatus,
   ] = await Promise.all([
@@ -82,7 +83,7 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
       .limit(60),
     supabase
       .from("leave_requests")
-      .select("id, kind, starts_on, ends_on, status, note, decision_note")
+      .select("id, kind, leave_type_id, recorded_by, starts_on, ends_on, status, note, decision_note")
       .eq("organisation_id", org)
       .eq("membership_id", ws.membershipId)
       .gte("ends_on", addDays(today, -60))
@@ -124,6 +125,12 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
       .lte("starts_on", year.to)
       .gte("ends_on", year.from),
     listTeam(ws),
+    supabase
+      .from("leave_types")
+      .select("id, name, staff_can_request, archived_at")
+      .eq("organisation_id", org)
+      .order("sort_order")
+      .order("name"),
     timeOn
       ? supabase
           .from("time_entries")
@@ -176,6 +183,9 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
       (w.to_membership_id === null || w.to_membership_id === ws.membershipId) &&
       shiftById.has(w.shift_id),
   );
+  const typeRows = leaveTypes.data ?? [];
+  const typeName = new Map(typeRows.map((x) => [x.id, x.name]));
+  const requestable = typeRows.filter((x) => x.staff_can_request && !x.archived_at);
   const entitlement = Number(mine.data?.leave_days ?? settingsRow?.default_leave_days ?? 28);
   const balance = leaveBalance({
     today,
@@ -457,13 +467,22 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
             <input type="hidden" name="orgSlug" value={slug} />
             <div className="flex flex-col gap-2">
               <Label htmlFor="leave-kind">{t("me.kind")}</Label>
-              <Select id="leave-kind" name="kind" defaultValue="annual_leave">
-                {(["annual_leave", "unpaid", "other"] as const).map((k) => (
-                  <option key={k} value={k}>
-                    {t(`leaveKinds.${k}`)}
+              <Select
+                id="leave-kind"
+                name="typeId"
+                required
+                defaultValue={requestable[0]?.id ?? ""}
+                aria-describedby="leave-kind-hint"
+              >
+                {requestable.map((k) => (
+                  <option key={k.id} value={k.id}>
+                    {k.name}
                   </option>
                 ))}
               </Select>
+              <p id="leave-kind-hint" className="text-muted-foreground text-xs">
+                {t("me.kindHint")}
+              </p>
             </div>
             <div className="hidden sm:block" />
             <div className="flex flex-col gap-2">
@@ -490,12 +509,15 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
                     {formatDate(l.starts_on)}
                     {l.ends_on !== l.starts_on ? ` – ${formatDate(l.ends_on)}` : ""}
                   </span>
-                  <span className="text-muted-foreground">{t(`leaveKinds.${l.kind}`)}</span>
+                  <span className="text-muted-foreground">
+                    {typeName.get(l.leave_type_id) ?? t(`leaveKinds.${l.kind}`)}
+                  </span>
                   <Badge tone={STATUS_TONE[l.status as keyof typeof STATUS_TONE] ?? "neutral"}>
                     {t(`status.${l.status}`)}
                   </Badge>
                   {l.decision_note ? <span className="w-full">{l.decision_note}</span> : null}
-                  {l.status === "pending" || (l.status === "approved" && l.starts_on > today) ? (
+                  {!l.recorded_by &&
+                  (l.status === "pending" || (l.status === "approved" && l.starts_on > today)) ? (
                     <ActionForm action={cancelLeave} className="ml-auto">
                       <input type="hidden" name="orgSlug" value={slug} />
                       <input type="hidden" name="leaveId" value={l.id} />

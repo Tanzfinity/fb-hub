@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { WorkforceTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, EmptyState } from "@/components/ui/feedback";
+import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { Field, Input, Select } from "@/components/ui/form-controls";
 import { MfaRequired } from "@/components/mfa/mfa-required";
 import { formatPence } from "@/core/money";
@@ -16,7 +16,7 @@ import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
-import { DATE_RE, defaultPeriod, hours, loadPayroll } from "@/modules/hr/payroll";
+import { DATE_RE, defaultPeriod, hours, loadPayroll, loadPayrollChecks } from "@/modules/hr/payroll";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("hr.payPage");
@@ -65,12 +65,22 @@ export default async function PayPage({
   const showExport = sp.run === "1" && ws.enabledModules.has("time_attendance");
 
   const supabase = await createClient();
-  const [team, { properties }, current, payroll] = await Promise.all([
+  const [team, { properties }, current, payroll, checks] = await Promise.all([
     listTeam(ws),
     getCurrentProperty(ws),
     supabase.rpc("pay_current", { p_org: ws.organisation.id }),
     showExport ? loadPayroll(supabase, ws, from, to, loc || null) : null,
+    showExport ? loadPayrollChecks(supabase, ws, from, to, loc || null) : null,
   ]);
+  const blocking = (checks?.checks ?? []).filter((c) => c.severity === "block");
+  const warnings = (checks?.checks ?? []).filter((c) => c.severity === "warn");
+  const tc = t as unknown as (k: string, v?: Record<string, string | number>) => string;
+  const checkText = (c: { key: string; detail: number | null; date: string | null }) =>
+    tc(`checks.${c.key}`, {
+      n: c.detail ?? 0,
+      date: c.date ? formatDate(c.date) : "",
+      minutes: c.detail === null ? "" : `${c.detail > 0 ? "+" : "−"}${Math.abs(c.detail)}`,
+    });
   const rate = new Map((current.data ?? []).map((r) => [r.membership_id, r]));
   const query = new URLSearchParams({ from, to, ...(loc ? { location: loc } : {}) }).toString();
 
@@ -156,6 +166,43 @@ export default async function PayPage({
                 {payroll.error === "generic" ? t("errors.export") : payroll.error}
               </Alert>
             ) : null}
+            {checks && !checks.error ? (
+              <section aria-labelledby="checks-title" className="flex flex-col gap-3">
+                <h3 id="checks-title" className="font-semibold">
+                  {t("checks.title")}
+                </h3>
+                {blocking.length === 0 && warnings.length === 0 ? (
+                  <Alert tone="success">{t("checks.ready")}</Alert>
+                ) : null}
+                {blocking.length ? (
+                  <Alert tone="danger" title={t("checks.blockingTitle", { count: blocking.length })}>
+                    <ul className="mt-1 list-disc pl-5">
+                      {blocking.map((c, i) => (
+                        <li key={i}>
+                          {c.name}: {checkText(c)}
+                        </li>
+                      ))}
+                    </ul>
+                  </Alert>
+                ) : null}
+                {warnings.length ? (
+                  <Alert tone="warning" title={t("checks.warningsTitle", { count: warnings.length })}>
+                    <ul className="mt-1 list-disc pl-5">
+                      {warnings.map((c, i) => (
+                        <li key={i}>
+                          {c.name}: {checkText(c)}
+                        </li>
+                      ))}
+                    </ul>
+                  </Alert>
+                ) : null}
+                <p className="text-muted-foreground text-xs">
+                  <Link href={`/app/${ws.organisation.slug}/rota/timesheets`} className="text-primary font-semibold hover:underline">
+                    {t("checks.fixLink")}
+                  </Link>
+                </p>
+              </section>
+            ) : null}
             {payroll && !payroll.error ? (
               payroll.rows.length ? (
                 <>
@@ -165,7 +212,10 @@ export default async function PayPage({
                         <tr className="text-muted-foreground text-left">
                           <th className="py-1 pr-3 font-medium">{t("payPage.person")}</th>
                           <th className="py-1 pr-3 font-medium">{t("payroll.payrollId")}</th>
+                          <th className="py-1 pr-3 font-medium">{t("payroll.contracted")}</th>
+                          <th className="py-1 pr-3 font-medium">{t("payroll.rotaHours")}</th>
                           <th className="py-1 pr-3 font-medium">{t("payroll.hours")}</th>
+                          <th className="py-1 pr-3 font-medium">{t("payroll.leaveHours")}</th>
                           <th className="py-1 pr-3 font-medium">{t("payroll.rate")}</th>
                           <th className="py-1 pr-3 font-medium">{t("payroll.gross")}</th>
                           <th className="py-1 font-medium">{t("payroll.unapproved")}</th>
@@ -176,7 +226,10 @@ export default async function PayPage({
                           <tr key={r.membershipId} className="border-border border-t">
                             <td className="py-2 pr-3 font-medium">{r.name}</td>
                             <td className="py-2 pr-3">{r.payrollId ?? "—"}</td>
+                            <td className="py-2 pr-3">{r.contractedHours ?? "—"}</td>
+                            <td className="py-2 pr-3">{hours(r.rotaMinutes)}</td>
                             <td className="py-2 pr-3">{hours(r.paidMinutes)}</td>
+                            <td className="py-2 pr-3">{r.leaveMinutes ? hours(r.leaveMinutes) : "—"}</td>
                             <td className="py-2 pr-3">
                               {r.ratePence
                                 ? formatPence(r.ratePence)
@@ -185,7 +238,9 @@ export default async function PayPage({
                                   : "—"}
                             </td>
                             <td className="py-2 pr-3">
-                              {r.payType === "hourly" ? formatPence(r.grossPence) : "—"}
+                              {r.payType === "hourly"
+                                ? formatPence(r.grossPence + r.leavePence)
+                                : "—"}
                             </td>
                             <td className="py-2">{r.unapproved || ""}</td>
                           </tr>
@@ -193,12 +248,19 @@ export default async function PayPage({
                       </tbody>
                     </table>
                   </div>
-                  <Button asChild variant="secondary" className="self-start">
-                    <a href={`${self}/export?${query}`} download>
-                      <Download aria-hidden />
-                      {t("payroll.csv")}
-                    </a>
-                  </Button>
+                  {blocking.length || checks?.error ? (
+                    <p className="flex flex-wrap items-center gap-2 text-sm">
+                      <Badge tone="danger">{t("checks.blocked")}</Badge>
+                      {t("checks.blockedHint")}
+                    </p>
+                  ) : (
+                    <Button asChild variant="secondary" className="self-start">
+                      <a href={`${self}/export?${query}`} download>
+                        <Download aria-hidden />
+                        {t("payroll.csv")}
+                      </a>
+                    </Button>
+                  )}
                 </>
               ) : (
                 <EmptyState title={t("payroll.empty")} />

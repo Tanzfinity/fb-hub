@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
 import { Input, Label } from "@/components/ui/form-controls";
+import { CheckboxTile } from "@/components/ui/checkbox-tile";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
@@ -48,7 +49,7 @@ export default async function ClockingSetupPage({
   const supabase = await createClient();
   const { data: settings } = await supabase
     .from("clock_settings")
-    .select("method, latitude, longitude, radius_m, qr_token, kiosk_created_at")
+    .select("method, latitude, longitude, radius_m, qr_token, kiosk_created_at, auto_approve, auto_approve_minutes")
     .eq("location_id", current.id)
     .maybeSingle();
   const method = settings?.method ?? "qr";
@@ -141,6 +142,26 @@ export default async function ClockingSetupPage({
               />
             </div>
             <p className="text-muted-foreground text-sm sm:col-span-2">{t("privacy")}</p>
+            <div className="sm:col-span-2">
+              <CheckboxTile
+                name="autoApprove"
+                value="on"
+                label={t("autoApprove")}
+                hint={t("autoApproveHint")}
+                defaultChecked={settings?.auto_approve ?? false}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="clock-auto-minutes">{t("autoApproveMinutes")}</Label>
+              <Input
+                id="clock-auto-minutes"
+                name="autoApproveMinutes"
+                type="number"
+                min={0}
+                max={30}
+                defaultValue={settings?.auto_approve_minutes ?? 5}
+              />
+            </div>
             <SubmitButton size="md" className="sm:justify-self-start">
               {t("save")}
             </SubmitButton>

@@ -24,6 +24,7 @@ export async function DayView({
   names,
   departments,
   onLeave,
+  bankHoliday,
   unavailable,
   shiftHref,
 }: {
@@ -31,13 +32,14 @@ export async function DayView({
   shifts: RotaShift[];
   names: Map<string, string>;
   departments: { id: string; name: string; colour: string }[];
-  onLeave: { name: string; kind: string }[];
+  onLeave: { name: string; label: string }[];
+  /** The bank holiday on this day, if any. */
+  bankHoliday?: string | null;
   unavailable: { name: string; when: string }[];
   /** Managers get a link to each shift. */
   shiftHref?: (id: string) => string;
 }) {
   const t = await getTranslations("rota.view");
-  const tk = await getTranslations("rota.leaveKinds");
   const dept = new Map(departments.map((d) => [d.id, d]));
   const sorted = [...shifts].sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   const startMin = Math.min(7 * 60, ...sorted.map((s) => minutesOn(s.starts_at, day)));
@@ -53,7 +55,10 @@ export async function DayView({
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="flex flex-wrap items-baseline justify-between gap-2 text-base">
-          <span>{t("dayTitle")}</span>
+          <span className="flex flex-wrap items-center gap-2">
+            {t("dayTitle")}
+            {bankHoliday ? <Badge tone="accent">{bankHoliday}</Badge> : null}
+          </span>
           <span className="text-muted-foreground text-sm font-normal">
             {t("daySummary", { people: working, shifts: sorted.length })}
           </span>
@@ -151,7 +156,7 @@ export async function DayView({
             <span className="font-semibold">{t("onLeave")}</span>
             {onLeave.map((l, i) => (
               <Badge key={i} tone="info">
-                {l.name} · {tk(l.kind as never)}
+                {l.name} · {l.label}
               </Badge>
             ))}
           </p>

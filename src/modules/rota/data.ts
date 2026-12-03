@@ -47,6 +47,8 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
     requirementsRes,
     templatesRes,
     assignmentsRes,
+    typesRes,
+    bankRes,
   ] = await Promise.all([
     listTeam(ws),
     supabase
@@ -60,7 +62,7 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
       .order("starts_at"),
     supabase
       .from("leave_requests")
-      .select("id, membership_id, starts_on, ends_on, status, kind")
+      .select("id, membership_id, starts_on, ends_on, status, kind, leave_type_id")
       .eq("organisation_id", org)
       .in("status", ["approved", "pending"])
       .lte("starts_on", addDays(monday, 6))
@@ -107,6 +109,13 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
       .select("membership_id, department_id, is_primary")
       .eq("organisation_id", org)
       .eq("location_id", locationId),
+    supabase.from("leave_types").select("id, name").eq("organisation_id", org),
+    supabase
+      .from("bank_holidays")
+      .select("holiday_on, name")
+      .eq("organisation_id", org)
+      .gte("holiday_on", monday)
+      .lte("holiday_on", addDays(monday, 6)),
   ]);
   // Departments each person is assigned to at this property (primary first).
   const memberDepts = new Map<string, string[]>();
@@ -131,7 +140,12 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
         weekShifts.some((s) => s.membership_id === m.membershipId),
     )
     .sort((a, b) => a.name.localeCompare(b.name, "en-GB"));
-  const leave = leaveRes.data ?? [];
+  const typeNames = new Map((typesRes.data ?? []).map((t) => [t.id, t.name]));
+  const leave = (leaveRes.data ?? []).map((l) => ({
+    ...l,
+    type_name: typeNames.get(l.leave_type_id) ?? null,
+  }));
+  const bankHolidays = new Map((bankRes.data ?? []).map((b) => [b.holiday_on, b.name]));
   const availability = availabilityRes.data ?? [];
   const settings = peopleRes.data ?? [];
 
@@ -198,6 +212,7 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
     openShifts: weekShifts.filter((s) => !s.membership_id),
     drafts: weekShifts.filter((s) => s.status === "draft").length,
     leave,
+    bankHolidays,
     availability,
     settings,
     departments: departmentsRes.data ?? [],

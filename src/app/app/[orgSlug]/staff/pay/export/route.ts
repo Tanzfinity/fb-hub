@@ -4,7 +4,7 @@ import { formatDate, londonToday } from "@/core/time";
 import { can, getWorkspace } from "@/core/tenancy";
 import { createClient } from "@/lib/supabase/server";
 import { toCsv } from "@/modules/reporting/report";
-import { DATE_RE, defaultPeriod, hours, loadPayroll } from "@/modules/hr/payroll";
+import { DATE_RE, defaultPeriod, hours, loadPayroll, loadPayrollChecks } from "@/modules/hr/payroll";
 
 /** CSV for the payroll provider: approved hours and estimated gross pay per person. Logged. */
 export async function GET(
@@ -27,6 +27,10 @@ export async function GET(
   const to = DATE_RE.test(sp.get("to") ?? "") ? sp.get("to")! : def.to;
   const loc = sp.get("location") || null;
   const supabase = await createClient();
+  // Nothing is exported while anything blocks it (still clocked in, not approved, no pay rate).
+  const checks = await loadPayrollChecks(supabase, ws, from, to, loc);
+  if (checks.error) return new Response(null, { status: 400 });
+  if (checks.checks.some((c) => c.severity === "block")) return new Response(null, { status: 409 });
   const { rows, error } = await loadPayroll(supabase, ws, from, to, loc);
   if (error) return new Response(null, { status: 400 });
   const t = await getTranslations("hr.payroll");
@@ -36,19 +40,27 @@ export async function GET(
       t("payrollId"),
       t("csvName"),
       t("csvPayType"),
+      t("contracted"),
+      t("rotaHours"),
       t("hours"),
+      t("leaveHours"),
       t("csvRate"),
+      t("csvWorkedGross"),
+      t("csvLeaveGross"),
       t("csvGross"),
-      t("unapproved"),
     ],
     ...rows.map((r) => [
       r.payrollId ?? "",
       r.name,
       r.payType ?? "",
+      r.contractedHours ?? "",
+      hours(r.rotaMinutes),
       hours(r.paidMinutes),
+      hours(r.leaveMinutes),
       r.ratePence ? (r.ratePence / 100).toFixed(2) : "",
       r.payType === "hourly" ? (r.grossPence / 100).toFixed(2) : "",
-      r.unapproved,
+      r.payType === "hourly" ? (r.leavePence / 100).toFixed(2) : "",
+      r.payType === "hourly" ? ((r.grossPence + r.leavePence) / 100).toFixed(2) : "",
     ]),
   ]);
   return new Response(`﻿${csv}`, {

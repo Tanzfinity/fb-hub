@@ -122,7 +122,9 @@ begin
   reset role;
   perform set_config('request.jwt.claims', c_s, true);
   set local role authenticated;
-  insert into public.leave_requests (organisation_id, starts_on, ends_on, note) values (org_a, monday + 14, monday + 18, 'Family holiday')
+  insert into public.leave_requests (organisation_id, leave_type_id, starts_on, ends_on, note)
+  values (org_a, (select id from public.leave_types where organisation_id = org_a and system_key = 'holiday'),
+          monday + 14, monday + 18, 'Family holiday')
   returning id into lv;
   ok := false;
   begin update public.leave_requests set status = 'approved' where id = lv;

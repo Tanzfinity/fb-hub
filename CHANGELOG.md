@@ -4,6 +4,22 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Added — 03/12/2026 · Stage H3b: ready for payroll, rota against actual, automatic approval
+- **Ready for payroll?** on Pay & payroll: before anything is exported, F&B Hub lists what to fix. **Blocking** (the CSV can't be downloaded until fixed, checked again on download): still clocked in, timesheets not approved, approved hours or paid leave with no pay rate. **To check:** worked time more than 30 minutes away from the shift, time worked with no shift on the rota, more than 6 hours with under 20 minutes' break, and a finished shift with no time and no leave.
+- **Payroll export** now shows contracted hours (a week), rota hours, approved hours, **paid leave hours and pay** (weekdays of the leave × hours a day × rate × the type's pay multiplier), and worked, leave and total gross.
+- **Timesheets:** each entry shows its difference from the rota ("+15 min against the rota"). For a shift nobody clocked: **They worked it** adds the time exactly as rostered (linked to the shift, marked as added by a manager, still needs approval), or **Record an absence**.
+- **Rota against clocked cost** on Timesheets (people with pay access and two-step sign-in): each day's rota cost, clocked cost and the difference. Totals only.
+- **Automatic approval** (Clocking set-up, off by default): when someone clocks out and their time matches the published shift within a tolerance (5 minutes by default), with the Working Time break taken and clocked at the property, it is approved without a manager and labelled "Approved automatically".
+- **Tests:** `payroll_checks_test.sql` 7/7; `hr_pay_test.sql` 12/12 and `time_attendance_test.sql` 9/9 re-run; `e2e/stage-i.spec.ts` extended.
+
+### Added — 03/12/2026 · Stage H3a: types of leave and bank holidays (owner request: "everything you suggested from the table")
+- **Types of leave** (Rota → Leave and absence), set per business: name, paid / unpaid / statutory pay (worked out by the payroll provider), pay multiplier, whether it uses the annual allowance, counts towards hours, needs approval, and whether staff can ask for it. Types in use can be archived but not deleted.
+- **Nine UK defaults** for every workspace: Holiday, Bank holiday, Time off in lieu, Compassionate leave, Family leave (statutory pay), Unpaid leave, Other leave, Unplanned absence and No-show. **No sickness type**, following the owner's "collect less" decision: health information is special category data.
+- **Bank holidays:** choose England and Wales, Scotland or Northern Ireland, add the standard dates for this year or next (worked out from the usual rules), and add or remove one-off days. The screen asks managers to check GOV.UK, because the government sometimes moves or adds a day. Bank holidays show on the rota week, day view and print.
+- **Managers record leave or absences** for their team (for example a no-show), approved at once, and the person is told. Only a manager can withdraw it; the person can't cancel it.
+- People choose a type when they ask for leave. Types that need no approval are approved straight away. The rota, day view, print and Approvals show the type's name.
+- **Tests:** `leave_types_test.sql` 8/8; `bank-holidays.test.ts`; `e2e/stage-h3.spec.ts`. The GOV.UK bank holiday feed could not be reached from the development sandbox, so the dates are not downloaded.
+
 ### Added — 02/12/2026 · Stage I: HR & Pay, behind two-step sign-in (owner decisions: collect less, tiered access, separate encrypted and logged storage, MFA)
 - **New module "HR & Pay"** (needs Staff Management). Owner and Admin get it; a new **HR & Payroll** role is available for a dedicated person. Two new permission keys: `hr.view` (personal details) and `pay.manage` (pay, labour cost, payroll export). Line managers get neither.
 - **Personal details** on each staff record: legal name, date of birth, National Insurance number, address, emergency contact and payroll ID. **Not stored, by design:** bank details (the payroll provider keeps them), health or sickness information and other special category data. People fill in their own details from "My staff record".

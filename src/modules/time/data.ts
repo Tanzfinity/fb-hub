@@ -23,7 +23,10 @@ export type TimesheetRow = {
     originalClockInAt: string | null;
     originalClockOutAt: string | null;
     outDistanceM: number | null;
+    autoApproved: boolean;
   };
+  /** Paid minutes minus the shift's paid minutes (finished entries on the rota only). */
+  variance: number | null;
   shift?: Shift;
   breakMinutes: number;
   paidMinutes: number;
@@ -41,7 +44,7 @@ export async function loadTimesheetWeek(ws: Workspace, locationId: string, monda
     supabase
       .from("time_entries")
       .select(
-        "id, membership_id, shift_id, clock_in_at, clock_out_at, break_minutes_override, in_outside, out_outside, in_distance_m, out_distance_m, status, method, manager_note, original_clock_in_at, original_clock_out_at",
+        "id, membership_id, shift_id, clock_in_at, clock_out_at, break_minutes_override, in_outside, out_outside, in_distance_m, out_distance_m, status, method, manager_note, original_clock_in_at, original_clock_out_at, auto_approved",
       )
       .eq("organisation_id", org)
       .eq("location_id", locationId)
@@ -95,11 +98,14 @@ export async function loadTimesheetWeek(ws: Workspace, locationId: string, monda
       managerNote: e.manager_note,
       originalClockInAt: e.original_clock_in_at,
       originalClockOutAt: e.original_clock_out_at,
+      autoApproved: e.auto_approved,
     };
     const shift = e.shift_id ? shiftById.get(e.shift_id) : undefined;
+    const paid = paidMinutes(entry, breaks, nowIso);
     return {
       entry,
       shift,
+      variance: shift && entry.clockOutAt ? paid - scheduledMinutes(shift) : null,
       breakMinutes: breakMinutes(entry, breaks, nowIso),
       paidMinutes: paidMinutes(entry, breaks, nowIso),
       flags: entryFlags(entry, breaks, shift, nowIso),

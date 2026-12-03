@@ -19,10 +19,18 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
-import { addDays, formatDate, isoToLondonLocal, londonToday } from "@/core/time";
+import { addDays, formatDate, isoToLondonLocal, londonToday, nowMs } from "@/core/time";
+import { formatPence } from "@/core/money";
+import { createClient } from "@/lib/supabase/server";
 import { parseWeek } from "@/modules/rota/week";
 import { hm, type Flag } from "@/modules/time/attendance";
-import { addEntry, approveEntry, approveWeek, correctEntry } from "@/modules/time/actions";
+import {
+  addEntry,
+  addTimeForShift,
+  approveEntry,
+  approveWeek,
+  correctEntry,
+} from "@/modules/time/actions";
 import { loadTimesheetWeek } from "@/modules/time/data";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -59,7 +67,37 @@ export default async function TimesheetsPage({
       </div>
     );
   }
-  const data = await loadTimesheetWeek(ws, current.id, monday);
+  // Rota against clocked cost needs pay access and two-step sign-in (checked again in the database).
+  const showCost =
+    ws.enabledModules.has("hr_pay") && can(ws, "pay.manage") && ws.user.aal === "aal2";
+  const supabase = await createClient();
+  const costArgs = {
+    p_org: ws.organisation.id,
+    p_location: current.id,
+    p_from: monday,
+    p_to: addDays(monday, 6),
+  };
+  const [data, rotaCost, clockedCost] = await Promise.all([
+    loadTimesheetWeek(ws, current.id, monday),
+    showCost ? supabase.rpc("labour_cost", costArgs) : null,
+    showCost ? supabase.rpc("labour_cost_actual", costArgs) : null,
+  ]);
+  const costDays =
+    rotaCost && clockedCost && !rotaCost.error && !clockedCost.error
+      ? Array.from({ length: 7 }, (_, i) => {
+          const day = addDays(monday, i);
+          const r = (rotaCost.data ?? []).find((x) => x.work_date === day);
+          const c = (clockedCost.data ?? []).find((x) => x.work_date === day);
+          return {
+            day,
+            rota: r?.cost_pence ?? 0,
+            clocked: c?.cost_pence ?? 0,
+            uncosted: (r?.uncosted_shifts ?? 0) + (c?.uncosted_entries ?? 0),
+          };
+        })
+      : null;
+  const nowIso = new Date(nowMs()).toISOString();
+  const signed = (m: number) => `${m > 0 ? "+" : m < 0 ? "−" : "±"}${Math.abs(m)}`;
   const dur = (minutes: number) => t("duration", hm(minutes));
   const flagText = (f: Flag) =>
     f.kind === "outside"
@@ -128,15 +166,88 @@ export default async function TimesheetsPage({
 
       {data.noShows.length ? (
         <Alert tone="warning" title={t("noShowsTitle", { count: data.noShows.length })}>
+          <p className="text-sm">{t("noShowsHint")}</p>
           <ul className="mt-1 list-disc pl-5">
             {data.noShows.map((s) => (
-              <li key={s.id}>
-                {data.names.get(s.membershipId ?? "") ?? tr("someone")} ·{" "}
-                {formatDate(local(s.startsAt).slice(0, 10))} {hhmm(s.startsAt)}–{hhmm(s.endsAt)}
+              <li key={s.id} className="py-1">
+                <span className="flex flex-wrap items-center gap-2">
+                  <span>
+                    {data.names.get(s.membershipId ?? "") ?? tr("someone")} ·{" "}
+                    {formatDate(local(s.startsAt).slice(0, 10))} {hhmm(s.startsAt)}–
+                    {hhmm(s.endsAt)}
+                  </span>
+                  {s.endsAt < nowIso && s.membershipId !== ws.membershipId ? (
+                    <ActionForm action={addTimeForShift}>
+                      <input type="hidden" name="orgSlug" value={slug} />
+                      <input type="hidden" name="shiftId" value={s.id} />
+                      <SubmitButton size="sm" variant="secondary">
+                        {t("workedIt")}
+                      </SubmitButton>
+                    </ActionForm>
+                  ) : null}
+                  {ws.enabledModules.has("rota") && can(ws, "rota.manage") ? (
+                    <Link
+                      href={`/app/${slug}/rota/leave`}
+                      className="text-primary text-sm font-semibold hover:underline"
+                    >
+                      {t("recordAbsence")}
+                    </Link>
+                  ) : null}
+                </span>
               </li>
             ))}
           </ul>
         </Alert>
+      ) : null}
+
+      {costDays ? (
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">{t("cost.title")}</CardTitle>
+            <CardDescription>{t("cost.hint")}</CardDescription>
+          </CardHeader>
+          <CardContent className="overflow-x-auto">
+            <table className="w-full min-w-[520px] text-sm">
+              <thead>
+                <tr className="text-muted-foreground text-left">
+                  <th className="py-1 pr-3 font-medium">{t("cost.day")}</th>
+                  <th className="py-1 pr-3 text-right font-medium">{t("cost.rota")}</th>
+                  <th className="py-1 pr-3 text-right font-medium">{t("cost.clocked")}</th>
+                  <th className="py-1 text-right font-medium">{t("cost.difference")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {costDays.map((c) => (
+                  <tr key={c.day} className="border-border border-t">
+                    <td className="py-1.5 pr-3">{formatDate(c.day).slice(0, 5)}</td>
+                    <td className="py-1.5 pr-3 text-right tabular-nums">{formatPence(c.rota)}</td>
+                    <td className="py-1.5 pr-3 text-right tabular-nums">
+                      {formatPence(c.clocked)}
+                    </td>
+                    <td className="py-1.5 text-right tabular-nums">
+                      {c.clocked - c.rota === 0
+                        ? "—"
+                        : `${c.clocked > c.rota ? "+" : "−"}${formatPence(Math.abs(c.clocked - c.rota))}`}
+                    </td>
+                  </tr>
+                ))}
+                <tr className="border-border border-t font-semibold">
+                  <td className="py-1.5 pr-3">{t("cost.total")}</td>
+                  <td className="py-1.5 pr-3 text-right tabular-nums">
+                    {formatPence(costDays.reduce((a, c) => a + c.rota, 0))}
+                  </td>
+                  <td className="py-1.5 pr-3 text-right tabular-nums">
+                    {formatPence(costDays.reduce((a, c) => a + c.clocked, 0))}
+                  </td>
+                  <td />
+                </tr>
+              </tbody>
+            </table>
+            {costDays.some((c) => c.uncosted) ? (
+              <p className="text-muted-foreground mt-2 text-xs">{t("cost.uncosted")}</p>
+            ) : null}
+          </CardContent>
+        </Card>
       ) : null}
 
       {data.people.length === 0 ? (
@@ -177,6 +288,11 @@ export default async function TimesheetsPage({
                           <span className="text-sm">
                             {t("breakPaid", { brk: r.breakMinutes, paid: dur(r.paidMinutes) })}
                           </span>
+                          {r.variance !== null ? (
+                            <Badge tone={Math.abs(r.variance) > 30 ? "warning" : "neutral"}>
+                              {t("variance", { value: signed(r.variance) })}
+                            </Badge>
+                          ) : null}
                           <Badge
                             tone={
                               e.status === "approved"
@@ -187,7 +303,7 @@ export default async function TimesheetsPage({
                             }
                             className="ml-auto"
                           >
-                            {t(`status.${e.status}`)}
+                            {e.autoApproved ? t("autoApproved") : t(`status.${e.status}`)}
                           </Badge>
                         </div>
                         <div className="flex flex-wrap items-center gap-1.5">

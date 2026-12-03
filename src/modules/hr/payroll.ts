@@ -13,6 +13,19 @@ export type PayrollRow = {
   unapproved: number;
   ratePence: number | null;
   grossPence: number;
+  rotaMinutes: number;
+  contractedHours: number | null;
+  leaveMinutes: number;
+  leavePence: number;
+};
+
+export type PayrollCheck = {
+  severity: "block" | "warn";
+  key: string;
+  membershipId: string;
+  name: string;
+  date: string | null;
+  detail: number | null;
 };
 
 /** Reads the payroll export (logged in the database each time). */
@@ -40,6 +53,41 @@ export async function loadPayroll(
       unapproved: r.unapproved_entries,
       ratePence: r.rate_pence,
       grossPence: r.gross_pence,
+      rotaMinutes: r.rota_minutes,
+      contractedHours: r.contracted_hours === null ? null : Number(r.contracted_hours),
+      leaveMinutes: r.leave_minutes,
+      leavePence: Number(r.leave_pence),
+    })),
+    error: null,
+  };
+}
+
+/**
+ * Is the period ready for payroll? "block" items (still clocked in, not approved,
+ * no pay rate) stop the export; "warn" items are for a manager to look at.
+ */
+export async function loadPayrollChecks(
+  supabase: Supabase,
+  ws: Workspace,
+  from: string,
+  to: string,
+  locationId: string | null,
+): Promise<{ checks: PayrollCheck[]; error: string | null }> {
+  const { data, error } = await supabase.rpc("payroll_checks", {
+    p_org: ws.organisation.id,
+    p_from: from,
+    p_to: to,
+    p_location: locationId,
+  });
+  if (error) return { checks: [], error: error.code === "P0001" ? error.message : "generic" };
+  return {
+    checks: (data ?? []).map((c) => ({
+      severity: c.severity,
+      key: c.check_key,
+      membershipId: c.membership_id,
+      name: c.full_name,
+      date: c.work_date,
+      detail: c.detail,
     })),
     error: null,
   };

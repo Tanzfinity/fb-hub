@@ -179,7 +179,7 @@ test("Stage H1: rota, open shifts, leave and approvals", async ({ browser }) => 
       `/app/${slug}/rota?week=${new Date(new Date(`${week}T12:00:00Z`).getTime() + 7 * 864e5).toISOString().slice(0, 10)}`,
     );
     await expect(
-      page.getByRole("row").filter({ hasText: "Sam Staff" }).getByText("On leave"),
+      page.getByRole("row").filter({ hasText: "Sam Staff" }).getByText("Holiday"),
     ).toBeVisible();
   });
 

@@ -88,9 +88,15 @@ export async function saveClockSettings(_: ActionResult, fd: FormData) {
         latitude: z.preprocess(blank, z.coerce.number().min(-90).max(90).nullable()),
         longitude: z.preprocess(blank, z.coerce.number().min(-180).max(180).nullable()),
         radius: z.coerce.number().int().min(25).max(2000),
+        autoApprove: z.boolean(),
+        autoApproveMinutes: z.coerce.number().int().min(0).max(30),
       })
       .refine((v) => (v.latitude === null) === (v.longitude === null))
-      .safeParse(Object.fromEntries(fd));
+      .safeParse({
+        ...Object.fromEntries(fd),
+        autoApprove: fd.get("autoApprove") === "on",
+        autoApproveMinutes: fd.get("autoApproveMinutes") || 5,
+      });
     if (!parsed.success) throw new ActionError(t("errors.settings"));
     const d = parsed.data;
     const values = {
@@ -98,6 +104,8 @@ export async function saveClockSettings(_: ActionResult, fd: FormData) {
       latitude: d.latitude,
       longitude: d.longitude,
       radius_m: d.radius,
+      auto_approve: d.autoApprove,
+      auto_approve_minutes: d.autoApproveMinutes,
     };
     const { data: existing } = await supabase
       .from("clock_settings")
@@ -250,5 +258,16 @@ export async function addEntry(_: ActionResult, fd: FormData) {
     });
     if (error) await throwDbError(error);
     return { message: t("entryAdded") };
+  });
+}
+
+/** "They worked it": adds the time for a finished shift nobody clocked, exactly as rostered. */
+export async function addTimeForShift(_: ActionResult, fd: FormData) {
+  return runAction(fd, MANAGE, async ({ supabase, t }) => {
+    const id = z.uuid().safeParse(fd.get("shiftId"));
+    if (!id.success) return invalidInput();
+    const { error } = await supabase.rpc("add_time_for_shift", { p_shift: id.data });
+    if (error) await throwDbError(error);
+    return { message: t("workedAdded") };
   });
 }

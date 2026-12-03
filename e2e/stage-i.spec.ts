@@ -196,6 +196,68 @@ test("Stage I: personal details, two-step sign-in, pay and the access log", asyn
     await shot(page, "i6-access-log");
   });
 
+  await test.step("H3b: they worked it, then payroll checks block the export until fixed", async () => {
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date());
+    const y = new Date(`${today}T12:00:00Z`);
+    y.setUTCDate(y.getUTCDate() - 1);
+    const yesterday = y.toISOString().slice(0, 10);
+    const dayIndex = (y.getUTCDay() + 6) % 7;
+    y.setUTCDate(y.getUTCDate() - dayIndex);
+    const week = y.toISOString().slice(0, 10);
+
+    // A shift yesterday that nobody clocked.
+    await page.goto(`/app/${slug}/rota?week=${week}`);
+    const panel = page.locator("details").filter({ hasText: "Add a shift" });
+    if ((await panel.getAttribute("open")) === null)
+      await page.getByText("Add a shift", { exact: true }).click();
+    const who = page.getByLabel("Who");
+    const option = who.locator("option").filter({ hasText: "Sam Staff" }).first();
+    await who.selectOption((await option.getAttribute("value")) ?? "");
+    await page.getByLabel("Day").selectOption({ index: dayIndex });
+    await page.getByLabel("Start", { exact: true }).fill("10:00");
+    await page.getByLabel("Finish").fill("15:00");
+    await page.getByRole("button", { name: "Add shift" }).click();
+    await expect(page.getByText(/Shift added/).last()).toBeVisible();
+    await page.getByRole("button", { name: /Publish 1 shift/ }).click();
+    await expect(page.getByText(/1 shift published/)).toBeVisible();
+
+    // Timesheets: add the time as rostered, then approve it.
+    await page.goto(`/app/${slug}/rota/timesheets?week=${week}`);
+    await page.getByRole("button", { name: "They worked it" }).click();
+    await expect(page.getByText("Time added as rostered.")).toBeVisible();
+    await expect(page.getByText("±0 min against the rota")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Rota against clocked cost" })).toBeVisible();
+    await page.getByRole("button", { name: "Approve", exact: true }).click();
+    await expect(page.getByText("Approved.").first()).toBeVisible();
+    await shot(page, "h3b-timesheets");
+
+    // The pay rate starts today, so yesterday's hours have no rate: the export is blocked.
+    const pay = `/app/${slug}/staff/pay?run=1&from=${yesterday}&to=${today}`;
+    await page.goto(pay);
+    await expect(page.getByRole("heading", { name: "Ready for payroll?" })).toBeVisible();
+    await expect(page.getByText(/no pay rate from/)).toBeVisible();
+    await expect(page.getByText("Export blocked")).toBeVisible();
+    const blocked = await page.request.get(
+      `/app/${slug}/staff/pay/export?from=${yesterday}&to=${today}`,
+    );
+    expect(blocked.status()).toBe(409);
+    await shot(page, "h3b-payroll-blocked");
+
+    // Backdate the rate: ready, and the CSV has the new columns.
+    await page.goto(staffProfile);
+    await page.getByLabel("Amount (£)").fill("12.21");
+    await page.locator('input[name="effectiveFrom"]').fill(yesterday);
+    await page.getByRole("button", { name: "Add pay rate" }).click();
+    await expect(page.getByText(/Pay rate (added|saved)/)).toBeVisible();
+    await page.goto(pay);
+    await expect(page.getByText("Nothing to fix for this period.")).toBeVisible();
+    const csv = await page.request.get(`/app/${slug}/staff/pay/export?from=${yesterday}&to=${today}`);
+    expect(csv.status()).toBe(200);
+    const body = await csv.text();
+    expect(body).toContain("Paid leave hours");
+    expect(body).toContain("54.95"); // 4.5 paid hours (30 min break) × £12.21
+  });
+
   await test.step("the next sign-in asks for a code", async () => {
     await ownerCtx.clearCookies();
     await signIn(page, owner, `/sign-in?next=/app/${slug}/staff/hr-log`);

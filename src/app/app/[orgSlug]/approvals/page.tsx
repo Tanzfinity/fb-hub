@@ -249,7 +249,7 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
                     <p className="font-semibold">{member.get(l.membershipId) ?? t("someone")}</p>
                     <p className="text-sm">
                       {t("leaveLine", {
-                        kind: tr(`leaveKinds.${l.kind}`),
+                        kind: l.typeName ?? tr(`leaveKinds.${l.kind}`),
                         from: formatDate(l.startsOn),
                         to: formatDate(l.endsOn),
                       })}

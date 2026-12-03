@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import {
   CalendarDays,
+  CalendarOff,
   ChevronLeft,
   Clock,
   ChevronRight,
@@ -56,6 +57,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
   const t = await getTranslations("rota");
   const tw = await getTranslations("rota.weekdays");
   const tk = await getTranslations("rota.warnings");
+  const tlk = await getTranslations("rota.leaveKinds");
   const slug = ws.organisation.slug;
   const base = `/app/${slug}/rota`;
   const today = londonToday();
@@ -225,7 +227,9 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
             tone={leave.status === "approved" ? "info" : "neutral"}
             className="w-full justify-center"
           >
-            {leave.status === "approved" ? t("onLeave") : t("leaveRequestedShort")}
+            {leave.status === "approved"
+              ? (leave.type_name ?? t("onLeave"))
+              : t("leaveRequestedShort")}
           </Badge>
         ) : null}
         {manager && blocks.length ? (
@@ -447,12 +451,15 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
       {view === "day" ? (
         <DayView
           day={selectedDay}
+          bankHoliday={data.bankHolidays.get(selectedDay) ?? null}
           shifts={shifts.filter((x) => dayOf(x.starts_at) === selectedDay)}
           names={name}
           departments={data.departments}
           onLeave={people.flatMap((p) => {
             const l = onLeave(p.membershipId, selectedDay);
-            return l && l.status === "approved" ? [{ name: p.name, kind: l.kind }] : [];
+            return l && l.status === "approved"
+              ? [{ name: p.name, label: l.type_name ?? tlk(l.kind as never) }]
+              : [];
           })}
           unavailable={
             manager
@@ -494,6 +501,11 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
                           <span className="text-muted-foreground block text-xs font-normal">
                             {formatDate(d).slice(0, 5)}
                           </span>
+                          {data.bankHolidays.get(d) ? (
+                            <Badge tone="accent" className="mt-1 max-w-full truncate">
+                              {data.bankHolidays.get(d)}
+                            </Badge>
+                          ) : null}
                         </th>
                       ))}
                     </tr>
@@ -673,6 +685,12 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
               <Link href={`${base}/planning`}>
                 <Settings2 aria-hidden />
                 {t("tools.planning")}
+              </Link>
+            </Button>
+            <Button asChild variant="secondary" size="sm">
+              <Link href={`${base}/leave`}>
+                <CalendarOff aria-hidden />
+                {t("tools.leave")}
               </Link>
             </Button>
             <Button asChild variant="secondary" size="sm">

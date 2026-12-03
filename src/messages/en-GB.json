@@ -1708,7 +1708,8 @@
       "notUntil": "Until",
       "availabilityNoteHint": "e.g. college on Tuesdays",
       "addAvailability": "Add",
-      "remove": "Remove"
+      "remove": "Remove",
+      "kindHint": "Types marked by your manager, such as no-shows, aren't listed here."
     },
     "leaveKinds": {
       "annual_leave": "Annual leave",
@@ -1780,7 +1781,8 @@
       "hint": "Staffing levels, templates, Working Time settings and a CSV of this week.",
       "planning": "Staffing levels and settings",
       "csv": "Download this week (CSV)",
-      "timesheets": "Timesheets"
+      "timesheets": "Timesheets",
+      "leave": "Leave and absence"
     },
     "templates": {
       "title": "Templates",
@@ -1981,7 +1983,121 @@
       "open": "Open shifts",
       "printed": "Printed {when}",
       "draftNote": "Includes draft shifts that staff have not been told about yet."
-    }
+    },
+    "leave": {
+      "title": "Leave and absence",
+      "description": "Types of leave, bank holidays, and leave or absences you record for your team.",
+      "orgWideOnly": "These apply to the whole business, so only managers with access to every property can change them.",
+      "record": {
+        "title": "Record leave or an absence",
+        "hint": "For someone in your team: a no-show, an unplanned absence, or leave agreed in person. It's approved straight away and they get a notification.",
+        "person": "Person",
+        "type": "Type",
+        "choose": "Choose…",
+        "from": "From",
+        "to": "To (inclusive)",
+        "hours": "Hours a day (optional)",
+        "hoursHint": "Leave blank to use their contracted hours ÷ 5, or the business default.",
+        "note": "Note (optional)",
+        "noteHint": "Don't include health or other sensitive details.",
+        "submit": "Record",
+        "recent": "Recorded in the last 60 days",
+        "withdraw": "Withdraw"
+      },
+      "types": {
+        "title": "Types of leave",
+        "hint": "Set how each type is paid and who can ask for it. Changes apply to new leave; leave already booked keeps its type.",
+        "noHealth": "Record only the type of absence, never the reason. Health information (including sickness) is special category data, and F&B Hub does not store it until your business has the right policy and assessment in place. Your payroll provider calculates statutory sick, maternity and paternity pay.",
+        "save": "Save",
+        "archive": "Archive",
+        "restore": "Bring back",
+        "delete": "Delete",
+        "add": "Add a type of leave"
+      },
+      "fields": {
+        "name": "Name",
+        "pay": "Pay",
+        "multiplier": "Pay multiplier",
+        "multiplierHint": "For paid types: 1 is normal pay. Used by the payroll export.",
+        "usesAllowance": "Uses the annual leave allowance",
+        "usesAllowanceHint": "Counts against the person's yearly holiday days.",
+        "countsAsWorked": "Counts towards hours",
+        "countsAsWorkedHint": "Included in 'worked incl. leave' on timesheets.",
+        "needsApproval": "Needs a manager's approval",
+        "staffCanRequest": "Staff can ask for it",
+        "staffCanRequestHint": "Turn off for types only a manager records, such as a no-show.",
+        "attendance": "Shows in attendance reports as"
+      },
+      "attendance": {
+        "none": "Not an attendance issue",
+        "unplanned": "Unplanned absence",
+        "no_show": "No-show"
+      },
+      "pay": {
+        "paid": "Paid",
+        "paidTimes": "Paid ×{n}",
+        "unpaid": "Unpaid",
+        "statutory": "Statutory pay (payroll provider)"
+      },
+      "badges": {
+        "allowance": "Uses allowance",
+        "noApproval": "No approval needed",
+        "managerOnly": "Manager records",
+        "archived": "Archived"
+      },
+      "bank": {
+        "title": "Bank holidays",
+        "hint": "Shown on the rota. Add the standard dates for a year, then add or remove any one-off changes.",
+        "region": "Bank holidays for",
+        "dayHours": "Hours in a day of leave",
+        "dayHoursHint": "Used when someone has no contracted hours.",
+        "saveSettings": "Save",
+        "addStandard": "Add standard dates for {year}",
+        "check": "Standard dates are worked out from the usual rules. The government sometimes adds or moves a bank holiday, so check GOV.UK (gov.uk/bank-holidays) and adjust the list.",
+        "none": "No bank holidays listed for this year or next.",
+        "remove": "Remove",
+        "date": "Date",
+        "name": "Name",
+        "add": "Add a day"
+      },
+      "regions": {
+        "england_wales": "England and Wales",
+        "scotland": "Scotland",
+        "northern_ireland": "Northern Ireland"
+      },
+      "names": {
+        "newYear": "New Year's Day",
+        "newYear2": "2nd January",
+        "stPatrick": "St Patrick's Day",
+        "goodFriday": "Good Friday",
+        "easterMonday": "Easter Monday",
+        "earlyMay": "Early May bank holiday",
+        "spring": "Spring bank holiday",
+        "boyne": "Battle of the Boyne (Orangemen's Day)",
+        "summer": "Summer bank holiday",
+        "stAndrew": "St Andrew's Day",
+        "christmas": "Christmas Day",
+        "boxing": "Boxing Day"
+      },
+      "errors": {
+        "type": "Check the name and settings. Only paid types can use the annual leave allowance.",
+        "typeInUse": "This type has been used, so it can't be deleted. Archive it instead.",
+        "record": "Choose a person, a type and dates.",
+        "dates": "The end date must be on or after the start date."
+      },
+      "typeAdded": "Type of leave added.",
+      "typeSaved": "Type of leave saved.",
+      "typeArchived": "Archived. It can't be chosen for new leave.",
+      "typeRestored": "It can be chosen again.",
+      "typeDeleted": "Type of leave deleted.",
+      "settingsSaved": "Settings saved.",
+      "bankHolidaysAdded": "Standard bank holidays for {year} added.",
+      "bankHolidayAdded": "Bank holiday added.",
+      "bankHolidayRemoved": "Bank holiday removed.",
+      "recorded": "Recorded. They've been told.",
+      "withdrawn": "Withdrawn."
+    },
+    "bankHoliday": "Bank holiday"
   },
   "time": {
     "done": {
@@ -2111,7 +2227,10 @@
       "copied": "Copied",
       "openHere": "Open on this device",
       "linkOnce": "This link is shown once. Anyone with it can see staff first names and clock-in status, and clock in with a PIN.",
-      "qrLink": "The code opens:"
+      "qrLink": "The code opens:",
+      "autoApprove": "Approve matching timesheets automatically",
+      "autoApproveHint": "When someone clocks out and their time matches their published shift (both ends and paid time within the tolerance below, a break of at least 20 minutes after 6 hours, and clocked at the property), it is approved without a manager. Everything else still needs approval.",
+      "autoApproveMinutes": "Tolerance (minutes)"
     },
     "poster": {
       "title": "Clock-in poster",
@@ -2167,7 +2286,22 @@
         "noteHint": "e.g. Forgot to clock in",
         "submit": "Add time"
       },
-      "disclaimer": "Timesheets show what was recorded. Check them before using them for pay; F&B Hub does not run payroll."
+      "disclaimer": "Timesheets show what was recorded. Check them before using them for pay; F&B Hub does not run payroll.",
+      "workedIt": "They worked it",
+      "recordAbsence": "Record an absence",
+      "noShowsHint": "If they worked the shift but forgot to clock, add the time as rostered. Otherwise record an absence.",
+      "variance": "{value} min against the rota",
+      "autoApproved": "Approved automatically",
+      "cost": {
+        "title": "Rota against clocked cost",
+        "hint": "Estimated cost of the published rota and of clocked time this week, for hourly staff. Totals only.",
+        "day": "Day",
+        "rota": "Rota",
+        "clocked": "Clocked",
+        "difference": "Difference",
+        "total": "Week",
+        "uncosted": "Some shifts or entries have no hourly rate (salaried or no rate set) and aren't counted."
+      }
     },
     "flags": {
       "late": "Late {minutes} min",
@@ -2196,7 +2330,8 @@
       "flags": "Checks",
       "note": "Note",
       "statusLabel": "Status"
-    }
+    },
+    "workedAdded": "Time added as rostered. Approve it when you're ready."
   },
   "departmentColours": {
     "teal": "Teal",
@@ -2452,7 +2587,7 @@
     },
     "payroll": {
       "title": "Payroll export",
-      "hint": "Approved paid hours from timesheets for a period, with the hourly rate in force on each day. Each export is recorded.",
+      "hint": "Contracted, rostered and approved hours for a period, paid leave, and the hourly rate in force on each day. Each export is recorded.",
       "from": "From",
       "to": "To",
       "property": "Property",
@@ -2465,12 +2600,17 @@
       "unapproved": "Not yet approved",
       "csv": "Download CSV",
       "empty": "No finished timesheets in this period.",
-      "disclaimer": "An estimate to help prepare payroll. It does not include holiday pay, overtime rules, tips, tax, National Insurance or pensions. F&B Hub does not run payroll; your payroll provider calculates pay.",
+      "disclaimer": "An estimate to help prepare payroll. Paid leave uses the hours a day on the leave (or contracted hours ÷ 5) for each weekday of it. It does not include overtime rules, tips, tax, National Insurance, pensions or statutory pay. F&B Hub does not run payroll; your payroll provider calculates pay.",
       "csvPeriod": "Period",
       "csvName": "Name",
       "csvPayType": "Pay type",
       "csvRate": "Hourly rate (£)",
-      "csvGross": "Estimated gross (£)"
+      "csvGross": "Estimated gross (£)",
+      "contracted": "Contracted (a week)",
+      "rotaHours": "Rota hours",
+      "leaveHours": "Paid leave hours",
+      "csvWorkedGross": "Worked gross (£)",
+      "csvLeaveGross": "Paid leave gross (£)"
     },
     "labour": {
       "title": "Estimated labour cost this week: {total}",
@@ -2497,6 +2637,22 @@
         "export_payroll": "Exported payroll",
         "view_pay_list": "Viewed everyone's pay"
       }
+    },
+    "checks": {
+      "title": "Ready for payroll?",
+      "ready": "Nothing to fix for this period.",
+      "blockingTitle": "{count, plural, one {# thing to fix before exporting} other {# things to fix before exporting}}",
+      "warningsTitle": "{count, plural, one {# thing to check} other {# things to check}}",
+      "fixLink": "Fix these on Timesheets",
+      "blocked": "Export blocked",
+      "blockedHint": "Fix the items above, then show the period again.",
+      "not_clocked_out": "still clocked in from {date}",
+      "unapproved": "{n, plural, one {# timesheet entry not approved} other {# timesheet entries not approved}}",
+      "no_rate": "no pay rate from {date}",
+      "variance": "{minutes} min against the rota on {date}",
+      "not_on_rota": "worked without a shift on {date}",
+      "short_break": "{n} min break after more than 6 hours on {date}",
+      "no_timesheet": "a shift on {date} with no time and no leave"
     }
   }
 }

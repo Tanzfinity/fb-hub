@@ -725,6 +725,7 @@ export type Database = {
       clock_settings: Tbl<{
         location_id: string; organisation_id: string; method: string; latitude: number | null;
         longitude: number | null; radius_m: number; qr_token: string; kiosk_created_at: string | null; updated_at: string;
+        auto_approve: boolean; auto_approve_minutes: number;
       }>;
       time_entries: Tbl<{
         id: string; organisation_id: string; location_id: string; membership_id: string; shift_id: string | null;
@@ -736,7 +737,7 @@ export type Database = {
         break_minutes_override: number | null; status: string;
         original_clock_in_at: string | null; original_clock_out_at: string | null;
         edited_by: string | null; edited_at: string | null; manager_note: string | null;
-        approved_by: string | null; approved_at: string | null; created_at: string;
+        approved_by: string | null; approved_at: string | null; created_at: string; auto_approved: boolean;
       }>;
       time_breaks: Tbl<{
         id: string; organisation_id: string; entry_id: string; started_at: string; ended_at: string | null;
@@ -748,8 +749,15 @@ export type Database = {
       }>;
       rota_settings: Tbl<{
         organisation_id: string; swaps_need_approval: boolean; leave_year_start_month: number;
-        default_leave_days: number; updated_at: string;
+        default_leave_days: number; updated_at: string; bank_holiday_region: string; leave_day_hours: number;
       }>;
+      leave_types: Tbl<{
+        id: string; organisation_id: string; system_key: string | null; name: string; pay_type: string;
+        pay_multiplier: number; uses_allowance: boolean; counts_as_worked: boolean; needs_approval: boolean;
+        staff_can_request: boolean; attendance_kind: string | null; sort_order: number;
+        archived_at: string | null; created_at: string;
+      }>;
+      bank_holidays: Tbl<{ id: string; organisation_id: string; holiday_on: string; name: string; created_at: string }>;
       rota_templates: Tbl<{
         id: string; organisation_id: string; location_id: string; name: string; created_by: string | null; created_at: string;
       }>;
@@ -770,6 +778,7 @@ export type Database = {
         id: string; organisation_id: string; membership_id: string; kind: string; starts_on: string;
         ends_on: string; note: string | null; status: string; decision_note: string | null;
         decided_by: string | null; decided_at: string | null; created_at: string;
+        leave_type_id: string; hours_per_day: number | null; recorded_by: string | null;
       }>;
       availability: Tbl<{
         id: string; organisation_id: string; membership_id: string; weekday: number;
@@ -917,6 +926,13 @@ export type Database = {
       rotate_clock_qr: { Args: { p_location: string }; Returns: string };
       create_kiosk_link: { Args: { p_location: string }; Returns: string };
       kiosk_info: { Args: { p_token: string }; Returns: Json };
+      record_leave: {
+        Args: {
+          p_org: string; p_membership: string; p_type: string; p_from: string; p_to: string;
+          p_hours?: number | null; p_note?: string | null;
+        };
+        Returns: string;
+      };
       hr_get_personal: { Args: { p_membership: string }; Returns: Json };
       hr_reveal_ni: { Args: { p_membership: string }; Returns: string | null };
       hr_save_personal: {
@@ -959,8 +975,28 @@ export type Database = {
           unapproved_entries: number;
           rate_pence: number | null;
           gross_pence: number;
+          rota_minutes: number;
+          contracted_hours: number | null;
+          leave_minutes: number;
+          leave_pence: number;
         }[];
       };
+      payroll_checks: {
+        Args: { p_org: string; p_from: string; p_to: string; p_location?: string | null };
+        Returns: {
+          severity: "block" | "warn";
+          check_key: string;
+          membership_id: string;
+          full_name: string;
+          work_date: string | null;
+          detail: number | null;
+        }[];
+      };
+      labour_cost_actual: {
+        Args: { p_org: string; p_location: string; p_from: string; p_to: string };
+        Returns: { work_date: string; cost_pence: number; costed_entries: number; uncosted_entries: number }[];
+      };
+      add_time_for_shift: { Args: { p_shift: string; p_note?: string | null }; Returns: string };
       labour_cost: {
         Args: { p_org: string; p_location: string; p_from: string; p_to: string };
         Returns: { work_date: string; cost_pence: number; costed_shifts: number; uncosted_shifts: number }[];

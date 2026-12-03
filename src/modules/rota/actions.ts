@@ -209,7 +209,7 @@ export async function decideClaim(_: ActionResult, fd: FormData) {
 }
 
 const leaveSchema = z.object({
-  kind: z.enum(["annual_leave", "unpaid", "other"]),
+  typeId: z.uuid(),
   startsOn: z.string().regex(DATE),
   endsOn: z.string().regex(DATE),
   note: z.string().trim().max(300).default(""),
@@ -223,7 +223,7 @@ export async function requestLeave(_: ActionResult, fd: FormData) {
     if (d.endsOn < d.startsOn) throw new ActionError(t("errors.leaveDates"));
     const { error } = await supabase.from("leave_requests").insert({
       organisation_id: ws.organisation.id,
-      kind: d.kind,
+      leave_type_id: d.typeId,
       starts_on: d.startsOn,
       ends_on: d.endsOn,
       note: d.note || null,

@@ -112,7 +112,7 @@ export default async function PrintRotaPage({
         {leave ? (
           <span className="block text-[11px] font-semibold">
             {t("leave")}
-            {showReasons ? ` · ${tlk(leave.kind as never)}` : ""}
+            {showReasons ? ` · ${leave.type_name ?? tlk(leave.kind as never)}` : ""}
           </span>
         ) : null}
         {blocks.map((b, i) => (
@@ -166,6 +166,9 @@ export default async function PrintRotaPage({
           {days.map((d) => (
             <th key={d} className="border-border border p-1 text-left">
               {tw(String(dow(d)))} {formatDate(d).slice(0, 5)}
+              {data.bankHolidays.get(d) ? (
+                <span className="block text-[10px] font-normal">{data.bankHolidays.get(d)}</span>
+              ) : null}
             </th>
           ))}
           <th className="border-border w-14 border p-1 text-right">{t("hours")}</th>

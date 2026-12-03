@@ -32,6 +32,8 @@ export type Approvals = {
     id: string;
     membershipId: string;
     kind: string;
+    /** The leave type's name, e.g. "Holiday". */
+    typeName: string | null;
     startsOn: string;
     endsOn: string;
     note: string | null;
@@ -79,7 +81,7 @@ export const getApprovals = cache(async (ws: Workspace): Promise<Approvals> => {
   const since = new Date(nowMs() - 48 * 3600 * 1000).toISOString();
 
   const rota = m.has("rota") && can(ws, "rota.manage");
-  const [sops, handovers, issues, leave, claims, swaps] = await Promise.all([
+  const [sops, handovers, issues, leave, claims, swaps, leaveTypes] = await Promise.all([
     m.has("sop_library") && can(ws, "sops.approve")
       ? supabase
           .from("sop_versions")
@@ -113,7 +115,7 @@ export const getApprovals = cache(async (ws: Workspace): Promise<Approvals> => {
     rota
       ? supabase
           .from("leave_requests")
-          .select("id, membership_id, kind, starts_on, ends_on, note")
+          .select("id, membership_id, kind, leave_type_id, starts_on, ends_on, note")
           .eq("organisation_id", org)
           .eq("status", "pending")
           .neq("membership_id", ws.membershipId)
@@ -141,7 +143,11 @@ export const getApprovals = cache(async (ws: Workspace): Promise<Approvals> => {
           .order("created_at", { ascending: true })
           .limit(50)
       : Promise.resolve({ data: [] as never[] }),
+    rota
+      ? supabase.from("leave_types").select("id, name").eq("organisation_id", org)
+      : Promise.resolve({ data: [] as never[] }),
   ]);
+  const leaveTypeName = new Map((leaveTypes.data ?? []).map((lt) => [lt.id, lt.name]));
 
   const docIds = [...new Set((sops.data ?? []).map((v) => v.document_id))];
   const { data: docs } = docIds.length
@@ -187,6 +193,7 @@ export const getApprovals = cache(async (ws: Workspace): Promise<Approvals> => {
       id: l.id,
       membershipId: l.membership_id,
       kind: l.kind,
+      typeName: leaveTypeName.get(l.leave_type_id) ?? null,
       startsOn: l.starts_on,
       endsOn: l.ends_on,
       note: l.note,
