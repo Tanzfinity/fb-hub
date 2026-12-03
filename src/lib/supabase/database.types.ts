@@ -724,7 +724,23 @@ export type Database = {
         membership_id: string | null; starts_at: string; ends_at: string; break_minutes: number;
         role_label: string | null; notes: string | null; status: string; published_at: string | null;
         created_by: string | null; created_at: string; updated_at: string; break_start: string | null;
-        is_training: boolean;
+        is_training: boolean; changed_since_publish: boolean; published_version: Json | null;
+        previous_version: Json | null; required_skill_id: string | null;
+      }>;
+      shift_history: Tbl<{
+        id: string; organisation_id: string; location_id: string; shift_id: string; action: string;
+        before: Json | null; after: Json | null; membership_id: string | null; shift_starts_at: string;
+        was_published: boolean; changed_by: string | null; changed_at: string; announced_at: string | null;
+        withdrawn_at: string | null;
+      }>;
+      rota_publications: Tbl<{
+        id: string; organisation_id: string; location_id: string; week_start: string; published_by: string | null;
+        published_at: string; new_count: number; changed_count: number; cancelled_count: number; snapshot: Json;
+      }>;
+      rota_overrides: Tbl<{
+        id: string; organisation_id: string; location_id: string; shift_id: string | null;
+        membership_id: string | null; shift_date: string | null; rule: string; detail: string | null;
+        reason: string; context: string; overridden_by: string; overridden_at: string;
       }>;
       clock_settings: Tbl<{
         location_id: string; organisation_id: string; method: string; latitude: number | null;
@@ -754,7 +770,7 @@ export type Database = {
       rota_settings: Tbl<{
         organisation_id: string; swaps_need_approval: boolean; leave_year_start_month: number;
         default_leave_days: number; updated_at: string; bank_holiday_region: string; leave_day_hours: number;
-        availability_needs_approval: boolean;
+        availability_needs_approval: boolean; validation_rules: Json;
       }>;
       rota_days_off: Tbl<{
         id: string; organisation_id: string; membership_id: string; day: string;
@@ -1181,6 +1197,14 @@ export type Database = {
       publish_rota: {
         Args: { p_organisation_id: string; p_location_id: string; p_week_start: string };
         Returns: number;
+      };
+      revert_rota_week: {
+        Args: { p_organisation_id: string; p_location_id: string; p_week_start: string };
+        Returns: Json;
+      };
+      apply_rota_changes: {
+        Args: { p_org: string; p_ops: Json };
+        Returns: Json;
       };
       save_push_subscription: {
         Args: { p_endpoint: string; p_p256dh: string; p_auth: string; p_user_agent?: string | null };

@@ -4,6 +4,16 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Added — 03/12/2026 · Rota planning R3 (database): published versions, edit history, overrides (owner request)
+- **Changes to published shifts wait for "Publish changes".** Editing or removing a published shift no longer notifies anyone at once; the shift is marked *changed since published* and keeps its published version. Publishing notifies the people affected (changed, moved to someone else, removed), keeps the previous version and records a read-only **publication snapshot** (`rota_publications`) with new / changed / removed counts.
+- **Edit history** (`shift_history`): every add, change, removal, restore and revert, with who and when. A removed shift keeps a full copy, so routine removals are no longer lost. People see only removals of their own shifts that have been announced.
+- **Revert unpublished edits** (`revert_rota_week`): puts changed shifts back to their published version, removes never-published drafts and restores published shifts removed since the last publication. Sends no notifications.
+- **Save reviewed changes in one go** (`apply_rota_changes`): a set of moves, copies, new shifts, removals, days off and leave is saved together or not at all, under the manager's own permissions.
+- **Validation rules** (`rota_settings.validation_rules`): each check (leave, unavailability, day off, rest between shifts, breaks, weekly rest, over 48 hours, 48-hour average, skills, understaffing, over contract, blackout dates) can block, need an override, warn or be off.
+- **Overrides** (`rota_overrides`): who overrode which check and why (3–300 characters). Cannot be changed or removed. New permissions `rota.override` and `rota.lock` (owner, admin and general manager by default).
+- Security tests: `supabase/tests/rota_versions_test.sql` (10/10). The tests found that a reverted removal still showed to the person; fixed by migration `rota_history_withdrawn`.
+- Migrations `rota_versions_history`, `rota_history_withdrawn`. The screens that use these come in the next steps.
+
 ### Added — 03/12/2026 · Dashboard "Who's working today" and rota quick edits (owner request)
 - **Who's working today:** shows up to 6 people, then an underlined "Show more" link reveals everyone. Each person has a status with its own colour, dot and words: working (green), on break (amber, from an open break when Time & attendance is on), starting later (blue), on leave (new violet `leave` colour, approved leave today, including people with no shift), not clocked in (red) and finished (grey). A key above the list counts each status.
 - **Rota week grid, cell menu (managers):** every person/day cell has a "⋯" menu to add a shift for that person and day, record leave starting that day (approved at once, optionally turning their shifts on those days into open shifts), or mark/remove a **day off**.

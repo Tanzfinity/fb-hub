@@ -31,6 +31,8 @@ export const PERMISSIONS = [
   "reports.view",
   "rota.view",
   "rota.manage",
+  "rota.override",
+  "rota.lock",
   "time.clock",
   "time.manage",
   "hr.view",
