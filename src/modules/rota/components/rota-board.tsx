@@ -1,0 +1,1062 @@
+"use client";
+
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import {
+  BarChart3,
+  ChevronRight,
+  Copy,
+  MoveRight,
+  RotateCcw,
+  Send,
+  Save,
+  TriangleAlert,
+  Undo2,
+  X,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/feedback";
+import { useNotice } from "@/components/forms/notices";
+import { deptClass } from "@/core/department-colours";
+import { isoToLondonLocal } from "@/core/time";
+import { cn } from "@/lib/utils";
+import {
+  applyDraft,
+  dayKey,
+  diffDraft,
+  isNewId,
+  shiftDate,
+  summarise,
+  type BoardShift,
+  type DraftOp,
+} from "../draft";
+import { workedHours } from "../working-time";
+import { CellMenu, newShiftId, ShiftMenu } from "./cell-menu";
+import { ReviewDialog } from "./review-dialog";
+import { revertRotaWeek } from "../board-actions";
+
+/**
+ * The rota board: a dense, spreadsheet-style week with a sticky header row and
+ * staff column. Managers edit it as a draft (drag to move, Shift-drag to copy,
+ * or use each shift's menu), then review the checks and save; nothing is
+ * written before that. Staff see the published rota read-only.
+ */
+
+type Option = { id: string; name: string };
+export type BoardPerson = {
+  membershipId: string;
+  name: string;
+  role: string | null;
+  contracted: number | null;
+  employmentType: string | null;
+  isSelf: boolean;
+  /** The department used for grouping ("none" when not assigned). */
+  group: string;
+  defaultDepartment: string | null;
+};
+export type BoardDay = { date: string; label: string; long: string };
+
+export type RotaBoardProps = {
+  orgSlug: string;
+  locationId: string;
+  week: string;
+  today: string;
+  days: BoardDay[];
+  people: BoardPerson[];
+  shifts: BoardShift[];
+  daysOff: string[];
+  leave: { membershipId: string; from: string; to: string; label: string; approved: boolean }[];
+  /** "membershipId|date" → when they are not available (managers only). */
+  unavailable: Record<string, string>;
+  departments: { id: string; name: string; colour: string }[];
+  plannable: Option[];
+  requireDepartment: boolean;
+  leaveTypes: Option[];
+  bankHolidays: Record<string, string>;
+  /** Hours needed each day from the staffing levels. */
+  targetHours: Record<string, number>;
+  /** Saved-rota warnings, already worded. */
+  shiftWarnings: Record<string, string[]>;
+  personWarnings: Record<string, string[]>;
+  group: "staff" | "department" | "stacked";
+  manager: boolean;
+  shiftHref: string;
+  employmentLabels: Record<string, string>;
+  /** Server-rendered extras: the cover row, open-shift controls, labour cost and tools. */
+  coverCells?: Record<string, React.ReactNode>;
+  openShiftExtras?: Record<string, React.ReactNode>;
+  statsExtra?: React.ReactNode;
+  tools?: React.ReactNode;
+  /** What publishing would announce: new drafts, changed shifts and removals. */
+  publish?: { drafts: number; changed: number; removed: number; published: number };
+};
+
+const hhmm = (iso: string) => isoToLondonLocal(iso).slice(11, 16);
+const round = (n: number) => Math.round(n * 10) / 10;
+const hoursOf = (s: BoardShift) =>
+  workedHours({ startsAt: s.startsAt, endsAt: s.endsAt, breakMinutes: s.breakMinutes });
+
+type DragState = {
+  id: string;
+  x: number;
+  y: number;
+  copy: boolean;
+  target: { membershipId: string | null; date: string } | null;
+};
+
+export function RotaBoard(props: RotaBoardProps) {
+  const t = useTranslations("rota");
+  const tb = useTranslations("rota.board");
+  const router = useRouter();
+  const notice = useNotice();
+  const { manager, days, people } = props;
+  const [ops, setOps] = useState<DraftOp[]>([]);
+  const [reviewing, setReviewing] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [reverting, startRevert] = useTransition();
+  const [statsOpen, setStatsOpen] = useState(true);
+  const [types, setTypes] = useState<Set<string>>(new Set());
+  const [, startRefresh] = useTransition();
+
+  const base = useMemo(
+    () => ({ shifts: props.shifts, daysOff: new Set(props.daysOff) }),
+    [props.shifts, props.daysOff],
+  );
+  // A newer saved rota from the server replaces the draft's starting point.
+  const baseRef = useRef(base);
+  useEffect(() => {
+    baseRef.current = base;
+  }, [base]);
+
+  const draft = useMemo(() => applyDraft(base, ops), [base, ops]);
+  const changes = useMemo(
+    () => diffDraft(base, ops, props.locationId),
+    [base, ops, props.locationId],
+  );
+  const summary = useMemo(() => summarise(base, changes), [base, changes]);
+  const dirty = changes.length > 0;
+  const push = useCallback((op: DraftOp) => setOps((o) => [...o, op]), []);
+  const undo = useCallback(() => setOps((o) => o.slice(0, -1)), []);
+
+  // Warn before leaving with unsaved changes; Ctrl/Cmd+Z undoes the last change.
+  useEffect(() => {
+    if (!dirty) return;
+    const onUnload = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", onUnload);
+    return () => window.removeEventListener("beforeunload", onUnload);
+  }, [dirty]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      if (el.closest("input, textarea, select, [contenteditable]")) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !e.shiftKey) {
+        e.preventDefault();
+        undo();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [undo]);
+
+  // ---- Drag and drop (mouse and pen; touch uses the shift menu's Move/Copy) ----
+  const [drag, setDrag] = useState<DragState | null>(null);
+  const pending = useRef<{ id: string; x: number; y: number; pointer: number } | null>(null);
+  const justDragged = useRef(false);
+  const dragRef = useRef<DragState | null>(null);
+  useEffect(() => {
+    dragRef.current = drag;
+  }, [drag]);
+
+  const targetAt = (x: number, y: number) => {
+    const el = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-cell]");
+    if (!el) return null;
+    return { membershipId: el.dataset.member || null, date: el.dataset.date! };
+  };
+  useEffect(() => {
+    if (!manager) return;
+    const onMove = (e: PointerEvent) => {
+      const p = pending.current;
+      if (!p || e.pointerId !== p.pointer) return;
+      const current = dragRef.current;
+      // A drag only starts after the pointer moves a little, so clicks stay clicks.
+      if (!current && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 8) return;
+      e.preventDefault();
+      setDrag({
+        id: p.id,
+        x: e.clientX,
+        y: e.clientY,
+        copy: e.shiftKey,
+        target: targetAt(e.clientX, e.clientY),
+      });
+    };
+    const finish = (e: PointerEvent, cancel: boolean) => {
+      const p = pending.current;
+      if (!p || e.pointerId !== p.pointer) return;
+      pending.current = null;
+      const d = dragRef.current;
+      setDrag(null);
+      if (!d) return;
+      justDragged.current = true;
+      setTimeout(() => (justDragged.current = false), 0);
+      const target = cancel ? null : targetAt(e.clientX, e.clientY);
+      if (!target) return;
+      const s = draft.shifts.find((x) => x.id === d.id);
+      if (!s) return;
+      const sameCell = s.membershipId === target.membershipId && shiftDate(s) === target.date;
+      const copy = e.shiftKey || d.copy;
+      if (sameCell) return;
+      push(
+        copy
+          ? {
+              kind: "copy",
+              id: s.id,
+              membershipId: target.membershipId,
+              date: target.date,
+              newId: newShiftId(),
+            }
+          : { kind: "move", id: s.id, membershipId: target.membershipId, date: target.date },
+      );
+    };
+    const onUp = (e: PointerEvent) => finish(e, false);
+    const onCancel = (e: PointerEvent) => finish(e, true);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Shift") setDrag((d) => (d ? { ...d, copy: e.type === "keydown" } : d));
+      if (e.key === "Escape" && dragRef.current) {
+        pending.current = null;
+        setDrag(null);
+      }
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onCancel);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("keyup", onKey);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onCancel);
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keyup", onKey);
+    };
+  }, [manager, draft.shifts, push]);
+
+  // ---- Derived figures ----
+  const visiblePeople = types.size
+    ? people.filter((p) => types.has(p.employmentType ?? "none"))
+    : people;
+  const byCell = useMemo(() => {
+    const m = new Map<string, BoardShift[]>();
+    for (const s of [...draft.shifts].sort((a, b) => a.startsAt.localeCompare(b.startsAt))) {
+      const k = dayKey(s.membershipId ?? "", shiftDate(s));
+      m.set(k, [...(m.get(k) ?? []), s]);
+    }
+    return m;
+  }, [draft.shifts]);
+  const hoursByPerson = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const s of draft.shifts)
+      if (s.membershipId) m.set(s.membershipId, (m.get(s.membershipId) ?? 0) + hoursOf(s));
+    return m;
+  }, [draft.shifts]);
+  const visibleIds = new Set(visiblePeople.map((p) => p.membershipId));
+  const plannedByDay = (d: string) =>
+    draft.shifts
+      .filter((s) => s.membershipId && visibleIds.has(s.membershipId) && shiftDate(s) === d)
+      .reduce((n, s) => n + hoursOf(s), 0);
+  const leaveOn = (m: string, d: string) =>
+    [...props.leave, ...draft.leave.map((l) => ({ ...l, label: l.typeName, approved: true }))].find(
+      (l) => l.membershipId === m && l.from <= d && d <= l.to,
+    );
+  const names = new Map(people.map((p) => [p.membershipId, p.name]));
+  const colourOf = new Map(props.departments.map((d) => [d.id, d.colour]));
+  const deptName = new Map(props.departments.map((d) => [d.id, d.name]));
+  const dayOptions = days.map((d) => ({ date: d.date, label: d.label }));
+  const employmentTypes = [...new Set(people.map((p) => p.employmentType ?? "none"))];
+
+  const totals = {
+    hours: round(
+      draft.shifts
+        .filter((s) => s.membershipId && visibleIds.has(s.membershipId))
+        .reduce((n, s) => n + hoursOf(s), 0),
+    ),
+    target: round(visiblePeople.reduce((n, p) => n + Number(p.contracted ?? 0), 0)),
+    shifts: draft.shifts.filter((s) => !s.membershipId || visibleIds.has(s.membershipId)).length,
+    open: draft.shifts.filter((s) => !s.membershipId).length,
+    people: new Set(
+      draft.shifts
+        .filter((s) => s.membershipId && visibleIds.has(s.membershipId))
+        .map((s) => s.membershipId),
+    ).size,
+    drafts: draft.shifts.filter((s) => s.status === "draft").length,
+    changed: draft.shifts.filter((s) => s.changed).length,
+    training: round(
+      draft.shifts
+        .filter((s) => s.isTraining && s.membershipId)
+        .reduce((n, s) => n + hoursOf(s), 0),
+    ),
+  };
+
+  // ---- Pieces ----
+  const chip = (s: BoardShift) => {
+    const label = `${hhmm(s.startsAt)}–${hhmm(s.endsAt)}`;
+    const unsaved = draft.touched.has(s.id) || isNewId(s.id);
+    const warnings = unsaved ? [] : (props.shiftWarnings[s.id] ?? []);
+    const dragging = drag?.id === s.id;
+    const body = (
+      <>
+        <span className="block font-semibold whitespace-nowrap tabular-nums">{label}</span>
+        {s.roleLabel || s.departmentId ? (
+          <span className="text-muted-foreground block truncate text-[11px] leading-tight">
+            {[s.roleLabel, s.departmentId ? deptName.get(s.departmentId) : null]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+        ) : null}
+        {s.status === "draft" || s.changed || unsaved || s.isTraining || warnings.length ? (
+          <span className="mt-0.5 flex flex-wrap gap-1">
+            {unsaved ? (
+              <Badge tone="accent" className="px-1 py-0 text-[10px]">
+                {tb("unsaved")}
+              </Badge>
+            ) : s.status === "draft" ? (
+              <Badge tone="neutral" className="px-1 py-0 text-[10px]">
+                {t("draft")}
+              </Badge>
+            ) : s.changed ? (
+              <Badge tone="warning" className="px-1 py-0 text-[10px]">
+                {tb("changed")}
+              </Badge>
+            ) : null}
+            {s.isTraining ? (
+              <Badge tone="info" className="px-1 py-0 text-[10px]">
+                {t("training.badge")}
+              </Badge>
+            ) : null}
+            {warnings.length ? (
+              <Badge tone="warning" className="px-1 py-0 text-[10px]" title={warnings.join("\n")}>
+                <TriangleAlert aria-hidden className="size-3" />
+                {warnings.length}
+                <span className="sr-only">{warnings.join(". ")}</span>
+              </Badge>
+            ) : null}
+          </span>
+        ) : null}
+      </>
+    );
+    const cls = cn(
+      "dept-tint dept-edge border-border block rounded-md border px-1.5 py-1 text-xs",
+      deptClass(s.departmentId ? colourOf.get(s.departmentId) : null),
+      s.status === "draft" && "border-dashed",
+      s.changed && "ring-warning ring-1",
+      unsaved && "ring-accent ring-2",
+      dragging && "opacity-40",
+    );
+    if (!manager) return <div className={cls}>{body}</div>;
+    const notes: Record<string, string> = {};
+    return (
+      <div
+        className="relative touch-manipulation select-none"
+        data-shift={s.id}
+        onPointerDown={(e) => {
+          if (e.button !== 0 || e.pointerType === "touch") return;
+          if ((e.target as HTMLElement).closest("button")) return;
+          pending.current = { id: s.id, x: e.clientX, y: e.clientY, pointer: e.pointerId };
+        }}
+      >
+        {isNewId(s.id) ? (
+          <div className={cn(cls, "cursor-grab pr-7")}>{body}</div>
+        ) : (
+          <Link
+            href={`${props.shiftHref}/${s.id}?week=${props.week}`}
+            draggable={false}
+            onClick={(e) => {
+              if (justDragged.current) e.preventDefault();
+              else if (dirty && !confirm(tb("leaveConfirm"))) e.preventDefault();
+            }}
+            className={cn(cls, "hover:bg-surface-muted cursor-grab pr-7")}
+          >
+            {body}
+          </Link>
+        )}
+        <ShiftMenu
+          shiftId={s.id}
+          date={shiftDate(s)}
+          timeLabel={label}
+          currentId={s.membershipId}
+          people={people.map((p) => ({
+            membershipId: p.membershipId,
+            name: p.name,
+            note: notes[p.membershipId],
+          }))}
+          days={dayOptions}
+          editHref={isNewId(s.id) || dirty ? null : `${props.shiftHref}/${s.id}?week=${props.week}`}
+          onDraft={push}
+        />
+      </div>
+    );
+  };
+
+  const isTarget = (m: string | null, d: string) =>
+    !!drag?.target && drag.target.membershipId === m && drag.target.date === d;
+  const dragShift = drag ? draft.shifts.find((x) => x.id === drag.id) : undefined;
+
+  const cell = (p: BoardPerson, d: BoardDay) => {
+    const k = dayKey(p.membershipId, d.date);
+    const mine = byCell.get(k) ?? [];
+    const leave = leaveOn(p.membershipId, d.date);
+    const off = draft.daysOff.has(k);
+    const busy = props.unavailable[k];
+    const target = isTarget(p.membershipId, d.date);
+    return (
+      <td
+        data-cell
+        data-member={p.membershipId}
+        data-date={d.date}
+        className={cn(
+          "border-border group h-14 border-r border-b p-1 align-top",
+          d.date === props.today && "bg-accent/5",
+          leave?.approved && "bg-leave/8",
+          busy && !leave && "bg-surface-muted/70",
+          target && "bg-accent/12 outline-accent outline-2 -outline-offset-2",
+        )}
+      >
+        <div className="flex flex-col gap-1">
+          {off ? (
+            <Badge tone="neutral" className="w-full justify-center text-[11px]">
+              {t("quick.dayOff")}
+            </Badge>
+          ) : null}
+          {leave ? (
+            <Badge
+              tone={leave.approved ? "leave" : "neutral"}
+              className="w-full justify-center truncate text-[11px]"
+            >
+              {leave.approved ? leave.label || t("onLeave") : t("leaveRequestedShort")}
+            </Badge>
+          ) : null}
+          {manager && busy ? (
+            <span className="text-muted-foreground block truncate text-[10px]" title={busy}>
+              {busy}
+            </span>
+          ) : null}
+          {mine.map((s) => (
+            <Fragment key={s.id}>{chip(s)}</Fragment>
+          ))}
+          {target && dragShift ? (
+            <div className="border-accent text-accent-text rounded-md border border-dashed px-1.5 py-1 text-xs font-semibold tabular-nums">
+              {hhmm(dragShift.startsAt)}–{hhmm(dragShift.endsAt)}
+            </div>
+          ) : null}
+          {manager ? (
+            <div className={cn("flex", mine.length || off || leave ? "justify-end" : "")}>
+              <CellMenu
+                variant={mine.length || off || leave ? "dots" : "add"}
+                membershipId={p.membershipId}
+                name={p.name}
+                date={d.date}
+                dateLabel={d.label}
+                hasShifts={mine.length > 0}
+                dayOff={off}
+                onLeave={!!leave?.approved}
+                isSelf={p.isSelf}
+                leaveTypes={props.leaveTypes}
+                departments={props.plannable}
+                defaultDepartment={p.defaultDepartment}
+                requireDepartment={props.requireDepartment}
+                weekEnd={days[days.length - 1].date}
+                onDraft={push}
+              />
+            </div>
+          ) : null}
+        </div>
+      </td>
+    );
+  };
+
+  const personHeader = (p: BoardPerson) => {
+    const hours = round(hoursByPerson.get(p.membershipId) ?? 0);
+    const of = Number(p.contracted ?? 0);
+    const pct = of ? Math.min(100, (hours / of) * 100) : 0;
+    const over = of > 0 && hours > of;
+    const warn = props.personWarnings[p.membershipId] ?? [];
+    return (
+      <th
+        scope="row"
+        className={cn(
+          "border-border bg-surface sticky left-0 z-10 w-44 min-w-44 border-r border-b p-2 text-left align-top font-normal",
+          p.isSelf && "bg-accent/5",
+        )}
+      >
+        <span className="block truncate text-sm font-semibold">{p.name}</span>
+        {p.role ? (
+          <span className="text-muted-foreground block truncate text-[11px]">{p.role}</span>
+        ) : null}
+        <span className="mt-1 flex items-center gap-1.5">
+          {of ? (
+            <span
+              className="bg-surface-muted relative h-1.5 flex-1 overflow-hidden rounded-full"
+              aria-hidden
+            >
+              <span
+                className={cn(
+                  "absolute inset-y-0 left-0 rounded-full",
+                  over ? "bg-warning" : hours >= of ? "bg-success" : "bg-primary",
+                )}
+                style={{ width: `${pct}%` }}
+              />
+            </span>
+          ) : null}
+          <span
+            className={cn(
+              "text-[11px] tabular-nums",
+              over ? "text-warning font-semibold" : "text-muted-foreground",
+            )}
+          >
+            {of ? t("hoursOf", { n: hours, of }) : t("hours", { n: hours })}
+          </span>
+        </span>
+        {warn.length ? (
+          <span
+            className="text-warning mt-1 flex items-start gap-1 text-[11px]"
+            title={warn.join("\n")}
+          >
+            <TriangleAlert className="mt-0.5 size-3 shrink-0" aria-hidden />
+            {warn[0]}
+            {warn.length > 1 ? ` +${warn.length - 1}` : ""}
+          </span>
+        ) : null}
+      </th>
+    );
+  };
+
+  const groups =
+    props.group === "department"
+      ? [
+          ...props.departments.map((d) => ({ id: d.id, name: d.name, colour: d.colour })),
+          { id: "none", name: t("view.noDepartment"), colour: "slate" },
+        ]
+          .map((g) => ({ ...g, people: visiblePeople.filter((p) => p.group === g.id) }))
+          .filter((g) => g.people.length)
+      : [{ id: "all", name: "", colour: "", people: visiblePeople }];
+
+  const openRow = (
+    <tr className="bg-surface-muted/40">
+      <th
+        scope="row"
+        className="border-border bg-surface-muted sticky left-0 z-10 border-r border-b p-2 text-left align-top text-sm font-semibold"
+      >
+        {t("openShifts")}
+        <span className="text-muted-foreground block text-[11px] font-normal">
+          {tb("openCount", { n: totals.open })}
+        </span>
+      </th>
+      {days.map((d) => (
+        <td
+          key={d.date}
+          data-cell
+          data-member=""
+          data-date={d.date}
+          className={cn(
+            "border-border border-r border-b p-1 align-top",
+            isTarget(null, d.date) && "bg-accent/12 outline-accent outline-2 -outline-offset-2",
+          )}
+        >
+          <div className="flex flex-col gap-1">
+            {(byCell.get(dayKey("", d.date)) ?? []).map((s) => (
+              <div key={s.id} className="flex flex-col gap-1">
+                {chip(s)}
+                {!draft.touched.has(s.id) ? props.openShiftExtras?.[s.id] : null}
+              </div>
+            ))}
+          </div>
+        </td>
+      ))}
+    </tr>
+  );
+
+  const legend: [string, string][] = [
+    ["dept-tint border-border border", tb("key.shift")],
+    ["border-border border border-dashed", tb("key.draft")],
+    ["border-border border ring-1 ring-warning", tb("key.changed")],
+    ["border-border border ring-2 ring-accent", tb("key.unsaved")],
+    ["bg-surface-muted border border-border", tb("key.open")],
+    ["bg-leave/25", tb("key.leave")],
+    ["bg-surface-muted/70 border border-border", tb("key.unavailable")],
+    ["bg-info/20", tb("key.training")],
+  ];
+
+  const pub = props.publish;
+  const toPublish = pub ? pub.drafts + pub.changed + pub.removed : 0;
+  const weekState = !pub
+    ? null
+    : toPublish === 0
+      ? pub.published
+        ? "published"
+        : "empty"
+      : pub.published + pub.changed > 0 || pub.removed > 0
+        ? "changed"
+        : "draft";
+
+  return (
+    <div className="flex flex-col gap-3">
+      {manager && pub ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {weekState === "published" ? (
+            <Badge tone="success">{tb("state.published")}</Badge>
+          ) : weekState === "changed" ? (
+            <Badge tone="warning">{tb("state.changed")}</Badge>
+          ) : weekState === "draft" ? (
+            <Badge tone="neutral">{tb("state.draft")}</Badge>
+          ) : null}
+          {toPublish ? (
+            <span className="text-muted-foreground text-xs">{tb("publishSummary", pub)}</span>
+          ) : null}
+          <span className="ml-auto flex flex-wrap gap-2">
+            {pub.changed + pub.removed + pub.drafts > 0 ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={dirty || reverting}
+                title={dirty ? tb("saveFirst") : undefined}
+                onClick={() => {
+                  if (!confirm(tb("revertConfirm", pub))) return;
+                  startRevert(async () => {
+                    const r = await revertRotaWeek({
+                      orgSlug: props.orgSlug,
+                      locationId: props.locationId,
+                      week: props.week,
+                    });
+                    if (r.message) notice?.(r.message);
+                    router.refresh();
+                  });
+                }}
+              >
+                <RotateCcw aria-hidden />
+                {tb("revert")}
+              </Button>
+            ) : null}
+            <Button
+              size="sm"
+              disabled={dirty || toPublish === 0}
+              title={dirty ? tb("saveFirst") : undefined}
+              onClick={() => setPublishing(true)}
+            >
+              <Send aria-hidden />
+              {toPublish ? tb("publishButton", { n: toPublish }) : t("allPublished")}
+            </Button>
+          </span>
+        </div>
+      ) : null}
+      <div
+        className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs"
+        aria-label={tb("key.title")}
+      >
+        <span className="text-muted-foreground font-semibold">{tb("key.title")}</span>
+        {legend.map(([cls, label]) => (
+          <span key={label} className="flex items-center gap-1.5">
+            <span className={cn("inline-block size-3.5 rounded-sm", cls)} aria-hidden />
+            {label}
+          </span>
+        ))}
+        {props.departments.map((d) => (
+          <span key={d.id} className="flex items-center gap-1.5">
+            <span
+              className={cn(deptClass(d.colour), "dept-swatch inline-block size-3 rounded-full")}
+              aria-hidden
+            />
+            {d.name}
+          </span>
+        ))}
+        {manager ? <span className="text-muted-foreground">{tb("dragHint")}</span> : null}
+      </div>
+
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
+        {/* Desktop and tablet: the grid */}
+        <div className="border-border bg-surface hidden min-w-0 flex-1 rounded-lg border md:block">
+          <div className="max-h-[75vh] overflow-auto" aria-busy={!!drag}>
+            <table className="w-full min-w-[900px] table-fixed border-separate border-spacing-0 text-sm">
+              <caption className="sr-only">{t("gridCaption")}</caption>
+              <thead>
+                <tr>
+                  <th
+                    scope="col"
+                    className="border-border bg-surface sticky top-0 left-0 z-30 w-44 border-r border-b p-2 text-left text-xs font-semibold"
+                  >
+                    {t("person")}
+                    <span className="text-muted-foreground block font-normal">
+                      {tb("peopleShown", { n: visiblePeople.length })}
+                    </span>
+                  </th>
+                  {days.map((d) => {
+                    const planned = round(plannedByDay(d.date));
+                    const target = round(props.targetHours[d.date] ?? 0);
+                    return (
+                      <th
+                        key={d.date}
+                        scope="col"
+                        className={cn(
+                          "border-border bg-surface sticky top-0 z-20 border-r border-b p-2 text-left align-top text-xs font-semibold",
+                          d.date === props.today && "text-accent-text",
+                        )}
+                      >
+                        {d.label}
+                        {props.bankHolidays[d.date] ? (
+                          <Badge
+                            tone="accent"
+                            className="mt-0.5 block max-w-full truncate text-[10px]"
+                          >
+                            {props.bankHolidays[d.date]}
+                          </Badge>
+                        ) : null}
+                        <span
+                          className={cn(
+                            "block font-normal tabular-nums",
+                            target && planned < target ? "text-warning" : "text-muted-foreground",
+                          )}
+                          title={tb("dayHoursHint")}
+                        >
+                          {target
+                            ? tb("dayHours", { planned, target })
+                            : tb("dayHoursNoTarget", { planned })}
+                        </span>
+                      </th>
+                    );
+                  })}
+                </tr>
+              </thead>
+              <tbody>
+                {props.coverCells ? (
+                  <tr>
+                    <th
+                      scope="row"
+                      className="border-border bg-surface sticky left-0 z-10 border-r border-b p-2 text-left align-top text-xs font-semibold"
+                    >
+                      {t("cover.title")}
+                    </th>
+                    {days.map((d) => (
+                      <td key={d.date} className="border-border border-r border-b p-1 align-top">
+                        {props.coverCells?.[d.date]}
+                      </td>
+                    ))}
+                  </tr>
+                ) : null}
+                {manager || totals.open ? openRow : null}
+                {props.group === "stacked" ? (
+                  <tr>
+                    <th
+                      scope="row"
+                      className="border-border bg-surface sticky left-0 z-10 border-r border-b p-2 text-left align-top text-sm font-semibold"
+                    >
+                      {t("view.everyone")}
+                    </th>
+                    {days.map((d) => (
+                      <td key={d.date} className="border-border border-r border-b p-1 align-top">
+                        <div className="flex flex-col gap-1">
+                          {draft.shifts
+                            .filter(
+                              (s) =>
+                                s.membershipId &&
+                                visibleIds.has(s.membershipId) &&
+                                shiftDate(s) === d.date,
+                            )
+                            .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+                            .map((s) => (
+                              <div key={s.id}>
+                                <span className="block truncate text-[11px] font-semibold">
+                                  {names.get(s.membershipId ?? "") ?? t("someone")}
+                                </span>
+                                {chip(s)}
+                              </div>
+                            ))}
+                        </div>
+                      </td>
+                    ))}
+                  </tr>
+                ) : (
+                  groups.map((g) => (
+                    <Fragment key={g.id}>
+                      {g.name ? (
+                        <tr>
+                          <th
+                            colSpan={days.length + 1}
+                            scope="rowgroup"
+                            className="border-border bg-surface-muted/60 sticky left-0 border-b p-1.5 text-left"
+                          >
+                            <span className="flex items-center gap-2 text-xs font-semibold">
+                              <span
+                                className={cn(
+                                  deptClass(g.colour),
+                                  "dept-swatch size-3 rounded-full",
+                                )}
+                                aria-hidden
+                              />
+                              {g.name}
+                              <span className="text-muted-foreground font-normal">
+                                {t("view.peopleCount", { count: g.people.length })}
+                              </span>
+                            </span>
+                          </th>
+                        </tr>
+                      ) : null}
+                      {g.people.map((p) => (
+                        <tr key={p.membershipId}>
+                          {personHeader(p)}
+                          {days.map((d) => (
+                            <Fragment key={d.date}>{cell(p, d)}</Fragment>
+                          ))}
+                        </tr>
+                      ))}
+                    </Fragment>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Phones: one day at a time, with the same draft and menus */}
+        <div className="flex flex-col gap-3 md:hidden">
+          {days.map((d) => {
+            const dayShifts = draft.shifts
+              .filter(
+                (s) =>
+                  shiftDate(s) === d.date && (!s.membershipId || visibleIds.has(s.membershipId)),
+              )
+              .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+            return (
+              <section key={d.date} className="border-border bg-surface rounded-lg border p-3">
+                <h3
+                  className={cn(
+                    "mb-2 text-sm font-semibold",
+                    d.date === props.today && "text-accent-text",
+                  )}
+                >
+                  {d.long}
+                  <span className="text-muted-foreground ml-2 text-xs font-normal tabular-nums">
+                    {props.targetHours[d.date]
+                      ? tb("dayHours", {
+                          planned: round(plannedByDay(d.date)),
+                          target: round(props.targetHours[d.date]),
+                        })
+                      : tb("dayHoursNoTarget", { planned: round(plannedByDay(d.date)) })}
+                  </span>
+                </h3>
+                {dayShifts.length === 0 ? (
+                  <p className="text-muted-foreground text-sm">{t("noShiftsDay")}</p>
+                ) : (
+                  <ul className="flex flex-col gap-2">
+                    {dayShifts.map((s) => (
+                      <li key={s.id} className="flex items-start gap-3">
+                        <span className="w-28 shrink-0 pt-1 text-sm font-medium">
+                          {s.membershipId
+                            ? (names.get(s.membershipId) ?? t("someone"))
+                            : t("openShift")}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          {chip(s)}
+                          {!s.membershipId && !draft.touched.has(s.id)
+                            ? props.openShiftExtras?.[s.id]
+                            : null}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            );
+          })}
+        </div>
+
+        {/* Stats and tools */}
+        {manager ? (
+          <aside
+            className={cn(
+              "border-border bg-surface flex flex-col gap-3 rounded-lg border p-3 text-sm lg:sticky lg:top-4",
+              statsOpen ? "lg:w-72" : "lg:w-auto",
+            )}
+            aria-label={tb("stats.title")}
+          >
+            <button
+              type="button"
+              className="flex items-center gap-2 text-left font-semibold"
+              aria-expanded={statsOpen}
+              onClick={() => setStatsOpen((v) => !v)}
+            >
+              <BarChart3 className="size-4" aria-hidden />
+              <span className={cn(!statsOpen && "lg:sr-only")}>{tb("stats.title")}</span>
+              <ChevronRight
+                className={cn("ml-auto size-4 transition-transform", statsOpen && "rotate-90")}
+                aria-hidden
+              />
+            </button>
+            {statsOpen ? (
+              <>
+                <dl className="grid grid-cols-2 gap-2">
+                  {(
+                    [
+                      [
+                        t("totals.hours"),
+                        totals.target
+                          ? t("totals.ofTarget", { n: totals.hours, of: totals.target })
+                          : String(totals.hours),
+                      ],
+                      [t("totals.shifts"), String(totals.shifts)],
+                      [t("totals.open"), String(totals.open)],
+                      [t("totals.people"), String(totals.people)],
+                      [t("totals.drafts"), String(totals.drafts)],
+                      [tb("stats.changed"), String(totals.changed)],
+                      ...(totals.training ? [[t("totals.training"), String(totals.training)]] : []),
+                    ] as [string, string][]
+                  ).map(([k, v]) => (
+                    <div key={k} className="flex flex-col">
+                      <dt className="text-muted-foreground text-xs">{k}</dt>
+                      <dd className="font-semibold tabular-nums">{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {dirty ? (
+                  <p className="text-accent-text text-xs">{tb("stats.includesUnsaved")}</p>
+                ) : null}
+                {employmentTypes.length > 1 ? (
+                  <fieldset className="flex flex-col gap-1">
+                    <legend className="mb-1 text-xs font-semibold">{tb("stats.staffType")}</legend>
+                    {employmentTypes.map((x) => (
+                      <label key={x} className="flex items-center gap-2 text-xs">
+                        <input
+                          type="checkbox"
+                          className="accent-primary size-4"
+                          checked={types.has(x)}
+                          onChange={(e) =>
+                            setTypes((cur) => {
+                              const next = new Set(cur);
+                              if (e.target.checked) next.add(x);
+                              else next.delete(x);
+                              return next;
+                            })
+                          }
+                        />
+                        {props.employmentLabels[x] ?? x}
+                      </label>
+                    ))}
+                    {types.size ? (
+                      <button
+                        type="button"
+                        className="text-primary self-start text-xs font-semibold hover:underline"
+                        onClick={() => setTypes(new Set())}
+                      >
+                        {tb("stats.clearFilter")}
+                      </button>
+                    ) : null}
+                  </fieldset>
+                ) : null}
+                {props.statsExtra}
+                {props.tools}
+              </>
+            ) : null}
+          </aside>
+        ) : null}
+      </div>
+
+      {/* The floating "Move shift" / "Copy shift" label while dragging */}
+      {drag && dragShift ? (
+        <div
+          role="status"
+          className="bg-ink text-ink-foreground pointer-events-none fixed z-50 flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold shadow-lg"
+          style={{ left: drag.x + 14, top: drag.y + 14 }}
+        >
+          {drag.copy ? (
+            <Copy className="size-3.5" aria-hidden />
+          ) : (
+            <MoveRight className="size-3.5" aria-hidden />
+          )}
+          {drag.copy ? tb("copyShift") : tb("moveShift")} · {hhmm(dragShift.startsAt)}–
+          {hhmm(dragShift.endsAt)}
+          {drag.target ? (
+            <span className="font-normal">
+              → {drag.target.membershipId ? names.get(drag.target.membershipId) : t("openShift")},{" "}
+              {days.find((x) => x.date === drag.target!.date)?.label}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+
+      {/* Save bar */}
+      {manager && (dirty || ops.length) ? (
+        <div
+          role="region"
+          aria-label={tb("saveBar")}
+          className="border-border bg-surface sticky bottom-3 z-40 flex flex-wrap items-center gap-2 rounded-lg border p-3 shadow-lg"
+        >
+          <span className="text-sm font-semibold">{tb("unsavedCount", { n: summary.total })}</span>
+          <span className="text-muted-foreground text-xs">
+            {tb("summaryLine", {
+              added: summary.added,
+              changed: summary.changed,
+              removed: summary.removed,
+              other: summary.daysOff + summary.leave,
+            })}
+          </span>
+          <span className="ml-auto flex flex-wrap gap-2">
+            <Button size="sm" variant="secondary" onClick={undo} disabled={!ops.length}>
+              <Undo2 aria-hidden />
+              {tb("undo")}
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                if (confirm(tb("discardConfirm"))) setOps([]);
+              }}
+            >
+              <X aria-hidden />
+              {tb("discard")}
+            </Button>
+            <Button size="sm" onClick={() => setReviewing(true)} disabled={!dirty}>
+              <Save aria-hidden />
+              {tb("reviewSave")}
+            </Button>
+          </span>
+        </div>
+      ) : null}
+
+      {publishing && pub ? (
+        <ReviewDialog
+          orgSlug={props.orgSlug}
+          locationId={props.locationId}
+          week={props.week}
+          mode="publish"
+          counts={pub}
+          names={names}
+          days={days}
+          onClose={() => setPublishing(false)}
+          onDone={(message) => {
+            setPublishing(false);
+            if (message) notice?.(message);
+            startRefresh(() => router.refresh());
+          }}
+        />
+      ) : null}
+      {reviewing ? (
+        <ReviewDialog
+          orgSlug={props.orgSlug}
+          locationId={props.locationId}
+          week={props.week}
+          mode="save"
+          changes={changes}
+          summary={summary}
+          names={names}
+          days={days}
+          onClose={() => setReviewing(false)}
+          onDone={(message) => {
+            setReviewing(false);
+            setOps([]);
+            if (message) notice?.(message);
+            startRefresh(() => router.refresh());
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}

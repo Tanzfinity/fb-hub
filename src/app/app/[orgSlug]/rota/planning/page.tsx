@@ -15,7 +15,9 @@ import {
   deleteTemplate,
   removeRequirement,
   saveRotaSettings,
+  saveValidationRules,
 } from "@/modules/rota/planning-actions";
+import { LEVELS, readRules, RULES } from "@/modules/rota/checks";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("rota.planning");
@@ -70,7 +72,9 @@ export default async function RotaPlanningPage({
       : none,
     supabase
       .from("rota_settings")
-      .select("swaps_need_approval, availability_needs_approval, leave_year_start_month, default_leave_days")
+      .select(
+        "swaps_need_approval, availability_needs_approval, leave_year_start_month, default_leave_days, validation_rules",
+      )
       .eq("organisation_id", org)
       .maybeSingle(),
   ]);
@@ -82,6 +86,9 @@ export default async function RotaPlanningPage({
     default_leave_days: 28,
   };
   const orgWide = can(ws, "locations.access_all");
+  const rules = readRules(settings.data?.validation_rules);
+  const th = await getTranslations("rota.history.rules");
+  const tx = await getTranslations("rota.board.explain");
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
@@ -279,6 +286,45 @@ export default async function RotaPlanningPage({
               {orgWide ? (
                 <SubmitButton size="md" className="sm:justify-self-start">
                   {t("settings.save")}
+                </SubmitButton>
+              ) : null}
+            </fieldset>
+          </ActionForm>
+        </CardContent>
+      </Card>
+
+      <Card id="checks">
+        <CardHeader>
+          <CardTitle>{t("rules.title")}</CardTitle>
+          <CardDescription>{orgWide ? t("rules.hint") : t("settings.orgWideOnly")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ActionForm action={saveValidationRules}>
+            <input type="hidden" name="orgSlug" value={slug} />
+            <fieldset className="flex flex-col gap-3" disabled={!orgWide}>
+              <legend className="sr-only">{t("rules.title")}</legend>
+              {RULES.map((r) => (
+                <div
+                  key={r}
+                  className="border-border grid gap-2 border-b pb-3 sm:grid-cols-[1fr_12rem] sm:items-center"
+                >
+                  <div>
+                    <Label htmlFor={`rule-${r}`}>{th(r)}</Label>
+                    <p className="text-muted-foreground text-xs">{tx(r)}</p>
+                  </div>
+                  <Select id={`rule-${r}`} name={`rule_${r}`} defaultValue={rules[r]}>
+                    {LEVELS.map((l) => (
+                      <option key={l} value={l}>
+                        {t(`rules.levels.${l}`)}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              ))}
+              <p className="text-muted-foreground text-xs">{t("rules.levelsHint")}</p>
+              {orgWide ? (
+                <SubmitButton size="md" className="self-start">
+                  {t("rules.save")}
                 </SubmitButton>
               ) : null}
             </fieldset>

@@ -23,6 +23,7 @@ import { listTeam } from "@/core/people";
 import { paidMinutes } from "@/modules/time/attendance";
 import { PinForm } from "@/modules/time/components/pin-form";
 import { workedHours } from "@/modules/rota/working-time";
+import { asAnnounced, mineOrAnnouncedMine } from "@/modules/rota/announced";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("rota");
@@ -71,12 +72,15 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
     leaveTypes,
     myTime,
     pinStatus,
+    removed,
   ] = await Promise.all([
     supabase
       .from("shifts")
-      .select("id, location_id, starts_at, ends_at, break_minutes, role_label, notes, is_training")
+      .select(
+        "id, location_id, membership_id, starts_at, ends_at, break_minutes, role_label, notes, is_training, changed_since_publish, published_version, previous_version, published_at",
+      )
       .eq("organisation_id", org)
-      .eq("membership_id", ws.membershipId)
+      .or(mineOrAnnouncedMine(ws.membershipId))
       .eq("status", "published")
       .gte("ends_at", from)
       .order("starts_at")
@@ -149,6 +153,16 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
           p_location: [...ws.assignedLocationIds][0] ?? "00000000-0000-0000-0000-000000000000",
         })
       : Promise.resolve({ data: null }),
+    // Shifts of mine removed at a publication (RLS: only announced removals of my own shifts).
+    supabase
+      .from("shift_history")
+      .select("id, before, shift_starts_at, announced_at")
+      .eq("organisation_id", org)
+      .eq("action", "cancelled")
+      .not("announced_at", "is", null)
+      .gte("shift_starts_at", new Date(nowMs() - 864e5).toISOString())
+      .order("announced_at", { ascending: false })
+      .limit(10),
   ]);
   const timeIds = (myTime.data ?? []).map((e) => e.id);
   const { data: myBreaks } = timeIds.length
@@ -208,7 +222,18 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
   };
   const place = new Map((locations.data ?? []).map((l) => [l.id, l.name]));
   const nowIso = new Date(nowMs()).toISOString();
-  const upcoming = (shifts.data ?? []).filter((s) => s.ends_at >= nowIso);
+  // Only what has been announced: unpublished changes stay with the manager.
+  const announced = (shifts.data ?? [])
+    .map(asAnnounced)
+    .filter((s) => s.membership_id === ws.membershipId);
+  const upcoming = announced.filter((s) => s.ends_at >= nowIso);
+  // Changed at a publication in the last fortnight (the version before is kept).
+  const changedRecently = upcoming.filter(
+    (s) =>
+      s.previous_version &&
+      s.published_at &&
+      new Date(s.published_at).getTime() > nowMs() - 14 * 864e5,
+  );
   const dow = (d: string) => ((new Date(`${d}T12:00:00Z`).getUTCDay() + 6) % 7) + 1;
 
   return (
@@ -218,6 +243,53 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
         title={t("myShifts")}
         back={{ href: `/app/${slug}/rota`, label: t("backToRota") }}
       />
+
+      {changedRecently.length || (removed.data ?? []).length ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("me.changesTitle")}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="flex flex-col gap-2 text-sm">
+              {changedRecently.map((s) => {
+                const was = s.previous_version as { starts_at?: string; ends_at?: string } | null;
+                return (
+                  <li key={s.id} className="flex flex-wrap items-baseline gap-2">
+                    <Badge tone="warning">{t("me.changed")}</Badge>
+                    <span className="font-semibold">{when(s)}</span>
+                    {was?.starts_at && was.ends_at ? (
+                      <span className="text-muted-foreground">
+                        {t("me.was", {
+                          when: when({
+                            starts_at: new Date(was.starts_at).toISOString(),
+                            ends_at: new Date(was.ends_at).toISOString(),
+                          }),
+                        })}
+                      </span>
+                    ) : null}
+                  </li>
+                );
+              })}
+              {(removed.data ?? []).map((h) => {
+                const b = h.before as { starts_at?: string; ends_at?: string } | null;
+                return (
+                  <li key={h.id} className="flex flex-wrap items-baseline gap-2">
+                    <Badge tone="danger">{t("me.removed")}</Badge>
+                    <span className="font-semibold line-through">
+                      {b?.starts_at && b.ends_at
+                        ? when({
+                            starts_at: new Date(b.starts_at).toISOString(),
+                            ends_at: new Date(b.ends_at).toISOString(),
+                          })
+                        : formatDate(isoToLondonLocal(h.shift_starts_at).slice(0, 10))}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </CardContent>
+        </Card>
+      ) : null}
 
       <Card>
         <CardHeader>

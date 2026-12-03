@@ -6,7 +6,11 @@
  * and the screen asks them to check GOV.UK.
  */
 export type BankHolidayRegion = "england_wales" | "scotland" | "northern_ireland";
-export const BANK_HOLIDAY_REGIONS: BankHolidayRegion[] = ["england_wales", "scotland", "northern_ireland"];
+export const BANK_HOLIDAY_REGIONS: BankHolidayRegion[] = [
+  "england_wales",
+  "scotland",
+  "northern_ireland",
+];
 
 export type BankHolidayKey =
   | "newYear"
@@ -78,7 +82,10 @@ export function standardBankHolidays(
   if (region !== "scotland") moving.push(["easterMonday", plus(easter, 1)]);
 
   const taken = new Set(moving.map(([, d]) => iso(d)));
-  const out: { date: string; key: BankHolidayKey }[] = moving.map(([key, d]) => ({ date: iso(d), key }));
+  const out: { date: string; key: BankHolidayKey }[] = moving.map(([key, d]) => ({
+    date: iso(d),
+    key,
+  }));
   // Weekday dates are fixed first, so a substitute never lands on another holiday.
   for (const [, d] of fixed) if (!weekend(d)) taken.add(iso(d));
   for (const [key, d] of fixed) {

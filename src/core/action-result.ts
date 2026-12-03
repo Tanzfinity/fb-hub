@@ -6,6 +6,8 @@ export type ActionResult = {
   link?: string;
   /** A value shown once in the form (e.g. a revealed National Insurance number). */
   value?: string;
+  /** Structured result for client components (e.g. the rota board's review). */
+  data?: unknown;
   /** Timestamp so repeated identical messages re-render. */
   at?: number;
 };

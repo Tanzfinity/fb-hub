@@ -4,6 +4,7 @@ import { listTeam } from "@/core/people";
 import { can, type Workspace } from "@/core/tenancy";
 import { addDays } from "@/core/time";
 import { weekBounds, weekDays } from "./week";
+import { asAnnounced } from "./announced";
 import { coverage, type Cover } from "./planning";
 import { planningScope, plansDepartment } from "./scope";
 import { REFERENCE_WEEKS, workingTimeWarnings, type WtWarning } from "./working-time";
@@ -20,6 +21,8 @@ export type RotaShift = {
   status: string;
   break_start: string | null;
   is_training: boolean;
+  changed_since_publish: boolean;
+  required_skill_id: string | null;
 };
 
 /** The signed-in manager's planning scope at a property (see scope.ts). */
@@ -60,12 +63,14 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
     typesRes,
     bankRes,
     daysOffRes,
+    profilesRes,
+    removalsRes,
   ] = await Promise.all([
     listTeam(ws),
     supabase
       .from("shifts")
       .select(
-        "id, membership_id, department_id, starts_at, ends_at, break_minutes, break_start, role_label, notes, status, location_id, is_training",
+        "id, membership_id, department_id, starts_at, ends_at, break_minutes, break_start, role_label, notes, status, location_id, is_training, changed_since_publish, required_skill_id, published_version",
       )
       .eq("organisation_id", org)
       .gte("starts_at", historyStart)
@@ -140,6 +145,23 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
       .eq("organisation_id", org)
       .gte("day", monday)
       .lte("day", addDays(monday, 6)),
+    supabase
+      .from("staff_profiles")
+      .select("membership_id, job_title, employment_type")
+      .eq("organisation_id", org),
+    // Published shifts removed since the last publication (announced when it is published).
+    manager
+      ? supabase
+          .from("shift_history")
+          .select("id", { count: "exact", head: true })
+          .eq("organisation_id", org)
+          .eq("location_id", locationId)
+          .eq("action", "cancelled")
+          .eq("was_published", true)
+          .is("announced_at", null)
+          .gte("shift_starts_at", startIso)
+          .lt("shift_starts_at", endIso)
+      : Promise.resolve({ count: 0 }),
   ]);
   // Departments each person is assigned to at this property (primary first).
   const memberDepts = new Map<string, string[]>();
@@ -153,7 +175,12 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
       ]);
   }
 
-  const allShifts = shiftsRes.data ?? [];
+  // Staff see each published shift as it was last announced (see announced.ts).
+  const allShifts = (shiftsRes.data ?? []).map((s) => {
+    const { published_version: _v, ...rest } = manager ? s : asAnnounced(s);
+    void _v;
+    return rest;
+  });
   const weekShifts: RotaShift[] = allShifts.filter(
     (s) => s.location_id === locationId && s.starts_at >= startIso && s.starts_at < endIso,
   );
@@ -255,6 +282,15 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
     shifts: weekShifts,
     openShifts: weekShifts.filter((s) => !s.membership_id),
     drafts: weekShifts.filter((s) => s.status === "draft").length,
+    changed: weekShifts.filter((s) => s.status === "published" && s.changed_since_publish).length,
+    published: weekShifts.filter((s) => s.status === "published").length,
+    removals: removalsRes.count ?? 0,
+    profiles: new Map(
+      (profilesRes.data ?? []).map((p) => [
+        p.membership_id,
+        { jobTitle: p.job_title, employmentType: p.employment_type },
+      ]),
+    ),
     leave,
     bankHolidays,
     availability,

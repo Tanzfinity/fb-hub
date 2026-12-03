@@ -1,10 +1,12 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 /**
- * Rota quick edits on the week grid (cell and shift menus: add a shift, change
- * the person, make it open, remove it, record same-day leave, mark a day off)
- * and the dashboard's "Who's working today" status colours.
- * Same accounts as phase2.spec.ts.
+ * The rota board: edits are drafts until saved. Proves that a normal drag
+ * moves a shift, Shift-drag copies it and keeps the source, Discard restores
+ * the saved rota, saving applies only the reviewed changes, changes to a
+ * published shift need confirmation and stay unannounced to staff until
+ * published, and reverting undoes unpublished edits. Also checks the
+ * dashboard's "Who's working today" statuses. Same accounts as phase2.spec.ts.
  */
 const owner = {
   email: process.env.E2E_OWNER_EMAIL ?? "",
@@ -30,7 +32,6 @@ async function signIn(page: Page, who: { email: string; password: string }, path
 
 const londonToday = () =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date());
-const ddmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 const plusDays = (iso: string, n: number) =>
   new Date(new Date(`${iso}T12:00:00Z`).getTime() + n * 864e5).toISOString().slice(0, 10);
 function mondayOf(iso: string) {
@@ -38,27 +39,57 @@ function mondayOf(iso: string) {
   d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
   return d.toISOString().slice(0, 10);
 }
+const dayIndex = (iso: string) => (new Date(`${iso}T12:00:00Z`).getUTCDay() + 6) % 7;
 
-test("Rota quick edits and today's statuses", async ({ browser }) => {
-  test.setTimeout(240_000);
+/** Drags with the mouse from one element to another, optionally holding Shift. */
+async function drag(page: Page, from: Locator, to: Locator, copy = false) {
+  const a = (await from.boundingBox())!;
+  const b = (await to.boundingBox())!;
+  await page.mouse.move(a.x + a.width / 3, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(a.x + a.width / 3 + 20, a.y + a.height / 2 + 5, { steps: 4 });
+  if (copy) await page.keyboard.down("Shift");
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height - 6, { steps: 10 });
+  await expect(page.getByRole("status").filter({ hasText: copy ? "Copy shift" : "Move shift" })).toBeVisible();
+  await page.mouse.up();
+  if (copy) await page.keyboard.up("Shift");
+}
+
+test("Rota board: drafts, drag to move or copy, save, publish and revert", async ({ browser }) => {
+  test.setTimeout(300_000);
   const slug = `e2e-${Date.now().toString(36)}`;
   const today = londonToday();
   const next = plusDays(mondayOf(today), 7);
-  const ctx = await browser.newContext();
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   const page = await ctx.newPage();
   const staffCtx = await browser.newContext();
   const phone = await staffCtx.newPage();
   const consoleErrors: string[] = [];
   page.on("console", (m) => m.type() === "error" && consoleErrors.push(m.text()));
+  page.on("dialog", (d) => d.accept());
 
-  const cell = (date: string) =>
-    page.getByRole("button", { name: new RegExp(`^Options for Sam Staff on \\w+ ${ddmm(date)}$`) });
-  const menu = () => page.getByRole("dialog");
+  const samRow = () =>
+    page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: /Sam Staff/ }) });
+  const openRow = () =>
+    page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: /Open shifts/ }) });
+  const cellOf = (row: Locator, date: string) => row.locator("td[data-cell]").nth(dayIndex(date));
+  const chips = (loc: Locator) => loc.getByRole("link", { name: /10:00–18:00/ });
+  const saveBar = () => page.getByRole("region", { name: "Unsaved rota changes" });
+  const reviewAndSave = async () => {
+    await saveBar().getByRole("button", { name: "Review and save" }).click();
+    const dialog = page.getByRole("dialog", { name: "Review and save changes" });
+    await expect(dialog.getByText(/No problems found|warning|check/).first()).toBeVisible();
+    const confirm = dialog.getByRole("checkbox");
+    if (await confirm.count()) await confirm.check();
+    await dialog.getByRole("button", { name: "Save changes" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(saveBar()).toBeHidden();
+  };
 
   await test.step("owner creates a workspace and invites a team member", async () => {
     await signIn(page, owner, "/sign-in?next=/onboarding");
     await page.waitForURL("**/onboarding");
-    await page.getByLabel("Business or group name").fill("E2E Quick Rota");
+    await page.getByLabel("Business or group name").fill("E2E Rota Board");
     await page.getByLabel("Workspace web address").fill(slug);
     await page.getByText("Restaurant", { exact: true }).click();
     await page.getByLabel(/First property name/).fill("Main site");
@@ -75,83 +106,138 @@ test("Rota quick edits and today's statuses", async ({ browser }) => {
     await phone.waitForURL("**/invite/**");
     await phone.getByRole("button", { name: "Accept invitation" }).click();
     await phone.waitForURL(`**/app/${slug}`);
-    await staffCtx.close();
   });
 
-  await test.step("add a shift from a cell, change the person, make it open, remove it", async () => {
+  await test.step("a shift added from an empty cell is a draft until saved", async () => {
     await page.goto(`/app/${slug}/rota?week=${next}`);
-    await cell(next).click();
-    await menu().getByRole("button", { name: "Add a shift" }).click();
-    await menu().getByLabel("Start").fill("10:00");
-    await menu().getByLabel("End").fill("18:00");
-    await menu().getByRole("button", { name: "Add shift" }).click();
-    await expect(page.getByText("Shift added").last()).toBeVisible();
-    const samRow = page
-      .getByRole("row")
-      .filter({ has: page.getByRole("rowheader", { name: /Sam Staff/ }) });
-    await expect(samRow.getByRole("link", { name: /10:00–18:00/ })).toBeVisible();
-
-    // Make it an open shift: it moves to the open shifts row.
-    await samRow.getByRole("button", { name: "Shift options, 10:00–18:00" }).click();
-    await menu().getByRole("button", { name: "Make it an open shift" }).click();
-    await expect(page.getByText("Shift moved").last()).toBeVisible();
-    await expect(samRow.getByRole("link", { name: /10:00–18:00/ })).toHaveCount(0);
-
-    // Change the person on the open shift back to Sam, then remove it.
-    const openRow = page
-      .getByRole("row")
-      .filter({ has: page.getByRole("rowheader", { name: "Open shifts" }) });
-    await openRow.getByRole("button", { name: "Shift options, 10:00–18:00" }).click();
-    await menu().getByLabel("Change person").selectOption({ label: "Sam Staff" });
-    await menu().getByRole("button", { name: "Change", exact: true }).click();
-    await expect(samRow.getByRole("link", { name: /10:00–18:00/ })).toBeVisible();
-    await samRow.getByRole("button", { name: "Shift options, 10:00–18:00" }).click();
-    await menu().getByRole("button", { name: "Remove shift" }).click();
-    await menu().getByRole("button", { name: "Confirm: remove this shift" }).click();
-    await expect(page.getByText("Shift removed.")).toBeVisible();
-    await expect(page.getByRole("link", { name: /10:00–18:00/ })).toHaveCount(0);
+    await cellOf(samRow(), next).hover();
+    await page.getByRole("button", { name: /^Add a shift for Sam Staff on Mon/ }).click();
+    const menu = page.getByRole("dialog");
+    await menu.getByLabel("Start").fill("10:00");
+    await menu.getByLabel("End").fill("18:00");
+    await menu.getByRole("button", { name: "Add shift" }).click();
+    await expect(saveBar()).toContainText("1 unsaved change");
+    await expect(cellOf(samRow(), next).getByText("Unsaved")).toBeVisible();
+    // Discard restores the saved (empty) rota.
+    await saveBar().getByRole("button", { name: "Discard" }).click();
+    await expect(cellOf(samRow(), next).getByText(/10:00–18:00/)).toHaveCount(0);
+    await expect(saveBar()).toBeHidden();
+    // Add it again and save.
+    await cellOf(samRow(), next).hover();
+    await page.getByRole("button", { name: /^Add a shift for Sam Staff on Mon/ }).click();
+    await page.getByRole("dialog").getByLabel("Start").fill("10:00");
+    await page.getByRole("dialog").getByLabel("End").fill("18:00");
+    await page.getByRole("dialog").getByRole("button", { name: "Add shift" }).click();
+    await reviewAndSave();
+    await expect(chips(cellOf(samRow(), next))).toHaveCount(1);
+    await expect(cellOf(samRow(), next).getByText("Draft")).toBeVisible();
   });
 
-  await test.step("mark a day off, then clear it", async () => {
+  await test.step("a normal drag moves the shift; Discard puts it back", async () => {
+    const wed = plusDays(next, 2);
+    await drag(page, chips(cellOf(samRow(), next)), cellOf(samRow(), wed));
+    await expect(chips(cellOf(samRow(), next))).toHaveCount(0);
+    await expect(cellOf(samRow(), wed).getByText(/10:00–18:00/)).toHaveCount(1);
+    await expect(saveBar()).toContainText("1 unsaved change");
+    await saveBar().getByRole("button", { name: "Discard" }).click();
+    await expect(chips(cellOf(samRow(), next))).toHaveCount(1);
+    await expect(cellOf(samRow(), wed).getByText(/10:00–18:00/)).toHaveCount(0);
+  });
+
+  await test.step("Shift-drag copies and keeps the source; saving applies only that change", async () => {
     const tue = plusDays(next, 1);
-    await cell(tue).click();
-    await menu().getByRole("button", { name: "Mark as day off" }).click();
-    await expect(page.getByText("Day off marked.")).toBeVisible();
-    const samRow = page
-      .getByRole("row")
-      .filter({ has: page.getByRole("rowheader", { name: /Sam Staff/ }) });
-    await expect(samRow.getByText("Day off", { exact: true })).toBeVisible();
-    await cell(tue).click();
-    await menu().getByRole("button", { name: "Remove day off" }).click();
-    await expect(page.getByText("Day off removed.")).toBeVisible();
-    await expect(samRow.getByText("Day off", { exact: true })).toHaveCount(0);
+    await drag(page, chips(cellOf(samRow(), next)), cellOf(openRow(), tue), true);
+    await expect(chips(cellOf(samRow(), next))).toHaveCount(1);
+    await expect(cellOf(openRow(), tue).getByText(/10:00–18:00/)).toHaveCount(1);
+    await expect(saveBar()).toContainText("1 unsaved change");
+    await expect(saveBar()).toContainText("1 new, 0 changed, 0 removed");
+    await reviewAndSave();
+    await page.reload();
+    await expect(chips(cellOf(samRow(), next))).toHaveCount(1);
+    await expect(chips(cellOf(openRow(), tue))).toHaveCount(1);
+    await expect(page.getByRole("link", { name: /10:00–18:00/ })).toHaveCount(2);
+  });
+
+  await test.step("publish, then a change to a published shift needs confirmation and stays unannounced", async () => {
+    await page.getByRole("button", { name: /^Publish 2 changes/ }).click();
+    const dialog = page.getByRole("dialog", { name: "Publish this week" });
+    await dialog.getByRole("checkbox").check();
+    await dialog.getByRole("button", { name: "Publish" }).click();
+    await expect(page.getByText("Published", { exact: true })).toBeVisible();
+
+    // Move Sam's shift to Thursday with the shift menu (the keyboard and touch way).
+    const thu = plusDays(next, 3);
+    await cellOf(samRow(), next).getByRole("button", { name: "Shift options, 10:00–18:00" }).click();
+    const menu = page.getByRole("dialog");
+    await menu.getByLabel("Day").selectOption({ index: 3 });
+    await menu.getByRole("button", { name: "Move", exact: true }).click();
+    await saveBar().getByRole("button", { name: "Review and save" }).click();
+    const review = page.getByRole("dialog", { name: "Review and save changes" });
+    await expect(review.getByText(/1 published shift changes/)).toBeVisible();
+    await expect(review.getByRole("button", { name: "Save changes" })).toBeDisabled();
+    await review.getByRole("checkbox").check();
+    await review.getByRole("button", { name: "Save changes" }).click();
+    await expect(saveBar()).toBeHidden();
+    await expect(cellOf(samRow(), thu).getByText("Changed")).toBeVisible();
+    await expect(page.getByText("Changed since published").first()).toBeVisible();
+
+    // Sam still sees Monday until the change is published.
+    await phone.goto(`/app/${slug}/rota/me`);
+    const monLabel = `Mon ${next.slice(8, 10)}/${next.slice(5, 7)}`;
+    await expect(phone.getByText(monLabel).first()).toBeVisible();
+  });
+
+  await test.step("revert unpublished edits puts the published version back", async () => {
+    await page.getByRole("button", { name: "Revert unpublished edits" }).click();
+    await expect(chips(cellOf(samRow(), next))).toHaveCount(1);
+    await expect(page.getByText("Changed", { exact: true })).toHaveCount(0);
+    await page.goto(`/app/${slug}/rota/history?week=${next}`);
+    await expect(page.getByText("Reverted").or(page.getByText("Changed")).first()).toBeVisible();
+    await expect(page.getByText(/2 new, 0 changed, 0 removed/)).toBeVisible();
+    if (shots) await page.screenshot({ path: `${shots}/rota-history.png`, fullPage: true });
   });
 
   await test.step("today: a published shift shows on the dashboard, then same-day leave", async () => {
     await page.goto(`/app/${slug}/rota`);
-    await cell(today).click();
-    await menu().getByRole("button", { name: "Add a shift" }).click();
-    await menu().getByLabel("Start").fill("00:05");
-    await menu().getByLabel("End").fill("23:55");
-    await menu().getByRole("button", { name: "Add shift" }).click();
-    await expect(page.getByText("Shift added").last()).toBeVisible();
-    await page.getByRole("button", { name: /^Publish/ }).click();
+    const todayCell = cellOf(samRow(), today);
+    await todayCell.hover();
+    await todayCell.getByRole("button", { name: /^Add a shift for Sam Staff/ }).click();
+    // A shift around now (at most 16 hours), so Sam counts as working today.
+    const hour = Number(
+      new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", hourCycle: "h23" }).format(new Date()),
+    );
+    const from = Math.max(0, Math.min(hour - 2, 9));
+    const pad = (n: number) => String(n).padStart(2, "0");
+    await page.getByRole("dialog").getByLabel("Start").fill(`${pad(from)}:05`);
+    await page.getByRole("dialog").getByLabel("End").fill(from + 14 >= 24 ? "23:55" : `${pad(from + 14)}:55`);
+    await page.getByRole("dialog").getByRole("button", { name: "Add shift" }).click();
+    await reviewAndSave();
+    await page.getByRole("button", { name: /^Publish 1 change/ }).click();
+    const dialog = page.getByRole("dialog", { name: "Publish this week" });
+    await dialog.getByRole("checkbox").check();
+    await dialog.getByRole("button", { name: "Publish" }).click();
     await expect(page.getByRole("button", { name: "All published" })).toBeVisible();
+    if (shots) await page.screenshot({ path: `${shots}/rota-board.png` });
 
     await page.goto(`/app/${slug}`);
-    const card = page
-      .locator("div")
-      .filter({ has: page.getByText("Who's working today") })
-      .last();
-    const row = card.locator("[data-status]").filter({ hasText: "Sam Staff" });
+    await expect(page.getByRole("heading", { name: "Who's working today" })).toBeVisible();
+    const row = page.locator("[data-status]").filter({ hasText: "Sam Staff" });
     await expect(row).toHaveAttribute("data-status", /working|notIn/);
 
     await page.goto(`/app/${slug}/rota`);
-    await cell(today).click();
-    await menu().getByRole("button", { name: "Record leave from this day" }).click();
-    await menu().getByLabel("Turn their shifts on these days into open shifts").uncheck();
-    await menu().getByRole("button", { name: "Record leave" }).click();
-    await expect(page.getByText("Leave recorded.")).toBeVisible();
+    await todayCell.getByRole("button", { name: /^Options for Sam Staff/ }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Record leave from this day" }).click();
+    await page.getByRole("dialog").getByLabel("Turn their shifts on these days into open shifts").uncheck();
+    await page.getByRole("dialog").getByRole("button", { name: "Record leave" }).click();
+    await expect(todayCell.getByText(/Holiday|Annual leave|leave/i).first()).toBeVisible();
+    // The shift on a day of leave needs an override reason (the default for that check).
+    await saveBar().getByRole("button", { name: "Review and save" }).click();
+    const review = page.getByRole("dialog", { name: "Review and save changes" });
+    await expect(review.getByText("On approved leave that day")).toBeVisible();
+    await expect(review.getByRole("button", { name: "Save changes" })).toBeDisabled();
+    await review.getByLabel("Reason for overriding (recorded)").fill("Leave agreed after the rota was set");
+    await review.getByRole("button", { name: "Save changes" }).click();
+    await expect(saveBar()).toBeHidden();
 
     await page.goto(`/app/${slug}`);
     await expect(row).toHaveAttribute("data-status", "leave");
@@ -159,5 +245,6 @@ test("Rota quick edits and today's statuses", async ({ browser }) => {
   });
 
   expect(consoleErrors.filter((e) => !/favicon|Failed to load resource/.test(e))).toEqual([]);
+  await staffCtx.close();
   await ctx.close();
 });

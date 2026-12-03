@@ -40,7 +40,7 @@ export default async function ShiftPage({
     supabase
       .from("shifts")
       .select(
-        "id, location_id, membership_id, department_id, starts_at, ends_at, break_minutes, break_start, role_label, notes, status, is_training",
+        "id, location_id, membership_id, department_id, starts_at, ends_at, break_minutes, break_start, role_label, notes, status, is_training, changed_since_publish, required_skill_id",
       )
       .eq("id", shiftId)
       .eq("organisation_id", ws.organisation.id)

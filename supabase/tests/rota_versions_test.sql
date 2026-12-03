@@ -231,6 +231,15 @@ begin
   end if;
   passed := passed + 1;
 
-  raise exception 'ROTA VERSIONS TESTS PASSED (%/10)', passed;
+  -- V11 Removing a property (and an organisation) with shifts still works
+  delete from public.locations where id = loc;
+  if exists (select 1 from public.shifts where location_id = loc)
+     or exists (select 1 from public.shift_history where location_id = loc) then
+    raise exception 'ROTA VERSIONS TEST FAILED: V11 shifts or history left after removing the property';
+  end if;
+  delete from public.organisations where id = org_a;
+  passed := passed + 1;
+
+  raise exception 'ROTA VERSIONS TESTS PASSED (%/11)', passed;
 end;
 $t$;

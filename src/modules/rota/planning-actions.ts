@@ -7,6 +7,7 @@ import { addDays, isoToLondonLocal } from "@/core/time";
 import { candidateContext } from "./data";
 import { rankCandidates } from "./planning";
 import { mondayOf, shiftTimes, weekBounds } from "./week";
+import { LEVELS, RULES } from "./checks";
 
 /**
  * Rota planning actions: moving shifts, filling open shifts, templates,
@@ -22,62 +23,6 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const weekday = (date: string) => ((new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7) + 1;
 const local = (iso: string) => isoToLondonLocal(iso);
-
-// Drag and drop ------------------------------------------------------------------
-
-const moveSchema = z.object({
-  orgSlug: z.string(),
-  shiftId: z.uuid(),
-  membershipId: z.preprocess(blank, z.uuid().nullable()),
-  date: z.string().regex(DATE),
-  copy: z.boolean(),
-});
-
-/** Moves (or copies) a shift to another person and/or day, keeping its times. */
-export async function moveShift(input: z.input<typeof moveSchema>): Promise<ActionResult> {
-  const parsed = moveSchema.safeParse(input);
-  if (!parsed.success) return { status: "error", message: "", at: Date.now() };
-  const d = parsed.data;
-  return runAction({ orgSlug: d.orgSlug }, MANAGE, async ({ ws, supabase, t }) => {
-    const { data: s } = await supabase
-      .from("shifts")
-      .select(
-        "id, location_id, department_id, starts_at, ends_at, break_minutes, break_start, role_label, notes",
-      )
-      .eq("id", d.shiftId)
-      .eq("organisation_id", ws.organisation.id)
-      .maybeSingle();
-    if (!s) return invalidInput();
-    const times = shiftTimes(
-      d.date,
-      local(s.starts_at).slice(11, 16),
-      local(s.ends_at).slice(11, 16),
-    );
-    if (!times) return invalidInput();
-    const values = {
-      membership_id: d.membershipId,
-      starts_at: times.startsAt,
-      ends_at: times.endsAt,
-    };
-    if (d.copy) {
-      const { error } = await supabase.from("shifts").insert({
-        organisation_id: ws.organisation.id,
-        location_id: s.location_id,
-        department_id: s.department_id,
-        break_minutes: s.break_minutes,
-        break_start: s.break_start,
-        role_label: s.role_label,
-        notes: s.notes,
-        ...values,
-      });
-      if (error) await throwDbError(error);
-      return { message: t("shiftCopied") };
-    }
-    const { error } = await supabase.from("shifts").update(values).eq("id", s.id);
-    if (error) await throwDbError(error);
-    return { message: t("shiftMoved") };
-  });
-}
 
 // Filling open shifts --------------------------------------------------------------
 
@@ -460,4 +405,35 @@ export async function decideSwap(_: ActionResult, fd: FormData) {
     if (!data?.length) return invalidInput();
     return { message: parsed.data.decision === "approved" ? t("swapApproved") : t("swapDeclined") };
   });
+}
+
+/** How strictly each rota check is applied (organisation-wide). */
+export async function saveValidationRules(_: ActionResult, fd: FormData) {
+  return runAction(
+    fd,
+    { ...MANAGE, permissions: ["rota.manage", "locations.access_all"] },
+    async ({ ws, supabase, t }) => {
+      const rules: Record<string, string> = {};
+      for (const r of RULES) {
+        const v = String(fd.get(`rule_${r}`) ?? "");
+        if (!(LEVELS as readonly string[]).includes(v)) return invalidInput();
+        rules[r] = v;
+      }
+      const { data: existing } = await supabase
+        .from("rota_settings")
+        .select("organisation_id")
+        .eq("organisation_id", ws.organisation.id)
+        .maybeSingle();
+      const { error } = existing
+        ? await supabase
+            .from("rota_settings")
+            .update({ validation_rules: rules })
+            .eq("organisation_id", ws.organisation.id)
+        : await supabase
+            .from("rota_settings")
+            .insert({ organisation_id: ws.organisation.id, validation_rules: rules });
+      if (error) await throwDbError(error);
+      return { message: t("rules.saved") };
+    },
+  );
 }

@@ -19,6 +19,7 @@ import { can, type Workspace } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
 import { formatDate, formatDateTime, isoToLondonLocal, londonToday, nowMs } from "@/core/time";
 import { BriefingAck } from "@/modules/briefings/components/briefing-ack";
+import { asAnnounced, mineOrAnnouncedMine } from "@/modules/rota/announced";
 
 /**
  * The phone-first home for frontline staff: today's briefing, one tap to report
@@ -76,15 +77,16 @@ export async function StaffHome({ ws, greeting }: { ws: Workspace; greeting: Rea
     m.has("rota")
       ? supabase
           .from("shifts")
-          .select("id, starts_at, ends_at, role_label")
+          .select(
+            "id, membership_id, starts_at, ends_at, role_label, changed_since_publish, published_version",
+          )
           .eq("organisation_id", ws.organisation.id)
-          .eq("membership_id", ws.membershipId)
+          .or(mineOrAnnouncedMine(ws.membershipId))
           .eq("status", "published")
           .gt("ends_at", nowIso)
           .order("starts_at")
-          .limit(1)
-          .maybeSingle()
-      : Promise.resolve({ data: null }),
+          .limit(5)
+      : Promise.resolve({ data: [] as never[] }),
     m.has("time_attendance") && can(ws, "time.clock") && current
       ? supabase.rpc("clock_status", { p_org: ws.organisation.id, p_location: current.id })
       : Promise.resolve({ data: null }),
@@ -96,6 +98,11 @@ export async function StaffHome({ ws, greeting }: { ws: Workspace; greeting: Rea
     method: string | null;
   } | null;
 
+  // The next shift as announced (unpublished changes stay with the manager).
+  const next = (nextShift.data ?? [])
+    .map(asAnnounced)
+    .filter((x) => x.membership_id === ws.membershipId && x.ends_at > nowIso)
+    .sort((a, b) => a.starts_at.localeCompare(b.starts_at))[0];
   const acked = new Map((myAcks.data ?? []).map((a) => [a.briefing_id, a.acknowledged_at]));
   const todaysBriefings = (briefings.data ?? []).filter(
     (b) => !current || !b.location_id || b.location_id === current.id,
@@ -157,17 +164,17 @@ export async function StaffHome({ ws, greeting }: { ws: Workspace; greeting: Rea
             <CalendarDays className="text-accent-text size-6 shrink-0" aria-hidden />
             <div className="min-w-0 flex-1">
               <h2 className="text-sm font-semibold">{t("nextShift")}</h2>
-              {nextShift.data ? (
+              {next ? (
                 <p className="text-lg font-bold tabular-nums">
                   {t("nextShiftLine", {
-                    day: formatDate(isoToLondonLocal(nextShift.data.starts_at).slice(0, 10)),
-                    start: isoToLondonLocal(nextShift.data.starts_at).slice(11, 16),
-                    end: isoToLondonLocal(nextShift.data.ends_at).slice(11, 16),
+                    day: formatDate(isoToLondonLocal(next.starts_at).slice(0, 10)),
+                    start: isoToLondonLocal(next.starts_at).slice(11, 16),
+                    end: isoToLondonLocal(next.ends_at).slice(11, 16),
                   })}
-                  {nextShift.data.role_label ? (
+                  {next.role_label ? (
                     <span className="text-muted-foreground text-sm font-normal">
                       {" "}
-                      · {nextShift.data.role_label}
+                      · {next.role_label}
                     </span>
                   ) : null}
                 </p>

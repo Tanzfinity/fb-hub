@@ -220,6 +220,13 @@ _Last updated: 01/12/2026_
 - **Retention:** `fs_purge_expired()` is the only way to delete food safety records. It is `SECURITY DEFINER` with `search_path = ''`, checks `org.manage` and the module itself, refuses when no period is set, and writes an audit entry with the counts (not the records). The page asks for an explicit confirmation. No scheduled job runs it (owner decision 03/12/2026: no automatic deletion).
 - Tests: `food_safety_5c_test.sql` 9/9 — device times (G1), offline sign-off on time and late rules (G2), photo path rules (G3), storage upload and viewing (G4), countersign rules (G5), Action Centre item, single countersign and immutability (G6), retention permissions and bounds (G7), dry run, deletion, photo clean-up and audit (G8), cross-organisation isolation (G9). `food_safety_test.sql` 12/12 re-run. Security advisor: nothing new apart from the expected notice that signed-in users can execute `fs_purge_expired` (it checks the owner permission itself, like the other `SECURITY DEFINER` functions).
 
+## 1x. Rota versions, overrides and the board (R1–R3, 03/12/2026)
+- **Unannounced changes stay with managers.** A change to a published shift is saved with `changed_since_publish` and the last published version kept in `published_version`. Staff pages (My shifts, staff home, the staff rota) show the published version (`asAnnounced()` in `src/modules/rota/announced.ts`); the staff RLS policy on `shift_history` only returns entries that were announced and not withdrawn (`withdrawn_at is null`).
+- **Saving the board** goes through `reviewRotaChanges()`: authenticate → workspace → module → `rota.manage` → Zod → reload the rota and check every change on the server (the browser's checks are only a preview) → one transaction (`apply_rota_changes`, `SECURITY INVOKER`, so RLS applies). The client cannot skip a blocked check or an override reason; overrides need `rota.override` and are append-only (`rota_overrides`, no update or delete grants).
+- **Privacy on the board:** staff never receive other people's job titles, contracted hours, employment type or labour cost; labour cost needs `pay.manage` plus an `aal2` session as before.
+- Nothing is published or notified automatically; publishing and reverting each need an explicit confirmation.
+- Tests: `rota_versions_test.sql` 11/11.
+
 ## 2. Rules (mandatory)
 
 1. **Never** commit secrets. Only `.env.example` with placeholder names is committed.

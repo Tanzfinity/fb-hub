@@ -1,42 +1,36 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { CalendarOff, MoreHorizontal, Plane, Plus, Trash2, UserRoundPen } from "lucide-react";
+import {
+  CalendarOff,
+  Copy,
+  MoreHorizontal,
+  MoveRight,
+  Plane,
+  Plus,
+  Trash2,
+  UserRoundPen,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { Input, Label, Select } from "@/components/ui/form-controls";
-import { useNotice } from "@/components/forms/notices";
-import type { ActionResult } from "@/core/action-result";
 import { cn } from "@/lib/utils";
-import { moveShift } from "../planning-actions";
-import { quickAddShift, quickLeave, quickRemoveShift, setDayOff } from "../quick-actions";
+import { NEW_PREFIX, type BoardShift, type DraftOp } from "../draft";
+import { shiftTimes } from "../week";
+
+/**
+ * The rota board's quick menus. Every choice here is a draft change: nothing
+ * is saved until the manager reviews and saves the board's changes.
+ */
 
 type Option = { id: string; name: string };
 export type PersonOption = { membershipId: string; name: string; note?: string };
 
-/** Runs a quick action, shows its notice and refreshes the grid. */
-function useQuick(onDone: () => void) {
-  const t = useTranslations("rota.quick");
-  const notice = useNotice();
-  const router = useRouter();
-  const [pending, start] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-  const run = (fn: () => Promise<ActionResult>) =>
-    start(async () => {
-      setError(null);
-      const r = await fn();
-      if (r.status === "error") setError(r.message || t("errors.generic"));
-      else {
-        if (r.message) notice?.(r.message);
-        onDone();
-        router.refresh();
-      }
-    });
-  return { pending, error, run, setError };
-}
+let seq = 0;
+/** A temporary id for a shift that only exists in the draft. */
+export const newShiftId = () => `${NEW_PREFIX}${Date.now().toString(36)}-${(seq++).toString(36)}`;
 
 /**
  * A small menu anchored to its button. It is positioned on the page (fixed), so
@@ -48,16 +42,31 @@ function Popover({
   className,
   open,
   setOpen,
+  trigger,
   children,
 }: {
   label: string;
   className?: string;
+  /** Visible trigger content; a "⋯" icon when not given. */
+  trigger?: React.ReactNode;
   open: boolean;
   setOpen: (v: boolean) => void;
   children: React.ReactNode;
 }) {
   const button = useRef<HTMLButtonElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement | null>(null);
+  const placeRef = useRef<(() => void) | null>(null);
+  // Content can change size (e.g. the leave form opens): place it again.
+  const observer = useRef<ResizeObserver | null>(null);
+  const panelRef = useCallback((node: HTMLDivElement | null) => {
+    panel.current = node;
+    observer.current?.disconnect();
+    observer.current = null;
+    if (node) {
+      observer.current = new ResizeObserver(() => placeRef.current?.());
+      observer.current.observe(node);
+    }
+  }, []);
   const id = useId();
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const setOpenRef = useRef(setOpen);
@@ -73,16 +82,22 @@ function Popover({
       const width = 288;
       const height = panel.current?.offsetHeight ?? 0;
       const below = r.bottom + 4;
+      const room = window.innerHeight - 8;
+      // Below the button if it fits, else above it, else as low as fits on screen.
+      const top =
+        !height || below + height <= room
+          ? below
+          : r.top - height - 4 >= 8
+            ? r.top - height - 4
+            : Math.max(8, room - height);
       setPos({
-        top:
-          height && below + height > window.innerHeight - 8
-            ? Math.max(8, r.top - height - 4)
-            : below,
+        top,
         left: Math.max(8, Math.min(r.right - width, window.innerWidth - width - 8)),
       });
     };
     place();
     const frame = requestAnimationFrame(place);
+    placeRef.current = place;
     const close = () => setOpenRef.current(false);
     const onDown = (e: MouseEvent) => {
       if (!panel.current?.contains(e.target as Node) && !button.current?.contains(e.target as Node))
@@ -103,6 +118,7 @@ function Popover({
     window.addEventListener("resize", place);
     return () => {
       cancelAnimationFrame(frame);
+      placeRef.current = null;
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
       window.removeEventListener("scroll", onScroll, true);
@@ -139,11 +155,11 @@ function Popover({
           className,
         )}
       >
-        <MoreHorizontal className="size-4" aria-hidden />
+        {trigger ?? <MoreHorizontal className="size-4" aria-hidden />}
       </button>
       {open && pos ? (
         <div
-          ref={panel}
+          ref={panelRef}
           id={id}
           role="dialog"
           aria-label={label}
@@ -187,12 +203,11 @@ function MenuItem({
 }
 
 /**
- * The menu in each person/day cell of the manager's week grid: add a shift,
- * record leave from that day, or mark (or clear) a day off.
+ * The menu in each person/day cell: add a shift, record leave from that day,
+ * or mark (or clear) a day off. Shown as "⋯", or as an "Add shift" button in
+ * an empty cell (which opens straight on the new shift form).
  */
 export function CellMenu({
-  orgSlug,
-  locationId,
   membershipId,
   name,
   date,
@@ -206,9 +221,9 @@ export function CellMenu({
   defaultDepartment,
   requireDepartment,
   weekEnd,
+  variant = "dots",
+  onDraft,
 }: {
-  orgSlug: string;
-  locationId: string;
   membershipId: string;
   name: string;
   date: string;
@@ -222,15 +237,21 @@ export function CellMenu({
   defaultDepartment: string | null;
   requireDepartment: boolean;
   weekEnd: string;
+  variant?: "dots" | "add";
+  onDraft: (op: DraftOp) => void;
 }) {
   const t = useTranslations("rota.quick");
+  const first = variant === "add" ? "shift" : "menu";
   const [open, setOpenRaw] = useState(false);
-  const [view, setView] = useState<"menu" | "shift" | "leave">("menu");
+  const [view, setView] = useState<"menu" | "shift" | "leave">(first);
+  const [error, setError] = useState<string | null>(null);
   const setOpen = (v: boolean) => {
     setOpenRaw(v);
-    if (!v) setView("menu");
+    if (!v) {
+      setView(first);
+      setError(null);
+    }
   };
-  const { pending, error, run, setError } = useQuick(() => setOpen(false));
   const [start, setStart] = useState("09:00");
   const [end, setEnd] = useState("17:00");
   const [breakMinutes, setBreak] = useState("30");
@@ -244,13 +265,33 @@ export function CellMenu({
     setError(null);
     setView(v);
   };
+  const done = (op: DraftOp) => {
+    onDraft(op);
+    setOpen(false);
+  };
 
   return (
     <Popover
-      label={t("cellLabel", { name, date: dateLabel })}
+      label={
+        variant === "add"
+          ? t("addLabel", { name, date: dateLabel })
+          : t("cellLabel", { name, date: dateLabel })
+      }
       open={open}
       setOpen={setOpen}
-      className="opacity-60 group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100"
+      trigger={
+        variant === "add" ? (
+          <span className="flex items-center gap-1 text-xs font-medium">
+            <Plus className="size-3.5" aria-hidden />
+            {t("addShiftShort")}
+          </span>
+        ) : undefined
+      }
+      className={
+        variant === "add"
+          ? "group-hover:border-border h-7 w-full justify-center border border-dashed border-transparent opacity-0 group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 pointer-coarse:opacity-60"
+          : "opacity-60 group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100"
+      }
     >
       <p className="text-muted-foreground text-xs font-semibold">
         {name} · {dateLabel}
@@ -269,20 +310,14 @@ export function CellMenu({
           {dayOff ? (
             <MenuItem
               icon={CalendarOff}
-              disabled={pending}
-              onClick={() =>
-                run(() => setDayOff({ orgSlug, locationId, membershipId, date, off: false }))
-              }
+              onClick={() => done({ kind: "dayOff", membershipId, date, off: false })}
             >
               {t("clearDayOff")}
             </MenuItem>
           ) : !hasShifts && !onLeave ? (
             <MenuItem
               icon={CalendarOff}
-              disabled={pending}
-              onClick={() =>
-                run(() => setDayOff({ orgSlug, locationId, membershipId, date, off: true }))
-              }
+              onClick={() => done({ kind: "dayOff", membershipId, date, off: true })}
             >
               {t("markDayOff")}
             </MenuItem>
@@ -294,19 +329,27 @@ export function CellMenu({
           className="flex flex-col gap-2"
           onSubmit={(e) => {
             e.preventDefault();
-            run(() =>
-              quickAddShift({
-                orgSlug,
-                locationId,
-                membershipId,
-                departmentId: dept || null,
-                date,
-                start,
-                end,
-                breakMinutes: Number(breakMinutes) || 0,
-                roleLabel: role,
-              }),
-            );
+            const times = shiftTimes(date, start, end);
+            if (!times) return setError(t("errors.times"));
+            if (Date.parse(times.endsAt) - Date.parse(times.startsAt) > 16 * 3600e3)
+              return setError(t("errors.tooLong"));
+            if (requireDepartment && !dept) return setError(t("errors.department"));
+            const shift: BoardShift = {
+              id: newShiftId(),
+              membershipId,
+              departmentId: dept || null,
+              startsAt: times.startsAt,
+              endsAt: times.endsAt,
+              breakMinutes: Math.min(180, Math.max(0, Number(breakMinutes) || 0)),
+              breakStart: null,
+              roleLabel: role.trim() || null,
+              notes: null,
+              isTraining: false,
+              requiredSkillId: null,
+              status: "draft",
+              changed: false,
+            };
+            done({ kind: "add", shift });
           }}
         >
           <div className="grid grid-cols-2 gap-2">
@@ -374,12 +417,14 @@ export function CellMenu({
           ) : null}
           <p className="text-muted-foreground text-xs">{t("draftHint")}</p>
           <span className="flex gap-2">
-            <Button type="submit" size="sm" disabled={pending}>
+            <Button type="submit" size="sm">
               {t("addShiftButton")}
             </Button>
-            <Button type="button" size="sm" variant="secondary" onClick={() => go("menu")}>
-              {t("back")}
-            </Button>
+            {variant === "dots" ? (
+              <Button type="button" size="sm" variant="secondary" onClick={() => go("menu")}>
+                {t("back")}
+              </Button>
+            ) : null}
           </span>
         </form>
       ) : null}
@@ -388,17 +433,16 @@ export function CellMenu({
           className="flex flex-col gap-2"
           onSubmit={(e) => {
             e.preventDefault();
-            run(() =>
-              quickLeave({
-                orgSlug,
-                locationId,
-                membershipId,
-                typeId,
-                startsOn: date,
-                endsOn: until,
-                openShifts,
-              }),
-            );
+            if (until < date) return setError(t("errors.dates"));
+            done({
+              kind: "leave",
+              membershipId,
+              typeId,
+              typeName: leaveTypes.find((x) => x.id === typeId)?.name ?? "",
+              from: date,
+              to: until,
+              openShifts,
+            });
           }}
         >
           <div className="flex flex-col gap-1">
@@ -443,7 +487,7 @@ export function CellMenu({
           </label>
           <p className="text-muted-foreground text-xs">{t("leaveHint")}</p>
           <span className="flex gap-2">
-            <Button type="submit" size="sm" disabled={pending || !typeId}>
+            <Button type="submit" size="sm" disabled={!typeId}>
               {t("recordLeaveButton")}
             </Button>
             <Button type="button" size="sm" variant="secondary" onClick={() => go("menu")}>
@@ -457,52 +501,55 @@ export function CellMenu({
 }
 
 /**
- * The menu on each shift in the manager's week grid: change who works it, make
- * it an open shift, open the full editor, or remove it.
+ * The menu on each shift: change who works it, make it open, move or copy it
+ * to another person or day (the keyboard and touch alternative to dragging),
+ * open the full editor, or remove it.
  */
 export function ShiftMenu({
-  orgSlug,
   shiftId,
   date,
   timeLabel,
   currentId,
   people,
+  days,
   editHref,
+  onDraft,
 }: {
-  orgSlug: string;
   shiftId: string;
   date: string;
   timeLabel: string;
   currentId: string | null;
   people: PersonOption[];
-  editHref: string;
+  days: { date: string; label: string }[];
+  /** The full editor, for shifts already saved. */
+  editHref: string | null;
+  onDraft: (op: DraftOp) => void;
 }) {
   const t = useTranslations("rota.quick");
   const [open, setOpen] = useState(false);
-  const [confirm, setConfirm] = useState(false);
-  const { pending, error, run } = useQuick(() => setOpen(false));
   const [who, setWho] = useState("");
+  const [toWho, setToWho] = useState(currentId ?? "");
+  const [toDay, setToDay] = useState(date);
   const id = useId();
   const others = people.filter((p) => p.membershipId !== currentId);
+  const done = (op: DraftOp) => {
+    onDraft(op);
+    setOpen(false);
+  };
   return (
     <Popover
       label={t("shiftLabel", { time: timeLabel })}
       open={open}
-      setOpen={(v) => {
-        setOpen(v);
-        if (!v) setConfirm(false);
-      }}
+      setOpen={setOpen}
       className="bg-surface/80 absolute top-0.5 right-0.5 size-6"
     >
       <p className="text-muted-foreground text-xs font-semibold">{timeLabel}</p>
-      {error ? <Alert tone="danger">{error}</Alert> : null}
       {others.length ? (
         <form
           className="flex flex-col gap-1"
           onSubmit={(e) => {
             e.preventDefault();
-            if (!who) return;
-            run(() => moveShift({ orgSlug, shiftId, membershipId: who, date, copy: false }));
+            if (who) done({ kind: "assign", id: shiftId, membershipId: who });
           }}
         >
           <Label htmlFor={id} className="flex items-center gap-1.5">
@@ -520,45 +567,88 @@ export function ShiftMenu({
                 </option>
               ))}
             </Select>
-            <Button type="submit" size="sm" disabled={pending || !who}>
+            <Button type="submit" size="sm" disabled={!who}>
               {t("change")}
             </Button>
           </span>
         </form>
       ) : null}
+      <fieldset className="border-border flex flex-col gap-1 border-t pt-2">
+        <legend className="sr-only">{t("moveCopy")}</legend>
+        <span className="text-xs font-semibold">{t("moveCopy")}</span>
+        <span className="grid grid-cols-2 gap-2">
+          <Select
+            aria-label={t("toPerson")}
+            value={toWho}
+            onChange={(e) => setToWho(e.target.value)}
+          >
+            <option value="">{t("openShift")}</option>
+            {people.map((p) => (
+              <option key={p.membershipId} value={p.membershipId}>
+                {p.name}
+              </option>
+            ))}
+          </Select>
+          <Select aria-label={t("toDay")} value={toDay} onChange={(e) => setToDay(e.target.value)}>
+            {days.map((d) => (
+              <option key={d.date} value={d.date}>
+                {d.label}
+              </option>
+            ))}
+          </Select>
+        </span>
+        <span className="flex gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            onClick={() =>
+              done({ kind: "move", id: shiftId, membershipId: toWho || null, date: toDay })
+            }
+          >
+            <MoveRight aria-hidden />
+            {t("moveButton")}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            onClick={() =>
+              done({
+                kind: "copy",
+                id: shiftId,
+                membershipId: toWho || null,
+                date: toDay,
+                newId: newShiftId(),
+              })
+            }
+          >
+            <Copy aria-hidden />
+            {t("copyButton")}
+          </Button>
+        </span>
+      </fieldset>
       <div className="border-border flex flex-col border-t pt-1">
         {currentId ? (
           <MenuItem
             icon={UserRoundPen}
-            disabled={pending}
-            onClick={() =>
-              run(() => moveShift({ orgSlug, shiftId, membershipId: null, date, copy: false }))
-            }
+            onClick={() => done({ kind: "assign", id: shiftId, membershipId: null })}
           >
             {t("makeOpen")}
           </MenuItem>
         ) : null}
-        <Link
-          href={editHref}
-          className="hover:bg-surface-muted focus-visible:ring-ring flex items-center gap-2 rounded-md px-2 py-2 font-medium focus-visible:ring-2 focus-visible:outline-none"
-        >
-          <MoreHorizontal className="size-4" aria-hidden />
-          {t("editAll")}
-        </Link>
-        {confirm ? (
-          <MenuItem
-            icon={Trash2}
-            tone="danger"
-            disabled={pending}
-            onClick={() => run(() => quickRemoveShift({ orgSlug, shiftId }))}
+        {editHref ? (
+          <Link
+            href={editHref}
+            className="hover:bg-surface-muted focus-visible:ring-ring flex items-center gap-2 rounded-md px-2 py-2 font-medium focus-visible:ring-2 focus-visible:outline-none"
           >
-            {t("confirmRemove")}
-          </MenuItem>
-        ) : (
-          <MenuItem icon={Trash2} tone="danger" onClick={() => setConfirm(true)}>
-            {t("remove")}
-          </MenuItem>
-        )}
+            <MoreHorizontal className="size-4" aria-hidden />
+            {t("editAll")}
+          </Link>
+        ) : null}
+        <MenuItem icon={Trash2} tone="danger" onClick={() => done({ kind: "remove", id: shiftId })}>
+          {t("remove")}
+        </MenuItem>
       </div>
     </Popover>
   );
