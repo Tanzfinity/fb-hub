@@ -196,6 +196,12 @@ _Last updated: 01/12/2026_
 - The 69 sample people have no password and use the reserved `.test` domain, so nobody can sign in as them and no email is ever sent to them. All names and data are fictional.
 - Visitors share one workspace: what one changes, the next sees, and they can delete things (the Owner role can even delete the organisation). `private.build_showcase_demo()` rebuilds it from scratch; it has no grants and is run by the platform team only.
 
+## 1u. Set-based RLS checks (03/12/2026, performance)
+- Policies used to call helpers such as `private.can_view_member(membership_id, …)` with the row's own columns, which Postgres cannot cache: 10–20 nested `SECURITY DEFINER` calls per row. They now test the row against a list worked out once per statement (`private.rls_*` set-returning helpers). Each replacement is the same condition written as a set and wrapped in `COALESCE(…, false)`, so NULLs and `NOT` behave as before.
+- `private.rls_rewrite()` makes the change mechanically, and only where every argument is a plain column. Policies with computed arguments (storage paths, `role_permissions.permission_key`, `shift_swaps`) are unchanged.
+- Evidence [V]: (1) about 13,400 comparisons of each old helper against its rewritten form, for all 73 users plus a signed-out session, across every organisation, location, department, membership and policy permission or module key: 0 differences. (2) The rows each user can see in all 71 RLS tables, hashed before and after inside a rolled-back transaction, for owner, general manager, duty manager, Head Chef, department manager, supervisor, team member and other businesses' users: 0 differences. (3) `rls_core_test` 17/17, `rls_stage_d_test` 10/10.
+- **Rule for new policies:** write checks as `organisation_id IN (SELECT private.rls_permission_orgs('…'))` (or the other `rls_*` helpers), not `private.has_permission(organisation_id, …)` on row columns, or run the new policy through `private.rls_rewrite()`.
+
 ## 2. Rules (mandatory)
 
 1. **Never** commit secrets. Only `.env.example` with placeholder names is committed.

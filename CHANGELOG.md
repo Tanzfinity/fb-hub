@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Fixed — 03/12/2026 · Slow buttons and pages (owner report)
+- Cause: database security rules (RLS) re-checked permissions, departments and people for every single row, about 1 ms a row. In a 70-person business the rota took 1.4 s and timesheets 1.2 s to read, and every button that saved something waited for the page to be read again.
+- Fix: the rules now work out once per query which organisations, locations, departments and people you can reach, then compare each row with that list. The rules themselves are unchanged.
+- Measured on the demo business: reading shifts 4 s → 30 ms, timesheets 2.3 s → 20 ms, the audit log 2.5 s → 20 ms; all reads 35–50× faster. Actions such as Approve went from 1.3 s to 0.4 s, measured from a test machine that adds about 130 ms per database call; on Vercel next to the database they are quicker still.
+- Proved equivalent before applying: about 13,400 old-versus-new checks for all 73 users, every organisation, location, department, membership and permission (0 differences); and the rows every role can see in all 71 tables before and after (0 differences). `rls_core_test` 17/17 and `rls_stage_d_test` 10/10 pass.
+- Migrations `rls_set_based_checks`, `rls_set_based_policies`.
+
 ### Added — 03/12/2026 · Showcase demo account: Oakmere House Hotel & Brasserie (owner request)
 - A permanent, fully working demo business for prospective customers: two properties (hotel and brasserie), eight departments, 70 people (the demo login plus 69 fictional staff: a General Manager, duty managers, a Head Chef, department managers, supervisors and team members).
 - Five weeks of rotas (two past weeks, this week, two weeks ahead; the last part is still in draft), open shifts, a rota template, timesheets with breaks, leave and absence, availability, 15 tasks, 8 checklists with recent runs and a corrective action, 6 procedures, handovers, incidents, briefings, onboarding, certificates and skills.

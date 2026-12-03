@@ -19,7 +19,8 @@ F&B Hub is a commercial, modular hospitality operations SaaS for the UK market: 
 - Core Platform must work without any optional module. Modules live in `src/modules/<module>`; Core never imports from a module.
 - Module access only through the central entitlement system (`module_enabled()` in SQL, `requireModule()` on the server). Never hardcode plan/subscription checks.
 - Permissions are string keys evaluated by `has_permission()`; never check role names in code.
-- Department scoping: use `private.can_access_department()` in RLS for any new department-tagged table.
+- Department scoping: use the `private.can_access_department()` rules (as the set-based form from `private.rls_rewrite()`) in RLS for any new department-tagged table.
+- RLS performance: never call a helper with the row's own columns in a policy (it runs per row). Use the set-based `private.rls_*` helpers (`organisation_id IN (SELECT private.rls_permission_orgs('perm'))` etc.) or pass the expression through `private.rls_rewrite()`. See SECURITY.md §1u.
 - Published/approved records (SOP versions, allergen approvals, checklist responses, audit logs) are immutable; changes create new versions.
 - All UI strings go through `next-intl` message files (en-GB).
 
