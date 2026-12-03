@@ -770,7 +770,34 @@ export type Database = {
       rota_settings: Tbl<{
         organisation_id: string; swaps_need_approval: boolean; leave_year_start_month: number;
         default_leave_days: number; updated_at: string; bank_holiday_region: string; leave_day_hours: number;
-        availability_needs_approval: boolean; validation_rules: Json;
+        availability_needs_approval: boolean; validation_rules: Json; covers_per_labour_hour: number | null;
+      }>;
+      rota_opening_hours: Tbl<{
+        organisation_id: string; location_id: string; weekday: number; closed: boolean;
+        opens_at: string | null; closes_at: string | null;
+      }>;
+      rota_time_bands: Tbl<{
+        id: string; organisation_id: string; location_id: string; name: string; starts_at: string;
+        ends_at: string; sort_order: number; created_at: string;
+      }>;
+      rota_budgets: Tbl<{
+        organisation_id: string; location_id: string; week_start: string; hours_budget: number | null;
+        cost_budget_pence: number | null; updated_by: string | null; updated_at: string;
+      }>;
+      rota_forecasts: Tbl<{
+        organisation_id: string; location_id: string; day: string; covers: number | null;
+        sales_pence: number | null; note: string | null; updated_by: string | null; updated_at: string;
+      }>;
+      rota_events: Tbl<{
+        id: string; organisation_id: string; location_id: string; kind: string; name: string;
+        starts_on: string; ends_on: string; note: string | null; created_by: string | null; created_at: string;
+      }>;
+      rota_comments: Tbl<{
+        id: string; organisation_id: string; location_id: string; day: string; membership_id: string | null;
+        body: string; author_id: string; created_at: string;
+      }>;
+      rota_week_locks: Tbl<{
+        organisation_id: string; location_id: string; week_start: string; locked_by: string | null; locked_at: string;
       }>;
       rota_tags: Tbl<{
         id: string; organisation_id: string; name: string; colour: string;
