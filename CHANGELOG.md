@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Docs — 03/12/2026 · Progress summary
+- New `docs/PROGRESS.md`: one page on what is built, what is approved or waiting for review, known gaps, deferred work, decisions and costs before a pilot, the demo and test status.
+- `docs/PROJECT_PLAN.md` brought up to date: current phase, Phase 5 ticked, R1–R6 and the 03/12/2026 work in the stage table, resolved decisions crossed out (remote migrations, credentials, region) and new open ones added.
+
 ### Fixed — 03/12/2026 · Rota weeks missing shifts in larger businesses
 - Supabase returns at most 1,000 rows per request. The rota board loaded 17 weeks of shifts for the whole business in one request (for the Working Time average), so in a business with more than about 60 shifts a week the later weeks came back partly or completely empty: the board showed missing shifts, Build week did not see who was already working, and saving changes to those weeks failed with "the rota has changed". Found while checking the Oakmere demo (about 300 shifts a week).
 - New `fetchAll` / `fetchAllInWindows` helpers (`src/lib/supabase/fetch-all.ts`) read every page. Used for the board (this week's shifts, plus earlier weeks with only the columns the Working Time checks need), saving the board, ranking people for a shift, Build week's copy, the 2-week and month views, and timesheets. Also for the food safety inspection records (temperature readings were capped at 1,000 even though up to 3,000 were asked for; deliveries, corrective actions, cleaning sign-off photos and the cleaning schedule), the overtime summary in Workforce reports and the payroll checks, keeping each list's previous order.

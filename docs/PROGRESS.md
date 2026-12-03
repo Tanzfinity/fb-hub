@@ -1,0 +1,103 @@
+# Progress
+
+_Last updated: 03/12/2026 · One-page summary of where Taventra Hub stands. Details: [CHANGELOG.md](../CHANGELOG.md) (every change, dated) and [PROJECT_PLAN.md](PROJECT_PLAN.md) (roadmap, approvals, completion reports)._
+
+## 1. Where things stand
+
+- **Product:** Taventra Hub (formerly F&B Hub), a modular operations workspace for UK hospitality teams.
+- **Code:** private repository `Tanzfinity/fb-hub`, work on the branch `claude/fb-hub-product-spec-21oa66`. Next.js 16, TypeScript, Supabase.
+- **Database:** Supabase project "Taventra Hub app (London)" (`ydqcnuypokrdcpplzaie`, eu-west-2, Free plan). The old Ireland project is paused.
+- **Hosting:** Vercel Hobby (project `fb-hub`), for the owner's own testing only. Each push to the branch builds a new deployment; the latest (`a16c87f`) deployed successfully.
+- **Spend:** £0 of the £100 budget (see [BUDGET.md](BUDGET.md)).
+- **Phase:** Phases 0–5 are complete and approved, along with redesign Stages A–E, H and I. The rota board work (R1–R6) and the fixes of 03/12/2026 are delivered and waiting for the owner's review. Phases 6–8 and the AI stages have not started.
+
+## 2. What is built
+
+| Area | What it does | Status |
+|---|---|---|
+| Foundation (Phase 1) | Sign-up, sign-in, password reset, organisations, properties, departments, roles and permissions, module switches, audit log, notifications | ✔ Approved 01/12/2026 |
+| Onboarding and modules (Phase 2) | Business types, workspace setup, module catalogue, dashboard widgets, role editor, invitations | ✔ Approved 01/12/2026 |
+| Daily operations (Phase 3) | Checklists (with temperatures and corrective actions, offline), tasks, procedures (SOPs) with versions and read confirmation, shift handovers, Action Centre | ✔ Approved 01/12/2026 |
+| Team records (Phase 4) | Staff profiles, onboarding steps, certificates with expiry, skills matrix. The Training module was later removed at the owner's request | ✔ Approved 01/12/2026 |
+| Redesign Stages A–E | New visual system, navigation and property selector, staff phone home, Report an issue, briefings, push notifications, manager overview, approvals inbox, department-level access, reports | ✔ Approved 01–02/12/2026 |
+| Access and demo | Access by approval (Request access, /admin), private demo sandbox, landing page | ✔ 02/12/2026 |
+| Platform admin | Businesses dashboard: search, modules, demos, suspend or reactivate, audit log | ✔ Approved 02/12/2026 |
+| Rota, leave and time (Stage H) | Rota with open shifts, leave and availability, Working Time warnings, staffing levels, templates, swaps, leave balances, clocking by tablet or QR, breaks, timesheets, types of leave, bank holidays, payroll checks, rota against actual, reports, department rotas, training shifts | ✔ Approved 02–03/12/2026 |
+| HR & Pay (Stage I) | Personal details (NI number encrypted), pay rates, payroll export, labour cost, HR access log, all behind two-step sign-in | ✔ Approved 02/12/2026 |
+| Allergens (Phase 5a) | Suppliers, ingredients with the 14 allergens, dishes and sub-recipes, approval into fixed versions by the Head Chef only, change control, staff read confirmation, chart | ✔ Approved 03/12/2026 |
+| Food safety records (Phase 5b) | Equipment temperatures, deliveries, cleaning schedules, food safety issues, printable records for an inspection | ✔ Approved 03/12/2026 |
+| Food safety hardening (Phase 5c) | Offline temperatures and cleaning, photo evidence, checklist countersigning, how long records are kept (deleted by the owner, not automatically) | ✔ Approved 03/12/2026 |
+| Rota board (R1–R6) | See §3 | Delivered 03/12/2026, waiting for review |
+
+## 3. Delivered, waiting for your review
+
+**Rota board, R1–R6 (03/12/2026, owner request):**
+- **R1–R3:** a fixed-header grid; changes stay as drafts until you review and save them; drag to move, Shift-drag to copy; undo; checks before saving (each set to block, allow with a reason, warn or off); publish and revert; history of every change.
+- **R4:** Spotlight, grouping by job title or shift group, staff tags, Stats view.
+- **R5:** opening hours, time bands, events and leave blackout dates, weekly hours and cost budgets, daily covers and sales forecast, manager comments, locking a week.
+- **R6:** Build week (copy last week or two weeks ago, regular shifts, suggest people for open shifts, import a spreadsheet), all with a preview first; Excel download; timesheets created from the published rota.
+
+**Fixes (03/12/2026):**
+- **Missing shifts:** in businesses with more than about 60 shifts a week, the rota board was missing shifts and saving some weeks failed. Supabase returns at most 1,000 rows per request; large queries now read every page. The same fix covers inspection records, payroll checks and the overtime report.
+- **Rota key for staff:** team members' rota key no longer shows manager-only states.
+
+## 4. Showcase demo
+
+- **What it is:** "Oakmere House Hotel & Brasserie", a fictional hotel and brasserie with 70 people. It covers rotas, tasks, checklists, procedures, incidents, briefings, allergens, food safety records, countersigned checklists and the R4–R6 rota planning data.
+- **Sign-in:** `demo@fbhub.test`. The password is never stored in the repository; the owner keeps it.
+- **Last rebuilt:** 03/12/2026. It is rebuilt only when the owner asks (`select private.build_showcase_demo();`). Visitors can change the demo, and their changes stay until the next rebuild.
+- **HR & Pay is off in the demo**, because that module needs two-step sign-in.
+
+## 5. Tests (all passing on 03/12/2026)
+
+- **Database:** 27 SQL suites (security and behaviour, listed in CLAUDE.md).
+- **Unit:** 144 tests.
+- **End-to-end:** 19 browser specs on fresh test businesses. The platform-admin spec runs only when the test owner is temporarily made a platform admin.
+- **How to run the end-to-end specs:**
+  - **Leftover test businesses:** the specs leave their test businesses behind, so delete them between batches. A full run in one go hits the five-business limit.
+  - **Leftover two-step sign-in:** if `stage-i` fails partway through, it leaves two-step sign-in switched on for the owner test account. Remove it before running the specs again.
+
+## 6. Known gaps (built features)
+
+- **Rota templates:** templates still write drafts straight to the database instead of going through the board's review.
+- **Touch dragging:** there is no touch-and-hold drag on the rota board; touch uses the shift menu's Move and Copy.
+- **Department managers:** their Build week proposals may be refused at save, with a database message.
+- **Downloads:** rota downloads (CSV, Excel) are not written to the audit log.
+- **Timesheets test:** no end-to-end test yet for creating timesheets from the rota.
+- **Old name in places:**
+  - Supabase Auth email templates and sender name may still use the old product name. These are external settings, not changed without permission.
+  - The landing page screenshots still show the old logo.
+- **Scotland:** the allergen guidance from Food Standards Scotland is still to be reviewed (compliance checklist 4.5).
+
+## 7. Deferred or not started
+
+- **AI stages F–G** (Manager Copilot, staff SOP assistant, automation levels): waiting for an AI budget decision.
+- **Phase 6:** management intelligence (escalation, email notifications, trends).
+- **Phase 7:** additional modules (stock, events, maintenance, audits, integrations).
+- **Phase 8:** pilot and launch preparation (security and performance testing, legal, pilot onboarding).
+- **HR:** staff documents (deferred by the owner), tips, minimum-wage age checks.
+- **Rota:** shift reminders (need a scheduled job), holiday pay for irregular hours.
+- **Allergens:** customer allergen requirements, menus and PPDS labels, free-from claims.
+- **Food safety:** probe and sensor integrations (paid hardware), HACCP plan builder, supplier approval.
+
+## 8. Decisions and costs before a customer pilot
+
+| Item | Why | Indicative cost |
+|---|---|---|
+| Hosting that allows commercial use (Vercel Pro or an alternative) | Vercel Hobby terms are personal and non-commercial only | ~US$20 per user per month for Vercel Pro |
+| Supabase Pro | Backups and no pausing before real customer data | ~US$25 per month |
+| Email sender for invitations and password resets | Supabase's built-in sender is for testing only | Free tiers exist; terms to check |
+| Legal review | Terms, privacy notice, data processing agreement, allergen and food safety wording | Likely more than the budget |
+| Domain | Customer-facing address | ~£10–£15 per year |
+| AI budget | Needed before Stages F–G | Not set |
+| Customer interviews | 8–12 operator conversations to check priorities | £0 |
+
+None of these has been bought or switched on. Every spend needs the owner's approval and is recorded in [BUDGET.md](BUDGET.md).
+
+## 9. Where to find details
+
+- [CHANGELOG.md](../CHANGELOG.md): every change, newest first.
+- [PROJECT_PLAN.md](PROJECT_PLAN.md): roadmap, approvals, completion reports, risks.
+- [ARCHITECTURE.md](ARCHITECTURE.md), [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) (including the migration log) and [SECURITY.md](SECURITY.md).
+- [COMPLIANCE_CHECKLIST.md](COMPLIANCE_CHECKLIST.md): legal and data-protection items with evidence.
+- [BUDGET.md](BUDGET.md): costs and approvals.

@@ -1,6 +1,6 @@
 # Project Plan
 
-_Last updated: 01/12/2026 · Current phase: **Phase 2 complete (01/12/2026) — awaiting approval for Phase 3**_
+_Last updated: 03/12/2026 · Current phase: **Phase 5 complete and approved (03/12/2026). Rota board R1–R6 and the 03/12/2026 fixes delivered, awaiting owner review. Next phase not started.** One-page summary: [PROGRESS.md](PROGRESS.md)_
 
 ## 1. Phase 0 findings: environment readiness
 
@@ -23,7 +23,7 @@ _Last updated: 01/12/2026 · Current phase: **Phase 2 complete (01/12/2026) — 
 | **2 – Onboarding & modules** ✔ | Business-type multi-select; business profile; locations/departments setup; module catalogue + enable/disable; dashboard templates & widgets; role/permission editor; invite members | Café, restaurant, pub, hotel and B&B each get a sensible default workspace in < 15 min |
 | **3 – Daily Ops & SOPs** (+ recommended additions) ✔ | Checklist templates/versions/runs (incl. temperature items & corrective actions); tasks; SOP library with versioning, approval, publication, targeted acknowledgement; **shift handovers**; **Action Centre lite**; in-app notifications; offline checklist completion (first cut) | End-to-end SOP-change loop works; a site can run opening/closing and temps for a week |
 | **4 – Staff & Training** ✔ | Staff profiles, onboarding status, courses/lessons/quizzes, assignments, certificates & expiry, skills matrix, SOP-linked training | SOP change can trigger a training assignment |
-| **5 – Food safety & allergens** | Cleaning schedules, incidents, monitoring; 14 allergens, ingredients, recipes, menu items, allergen change control with mandatory review and acknowledgement; hardened offline | Ingredient change produces flagged items, review, staff acknowledgement, approved export |
+| **5 – Food safety & allergens** ✔ | Cleaning schedules, incidents, monitoring; 14 allergens, ingredients, recipes, menu items, allergen change control with mandatory review and acknowledgement; hardened offline | Ingredient change produces flagged items, review, staff acknowledgement, approved export |
 | **6 – Management intelligence** | Full Action Centre with prioritisation/escalation; reporting; email notifications; trends; multi-location comparison | Manager can run the day from one screen |
 | **7 – Additional modules** | Stock, events, maintenance, audits, integrations | Per-module criteria |
 | **8 – Pilot & launch prep** | Security/performance/mobile testing, UAT, documentation, legal, pilot onboarding, commercial readiness | Approved pilot with spend approval |
@@ -112,6 +112,8 @@ The owner reviewed the audit and design proposal (`docs/design/experience-propos
 | F–G | Manager Copilot, staff SOP assistant, automation levels | Waiting for AI budget |
 | — | 02/12/2026 owner requests before Stage C: Training removed; access by approval with Request access and /admin; private demo sandbox; landing page with device mock-ups. No online payments | ✔ 02/12/2026 |
 | H | Rota, time and attendance, leave, Working Time checks | H1 (rota, open shifts, leave, availability, Working Time warnings) ✔ approved 02/12/2026. H1b (staffing levels, suggestions and auto-fill, drag and drop, templates, swaps, leave balances) ✔ approved 02/12/2026. H2 (clocking by tablet or QR with location, breaks, timesheets, approval) ✔ 02/12/2026. Rota views (department colours, day view, department filter, grouping, printing) ✔ 02/12/2026. H3 (owner request 02/12/2026, from the workforce.com comparison): H3a types of leave and bank holidays ✔ 03/12/2026; H3b payroll checks, rota vs actual, automatic approval ✔ 03/12/2026; H3c more views, staffing chart, availability approval, reports, overview additions ✔ 03/12/2026 — H3 ✔ approved 03/12/2026. H4 (owner request 03/12/2026): department managers plan only their departments, training shifts kept apart in cost, naming someone on an open shift ✔ 03/12/2026 — ✔ approved 03/12/2026. Later: labour cost (needs pay rates, Stage I), shift reminders (needs a scheduled job), holiday pay for irregular hours. H2 (clocking, timesheets, swaps, labour cost) next |
+| R1–R6 | Rota board (owner request 03/12/2026): fixed-header grid, unsaved drafts with review and save, drag to move or copy, undo, save checks (block, allow with a reason, warn, off), publish and revert, change history (R1–R3); Spotlight, grouping, staff tags, Stats view (R4); opening hours, time bands, events and blackout dates, hours and cost budgets, covers and sales forecast, comments, week locking (R5); Build week with preview (copy a week, regular shifts, suggestions, spreadsheet import), Excel download, timesheets from the published rota (R6) | ✔ Delivered 03/12/2026, awaiting owner review |
+| — | 03/12/2026: showcase demo rebuilt with R4–R6 planning data; fix for large businesses (Supabase returns at most 1,000 rows per request, so rota, inspection records, payroll checks and overtime now read every page); team members' rota key no longer shows manager-only states | ✔ Delivered 03/12/2026, awaiting owner review |
 | — | 02/12/2026 owner request before Stage I: platform admin Businesses dashboard (overview, search, modules, demos, suspend/reactivate, audit log) | ✔ approved 02/12/2026 |
 | I | Onboarding and staff accounts (documents, pay rates, tips, payslips, payroll export). Taventra Hub will not run payroll itself | Stage I ✔ approved 02/12/2026: HR & Pay module (personal details with encrypted NI, pay rates, payroll export, rota labour cost, HR access log) behind two-step sign-in. Later: documents (deferred by owner), retention and automatic deletion (needs a scheduled job), tips, minimum-wage age checks |
 
@@ -131,13 +133,16 @@ Delivered: temperature readings and cleaning sign-offs work offline (kept on the
 ## 4. Outstanding decisions for the owner
 
 1. ~~Approve Phase 0~~ — approved 01/12/2026. MVP 1 scope change (temperatures + handovers in Phase 3) to be confirmed before Phase 3.
-2. **Phase 1 database target:** may I apply reviewed migrations to the remote "Taventra Hub app" project, or should development stay local-only for now?
+2. ~~Phase 1 database target~~ — reviewed migrations are applied to the remote project as each stage is built, with the owner's go-ahead (now the London project, see 6).
 3. **Supabase ↔ GitHub integration:** is automatic migration deployment on `main` enabled? (Affects branch protection and review flow.)
-4. **Credentials:** provide the project URL and publishable key for local `.env.local` (never committed), when ready.
+4. ~~Credentials~~ — project URL and publishable key are in the local `.env.local` (never committed).
 5. ~~Design reference~~ — five reference sites reviewed and blended into the adopted "Linen & Ink" identity (01/12/2026, owner request).
 6. ~~Which Supabase project~~ — owner confirmed **"Taventra Hub app"** (ref `rsunrzmqwyklcxfbjdlz`) is the Taventra Hub project, 01/12/2026. The other project is unrelated and must not be touched. **02/12/2026:** owner chose to move to London: the new project **"Taventra Hub app (London)"** (`ydqcnuypokrdcpplzaie`, eu-west-2, Free plan, £0) is now the Taventra Hub project; the Ireland one is paused (restorable for 90 days).
-7. **Region:** stay on eu-west-1 (Ireland) or create a London (eu-west-2) project later? (Free plan allows only 2 active projects; both are in use.)
-8. **Customer interviews:** can you arrange 8–12 operator conversations before Phase 3?
+7. ~~Region~~ — moved to London (eu-west-2) on 02/12/2026, see 6.
+8. **Customer interviews:** can you arrange 8–12 operator conversations? (Still open; asked before Phase 3.)
+10. **R1–R6 and the 03/12/2026 fixes:** delivered, awaiting your review and approval.
+11. **Next phase:** Phase 6 (management intelligence), AI Stages F–G (need an AI budget) or another priority — your choice.
+12. **Before a customer pilot:** commercial hosting (Vercel Hobby is non-commercial), Supabase Pro, an email sender, a domain and a legal review. None is bought; each needs your approval and goes in BUDGET.md. See [PROGRESS.md](PROGRESS.md) §8.
 9. ~~Licence~~ — proprietary, all rights reserved (owner confirmed 01/12/2026).
 
 ## 5. Risks
