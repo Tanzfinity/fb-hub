@@ -59,6 +59,7 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
     assignmentsRes,
     typesRes,
     bankRes,
+    daysOffRes,
   ] = await Promise.all([
     listTeam(ws),
     supabase
@@ -122,13 +123,23 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
       .select("membership_id, department_id, is_primary")
       .eq("organisation_id", org)
       .eq("location_id", locationId),
-    supabase.from("leave_types").select("id, name").eq("organisation_id", org),
+    supabase
+      .from("leave_types")
+      .select("id, name, archived_at, sort_order")
+      .eq("organisation_id", org)
+      .order("sort_order"),
     supabase
       .from("bank_holidays")
       .select("holiday_on, name")
       .eq("organisation_id", org)
       .gte("holiday_on", monday)
       .lte("holiday_on", addDays(monday, 6)),
+    supabase
+      .from("rota_days_off")
+      .select("membership_id, day")
+      .eq("organisation_id", org)
+      .gte("day", monday)
+      .lte("day", addDays(monday, 6)),
   ]);
   // Departments each person is assigned to at this property (primary first).
   const memberDepts = new Map<string, string[]>();
@@ -247,6 +258,12 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
     leave,
     bankHolidays,
     availability,
+    /** "membershipId|YYYY-MM-DD" for each marked day off this week. */
+    daysOff: new Set((daysOffRes.data ?? []).map((d) => `${d.membership_id}|${d.day}`)),
+    /** Leave types a manager can record (not archived). */
+    leaveTypes: (typesRes.data ?? [])
+      .filter((x) => !x.archived_at)
+      .map((x) => ({ id: x.id, name: x.name })),
     settings,
     departments,
     /** Departments this person can plan (pickers); all of them for staff views. */

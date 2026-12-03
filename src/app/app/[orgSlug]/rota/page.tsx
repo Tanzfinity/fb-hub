@@ -38,6 +38,7 @@ import { TemplatesPanel } from "@/modules/rota/components/templates-panel";
 import { DayView } from "@/modules/rota/components/day-view";
 import { StaffingChart } from "@/modules/rota/components/staffing-chart";
 import { AssignOpenShift } from "@/modules/rota/components/assign-open-shift";
+import { CellMenu, ShiftMenu } from "@/modules/rota/components/cell-menu";
 import { hourlyStaffing, sortPeople, type RotaSort } from "@/modules/rota/planning";
 import { ViewToolbar } from "@/modules/rota/components/view-toolbar";
 import { autoFillOpenShifts } from "@/modules/rota/planning-actions";
@@ -174,6 +175,8 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
           notes[p.membershipId] = t("workingAt", {
             times: working.map((s) => `${hhmm(s.starts_at)}–${hhmm(s.ends_at)}`).join(", "),
           });
+        else if (data.daysOff.has(`${p.membershipId}|${d}`))
+          notes[p.membershipId] = t("quick.dayOff");
         else if (unavailable(p.membershipId, d).length) notes[p.membershipId] = t("notAvailable");
       }
       dayStatus[d] = notes;
@@ -256,16 +259,34 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
       deptClass(s.department_id ? colourOf.get(s.department_id) : null),
       s.status === "draft" && "border-dashed",
     );
-    return manager ? (
-      <Link
-        href={`${base}/shifts/${s.id}?week=${monday}`}
-        className={cn(cls, "hover:bg-surface-muted")}
-      >
-        {inner}
-      </Link>
-    ) : (
-      <div className={cls}>{inner}</div>
-    );
+    if (manager) {
+      const day = dayOf(s.starts_at);
+      const options = assignOptions(s);
+      const notes = dayStatus[day] ?? {};
+      return (
+        <div className="relative">
+          <Link
+            href={`${base}/shifts/${s.id}?week=${monday}`}
+            className={cn(cls, "hover:bg-surface-muted pr-7")}
+          >
+            {inner}
+          </Link>
+          <ShiftMenu
+            orgSlug={slug}
+            shiftId={s.id}
+            date={day}
+            timeLabel={label}
+            currentId={s.membership_id}
+            people={[...options.team, ...options.others].map((p) => ({
+              ...p,
+              note: notes[p.membershipId],
+            }))}
+            editHref={`${base}/shifts/${s.id}?week=${monday}`}
+          />
+        </div>
+      );
+    }
+    return <div className={cls}>{inner}</div>;
   };
 
   const OpenShift = ({ s }: { s: RotaShift }) => (
@@ -300,6 +321,11 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
     const blocks = unavailable(person, day);
     return (
       <>
+        {data.daysOff.has(`${person}|${day}`) ? (
+          <Badge tone="neutral" className="w-full justify-center">
+            {t("quick.dayOff")}
+          </Badge>
+        ) : null}
         {leave ? (
           <Badge
             tone={leave.status === "approved" ? "info" : "neutral"}
@@ -364,7 +390,12 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
           ))}
         </th>
         {days.map((d) => (
-          <DropCell key={d} membershipId={p.membershipId} date={d} className="space-y-1.5 p-2">
+          <DropCell
+            key={d}
+            membershipId={p.membershipId}
+            date={d}
+            className="group space-y-1.5 p-2"
+          >
             <DayNotes person={p.membershipId} day={d} />
             {mine
               .filter((s) => dayOf(s.starts_at) === d)
@@ -373,6 +404,33 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
                   <ShiftChip s={s} />
                 </DraggableShift>
               ))}
+            {manager ? (
+              <div className="flex justify-end">
+                <CellMenu
+                  orgSlug={slug}
+                  locationId={current.id}
+                  membershipId={p.membershipId}
+                  name={p.name}
+                  date={d}
+                  dateLabel={`${tw(String(dow(d)))} ${formatDate(d).slice(0, 5)}`}
+                  hasShifts={allWeekShifts.some(
+                    (s) => s.membership_id === p.membershipId && dayOf(s.starts_at) === d,
+                  )}
+                  dayOff={data.daysOff.has(`${p.membershipId}|${d}`)}
+                  onLeave={onLeave(p.membershipId, d)?.status === "approved"}
+                  isSelf={p.membershipId === ws.membershipId}
+                  leaveTypes={data.leaveTypes}
+                  departments={data.plannable}
+                  defaultDepartment={
+                    (data.memberDepts.get(p.membershipId) ?? []).find((x) =>
+                      data.plannable.some((dp) => dp.id === x),
+                    ) ?? (data.scope.all ? null : (data.plannable[0]?.id ?? null))
+                  }
+                  requireDepartment={!data.scope.all}
+                  weekEnd={days[6]}
+                />
+              </div>
+            ) : null}
           </DropCell>
         ))}
       </tr>

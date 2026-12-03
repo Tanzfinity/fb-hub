@@ -42,6 +42,7 @@
   --warning: #8f5e12;
   --danger: #b23b3b;
   --info: #2e69a3;
+  --leave: #6b3fa8; /* people on leave (rota, dashboard) */
 
   --ring: #1c9b91;
 
@@ -86,6 +87,7 @@
     --warning: #e8b45c;
     --danger: #f08585;
     --info: #79aee3;
+    --leave: #b79af0;
     --ring: #1c9b91;
     --dept-teal: #3cc2b6;
     --dept-blue: #79aee3;
@@ -126,6 +128,7 @@
   --warning: #e8b45c;
   --danger: #f08585;
   --info: #79aee3;
+  --leave: #b79af0;
   --ring: #1c9b91;
   --dept-teal: #3cc2b6;
   --dept-blue: #79aee3;
@@ -164,6 +167,7 @@
   --color-warning: var(--warning);
   --color-danger: var(--danger);
   --color-info: var(--info);
+  --color-leave: var(--leave);
   --color-ring: var(--ring);
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;

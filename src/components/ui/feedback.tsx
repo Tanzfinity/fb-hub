@@ -13,6 +13,7 @@ const badgeVariants = cva(
         warning: "bg-warning/12 text-warning",
         danger: "bg-danger/12 text-danger",
         info: "bg-info/12 text-info",
+        leave: "bg-leave/12 text-leave",
         accent: "bg-accent/15 text-foreground",
       },
     },

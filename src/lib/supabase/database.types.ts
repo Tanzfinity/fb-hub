@@ -756,6 +756,10 @@ export type Database = {
         default_leave_days: number; updated_at: string; bank_holiday_region: string; leave_day_hours: number;
         availability_needs_approval: boolean;
       }>;
+      rota_days_off: Tbl<{
+        id: string; organisation_id: string; membership_id: string; day: string;
+        created_by: string | null; created_at: string;
+      }>;
       leave_types: Tbl<{
         id: string; organisation_id: string; system_key: string | null; name: string; pay_type: string;
         pay_multiplier: number; uses_allowance: boolean; counts_as_worked: boolean; needs_approval: boolean;

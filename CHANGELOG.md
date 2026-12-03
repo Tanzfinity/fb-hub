@@ -4,6 +4,14 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Added — 03/12/2026 · Dashboard "Who's working today" and rota quick edits (owner request)
+- **Who's working today:** shows up to 6 people, then an underlined "Show more" link reveals everyone. Each person has a status with its own colour, dot and words: working (green), on break (amber, from an open break when Time & attendance is on), starting later (blue), on leave (new violet `leave` colour, approved leave today, including people with no shift), not clocked in (red) and finished (grey). A key above the list counts each status.
+- **Rota week grid, cell menu (managers):** every person/day cell has a "⋯" menu to add a shift for that person and day, record leave starting that day (approved at once, optionally turning their shifts on those days into open shifts), or mark/remove a **day off**.
+- **Shift menu (managers):** every shift has a "⋯" menu to change the person, make it an open shift, open the full editor, or remove it (with confirmation).
+- **Days off:** new table `rota_days_off` (not leave: no allowance, not paid). Shown as "Day off" on the grid and in the shift form's who's-free notes; adding a shift or leave on that day replaces it. People see their own; managers see and change them for the people they manage.
+- Security tests: `supabase/tests/rota_days_off_test.sql` (9/9). End-to-end: `e2e/rota-quick.spec.ts` (cell menu add shift passed; the full run was stopped part-way at the owner's request).
+- Migration `rota_days_off`.
+
 ### Changed — 03/12/2026 · Renamed to Taventra Hub, new logo (owner request)
 - The product is now **Taventra Hub** everywhere people see it: page titles, sign-in and onboarding, the app shell, push notifications, the installable app name, reports, the platform admin and the docs. Earlier entries in this changelog keep the old name as history.
 - New logo in the same minimal style: the three spokes now form a "T", with the amber hub where they meet, in the same rounded square and colours. Wordmark: heavy "Taventra", light "Hub". The browser and app icon use the same mark.
