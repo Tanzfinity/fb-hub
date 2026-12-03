@@ -13,13 +13,12 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { addDays, formatDate, formatDateTime, londonToday } from "@/core/time";
-import {
-  addCleaningTask,
-  archiveCleaningTask,
-  signOffCleaning,
-} from "@/modules/food-safety/actions";
+import { addCleaningTask, archiveCleaningTask } from "@/modules/food-safety/actions";
+import { CleaningSignoff } from "@/modules/food-safety/components/cleaning-signoff";
+import { OfflineSync } from "@/modules/food-safety/components/offline-sync";
+import { PhotoLink } from "@/modules/food-safety/components/photo-link";
 import { CLEANING_FREQUENCIES, CLEANING_STATUS_TONE } from "@/modules/food-safety/constants";
-import { loadNames } from "@/modules/food-safety/data";
+import { loadNames, signPhotos } from "@/modules/food-safety/data";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("foodSafety");
@@ -88,10 +87,27 @@ export default async function CleaningPage({
   const due = rows.filter((r) => r.status === "due");
   const missed = rows.filter((r) => r.status === "missed" && r.period_end >= addDays(today, -7));
   const done = rows.filter((r) => r.status === "done" || r.status === "late");
-  const names = await loadNames(
-    supabase,
-    done.map((r) => r.signed_by),
-  );
+  const signoffIds = done.map((r) => r.signoff_id).filter((id): id is string => !!id);
+  const [names, { data: signoffPhotos }] = await Promise.all([
+    loadNames(
+      supabase,
+      done.map((r) => r.signed_by),
+    ),
+    signoffIds.length
+      ? supabase
+          .from("fs_cleaning_signoffs")
+          .select("id, photo_path")
+          .in("id", signoffIds)
+          .not("photo_path", "is", null)
+      : Promise.resolve({ data: [] as { id: string; photo_path: string | null }[] }),
+  ]);
+  const photoPathOf = new Map((signoffPhotos ?? []).map((p) => [p.id, p.photo_path]));
+  const photos = await signPhotos(supabase, [...photoPathOf.values()]);
+  const photoOf = (signoffId: string | null) => {
+    const path = signoffId ? photoPathOf.get(signoffId) : null;
+    return path ? photos.get(path) : undefined;
+  };
+  const signoffProps = { orgSlug: slug, orgId: ws.organisation.id, userId: ws.user.id };
   const sopTitle = new Map((sops ?? []).map((s) => [s.id, s.title]));
   const period = (r: { frequency: string; period_start: string; period_end: string }) =>
     r.frequency === "daily"
@@ -104,6 +120,7 @@ export default async function CleaningPage({
   return (
     <div className="flex flex-col gap-6">
       {header}
+      {canRecord ? <OfflineSync userId={ws.user.id} /> : null}
 
       <Card>
         <CardHeader>
@@ -127,17 +144,12 @@ export default async function CleaningPage({
                     </span>
                   </span>
                   {canRecord ? (
-                    <ActionForm action={signOffCleaning} className="gap-0">
-                      <input type="hidden" name="orgSlug" value={slug} />
-                      <input type="hidden" name="taskId" value={r.task_id} />
-                      <input type="hidden" name="periodStart" value={r.period_start} />
-                      <SubmitButton
-                        size="md"
-                        aria-label={t("cleaning.signOffNamed", { name: r.title })}
-                      >
-                        {t("cleaning.signOff")}
-                      </SubmitButton>
-                    </ActionForm>
+                    <CleaningSignoff
+                      {...signoffProps}
+                      taskId={r.task_id}
+                      title={r.title}
+                      periodStart={r.period_start}
+                    />
                   ) : null}
                 </li>
               ))}
@@ -164,22 +176,13 @@ export default async function CleaningPage({
                     <span className="text-muted-foreground text-sm">{period(r)}</span>
                   </span>
                   {canRecord ? (
-                    <ActionForm action={signOffCleaning} className="gap-2 sm:flex-row sm:items-end">
-                      <input type="hidden" name="orgSlug" value={slug} />
-                      <input type="hidden" name="taskId" value={r.task_id} />
-                      <input type="hidden" name="periodStart" value={r.period_start} />
-                      <div className="flex flex-1 flex-col">
-                        <Field
-                          id={`late-${r.task_id}-${r.period_start}`}
-                          label={t("cleaning.lateNote")}
-                        >
-                          <Input name="note" required minLength={3} maxLength={500} />
-                        </Field>
-                      </div>
-                      <SubmitButton size="md" variant="secondary">
-                        {t("cleaning.signOffLate")}
-                      </SubmitButton>
-                    </ActionForm>
+                    <CleaningSignoff
+                      {...signoffProps}
+                      taskId={r.task_id}
+                      title={r.title}
+                      periodStart={r.period_start}
+                      late
+                    />
                   ) : null}
                 </li>
               ))}
@@ -209,6 +212,7 @@ export default async function CleaningPage({
                     })}
                     {r.note ? ` · ${r.note}` : ""}
                   </span>
+                  <PhotoLink url={photoOf(r.signoff_id)} label={t("photo.view")} />
                 </li>
               ))}
             </ul>

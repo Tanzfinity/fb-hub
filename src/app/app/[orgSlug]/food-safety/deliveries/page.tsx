@@ -14,7 +14,9 @@ import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime } from "@/core/time";
 import { recordDelivery } from "@/modules/food-safety/actions";
 import { OutcomeFields } from "@/modules/food-safety/components/outcome-fields";
-import { loadNames } from "@/modules/food-safety/data";
+import { PhotoField } from "@/modules/food-safety/components/photo-field";
+import { PhotoLink } from "@/modules/food-safety/components/photo-link";
+import { loadNames, signPhotos } from "@/modules/food-safety/data";
 import { formatCelsius } from "@/modules/food-safety/format";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -62,16 +64,22 @@ export default async function DeliveriesPage({
   const { data: deliveries } = await supabase
     .from("fs_deliveries")
     .select(
-      "id, supplier_name, items, invoice_ref, chilled_temp_c, frozen_temp_c, packaging_ok, dates_ok, outcome, issue, recorded_by, recorded_at",
+      "id, supplier_name, items, invoice_ref, chilled_temp_c, frozen_temp_c, packaging_ok, dates_ok, outcome, issue, recorded_by, recorded_at, photo_path",
     )
     .eq("organisation_id", ws.organisation.id)
     .eq("location_id", current.id)
     .order("recorded_at", { ascending: false })
     .limit(30);
-  const names = await loadNames(
-    supabase,
-    (deliveries ?? []).map((d) => d.recorded_by),
-  );
+  const [names, photos] = await Promise.all([
+    loadNames(
+      supabase,
+      (deliveries ?? []).map((d) => d.recorded_by),
+    ),
+    signPhotos(
+      supabase,
+      (deliveries ?? []).map((d) => d.photo_path),
+    ),
+  ]);
   const yesNo = (v: boolean) => (v ? t("deliveries.ok") : t("deliveries.notOk"));
 
   return (
@@ -161,6 +169,13 @@ export default async function DeliveriesPage({
                 </fieldset>
               ))}
               <OutcomeFields />
+              <div className="flex flex-col gap-2">
+                <span className="text-sm font-medium">
+                  {t("photo.label")}
+                  <span className="text-muted-foreground ml-1 font-normal">({t("optional")})</span>
+                </span>
+                <PhotoField orgId={ws.organisation.id} userId={ws.user.id} name="photoPath" />
+              </div>
               <SubmitButton className="self-start">{t("deliveries.add")}</SubmitButton>
             </ActionForm>
           </CardContent>
@@ -201,6 +216,10 @@ export default async function DeliveriesPage({
                       .join(" · ")}
                   </span>
                   {d.issue ? <span className="text-sm">{d.issue}</span> : null}
+                  <PhotoLink
+                    url={d.photo_path ? photos.get(d.photo_path) : undefined}
+                    label={t("photo.view")}
+                  />
                 </li>
               ))}
             </ul>

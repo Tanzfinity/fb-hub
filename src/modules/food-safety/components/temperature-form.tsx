@@ -1,35 +1,91 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
-import { ActionForm } from "@/components/forms/action-form";
-import { SubmitButton } from "@/components/forms/submit-button";
+import { Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { Input, Label, Textarea } from "@/components/ui/form-controls";
-import { logTemperature } from "../actions";
+import { useNotice } from "@/components/forms/notices";
+import { saveTemperature } from "../actions";
 import { isInRange, parseTemperature } from "../format";
+import { queueFoodSafetyEntry, type TemperatureEntry } from "../outbox";
+import { PhotoField } from "./photo-field";
 
 /**
  * Quick reading for one piece of equipment. When the number is outside the
  * limits the form asks what was done; the database opens a corrective action.
+ * Without a connection the reading is kept on this device with the time it was
+ * taken and sent when the connection returns.
  */
 export function TemperatureForm({
   orgSlug,
+  orgId,
+  userId,
   equipment,
 }: {
   orgSlug: string;
+  orgId: string;
+  userId: string;
   equipment: { id: string; name: string; min_c: number | null; max_c: number | null };
 }) {
   const t = useTranslations("foodSafety.temperatures");
+  const tOff = useTranslations("foodSafety.offline");
+  const notice = useNotice();
   const [value, setValue] = useState("");
+  const [actionTaken, setActionTaken] = useState("");
+  const [photoPath, setPhotoPath] = useState<string | null>(null);
+  const [photoKey, setPhotoKey] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
   const reading = parseTemperature(value);
   const outside = reading !== null && !isInRange(reading, equipment.min_c, equipment.max_c);
   const id = `reading-${equipment.id}`;
 
+  const reset = () => {
+    setValue("");
+    setActionTaken("");
+    setPhotoPath(null);
+    setPhotoKey((k) => k + 1);
+  };
+
+  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError(null);
+    const entry: TemperatureEntry = {
+      kind: "temperature",
+      clientId: crypto.randomUUID(),
+      orgSlug,
+      equipmentId: equipment.id,
+      equipmentName: equipment.name,
+      reading: value,
+      actionTaken: outside ? actionTaken : "",
+      recordedAt: new Date().toISOString(),
+      photoPath,
+    };
+    const queue = () => {
+      queueFoodSafetyEntry(userId, { ...entry, photoPath: null });
+      notice?.(tOff("savedOnDevice"));
+      reset();
+    };
+    if (!navigator.onLine) return queue();
+    startTransition(async () => {
+      try {
+        const result = await saveTemperature(entry);
+        if (result.status === "error") setError(result.message ?? null);
+        else {
+          notice?.(result.message ?? t("logged"));
+          reset();
+        }
+      } catch {
+        queue(); // the connection dropped while sending
+      }
+    });
+  }
+
   return (
-    <ActionForm action={logTemperature} className="gap-3" onSuccess={() => setValue("")}>
-      <input type="hidden" name="orgSlug" value={orgSlug} />
-      <input type="hidden" name="equipmentId" value={equipment.id} />
+    <form onSubmit={onSubmit} className="flex flex-col gap-3">
+      {error ? <Alert tone="danger">{error}</Alert> : null}
       <div className="flex items-end gap-2">
         <div className="flex flex-1 flex-col gap-1.5">
           <Label htmlFor={id}>{t("readingFor", { name: equipment.name })}</Label>
@@ -46,7 +102,10 @@ export function TemperatureForm({
             aria-invalid={outside || undefined}
           />
         </div>
-        <SubmitButton size="md">{t("log")}</SubmitButton>
+        <Button type="submit" size="md" disabled={pending} aria-busy={pending || undefined}>
+          {pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
+          {t("log")}
+        </Button>
       </div>
       {outside ? (
         <>
@@ -60,10 +119,20 @@ export function TemperatureForm({
               maxLength={500}
               required
               placeholder={t("actionPlaceholder")}
+              value={actionTaken}
+              onChange={(e) => setActionTaken(e.target.value)}
             />
           </div>
+          <PhotoField
+            key={photoKey}
+            orgId={orgId}
+            userId={userId}
+            value={photoPath}
+            onChange={setPhotoPath}
+            compact
+          />
         </>
       ) : null}
-    </ActionForm>
+    </form>
   );
 }

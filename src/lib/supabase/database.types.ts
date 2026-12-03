@@ -379,6 +379,7 @@ export type Database = {
           is_demo: boolean;
           demo_expires_at: string | null;
           dashboard_widgets: string[];
+          food_safety_retention_months: number | null;
           id: string;
           locale: string;
           name: string;
@@ -399,6 +400,7 @@ export type Database = {
           is_demo?: boolean;
           demo_expires_at?: string | null;
           dashboard_widgets?: string[];
+          food_safety_retention_months?: number | null;
           id?: string;
           locale?: string;
           name: string;
@@ -415,6 +417,7 @@ export type Database = {
           created_by?: string | null;
           currency?: string;
           dashboard_widgets?: string[];
+          food_safety_retention_months?: number | null;
           id?: string;
           locale?: string;
           name?: string;
@@ -908,7 +911,7 @@ export type Database = {
         id: string; organisation_id: string; location_id: string; equipment_id: string;
         reading_c: number; min_c: number | null; max_c: number | null; in_range: boolean;
         note: string | null; action_taken: string | null; corrective_action_id: string | null;
-        recorded_by: string | null; recorded_at: string; client_id: string | null;
+        recorded_by: string | null; recorded_at: string; client_id: string | null; photo_path: string | null;
       }>;
       fs_deliveries: Tbl<{
         id: string; organisation_id: string; location_id: string; supplier_name: string;
@@ -916,7 +919,7 @@ export type Database = {
         frozen_temp_c: number | null; packaging_ok: boolean; dates_ok: boolean;
         outcome: "accepted" | "accepted_with_issue" | "rejected"; issue: string | null;
         corrective_action_id: string | null; recorded_by: string | null; recorded_at: string;
-        client_id: string | null;
+        client_id: string | null; photo_path: string | null;
       }>;
       fs_cleaning_tasks: Tbl<{
         id: string; organisation_id: string; location_id: string; title: string; area: string | null;
@@ -927,7 +930,11 @@ export type Database = {
       fs_cleaning_signoffs: Tbl<{
         id: string; organisation_id: string; location_id: string; task_id: string; period_start: string;
         late: boolean; note: string | null; signed_by: string | null; signed_at: string;
-        client_id: string | null;
+        client_id: string | null; photo_path: string | null;
+      }>;
+      checklist_verifications: Tbl<{
+        id: string; organisation_id: string; location_id: string; run_id: string; note: string | null;
+        verified_by: string; verified_at: string;
       }>;
     };
     Views: {
@@ -952,6 +959,7 @@ export type Database = {
           signed_by: string | null; signed_at: string | null; note: string | null;
         }[];
       };
+      fs_purge_expired: { Args: { p_org: string; p_dry_run?: boolean }; Returns: Json };
       action_items: {
         Args: { p_organisation_id: string };
         Returns: {

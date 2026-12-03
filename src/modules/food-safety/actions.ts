@@ -4,8 +4,14 @@ import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
 import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
 import { uuidSchema } from "@/core/schemas";
-import { CLEANING_FREQUENCIES, DELIVERY_OUTCOMES, EQUIPMENT_KINDS } from "./constants";
+import {
+  CLEANING_FREQUENCIES,
+  DELIVERY_OUTCOMES,
+  EQUIPMENT_KINDS,
+  RETENTION_CHOICES,
+} from "./constants";
 import { parseTemperature } from "./format";
+import type { CleaningEntry, TemperatureEntry } from "./outbox";
 
 const NS = "foodSafety";
 const RECORD = {
@@ -42,25 +48,45 @@ const isDuplicate = (error: { code?: string; message?: string }) =>
 
 // Temperatures ------------------------------------------------------------------
 
-export async function logTemperature(_: ActionResult, fd: FormData) {
-  return runAction(fd, RECORD, async ({ ws, supabase, t }) => {
-    const equipmentId = uuidSchema.safeParse(fd.get("equipmentId"));
-    if (!equipmentId.success) return invalidInput();
-    const reading = parseTemperature(get(fd, "reading"));
+/** Our own storage path rule (the database checks it again): org/user/uuid.ext */
+const photoPathSchema = z
+  .string()
+  .regex(/^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|jpeg|png|webp)$/)
+  .nullish()
+  .transform((v) => v ?? null);
+
+const temperatureSchema = z.object({
+  orgSlug: z.string().min(1).max(80),
+  clientId: z.uuid(),
+  equipmentId: z.uuid(),
+  reading: z.string().max(20),
+  actionTaken: optionalText(500),
+  recordedAt: z.iso.datetime(),
+  photoPath: photoPathSchema,
+});
+
+/**
+ * Records a reading. Called directly by the form and again by the device outbox
+ * when a reading made offline is sent: the client id makes the replay safe and
+ * recordedAt keeps the time it was taken.
+ */
+export async function saveTemperature(input: TemperatureEntry): Promise<ActionResult> {
+  const parsed = temperatureSchema.safeParse(input);
+  return runAction({ orgSlug: input?.orgSlug ?? "" }, RECORD, async ({ ws, supabase, t }) => {
+    if (!parsed.success) return invalidInput();
+    const e = parsed.data;
+    const reading = parseTemperature(e.reading);
     if (reading === null) throw new ActionError(t("errors.reading"));
-    const text = z
-      .object({ actionTaken: optionalText(500), note: optionalText(500) })
-      .safeParse({ actionTaken: get(fd, "actionTaken"), note: get(fd, "note") });
-    if (!text.success) return invalidInput();
     const { data, error } = await supabase
       .from("fs_temperature_logs")
       .insert({
         organisation_id: ws.organisation.id,
-        equipment_id: equipmentId.data,
+        equipment_id: e.equipmentId,
         reading_c: reading,
-        action_taken: text.data.actionTaken,
-        note: text.data.note,
-        client_id: clientId(fd),
+        action_taken: e.actionTaken,
+        client_id: e.clientId,
+        recorded_at: e.recordedAt,
+        photo_path: e.photoPath,
       })
       .select("in_range")
       .single();
@@ -81,6 +107,7 @@ const deliverySchema = z.object({
   invoiceRef: optionalText(60),
   outcome: z.enum(DELIVERY_OUTCOMES),
   issue: optionalText(500),
+  photoPath: photoPathSchema,
 });
 
 export async function recordDelivery(_: ActionResult, fd: FormData) {
@@ -92,6 +119,7 @@ export async function recordDelivery(_: ActionResult, fd: FormData) {
       invoiceRef: get(fd, "invoiceRef"),
       outcome: get(fd, "outcome"),
       issue: get(fd, "issue"),
+      photoPath: get(fd, "photoPath") || null,
     });
     if (!parsed.success) {
       const field = parsed.error.issues[0]?.path[0];
@@ -117,6 +145,7 @@ export async function recordDelivery(_: ActionResult, fd: FormData) {
       outcome: d.outcome,
       issue: d.outcome === "accepted" ? null : d.issue,
       client_id: clientId(fd),
+      photo_path: d.photoPath,
     });
     if (error) {
       if (isDuplicate(error)) return { message: t("deliveries.recorded") };
@@ -130,23 +159,34 @@ export async function recordDelivery(_: ActionResult, fd: FormData) {
 
 // Cleaning ----------------------------------------------------------------------
 
-export async function signOffCleaning(_: ActionResult, fd: FormData) {
-  return runAction(fd, RECORD, async ({ ws, supabase, t }) => {
-    const taskId = uuidSchema.safeParse(fd.get("taskId"));
-    const period = z.iso.date().safeParse(fd.get("periodStart"));
-    const note = optionalText(500).safeParse(get(fd, "note"));
-    if (!taskId.success || !period.success || !note.success) return invalidInput();
+const signoffSchema = z.object({
+  orgSlug: z.string().min(1).max(80),
+  clientId: z.uuid(),
+  taskId: z.uuid(),
+  periodStart: z.iso.date(),
+  note: optionalText(500),
+  signedAt: z.iso.datetime(),
+  photoPath: photoPathSchema,
+});
+
+/** Signs off a cleaning task for one period; also replayed by the device outbox. */
+export async function saveCleaningSignoff(input: CleaningEntry): Promise<ActionResult> {
+  const parsed = signoffSchema.safeParse(input);
+  return runAction({ orgSlug: input?.orgSlug ?? "" }, RECORD, async ({ ws, supabase, t }) => {
+    if (!parsed.success) return invalidInput();
+    const e = parsed.data;
     const { error } = await supabase.from("fs_cleaning_signoffs").insert({
       organisation_id: ws.organisation.id,
-      task_id: taskId.data,
-      period_start: period.data,
-      note: note.data,
-      client_id: clientId(fd),
+      task_id: e.taskId,
+      period_start: e.periodStart,
+      note: e.note,
+      client_id: e.clientId,
+      signed_at: e.signedAt,
+      photo_path: e.photoPath,
     });
-    if (error) {
-      if (error.code === "23505") return { message: t("cleaning.signedOff") };
-      await throwDbError(error);
-    }
+    // Already signed off for this period (by this replay or by someone else).
+    if (error?.code === "23505") return { message: t("cleaning.signedOff") };
+    if (error) await throwDbError(error);
     return { message: t("cleaning.signedOff") };
   });
 }
@@ -267,5 +307,62 @@ export async function archiveEquipment(_: ActionResult, fd: FormData) {
       .eq("organisation_id", ws.organisation.id);
     if (error) await throwDbError(error);
     return { message: t("equipment.archived") };
+  });
+}
+
+// Retention (owners) ------------------------------------------------------------
+
+const OWNER = {
+  namespace: NS,
+  module: "food_safety" as const,
+  permissions: ["org.manage" as const],
+};
+
+export async function setFoodSafetyRetention(_: ActionResult, fd: FormData) {
+  return runAction(fd, OWNER, async ({ ws, supabase, t }) => {
+    const raw = String(get(fd, "months"));
+    const parsed = z
+      .union([z.literal(""), z.enum(RETENTION_CHOICES.map(String) as [string, ...string[]])])
+      .safeParse(raw);
+    if (!parsed.success) return invalidInput();
+    const months = parsed.data ? Number(parsed.data) : null;
+    const { error } = await supabase
+      .from("organisations")
+      .update({ food_safety_retention_months: months })
+      .eq("id", ws.organisation.id);
+    if (error) await throwDbError(error);
+    return { message: months ? t("retention.saved", { months }) : t("retention.savedKeepAll") };
+  });
+}
+
+/**
+ * Permanently deletes temperature, delivery and cleaning records older than the
+ * retention period (the database checks the owner permission and writes an
+ * audit entry), then removes their photos from storage.
+ */
+export async function purgeFoodSafetyRecords(_: ActionResult, fd: FormData) {
+  return runAction(fd, OWNER, async ({ ws, supabase, t }) => {
+    if (fd.get("confirm") !== "yes") throw new ActionError(t("retention.confirmNeeded"));
+    const { data, error } = await supabase.rpc("fs_purge_expired", {
+      p_org: ws.organisation.id,
+      p_dry_run: false,
+    });
+    if (error) await throwDbError(error);
+    const result = (data ?? {}) as {
+      temperatures?: number;
+      deliveries?: number;
+      signoffs?: number;
+      photos?: string[];
+    };
+    const photos = (result.photos ?? []).filter((p) => p.startsWith(`${ws.organisation.id}/`));
+    if (photos.length) {
+      // Best effort: a photo left behind is unreachable (no record refers to it).
+      const { error: storageError } = await supabase.storage
+        .from("food-safety-photos")
+        .remove(photos);
+      if (storageError) console.error("[food-safety] photo clean-up failed");
+    }
+    const total = (result.temperatures ?? 0) + (result.deliveries ?? 0) + (result.signoffs ?? 0);
+    return { message: t("retention.deleted", { count: total }) };
   });
 }

@@ -12,7 +12,9 @@ import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime, isoDateDaysAgo, isoToLondonLocal, londonToday } from "@/core/time";
 import { TemperatureForm } from "@/modules/food-safety/components/temperature-form";
-import { loadNames } from "@/modules/food-safety/data";
+import { OfflineSync } from "@/modules/food-safety/components/offline-sync";
+import { PhotoLink } from "@/modules/food-safety/components/photo-link";
+import { loadNames, signPhotos } from "@/modules/food-safety/data";
 import { describeLimits, formatCelsius } from "@/modules/food-safety/format";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -68,17 +70,25 @@ export default async function TemperaturesPage({
       .order("name"),
     supabase
       .from("fs_temperature_logs")
-      .select("id, equipment_id, reading_c, in_range, action_taken, recorded_by, recorded_at")
+      .select(
+        "id, equipment_id, reading_c, in_range, action_taken, recorded_by, recorded_at, photo_path",
+      )
       .eq("organisation_id", ws.organisation.id)
       .eq("location_id", current.id)
       .gte("recorded_at", `${isoDateDaysAgo(7)}T00:00:00Z`)
       .order("recorded_at", { ascending: false })
       .limit(100),
   ]);
-  const names = await loadNames(
-    supabase,
-    (logs ?? []).map((l) => l.recorded_by),
-  );
+  const [names, photos] = await Promise.all([
+    loadNames(
+      supabase,
+      (logs ?? []).map((l) => l.recorded_by),
+    ),
+    signPhotos(
+      supabase,
+      (logs ?? []).map((l) => l.photo_path),
+    ),
+  ]);
   const today = londonToday();
   const nameOf = new Map((equipment ?? []).map((e) => [e.id, e.name]));
   const lastToday = new Map<string, NonNullable<typeof logs>[number]>();
@@ -90,6 +100,7 @@ export default async function TemperaturesPage({
   return (
     <div className="flex flex-col gap-6">
       {header}
+      {canRecord ? <OfflineSync userId={ws.user.id} /> : null}
       <p className="text-muted-foreground text-sm">{t("disclaimer")}</p>
 
       {(equipment ?? []).length ? (
@@ -125,6 +136,8 @@ export default async function TemperaturesPage({
                   {canRecord ? (
                     <TemperatureForm
                       orgSlug={ws.organisation.slug}
+                      orgId={ws.organisation.id}
+                      userId={ws.user.id}
                       equipment={{ id: e.id, name: e.name, min_c: e.min_c, max_c: e.max_c }}
                     />
                   ) : null}
@@ -185,7 +198,15 @@ export default async function TemperaturesPage({
                         )}
                       </td>
                       <td className="py-2 pr-3">{names.get(l.recorded_by ?? "") ?? ""}</td>
-                      <td className="py-2">{l.action_taken ?? ""}</td>
+                      <td className="py-2">
+                        <span className="flex flex-col gap-1">
+                          {l.action_taken ?? ""}
+                          <PhotoLink
+                            url={l.photo_path ? photos.get(l.photo_path) : undefined}
+                            label={t("photo.view")}
+                          />
+                        </span>
+                      </td>
                     </tr>
                   ))}
                 </tbody>

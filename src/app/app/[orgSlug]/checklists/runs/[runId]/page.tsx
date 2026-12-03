@@ -3,12 +3,16 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { AlertTriangle, Check, X } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Card, CardContent } from "@/components/ui/card";
+import { ActionForm } from "@/components/forms/action-form";
+import { SubmitButton } from "@/components/forms/submit-button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, Badge } from "@/components/ui/feedback";
+import { Field, Textarea } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, formatDateTime } from "@/core/time";
+import { countersignChecklist } from "@/modules/daily-operations/actions";
 import {
   ChecklistRunner,
   type RunnerAnswer,
@@ -38,23 +42,33 @@ export default async function RunPage({
     .maybeSingle();
   if (!run) notFound();
 
-  const [{ data: template }, { data: location }, { data: items }, { data: responses }] =
-    await Promise.all([
-      supabase.from("checklist_templates").select("name").eq("id", run.template_id).maybeSingle(),
-      supabase.from("locations").select("name").eq("id", run.location_id).maybeSingle(),
-      supabase
-        .from("checklist_items")
-        .select("id, kind, label, required, min_value, max_value, unit, guidance")
-        .eq("version_id", run.version_id)
-        .order("position"),
-      supabase
-        .from("checklist_responses")
-        .select(
-          "item_id, value_bool, value_text, value_number, photo_path, is_out_of_range, responded_by, responded_at",
-        )
-        .eq("run_id", run.id)
-        .order("responded_at", { ascending: false }),
-    ]);
+  const [
+    { data: template },
+    { data: location },
+    { data: items },
+    { data: responses },
+    { data: verification },
+  ] = await Promise.all([
+    supabase.from("checklist_templates").select("name").eq("id", run.template_id).maybeSingle(),
+    supabase.from("locations").select("name").eq("id", run.location_id).maybeSingle(),
+    supabase
+      .from("checklist_items")
+      .select("id, kind, label, required, min_value, max_value, unit, guidance")
+      .eq("version_id", run.version_id)
+      .order("position"),
+    supabase
+      .from("checklist_responses")
+      .select(
+        "item_id, value_bool, value_text, value_number, photo_path, is_out_of_range, responded_by, responded_at",
+      )
+      .eq("run_id", run.id)
+      .order("responded_at", { ascending: false }),
+    supabase
+      .from("checklist_verifications")
+      .select("note, verified_by, verified_at")
+      .eq("run_id", run.id)
+      .maybeSingle(),
+  ]);
 
   // Latest answer per check wins.
   const latest = new Map<string, NonNullable<typeof responses>[number]>();
@@ -91,15 +105,19 @@ export default async function RunPage({
   }));
 
   const completed = run.status === "completed";
-  let completedBy = "";
-  if (completed && run.completed_by) {
-    const { data: p } = await supabase
+  const people = [run.completed_by, verification?.verified_by].filter((id): id is string => !!id);
+  const nameOf = new Map<string, string>();
+  if (completed && people.length) {
+    const { data: ps } = await supabase
       .from("profiles")
-      .select("full_name, preferred_name, email")
-      .eq("id", run.completed_by)
-      .maybeSingle();
-    completedBy = p?.preferred_name || p?.full_name || p?.email || "";
+      .select("id, full_name, preferred_name, email")
+      .in("id", people);
+    for (const p of ps ?? []) nameOf.set(p.id, p.preferred_name || p.full_name || p.email || "");
   }
+  const completedBy = nameOf.get(run.completed_by ?? "") ?? "";
+  const outOfRange = [...latest.values()].filter((r) => r.is_out_of_range).length;
+  const canCountersign =
+    completed && !verification && can(ws, "checklists.manage") && run.completed_by !== ws.user.id;
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
@@ -114,6 +132,43 @@ export default async function RunPage({
           <Alert tone="success" title={t("completedTitle")}>
             {t("completedBy", { name: completedBy, time: formatDateTime(run.completed_at) })}
           </Alert>
+          {verification ? (
+            <Alert tone="info" title={t("countersign.doneTitle")}>
+              {t("countersign.by", {
+                name: nameOf.get(verification.verified_by) ?? "",
+                time: formatDateTime(verification.verified_at),
+              })}
+              {verification.note ? ` · ${verification.note}` : ""}
+            </Alert>
+          ) : null}
+          {canCountersign ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>{t("countersign.title")}</CardTitle>
+                <CardDescription>
+                  {outOfRange
+                    ? t("countersign.descriptionOut", { count: outOfRange })
+                    : t("countersign.description")}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ActionForm action={countersignChecklist}>
+                  <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
+                  <input type="hidden" name="runId" value={run.id} />
+                  <Field
+                    id="countersign-note"
+                    label={t("countersign.note")}
+                    optionalLabel={t("countersign.optional")}
+                  >
+                    <Textarea name="note" rows={2} maxLength={500} />
+                  </Field>
+                  <SubmitButton size="md" className="self-start">
+                    {t("countersign.submit")}
+                  </SubmitButton>
+                </ActionForm>
+              </CardContent>
+            </Card>
+          ) : null}
           <Card>
             <CardContent className="pt-5 sm:pt-6">
               <ol className="divide-border flex flex-col divide-y">

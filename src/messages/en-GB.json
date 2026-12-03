@@ -713,7 +713,8 @@
       "allergen_unapproved": "Dish to approve",
       "allergen_unread": "Allergen change to read",
       "cleaning_missed": "Cleaning not signed off",
-      "temperature_missing": "No temperature logged today"
+      "temperature_missing": "No temperature logged today",
+      "checklist_countersign": "Checklist to countersign"
     },
     "correctiveTitle": "Corrective actions",
     "correctiveDescription": "Raised automatically when a reading is outside its safe range. Record what was done so there is a complete record.",
@@ -889,6 +890,19 @@
     "actions": {
       "resolutionRequired": "Describe what was done (at least 3 characters).",
       "resolved": "Corrective action resolved."
+    },
+    "countersign": {
+      "title": "Countersign",
+      "description": "Check the answers above and countersign to show a manager has reviewed this checklist.",
+      "descriptionOut": "{count, plural, one {# answer is} other {# answers are}} outside the expected range. Check what was done, then countersign.",
+      "note": "Note",
+      "optional": "optional",
+      "submit": "Countersign",
+      "done": "Checklist countersigned.",
+      "doneTitle": "Countersigned",
+      "by": "{name}, {time}",
+      "already": "This checklist has already been countersigned.",
+      "badge": "Countersigned"
     }
   },
   "tasks": {
@@ -3463,6 +3477,43 @@
       "equipmentName": "Enter a name (2 to 80 characters) and a type.",
       "limits": "Set at least one limit.",
       "limitsOrder": "The lowest limit must be below the highest."
+    },
+    "photo": {
+      "label": "Photo",
+      "add": "Add photo",
+      "uploading": "Uploading…",
+      "remove": "Remove photo",
+      "preview": "Photo you added",
+      "failed": "The photo could not be uploaded. You can save without it.",
+      "needsConnection": "Photos need a connection. You can save without one.",
+      "view": "Photo"
+    },
+    "offline": {
+      "title": "You're offline",
+      "body": "Temperatures and cleaning sign-offs are saved on this device with the time you made them, and sent when the connection returns. Photos need a connection.",
+      "savedOnDevice": "Saved on this device. It will be sent when you're back online.",
+      "queued": "{count, plural, one {# record is} other {# records are}} waiting on this device.",
+      "sendNow": "Send now",
+      "synced": "{count, plural, one {# record} other {# records}} sent from this device.",
+      "rejectedTitle": "Not saved"
+    },
+    "retention": {
+      "title": "Keeping records",
+      "description": "Choose how long temperature, delivery and cleaning records are kept. Records older than that can then be deleted here. Nothing is deleted automatically.",
+      "label": "Keep records for",
+      "hint": "Check with your local authority or adviser how long you should keep them.",
+      "keepAll": "Keep everything",
+      "months": "{months} months",
+      "save": "Save",
+      "saved": "Records will be kept for {months} months.",
+      "savedKeepAll": "All records will be kept.",
+      "olderTitle": "Records from before {date}",
+      "olderCounts": "{temperatures} temperature readings, {deliveries} deliveries and {signoffs} cleaning sign-offs are older than this, with any photos.",
+      "confirm": "I understand that {count, plural, one {this record} other {these # records}} will be deleted permanently.",
+      "confirmNeeded": "Tick the box to confirm.",
+      "delete": "Delete older records",
+      "deleted": "{count, plural, =0 {Nothing to delete.} one {# record deleted.} other {# records deleted.}}",
+      "nothingOlder": "Nothing is older than {date}."
     }
   }
 }

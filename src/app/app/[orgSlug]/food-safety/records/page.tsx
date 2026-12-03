@@ -19,7 +19,12 @@ import {
   nowMs,
 } from "@/core/time";
 import { MAX_RECORD_DAYS } from "@/modules/food-safety/constants";
-import { loadNames } from "@/modules/food-safety/data";
+import { PhotoLink } from "@/modules/food-safety/components/photo-link";
+import {
+  RetentionCard,
+  type RetentionPreview,
+} from "@/modules/food-safety/components/retention-card";
+import { loadNames, signPhotos } from "@/modules/food-safety/data";
 import { daysBetween, describeLimits, formatCelsius } from "@/modules/food-safety/format";
 import { PrintButton } from "@/modules/time/components/print-button";
 
@@ -46,6 +51,8 @@ export default async function FoodSafetyRecordsPage({
   if (!can(ws, "food_safety.manage")) notFound();
   const t = await getTranslations("foodSafety");
   const { current } = await getCurrentProperty(ws);
+  const canOwn = can(ws, "org.manage");
+  const retentionMonths = ws.organisation.food_safety_retention_months ?? null;
 
   const today = londonToday();
   let to = isDate(sp.to) && sp.to <= today ? sp.to : today;
@@ -87,6 +94,8 @@ export default async function FoodSafetyRecordsPage({
     { data: deliveries },
     { data: issues },
     { data: actions },
+    { data: signoffPhotos },
+    retention,
   ] = await Promise.all([
     supabase
       .from("fs_equipment")
@@ -96,7 +105,7 @@ export default async function FoodSafetyRecordsPage({
     supabase
       .from("fs_temperature_logs")
       .select(
-        "id, equipment_id, reading_c, min_c, max_c, in_range, action_taken, note, recorded_by, recorded_at",
+        "id, equipment_id, reading_c, min_c, max_c, in_range, action_taken, note, recorded_by, recorded_at, photo_path",
       )
       .eq("organisation_id", org)
       .eq("location_id", current.id)
@@ -108,7 +117,7 @@ export default async function FoodSafetyRecordsPage({
     supabase
       .from("fs_deliveries")
       .select(
-        "id, supplier_name, items, chilled_temp_c, frozen_temp_c, packaging_ok, dates_ok, outcome, issue, recorded_by, recorded_at",
+        "id, supplier_name, items, chilled_temp_c, frozen_temp_c, packaging_ok, dates_ok, outcome, issue, recorded_by, recorded_at, photo_path",
       )
       .eq("organisation_id", org)
       .eq("location_id", current.id)
@@ -136,15 +145,35 @@ export default async function FoodSafetyRecordsPage({
       .gte("created_at", startIso)
       .lt("created_at", endIso)
       .order("created_at"),
+    supabase
+      .from("fs_cleaning_signoffs")
+      .select("id, photo_path")
+      .eq("organisation_id", org)
+      .eq("location_id", current.id)
+      .gte("period_start", addDays(from, -31))
+      .lte("period_start", to)
+      .not("photo_path", "is", null),
+    canOwn && retentionMonths
+      ? supabase.rpc("fs_purge_expired", { p_org: org, p_dry_run: true })
+      : Promise.resolve({ data: null }),
   ]);
+  const signoffPhoto = new Map((signoffPhotos ?? []).map((p) => [p.id, p.photo_path]));
   const cleaning = (schedule ?? [])
     .filter((r) => r.location_id === current.id && r.period_end <= to)
     .sort((a, b) => a.period_start.localeCompare(b.period_start) || a.title.localeCompare(b.title));
-  const names = await loadNames(supabase, [
-    ...(logs ?? []).map((l) => l.recorded_by),
-    ...(deliveries ?? []).map((d) => d.recorded_by),
-    ...cleaning.map((c) => c.signed_by),
+  const [names, photos] = await Promise.all([
+    loadNames(supabase, [
+      ...(logs ?? []).map((l) => l.recorded_by),
+      ...(deliveries ?? []).map((d) => d.recorded_by),
+      ...cleaning.map((c) => c.signed_by),
+    ]),
+    signPhotos(supabase, [
+      ...(logs ?? []).map((l) => l.photo_path),
+      ...(deliveries ?? []).map((d) => d.photo_path),
+      ...signoffPhoto.values(),
+    ]),
   ]);
+  const photoUrl = (path: string | null | undefined) => (path ? photos.get(path) : undefined);
   const nameOf = new Map((equipment ?? []).map((e) => [e.id, e.name]));
   const limitWords = {
     range: t("limits.range"),
@@ -254,7 +283,10 @@ export default async function FoodSafetyRecordsPage({
                     </td>
                     <td className={td}>{describeLimits(l.min_c, l.max_c, limitWords)}</td>
                     <td className={td}>{names.get(l.recorded_by ?? "") ?? ""}</td>
-                    <td className={td}>{[l.action_taken, l.note].filter(Boolean).join(" · ")}</td>
+                    <td className={td}>
+                      {[l.action_taken, l.note].filter(Boolean).join(" · ")}{" "}
+                      <PhotoLink url={photoUrl(l.photo_path)} label={t("photo.view")} />
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -294,7 +326,13 @@ export default async function FoodSafetyRecordsPage({
                         ? `${names.get(c.signed_by) ?? ""}, ${formatDateTime(c.signed_at)}`
                         : ""}
                     </td>
-                    <td className={td}>{c.note ?? ""}</td>
+                    <td className={td}>
+                      {c.note ?? ""}{" "}
+                      <PhotoLink
+                        url={photoUrl(c.signoff_id ? signoffPhoto.get(c.signoff_id) : null)}
+                        label={t("photo.view")}
+                      />
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -346,7 +384,8 @@ export default async function FoodSafetyRecordsPage({
                     </td>
                     <td className={td}>
                       {t(`outcomes.${d.outcome}`)}
-                      {d.issue ? ` · ${d.issue}` : ""}
+                      {d.issue ? ` · ${d.issue}` : ""}{" "}
+                      <PhotoLink url={photoUrl(d.photo_path)} label={t("photo.view")} />
                     </td>
                     <td className={td}>{names.get(d.recorded_by ?? "") ?? ""}</td>
                   </tr>
@@ -404,6 +443,14 @@ export default async function FoodSafetyRecordsPage({
           <p className="text-muted-foreground text-sm">{t("records.none")}</p>
         )}
       </section>
+
+      {canOwn ? (
+        <RetentionCard
+          orgSlug={ws.organisation.slug}
+          months={retentionMonths}
+          preview={(retention.data as RetentionPreview | null) ?? null}
+        />
+      ) : null}
 
       <p className="text-muted-foreground text-xs">
         {t("records.generated", { when: formatDateTime(new Date(nowMs()).toISOString()) })}

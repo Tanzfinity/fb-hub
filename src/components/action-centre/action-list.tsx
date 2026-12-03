@@ -5,6 +5,7 @@ import {
   BookOpenCheck,
   ChevronRight,
   ClipboardCheck,
+  ClipboardSignature,
   FileCheck2,
   ListChecks,
   Megaphone,
@@ -37,6 +38,7 @@ const ICONS: Record<string, LucideIcon> = {
   allergen_unread: BookOpenCheck,
   cleaning_missed: SprayCan,
   temperature_missing: Thermometer,
+  checklist_countersign: ClipboardSignature,
 };
 
 const SEVERITY = {

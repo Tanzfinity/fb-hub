@@ -233,3 +233,27 @@ export async function resolveCorrectiveAction(_: ActionResult, fd: FormData) {
     },
   );
 }
+
+// ---------------------------------------------------------------------------
+// Countersign (manager check of a completed checklist)
+// ---------------------------------------------------------------------------
+
+export async function countersignChecklist(_: ActionResult, fd: FormData) {
+  return runAction(
+    fd,
+    { namespace: NS, module: "daily_operations", permissions: ["checklists.manage"] },
+    async ({ ws, supabase, t }) => {
+      const runId = uuidSchema.safeParse(fd.get("runId"));
+      const note = String(fd.get("note") ?? "").trim();
+      if (!runId.success || note.length > 500) return invalidInput();
+      const { error } = await supabase.from("checklist_verifications").insert({
+        organisation_id: ws.organisation.id,
+        run_id: runId.data,
+        note: note || null,
+      });
+      if (error?.code === "23505") throw new ActionError(t("countersign.already"));
+      if (error) await throwDbError(error);
+      return { message: t("countersign.done") };
+    },
+  );
+}

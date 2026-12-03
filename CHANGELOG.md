@@ -4,6 +4,15 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Added — 03/12/2026 · Phase 5c: food safety hardening
+- **Offline temperatures and cleaning:** without a connection, a temperature reading or cleaning sign-off is kept on the device with the time it was made, a banner shows how many records are waiting, and they are sent when the connection returns (or with "Send now"). Each record carries its own id, so sending it twice saves it once. Device times are accepted up to 72 hours old; a clock more than 5 minutes ahead is refused. Cleaning signed off offline counts on the day it was done, so it is not marked late just because it was sent the next day. Records the server refuses (for example, equipment removed meanwhile) are listed as "Not saved".
+- **Photo evidence:** an optional photo on out-of-range temperature readings, deliveries and cleaning sign-offs (needs a connection; a record made offline is saved without one). Photos are compressed on the device, kept in a private bucket and shown through 10-minute links on the Temperatures, Deliveries, Cleaning and Records pages.
+- **Countersigning checklists:** a manager (`checklists.manage`) who did not complete a checklist can countersign it, with an optional note. Countersignatures are permanent and shown on the checklist and in its history. Completed checklists from the last 3 days with an answer outside the range appear in the Action Centre as "Checklist to countersign".
+- **Keeping records:** on the Records page, owners choose how long temperature, delivery and cleaning records are kept (12 to 120 months, or everything), see how many records are older, and delete them (with their photos) after ticking a confirmation. Nothing is deleted automatically. Each deletion is written to the audit log.
+- The device outbox code is now shared (`src/lib/outbox.ts`); checklist answers use it unchanged.
+- **Tests:** `food_safety_5c_test.sql` 9/9; `food_safety_test.sql` 12/12 re-run; 5 new unit tests; `e2e/phase5c-food-safety.spec.ts`; `e2e/phase5b-food-safety.spec.ts` and `e2e/phase3.spec.ts` re-run.
+- Migrations `p5c_device_times`, `p5c_food_safety_photos`, `p5c_checklist_countersign`, `p5c_food_safety_retention`, `p5c_photo_cleanup_select`.
+
 ### Changed — 03/12/2026 · Showcase demo builder: food safety (after 5b approval)
 - The demo builder now adds food safety records: 8 fridges, freezers, display and hot-holding units across both properties; two weeks of readings with two past problems (resolved) and one this morning (open); 11 deliveries, one rejected and one accepted with an issue; 7 cleaning schedules with a late sign-off and a missed day; a pest sighting (resolved) and a guest's foreign-body complaint. The pastry fridge has no reading today, so the Action Centre reminder shows after midday.
 - The demo itself has **not** been rebuilt; it will include these records the next time the owner asks for a rebuild.

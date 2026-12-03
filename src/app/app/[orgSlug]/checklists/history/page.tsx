@@ -39,30 +39,39 @@ export default async function HistoryPage({
   const userIds = [
     ...new Set((runs ?? []).map((r) => r.completed_by).filter((x): x is string => !!x)),
   ];
-  const [{ data: templates }, { data: locations }, { data: flagged }, { data: people }] =
-    await Promise.all([
-      templateIds.length
-        ? supabase.from("checklist_templates").select("id, name").in("id", templateIds)
-        : Promise.resolve({ data: [] as { id: string; name: string }[] }),
-      supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id),
-      runIds.length
-        ? supabase
-            .from("checklist_responses")
-            .select("run_id")
-            .in("run_id", runIds)
-            .eq("is_out_of_range", true)
-        : Promise.resolve({ data: [] as { run_id: string }[] }),
-      userIds.length
-        ? supabase.from("profiles").select("id, full_name, preferred_name, email").in("id", userIds)
-        : Promise.resolve({
-            data: [] as {
-              id: string;
-              full_name: string | null;
-              preferred_name: string | null;
-              email: string | null;
-            }[],
-          }),
-    ]);
+  const [
+    { data: templates },
+    { data: locations },
+    { data: flagged },
+    { data: people },
+    { data: verified },
+  ] = await Promise.all([
+    templateIds.length
+      ? supabase.from("checklist_templates").select("id, name").in("id", templateIds)
+      : Promise.resolve({ data: [] as { id: string; name: string }[] }),
+    supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id),
+    runIds.length
+      ? supabase
+          .from("checklist_responses")
+          .select("run_id")
+          .in("run_id", runIds)
+          .eq("is_out_of_range", true)
+      : Promise.resolve({ data: [] as { run_id: string }[] }),
+    userIds.length
+      ? supabase.from("profiles").select("id, full_name, preferred_name, email").in("id", userIds)
+      : Promise.resolve({
+          data: [] as {
+            id: string;
+            full_name: string | null;
+            preferred_name: string | null;
+            email: string | null;
+          }[],
+        }),
+    runIds.length
+      ? supabase.from("checklist_verifications").select("run_id").in("run_id", runIds)
+      : Promise.resolve({ data: [] as { run_id: string }[] }),
+  ]);
+  const countersigned = new Set((verified ?? []).map((v) => v.run_id));
   const name = new Map((templates ?? []).map((x) => [x.id, x.name]));
   const site = new Map((locations ?? []).map((x) => [x.id, x.name]));
   const person = new Map(
@@ -104,6 +113,9 @@ export default async function HistoryPage({
                         <AlertTriangle aria-hidden />
                         {t("flagged", { count: flags.get(r.id)! })}
                       </Badge>
+                    ) : null}
+                    {countersigned.has(r.id) ? (
+                      <Badge tone="info">{t("countersign.badge")}</Badge>
                     ) : null}
                     <Badge tone={r.status === "completed" ? "success" : "info"}>
                       {r.status === "completed" ? t("status.completed") : t("status.inProgress")}

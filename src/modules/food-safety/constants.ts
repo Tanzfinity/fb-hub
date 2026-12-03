@@ -34,3 +34,10 @@ export const CLEANING_STATUS_TONE = {
 
 /** Longest date range for the inspection records page. */
 export const MAX_RECORD_DAYS = 92;
+
+/**
+ * Retention periods an owner can choose (months). No fixed legal period for these
+ * records was found on the FSA pages; the business decides [A]. The database
+ * accepts 12 to 120 months.
+ */
+export const RETENTION_CHOICES = [12, 24, 36, 60, 84, 120] as const;
