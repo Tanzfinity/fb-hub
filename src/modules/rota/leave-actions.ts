@@ -38,6 +38,8 @@ const typeSchema = z
     needsApproval: z.boolean(),
     staffCanRequest: z.boolean(),
     attendanceKind: z.preprocess(blank, z.enum(["no_show", "unplanned"]).nullable()),
+    reasonRequired: z.boolean(),
+    reasonPrompt: z.preprocess(blank, z.string().trim().max(120).nullable()),
   })
   .refine((d) => d.payType === "paid" || !d.usesAllowance);
 
@@ -51,6 +53,8 @@ function readType(fd: FormData) {
     needsApproval: on(fd, "needsApproval"),
     staffCanRequest: on(fd, "staffCanRequest"),
     attendanceKind: fd.get("attendanceKind"),
+    reasonRequired: on(fd, "reasonRequired"),
+    reasonPrompt: fd.get("reasonPrompt"),
   });
 }
 
@@ -64,6 +68,8 @@ function typeValues(d: z.infer<typeof typeSchema>) {
     needs_approval: d.needsApproval,
     staff_can_request: d.staffCanRequest,
     attendance_kind: d.attendanceKind,
+    reason_required: d.reasonRequired,
+    reason_prompt: d.reasonPrompt || null,
   };
 }
 

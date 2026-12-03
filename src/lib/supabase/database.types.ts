@@ -820,7 +820,7 @@ export type Database = {
         id: string; organisation_id: string; system_key: string | null; name: string; pay_type: string;
         pay_multiplier: number; uses_allowance: boolean; counts_as_worked: boolean; needs_approval: boolean;
         staff_can_request: boolean; attendance_kind: string | null; sort_order: number;
-        archived_at: string | null; created_at: string;
+        archived_at: string | null; created_at: string; reason_required: boolean; reason_prompt: string | null;
       }>;
       bank_holidays: Tbl<{ id: string; organisation_id: string; holiday_on: string; name: string; created_at: string }>;
       rota_templates: Tbl<{
@@ -844,6 +844,7 @@ export type Database = {
         ends_on: string; note: string | null; status: string; decision_note: string | null;
         decided_by: string | null; decided_at: string | null; created_at: string;
         leave_type_id: string; hours_per_day: number | null; recorded_by: string | null;
+        start_time: string | null; end_time: string | null; department_id: string | null;
       }>;
       availability: Tbl<{
         id: string; organisation_id: string; membership_id: string; weekday: number;
@@ -1091,9 +1092,19 @@ export type Database = {
       record_leave: {
         Args: {
           p_org: string; p_membership: string; p_type: string; p_from: string; p_to: string;
-          p_hours?: number | null; p_note?: string | null;
+          p_hours?: number | null; p_note?: string | null; p_start_time?: string | null;
+          p_end_time?: string | null; p_department?: string | null; p_pending?: boolean;
         };
         Returns: string;
+      };
+      record_leave_with_shifts: {
+        Args: {
+          p_org: string; p_membership: string; p_type: string; p_from: string; p_to: string;
+          p_hours: number | null; p_note: string | null; p_start_time: string | null;
+          p_end_time: string | null; p_department: string | null; p_pending: boolean;
+          p_overlap: "keep" | "vacate" | "delete";
+        };
+        Returns: Json;
       };
       hr_get_personal: { Args: { p_membership: string }; Returns: Json };
       hr_reveal_ni: { Args: { p_membership: string }; Returns: string | null };

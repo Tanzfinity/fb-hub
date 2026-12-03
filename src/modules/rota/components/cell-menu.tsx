@@ -205,7 +205,7 @@ function MenuItem({
 }
 
 /**
- * The menu in each person/day cell: add a shift, record leave from that day,
+ * The menu in each person/day cell: add a shift, open the leave window for that day,
  * or mark (or clear) a day off. Shown as "⋯", or as an "Add shift" button in
  * an empty cell (which opens straight on the new shift form).
  */
@@ -222,9 +222,9 @@ export function CellMenu({
   departments,
   defaultDepartment,
   requireDepartment,
-  weekEnd,
   variant = "dots",
   onDraft,
+  onRecordLeave,
 }: {
   membershipId: string;
   name: string;
@@ -238,14 +238,15 @@ export function CellMenu({
   departments: Option[];
   defaultDepartment: string | null;
   requireDepartment: boolean;
-  weekEnd: string;
   variant?: "dots" | "add";
   onDraft: (op: DraftOp) => void;
+  /** Opens the leave window for this person and day. */
+  onRecordLeave: () => void;
 }) {
   const t = useTranslations("rota.quick");
   const first = variant === "add" ? "shift" : "menu";
   const [open, setOpenRaw] = useState(false);
-  const [view, setView] = useState<"menu" | "shift" | "leave">(first);
+  const [view, setView] = useState<"menu" | "shift">(first);
   const [error, setError] = useState<string | null>(null);
   const setOpen = (v: boolean) => {
     setOpenRaw(v);
@@ -259,9 +260,6 @@ export function CellMenu({
   const [breakMinutes, setBreak] = useState("30");
   const [dept, setDept] = useState(defaultDepartment ?? "");
   const [role, setRole] = useState("");
-  const [typeId, setTypeId] = useState(leaveTypes[0]?.id ?? "");
-  const [until, setUntil] = useState(date);
-  const [openShifts, setOpenShifts] = useState(true);
   const ids = useId();
   const go = (v: typeof view) => {
     setError(null);
@@ -302,7 +300,13 @@ export function CellMenu({
             {t("addShift")}
           </MenuItem>
           {!isSelf && leaveTypes.length ? (
-            <MenuItem icon={Plane} onClick={() => go("leave")}>
+            <MenuItem
+              icon={Plane}
+              onClick={() => {
+                setOpen(false);
+                onRecordLeave();
+              }}
+            >
               {t("recordLeave")}
             </MenuItem>
           ) : null}
@@ -424,74 +428,6 @@ export function CellMenu({
                 {t("back")}
               </Button>
             ) : null}
-          </span>
-        </form>
-      ) : null}
-      {view === "leave" ? (
-        <form
-          className="flex flex-col gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (until < date) return setError(t("errors.dates"));
-            done({
-              kind: "leave",
-              membershipId,
-              typeId,
-              typeName: leaveTypes.find((x) => x.id === typeId)?.name ?? "",
-              from: date,
-              to: until,
-              openShifts,
-            });
-          }}
-        >
-          <div className="flex flex-col gap-1">
-            <Label htmlFor={`${ids}-t`}>{t("leaveType")}</Label>
-            <Select
-              id={`${ids}-t`}
-              required
-              value={typeId}
-              onChange={(e) => setTypeId(e.target.value)}
-            >
-              {leaveTypes.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.name}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div className="flex flex-col gap-1">
-            <Label htmlFor={`${ids}-u`}>{t("until")}</Label>
-            <Input
-              id={`${ids}-u`}
-              type="date"
-              required
-              min={date}
-              value={until}
-              onChange={(e) => setUntil(e.target.value)}
-            />
-            {until === date ? (
-              <span className="text-muted-foreground text-xs">{t("sameDay")}</span>
-            ) : until > weekEnd ? (
-              <span className="text-muted-foreground text-xs">{t("beyondWeek")}</span>
-            ) : null}
-          </div>
-          <label className="flex items-start gap-2 text-sm">
-            <input
-              type="checkbox"
-              className="accent-primary mt-0.5 size-4"
-              checked={openShifts}
-              onChange={(e) => setOpenShifts(e.target.checked)}
-            />
-            {t("openShifts")}
-          </label>
-          <p className="text-muted-foreground text-xs">{t("leaveHint")}</p>
-          <span className="flex gap-2">
-            <Button type="submit" size="sm" disabled={!typeId}>
-              {t("recordLeaveButton")}
-            </Button>
-            <Button type="button" size="sm" variant="secondary" onClick={() => go("menu")}>
-              {t("back")}
-            </Button>
           </span>
         </form>
       ) : null}
@@ -649,6 +585,46 @@ export function ShiftMenu({
           {t("remove")}
         </MenuItem>
       </div>
+    </Popover>
+  );
+}
+
+/** The menu on a leave badge: delete the leave (kept as cancelled; the person is told). */
+export function LeaveMenu({
+  label,
+  name,
+  dateLabel,
+  onDelete,
+}: {
+  label: string;
+  name: string;
+  dateLabel: string;
+  onDelete: () => void;
+}) {
+  const t = useTranslations("rota.quick");
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover
+      label={t("leaveMenuLabel", { name, date: dateLabel, label })}
+      open={open}
+      setOpen={setOpen}
+      trigger={<span className="truncate text-[11px] font-semibold">{label}</span>}
+      className="text-leave bg-leave/12 h-6 w-full justify-center rounded-md px-1 print:inline-flex"
+    >
+      <p className="text-muted-foreground text-xs font-semibold">
+        {name} · {label}
+      </p>
+      <MenuItem
+        icon={Trash2}
+        tone="danger"
+        onClick={() => {
+          if (!confirm(t("deleteLeaveConfirm", { name }))) return;
+          setOpen(false);
+          onDelete();
+        }}
+      >
+        {t("deleteLeave")}
+      </MenuItem>
     </Popover>
   );
 }

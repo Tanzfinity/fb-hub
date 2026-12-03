@@ -135,7 +135,9 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
     listTeam(ws),
     supabase
       .from("leave_types")
-      .select("id, name, staff_can_request, archived_at")
+      .select(
+        "id, name, system_key, staff_can_request, archived_at, reason_required, reason_prompt",
+      )
       .eq("organisation_id", org)
       .order("sort_order")
       .order("name"),
@@ -575,12 +577,14 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
                 id="leave-kind"
                 name="typeId"
                 required
-                defaultValue={requestable[0]?.id ?? ""}
+                defaultValue={
+                  (requestable.find((k) => k.system_key === "holiday") ?? requestable[0])?.id ?? ""
+                }
                 aria-describedby="leave-kind-hint"
               >
                 {requestable.map((k) => (
                   <option key={k.id} value={k.id}>
-                    {k.name}
+                    {k.reason_required ? t("me.needsReason", { name: k.name }) : k.name}
                   </option>
                 ))}
               </Select>
@@ -599,7 +603,20 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
             </div>
             <div className="flex flex-col gap-2 sm:col-span-2">
               <Label htmlFor="leave-note">{t("me.note")}</Label>
-              <Input id="leave-note" name="note" maxLength={300} />
+              <Input
+                id="leave-note"
+                name="note"
+                maxLength={300}
+                aria-describedby="leave-note-hint"
+              />
+              <p id="leave-note-hint" className="text-muted-foreground text-xs">
+                {[
+                  ...requestable
+                    .filter((k) => k.reason_required && k.reason_prompt)
+                    .map((k) => `${k.name}: ${k.reason_prompt}`),
+                  t("me.noteHint"),
+                ].join(" ")}
+              </p>
             </div>
             <SubmitButton size="md" className="sm:justify-self-start">
               {t("me.requestLeave")}

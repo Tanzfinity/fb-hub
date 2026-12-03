@@ -42,6 +42,8 @@ type LeaveType = {
   needs_approval: boolean;
   staff_can_request: boolean;
   attendance_kind: string | null;
+  reason_required: boolean;
+  reason_prompt: string | null;
   archived_at: string | null;
 };
 
@@ -64,7 +66,7 @@ export default async function RotaLeavePage({ params }: PageProps<"/app/[orgSlug
     supabase
       .from("leave_types")
       .select(
-        "id, name, pay_type, pay_multiplier, uses_allowance, counts_as_worked, needs_approval, staff_can_request, attendance_kind, archived_at",
+        "id, name, pay_type, pay_multiplier, uses_allowance, counts_as_worked, needs_approval, staff_can_request, attendance_kind, reason_required, reason_prompt, archived_at",
       )
       .eq("organisation_id", org)
       .order("sort_order")
@@ -166,6 +168,26 @@ export default async function RotaLeavePage({ params }: PageProps<"/app/[orgSlug
         hint={t("fields.staffCanRequestHint")}
         defaultChecked={x?.staff_can_request ?? true}
       />
+      <CheckboxTile
+        name="reasonRequired"
+        value="on"
+        label={t("fields.reasonRequired")}
+        hint={t("fields.reasonRequiredHint")}
+        defaultChecked={x?.reason_required ?? false}
+      />
+      <div className="flex flex-col gap-2">
+        <Label htmlFor={`${prefix}-prompt`}>{t("fields.reasonPrompt")}</Label>
+        <Input
+          id={`${prefix}-prompt`}
+          name="reasonPrompt"
+          maxLength={120}
+          defaultValue={x?.reason_prompt ?? ""}
+          aria-describedby={`${prefix}-prompt-hint`}
+        />
+        <p id={`${prefix}-prompt-hint`} className="text-muted-foreground text-xs">
+          {t("fields.reasonPromptHint")}
+        </p>
+      </div>
       <div className="flex flex-col gap-2 sm:col-span-2">
         <Label htmlFor={`${prefix}-att`}>{t("fields.attendance")}</Label>
         <Select id={`${prefix}-att`} name="attendanceKind" defaultValue={x?.attendance_kind ?? ""}>

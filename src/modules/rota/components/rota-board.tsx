@@ -23,6 +23,7 @@ import {
   Lock,
   LockOpen,
   Maximize2,
+  Plane,
   Minimize2,
   MessageSquare,
   RotateCcw,
@@ -50,7 +51,9 @@ import {
   type DraftOp,
 } from "../draft";
 import { workedHours } from "../working-time";
-import { CellMenu, newShiftId, ShiftMenu } from "./cell-menu";
+import { CellMenu, LeaveMenu, newShiftId, ShiftMenu } from "./cell-menu";
+import { LeaveDialog, type LeaveTypeOption } from "./leave-dialog";
+import { deleteLeave } from "../leave-window-actions";
 import { ReviewDialog } from "./review-dialog";
 import { AddPersonMenu, PersonMenu } from "./person-menu";
 import { BuildDialog } from "./build-dialog";
@@ -91,13 +94,20 @@ export type RotaBoardProps = {
   others: BoardPerson[];
   shifts: BoardShift[];
   daysOff: string[];
-  leave: { membershipId: string; from: string; to: string; label: string; approved: boolean }[];
+  leave: {
+    id?: string;
+    membershipId: string;
+    from: string;
+    to: string;
+    label: string;
+    approved: boolean;
+  }[];
   /** "membershipId|date" → when they are not available (managers only). */
   unavailable: Record<string, string>;
   departments: { id: string; name: string; colour: string }[];
   plannable: Option[];
   requireDepartment: boolean;
-  leaveTypes: Option[];
+  leaveTypes: LeaveTypeOption[];
   bankHolidays: Record<string, string>;
   /** Hours needed each day from the staffing levels. */
   targetHours: Record<string, number>;
@@ -208,6 +218,8 @@ export function RotaBoard(props: RotaBoardProps) {
   const [reviewing, setReviewing] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [building, setBuilding] = useState(false);
+  /** The leave window, open for a person and day (or just a day, from the toolbar). */
+  const [leaveFor, setLeaveFor] = useState<{ membershipId?: string; date: string } | null>(null);
   const [reverting, startRevert] = useTransition();
   const [locking, startLock] = useTransition();
   // The stats panel starts closed so the grid gets the room; the choice is remembered.
@@ -254,6 +266,13 @@ export function RotaBoard(props: RotaBoardProps) {
   const summary = useMemo(() => summarise(base, changes), [base, changes]);
   const dirty = changes.length > 0;
   const push = useCallback((op: DraftOp) => setOps((o) => [...o, op]), []);
+  // Deleting leave is saved at once (not a draft change), like recording it.
+  const removeLeave = (leaveId: string) =>
+    startRefresh(async () => {
+      const r = await deleteLeave({ orgSlug: props.orgSlug, leaveId });
+      if (r.message) notice?.(r.message);
+      if (r.status === "success") router.refresh();
+    });
   const undo = useCallback(() => setOps((o) => o.slice(0, -1)), []);
 
   // Warn before leaving with unsaved changes; Ctrl/Cmd+Z undoes the last change.
@@ -612,8 +631,8 @@ export function RotaBoard(props: RotaBoardProps) {
         departments={props.plannable}
         defaultDepartment={p.defaultDepartment}
         requireDepartment={props.requireDepartment}
-        weekEnd={days[days.length - 1].date}
         onDraft={push}
+        onRecordLeave={() => setLeaveFor({ membershipId: p.membershipId, date: d.date })}
       />
     );
     return (
@@ -634,7 +653,14 @@ export function RotaBoard(props: RotaBoardProps) {
               {t("quick.dayOff")}
             </Badge>
           ) : null}
-          {leave ? (
+          {leave && editable && "id" in leave && leave.id ? (
+            <LeaveMenu
+              label={leave.approved ? leave.label || t("onLeave") : t("leaveRequestedShort")}
+              name={p.name}
+              dateLabel={d.label}
+              onDelete={() => removeLeave(leave.id!)}
+            />
+          ) : leave ? (
             <Badge
               tone={leave.approved ? "leave" : "neutral"}
               className="w-full justify-center truncate text-[11px]"
@@ -1148,6 +1174,20 @@ export function RotaBoard(props: RotaBoardProps) {
             <span className="text-muted-foreground text-xs">{tb("publishSummary", pub)}</span>
           ) : null}
           <span className="ml-auto flex flex-wrap gap-2">
+            {editable && props.leaveTypes.length ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() =>
+                  setLeaveFor({
+                    date: days.some((d) => d.date === props.today) ? props.today : days[0].date,
+                  })
+                }
+              >
+                <Plane aria-hidden />
+                {tb("recordLeave")}
+              </Button>
+            ) : null}
             {editable ? (
               <Button size="sm" variant="secondary" onClick={() => setBuilding(true)}>
                 <Hammer aria-hidden />
@@ -1831,6 +1871,24 @@ export function RotaBoard(props: RotaBoardProps) {
         </div>
       ) : null}
 
+      {leaveFor ? (
+        <LeaveDialog
+          orgSlug={props.orgSlug}
+          people={everyone
+            .filter((x) => !x.isSelf)
+            .sort((a, b) => a.name.localeCompare(b.name, "en-GB"))}
+          types={props.leaveTypes}
+          departments={props.plannable}
+          initial={leaveFor}
+          hasDraft={dirty}
+          onClose={() => setLeaveFor(null)}
+          onSaved={(message) => {
+            setLeaveFor(null);
+            if (message) notice?.(message);
+            startRefresh(() => router.refresh());
+          }}
+        />
+      ) : null}
       {building ? (
         <BuildDialog
           orgSlug={props.orgSlug}

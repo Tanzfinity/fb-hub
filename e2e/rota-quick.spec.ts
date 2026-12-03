@@ -329,26 +329,39 @@ test("Rota board: drafts, drag to move or copy, save, publish and revert", async
       .getByRole("dialog")
       .getByRole("button", { name: "Record leave from this day" })
       .click();
-    await page
-      .getByRole("dialog")
-      .getByLabel("Turn their shifts on these days into open shifts")
-      .uncheck();
-    await page.getByRole("dialog").getByRole("button", { name: "Record leave" }).click();
-    await expect(todayCell.getByText(/Holiday|Annual leave|leave/i).first()).toBeVisible();
-    // The shift on a day of leave needs an override reason (the default for that check).
-    await saveBar().getByRole("button", { name: "Review and save" }).click();
-    const review = page.getByRole("dialog", { name: "Review and save changes" });
-    await expect(review.getByText("On approved leave that day")).toBeVisible();
-    await expect(review.getByRole("button", { name: "Save changes" })).toBeDisabled();
-    await review
-      .getByLabel("Reason for overriding (recorded)")
-      .fill("Leave agreed after the rota was set");
-    await review.getByRole("button", { name: "Save changes" }).click();
-    await expect(saveBar()).toBeHidden();
+    // Step 1: who, when, type and duration (the person and day come from the cell).
+    const leave = page.getByRole("dialog", { name: "Leave details" });
+    await expect(leave.getByLabel("Who is taking leave?")).toHaveValue(/.+/);
+    await leave.getByPlaceholder("Search leave types").fill("holi");
+    await leave.getByRole("radio", { name: /Holiday leave/ }).check();
+    await expect(leave.getByRole("radio", { name: /TOIL/ })).toHaveCount(0);
+    await leave.getByRole("radio", { name: "Full day" }).check();
+    await leave.getByRole("button", { name: "Next" }).click();
+    // Step 2: the overlapping shift, what to do with it, balance, approved or pending.
+    const review = page.getByRole("dialog", { name: "Review and submit" });
+    await expect(review.getByText("The leave overlaps 1 shift")).toBeVisible();
+    await expect(review.getByText("Holiday entitlement")).toBeVisible();
+    await review.getByRole("radio", { name: /Keep on the rota/ }).check();
+    await review.getByRole("radio", { name: "Approved" }).check();
+    if (shots) await page.screenshot({ path: `${shots}/leave-window.png` });
+    await review.getByRole("button", { name: "Submit" }).click();
+    await expect(page.getByText("Leave recorded.")).toBeVisible();
+    await expect(
+      todayCell.getByRole("button", { name: /^Holiday leave: Sam Staff/ }),
+    ).toBeVisible();
 
     await page.goto(`/app/${slug}`);
     await expect(row).toHaveAttribute("data-status", "leave");
     if (shots) await page.screenshot({ path: `${shots}/dashboard-working-today.png` });
+
+    // The leave can be deleted from the rota again (the confirm is accepted above).
+    await page.goto(`/app/${slug}/rota`);
+    await todayCell.getByRole("button", { name: /^Holiday leave: Sam Staff/ }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Delete leave" }).click();
+    await expect(page.getByText("Leave deleted. The person has been told.")).toBeVisible();
+    await expect(todayCell.getByRole("button", { name: /^Holiday leave: Sam Staff/ })).toHaveCount(
+      0,
+    );
   });
 
   expect(consoleErrors.filter((e) => !/favicon|Failed to load resource/.test(e))).toEqual([]);

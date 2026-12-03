@@ -161,7 +161,9 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
       .eq("location_id", locationId),
     supabase
       .from("leave_types")
-      .select("id, name, archived_at, sort_order")
+      .select(
+        "id, name, archived_at, sort_order, system_key, pay_type, uses_allowance, reason_required, reason_prompt",
+      )
       .eq("organisation_id", org)
       .order("sort_order"),
     supabase
@@ -332,7 +334,15 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
     /** Leave types a manager can record (not archived). */
     leaveTypes: (typesRes.data ?? [])
       .filter((x) => !x.archived_at)
-      .map((x) => ({ id: x.id, name: x.name })),
+      .map((x) => ({
+        id: x.id,
+        name: x.name,
+        systemKey: x.system_key,
+        payType: x.pay_type as "paid" | "unpaid" | "statutory",
+        usesAllowance: x.uses_allowance,
+        reasonRequired: x.reason_required,
+        reasonPrompt: x.reason_prompt,
+      })),
     settings,
     departments,
     /** Departments this person can plan (pickers); all of them for staff views. */

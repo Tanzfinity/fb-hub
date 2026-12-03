@@ -394,6 +394,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
     leave: data.leave
       .filter((l) => manager || l.membership_id === ws.membershipId || l.status === "approved")
       .map((l) => ({
+        id: l.id,
         membershipId: l.membership_id,
         from: l.starts_on,
         to: l.ends_on,
@@ -453,10 +454,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
       />
     ) : undefined,
     tools: manager ? (
-      <nav
-        aria-label={t("tools.title")}
-        className="rota-tools"
-      >
+      <nav aria-label={t("tools.title")} className="rota-tools">
         <span className="text-xs font-semibold">{t("tools.title")}</span>
         <Link href={`${base}/planning`} className={toolLink}>
           <Settings2 className="size-3.5" aria-hidden />
@@ -663,7 +661,6 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
           canSave={allWeekShifts.length > 0}
         />
       ) : null}
-
 
       <p className="text-muted-foreground text-xs">{t("disclaimer")}</p>
     </div>

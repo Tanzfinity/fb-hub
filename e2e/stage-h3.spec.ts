@@ -78,14 +78,21 @@ test("Stage H3a: types of leave, bank holidays and recorded absences", async ({ 
     await phone.waitForURL(`**/app/${slug}`);
   });
 
-  await test.step("the workspace starts with UK leave types and no sickness type", async () => {
+  await test.step("the workspace starts with the default leave types", async () => {
     await page.goto(`/app/${slug}/rota`);
     await page.getByRole("link", { name: "Leave and absence" }).click();
     await expect(page.getByRole("heading", { name: "Types of leave" })).toBeVisible();
-    for (const name of ["Holiday", "Bank holiday", "Time off in lieu", "No-show"])
+    for (const name of [
+      "Holiday leave",
+      "Bank holiday",
+      "TOIL (lieu day)",
+      "Unpaid absence / no-show",
+      "Statutory sick leave",
+    ])
       await expect(page.locator("summary").filter({ hasText: name }).first()).toBeVisible();
-    await expect(page.getByText(/Sick/)).toHaveCount(0);
-    await expect(page.getByText(/Record only the type of absence/)).toBeVisible();
+    await expect(
+      page.getByText(/records only that someone was off, never the reason/),
+    ).toBeVisible();
   });
 
   await test.step("owner adds a type that needs no approval", async () => {
@@ -131,7 +138,7 @@ test("Stage H3a: types of leave, bank holidays and recorded absences", async ({ 
   await test.step("owner records a no-show; the person sees it but can't cancel it", async () => {
     await page.goto(`/app/${slug}/rota/leave`);
     await page.locator("#rec-person").selectOption({ label: "Sam Staff" });
-    await page.locator("#rec-type").selectOption({ label: "No-show" });
+    await page.locator("#rec-type").selectOption({ label: "Unpaid absence / no-show" });
     await page.locator("#rec-from").fill(plusDays(week, 4));
     await page.locator("#rec-to").fill(plusDays(week, 4));
     await page.getByRole("button", { name: "Record", exact: true }).click();
@@ -154,7 +161,9 @@ test("Stage H3a: types of leave, bank holidays and recorded absences", async ({ 
     await page.getByRole("button", { name: "Withdraw" }).first().click();
     await expect(page.getByText("Withdrawn.")).toBeVisible();
     await page.goto(`/app/${slug}/rota?week=${week}`);
-    await expect(page.getByRole("row").filter({ hasText: "Sam Staff" }).getByText("No-show")).toHaveCount(0);
+    await expect(
+      page.getByRole("row").filter({ hasText: "Sam Staff" }).getByText("No-show"),
+    ).toHaveCount(0);
   });
 
   expect(consoleErrors).toEqual([]);

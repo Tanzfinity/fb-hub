@@ -1844,7 +1844,9 @@
       "removed": "Removed",
       "was": "was {when}",
       "blackoutsTitle": "Blackout dates",
-      "blackoutsHint": "Leave on these dates is unlikely to be approved. You can still ask."
+      "blackoutsHint": "Leave on these dates is unlikely to be approved. You can still ask.",
+      "needsReason": "{name} (reason needed)",
+      "noteHint": "Do not include health details."
     },
     "leaveKinds": {
       "annual_leave": "Annual leave",
@@ -2195,7 +2197,7 @@
       "types": {
         "title": "Types of leave",
         "hint": "Set how each type is paid and who can ask for it. Changes apply to new leave; leave already booked keeps its type.",
-        "noHealth": "Record only the type of absence, never the reason. Health information (including sickness) is special category data, and Taventra Hub does not store it until your business has the right policy and assessment in place. Your payroll provider calculates statutory sick, maternity and paternity pay.",
+        "noHealth": "Statutory sick leave records only that someone was off, never the reason. Do not record health details (including the cause of sickness) anywhere: health information is special category data and needs the right policy and assessment first. Your payroll provider calculates statutory sick, maternity and paternity pay.",
         "save": "Save",
         "archive": "Archive",
         "restore": "Bring back",
@@ -2214,7 +2216,11 @@
         "needsApproval": "Needs a manager's approval",
         "staffCanRequest": "Staff can ask for it",
         "staffCanRequestHint": "Turn off for types only a manager records, such as a no-show.",
-        "attendance": "Shows in attendance reports as"
+        "attendance": "Shows in attendance reports as",
+        "reasonRequired": "Needs a reason",
+        "reasonRequiredHint": "Leave of this type can't be saved without a reason. Never ask for health details.",
+        "reasonPrompt": "What to ask for (optional)",
+        "reasonPromptHint": "Shown under the reason box when this type of leave is recorded or requested."
       },
       "attendance": {
         "none": "Not an attendance issue",
@@ -2348,7 +2354,6 @@
       "addShift": "Add a shift",
       "addShiftButton": "Add shift",
       "recordLeave": "Record leave from this day",
-      "recordLeaveButton": "Record leave",
       "markDayOff": "Mark as day off",
       "clearDayOff": "Remove day off",
       "dayOff": "Day off",
@@ -2360,12 +2365,6 @@
       "wholeProperty": "Whole property",
       "draftHint": "Added to your unsaved changes. Nothing is saved until you review and save them.",
       "back": "Back",
-      "leaveType": "Type",
-      "until": "Last day",
-      "sameDay": "This day only.",
-      "beyondWeek": "Runs past this week.",
-      "openShifts": "Turn their shifts on these days into open shifts",
-      "leaveHint": "Recorded as approved. It shows on their leave and in payroll.",
       "changePerson": "Change person",
       "choosePerson": "Choose someone",
       "change": "Change",
@@ -2393,7 +2392,10 @@
       "toDay": "Day",
       "openShift": "Open shift",
       "moveButton": "Move",
-      "copyButton": "Copy"
+      "copyButton": "Copy",
+      "leaveMenuLabel": "{label}: {name}, {date}. Options",
+      "deleteLeave": "Delete leave",
+      "deleteLeaveConfirm": "Delete this leave for {name}? It is kept in their history as cancelled and they are told."
     },
     "board": {
       "unsaved": "Unsaved",
@@ -2574,7 +2576,8 @@
       },
       "weekPlanLink": "Budget, forecast and comments",
       "build": "Build week",
-      "buildAdded": "{count, plural, one {# change added} other {# changes added}} to the board. Review and save when ready."
+      "buildAdded": "{count, plural, one {# change added} other {# changes added}} to the board. Review and save when ready.",
+      "recordLeave": "Record leave"
     },
     "history": {
       "title": "Rota history",
@@ -2807,6 +2810,83 @@
       "sameTimes": "The start and end times must be different.",
       "endBeforeStart": "The end date is before the first week.",
       "titleFor": "Regular shifts for {name}"
+    },
+    "leaveWindow": {
+      "title": "Leave details",
+      "reviewTitle": "Review and submit",
+      "stepOf": "Step {n} of 2",
+      "who": "Who is taking leave?",
+      "choosePerson": "Choose a person",
+      "start": "When does the leave start?",
+      "type": "Leave type",
+      "searchTypes": "Search leave types",
+      "noTypes": "No leave types match.",
+      "usesAllowance": "Uses the holiday allowance",
+      "duration": "Duration",
+      "durations": {
+        "full": "Full day",
+        "part": "Part day",
+        "multi": "Multiple days"
+      },
+      "from": "From",
+      "to": "To",
+      "lastDay": "Last day of leave",
+      "draftNote": "Leave is saved straight away. Your unsaved rota changes stay as they are.",
+      "overlaps": "{n, plural, one {The leave overlaps # shift} other {The leave overlaps # shifts}}",
+      "overlapQuestion": "What would you like to do with the overlapping shifts?",
+      "overlap": {
+        "keep": "Keep on the rota",
+        "vacate": "Make them open shifts",
+        "delete": "Delete them from the rota"
+      },
+      "overlapHint": {
+        "keep": "The shifts stay with this person.",
+        "vacate": "The shifts stay on the rota with nobody assigned, so someone else can cover them.",
+        "delete": "The shifts are removed. Published shifts are recorded in the rota history."
+      },
+      "noOverlaps": "No shifts overlap this leave.",
+      "hoursPerDay": "Hours per day",
+      "team": "Team",
+      "noTeam": "No team",
+      "table": {
+        "date": "Date",
+        "hours": "Hours",
+        "team": "Team",
+        "more": "{n, plural, one {and # more day} other {and # more days}}"
+      },
+      "entitlement": "Holiday entitlement",
+      "balanceLine": "{entitlement} days · {booked} booked · {pending} pending",
+      "after": "Left after this leave",
+      "daysLeft": "{n} days",
+      "insufficient": "Insufficient balance",
+      "payable": "Payable",
+      "payableHours": "{n} hours",
+      "unpaid": "Unpaid",
+      "reason": "Reason for leave (optional)",
+      "reasonRequired": "Reason for leave (required)",
+      "reasonHint": "Do not include health details.",
+      "sickNote": "Sick leave records only that the person was off. Do not record the reason or any health details here.",
+      "createAs": "Create this leave as",
+      "asApproved": "Approved",
+      "asPending": "Pending (needs approval)",
+      "previous": "Previous",
+      "next": "Next",
+      "cancel": "Cancel",
+      "submit": "Submit",
+      "savedApproved": "Leave recorded.",
+      "savedPending": "Leave recorded as pending.",
+      "savedVacated": "{n, plural, one {Leave recorded. # shift is now an open shift.} other {Leave recorded. # shifts are now open shifts.}}",
+      "savedDeleted": "{n, plural, one {Leave recorded. # shift was deleted.} other {Leave recorded. # shifts were deleted.}}",
+      "deleted": "Leave deleted. The person has been told.",
+      "errors": {
+        "missing": "Choose who, the start date and the type of leave.",
+        "dates": "The last day must be after the first day.",
+        "times": "The end time must be after the start time.",
+        "when": "Check the dates and times.",
+        "reason": "This type of leave needs a reason.",
+        "hours": "Enter the hours per day (up to 24).",
+        "generic": "Something went wrong. Try again."
+      }
     }
   },
   "time": {

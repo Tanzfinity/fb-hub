@@ -31,7 +31,13 @@ export class ActionError extends Error {}
  */
 export async function runAction(
   formData: FormData | { orgSlug: string },
-  options: { namespace: string; permissions?: PermissionKey[]; module?: ModuleKey },
+  options: {
+    namespace: string;
+    permissions?: PermissionKey[];
+    module?: ModuleKey;
+    /** Set false for actions that only read (nothing to refresh). */
+    revalidate?: boolean;
+  },
   fn: (ctx: ActionContext) => Promise<ActionResult | void>,
 ): Promise<ActionResult> {
   const common = (await getTranslations("actions")) as unknown as Translate;
@@ -47,7 +53,7 @@ export async function runAction(
     const supabase = await createClient();
     const base = `/app/${ws.organisation.slug}`;
     const result = await fn({ ws, supabase, t, base });
-    revalidatePath(base, "layout");
+    if (options.revalidate !== false) revalidatePath(base, "layout");
     return { status: "success", message: common("saved"), ...result, at: Date.now() };
   } catch (error) {
     if (isNextControlFlow(error)) throw error;

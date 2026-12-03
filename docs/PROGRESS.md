@@ -43,6 +43,8 @@ _Last updated: 03/12/2026 · One-page summary of where Taventra Hub stands. Deta
 
 **Rota board improvements (03/12/2026, owner request):** lighter and faster board, smooth drag to move or copy, "Day off" on empty cells, change a person's shifts to someone else from their name, "Add person", full screen and a closed-by-default stats panel for more room, and a Department filter that takes several departments at once. Vercel Functions pinned to London in `vercel.json`.
 
+**Leave window (03/12/2026, owner request):** "Record leave" on the rota opens a two-step window like the owner's previous system. Step 1: who, start date, a searchable list of leave types, and full day, part day or several days. Step 2 (Review and submit): the shifts the leave overlaps, with a choice to keep them, make them open shifts or delete them; hours per day and team; holiday entitlement and what is left ("Insufficient balance" when it goes below zero); payable hours; a reason (required for some types); approved or pending. It saves at once, and the leave can be deleted again from its badge on the rota (kept in history as cancelled, and the person is told). The default types are now the owner's list, including Statutory sick leave, which records only that someone was off (no reason, no documents). No document uploads.
+
 ## 4. Showcase demo
 
 - **What it is:** "Oakmere House Hotel & Brasserie", a fictional hotel and brasserie with 70 people. It covers rotas, tasks, checklists, procedures, incidents, briefings, allergens, food safety records, countersigned checklists and the R4–R6 rota planning data.
