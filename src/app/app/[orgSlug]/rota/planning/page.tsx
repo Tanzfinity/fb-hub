@@ -18,6 +18,9 @@ import {
   saveValidationRules,
 } from "@/modules/rota/planning-actions";
 import { LEVELS, readRules, RULES } from "@/modules/rota/checks";
+import { createTag, deleteTag, setPersonTags } from "@/modules/rota/tag-actions";
+import { listTeam } from "@/core/people";
+import { DEPARTMENT_COLOURS, deptClass } from "@/core/department-colours";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("rota.planning");
@@ -43,41 +46,53 @@ export default async function RotaPlanningPage({
   const slug = ws.organisation.slug;
   const { current } = await getCurrentProperty(ws);
   const none = Promise.resolve({ data: [] as never[] });
-  const [requirements, templates, departments, settings] = await Promise.all([
-    current
-      ? supabase
-          .from("staffing_requirements")
-          .select("id, weekday, start_time, end_time, headcount, department_id, role_label")
-          .eq("organisation_id", org)
-          .eq("location_id", current.id)
-          .order("weekday")
-          .order("start_time")
-      : none,
-    current
-      ? supabase
-          .from("rota_templates")
-          .select("id, name, created_at")
-          .eq("organisation_id", org)
-          .eq("location_id", current.id)
-          .order("name")
-      : none,
-    current
-      ? supabase
-          .from("departments")
-          .select("id, name")
-          .eq("organisation_id", org)
-          .eq("location_id", current.id)
-          .is("archived_at", null)
-          .order("name")
-      : none,
-    supabase
-      .from("rota_settings")
-      .select(
-        "swaps_need_approval, availability_needs_approval, leave_year_start_month, default_leave_days, validation_rules",
-      )
-      .eq("organisation_id", org)
-      .maybeSingle(),
-  ]);
+  const [requirements, templates, departments, settings, tags, tagMembers, team] =
+    await Promise.all([
+      current
+        ? supabase
+            .from("staffing_requirements")
+            .select("id, weekday, start_time, end_time, headcount, department_id, role_label")
+            .eq("organisation_id", org)
+            .eq("location_id", current.id)
+            .order("weekday")
+            .order("start_time")
+        : none,
+      current
+        ? supabase
+            .from("rota_templates")
+            .select("id, name, created_at")
+            .eq("organisation_id", org)
+            .eq("location_id", current.id)
+            .order("name")
+        : none,
+      current
+        ? supabase
+            .from("departments")
+            .select("id, name")
+            .eq("organisation_id", org)
+            .eq("location_id", current.id)
+            .is("archived_at", null)
+            .order("name")
+        : none,
+      supabase
+        .from("rota_settings")
+        .select(
+          "swaps_need_approval, availability_needs_approval, leave_year_start_month, default_leave_days, validation_rules",
+        )
+        .eq("organisation_id", org)
+        .maybeSingle(),
+      supabase
+        .from("rota_tags")
+        .select("id, name, colour")
+        .eq("organisation_id", org)
+        .order("name"),
+      supabase.from("rota_tag_members").select("tag_id, membership_id").eq("organisation_id", org),
+      listTeam(ws),
+    ]);
+  const tagsOf = new Map<string, Set<string>>();
+  for (const m of tagMembers.data ?? [])
+    tagsOf.set(m.membership_id, (tagsOf.get(m.membership_id) ?? new Set()).add(m.tag_id));
+  const tc = await getTranslations("departmentColours");
   const dept = new Map((departments.data ?? []).map((d) => [d.id, d.name]));
   const s = settings.data ?? {
     swaps_need_approval: true,
@@ -290,6 +305,101 @@ export default async function RotaPlanningPage({
               ) : null}
             </fieldset>
           </ActionForm>
+        </CardContent>
+      </Card>
+
+      <Card id="tags">
+        <CardHeader>
+          <CardTitle>{t("tags.title")}</CardTitle>
+          <CardDescription>{t("tags.hint")}</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-5">
+          {(tags.data ?? []).length ? (
+            <ul className="flex flex-wrap gap-2" aria-label={t("tags.title")}>
+              {(tags.data ?? []).map((tag) => (
+                <li
+                  key={tag.id}
+                  className={`${deptClass(tag.colour)} border-border flex items-center gap-1 rounded-full border py-0.5 pr-1 pl-2 text-sm`}
+                >
+                  <span className="dept-swatch inline-block size-2.5 rounded-full" aria-hidden />
+                  {tag.name}
+                  <ActionForm action={deleteTag} hideSuccess className="gap-0">
+                    <input type="hidden" name="orgSlug" value={slug} />
+                    <input type="hidden" name="tagId" value={tag.id} />
+                    <SubmitButton
+                      size="sm"
+                      variant="ghost"
+                      aria-label={t("tags.delete", { name: tag.name })}
+                      className="h-6 px-1.5"
+                    >
+                      ×
+                    </SubmitButton>
+                  </ActionForm>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-muted-foreground text-sm">{t("tags.none")}</p>
+          )}
+          <ActionForm action={createTag} className="flex-row flex-wrap items-end gap-3">
+            <input type="hidden" name="orgSlug" value={slug} />
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="tag-name">{t("tags.name")}</Label>
+              <Input id="tag-name" name="name" required maxLength={40} className="w-56" />
+            </div>
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="tag-colour">{t("tags.colour")}</Label>
+              <Select id="tag-colour" name="colour" defaultValue="teal" className="w-40">
+                {DEPARTMENT_COLOURS.map((c) => (
+                  <option key={c} value={c}>
+                    {tc(c)}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <SubmitButton size="md">{t("tags.add")}</SubmitButton>
+          </ActionForm>
+          {(tags.data ?? []).length ? (
+            <details>
+              <summary className="text-primary cursor-pointer text-sm font-semibold">
+                {t("tags.people")}
+              </summary>
+              <ul className="divide-border mt-2 flex flex-col divide-y">
+                {team.map((p) => (
+                  <li key={p.membershipId} className="py-2">
+                    <ActionForm
+                      action={setPersonTags}
+                      className="flex-row flex-wrap items-center gap-x-4 gap-y-2"
+                    >
+                      <input type="hidden" name="orgSlug" value={slug} />
+                      <input type="hidden" name="membershipId" value={p.membershipId} />
+                      <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                        <legend className="float-left mr-3 w-40 truncate text-sm font-semibold">
+                          {p.name}
+                        </legend>
+                        {(tags.data ?? []).map((tag) => (
+                          <label key={tag.id} className="flex items-center gap-1.5 text-sm">
+                            <input
+                              type="checkbox"
+                              name="tagId"
+                              value={tag.id}
+                              defaultChecked={tagsOf.get(p.membershipId)?.has(tag.id) ?? false}
+                              className="size-4"
+                            />
+                            {tag.name}
+                          </label>
+                        ))}
+                      </fieldset>
+                      <SubmitButton size="sm" variant="secondary">
+                        {t("tags.save")}
+                      </SubmitButton>
+                    </ActionForm>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+          <p className="text-muted-foreground text-xs">{t("tags.privacy")}</p>
         </CardContent>
       </Card>
 

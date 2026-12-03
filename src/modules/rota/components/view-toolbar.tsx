@@ -120,6 +120,8 @@ export async function ViewToolbar({
                 <option value="staff">{t("groups.staff")}</option>
                 <option value="department">{t("groups.department")}</option>
                 <option value="stacked">{t("groups.stacked")}</option>
+                <option value="role">{t("groups.role")}</option>
+                <option value="shiftGroup">{t("groups.shiftGroup")}</option>
               </AutoSubmitSelect>
             </div>
           ) : (

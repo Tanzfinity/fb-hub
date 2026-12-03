@@ -772,6 +772,13 @@ export type Database = {
         default_leave_days: number; updated_at: string; bank_holiday_region: string; leave_day_hours: number;
         availability_needs_approval: boolean; validation_rules: Json;
       }>;
+      rota_tags: Tbl<{
+        id: string; organisation_id: string; name: string; colour: string;
+        created_by: string | null; created_at: string;
+      }>;
+      rota_tag_members: Tbl<{
+        organisation_id: string; tag_id: string; membership_id: string; created_at: string;
+      }>;
       rota_days_off: Tbl<{
         id: string; organisation_id: string; membership_id: string; day: string;
         created_by: string | null; created_at: string;

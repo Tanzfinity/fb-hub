@@ -226,6 +226,7 @@ _Last updated: 01/12/2026_
 - **Privacy on the board:** staff never receive other people's job titles, contracted hours, employment type or labour cost; labour cost needs `pay.manage` plus an `aal2` session as before.
 - Nothing is published or notified automatically; publishing and reverting each need an explicit confirmation.
 - Tests: `rota_versions_test.sql` 11/11.
+- **Staff tags** (R4) are visible only to people with `rota.manage`; tagging is limited to the people a manager plans for (`rls_manageable_members`). The board passes tags to managers only. Tests: `rota_tags_test.sql` 5/5.
 
 ## 2. Rules (mandatory)
 

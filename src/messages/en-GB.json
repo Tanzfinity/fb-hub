@@ -1969,6 +1969,18 @@
         },
         "levelsHint": "Block: the change cannot be saved. Allow with a recorded reason: only people allowed to override rota checks can save it, and must say why. Warn only: shown, nothing else.",
         "save": "Save checks"
+      },
+      "tags": {
+        "title": "Staff tags",
+        "hint": "Labels for planning, such as Key holder or Cocktail trained. Use them to filter, group or spotlight the rota board.",
+        "none": "No tags yet.",
+        "name": "Tag name",
+        "colour": "Colour",
+        "add": "Add tag",
+        "delete": "Remove the tag {name}",
+        "people": "Who has which tag",
+        "save": "Save",
+        "privacy": "Only people who plan the rota can see tags. Do not use them for health, family or other sensitive personal details."
       }
     },
     "months": {
@@ -2071,7 +2083,9 @@
       "groups": {
         "staff": "Person",
         "department": "Department",
-        "stacked": "Stacked (everyone per day)"
+        "stacked": "Stacked (everyone per day)",
+        "role": "By job title",
+        "shiftGroup": "By shift group"
       },
       "apply": "Show",
       "print": "Print rota",
@@ -2404,7 +2418,8 @@
         "changed": "Changed since published",
         "includesUnsaved": "Figures include your unsaved changes.",
         "staffType": "Staff type",
-        "clearFilter": "Show everyone"
+        "clearFilter": "Show everyone",
+        "tags": "Tags"
       },
       "reviewTitle": "Review and save changes",
       "publishTitle": "Publish this week",
@@ -2451,6 +2466,41 @@
       },
       "history": {
         "open": "Edit history and publications"
+      },
+      "mode": {
+        "label": "Show the rota as",
+        "grid": "Grid",
+        "stats": "Stats"
+      },
+      "spotlight": {
+        "label": "Spotlight",
+        "none": "Nobody (show all)",
+        "people": "People",
+        "roles": "Job titles",
+        "groups": "Shift groups",
+        "departments": "Departments",
+        "tags": "Tags",
+        "count": "{n, plural, one {# shift} other {# shifts}} highlighted; the rest are dimmed."
+      },
+      "group": {
+        "noRole": "No job title",
+        "noShiftGroup": "No shift group"
+      },
+      "statsView": {
+        "caption": "Hours and shifts per person this week",
+        "person": "Person",
+        "shifts": "Shifts",
+        "hours": "Hours",
+        "contracted": "Contracted",
+        "difference": "Difference",
+        "days": "Days worked",
+        "lates": "Late finishes",
+        "training": "Training hours",
+        "daysOff": "Days off",
+        "leave": "Days on leave",
+        "warnings": "Warnings",
+        "total": "Total",
+        "hint": "Includes unsaved changes. Late finishes are shifts ending at 23:00 or later. Warnings are from the saved rota."
       }
     },
     "history": {
@@ -2504,6 +2554,14 @@
     },
     "rules": {
       "saved": "Checks saved."
+    },
+    "tags": {
+      "created": "Tag added.",
+      "deleted": "Tag removed.",
+      "saved": "Tags saved.",
+      "errors": {
+        "duplicate": "There is already a tag with that name."
+      }
     }
   },
   "time": {

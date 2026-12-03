@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Added — 03/12/2026 · Rota board R4: Spotlight, grouping, tags, stats view (owner request)
+- **Spotlight** (rota board): pick a person, job title, shift group, department or tag; matching shifts are outlined and the rest dimmed. Nothing is filtered out, so cover stays visible.
+- **Grouping** by job title or by shift group (each person's main shift label that week), as well as by person, department or stacked.
+- **Staff tags** (Rota → Staffing levels and settings → Staff tags): rota managers create tags such as "Key holder" and tick who has them. Tags show under each name on the board and can filter it (Stats and tools panel). Only people who plan the rota can see tags; the page asks not to use them for sensitive personal details. New tables `rota_tags`, `rota_tag_members` (migration `rota_staff_tags`).
+- **Stats view**: a Grid / Stats switch. Stats shows one row per person (shifts, hours, contracted, difference, days worked, late finishes, training hours, days off, days on leave, warnings) with totals, including unsaved changes.
+- Tests: `rota_tags_test.sql` 5/5; end-to-end checks for Spotlight, Stats and grouping in `e2e/rota-quick.spec.ts`.
+
 ### Added — 03/12/2026 · Rota board: drafts, drag and drop, checks before saving (owner request, R1–R3)
 - **New rota board** (week view): a dense, spreadsheet-style grid with the header row and staff column fixed while scrolling. Each person shows their job title, planned hours against contracted hours with a progress bar, and Working Time notes. Each day shows hours planned against the hours the staffing levels need. A key explains the colours and marks (department colour, draft, changed since published, unsaved, open shift, leave, not available, training). Empty cells have an "Add shift" button.
 - **Edits are drafts until saved.** Dragging a shift moves it; holding Shift while dropping copies it and keeps the original. A "Move shift" / "Copy shift" label and a preview in the target cell show what will happen. A drag starts only after the pointer moves a little, so clicks stay clicks; Escape cancels. On touch screens, and from the keyboard, each shift's menu has **Move** and **Copy** to any person (or open) and day. The cell and shift menus (add shift, leave, day off, change person, make open, remove) also only change the draft now.

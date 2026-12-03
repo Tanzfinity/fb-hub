@@ -50,7 +50,9 @@ async function drag(page: Page, from: Locator, to: Locator, copy = false) {
   await page.mouse.move(a.x + a.width / 3 + 20, a.y + a.height / 2 + 5, { steps: 4 });
   if (copy) await page.keyboard.down("Shift");
   await page.mouse.move(b.x + b.width / 2, b.y + b.height - 6, { steps: 10 });
-  await expect(page.getByRole("status").filter({ hasText: copy ? "Copy shift" : "Move shift" })).toBeVisible();
+  await expect(
+    page.getByRole("status").filter({ hasText: copy ? "Copy shift" : "Move shift" }),
+  ).toBeVisible();
   await page.mouse.up();
   if (copy) await page.keyboard.up("Shift");
 }
@@ -167,7 +169,9 @@ test("Rota board: drafts, drag to move or copy, save, publish and revert", async
 
     // Move Sam's shift to Thursday with the shift menu (the keyboard and touch way).
     const thu = plusDays(next, 3);
-    await cellOf(samRow(), next).getByRole("button", { name: "Shift options, 10:00–18:00" }).click();
+    await cellOf(samRow(), next)
+      .getByRole("button", { name: "Shift options, 10:00–18:00" })
+      .click();
     const menu = page.getByRole("dialog");
     await menu.getByLabel("Day").selectOption({ index: 3 });
     await menu.getByRole("button", { name: "Move", exact: true }).click();
@@ -197,6 +201,18 @@ test("Rota board: drafts, drag to move or copy, save, publish and revert", async
     if (shots) await page.screenshot({ path: `${shots}/rota-history.png`, fullPage: true });
   });
 
+  await test.step("spotlight, stats view and grouping", async () => {
+    await page.goto(`/app/${slug}/rota?week=${next}`);
+    await page.getByLabel("Spotlight").selectOption({ label: "Sam Staff" });
+    await expect(page.getByRole("status").filter({ hasText: /highlighted/ })).toBeVisible();
+    await page.getByRole("button", { name: "Stats", exact: true }).click();
+    const stats = page.getByRole("table", { name: "Hours and shifts per person this week" });
+    await expect(stats.getByRole("rowheader", { name: /Sam Staff/ })).toBeVisible();
+    await page.getByRole("button", { name: "Grid", exact: true }).click();
+    await page.goto(`/app/${slug}/rota?week=${next}&group=shiftGroup`);
+    await expect(samRow()).toBeVisible();
+  });
+
   await test.step("today: a published shift shows on the dashboard, then same-day leave", async () => {
     await page.goto(`/app/${slug}/rota`);
     const todayCell = cellOf(samRow(), today);
@@ -204,12 +220,22 @@ test("Rota board: drafts, drag to move or copy, save, publish and revert", async
     await todayCell.getByRole("button", { name: /^Add a shift for Sam Staff/ }).click();
     // A shift around now (at most 16 hours), so Sam counts as working today.
     const hour = Number(
-      new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", hourCycle: "h23" }).format(new Date()),
+      new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Europe/London",
+        hour: "2-digit",
+        hourCycle: "h23",
+      }).format(new Date()),
     );
     const from = Math.max(0, Math.min(hour - 2, 9));
     const pad = (n: number) => String(n).padStart(2, "0");
-    await page.getByRole("dialog").getByLabel("Start").fill(`${pad(from)}:05`);
-    await page.getByRole("dialog").getByLabel("End").fill(from + 14 >= 24 ? "23:55" : `${pad(from + 14)}:55`);
+    await page
+      .getByRole("dialog")
+      .getByLabel("Start")
+      .fill(`${pad(from)}:05`);
+    await page
+      .getByRole("dialog")
+      .getByLabel("End")
+      .fill(from + 14 >= 24 ? "23:55" : `${pad(from + 14)}:55`);
     await page.getByRole("dialog").getByRole("button", { name: "Add shift" }).click();
     await reviewAndSave();
     await page.getByRole("button", { name: /^Publish 1 change/ }).click();
@@ -226,8 +252,14 @@ test("Rota board: drafts, drag to move or copy, save, publish and revert", async
 
     await page.goto(`/app/${slug}/rota`);
     await todayCell.getByRole("button", { name: /^Options for Sam Staff/ }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Record leave from this day" }).click();
-    await page.getByRole("dialog").getByLabel("Turn their shifts on these days into open shifts").uncheck();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Record leave from this day" })
+      .click();
+    await page
+      .getByRole("dialog")
+      .getByLabel("Turn their shifts on these days into open shifts")
+      .uncheck();
     await page.getByRole("dialog").getByRole("button", { name: "Record leave" }).click();
     await expect(todayCell.getByText(/Holiday|Annual leave|leave/i).first()).toBeVisible();
     // The shift on a day of leave needs an override reason (the default for that check).
@@ -235,7 +267,9 @@ test("Rota board: drafts, drag to move or copy, save, publish and revert", async
     const review = page.getByRole("dialog", { name: "Review and save changes" });
     await expect(review.getByText("On approved leave that day")).toBeVisible();
     await expect(review.getByRole("button", { name: "Save changes" })).toBeDisabled();
-    await review.getByLabel("Reason for overriding (recorded)").fill("Leave agreed after the rota was set");
+    await review
+      .getByLabel("Reason for overriding (recorded)")
+      .fill("Leave agreed after the rota was set");
     await review.getByRole("button", { name: "Save changes" }).click();
     await expect(saveBar()).toBeHidden();
 

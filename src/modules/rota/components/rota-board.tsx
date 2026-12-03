@@ -7,6 +7,8 @@ import { useTranslations } from "next-intl";
 import {
   BarChart3,
   ChevronRight,
+  Crosshair,
+  LayoutGrid,
   Copy,
   MoveRight,
   RotateCcw,
@@ -54,6 +56,8 @@ export type BoardPerson = {
   isSelf: boolean;
   /** The department used for grouping ("none" when not assigned). */
   group: string;
+  /** Planning tags (managers only; empty for staff). */
+  tagIds: string[];
   defaultDepartment: string | null;
 };
 export type BoardDay = { date: string; label: string; long: string };
@@ -80,7 +84,9 @@ export type RotaBoardProps = {
   /** Saved-rota warnings, already worded. */
   shiftWarnings: Record<string, string[]>;
   personWarnings: Record<string, string[]>;
-  group: "staff" | "department" | "stacked";
+  group: "staff" | "department" | "stacked" | "role" | "shiftGroup";
+  /** Staff tags for filtering, grouping and spotlight (managers only). */
+  tags: { id: string; name: string; colour: string }[];
   manager: boolean;
   shiftHref: string;
   employmentLabels: Record<string, string>;
@@ -118,6 +124,10 @@ export function RotaBoard(props: RotaBoardProps) {
   const [reverting, startRevert] = useTransition();
   const [statsOpen, setStatsOpen] = useState(true);
   const [types, setTypes] = useState<Set<string>>(new Set());
+  const [tagFilter, setTagFilter] = useState<Set<string>>(new Set());
+  /** "" or "person:id", "role:title", "dept:id", "tag:id", "group:label". */
+  const [spotlight, setSpotlight] = useState("");
+  const [mode, setMode] = useState<"grid" | "stats">("grid");
   const [, startRefresh] = useTransition();
 
   const base = useMemo(
@@ -243,9 +253,11 @@ export function RotaBoard(props: RotaBoardProps) {
   }, [manager, draft.shifts, push]);
 
   // ---- Derived figures ----
-  const visiblePeople = types.size
-    ? people.filter((p) => types.has(p.employmentType ?? "none"))
-    : people;
+  const visiblePeople = people.filter(
+    (p) =>
+      (!types.size || types.has(p.employmentType ?? "none")) &&
+      (!tagFilter.size || p.tagIds.some((id) => tagFilter.has(id))),
+  );
   const byCell = useMemo(() => {
     const m = new Map<string, BoardShift[]>();
     for (const s of [...draft.shifts].sort((a, b) => a.startsAt.localeCompare(b.startsAt))) {
@@ -274,7 +286,41 @@ export function RotaBoard(props: RotaBoardProps) {
   const deptName = new Map(props.departments.map((d) => [d.id, d.name]));
   const dayOptions = days.map((d) => ({ date: d.date, label: d.label }));
   const employmentTypes = [...new Set(people.map((p) => p.employmentType ?? "none"))];
-
+  const personById = new Map(people.map((p) => [p.membershipId, p]));
+  const tagName = new Map(props.tags.map((x) => [x.id, x]));
+  const roles = [...new Set(people.map((p) => p.role).filter((r): r is string => !!r))].sort();
+  const shiftGroups = [
+    ...new Set(draft.shifts.map((s) => s.roleLabel).filter((r): r is string => !!r)),
+  ].sort();
+  // Each person's main shift group this week: the shift label with most hours.
+  const mainGroup = (m: string) => {
+    const by = new Map<string, number>();
+    for (const s of draft.shifts)
+      if (s.membershipId === m && s.roleLabel)
+        by.set(s.roleLabel, (by.get(s.roleLabel) ?? 0) + hoursOf(s));
+    return [...by.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  };
+  // Spotlight: highlights matching shifts and people, dims the rest.
+  const [spotKind, spotId] = spotlight
+    ? [spotlight.split(":")[0], spotlight.slice(spotlight.indexOf(":") + 1)]
+    : ["", ""];
+  const personLit = (p: BoardPerson) =>
+    spotKind === "person"
+      ? p.membershipId === spotId
+      : spotKind === "role"
+        ? p.role === spotId
+        : spotKind === "tag"
+          ? p.tagIds.includes(spotId)
+          : spotKind === "dept"
+            ? p.group === spotId
+            : true;
+  const shiftLit = (s: BoardShift) => {
+    if (!spotKind) return true;
+    if (spotKind === "dept") return s.departmentId === spotId;
+    if (spotKind === "group") return s.roleLabel === spotId;
+    const p = s.membershipId ? personById.get(s.membershipId) : undefined;
+    return !!p && personLit(p);
+  };
   const totals = {
     hours: round(
       draft.shifts
@@ -352,6 +398,7 @@ export function RotaBoard(props: RotaBoardProps) {
       s.changed && "ring-warning ring-1",
       unsaved && "ring-accent ring-2",
       dragging && "opacity-40",
+      spotKind && (shiftLit(s) ? "ring-primary ring-2" : "opacity-30"),
     );
     if (!manager) return <div className={cls}>{body}</div>;
     const notes: Record<string, string> = {};
@@ -487,11 +534,30 @@ export function RotaBoard(props: RotaBoardProps) {
         className={cn(
           "border-border bg-surface sticky left-0 z-10 w-44 min-w-44 border-r border-b p-2 text-left align-top font-normal",
           p.isSelf && "bg-accent/5",
+          spotKind && !personLit(p) && "text-muted-foreground",
         )}
       >
         <span className="block truncate text-sm font-semibold">{p.name}</span>
         {p.role ? (
           <span className="text-muted-foreground block truncate text-[11px]">{p.role}</span>
+        ) : null}
+        {p.tagIds.length ? (
+          <span className="mt-0.5 flex flex-wrap gap-1">
+            {p.tagIds.map((id) => {
+              const tag = tagName.get(id);
+              return tag ? (
+                <span
+                  key={id}
+                  className={cn(
+                    deptClass(tag.colour),
+                    "dept-tint border-border rounded-full border px-1.5 text-[10px] leading-4",
+                  )}
+                >
+                  {tag.name}
+                </span>
+              ) : null;
+            })}
+          </span>
         ) : null}
         <span className="mt-1 flex items-center gap-1.5">
           {of ? (
@@ -532,14 +598,28 @@ export function RotaBoard(props: RotaBoardProps) {
   };
 
   const groups =
-    props.group === "department"
-      ? [
-          ...props.departments.map((d) => ({ id: d.id, name: d.name, colour: d.colour })),
-          { id: "none", name: t("view.noDepartment"), colour: "slate" },
-        ]
-          .map((g) => ({ ...g, people: visiblePeople.filter((p) => p.group === g.id) }))
-          .filter((g) => g.people.length)
-      : [{ id: "all", name: "", colour: "", people: visiblePeople }];
+    props.group === "role" || props.group === "shiftGroup"
+      ? (() => {
+          const keyOf = (p: BoardPerson) =>
+            props.group === "role" ? p.role : mainGroup(p.membershipId);
+          const keys = [...new Set(visiblePeople.map(keyOf))].sort((a, b) =>
+            a === null ? 1 : b === null ? -1 : a.localeCompare(b),
+          );
+          return keys.map((k) => ({
+            id: k ?? "none",
+            name: k ?? (props.group === "role" ? tb("group.noRole") : tb("group.noShiftGroup")),
+            colour: "slate",
+            people: visiblePeople.filter((p) => keyOf(p) === k),
+          }));
+        })()
+      : props.group === "department"
+        ? [
+            ...props.departments.map((d) => ({ id: d.id, name: d.name, colour: d.colour })),
+            { id: "none", name: t("view.noDepartment"), colour: "slate" },
+          ]
+            .map((g) => ({ ...g, people: visiblePeople.filter((p) => p.group === g.id) }))
+            .filter((g) => g.people.length)
+        : [{ id: "all", name: "", colour: "", people: visiblePeople }];
 
   const openRow = (
     <tr className="bg-surface-muted/40">
@@ -586,6 +666,128 @@ export function RotaBoard(props: RotaBoardProps) {
     ["bg-surface-muted/70 border border-border", tb("key.unavailable")],
     ["bg-info/20", tb("key.training")],
   ];
+
+  // ---- Stats view: one row per person, from the draft ----
+  const statsTable = () => {
+    const rows = visiblePeople.map((p) => {
+      const mine = draft.shifts.filter((x) => x.membershipId === p.membershipId);
+      const hours = round(mine.reduce((n, x) => n + hoursOf(x), 0));
+      const of = Number(p.contracted ?? 0);
+      const daysWorked = new Set(mine.map(shiftDate)).size;
+      const lates = mine.filter(
+        (x) =>
+          Number(hhmm(x.endsAt).slice(0, 2)) >= 23 ||
+          shiftDate({ startsAt: x.endsAt }) !== shiftDate(x),
+      ).length;
+      const training = round(mine.filter((x) => x.isTraining).reduce((n, x) => n + hoursOf(x), 0));
+      const off = days.filter((d) => draft.daysOff.has(dayKey(p.membershipId, d.date))).length;
+      const onLeave = days.filter((d) => leaveOn(p.membershipId, d.date)?.approved).length;
+      return {
+        p,
+        shifts: mine.length,
+        hours,
+        of,
+        diff: of ? round(hours - of) : null,
+        daysWorked,
+        lates,
+        training,
+        off,
+        onLeave,
+        warnings: (props.personWarnings[p.membershipId] ?? []).length,
+      };
+    });
+    const head = [
+      tb("statsView.person"),
+      tb("statsView.shifts"),
+      tb("statsView.hours"),
+      tb("statsView.contracted"),
+      tb("statsView.difference"),
+      tb("statsView.days"),
+      tb("statsView.lates"),
+      tb("statsView.training"),
+      tb("statsView.daysOff"),
+      tb("statsView.leave"),
+      tb("statsView.warnings"),
+    ];
+    return (
+      <div className="border-border bg-surface min-w-0 flex-1 overflow-x-auto rounded-lg border">
+        <table className="w-full min-w-[760px] text-sm">
+          <caption className="sr-only">{tb("statsView.caption")}</caption>
+          <thead>
+            <tr className="border-border border-b text-left text-xs">
+              {head.map((h, i) => (
+                <th key={h} scope="col" className={cn("p-2", i > 0 && "text-right")}>
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr
+                key={r.p.membershipId}
+                className={cn(
+                  "border-border border-b",
+                  spotKind && !personLit(r.p) && "opacity-40",
+                )}
+              >
+                <th scope="row" className="p-2 text-left font-semibold">
+                  {r.p.name}
+                  {r.p.role ? (
+                    <span className="text-muted-foreground block text-xs font-normal">
+                      {r.p.role}
+                    </span>
+                  ) : null}
+                </th>
+                <td className="p-2 text-right tabular-nums">{r.shifts}</td>
+                <td className="p-2 text-right tabular-nums">{r.hours}</td>
+                <td className="p-2 text-right tabular-nums">{r.of || "–"}</td>
+                <td
+                  className={cn(
+                    "p-2 text-right tabular-nums",
+                    r.diff !== null && r.diff > 0 && "text-warning font-semibold",
+                  )}
+                >
+                  {r.diff === null ? "–" : r.diff > 0 ? `+${r.diff}` : r.diff}
+                </td>
+                <td className="p-2 text-right tabular-nums">{r.daysWorked}</td>
+                <td className="p-2 text-right tabular-nums">{r.lates}</td>
+                <td className="p-2 text-right tabular-nums">{r.training || "–"}</td>
+                <td className="p-2 text-right tabular-nums">{r.off}</td>
+                <td className="p-2 text-right tabular-nums">{r.onLeave}</td>
+                <td
+                  className={cn(
+                    "p-2 text-right tabular-nums",
+                    r.warnings && "text-warning font-semibold",
+                  )}
+                >
+                  {r.warnings}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr className="text-xs font-semibold">
+              <th scope="row" className="p-2 text-left">
+                {tb("statsView.total")}
+              </th>
+              <td className="p-2 text-right tabular-nums">
+                {rows.reduce((n, r) => n + r.shifts, 0)}
+              </td>
+              <td className="p-2 text-right tabular-nums">
+                {round(rows.reduce((n, r) => n + r.hours, 0))}
+              </td>
+              <td className="p-2 text-right tabular-nums">
+                {round(rows.reduce((n, r) => n + r.of, 0))}
+              </td>
+              <td colSpan={7} />
+            </tr>
+          </tfoot>
+        </table>
+        <p className="text-muted-foreground p-2 text-xs">{tb("statsView.hint")}</p>
+      </div>
+    );
+  };
 
   const pub = props.publish;
   const toPublish = pub ? pub.drafts + pub.changed + pub.removed : 0;
@@ -672,9 +874,113 @@ export function RotaBoard(props: RotaBoardProps) {
         {manager ? <span className="text-muted-foreground">{tb("dragHint")}</span> : null}
       </div>
 
+      {manager ? (
+        <div className="flex flex-wrap items-end gap-3 print:hidden">
+          <div
+            className="border-border flex overflow-hidden rounded-md border"
+            role="group"
+            aria-label={tb("mode.label")}
+          >
+            {(
+              [
+                ["grid", LayoutGrid],
+                ["stats", BarChart3],
+              ] as const
+            ).map(([m, Icon]) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={mode === m}
+                onClick={() => setMode(m)}
+                className={cn(
+                  "flex h-9 items-center gap-1.5 px-3 text-sm font-semibold",
+                  mode === m ? "bg-primary text-primary-foreground" : "hover:bg-surface-muted",
+                )}
+              >
+                <Icon className="size-4" aria-hidden />
+                {tb(`mode.${m}`)}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-col gap-1">
+            <label
+              htmlFor="rota-spotlight"
+              className="text-muted-foreground flex items-center gap-1 text-xs font-medium"
+            >
+              <Crosshair className="size-3.5" aria-hidden />
+              {tb("spotlight.label")}
+            </label>
+            <select
+              id="rota-spotlight"
+              value={spotlight}
+              onChange={(e) => setSpotlight(e.target.value)}
+              className="border-border bg-surface h-9 w-56 rounded-md border px-2 text-sm"
+            >
+              <option value="">{tb("spotlight.none")}</option>
+              <optgroup label={tb("spotlight.people")}>
+                {people.map((p) => (
+                  <option key={p.membershipId} value={`person:${p.membershipId}`}>
+                    {p.name}
+                  </option>
+                ))}
+              </optgroup>
+              {roles.length ? (
+                <optgroup label={tb("spotlight.roles")}>
+                  {roles.map((r) => (
+                    <option key={r} value={`role:${r}`}>
+                      {r}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null}
+              {shiftGroups.length ? (
+                <optgroup label={tb("spotlight.groups")}>
+                  {shiftGroups.map((r) => (
+                    <option key={r} value={`group:${r}`}>
+                      {r}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null}
+              {props.departments.length ? (
+                <optgroup label={tb("spotlight.departments")}>
+                  {props.departments.map((d) => (
+                    <option key={d.id} value={`dept:${d.id}`}>
+                      {d.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null}
+              {props.tags.length ? (
+                <optgroup label={tb("spotlight.tags")}>
+                  {props.tags.map((x) => (
+                    <option key={x.id} value={`tag:${x.id}`}>
+                      {x.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null}
+            </select>
+          </div>
+          {spotlight ? (
+            <p role="status" className="text-muted-foreground pb-2 text-xs">
+              {tb("spotlight.count", {
+                n: draft.shifts.filter((x) => shiftLit(x)).length,
+              })}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
+        {mode === "stats" ? statsTable() : null}
         {/* Desktop and tablet: the grid */}
-        <div className="border-border bg-surface hidden min-w-0 flex-1 rounded-lg border md:block">
+        <div
+          className={cn(
+            "border-border bg-surface hidden min-w-0 flex-1 rounded-lg border",
+            mode === "grid" && "md:block",
+          )}
+        >
           <div className="max-h-[75vh] overflow-auto" aria-busy={!!drag}>
             <table className="w-full min-w-[900px] table-fixed border-separate border-spacing-0 text-sm">
               <caption className="sr-only">{t("gridCaption")}</caption>
@@ -817,7 +1123,7 @@ export function RotaBoard(props: RotaBoardProps) {
         </div>
 
         {/* Phones: one day at a time, with the same draft and menus */}
-        <div className="flex flex-col gap-3 md:hidden">
+        <div className={cn("flex flex-col gap-3 md:hidden", mode === "stats" && "hidden")}>
           {days.map((d) => {
             const dayShifts = draft.shifts
               .filter(
@@ -945,6 +1251,45 @@ export function RotaBoard(props: RotaBoardProps) {
                         type="button"
                         className="text-primary self-start text-xs font-semibold hover:underline"
                         onClick={() => setTypes(new Set())}
+                      >
+                        {tb("stats.clearFilter")}
+                      </button>
+                    ) : null}
+                  </fieldset>
+                ) : null}
+                {props.tags.length ? (
+                  <fieldset className="flex flex-col gap-1">
+                    <legend className="mb-1 text-xs font-semibold">{tb("stats.tags")}</legend>
+                    {props.tags.map((x) => (
+                      <label key={x.id} className="flex items-center gap-2 text-xs">
+                        <input
+                          type="checkbox"
+                          className="accent-primary size-4"
+                          checked={tagFilter.has(x.id)}
+                          onChange={(e) =>
+                            setTagFilter((cur) => {
+                              const next = new Set(cur);
+                              if (e.target.checked) next.add(x.id);
+                              else next.delete(x.id);
+                              return next;
+                            })
+                          }
+                        />
+                        <span
+                          className={cn(
+                            deptClass(x.colour),
+                            "dept-swatch inline-block size-2.5 rounded-full",
+                          )}
+                          aria-hidden
+                        />
+                        {x.name}
+                      </label>
+                    ))}
+                    {tagFilter.size ? (
+                      <button
+                        type="button"
+                        className="text-primary self-start text-xs font-semibold hover:underline"
+                        onClick={() => setTagFilter(new Set())}
                       >
                         {tb("stats.clearFilter")}
                       </button>

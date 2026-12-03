@@ -23,6 +23,7 @@ import { Alert } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { createClient } from "@/lib/supabase/server";
 import { getCurrentProperty } from "@/core/properties";
 import { addDays, formatDate, isoToLondonLocal, londonToday } from "@/core/time";
 import { cn } from "@/lib/utils";
@@ -73,11 +74,38 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
     );
   }
 
-  const data = await loadRotaWeek(ws, current.id, monday);
+  const supabaseTags = await createClient();
+  const planner = can(ws, "rota.manage");
+  // Planning tags are for rota managers only (RLS returns nothing to others).
+  const [data, tagRows, tagMemberRows] = await Promise.all([
+    loadRotaWeek(ws, current.id, monday),
+    planner
+      ? supabaseTags
+          .from("rota_tags")
+          .select("id, name, colour")
+          .eq("organisation_id", ws.organisation.id)
+          .order("name")
+      : Promise.resolve({ data: [] as { id: string; name: string; colour: string }[] }),
+    planner
+      ? supabaseTags
+          .from("rota_tag_members")
+          .select("tag_id, membership_id")
+          .eq("organisation_id", ws.organisation.id)
+      : Promise.resolve({ data: [] as { tag_id: string; membership_id: string }[] }),
+  ]);
+  const tagsOf = new Map<string, string[]>();
+  for (const m of tagMemberRows.data ?? [])
+    tagsOf.set(m.membership_id, [...(tagsOf.get(m.membership_id) ?? []), m.tag_id]);
   const { manager, days, people: allPeople, shifts: allWeekShifts, openShifts: allOpen } = data;
   // View options (all in the URL so they can be shared and printed).
   const view = sp.view === "day" ? "day" : "week";
-  const group = sp.group === "department" || sp.group === "stacked" ? sp.group : "staff";
+  const group =
+    sp.group === "department" ||
+    sp.group === "stacked" ||
+    sp.group === "role" ||
+    sp.group === "shiftGroup"
+      ? sp.group
+      : "staff";
   const deptParam = typeof sp.dept === "string" ? sp.dept : "all";
   const deptFilter =
     deptParam === "none" || data.departments.some((d) => d.id === deptParam) ? deptParam : "all";
@@ -339,6 +367,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
         employmentType: manager ? (profile?.employmentType ?? null) : null,
         isSelf: self,
         group: personDept(p.membershipId),
+        tagIds: manager ? (tagsOf.get(p.membershipId) ?? []) : [],
         defaultDepartment:
           (data.memberDepts.get(p.membershipId) ?? []).find((x) =>
             data.plannable.some((dp) => dp.id === x),
@@ -380,6 +409,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
     shiftWarnings: manager ? shiftWarnings : {},
     personWarnings: manager ? personWarnings : {},
     group,
+    tags: manager ? (tagRows.data ?? []) : [],
     manager,
     shiftHref: `${base}/shifts`,
     employmentLabels: {
@@ -534,7 +564,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
         days={days}
         dayLabels={days.map((d) => `${tw(String(dow(d)))} ${formatDate(d).slice(0, 5)}`)}
         departments={manager ? data.plannable : data.departments}
-        printHref={`${base}/print?${new URLSearchParams({ week: monday, dept: deptFilter, group: group === "stacked" ? "staff" : group }).toString()}`}
+        printHref={`${base}/print?${new URLSearchParams({ week: monday, dept: deptFilter, group: group === "department" ? "department" : "staff" }).toString()}`}
         counts={Object.fromEntries(
           days.map((d) => [d, shifts.filter((x) => dayOf(x.starts_at) === d).length]),
         )}

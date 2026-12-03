@@ -28,6 +28,7 @@ _Started 02/12/2026. A living list of everything Taventra Hub must follow, so we
 | 1.13 | **Sub-processors listed** in the privacy notice: Supabase (database, auth, storage), Vercel (hosting), push services (Google FCM, Apple and Mozilla push gateways for notifications). | ☐ | Check each vendor's DPA. |
 | 1.14 | **Cookies:** only strictly necessary cookies (sign-in session, chosen property). No analytics or advertising cookies. If any are added, a consent banner is needed under PECR. | ◐ | **[A]** Re-check if analytics are ever added. |
 | 1.15 | **Location at clock-in (H2):** recorded only at clock events, shown on screen each time, visible to the person and their time managers only, with no external map services. | ☑ | Built 02/12/2026; SECURITY.md §1m; `time_attendance_test.sql` 9/9. |
+| 1.16 | **Rota staff tags (R4):** free-text planning labels on people, visible only to rota managers. Customers should not use them for special category or other sensitive data (health, religion, family circumstances). | ◐ | Built 03/12/2026; the settings page warns against sensitive tags and RLS limits who sees them (SECURITY.md §1x). **[A]** Mention tags in the staff privacy notice template (1.4) and the record of processing (1.5). |
 
 ## 2. Security (CLAUDE.md non-negotiables)
 
