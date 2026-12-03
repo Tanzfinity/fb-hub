@@ -23,6 +23,7 @@ import {
   TriangleAlert,
   UserRound,
   Users,
+  UtensilsCrossed,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -47,6 +48,7 @@ const ICONS: Record<string, LucideIcon> = {
   rota: CalendarDays,
   clock: Clock,
   timesheets: Timer,
+  allergens: UtensilsCrossed,
 };
 
 export type NavItem = {

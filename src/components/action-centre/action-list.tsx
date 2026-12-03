@@ -9,8 +9,10 @@ import {
   ListChecks,
   Megaphone,
   MessagesSquare,
+  ShieldAlert,
   SquareCheckBig,
   TriangleAlert,
+  UtensilsCrossed,
   type LucideIcon,
 } from "lucide-react";
 import { Badge, EmptyState } from "@/components/ui/feedback";
@@ -28,6 +30,9 @@ const ICONS: Record<string, LucideIcon> = {
   handover_unacknowledged: MessagesSquare,
   incident_open: TriangleAlert,
   briefing_unread: Megaphone,
+  allergen_review: ShieldAlert,
+  allergen_unapproved: UtensilsCrossed,
+  allergen_unread: BookOpenCheck,
 };
 
 const SEVERITY = {

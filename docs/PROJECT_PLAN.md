@@ -115,6 +115,9 @@ The owner reviewed the audit and design proposal (`docs/design/experience-propos
 | — | 02/12/2026 owner request before Stage I: platform admin Businesses dashboard (overview, search, modules, demos, suspend/reactivate, audit log) | ✔ approved 02/12/2026 |
 | I | Onboarding and staff accounts (documents, pay rates, tips, payslips, payroll export). F&B Hub will not run payroll itself | Stage I ✔ approved 02/12/2026: HR & Pay module (personal details with encrypted NI, pay rates, payroll export, rota labour cost, HR access log) behind two-step sign-in. Later: documents (deferred by owner), retention and automatic deletion (needs a scheduled job), tips, minimum-wage age checks |
 
+## 3h. Phase 5a completion report (03/12/2026) — allergens and recipe change control
+Delivered (staff-facing only): suppliers; ingredients with the 14 allergens (Contains needs the named cereal or nut, May contain needs a reason), source, checked by and date, full ingredient list and a spec-sheet upload; dishes and sub-recipes with lines and kitchen cross-contact; computed suggested allergens; approval into immutable dish versions (blocked while anything is not checked; needs `allergens.approve` and Kitchen or every-department access); change control ("Needs review", last approved version stays live); staff notification of a new version and read confirmation; staff lookup with "always check" wording; approved-only chart with print and CSV; three Action Centre items. Left out on purpose: customer allergen requirements ("collect less"), menus and PPDS labels, free-from claims. Scotland (Food Standards Scotland) still to review (checklist 4.5). Verification: SECURITY.md §1s. Awaiting owner approval before 5b (food safety records).
+
 ## 4. Outstanding decisions for the owner
 
 1. ~~Approve Phase 0~~ — approved 01/12/2026. MVP 1 scope change (temperatures + handovers in Phase 3) to be confirmed before Phase 3.

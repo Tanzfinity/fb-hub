@@ -178,6 +178,15 @@ _Last updated: 01/12/2026_
 - `shift_before_write()`: when a department-limited rota manager (no access-all permission, no whole-property assignment) names someone on a department's shift, the person must be able to access that department (`person_can_access_department`). Claims and swaps keep their own checks.
 - `shifts.is_training` is writable only through the manager shift policies. Pay functions stay behind `hr_can('pay.manage')` (aal2). `training_report()` needs `rota.manage` and returns only departments the caller plans; the pay column is filled only with `hr_can('pay.manage')`, and then the view is written to the HR access log (no values). `rota_h4_test.sql` covers the rule, a second assignment, publishing, staffing levels, the person check, the training split in all cost functions and cross-organisation isolation.
 
+## 1s. Allergens (Phase 5a, 03/12/2026)
+- All allergen tables have `organisation_id`, RLS, explicit policies and column-level `GRANT`s; nothing for `anon`. Reading needs `private.module_member(org, 'allergens')`; writing needs `allergens.manage`.
+- Approval runs only in `allergen_approve()` (`SECURITY DEFINER`, `search_path = ''`): `allergens.approve` **and** `private.can_approve_allergens()` (every-department/property access, or an assignment with no department or a Kitchen department). It refuses sub-recipes, empty dishes and any dish with an ingredient allergen still "Not checked". A person must tick a confirmation in the form; nothing is approved automatically.
+- `allergen_dish_versions` has no `UPDATE`/`DELETE` grants (immutable). Approval columns and `checked_by`/`checked_at` cannot be written by clients (trigger). Any change to an ingredient, recipe line, sub-recipe, cross-contact or dish details marks affected approved dishes "Needs review"; staff keep seeing the last approved version.
+- Read confirmations: insert only as yourself, only for a dish's current approved version. Managers with `allergens.manage` can see who confirmed.
+- Spec sheets: private bucket `allergen-specs` (10 MB; PDF, JPEG, PNG, WebP), path `org/ingredient/uuid.ext`; upload needs `allergens.manage` and an existing ingredient in that organisation; viewing uses 10-minute signed URLs. The server action only accepts a path in that ingredient's own folder.
+- Wording follows docs/ALLERGEN_SOURCES.md §8: "Contains / May contain", approver and date, and "Always check with the kitchen or a manager… Do not guess." No "safe" or free-from wording anywhere.
+- Tests: `allergens_test.sql` 10/10 (seeding and validation, staff and cross-organisation isolation, suggestion through a sub-recipe and cross-contact, approval scope, immutability, change control and re-approval notice, read confirmations, loops and archive blocks, storage). `rls_phase3_test.sql`, `rls_phase4_test.sql`, `rls_stage_c_test.sql` and `access_demo_test.sql` re-run after `action_items()` changed. `e2e/phase5a-allergens.spec.ts`.
+
 ## 2. Rules (mandatory)
 
 1. **Never** commit secrets. Only `.env.example` with placeholder names is committed.

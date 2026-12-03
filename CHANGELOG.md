@@ -4,6 +4,19 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Added — 03/12/2026 · Phase 5a: allergens and recipe change control
+- **Allergens** (Knowledge → Allergens; the Allergen Management module is recommended for restaurants and catering businesses and switched on when such a workspace is created; other workspaces can switch it on in Settings → Modules). Tabs: Look up, Chart, and for managers Dishes, Ingredients, Suppliers.
+- **Ingredients:** the 14 allergens with the FSA names (docs/ALLERGEN_SOURCES.md). Each is Contains, May contain, Not present or Not checked; "Contains" cereals containing gluten or tree nuts must name which ones; "May contain" needs a reason. Records where the information came from (spec sheet, label, supplier statement), who checked it and when, the full ingredient list, the supplier and a specification sheet (private upload, PDF or photo, 10 MB).
+- **Dishes and sub-recipes:** add ingredients and sub-recipes (with an optional "part of the dish", such as Sauce), and kitchen cross-contact risks with a reason. F&B Hub works out **suggested** allergens; a manager must check and approve them.
+- **Approval:** needs the new `allergens.approve` permission and Kitchen or every-department access, a ticked confirmation, and every ingredient checked. Each approval is a new version that cannot be changed, with approver, date, note and a breakdown by component.
+- **Change control:** changing an ingredient, a recipe line, a sub-recipe, cross-contact or the dish details marks approved dishes **Needs review**; staff keep seeing the last approved version, marked as under review. Re-approval notifies everyone; staff confirm they have read it.
+- **Staff lookup:** approved dishes only, by category, with search, "Contains / May contain", who approved it and when, and "Always check with the kitchen or a manager before serving someone with an allergy. Do not guess."
+- **Chart:** all 14 allergens for every approved dish, printable with the version and date, and as CSV.
+- **Action Centre:** allergen information to review, dishes to approve, allergen changes to read.
+- **Dashboard:** the "Allergen changes" card now shows approved dishes, dishes to review and dishes not yet approved.
+- **Permissions:** `allergens.manage` and `allergens.approve` for Owner, Admin, General Manager and Department Manager.
+- **Tests:** `allergens_test.sql` 10/10; `rls_phase3_test.sql`, `rls_phase4_test.sql`, `rls_stage_c_test.sql` and `access_demo_test.sql` re-run and passed; unit tests for the allergen helpers; `e2e/phase5a-allergens.spec.ts` (with `phase3` and `stage-c` re-run).
+
 ### Added — 03/12/2026 · Phase 5 Step 0: allergen rules from official sources
 - New `docs/ALLERGEN_SOURCES.md`: the 14 allergens quoted from Annex II of Regulation 1169/2011 (legislation.gov.uk), the FSA's plain names and examples, legal duties for non-prepacked food, the FSA's 2025 best practice, "may contain" (PAL), free-from and gluten-free, PPDS, and the product rules Phase 5a will follow. Every fact links to its GOV.UK or legislation.gov.uk source, read 03/12/2026.
 - Compliance checklist: 4.3 partly evidenced (England, Wales, Northern Ireland); new 4.5 (Food Standards Scotland still to review), 4.6 (re-check sources — the UK–EU SPS Agreement may change the rules), 4.7 (allergen wording).

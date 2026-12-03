@@ -30,6 +30,7 @@ import { BirthdaysCard } from "@/components/overview/birthdays";
 import { isWidgetKey, WIDGETS, type WidgetKey } from "@/core/widgets";
 import { timeZone } from "@/i18n/request";
 import { ActionList } from "@/components/action-centre/action-list";
+import { AllergenChangesWidget } from "@/modules/allergens/components/allergen-widget";
 import { formatDateTime } from "@/core/time";
 import { getCurrentProperty } from "@/core/properties";
 
@@ -133,6 +134,12 @@ async function Widget({ widget, workspace }: { widget: WidgetKey; workspace: Wor
       return <GettingStartedWidget workspace={workspace} />;
     case "departments":
       return <DepartmentsWidget workspace={workspace} />;
+    case "allergen_changes":
+      return workspace.enabledModules.has("allergens") ? (
+        <AllergenChangesWidget workspace={workspace} />
+      ) : (
+        <ModuleWidget widget={widget} workspace={workspace} />
+      );
     default:
       return <ModuleWidget widget={widget} workspace={workspace} />;
   }

@@ -45,3 +45,19 @@ export async function IncidentTabs({ ws }: { ws: Workspace }) {
     tabs.push({ href: `${base}/handovers`, label: t("handovers") });
   return <SectionTabList tabs={tabs} label={t("incidentsLabel")} />;
 }
+
+/** Tabs for "Allergens": the staff lookup and chart, then dishes, ingredients and suppliers for managers. */
+export async function AllergenTabs({ ws }: { ws: Workspace }) {
+  const t = await getTranslations("app.sectionTabs");
+  const base = `/app/${ws.organisation.slug}/allergens`;
+  const tabs: SectionTab[] = [
+    { href: base, label: t("allergenLookup"), exact: true },
+    { href: `${base}/chart`, label: t("allergenChart") },
+  ];
+  if (can(ws, "allergens.manage") || can(ws, "allergens.approve")) {
+    tabs.push({ href: `${base}/dishes`, label: t("allergenDishes") });
+    tabs.push({ href: `${base}/ingredients`, label: t("allergenIngredients") });
+    tabs.push({ href: `${base}/suppliers`, label: t("allergenSuppliers") });
+  }
+  return <SectionTabList tabs={tabs} label={t("allergensLabel")} />;
+}

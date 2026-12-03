@@ -858,11 +858,59 @@ export type Database = {
         id: string; organisation_id: string; membership_id: string; skill_id: string;
         level: "learning" | "competent" | "trainer"; signed_off_by: string | null; signed_off_at: string;
       }>;
+      allergens: Tbl<{ key: string; sort_order: number; kinds: string[] }>;
+      allergen_suppliers: Tbl<{
+        id: string; organisation_id: string; name: string; contact: string | null; notes: string | null;
+        archived_at: string | null; created_at: string; updated_at: string;
+      }>;
+      allergen_ingredients: Tbl<{
+        id: string; organisation_id: string; name: string; supplier_id: string | null;
+        product_code: string | null; ingredients_text: string | null;
+        source: "spec_sheet" | "label" | "supplier" | "other" | null; spec_path: string | null;
+        checked_by: string | null; checked_at: string | null; archived_at: string | null;
+        created_by: string | null; created_at: string; updated_at: string;
+      }>;
+      allergen_ingredient_allergens: Tbl<{
+        organisation_id: string; ingredient_id: string; allergen_key: string;
+        status: "not_checked" | "contains" | "may_contain" | "not_present"; kinds: string[]; note: string | null;
+      }>;
+      allergen_recipes: Tbl<{
+        id: string; organisation_id: string; name: string; is_sub_recipe: boolean; category: string | null;
+        description: string | null; approved_version_id: string | null;
+        review_reason: "ingredient_allergens" | "ingredient_details" | "recipe_items" | "cross_contact" | "recipe_details" | null;
+        review_subject: string | null; review_since: string | null; archived_at: string | null;
+        created_by: string | null; created_at: string; updated_at: string;
+      }>;
+      allergen_recipe_items: Tbl<{
+        id: string; organisation_id: string; recipe_id: string; ingredient_id: string | null;
+        sub_recipe_id: string | null; component: string | null; sort_order: number; created_at: string;
+      }>;
+      allergen_recipe_cross_contact: Tbl<{
+        organisation_id: string; recipe_id: string; allergen_key: string; kinds: string[]; note: string;
+        created_by: string | null; created_at: string;
+      }>;
+      allergen_dish_versions: Tbl<{
+        id: string; organisation_id: string; recipe_id: string; version_no: number; name: string;
+        category: string | null; description: string | null; allergens: Json; components: Json;
+        change_note: string | null; approved_by: string | null; approved_by_name: string; approved_at: string;
+      }>;
+      allergen_acknowledgements: Tbl<{
+        id: string; organisation_id: string; version_id: string; user_id: string; acknowledged_at: string;
+      }>;
     };
     Views: {
       [_ in never]: never;
     };
     Functions: {
+      allergen_suggestion: {
+        Args: { p_recipe: string };
+        Returns: {
+          allergen_key: string; status: "not_checked" | "contains" | "may_contain" | "not_present";
+          kinds: string[]; sources: string[];
+        }[];
+      };
+      allergen_save_ingredient: { Args: { p_ingredient: string; p_items: Json }; Returns: undefined };
+      allergen_approve: { Args: { p_recipe: string; p_note?: string | null }; Returns: number };
       action_items: {
         Args: { p_organisation_id: string };
         Returns: {
