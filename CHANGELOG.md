@@ -10,7 +10,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Countersigning checklists:** a manager (`checklists.manage`) who did not complete a checklist can countersign it, with an optional note. Countersignatures are permanent and shown on the checklist and in its history. Completed checklists from the last 3 days with an answer outside the range appear in the Action Centre as "Checklist to countersign".
 - **Keeping records:** on the Records page, owners choose how long temperature, delivery and cleaning records are kept (12 to 120 months, or everything), see how many records are older, and delete them (with their photos) after ticking a confirmation. Nothing is deleted automatically. Each deletion is written to the audit log.
 - The device outbox code is now shared (`src/lib/outbox.ts`); checklist answers use it unchanged.
-- **Tests:** `food_safety_5c_test.sql` 9/9; `food_safety_test.sql` 12/12 re-run; 5 new unit tests; `e2e/phase5c-food-safety.spec.ts`; `e2e/phase5b-food-safety.spec.ts` and `e2e/phase3.spec.ts` re-run.
+- **Tests:** `food_safety_5c_test.sql` 9/9; `food_safety_test.sql` 12/12 re-run; 5 new unit tests; `e2e/phase5c-food-safety.spec.ts`; `e2e/phase5b-food-safety.spec.ts` and `e2e/phase3.spec.ts` re-run and pass.
 - Migrations `p5c_device_times`, `p5c_food_safety_photos`, `p5c_checklist_countersign`, `p5c_food_safety_retention`, `p5c_photo_cleanup_select`.
 
 ### Changed — 03/12/2026 · Showcase demo builder: food safety (after 5b approval)
