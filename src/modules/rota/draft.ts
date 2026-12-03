@@ -40,7 +40,9 @@ export type DraftOp =
       from: string;
       to: string;
       openShifts: boolean;
-    };
+    }
+  /** Several changes added at once (copy a week, regular schedules, fill, import); undone together. */
+  | { kind: "batch"; ops: DraftOp[] };
 
 export type DraftLeave = Extract<DraftOp, { kind: "leave" }>;
 
@@ -108,8 +110,11 @@ export function applyDraft(base: BoardBase, ops: readonly DraftOp[]): DraftState
   const clearDayOff = (s: BoardShift) => {
     if (s.membershipId) daysOff.delete(dayKey(s.membershipId, shiftDate(s)));
   };
-  for (const op of ops) {
+  const run = (op: DraftOp) => {
     switch (op.kind) {
+      case "batch":
+        for (const o of op.ops) run(o);
+        break;
       case "move": {
         const s = shifts.find((x) => x.id === op.id);
         if (!s) break;
@@ -171,7 +176,8 @@ export function applyDraft(base: BoardBase, ops: readonly DraftOp[]): DraftState
         break;
       }
     }
-  }
+  };
+  for (const op of ops) run(op);
   return { shifts, daysOff, leave, touched };
 }
 

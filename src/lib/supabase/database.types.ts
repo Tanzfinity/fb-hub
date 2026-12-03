@@ -796,6 +796,12 @@ export type Database = {
         id: string; organisation_id: string; location_id: string; day: string; membership_id: string | null;
         body: string; author_id: string; created_at: string;
       }>;
+      rota_regular_shifts: Tbl<{
+        id: string; organisation_id: string; location_id: string; membership_id: string;
+        department_id: string | null; weekday: number; start_time: string; end_time: string;
+        break_minutes: number; role_label: string | null; every_weeks: number; anchor_week: string;
+        starts_on: string; ends_on: string | null; created_by: string | null; created_at: string;
+      }>;
       rota_week_locks: Tbl<{
         organisation_id: string; location_id: string; week_start: string; locked_by: string | null; locked_at: string;
       }>;
@@ -1230,6 +1236,17 @@ export type Database = {
       };
       publish_rota: {
         Args: { p_organisation_id: string; p_location_id: string; p_week_start: string };
+        Returns: number;
+      };
+      rota_timesheet_candidates: {
+        Args: { p_location: string; p_week: string };
+        Returns: {
+          shift_id: string; membership_id: string; starts_at: string; ends_at: string;
+          break_minutes: number; state: string;
+        }[];
+      };
+      create_timesheets_from_shifts: {
+        Args: { p_location: string; p_week: string; p_shift_ids: string[] };
         Returns: number;
       };
       revert_rota_week: {

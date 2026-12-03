@@ -1702,7 +1702,6 @@
     "nextWeek": "Next week",
     "thisWeek": "This week",
     "weekOf": "{start} – {end}",
-    "copyLastWeek": "Copy last week",
     "publish": "{count, plural, one {Publish # shift} other {Publish # shifts}}",
     "allPublished": "All published",
     "addShift": "Add a shift",
@@ -1851,7 +1850,6 @@
     "shiftAdded": "Shift added as a draft.",
     "published": "{count, plural, =0 {Nothing new to publish.} one {# shift published. The team has been told.} other {# shifts published. The team has been told.}}",
     "nothingToCopy": "There were no shifts last week to copy.",
-    "copied": "{copied, plural, one {# shift copied as a draft} other {# shifts copied as drafts}}{skipped, plural, =0 {.} other {, # skipped because they clashed.}}",
     "claimed": "Asked. Your manager will let you know.",
     "claimApproved": "Shift given to them.",
     "claimDeclined": "Claim declined.",
@@ -1864,12 +1862,10 @@
     "personSaved": "Saved.",
     "workingAt": "Working {times}",
     "hoursOf": "{n} h of {of} h",
-    "fillOpen": "{count, plural, one {Fill # open shift} other {Fill # open shifts}}",
     "shiftRepeated": "Shift added, and repeated for {repeated} of {asked} weeks.",
     "shiftCopied": "Shift copied as a draft.",
     "shiftMoved": "Shift moved.",
     "shiftAssigned": "Shift given to them.",
-    "filled": "{filled, plural, =0 {Nobody was free for the open shifts.} one {# open shift filled} other {# open shifts filled}}{left, plural, =0 {.} other {; # still open (nobody free without a Working Time problem).}}",
     "nothingToFill": "There are no draft open shifts this week.",
     "nothingToSave": "Add shifts to this week before saving it as a template.",
     "templateSaved": "{count, plural, one {Template saved with # shift.} other {Template saved with # shifts.}}",
@@ -2525,7 +2521,9 @@
       "bands": {
         "title": "On during"
       },
-      "weekPlanLink": "Budget, forecast and comments"
+      "weekPlanLink": "Budget, forecast and comments",
+      "build": "Build week",
+      "buildAdded": "{count, plural, one {# change added} other {# changes added}} to the board. Review and save when ready."
     },
     "history": {
       "title": "Rota history",
@@ -2671,6 +2669,92 @@
       "addComment": "Add comment",
       "deleteComment": "Remove",
       "commentsPrivacy": "Only rota managers see comments. Keep them about the work, not personal matters."
+    },
+    "build": {
+      "title": "Build this week",
+      "hint": "Choose where the shifts come from. You see a preview first; adding it to the board makes unsaved changes that you review and save as usual. Nothing is saved, published or sent to anyone from here.",
+      "source": {
+        "lastWeek": "Copy last week",
+        "lastWeekHint": "The same shifts at the same times, a week later.",
+        "twoWeeksAgo": "Copy two weeks ago",
+        "twoWeeksAgoHint": "For rotas that repeat every fortnight.",
+        "regular": "Regular schedules",
+        "regularHint": "Each person's usual shifts (set under People).",
+        "fill": "Suggest people for open shifts",
+        "fillHint": "{count, plural, =0 {No open shifts on the board.} one {# open shift: free people first, then those furthest below their contracted hours.} other {# open shifts: free people first, then those furthest below their contracted hours.}}"
+      },
+      "import": {
+        "title": "Import from a spreadsheet",
+        "hint": "A .csv or .xlsx file (first sheet), up to 1 MB and 500 rows, with a header row: Date, Person, Start, End, and optionally Break (minutes), Department, Job title, Notes. Dates as DD/MM/YYYY, times as 24-hour HH:MM. Leave Person empty for an open shift.",
+        "preview": "Preview"
+      },
+      "working": "Working it out…",
+      "failed": "That did not work. Please try again.",
+      "preview": "{count, plural, one {# change to add} other {# changes to add}}",
+      "nothingFound": "Nothing to add.",
+      "col": {
+        "day": "Day",
+        "time": "Time",
+        "who": "Person",
+        "department": "Department"
+      },
+      "someone": "Someone",
+      "open": "Open shift",
+      "openTo": "Open shift → {name}",
+      "more": "and {count} more",
+      "skippedTitle": "Left out",
+      "afterAdd": "The checks run when you review and save, so anything that breaks a rule is shown then.",
+      "cancel": "Cancel",
+      "add": "{count, plural, =0 {Add to the board} one {Add # change to the board} other {Add # changes to the board}}",
+      "loadFailed": "Could not load the shifts. Please try again.",
+      "noRegular": "No regular schedules at this property yet. Add them under People.",
+      "clashes": "{count, plural, one {# shift clashes} other {# shifts clash}} with shifts already on the board.",
+      "noOneFree": "{count, plural, one {# open shift has} other {# open shifts have}} nobody free without breaking a rule."
+    },
+    "import": {
+      "tooBig": "Choose a file under 1 MB.",
+      "type": "Choose a .csv or .xlsx file.",
+      "unreadable": "That file could not be read. Save it as .csv or .xlsx and try again.",
+      "line": "Row {line}: {problem}",
+      "problems": {
+        "noHeader": "the first row needs Date, Start and End columns",
+        "date": "date \"{value}\" not recognised (use DD/MM/YYYY)",
+        "outsideWeek": "{value} is not in this week",
+        "time": "times \"{value}\" not recognised (use 24-hour HH:MM)",
+        "person": "nobody called \"{value}\" works here",
+        "personAmbiguous": "more than one person is called \"{value}\"; use their email instead",
+        "department": "no department called \"{value}\" here",
+        "break": "break \"{value}\" should be minutes (0–600)",
+        "tooMany": "only the first 500 rows are read"
+      }
+    },
+    "regular": {
+      "title": "Regular shifts",
+      "none": "No regular shifts. Add the shifts this person usually works, then use Build week on the rota.",
+      "add": "Add a regular shift",
+      "day": "Day",
+      "start": "Start",
+      "end": "End",
+      "break": "Break (minutes)",
+      "department": "Department",
+      "noDepartment": "No department",
+      "role": "Job title (optional)",
+      "repeat": "Repeats",
+      "everyWeek": "Every week",
+      "everyOtherWeek": "Every other week",
+      "firstWeek": "Starting the week of",
+      "endsOn": "Until (optional)",
+      "save": "Add regular shift",
+      "weekly": "every week",
+      "fortnightly": "every other week from {from}",
+      "until": "until {date}",
+      "breakShort": "{n} min break",
+      "remove": "Remove the regular shift on {day} {time}",
+      "removeShort": "Remove",
+      "added": "Regular shift added. Use Build week on the rota to add it to a week.",
+      "removed": "Regular shift removed.",
+      "sameTimes": "The start and end times must be different.",
+      "endBeforeStart": "The end date is before the first week."
     }
   },
   "time": {

@@ -9,14 +9,12 @@ import {
   Clock,
   ChevronRight,
   ClipboardList,
-  Copy,
   Download,
   History,
   Settings2,
   Timer,
   UserRound,
   Users,
-  Wand2,
 } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Button } from "@/components/ui/button";
@@ -28,7 +26,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentProperty } from "@/core/properties";
 import { addDays, formatDate, isoToLondonLocal, londonToday } from "@/core/time";
 import { cn } from "@/lib/utils";
-import { claimShift, copyPreviousWeek } from "@/modules/rota/actions";
+import { claimShift } from "@/modules/rota/actions";
 import { loadRotaWeek, type RotaShift } from "@/modules/rota/data";
 import { loadWeekCalendar } from "@/modules/rota/calendar";
 import { AddShiftPanel } from "@/modules/rota/components/add-shift-panel";
@@ -40,7 +38,6 @@ import { AssignOpenShift } from "@/modules/rota/components/assign-open-shift";
 import { RotaBoard, type RotaBoardProps } from "@/modules/rota/components/rota-board";
 import { hourlyStaffing, sortPeople, type RotaSort } from "@/modules/rota/planning";
 import { ViewToolbar } from "@/modules/rota/components/view-toolbar";
-import { autoFillOpenShifts } from "@/modules/rota/planning-actions";
 import { parseWeek } from "@/modules/rota/week";
 import { workedHours, type WtWarning } from "@/modules/rota/working-time";
 
@@ -203,7 +200,6 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
   }
   const coverByDay = new Map<string, typeof data.cover>();
   for (const c of data.cover) coverByDay.set(c.date, [...(coverByDay.get(c.date) ?? []), c]);
-  const draftOpen = allOpen.filter((s) => s.status === "draft").length;
 
   // Who a manager can name on an open shift: free people from the shift's
   // department (or whole-property staff); managers who plan every department
@@ -545,30 +541,6 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
           <Link href={base} className="text-primary text-sm font-semibold hover:underline">
             {t("thisWeek")}
           </Link>
-        ) : null}
-        {manager ? (
-          <span className="flex flex-wrap gap-2 sm:ml-auto">
-            <ActionForm action={copyPreviousWeek}>
-              <input type="hidden" name="orgSlug" value={slug} />
-              <input type="hidden" name="locationId" value={current.id} />
-              <input type="hidden" name="week" value={monday} />
-              <SubmitButton size="sm" variant="secondary">
-                <Copy aria-hidden />
-                {t("copyLastWeek")}
-              </SubmitButton>
-            </ActionForm>
-            {draftOpen ? (
-              <ActionForm action={autoFillOpenShifts}>
-                <input type="hidden" name="orgSlug" value={slug} />
-                <input type="hidden" name="locationId" value={current.id} />
-                <input type="hidden" name="week" value={monday} />
-                <SubmitButton size="sm" variant="secondary">
-                  <Wand2 aria-hidden />
-                  {t("fillOpen", { count: draftOpen })}
-                </SubmitButton>
-              </ActionForm>
-            ) : null}
-          </span>
         ) : null}
       </div>
 

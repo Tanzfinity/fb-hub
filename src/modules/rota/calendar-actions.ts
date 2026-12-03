@@ -327,13 +327,11 @@ export async function setWeekLock(input: z.input<typeof weekSchema>): Promise<Ac
   const { orgSlug, locationId, week, lock } = parsed.data;
   return runAction({ orgSlug }, LOCK, async ({ ws, supabase, t }) => {
     const { error } = lock
-      ? await supabase
-          .from("rota_week_locks")
-          .insert({
-            organisation_id: ws.organisation.id,
-            location_id: locationId,
-            week_start: week,
-          })
+      ? await supabase.from("rota_week_locks").insert({
+          organisation_id: ws.organisation.id,
+          location_id: locationId,
+          week_start: week,
+        })
       : await supabase
           .from("rota_week_locks")
           .delete()

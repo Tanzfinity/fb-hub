@@ -4,8 +4,6 @@ import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
 import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
 import { addDays, isoToLondonLocal } from "@/core/time";
-import { candidateContext } from "./data";
-import { rankCandidates } from "./planning";
 import { mondayOf, shiftTimes, weekBounds } from "./week";
 import { LEVELS, RULES } from "./checks";
 
@@ -56,57 +54,6 @@ export async function assignShift(_: ActionResult, fd: FormData) {
 }
 
 const weekSchema = z.object({ locationId: z.uuid(), week: z.string().regex(DATE) });
-
-/**
- * Fills this week's draft open shifts with the best free person for each:
- * not already working, not on leave or unavailable, with 11 hours' rest and
- * within 48 hours, preferring people below their contracted hours.
- */
-export async function autoFillOpenShifts(_: ActionResult, fd: FormData) {
-  return runAction(fd, MANAGE, async ({ ws, supabase, t }) => {
-    const parsed = weekSchema.safeParse({ locationId: fd.get("locationId"), week: fd.get("week") });
-    if (!parsed.success) return invalidInput();
-    const { locationId, week } = parsed.data;
-    const { startIso, endIso } = weekBounds(week);
-    const [{ data: open }, ctx] = await Promise.all([
-      supabase
-        .from("shifts")
-        .select("id, starts_at, ends_at, break_minutes")
-        .eq("organisation_id", ws.organisation.id)
-        .eq("location_id", locationId)
-        .eq("status", "draft")
-        .is("membership_id", null)
-        .gte("starts_at", startIso)
-        .lt("starts_at", endIso)
-        .order("starts_at"),
-      candidateContext(ws, locationId, week),
-    ]);
-    if (!open?.length) throw new ActionError(t("nothingToFill"));
-    let filled = 0;
-    for (const s of open) {
-      const shift = {
-        id: s.id,
-        startsAt: s.starts_at,
-        endsAt: s.ends_at,
-        breakMinutes: s.break_minutes,
-      };
-      const best = rankCandidates({
-        ...ctx,
-        shift,
-        people: ctx.people.map((p) => p.membershipId),
-      }).find((c) => c.blockers.length === 0);
-      if (!best) continue;
-      const { error } = await supabase
-        .from("shifts")
-        .update({ membership_id: best.membershipId })
-        .eq("id", s.id);
-      if (error) continue;
-      ctx.shifts.push({ ...shift, membershipId: best.membershipId });
-      filled++;
-    }
-    return { message: t("filled", { filled, left: open.length - filled }) };
-  });
-}
 
 // Templates ------------------------------------------------------------------------
 

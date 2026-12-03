@@ -103,8 +103,8 @@ async function buildReview(
   for (const c of d.changes) {
     if (c.op === "insert" || c.op === "update") {
       if (c.ends_at <= c.starts_at) throw new ActionError(t("errors.shift"));
-        if (Date.parse(c.ends_at) - Date.parse(c.starts_at) > 16 * 3600e3)
-          throw new ActionError(t("board.errors.tooLong"));
+      if (Date.parse(c.ends_at) - Date.parse(c.starts_at) > 16 * 3600e3)
+        throw new ActionError(t("board.errors.tooLong"));
       if (c.op === "insert" && c.location_id !== d.locationId) await invalidInput();
     }
     if (c.op === "leave" && c.ends_on < c.starts_on) throw new ActionError(t("quick.errors.dates"));

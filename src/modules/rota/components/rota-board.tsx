@@ -8,6 +8,7 @@ import {
   BarChart3,
   ChevronRight,
   Crosshair,
+  Hammer,
   LayoutGrid,
   Lock,
   LockOpen,
@@ -41,6 +42,7 @@ import {
 import { workedHours } from "../working-time";
 import { CellMenu, newShiftId, ShiftMenu } from "./cell-menu";
 import { ReviewDialog } from "./review-dialog";
+import { BuildDialog } from "./build-dialog";
 import { revertRotaWeek } from "../board-actions";
 import { setWeekLock } from "../calendar-actions";
 
@@ -148,6 +150,7 @@ export function RotaBoard(props: RotaBoardProps) {
   const [ops, setOps] = useState<DraftOp[]>([]);
   const [reviewing, setReviewing] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [building, setBuilding] = useState(false);
   const [reverting, startRevert] = useTransition();
   const [locking, startLock] = useTransition();
   const [statsOpen, setStatsOpen] = useState(true);
@@ -906,6 +909,12 @@ export function RotaBoard(props: RotaBoardProps) {
             <span className="text-muted-foreground text-xs">{tb("publishSummary", pub)}</span>
           ) : null}
           <span className="ml-auto flex flex-wrap gap-2">
+            {editable ? (
+              <Button size="sm" variant="secondary" onClick={() => setBuilding(true)}>
+                <Hammer aria-hidden />
+                {tb("build")}
+              </Button>
+            ) : null}
             {pub.changed + pub.removed + pub.drafts > 0 ? (
               <Button
                 size="sm"
@@ -1535,6 +1544,23 @@ export function RotaBoard(props: RotaBoardProps) {
         </div>
       ) : null}
 
+      {building ? (
+        <BuildDialog
+          orgSlug={props.orgSlug}
+          locationId={props.locationId}
+          week={props.week}
+          shifts={draft.shifts}
+          names={names}
+          departments={new Map(props.departments.map((d) => [d.id, d.name]))}
+          days={days}
+          onClose={() => setBuilding(false)}
+          onAdd={(op, count) => {
+            push(op);
+            setBuilding(false);
+            notice?.(tb("buildAdded", { count }));
+          }}
+        />
+      ) : null}
       {publishing && pub ? (
         <ReviewDialog
           orgSlug={props.orgSlug}

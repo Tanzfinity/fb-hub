@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
 import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
 import { addDays } from "@/core/time";
-import { shiftTimes, weekBounds } from "./week";
+import { shiftTimes } from "./week";
 
 const NS = "rota";
 const blank = (v: unknown) => (v === "" || v === null || v === undefined ? null : v);
@@ -128,43 +128,6 @@ export async function publishWeek(_: ActionResult, fd: FormData) {
       });
       if (error) await throwDbError(error);
       return { message: t("published", { count: data ?? 0 }) };
-    },
-  );
-}
-
-/** Copies last week's shifts at this property into this week as drafts. */
-export async function copyPreviousWeek(_: ActionResult, fd: FormData) {
-  return runAction(
-    fd,
-    { namespace: NS, module: "rota", permissions: ["rota.manage"] },
-    async ({ ws, supabase, t }) => {
-      const parsed = weekSchema.safeParse(Object.fromEntries(fd));
-      if (!parsed.success) return invalidInput();
-      const prev = weekBounds(addDays(parsed.data.week, -7));
-      const { data: source, error } = await supabase
-        .from("shifts")
-        .select(
-          "location_id, department_id, membership_id, starts_at, ends_at, break_minutes, role_label, notes, is_training",
-        )
-        .eq("organisation_id", ws.organisation.id)
-        .eq("location_id", parsed.data.locationId)
-        .gte("starts_at", prev.startIso)
-        .lt("starts_at", prev.endIso);
-      if (error) await throwDbError(error);
-      if (!source?.length) throw new ActionError(t("nothingToCopy"));
-      const week = 7 * 24 * 3600 * 1000;
-      let copied = 0;
-      for (const s of source) {
-        const { error: insertError } = await supabase.from("shifts").insert({
-          organisation_id: ws.organisation.id,
-          ...s,
-          starts_at: new Date(new Date(s.starts_at).getTime() + week).toISOString(),
-          ends_at: new Date(new Date(s.ends_at).getTime() + week).toISOString(),
-        });
-        // A shift that would clash with one already on this week is skipped.
-        if (!insertError) copied++;
-      }
-      return { message: t("copied", { copied, skipped: source.length - copied }) };
     },
   );
 }
