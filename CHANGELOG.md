@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Added — 03/12/2026 · Phase 5 Step 0: allergen rules from official sources
+- New `docs/ALLERGEN_SOURCES.md`: the 14 allergens quoted from Annex II of Regulation 1169/2011 (legislation.gov.uk), the FSA's plain names and examples, legal duties for non-prepacked food, the FSA's 2025 best practice, "may contain" (PAL), free-from and gluten-free, PPDS, and the product rules Phase 5a will follow. Every fact links to its GOV.UK or legislation.gov.uk source, read 03/12/2026.
+- Compliance checklist: 4.3 partly evidenced (England, Wales, Northern Ireland); new 4.5 (Food Standards Scotland still to review), 4.6 (re-check sources — the UK–EU SPS Agreement may change the rules), 4.7 (allergen wording).
+- Environment: the owner approved adding www.food.gov.uk, www.gov.uk, www.legislation.gov.uk and assets.publishing.service.gov.uk to the session's allowed hosts for this research.
+
 ### Approved — 03/12/2026
 - Owner approved Stage H3 (H3a, H3b, H3c) and Stage H4.
 

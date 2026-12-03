@@ -67,7 +67,10 @@ _Started 02/12/2026. A living list of everything F&B Hub must follow, so we can 
 |---|---|---|---|
 | 4.1 | Never claim F&B Hub guarantees food safety or legal compliance; wording reviewed on every page and in marketing. | ◐ | CLAUDE.md; reports and rota disclaimers. |
 | 4.2 | Never auto-certify a dish as safe for an allergic customer; allergen changes need authorised human approval. | ☐ | Phase 5. |
-| 4.3 | Allergen labelling rules for prepacked for direct sale (PPDS) food and the 14 allergens reviewed with primary sources before Phase 5. | ☐ | **[A]** Research at Phase 5 start (FSA guidance). |
+| 4.3 | Allergen labelling rules for prepacked for direct sale (PPDS) food and the 14 allergens reviewed with primary sources before Phase 5. | ◐ | **[V]** Reviewed 03/12/2026 for England, Wales and Northern Ireland: Annex II of Regulation 1169/2011 (legislation.gov.uk) and FSA guidance on GOV.UK (business guidance, 2025 non-prepacked best practice, technical guidance incl. PPDS, PAL). Facts, links and product rules in docs/ALLERGEN_SOURCES.md. Scotland (Food Standards Scotland) still to review — see 4.5. |
+| 4.5 | Food Standards Scotland allergen guidance reviewed before selling to Scottish businesses. | ☐ | **[A]** Not yet read; foodstandards.gov.scot is not on the environment's allowed hosts. |
+| 4.6 | Re-check allergen sources at each Phase 5 sub-stage and before launch; the UK–EU SPS Agreement (signed 20/11/2026, to apply from 01/03/2028 subject to procedures) may change the rules. | ☐ | **[V]** GOV.UK allergen guidance notice and SPS page, read 03/12/2026 (ALLERGEN_SOURCES.md §1). |
+| 4.7 | Staff-facing allergen wording: never "safe", "allergen-free", "free from" or "gluten-free"; always "Contains / May contain, approved by [name] on [date]" and "always check with the kitchen". | ☐ | **[A]** ALLERGEN_SOURCES.md §8; to verify at 5a. |
 | 4.4 | Retention period for food safety records (temperature logs, checks) agreed per customer policy. | ☐ | SECURITY.md §3. |
 
 ## 5. Handling HR, pay and other sensitive data (Stage I) — recommended approach
