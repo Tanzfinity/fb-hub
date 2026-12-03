@@ -30,6 +30,7 @@ import {
   approveEntry,
   approveWeek,
   correctEntry,
+  createTimesheetsFromRota,
 } from "@/modules/time/actions";
 import { loadTimesheetWeek } from "@/modules/time/data";
 
@@ -77,11 +78,16 @@ export default async function TimesheetsPage({
     p_from: monday,
     p_to: addDays(monday, 6),
   };
-  const [data, rotaCost, clockedCost] = await Promise.all([
+  const [data, rotaCost, clockedCost, fromRota] = await Promise.all([
     loadTimesheetWeek(ws, current.id, monday),
     showCost ? supabase.rpc("labour_cost", costArgs) : null,
     showCost ? supabase.rpc("labour_cost_actual", costArgs) : null,
+    // Finished published shifts and whether a timesheet would be created (preview only).
+    supabase.rpc("rota_timesheet_candidates", { p_location: current.id, p_week: monday }),
   ]);
+  const candidates = fromRota.error ? [] : (fromRota.data ?? []);
+  const toCreate = candidates.filter((c) => c.state === "create");
+  const alreadyDone = candidates.length - toCreate.length;
   const costDays =
     rotaCost && clockedCost && !rotaCost.error && !clockedCost.error
       ? Array.from({ length: 7 }, (_, i) => {
@@ -173,8 +179,7 @@ export default async function TimesheetsPage({
                 <span className="flex flex-wrap items-center gap-2">
                   <span>
                     {data.names.get(s.membershipId ?? "") ?? tr("someone")} ·{" "}
-                    {formatDate(local(s.startsAt).slice(0, 10))} {hhmm(s.startsAt)}–
-                    {hhmm(s.endsAt)}
+                    {formatDate(local(s.startsAt).slice(0, 10))} {hhmm(s.startsAt)}–{hhmm(s.endsAt)}
                   </span>
                   {s.endsAt < nowIso && s.membershipId !== ws.membershipId ? (
                     <ActionForm action={addTimeForShift}>
@@ -406,6 +411,56 @@ export default async function TimesheetsPage({
           </Card>
         ))
       )}
+
+      {candidates.length ? (
+        <Card id="from-rota">
+          <CardHeader>
+            <CardTitle>{t("fromRota.title")}</CardTitle>
+            <CardDescription>{t("fromRota.hint")}</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            {alreadyDone ? (
+              <p className="text-muted-foreground text-sm">
+                {t("fromRota.skipped", { count: alreadyDone })}
+              </p>
+            ) : null}
+            {toCreate.length ? (
+              <ActionForm action={createTimesheetsFromRota} className="flex flex-col gap-3">
+                <input type="hidden" name="orgSlug" value={slug} />
+                <input type="hidden" name="locationId" value={current.id} />
+                <input type="hidden" name="week" value={monday} />
+                <fieldset className="flex flex-col gap-1">
+                  <legend className="mb-1 text-sm font-semibold">
+                    {t("fromRota.choose", { count: toCreate.length })}
+                  </legend>
+                  {toCreate.map((c) => (
+                    <label key={c.shift_id} className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        name="shiftId"
+                        value={c.shift_id}
+                        defaultChecked
+                        className="accent-primary size-4"
+                      />
+                      <span>
+                        {data.names.get(c.membership_id) ?? tr("someone")} ·{" "}
+                        {formatDate(local(c.starts_at).slice(0, 10))} {hhmm(c.starts_at)}–
+                        {hhmm(c.ends_at)}
+                        {c.break_minutes ? ` · ${t("fromRota.break", { n: c.break_minutes })}` : ""}
+                      </span>
+                    </label>
+                  ))}
+                </fieldset>
+                <SubmitButton size="md" className="self-start">
+                  {t("fromRota.create")}
+                </SubmitButton>
+              </ActionForm>
+            ) : (
+              <p className="text-sm">{t("fromRota.none")}</p>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
 
       <Card>
         <CardHeader>

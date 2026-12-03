@@ -271,3 +271,32 @@ export async function addTimeForShift(_: ActionResult, fd: FormData) {
     return { message: t("workedAdded") };
   });
 }
+
+/**
+ * Creates timesheets from the published rota for the shifts the manager ticked
+ * in the preview. Only finished shifts with no time recorded get one; time
+ * already recorded is never changed (checked again in the database).
+ */
+export async function createTimesheetsFromRota(_: ActionResult, fd: FormData) {
+  return runAction(fd, MANAGE, async ({ supabase, t }) => {
+    const parsed = z
+      .object({
+        locationId: z.uuid(),
+        week: z.string().regex(DATE),
+        shiftIds: z.array(z.uuid()).min(1).max(500),
+      })
+      .safeParse({
+        locationId: fd.get("locationId"),
+        week: fd.get("week"),
+        shiftIds: fd.getAll("shiftId"),
+      });
+    if (!parsed.success) throw new ActionError(t("fromRota.chooseOne"));
+    const { data, error } = await supabase.rpc("create_timesheets_from_shifts", {
+      p_location: parsed.data.locationId,
+      p_week: parsed.data.week,
+      p_shift_ids: parsed.data.shiftIds,
+    });
+    if (error) await throwDbError(error);
+    return { message: t("fromRota.created", { count: data ?? 0 }) };
+  });
+}

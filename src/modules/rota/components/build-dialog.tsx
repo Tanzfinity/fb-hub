@@ -247,8 +247,7 @@ export function BuildDialog({
               </h3>
               {rows.length ? (
                 <div className="border-border max-h-72 overflow-y-auto rounded-md border">
-                  <table className="w-full text-sm">
-                    <caption className="sr-only">{t("preview", { count })}</caption>
+                  <table className="w-full text-sm" aria-labelledby="build-preview">
                     <thead className="bg-surface-muted sticky top-0 text-left text-xs">
                       <tr>
                         <th scope="col" className="px-2 py-1.5">

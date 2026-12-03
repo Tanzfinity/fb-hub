@@ -4,6 +4,16 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Added — 03/12/2026 · Rota R6: Build week, regular shifts, import, Excel export, timesheets from the rota (owner request)
+- **Build week** (rota board): copy last week, copy two weeks ago (for fortnightly rotas), build from regular shifts, suggest people for open shifts, or import a spreadsheet. Each shows a **preview** first (what will be added and what is left out, with reasons); "Add to the board" turns it into **unsaved changes**, undone together with one Undo, and checked again on Review and save. Nothing is saved, published or announced from Build week.
+- **Regular shifts** (Rota → People): each person's usual shifts, every week or every other week from a chosen week, optionally until a date. People can see their own; rota managers set them for the people they plan.
+- **Import** from .csv or .xlsx (first sheet; up to 1 MB and 500 rows): Date, Person (name or email; empty for an open shift), Start, End, and optionally Break, Department, Job title, Notes. UK dates and 24-hour times. Each unusable row is explained (unknown person, two people with the same name, date outside the week …). The file is read in memory and not stored.
+- **Excel download** (Planning tools): this week as a list sheet (same columns as the CSV, so it can be imported again) and a sheet by person and day.
+- **Timesheets from the published rota** (Timesheets): finished published shifts with no time recorded are listed with tick boxes; creating them adds completed timesheets with the shift's times and break, waiting for approval. Time already recorded is never changed, and shifts with overlapping time are left out.
+- Removed: the "Copy last week" and "Fill open shifts" buttons that wrote straight to the database (replaced by Build week).
+- New table `rota_regular_shifts`; functions `rota_timesheet_candidates`, `create_timesheets_from_shifts` (migration `rota_regular_and_timesheets`). New dependency `exceljs` 4.4.0 (MIT, owner-approved), with `uuid` overridden to 11.1.1 for a moderate advisory in the version it bundles.
+- Tests: `rota_regular_test.sql` 8/8; `import-parse.test.ts`, `regular.test.ts`; end-to-end Build week (regular shift, copy, CSV import with a rejected row) and the Excel download in `e2e/rota-quick.spec.ts`.
+
 ### Added — 03/12/2026 · Rota R5: planning calendar, budgets, forecast, comments and locking (owner request)
 - **Opening hours, time bands, events and blackout dates** per property (Rota → Staffing levels and settings). The board's day headers show the hours (or Closed), events, blackout dates, forecast covers and comment counts; an "On during" row shows who is working in each time band (for example Lunch, Dinner).
 - **Week plan page** (Rota → Budget, forecast and comments): an hours budget and a labour cost budget for the week, expected covers, sales and notes for each day, and comments for other managers. Suggested hours come from a covers-per-staff-hour ratio set by the organisation. Everything is typed in; nothing is fetched from other systems. Only rota managers see this page.

@@ -109,3 +109,24 @@ describe("drafts", () => {
     expect(summarise(base, changes).publishedTouched).toBe(1);
   });
 });
+
+describe("batches (Build week)", () => {
+  it("adds several shifts and assignments as one change, and removing it undoes them all", () => {
+    const added = shift({ id: "new-srv-1", membershipId: "ann", status: "draft" });
+    const open = shift({ id: "new-srv-2", membershipId: null, status: "draft" });
+    const batch = {
+      kind: "batch",
+      ops: [
+        { kind: "add", shift: added },
+        { kind: "add", shift: open },
+        { kind: "assign", id: "new-srv-2", membershipId: "bob" },
+      ],
+    } as const;
+    const d = applyDraft(base, [batch]);
+    expect(d.shifts.find((s) => s.id === "new-srv-2")?.membershipId).toBe("bob");
+    const changes = diffDraft(base, [batch], LOC);
+    expect(changes.filter((c) => c.op === "insert")).toHaveLength(2);
+    // Undo removes the last operation: the whole batch.
+    expect(diffDraft(base, [batch].slice(0, -1), LOC)).toEqual([]);
+  });
+});

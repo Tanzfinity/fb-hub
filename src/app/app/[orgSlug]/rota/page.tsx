@@ -486,6 +486,10 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
           <Download className="size-3.5" aria-hidden />
           {t("tools.csv")}
         </a>
+        <a href={`${base}/export?week=${monday}&format=xlsx`} download className={toolLink}>
+          <Download className="size-3.5" aria-hidden />
+          {t("tools.xlsx")}
+        </a>
       </nav>
     ) : undefined,
   };

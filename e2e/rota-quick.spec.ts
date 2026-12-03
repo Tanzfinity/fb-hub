@@ -234,6 +234,58 @@ test("Rota board: drafts, drag to move or copy, save, publish and revert", async
     await expect(page.getByRole("button", { name: "Lock week" })).toBeVisible();
   });
 
+  await test.step("Build week: regular shifts, copy last week and a spreadsheet import, as unsaved changes", async () => {
+    const after = plusDays(next, 7);
+    const uk = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+    await page.goto(`/app/${slug}/rota/people`);
+    const regular = page.getByRole("region", { name: "Regular shifts for Sam Staff" });
+    await regular.getByText("Add a regular shift").click();
+    await regular.getByLabel("Day").selectOption({ label: "Wed" });
+    await regular.getByLabel("Start", { exact: true }).fill("07:00");
+    await regular.getByLabel("End", { exact: true }).fill("11:00");
+    await regular.getByLabel("Starting the week of").fill(after);
+    await regular.getByRole("button", { name: "Add regular shift" }).click();
+    await expect(regular.getByText("07:00–11:00")).toBeVisible();
+
+    await page.goto(`/app/${slug}/rota?week=${after}`);
+    const build = page.getByRole("dialog", { name: "Build this week" });
+    await page.getByRole("button", { name: "Build week" }).click();
+    await build.getByRole("button", { name: /Regular schedules/ }).click();
+    await expect(build.getByText("1 change to add")).toBeVisible();
+    await build.getByRole("button", { name: "Add 1 change to the board" }).click();
+    await expect(build).toBeHidden();
+    await expect(cellOf(samRow(), plusDays(after, 2)).getByText("07:00–11:00")).toBeVisible();
+    await expect(saveBar()).toBeVisible();
+
+    await page.getByRole("button", { name: "Build week" }).click();
+    await build.getByRole("button", { name: /Copy last week/ }).click();
+    await expect(build.getByText(/changes? to add/)).toBeVisible();
+    await build.getByRole("button", { name: /^Add \d+ changes? to the board/ }).click();
+    await expect(build).toBeHidden();
+
+    await page.getByRole("button", { name: "Build week" }).click();
+    const sunday = plusDays(after, 6);
+    await build.getByLabel("Import from a spreadsheet").setInputFiles({
+      name: "rota.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(
+        `Date,Person,Start,End\n${uk(sunday)},Sam Staff,12:00,16:00\n${uk(sunday)},Nobody Here,12:00,16:00\n`,
+      ),
+    });
+    await build.getByRole("button", { name: "Preview" }).click();
+    await expect(build.getByText("1 change to add")).toBeVisible();
+    await expect(build.getByText(/Row 3: nobody called "Nobody Here"/)).toBeVisible();
+    if (shots) await page.screenshot({ path: `${shots}/rota-build.png` });
+    await build.getByRole("button", { name: "Add 1 change to the board" }).click();
+    await expect(cellOf(samRow(), sunday).getByText("12:00–16:00")).toBeVisible();
+    await reviewAndSave();
+    await expect(cellOf(samRow(), sunday).getByText("12:00–16:00")).toBeVisible();
+
+    const xlsx = await page.request.get(`/app/${slug}/rota/export?week=${after}&format=xlsx`);
+    expect(xlsx.status()).toBe(200);
+    expect(xlsx.headers()["content-type"]).toContain("spreadsheetml");
+  });
+
   await test.step("today: a published shift shows on the dashboard, then same-day leave", async () => {
     await page.goto(`/app/${slug}/rota`);
     const todayCell = cellOf(samRow(), today);

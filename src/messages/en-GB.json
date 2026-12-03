@@ -1893,7 +1893,8 @@
       "csv": "Download this week (CSV)",
       "timesheets": "Timesheets",
       "leave": "Leave and absence",
-      "weekPlan": "Budget, forecast and comments"
+      "weekPlan": "Budget, forecast and comments",
+      "xlsx": "Download this week (Excel)"
     },
     "templates": {
       "title": "Templates",
@@ -2009,7 +2010,9 @@
       "notes": "Notes",
       "open": "Open shift",
       "draft": "Draft",
-      "published": "Published"
+      "published": "Published",
+      "sheetList": "Shifts",
+      "sheetGrid": "By person"
     },
     "swap": {
       "waitingApproval": "{name} will take it, waiting for a manager",
@@ -2754,7 +2757,8 @@
       "added": "Regular shift added. Use Build week on the rota to add it to a week.",
       "removed": "Regular shift removed.",
       "sameTimes": "The start and end times must be different.",
-      "endBeforeStart": "The end date is before the first week."
+      "endBeforeStart": "The end date is before the first week.",
+      "titleFor": "Regular shifts for {name}"
     }
   },
   "time": {
@@ -2959,6 +2963,15 @@
         "difference": "Difference",
         "total": "Week",
         "uncosted": "Some shifts or entries have no hourly rate (salaried or no rate set) and aren't counted."
+      },
+      "fromRota": {
+        "title": "Timesheets from the published rota",
+        "hint": "For people who did not clock in or out: create their time from the shifts as published. Check each one before approving. Time already recorded is never changed.",
+        "skipped": "{count, plural, one {# finished shift already has} other {# finished shifts already have}} time recorded, so {count, plural, one {it is} other {they are}} left as they are.",
+        "choose": "{count, plural, one {# finished shift has} other {# finished shifts have}} no time recorded",
+        "break": "{n} min break",
+        "create": "Create timesheets for the ticked shifts",
+        "none": "Every finished shift this week has time recorded."
       }
     },
     "flags": {
@@ -2989,7 +3002,11 @@
       "note": "Note",
       "statusLabel": "Status"
     },
-    "workedAdded": "Time added as rostered. Approve it when you're ready."
+    "workedAdded": "Time added as rostered. Approve it when you're ready.",
+    "fromRota": {
+      "chooseOne": "Tick at least one shift.",
+      "created": "{count, plural, =0 {No timesheets created: they already have time recorded.} one {# timesheet created from the rota. Check and approve it below.} other {# timesheets created from the rota. Check and approve them below.}}"
+    }
   },
   "departmentColours": {
     "teal": "Teal",

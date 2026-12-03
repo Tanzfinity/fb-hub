@@ -53,5 +53,10 @@
   "engines": {
     "node": "22.x"
   },
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "pnpm": {
+    "overrides": {
+      "exceljs>uuid": "11.1.1"
+    }
+  }
 }

@@ -143,10 +143,10 @@ export default async function RotaPeoplePage({ params }: PageProps<"/app/[orgSlu
                 </ActionForm>
                 {current ? (
                   <section
-                    aria-labelledby={`regular-${p.membershipId}`}
+                    aria-label={tg("titleFor", { name: p.name })}
                     className="border-border mt-5 flex flex-col gap-3 border-t pt-4"
                   >
-                    <h3 id={`regular-${p.membershipId}`} className="text-sm font-semibold">
+                    <h3 className="text-sm font-semibold">
                       {tg("title")}
                     </h3>
                     {(regular ?? []).filter((r) => r.membership_id === p.membershipId).length ? (

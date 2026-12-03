@@ -1,16 +1,18 @@
+import ExcelJS from "exceljs";
 import { type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { can, getWorkspace } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
-import { formatDate, isoToLondonLocal, londonToday } from "@/core/time";
+import { addDays, formatDate, isoToLondonLocal, londonToday } from "@/core/time";
 import { toCsv } from "@/modules/reporting/report";
 import { loadRotaWeek } from "@/modules/rota/data";
 import { parseWeek } from "@/modules/rota/week";
 import { workedHours } from "@/modules/rota/working-time";
 
 /**
- * CSV of one week's rota at the current property, for printing or payroll
- * preparation. Same checks as the rota page for managers; RLS applies again.
+ * One week's rota at the current property as CSV, or as an Excel workbook
+ * (?format=xlsx: a list sheet that can be imported again, and a grid sheet of
+ * people by day). Same checks as the rota page for managers; RLS applies again.
  */
 export async function GET(
   request: NextRequest,
@@ -58,7 +60,62 @@ export async function GET(
       s.notes ?? "",
     ]),
   ];
-  const file = `rota-${current.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}-${monday}.csv`;
+  const stem = `rota-${current.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}-${monday}`;
+  if (request.nextUrl.searchParams.get("format") === "xlsx") {
+    const book = new ExcelJS.Workbook();
+    book.creator = "Taventra Hub";
+    const list = book.addWorksheet(t("sheetList"), { views: [{ state: "frozen", ySplit: 1 }] });
+    // Every cell is written as plain text or a number, never as a formula.
+    list.addRows(rows);
+    list.getRow(1).font = { bold: true };
+    list.columns.forEach((c, i) => {
+      c.width = [12, 24, 8, 8, 8, 8, 18, 18, 12, 30][i] ?? 14;
+    });
+
+    const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+    const grid = book.addWorksheet(t("sheetGrid"), {
+      views: [{ state: "frozen", xSplit: 1, ySplit: 1 }],
+    });
+    grid.addRow([t("person"), ...days.map((d) => formatDate(d)), t("hours")]);
+    const people = [
+      ...data.people.map((p) => ({ id: p.membershipId as string | null, name: p.name })),
+      { id: null, name: t("open") },
+    ];
+    for (const p of people) {
+      const mine = data.shifts.filter((s) => s.membership_id === p.id);
+      if (p.id === null && !mine.length) continue;
+      const total = mine.reduce(
+        (h, s) =>
+          h +
+          workedHours({ startsAt: s.starts_at, endsAt: s.ends_at, breakMinutes: s.break_minutes }),
+        0,
+      );
+      grid.addRow([
+        p.name,
+        ...days.map((d) =>
+          mine
+            .filter((s) => local(s.starts_at).slice(0, 10) === d)
+            .map((s) => `${local(s.starts_at).slice(11, 16)}–${local(s.ends_at).slice(11, 16)}`)
+            .join("\n"),
+        ),
+        Math.round(total * 100) / 100,
+      ]);
+    }
+    grid.getRow(1).font = { bold: true };
+    grid.columns.forEach((c, i) => {
+      c.width = i === 0 ? 24 : 14;
+      c.alignment = { wrapText: true, vertical: "top" };
+    });
+    const buffer = await book.xlsx.writeBuffer();
+    return new Response(buffer as ArrayBuffer, {
+      headers: {
+        "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "Content-Disposition": `attachment; filename="${stem}.xlsx"`,
+        "Cache-Control": "private, no-store",
+      },
+    });
+  }
+  const file = `${stem}.csv`;
   return new Response(`﻿${toCsv(rows)}`, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
