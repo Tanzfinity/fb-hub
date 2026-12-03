@@ -194,6 +194,7 @@ _Last updated: 01/12/2026_
 - **Demo-only exception:** the demo's Owner role also holds `allergens.manage` and `allergens.approve`, so visitors can try the Head Chef's work. Real organisations keep the Head Chef-only rule (§1s).
 - HR & Pay is switched off in the demo: it needs `aal2`, and a shared login must not carry anyone's two-step factor (a rebuild deletes any factors on the login).
 - The 69 sample people have no password and use the reserved `.test` domain, so nobody can sign in as them and no email is ever sent to them. All names and data are fictional.
+- Food safety records in the demo (added 03/12/2026, builder only) are created through the normal triggers as each fictional person, then back-dated by the platform; `private.demo_food_safety()` and `private.demo_resolve_action()` have no grants. Real organisations cannot back-date records (§1v).
 - Visitors share one workspace: what one changes, the next sees, and they can delete things (the Owner role can even delete the organisation). `private.build_showcase_demo()` rebuilds it from scratch; it has no grants and is run by the platform team only.
 
 ## 1u. Set-based RLS checks (03/12/2026, performance)

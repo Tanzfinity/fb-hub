@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Changed — 03/12/2026 · Showcase demo builder: food safety (after 5b approval)
+- The demo builder now adds food safety records: 8 fridges, freezers, display and hot-holding units across both properties; two weeks of readings with two past problems (resolved) and one this morning (open); 11 deliveries, one rejected and one accepted with an issue; 7 cleaning schedules with a late sign-off and a missed day; a pest sighting (resolved) and a guest's foreign-body complaint. The pastry fridge has no reading today, so the Action Centre reminder shows after midday.
+- The demo itself has **not** been rebuilt; it will include these records the next time the owner asks for a rebuild.
+- Migration `showcase_demo_food_safety`. A dry run against the current demo (rolled back) produced the expected records.
+
 ### Added — 03/12/2026 · Phase 5b: food safety records
 - **Food safety** (new module, recommended for restaurants and catering, so it is switched on when such a workspace is created; existing workspaces switch it on in Settings → Modules). Tabs: Temperatures, Cleaning, Deliveries, and for managers Equipment and Records.
 - **Equipment temperatures:** a register of fridges, freezers, hot holding and display units with their limits per property. Choosing a type pre-fills a suggested limit (fridge 5°C, display 8°C, hot holding 63°C from FSA guidance; freezer −18°C as a common practice, not an FSA figure), which the business can change. Quick logging from a card per unit. A reading outside the limits asks "What did you do?" and opens a corrective action that managers are told about. Limits are copied onto each reading, so later changes do not rewrite history.
