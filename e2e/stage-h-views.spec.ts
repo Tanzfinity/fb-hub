@@ -160,7 +160,7 @@ test("Rota views: colours, department filter, day view and printing", async ({ b
   await test.step("the day view shows who is working that day", async () => {
     await page.getByRole("link", { name: "Day", exact: true }).click();
     await page.waitForURL(/view=day/);
-    await page.getByRole("link", { name: /^Mon/ }).click();
+    await page.getByRole("link", { name: /^Mon \d/ }).click();
     const list = page.getByRole("list", { name: "Who's working" });
     await expect(list.getByText("Sam Staff")).toBeVisible();
     await expect(list.getByText(/07:00–15:00/)).toBeVisible();
