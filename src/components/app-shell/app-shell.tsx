@@ -115,14 +115,19 @@ export async function AppShell({
       <div className="flex min-w-0 flex-1 flex-col">
         {workspace.organisation.is_demo ? (
           <div className="bg-accent text-accent-foreground flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-sm sm:px-8">
-            <span className="font-semibold">{t("demo.banner")}</span>
-            <span>
-              {t("demo.expires", {
-                time: workspace.organisation.demo_expires_at
-                  ? formatDateTime(workspace.organisation.demo_expires_at)
-                  : "",
-              })}
-            </span>
+            {workspace.organisation.demo_expires_at ? (
+              <>
+                <span className="font-semibold">{t("demo.banner")}</span>
+                <span>
+                  {t("demo.expires", { time: formatDateTime(workspace.organisation.demo_expires_at) })}
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="font-semibold">{t("demo.account")}</span>
+                <span>{t("demo.accountNote")}</span>
+              </>
+            )}
             <Link href="/request-access" className="font-semibold underline underline-offset-2">
               {t("demo.requestAccess")}
             </Link>

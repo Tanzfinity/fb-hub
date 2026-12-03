@@ -373,6 +373,8 @@
     "demo": {
       "banner": "You're in the demo",
       "expires": "It's deleted on {time}.",
+      "account": "Demo account",
+      "accountNote": "A sample business with fictional people. Other visitors can see your changes, and the demo is reset from time to time.",
       "requestAccess": "Request access",
       "exit": "Exit demo"
     }

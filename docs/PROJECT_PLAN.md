@@ -120,6 +120,8 @@ Delivered (staff-facing only): suppliers; ingredients with the 14 allergens (Con
 
 **Owner decision 03/12/2026 — Head Chef only:** only the Head Chef adds and changes suppliers, ingredients, dishes and sub-recipes and approves allergen information. Everyone else (owners and managers included) can only read, confirm they have read changes, and print or download the chart. A new **Head Chef** role exists in every workspace; owners and admins appoint it in Settings → People (invite, or change someone's role) through the new `allergens.assign` permission, which does not let them change allergen information. Until a Head Chef is appointed, nobody can change allergen information. "Menus" are dish categories for now. Migration `p5a_head_chef`; tests in SECURITY.md §1s.
 
+**Showcase demo (owner request 03/12/2026, before 5b):** a permanent demo business, "Oakmere House Hotel & Brasserie", with 70 people, five weeks of rotas, tasks, checklists, procedures, incidents, briefings, dishes and allergen approvals. The shared login has every permission, including the Head Chef's, and visitors can change everything. HR & Pay is off (needs two-step sign-in). The dates are fixed at build time, so the demo should be rebuilt every few weeks (`select private.build_showcase_demo();`) — automating that needs the owner's approval. Migrations `showcase_demo`, `showcase_demo_fixes`; details in SECURITY.md §1t.
+
 ## 4. Outstanding decisions for the owner
 
 1. ~~Approve Phase 0~~ — approved 01/12/2026. MVP 1 scope change (temperatures + handovers in Phase 3) to be confirmed before Phase 3.

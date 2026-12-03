@@ -188,6 +188,14 @@ _Last updated: 01/12/2026_
 - Wording follows docs/ALLERGEN_SOURCES.md §8: "Contains / May contain", approver and date, and "Always check with the kitchen or a manager… Do not guess." No "safe" or free-from wording anywhere.
 - Tests: `allergens_test.sql` 11/11 (seeding and validation, staff and cross-organisation isolation, suggestion through a sub-recipe and cross-contact, Head-Chef-only approval — owner, department manager and staff refused — immutability, change control and re-approval notice, read confirmations, loops and archive blocks, storage, and A11: no other role holds the allergen permissions, the owner cannot write allergen data or grant the permissions to a custom role but can appoint and invite a Head Chef). `rls_phase3_test.sql`, `rls_phase4_test.sql`, `rls_stage_c_test.sql` and `access_demo_test.sql` re-run after `action_items()` changed; `rls_core_test.sql` 17/17 and `rls_phase2_test.sql` 14/14 re-run after the role guard changed (P13 now uses Rota → Time & Attendance, because Allergens no longer depends on Menu Knowledge). `e2e/phase5a-allergens.spec.ts` (the owner appoints Sam as Head Chef; Sam does all allergen work; the owner is read-only), with `phase2` and `stage-d` re-run.
 
+## 1t. Showcase demo account (03/12/2026)
+- One shared sign-in (`demo@fbhub.test`) for prospective customers, created directly in the database. Its password is never committed; the owner holds it. It has no access grant, so it cannot create other businesses, and invitations are blocked in demo organisations (existing rule).
+- The demo organisation is `is_demo = true` with no expiry, so `private.cleanup_demos()` never deletes it. Every page shows a "Demo account" banner.
+- **Demo-only exception:** the demo's Owner role also holds `allergens.manage` and `allergens.approve`, so visitors can try the Head Chef's work. Real organisations keep the Head Chef-only rule (§1s).
+- HR & Pay is switched off in the demo: it needs `aal2`, and a shared login must not carry anyone's two-step factor (a rebuild deletes any factors on the login).
+- The 69 sample people have no password and use the reserved `.test` domain, so nobody can sign in as them and no email is ever sent to them. All names and data are fictional.
+- Visitors share one workspace: what one changes, the next sees, and they can delete things (the Owner role can even delete the organisation). `private.build_showcase_demo()` rebuilds it from scratch; it has no grants and is run by the platform team only.
+
 ## 2. Rules (mandatory)
 
 1. **Never** commit secrets. Only `.env.example` with placeholder names is committed.

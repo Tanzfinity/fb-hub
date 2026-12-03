@@ -4,6 +4,14 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Added — 03/12/2026 · Showcase demo account: Oakmere House Hotel & Brasserie (owner request)
+- A permanent, fully working demo business for prospective customers: two properties (hotel and brasserie), eight departments, 70 people (the demo login plus 69 fictional staff: a General Manager, duty managers, a Head Chef, department managers, supervisors and team members).
+- Five weeks of rotas (two past weeks, this week, two weeks ahead; the last part is still in draft), open shifts, a rota template, timesheets with breaks, leave and absence, availability, 15 tasks, 8 checklists with recent runs and a corrective action, 6 procedures, handovers, incidents, briefings, onboarding, certificates and skills.
+- Allergens: 4 suppliers, 24 ingredients, 5 sub-recipes and 12 dishes across Breakfast, Starters, Mains, Desserts and Bar snacks. Nine are approved, two need review after an ingredient change, one is not yet approved, and staff read confirmations are included.
+- The demo login holds every permission, including the Head Chef's allergen permissions (a demo-only exception), so visitors can change everything. HR & Pay is switched off because it needs two-step sign-in, which a shared login cannot use.
+- Every page shows a "Demo account" banner. `private.build_showcase_demo()` rebuilds the demo from scratch (it can only be run by the platform, not from the app).
+- Migrations `showcase_demo`, `showcase_demo_fixes`, `showcase_demo_absence_note`.
+
 ### Changed — 03/12/2026 · Allergens: Head Chef only (owner decision)
 - **Only the Head Chef** adds and changes suppliers, ingredients, dishes, sub-recipes and their allergens, and approves allergen information. Every other person — owners and managers included — can only read the approved information, confirm they have read changes, and print or download the chart.
 - New **Head Chef** role in every workspace (existing ones included), with the Department Manager's permissions plus allergen management and approval. Owners and admins appoint a Head Chef in Settings → People (invite, or change someone's role) with the new `allergens.assign` permission, which does not let them change allergen information. The allergen permissions cannot be given to any other role, including custom roles.
