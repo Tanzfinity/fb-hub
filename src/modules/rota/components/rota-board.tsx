@@ -9,6 +9,9 @@ import {
   ChevronRight,
   Crosshair,
   LayoutGrid,
+  Lock,
+  LockOpen,
+  MessageSquare,
   Copy,
   MoveRight,
   RotateCcw,
@@ -22,7 +25,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/feedback";
 import { useNotice } from "@/components/forms/notices";
 import { deptClass } from "@/core/department-colours";
-import { isoToLondonLocal } from "@/core/time";
+import { addDays, isoToLondonLocal, londonLocalToIso } from "@/core/time";
+import { variance } from "../forecast";
 import { cn } from "@/lib/utils";
 import {
   applyDraft,
@@ -38,6 +42,7 @@ import { workedHours } from "../working-time";
 import { CellMenu, newShiftId, ShiftMenu } from "./cell-menu";
 import { ReviewDialog } from "./review-dialog";
 import { revertRotaWeek } from "../board-actions";
+import { setWeekLock } from "../calendar-actions";
 
 /**
  * The rota board: a dense, spreadsheet-style week with a sticky header row and
@@ -88,6 +93,26 @@ export type RotaBoardProps = {
   /** Staff tags for filtering, grouping and spotlight (managers only). */
   tags: { id: string; name: string; colour: string }[];
   manager: boolean;
+  /** The week is locked: shown read-only, even to managers. */
+  locked: boolean;
+  /** Can lock or unlock weeks (rota.lock). */
+  canLock: boolean;
+  /** Per day: opening hours, events and blackouts, forecast and comment count. */
+  dayInfo: Record<
+    string,
+    {
+      hours: string | null;
+      events: { kind: string; name: string }[];
+      covers: number | null;
+      suggested: number | null;
+      comments: number;
+    }
+  >;
+  /** Time bands to count who is on (e.g. Breakfast 07:00–11:00). */
+  bands: { name: string; start: string; end: string }[];
+  /** This week's hours budget (managers only). */
+  hoursBudget: number | null;
+  weekPlanHref: string | null;
   shiftHref: string;
   employmentLabels: Record<string, string>;
   /** Server-rendered extras: the cover row, open-shift controls, labour cost and tools. */
@@ -118,10 +143,13 @@ export function RotaBoard(props: RotaBoardProps) {
   const router = useRouter();
   const notice = useNotice();
   const { manager, days, people } = props;
+  // Managers edit the board unless the week is locked.
+  const editable = manager && !props.locked;
   const [ops, setOps] = useState<DraftOp[]>([]);
   const [reviewing, setReviewing] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [reverting, startRevert] = useTransition();
+  const [locking, startLock] = useTransition();
   const [statsOpen, setStatsOpen] = useState(true);
   const [types, setTypes] = useState<Set<string>>(new Set());
   const [tagFilter, setTagFilter] = useState<Set<string>>(new Set());
@@ -185,7 +213,7 @@ export function RotaBoard(props: RotaBoardProps) {
     return { membershipId: el.dataset.member || null, date: el.dataset.date! };
   };
   useEffect(() => {
-    if (!manager) return;
+    if (!editable) return;
     const onMove = (e: PointerEvent) => {
       const p = pending.current;
       if (!p || e.pointerId !== p.pointer) return;
@@ -250,7 +278,7 @@ export function RotaBoard(props: RotaBoardProps) {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("keyup", onKey);
     };
-  }, [manager, draft.shifts, push]);
+  }, [editable, draft.shifts, push]);
 
   // ---- Derived figures ----
   const visiblePeople = people.filter(
@@ -400,7 +428,7 @@ export function RotaBoard(props: RotaBoardProps) {
       dragging && "opacity-40",
       spotKind && (shiftLit(s) ? "ring-primary ring-2" : "opacity-30"),
     );
-    if (!manager) return <div className={cls}>{body}</div>;
+    if (!editable) return <div className={cls}>{body}</div>;
     const notes: Record<string, string> = {};
     return (
       <div
@@ -496,7 +524,7 @@ export function RotaBoard(props: RotaBoardProps) {
               {hhmm(dragShift.startsAt)}–{hhmm(dragShift.endsAt)}
             </div>
           ) : null}
-          {manager ? (
+          {editable ? (
             <div className={cn("flex", mine.length || off || leave ? "justify-end" : "")}>
               <CellMenu
                 variant={mine.length || off || leave ? "dots" : "add"}
@@ -667,6 +695,62 @@ export function RotaBoard(props: RotaBoardProps) {
     ["bg-info/20", tb("key.training")],
   ];
 
+  // ---- Day header extras: opening hours, events, forecast, comments ----
+  const dayExtras = (date: string) => {
+    const info = props.dayInfo[date];
+    if (!info) return null;
+    return (
+      <span className="flex flex-col gap-0.5 font-normal">
+        {info.hours ? (
+          <span className="text-muted-foreground block text-[11px]">{info.hours}</span>
+        ) : null}
+        {info.events.map((e, i) => (
+          <Badge
+            key={i}
+            tone={e.kind === "blackout" ? "danger" : "info"}
+            className="block max-w-full truncate text-[10px]"
+            title={e.name}
+          >
+            {e.kind === "blackout" ? tb("blackoutShort", { name: e.name }) : e.name}
+          </Badge>
+        ))}
+        {manager && info.covers !== null ? (
+          <span className="text-muted-foreground block text-[11px] tabular-nums">
+            {info.suggested !== null
+              ? tb("forecastWithHours", { covers: info.covers, hours: info.suggested })
+              : tb("forecast", { covers: info.covers })}
+          </span>
+        ) : null}
+        {manager && info.comments && props.weekPlanHref ? (
+          <a
+            href={`${props.weekPlanHref}#comments`}
+            className="text-primary flex items-center gap-1 text-[11px] hover:underline"
+          >
+            <MessageSquare className="size-3" aria-hidden />
+            {tb("comments", { n: info.comments })}
+          </a>
+        ) : null}
+      </span>
+    );
+  };
+  // People on during a time band (London clock times; bands may cross midnight).
+  const onDuring = (date: string, start: string, end: string) => {
+    const from = londonLocalToIso(`${date}T${start}`);
+    const to = londonLocalToIso(`${end > start ? date : addDays(date, 1)}T${end}`);
+    if (!from || !to) return 0;
+    return new Set(
+      draft.shifts
+        .filter(
+          (s) =>
+            s.membershipId &&
+            visibleIds.has(s.membershipId) &&
+            new Date(s.startsAt) < new Date(to) &&
+            new Date(s.endsAt) > new Date(from),
+        )
+        .map((s) => s.membershipId),
+    ).size;
+  };
+
   // ---- Stats view: one row per person, from the draft ----
   const statsTable = () => {
     const rows = visiblePeople.map((p) => {
@@ -812,6 +896,12 @@ export function RotaBoard(props: RotaBoardProps) {
           ) : weekState === "draft" ? (
             <Badge tone="neutral">{tb("state.draft")}</Badge>
           ) : null}
+          {props.locked ? (
+            <Badge tone="danger">
+              <Lock className="size-3" aria-hidden />
+              {tb("lock.locked")}
+            </Badge>
+          ) : null}
           {toPublish ? (
             <span className="text-muted-foreground text-xs">{tb("publishSummary", pub)}</span>
           ) : null}
@@ -820,7 +910,7 @@ export function RotaBoard(props: RotaBoardProps) {
               <Button
                 size="sm"
                 variant="secondary"
-                disabled={dirty || reverting}
+                disabled={dirty || reverting || props.locked}
                 title={dirty ? tb("saveFirst") : undefined}
                 onClick={() => {
                   if (!confirm(tb("revertConfirm", pub))) return;
@@ -841,15 +931,45 @@ export function RotaBoard(props: RotaBoardProps) {
             ) : null}
             <Button
               size="sm"
-              disabled={dirty || toPublish === 0}
+              disabled={dirty || toPublish === 0 || props.locked}
               title={dirty ? tb("saveFirst") : undefined}
               onClick={() => setPublishing(true)}
             >
               <Send aria-hidden />
               {toPublish ? tb("publishButton", { n: toPublish }) : t("allPublished")}
             </Button>
+            {props.canLock ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={dirty || locking}
+                title={dirty ? tb("saveFirst") : undefined}
+                onClick={() => {
+                  if (!confirm(props.locked ? tb("lock.unlockConfirm") : tb("lock.lockConfirm")))
+                    return;
+                  startLock(async () => {
+                    const r = await setWeekLock({
+                      orgSlug: props.orgSlug,
+                      locationId: props.locationId,
+                      week: props.week,
+                      lock: !props.locked,
+                    });
+                    if (r.message) notice?.(r.message);
+                    router.refresh();
+                  });
+                }}
+              >
+                {props.locked ? <LockOpen aria-hidden /> : <Lock aria-hidden />}
+                {props.locked ? tb("lock.unlock") : tb("lock.lock")}
+              </Button>
+            ) : null}
           </span>
         </div>
+      ) : null}
+      {manager && props.locked ? (
+        <p role="status" className="text-muted-foreground text-sm">
+          {props.canLock ? tb("lock.noticeCanUnlock") : tb("lock.notice")}
+        </p>
       ) : null}
       <div
         className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs"
@@ -871,7 +991,7 @@ export function RotaBoard(props: RotaBoardProps) {
             {d.name}
           </span>
         ))}
-        {manager ? <span className="text-muted-foreground">{tb("dragHint")}</span> : null}
+        {editable ? <span className="text-muted-foreground">{tb("dragHint")}</span> : null}
       </div>
 
       {manager ? (
@@ -1016,6 +1136,7 @@ export function RotaBoard(props: RotaBoardProps) {
                             {props.bankHolidays[d.date]}
                           </Badge>
                         ) : null}
+                        {dayExtras(d.date)}
                         <span
                           className={cn(
                             "block font-normal tabular-nums",
@@ -1044,6 +1165,30 @@ export function RotaBoard(props: RotaBoardProps) {
                     {days.map((d) => (
                       <td key={d.date} className="border-border border-r border-b p-1 align-top">
                         {props.coverCells?.[d.date]}
+                      </td>
+                    ))}
+                  </tr>
+                ) : null}
+                {props.bands.length ? (
+                  <tr>
+                    <th
+                      scope="row"
+                      className="border-border bg-surface sticky left-0 z-10 border-r border-b p-2 text-left align-top text-xs font-semibold"
+                    >
+                      {tb("bands.title")}
+                    </th>
+                    {days.map((d) => (
+                      <td key={d.date} className="border-border border-r border-b p-1 align-top">
+                        <ul className="flex flex-col gap-0.5 text-[11px]">
+                          {props.bands.map((b) => (
+                            <li key={b.name} className="flex justify-between gap-1">
+                              <span className="text-muted-foreground truncate">{b.name}</span>
+                              <span className="font-semibold tabular-nums">
+                                {onDuring(d.date, b.start, b.end)}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
                       </td>
                     ))}
                   </tr>
@@ -1208,6 +1353,22 @@ export function RotaBoard(props: RotaBoardProps) {
                           ? t("totals.ofTarget", { n: totals.hours, of: totals.target })
                           : String(totals.hours),
                       ],
+                      ...(props.hoursBudget !== null
+                        ? [
+                            [
+                              tb("stats.budget"),
+                              (() => {
+                                const v = variance(totals.hours, props.hoursBudget);
+                                return v === null
+                                  ? String(props.hoursBudget)
+                                  : tb("stats.budgetValue", {
+                                      budget: props.hoursBudget,
+                                      diff: v > 0 ? `+${v}` : String(v),
+                                    });
+                              })(),
+                            ],
+                          ]
+                        : []),
                       [t("totals.shifts"), String(totals.shifts)],
                       [t("totals.open"), String(totals.open)],
                       [t("totals.people"), String(totals.people)],
@@ -1296,6 +1457,14 @@ export function RotaBoard(props: RotaBoardProps) {
                     ) : null}
                   </fieldset>
                 ) : null}
+                {props.weekPlanHref ? (
+                  <a
+                    href={props.weekPlanHref}
+                    className="text-primary text-xs font-semibold hover:underline"
+                  >
+                    {tb("weekPlanLink")}
+                  </a>
+                ) : null}
                 {props.statsExtra}
                 {props.tools}
               </>
@@ -1328,7 +1497,7 @@ export function RotaBoard(props: RotaBoardProps) {
       ) : null}
 
       {/* Save bar */}
-      {manager && (dirty || ops.length) ? (
+      {editable && (dirty || ops.length) ? (
         <div
           role="region"
           aria-label={tb("saveBar")}

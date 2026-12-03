@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/feedback";
+import { Alert, Badge } from "@/components/ui/feedback";
 import { Input, Label, Select } from "@/components/ui/form-controls";
 import { CheckboxTile } from "@/components/ui/checkbox-tile";
 import { ActionForm } from "@/components/forms/action-form";
@@ -73,6 +73,7 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
     myTime,
     pinStatus,
     removed,
+    blackouts,
   ] = await Promise.all([
     supabase
       .from("shifts")
@@ -162,6 +163,15 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
       .not("announced_at", "is", null)
       .gte("shift_starts_at", new Date(nowMs() - 864e5).toISOString())
       .order("announced_at", { ascending: false })
+      .limit(10),
+    // Blackout dates at my properties (RLS: everyone at the property sees them).
+    supabase
+      .from("rota_events")
+      .select("id, location_id, name, starts_on, ends_on")
+      .eq("organisation_id", org)
+      .eq("kind", "blackout")
+      .gte("ends_on", today)
+      .order("starts_on")
       .limit(10),
   ]);
   const timeIds = (myTime.data ?? []).map((e) => e.id);
@@ -537,6 +547,24 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
               to: formatDate(balance.to),
             })}
           </p>
+          {(blackouts.data ?? []).length ? (
+            <Alert tone="warning" title={t("me.blackoutsTitle")}>
+              <p className="text-muted-foreground text-xs">{t("me.blackoutsHint")}</p>
+              <ul className="mt-2 flex flex-col gap-1">
+                {(blackouts.data ?? []).map((b) => (
+                  <li key={b.id}>
+                    {b.name} ·{" "}
+                    {b.starts_on === b.ends_on
+                      ? formatDate(b.starts_on)
+                      : `${formatDate(b.starts_on)} – ${formatDate(b.ends_on)}`}
+                    {locations.data && locations.data.length > 1
+                      ? ` · ${place.get(b.location_id) ?? ""}`
+                      : ""}
+                  </li>
+                ))}
+              </ul>
+            </Alert>
+          ) : null}
           <ActionForm action={requestLeave} className="grid gap-4 sm:grid-cols-2">
             <input type="hidden" name="orgSlug" value={slug} />
             <div className="flex flex-col gap-2">

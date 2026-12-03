@@ -14,6 +14,7 @@ import { addDays } from "@/core/time";
 import { checkRota, eachDay, gate, readRules, type CheckShift, type Issue } from "./checks";
 import { londonParts, REFERENCE_WEEKS } from "./working-time";
 import { weekBounds, weekDays } from "./week";
+import { loadBlackouts } from "./calendar";
 
 /**
  * Reviews and saves a set of draft rota changes from the board. The server
@@ -245,6 +246,16 @@ async function buildReview(
     startsOn: l.starts_on,
     endsOn: l.ends_on,
   }));
+  // Blackout dates only matter when leave is being added.
+  const blackouts = newLeave.length
+    ? await loadBlackouts(
+        supabase,
+        org,
+        d.locationId,
+        newLeave.reduce((m, l) => (l.startsOn < m ? l.startsOn : m), newLeave[0].startsOn),
+        newLeave.reduce((m, l) => (l.endsOn > m ? l.endsOn : m), newLeave[0].endsOn),
+      )
+    : [];
   const issues = checkRota({
     rules: readRules(settingsRes.data?.validation_rules),
     weekStartIso: startIso,
@@ -286,8 +297,7 @@ async function buildReview(
       departmentId: r.department_id,
       roleLabel: r.role_label,
     })),
-    // Blackout dates come with the planning calendar (events and blackouts).
-    blackouts: [],
+    blackouts,
   });
 
   return { issues, publishedTouched, before, canOverride: can(ws, "rota.override") };

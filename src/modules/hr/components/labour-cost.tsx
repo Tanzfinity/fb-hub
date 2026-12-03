@@ -16,12 +16,15 @@ export async function LabourCost({
   days,
   dayLabels,
   returnTo,
+  budgetPence = null,
 }: {
   ws: Workspace;
   locationId: string;
   days: string[];
   dayLabels: string[];
   returnTo: string;
+  /** The week's labour cost budget, if one is set (for the variance). */
+  budgetPence?: number | null;
 }) {
   if (!ws.enabledModules.has("hr_pay") || !can(ws, "pay.manage")) return null;
   const t = await getTranslations("hr.labour");
@@ -63,6 +66,20 @@ export async function LabourCost({
           {t("hint")}
           {uncosted ? ` ${t("uncosted", { count: uncosted })}` : ""}
         </CardDescription>
+        {budgetPence !== null ? (
+          <p
+            className={
+              total + training > budgetPence
+                ? "text-warning text-sm font-semibold"
+                : "text-sm font-medium"
+            }
+          >
+            {t(total + training > budgetPence ? "overBudget" : "underBudget", {
+              budget: formatPence(budgetPence),
+              diff: formatPence(Math.abs(total + training - budgetPence)),
+            })}
+          </p>
+        ) : null}
         {trainingMinutes ? (
           <p className="text-sm font-medium">
             {t("training", {

@@ -1819,7 +1819,9 @@
       "changesTitle": "Changes to your shifts",
       "changed": "Changed",
       "removed": "Removed",
-      "was": "was {when}"
+      "was": "was {when}",
+      "blackoutsTitle": "Blackout dates",
+      "blackoutsHint": "Leave on these dates is unlikely to be approved. You can still ask."
     },
     "leaveKinds": {
       "annual_leave": "Annual leave",
@@ -1894,7 +1896,8 @@
       "planning": "Staffing levels and settings",
       "csv": "Download this week (CSV)",
       "timesheets": "Timesheets",
-      "leave": "Leave and absence"
+      "leave": "Leave and absence",
+      "weekPlan": "Budget, forecast and comments"
     },
     "templates": {
       "title": "Templates",
@@ -2419,7 +2422,9 @@
         "includesUnsaved": "Figures include your unsaved changes.",
         "staffType": "Staff type",
         "clearFilter": "Show everyone",
-        "tags": "Tags"
+        "tags": "Tags",
+        "budget": "Hours budget",
+        "budgetValue": "{budget} ({diff})"
       },
       "reviewTitle": "Review and save changes",
       "publishTitle": "Publish this week",
@@ -2501,7 +2506,25 @@
         "warnings": "Warnings",
         "total": "Total",
         "hint": "Includes unsaved changes. Late finishes are shifts ending at 23:00 or later. Warnings are from the saved rota."
-      }
+      },
+      "lock": {
+        "locked": "Locked",
+        "lock": "Lock week",
+        "unlock": "Unlock week",
+        "lockConfirm": "Lock this week? Nobody will be able to add, change or remove its shifts until it is unlocked.",
+        "unlockConfirm": "Unlock this week so it can be changed again?",
+        "notice": "This week is locked, so it cannot be changed. Ask someone who can lock the rota to unlock it.",
+        "noticeCanUnlock": "This week is locked, so it cannot be changed. Unlock it to make changes."
+      },
+      "closed": "Closed",
+      "blackoutShort": "No leave: {name}",
+      "forecast": "Forecast {covers} covers",
+      "forecastWithHours": "Forecast {covers} covers · about {hours} h",
+      "comments": "{n, plural, one {# comment} other {# comments}}",
+      "bands": {
+        "title": "On during"
+      },
+      "weekPlanLink": "Budget, forecast and comments"
     },
     "history": {
       "title": "Rota history",
@@ -3170,7 +3193,9 @@
       "uncosted": "{count, plural, one {# shift has} other {# shifts have}} no hourly rate.",
       "verifyFirst": "Labour cost is hidden until you enter a two-step sign-in code.",
       "verify": "Enter a code",
-      "training": "Training: {cost} ({hours} hours), not included above."
+      "training": "Training: {cost} ({hours} hours), not included above.",
+      "overBudget": "Budget {budget}: {diff} over (including training).",
+      "underBudget": "Budget {budget}: {diff} under (including training)."
     },
     "log": {
       "eyebrow": "Workforce",

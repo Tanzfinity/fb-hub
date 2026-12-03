@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   Clock,
   ChevronRight,
+  ClipboardList,
   Copy,
   Download,
   History,
@@ -29,6 +30,7 @@ import { addDays, formatDate, isoToLondonLocal, londonToday } from "@/core/time"
 import { cn } from "@/lib/utils";
 import { claimShift, copyPreviousWeek } from "@/modules/rota/actions";
 import { loadRotaWeek, type RotaShift } from "@/modules/rota/data";
+import { loadWeekCalendar } from "@/modules/rota/calendar";
 import { AddShiftPanel } from "@/modules/rota/components/add-shift-panel";
 import { ShiftForm } from "@/modules/rota/components/shift-form";
 import { TemplatesPanel } from "@/modules/rota/components/templates-panel";
@@ -77,7 +79,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
   const supabaseTags = await createClient();
   const planner = can(ws, "rota.manage");
   // Planning tags are for rota managers only (RLS returns nothing to others).
-  const [data, tagRows, tagMemberRows] = await Promise.all([
+  const [data, tagRows, tagMemberRows, calendar] = await Promise.all([
     loadRotaWeek(ws, current.id, monday),
     planner
       ? supabaseTags
@@ -92,6 +94,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
           .select("tag_id, membership_id")
           .eq("organisation_id", ws.organisation.id)
       : Promise.resolve({ data: [] as { tag_id: string; membership_id: string }[] }),
+    loadWeekCalendar(ws.organisation.id, current.id, monday),
   ]);
   const tagsOf = new Map<string, string[]>();
   for (const m of tagMemberRows.data ?? [])
@@ -410,6 +413,17 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
     personWarnings: manager ? personWarnings : {},
     group,
     tags: manager ? (tagRows.data ?? []) : [],
+    locked: calendar.locked,
+    canLock: manager && can(ws, "rota.lock"),
+    dayInfo: Object.fromEntries(
+      Object.entries(calendar.days).map(([d, info]) => [
+        d,
+        { ...info, hours: info.hours === "closed" ? t("board.closed") : info.hours },
+      ]),
+    ),
+    bands: calendar.bands,
+    hoursBudget: manager ? calendar.hoursBudget : null,
+    weekPlanHref: manager ? `${base}/week-plan?week=${monday}` : null,
     manager,
     shiftHref: `${base}/shifts`,
     employmentLabels: {
@@ -437,6 +451,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
         days={days}
         dayLabels={days.map(dayLabel)}
         returnTo={`${base}?week=${monday}`}
+        budgetPence={calendar.costBudgetPence}
       />
     ) : undefined,
     tools: manager ? (
@@ -448,6 +463,10 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
         <Link href={`${base}/planning`} className={toolLink}>
           <Settings2 className="size-3.5" aria-hidden />
           {t("tools.planning")}
+        </Link>
+        <Link href={`${base}/week-plan?week=${monday}`} className={toolLink}>
+          <ClipboardList className="size-3.5" aria-hidden />
+          {t("tools.weekPlan")}
         </Link>
         <Link href={`${base}/history?week=${monday}`} className={toolLink}>
           <History className="size-3.5" aria-hidden />
