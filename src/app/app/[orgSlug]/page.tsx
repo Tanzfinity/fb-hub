@@ -24,6 +24,9 @@ import { StaffHome } from "@/components/staff-home/staff-home";
 import { OverviewStats } from "@/components/overview/overview-stats";
 import { DepartmentsToday } from "@/components/overview/departments-today";
 import { WorkingToday } from "@/modules/rota/components/working-today";
+import { WeeklyCost } from "@/modules/hr/components/weekly-cost";
+import { ClockFeed } from "@/modules/time/components/clock-feed";
+import { BirthdaysCard } from "@/components/overview/birthdays";
 import { isWidgetKey, WIDGETS, type WidgetKey } from "@/core/widgets";
 import { timeZone } from "@/i18n/request";
 import { ActionList } from "@/components/action-centre/action-list";
@@ -102,6 +105,9 @@ export default async function DashboardPage({ params }: PageProps<"/app/[orgSlug
         {workspace.enabledModules.has("rota") && can(workspace, "rota.view") ? (
           <WorkingToday ws={workspace} />
         ) : null}
+        <WeeklyCost ws={workspace} />
+        <ClockFeed ws={workspace} />
+        <BirthdaysCard ws={workspace} />
       </div>
     </div>
   );

@@ -1,0 +1,649 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { TriangleAlert } from "lucide-react";
+import { PageHeader } from "@/components/app-shell/page-header";
+import { WorkforceTabs } from "@/components/app-shell/section-tabs";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Alert, Badge } from "@/components/ui/feedback";
+import { Input, Label } from "@/components/ui/form-controls";
+import { createClient } from "@/lib/supabase/server";
+import { getWorkspace, requireModule } from "@/core/tenancy";
+import { workforceReportAccess } from "@/core/workforce-reports";
+import { getCurrentProperty } from "@/core/properties";
+import { displayName, listPeople, listTeam } from "@/core/people";
+import { formatPence } from "@/core/money";
+import {
+  addDays,
+  formatDate,
+  formatDateTime,
+  isoToLondonLocal,
+  londonLocalToIso,
+  londonToday,
+} from "@/core/time";
+import { leaveBalance, leaveYear } from "@/modules/rota/planning";
+import { attendancePatterns, expiringCertificates, overtimeWeeks } from "@/modules/rota/reports";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("workforceReports");
+  return { title: t("title") };
+}
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const hours = (mins: number) => Math.round((mins / 60) * 10) / 10;
+const none = Promise.resolve({ data: null, error: null });
+
+/**
+ * Workforce reports for a period: attendance patterns, overtime, labour cost by
+ * property and department, rota changes, pay rate changes, leave balances,
+ * qualifications, joiners and leavers. Each section appears only with the
+ * right permission; the database checks every one again.
+ */
+export default async function WorkforceReportsPage({
+  params,
+  searchParams,
+}: PageProps<"/app/[orgSlug]/staff/reports">) {
+  const { orgSlug } = await params;
+  const sp = await searchParams;
+  const ws = await getWorkspace(orgSlug);
+  requireModule(ws, "staff");
+  const access = workforceReportAccess(ws);
+  if (!access.any) notFound();
+  const t = await getTranslations("workforceReports");
+  const today = londonToday();
+  let to = typeof sp.to === "string" && DATE.test(sp.to) ? sp.to : today;
+  let from = typeof sp.from === "string" && DATE.test(sp.from) ? sp.from : addDays(to, -27);
+  if (from > to) [from, to] = [to, from];
+  const clamped = from < addDays(to, -92);
+  if (clamped) from = addDays(to, -92);
+  const org = ws.organisation.id;
+  const supabase = await createClient();
+  const { current } = await getCurrentProperty(ws);
+  const verified = ws.user.aal === "aal2";
+  const payOk = access.pay && verified;
+  const soon = addDays(today, 30);
+  const { from: yearFrom, to: yearTo } = leaveYear(today, 1);
+
+  const [
+    team,
+    people,
+    attendance,
+    overtime,
+    cost,
+    payChanges,
+    rotaChanges,
+    leavers,
+    joiners,
+    profiles,
+    certs,
+    rotaSettings,
+    rotaPeople,
+    locations,
+    departments,
+  ] = await Promise.all([
+    listTeam(ws),
+    listPeople(ws),
+    access.attendance && current
+      ? supabase.rpc("attendance_summary", { p_location: current.id, p_from: from, p_to: to })
+      : none,
+    access.attendance && current
+      ? supabase.rpc("overtime_summary", { p_location: current.id, p_from: from, p_to: to })
+      : none,
+    payOk && ws.enabledModules.has("time_attendance")
+      ? supabase.rpc("labour_cost_breakdown", { p_org: org, p_from: from, p_to: to })
+      : none,
+    payOk ? supabase.rpc("pay_rate_changes", { p_org: org, p_from: from, p_to: to }) : none,
+    access.rotaChanges
+      ? supabase
+          .from("audit_logs")
+          .select("id, actor_id, action, entity_id, changes, occurred_at")
+          .eq("organisation_id", org)
+          .eq("entity_type", "shifts")
+          .gte("occurred_at", londonLocalToIso(`${from}T00:00`)!)
+          .lt("occurred_at", londonLocalToIso(`${addDays(to, 1)}T00:00`)!)
+          .order("occurred_at", { ascending: false })
+          .limit(100)
+      : none,
+    access.leavers ? supabase.rpc("team_leavers", { p_org: org, p_from: from, p_to: to }) : none,
+    access.people
+      ? supabase
+          .from("memberships")
+          .select("id, joined_at")
+          .eq("organisation_id", org)
+          .gte("joined_at", londonLocalToIso(`${from}T00:00`)!)
+          .lt("joined_at", londonLocalToIso(`${addDays(to, 1)}T00:00`)!)
+      : none,
+    access.people
+      ? supabase
+          .from("staff_profiles")
+          .select("membership_id, start_date, job_title")
+          .eq("organisation_id", org)
+      : none,
+    access.people
+      ? supabase
+          .from("certificates")
+          .select("id, membership_id, name, expires_on")
+          .eq("organisation_id", org)
+      : none,
+    access.leave
+      ? supabase
+          .from("rota_settings")
+          .select("leave_year_start_month, default_leave_days")
+          .eq("organisation_id", org)
+          .maybeSingle()
+      : none,
+    access.leave
+      ? supabase.from("rota_people").select("membership_id, leave_days").eq("organisation_id", org)
+      : none,
+    supabase.from("locations").select("id, name").eq("organisation_id", org),
+    supabase.from("departments").select("id, name").eq("organisation_id", org),
+  ]);
+
+  // Leave balances need the organisation's leave year, so they come second.
+  const startMonth = rotaSettings.data?.leave_year_start_month ?? 1;
+  const year = access.leave ? leaveYear(today, startMonth) : { from: yearFrom, to: yearTo };
+  const leaveRes = access.leave
+    ? await supabase
+        .from("leave_requests")
+        .select("membership_id, kind, status, starts_on, ends_on")
+        .eq("organisation_id", org)
+        .in("status", ["approved", "pending"])
+        .lte("starts_on", year.to)
+        .gte("ends_on", year.from)
+    : {
+        data: [] as {
+          membership_id: string;
+          kind: string;
+          status: string;
+          starts_on: string;
+          ends_on: string;
+        }[],
+      };
+
+  const nameOf = new Map(team.map((m) => [m.membershipId, m.name]));
+  const place = new Map((locations.data ?? []).map((l) => [l.id, l.name]));
+  const deptName = new Map((departments.data ?? []).map((d) => [d.id, d.name]));
+  const attendanceRows = attendance.data ?? [];
+  const flagged = attendanceRows.filter((r) => attendancePatterns(r).length);
+  const over = overtimeWeeks(overtime.data ?? []);
+  const expiring = expiringCertificates(certs.data ?? [], today, soon);
+  const withCert = new Set((certs.data ?? []).map((c) => c.membership_id));
+  const noCerts = team.filter((m) => !withCert.has(m.membershipId));
+  const startDates = (profiles.data ?? []).filter(
+    (p) => p.start_date && p.start_date >= from && p.start_date <= to,
+  );
+  const joinerIds = new Set([
+    ...(joiners.data ?? []).map((j) => j.id),
+    ...startDates.map((p) => p.membership_id),
+  ]);
+  const profileOf = new Map((profiles.data ?? []).map((p) => [p.membership_id, p]));
+  const joinedOf = new Map((joiners.data ?? []).map((j) => [j.id, j.joined_at]));
+  const entitlementOf = new Map(
+    (rotaPeople.data ?? []).map((p) => [p.membership_id, p.leave_days]),
+  );
+  const defaultDays = Number(rotaSettings.data?.default_leave_days ?? 28);
+  const balances = access.leave
+    ? team
+        .map((m) => ({
+          name: m.name,
+          ...leaveBalance({
+            today,
+            startMonth,
+            entitlement: Number(entitlementOf.get(m.membershipId) ?? defaultDays),
+            requests: (leaveRes.data ?? [])
+              .filter((l) => l.membership_id === m.membershipId)
+              .map((l) => ({
+                kind: l.kind,
+                status: l.status,
+                startsOn: l.starts_on,
+                endsOn: l.ends_on,
+              })),
+          }),
+        }))
+        .sort((a, b) => a.left - b.left)
+    : [];
+  const shiftWhen = (changes: unknown) => {
+    const c = (changes ?? {}) as Record<string, unknown>;
+    const v = c.starts_at as string | { new?: string; old?: string } | undefined;
+    const iso = typeof v === "string" ? v : (v?.new ?? v?.old);
+    return iso
+      ? `${formatDate(isoToLondonLocal(iso).slice(0, 10))} ${isoToLondonLocal(iso).slice(11, 16)}`
+      : "";
+  };
+  const changedKeys = (changes: unknown) =>
+    Object.keys((changes ?? {}) as Record<string, unknown>)
+      .filter((k) =>
+        [
+          "starts_at",
+          "ends_at",
+          "membership_id",
+          "status",
+          "department_id",
+          "break_minutes",
+        ].includes(k),
+      )
+      .map((k) => t(`rotaChanges.fields.${k}`))
+      .join(", ");
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader eyebrow={t("eyebrow")} title={t("title")} description={t("description")} />
+      <WorkforceTabs ws={ws} />
+
+      <form
+        method="get"
+        className="border-border bg-surface flex flex-wrap items-end gap-3 rounded-lg border p-3"
+      >
+        <div className="flex flex-col gap-1">
+          <Label htmlFor="wr-from">{t("from")}</Label>
+          <Input id="wr-from" name="from" type="date" defaultValue={from} className="h-9" />
+        </div>
+        <div className="flex flex-col gap-1">
+          <Label htmlFor="wr-to">{t("to")}</Label>
+          <Input id="wr-to" name="to" type="date" defaultValue={to} className="h-9" />
+        </div>
+        <Button type="submit" size="sm">
+          {t("show")}
+        </Button>
+        <p className="text-muted-foreground text-sm">
+          {t("period", { from: formatDate(from), to: formatDate(to) })}
+          {current ? ` · ${current.name}` : ""}
+        </p>
+      </form>
+      {clamped ? <Alert tone="info">{t("clamped")}</Alert> : null}
+
+      {access.attendance ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("attendance.title")}</CardTitle>
+            <CardDescription>{t("attendance.description")}</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <Alert tone="info" title={t("attendance.fairUseTitle")}>
+              {t("attendance.fairUse")}
+            </Alert>
+            {flagged.length ? (
+              <ul className="flex flex-col gap-2" aria-label={t("attendance.patterns")}>
+                {flagged.map((r) => (
+                  <li key={r.membership_id} className="flex items-start gap-2 text-sm">
+                    <TriangleAlert className="text-warning mt-0.5 size-4 shrink-0" aria-hidden />
+                    <span>
+                      <span className="font-semibold">{r.full_name}</span>
+                      {": "}
+                      {attendancePatterns(r)
+                        .map((p) =>
+                          t(`attendance.pattern.${p}`, {
+                            late: r.late_count,
+                            noShows: r.no_shows,
+                            early: r.early_count,
+                          }),
+                        )
+                        .join(" · ")}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {attendanceRows.length ? (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[560px] text-left text-sm">
+                  <caption className="sr-only">{t("attendance.title")}</caption>
+                  <thead className="text-muted-foreground">
+                    <tr>
+                      <th className="py-2 font-medium">{t("person")}</th>
+                      <th className="py-2 text-right font-medium">{t("attendance.shifts")}</th>
+                      <th className="py-2 text-right font-medium">{t("attendance.late")}</th>
+                      <th className="py-2 text-right font-medium">{t("attendance.lateMinutes")}</th>
+                      <th className="py-2 text-right font-medium">{t("attendance.early")}</th>
+                      <th className="py-2 text-right font-medium">{t("attendance.noShows")}</th>
+                      <th className="py-2 text-right font-medium">{t("attendance.recorded")}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="tabular-nums">
+                    {attendanceRows.map((r) => (
+                      <tr key={r.membership_id} className="border-border border-t">
+                        <td className="py-2">{r.full_name}</td>
+                        <td className="py-2 text-right">{r.shifts}</td>
+                        <td className="py-2 text-right">{r.late_count}</td>
+                        <td className="py-2 text-right">{r.late_minutes}</td>
+                        <td className="py-2 text-right">{r.early_count}</td>
+                        <td className="py-2 text-right">{r.no_shows}</td>
+                        <td className="py-2 text-right">{r.recorded_absences}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="text-muted-foreground text-sm">{t("attendance.empty")}</p>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {access.attendance ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("overtime.title")}</CardTitle>
+            <CardDescription>{t("overtime.description")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {over.length ? (
+              <ul className="divide-border flex flex-col divide-y text-sm">
+                {over.map((r) => (
+                  <li
+                    key={`${r.membershipId}-${r.weekStart}`}
+                    className="flex flex-wrap justify-between gap-2 py-2"
+                  >
+                    <span>
+                      <span className="font-semibold">{r.name}</span> ·{" "}
+                      {t("overtime.week", { date: formatDate(r.weekStart) })}
+                    </span>
+                    <span className="tabular-nums">
+                      {t("overtime.line", {
+                        worked: hours(r.workedMinutes),
+                        contracted: r.contractedHours,
+                        over: hours(r.overMinutes),
+                      })}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-muted-foreground text-sm">{t("overtime.empty")}</p>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {access.pay ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("cost.title")}</CardTitle>
+            <CardDescription>{t("cost.description")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {!verified ? (
+              <p className="text-sm">
+                {t("needsTwoStep")}{" "}
+                <Link
+                  href={`/app/${ws.organisation.slug}/staff/pay`}
+                  className="text-primary font-semibold hover:underline"
+                >
+                  {t("verify")}
+                </Link>
+              </p>
+            ) : (cost.data ?? []).length ? (
+              <table className="w-full text-left text-sm">
+                <caption className="sr-only">{t("cost.title")}</caption>
+                <thead className="text-muted-foreground">
+                  <tr>
+                    <th className="py-2 font-medium">{t("cost.property")}</th>
+                    <th className="py-2 font-medium">{t("cost.department")}</th>
+                    <th className="py-2 text-right font-medium">{t("cost.hours")}</th>
+                    <th className="py-2 text-right font-medium">{t("cost.cost")}</th>
+                  </tr>
+                </thead>
+                <tbody className="tabular-nums">
+                  {(cost.data ?? []).map((r) => (
+                    <tr
+                      key={`${r.location_id}-${r.department_id}`}
+                      className="border-border border-t"
+                    >
+                      <td className="py-2">{place.get(r.location_id) ?? "—"}</td>
+                      <td className="py-2">
+                        {r.department_id
+                          ? (deptName.get(r.department_id) ?? "—")
+                          : t("cost.noDepartment")}
+                      </td>
+                      <td className="py-2 text-right">{hours(r.worked_minutes)}</td>
+                      <td className="py-2 text-right">
+                        {formatPence(Number(r.cost_pence))}
+                        {r.uncosted_entries ? (
+                          <span className="text-muted-foreground block text-xs">
+                            {t("cost.uncosted", { n: r.uncosted_entries })}
+                          </span>
+                        ) : null}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <p className="text-muted-foreground text-sm">{t("cost.empty")}</p>
+            )}
+            {verified ? (
+              <p className="text-muted-foreground mt-3 text-xs">{t("cost.disclaimer")}</p>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {access.pay ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("payChanges.title")}</CardTitle>
+            <CardDescription>{t("payChanges.description")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {!verified ? (
+              <p className="text-sm">{t("needsTwoStep")}</p>
+            ) : (payChanges.data ?? []).length ? (
+              <ul className="divide-border flex flex-col divide-y text-sm">
+                {(payChanges.data ?? []).map((r, i) => (
+                  <li key={i} className="flex flex-wrap justify-between gap-2 py-2">
+                    <span>
+                      <span className="font-semibold">{r.full_name}</span> ·{" "}
+                      {t("payChanges.effective", { date: formatDate(r.effective_from) })}
+                      {r.note ? (
+                        <span className="text-muted-foreground block text-xs">{r.note}</span>
+                      ) : null}
+                    </span>
+                    <span className="tabular-nums">
+                      {r.previous_pence != null
+                        ? t("payChanges.change", {
+                            from: formatPence(r.previous_pence),
+                            to: formatPence(r.amount_pence),
+                            unit: t(`payChanges.unit.${r.pay_type}`),
+                          })
+                        : t("payChanges.first", {
+                            to: formatPence(r.amount_pence),
+                            unit: t(`payChanges.unit.${r.pay_type}`),
+                          })}
+                      <span className="text-muted-foreground block text-right text-xs">
+                        {formatDateTime(r.recorded_at)}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-muted-foreground text-sm">{t("payChanges.empty")}</p>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {access.rotaChanges ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("rotaChanges.title")}</CardTitle>
+            <CardDescription>{t("rotaChanges.description")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {(rotaChanges.data ?? []).length ? (
+              <ul className="divide-border flex flex-col divide-y text-sm">
+                {(rotaChanges.data ?? []).map((r) => (
+                  <li key={r.id} className="flex flex-wrap justify-between gap-2 py-2">
+                    <span>
+                      <span className="font-semibold">
+                        {displayName(people, r.actor_id) || t("rotaChanges.system")}
+                      </span>{" "}
+                      {t(`rotaChanges.action.${r.action}`)}
+                      {shiftWhen(r.changes)
+                        ? ` · ${t("rotaChanges.shift", { when: shiftWhen(r.changes) })}`
+                        : ""}
+                      {r.action === "update" && changedKeys(r.changes) ? (
+                        <span className="text-muted-foreground block text-xs">
+                          {t("rotaChanges.changed", { fields: changedKeys(r.changes) })}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="text-muted-foreground text-xs">
+                      {formatDateTime(r.occurred_at)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-muted-foreground text-sm">{t("rotaChanges.empty")}</p>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {access.leave ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("leave.title")}</CardTitle>
+            <CardDescription>
+              {t("leave.description", { from: formatDate(year.from), to: formatDate(year.to) })}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="overflow-x-auto">
+            <table className="w-full min-w-[480px] text-left text-sm">
+              <caption className="sr-only">{t("leave.title")}</caption>
+              <thead className="text-muted-foreground">
+                <tr>
+                  <th className="py-2 font-medium">{t("person")}</th>
+                  <th className="py-2 text-right font-medium">{t("leave.entitlement")}</th>
+                  <th className="py-2 text-right font-medium">{t("leave.booked")}</th>
+                  <th className="py-2 text-right font-medium">{t("leave.pending")}</th>
+                  <th className="py-2 text-right font-medium">{t("leave.left")}</th>
+                </tr>
+              </thead>
+              <tbody className="tabular-nums">
+                {balances.map((b) => (
+                  <tr key={b.name} className="border-border border-t">
+                    <td className="py-2">{b.name}</td>
+                    <td className="py-2 text-right">{b.entitlement}</td>
+                    <td className="py-2 text-right">{b.booked}</td>
+                    <td className="py-2 text-right">{b.pending}</td>
+                    <td className="py-2 text-right font-semibold">
+                      {b.left < 0 ? <Badge tone="warning">{b.left}</Badge> : b.left}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {access.people ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("qualifications.title")}</CardTitle>
+            <CardDescription>{t("qualifications.description")}</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4 text-sm">
+            {expiring.length ? (
+              <ul className="divide-border flex flex-col divide-y">
+                {expiring.map((c) => (
+                  <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                    <span>
+                      <Link
+                        href={`/app/${ws.organisation.slug}/staff/${c.membership_id}`}
+                        className="font-semibold hover:underline"
+                      >
+                        {nameOf.get(c.membership_id) ?? t("someone")}
+                      </Link>{" "}
+                      · {c.name}
+                    </span>
+                    <Badge tone={c.expired ? "danger" : "warning"}>
+                      {t(c.expired ? "qualifications.expired" : "qualifications.expires", {
+                        date: formatDate(c.expires_on),
+                      })}
+                    </Badge>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-muted-foreground">{t("qualifications.empty")}</p>
+            )}
+            {noCerts.length ? (
+              <p>
+                <span className="font-semibold">
+                  {t("qualifications.none", { n: noCerts.length })}
+                </span>{" "}
+                {noCerts.map((m) => m.name).join(", ")}
+              </p>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {access.people ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("joiners.title")}</CardTitle>
+            <CardDescription>{t("joiners.description")}</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-6 text-sm sm:grid-cols-2">
+            <section aria-labelledby="joiners-heading">
+              <h3 id="joiners-heading" className="mb-2 font-semibold">
+                {t("joiners.joined", { n: joinerIds.size })}
+              </h3>
+              {joinerIds.size ? (
+                <ul className="flex flex-col gap-1">
+                  {[...joinerIds].map((id) => (
+                    <li key={id}>
+                      {nameOf.get(id) ?? t("someone")}
+                      <span className="text-muted-foreground">
+                        {" · "}
+                        {profileOf.get(id)?.start_date
+                          ? t("joiners.started", {
+                              date: formatDate(profileOf.get(id)!.start_date),
+                            })
+                          : t("joiners.added", {
+                              date: formatDate(isoToLondonLocal(joinedOf.get(id)!).slice(0, 10)),
+                            })}
+                        {profileOf.get(id)?.job_title ? ` · ${profileOf.get(id)!.job_title}` : ""}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-muted-foreground">{t("joiners.noneJoined")}</p>
+              )}
+            </section>
+            <section aria-labelledby="leavers-heading">
+              <h3 id="leavers-heading" className="mb-2 font-semibold">
+                {t("joiners.left", { n: (leavers.data ?? []).length })}
+              </h3>
+              {!access.leavers ? (
+                <p className="text-muted-foreground">{t("joiners.leaversNeedAll")}</p>
+              ) : (leavers.data ?? []).length ? (
+                <ul className="flex flex-col gap-1">
+                  {(leavers.data ?? []).map((l, i) => (
+                    <li key={i}>
+                      {l.full_name}
+                      <span className="text-muted-foreground">
+                        {" · "}
+                        {t("joiners.removed", { date: formatDateTime(l.left_at) })}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-muted-foreground">{t("joiners.noneLeft")}</p>
+              )}
+            </section>
+          </CardContent>
+        </Card>
+      ) : null}
+    </div>
+  );
+}

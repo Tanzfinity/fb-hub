@@ -69,8 +69,11 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
       .gte("ends_on", monday),
     supabase
       .from("availability")
-      .select("membership_id, weekday, start_time, end_time, note")
-      .eq("organisation_id", org),
+      .select("membership_id, weekday, start_time, end_time, note, starts_on, ends_on")
+      .eq("organisation_id", org)
+      .eq("status", "approved")
+      .or(`starts_on.is.null,starts_on.lte.${addDays(monday, 6)}`)
+      .or(`ends_on.is.null,ends_on.gte.${monday}`),
     supabase
       .from("rota_people")
       .select("membership_id, wtr_opt_out, opt_out_signed_on, contracted_hours")
@@ -173,6 +176,8 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
         weekday: a.weekday,
         startTime: a.start_time,
         endTime: a.end_time,
+        startsOn: a.starts_on,
+        endsOn: a.ends_on,
       })),
     });
   }
@@ -205,6 +210,7 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
   return {
     manager,
     cover,
+    requirements: requirementsRes.data ?? [],
     templates: templatesRes.data ?? [],
     days,
     people,
@@ -250,8 +256,11 @@ export async function candidateContext(ws: Workspace, locationId: string, monday
       .gte("ends_on", addDays(monday, -1)),
     supabase
       .from("availability")
-      .select("membership_id, weekday, start_time, end_time")
-      .eq("organisation_id", org),
+      .select("membership_id, weekday, start_time, end_time, starts_on, ends_on")
+      .eq("organisation_id", org)
+      .eq("status", "approved")
+      .or(`starts_on.is.null,starts_on.lte.${addDays(monday, 7)}`)
+      .or(`ends_on.is.null,ends_on.gte.${addDays(monday, -1)}`),
     supabase
       .from("rota_people")
       .select("membership_id, wtr_opt_out, contracted_hours")
@@ -282,6 +291,8 @@ export async function candidateContext(ws: Workspace, locationId: string, monday
       weekday: a.weekday,
       startTime: a.start_time,
       endTime: a.end_time,
+      startsOn: a.starts_on,
+      endsOn: a.ends_on,
     })),
     optedOut: new Set(settings.filter((p) => p.wtr_opt_out).map((p) => p.membership_id)),
     contracted: new Map(settings.map((p) => [p.membership_id, p.contracted_hours])),

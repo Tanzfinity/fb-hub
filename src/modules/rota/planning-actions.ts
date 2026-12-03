@@ -333,17 +333,20 @@ export async function saveRotaSettings(_: ActionResult, fd: FormData) {
       const parsed = z
         .object({
           swapsNeedApproval: z.boolean(),
+          availabilityNeedsApproval: z.boolean(),
           leaveYearStartMonth: z.coerce.number().int().min(1).max(12),
           defaultLeaveDays: z.coerce.number().min(0).max(60),
         })
         .safeParse({
           swapsNeedApproval: fd.get("swapsNeedApproval") === "on",
+          availabilityNeedsApproval: fd.get("availabilityNeedsApproval") === "on",
           leaveYearStartMonth: fd.get("leaveYearStartMonth"),
           defaultLeaveDays: fd.get("defaultLeaveDays"),
         });
       if (!parsed.success) return invalidInput();
       const values = {
         swaps_need_approval: parsed.data.swapsNeedApproval,
+        availability_needs_approval: parsed.data.availabilityNeedsApproval,
         leave_year_start_month: parsed.data.leaveYearStartMonth,
         default_leave_days: parsed.data.defaultLeaveDays,
       };

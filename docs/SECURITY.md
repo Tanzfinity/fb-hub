@@ -167,6 +167,12 @@ _Last updated: 01/12/2026_
 - `payroll_checks()`, `labour_cost_actual()` and the new `payroll_export()` need `pay.manage` with an `aal2` session (`private.hr_can()`); figures are totals or per person for the payroll provider only. The CSV route refuses (409) while any blocking check remains.
 - `time_entries.auto_approved` has no client grant; only the clock-out path of the timesheet trigger sets it, and only when the property has switched automatic approval on. `add_time_for_shift()` needs `time.manage` for the property and `can_manage_member`, refuses your own shift and shifts already timed.
 
+## 1q. Availability approval, workforce reports and birthdays (Stage H3c, 03/12/2026)
+- `availability.status` and the decision columns have no client grant: the insert trigger sets `pending` or `approved` from the organisation's setting, and only `decide_availability()` changes them. It needs `rota.manage` and `can_manage_member` for each entry and refuses your own. The rota, suggestions and Working Time checks use approved entries only.
+- Report functions are `SECURITY DEFINER` with `search_path = ''`: `attendance_summary()` and `overtime_summary()` need `time.manage` at the property (`require_time_manager`) and only include people the caller can see (`can_view_member`); `labour_cost_breakdown()` and `pay_rate_changes()` need `pay.manage` with an `aal2` session, and viewing pay changes is written to the HR access log (no values); `team_leavers()` needs `staff.view` and `locations.access_all`, because a removed person no longer has a property or department to check.
+- Attendance figures carry fair-use wording and are never used for automatic decisions about anyone.
+- `birthdays`: opt-in, day and month only (no year), set and removed only by the person (`membership_id` comes from the trigger); colleagues in the same organisation can read them. `workforce_h3c_test.sql` covers all of the above, including cross-organisation isolation.
+
 ## 2. Rules (mandatory)
 
 1. **Never** commit secrets. Only `.env.example` with placeholder names is committed.

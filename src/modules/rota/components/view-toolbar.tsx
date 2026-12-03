@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { CalendarDays, CalendarRange, Printer } from "lucide-react";
+import { CalendarDays, CalendarRange, Calendar, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/form-controls";
 import { AutoSubmitSelect } from "@/components/forms/auto-submit-select";
@@ -18,6 +18,7 @@ export async function ViewToolbar({
   day,
   dept,
   group,
+  sort,
   days,
   dayLabels,
   departments,
@@ -30,6 +31,7 @@ export async function ViewToolbar({
   day: string;
   dept: string;
   group: string;
+  sort: string;
   days: string[];
   dayLabels: string[];
   departments: { id: string; name: string; colour: string }[];
@@ -39,7 +41,7 @@ export async function ViewToolbar({
 }) {
   const t = await getTranslations("rota.view");
   const href = (over: Record<string, string>) =>
-    `${base}?${new URLSearchParams({ week, view, day, dept, group, ...over }).toString()}`;
+    `${base}?${new URLSearchParams({ week, view, day, dept, group, sort, ...over }).toString()}`;
   return (
     <div className="border-border bg-surface flex flex-col gap-3 rounded-lg border p-3 print:hidden">
       <div className="flex flex-wrap items-end gap-3">
@@ -67,6 +69,16 @@ export async function ViewToolbar({
               >
                 <Icon className="size-4" aria-hidden />
                 {t(v)}
+              </Link>
+            ))}
+            {(["fortnight", "month"] as const).map((span) => (
+              <Link
+                key={span}
+                href={`${base}/range?${new URLSearchParams({ start: week, span, dept }).toString()}`}
+                className="hover:bg-surface-muted border-border flex h-9 items-center gap-1.5 border-l px-3 text-sm font-semibold"
+              >
+                <Calendar className="size-4" aria-hidden />
+                {t(span)}
               </Link>
             ))}
           </div>
@@ -112,6 +124,25 @@ export async function ViewToolbar({
             </div>
           ) : (
             <input type="hidden" name="group" value={group} />
+          )}
+          {view === "week" ? (
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="rota-sort" className="text-muted-foreground text-xs">
+                {t("sort")}
+              </Label>
+              <AutoSubmitSelect
+                id="rota-sort"
+                name="sort"
+                defaultValue={sort}
+                className="h-9 w-44 text-sm"
+              >
+                <option value="name">{t("sorts.name")}</option>
+                <option value="hours">{t("sorts.hours")}</option>
+                <option value="start">{t("sorts.start")}</option>
+              </AutoSubmitSelect>
+            </div>
+          ) : (
+            <input type="hidden" name="sort" value={sort} />
           )}
           <noscript>
             <Button type="submit" size="sm" variant="secondary">

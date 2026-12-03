@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   coverage,
   daysInside,
+  hourlyStaffing,
+  inRange,
   leaveBalance,
   leaveYear,
   rankCandidates,
+  sortPeople,
   type PlanShift,
 } from "./planning";
 
@@ -173,5 +176,56 @@ describe("leave balance", () => {
       ],
     });
     expect(b).toMatchObject({ booked: 5, pending: 2, left: 23 });
+  });
+});
+
+describe("hourlyStaffing", () => {
+  it("counts people on duty and the level needed in each hour", () => {
+    const rows = hourlyStaffing(
+      "2026-12-07",
+      [
+        { startsAt: "2026-12-07T09:00:00Z", endsAt: "2026-12-07T17:00:00Z" },
+        { startsAt: "2026-12-07T12:30:00Z", endsAt: "2026-12-07T23:00:00Z" },
+        { startsAt: "2026-12-07T22:00:00Z", endsAt: "2026-12-08T02:00:00Z" },
+      ],
+      [
+        { weekday: 1, startTime: "12:00", endTime: "14:00", headcount: 3 },
+        { weekday: 2, startTime: "12:00", endTime: "14:00", headcount: 9 },
+      ],
+    );
+    expect(rows).toHaveLength(24);
+    expect(rows[8]).toEqual({ hour: 8, onDuty: 0, needed: 0 });
+    expect(rows[12]).toEqual({ hour: 12, onDuty: 2, needed: 3 });
+    expect(rows[13].needed).toBe(3);
+    expect(rows[14].needed).toBe(0);
+    expect(rows[22].onDuty).toBe(2);
+    expect(rows[23].onDuty).toBe(1);
+  });
+});
+
+describe("sortPeople", () => {
+  const people = [
+    { membershipId: "a", name: "Zoe" },
+    { membershipId: "b", name: "Adam" },
+    { membershipId: "c", name: "Mia" },
+  ];
+  const shifts = [
+    { membershipId: "a", startsAt: "2026-12-07T08:00:00Z", hours: 8 },
+    { membershipId: "a", startsAt: "2026-12-08T08:00:00Z", hours: 8 },
+    { membershipId: "c", startsAt: "2026-12-07T06:00:00Z", hours: 4 },
+    { membershipId: null, startsAt: "2026-12-07T05:00:00Z", hours: 9 },
+  ];
+  it("sorts by name, hours and earliest start", () => {
+    expect(sortPeople(people, "name", shifts).map((p) => p.name)).toEqual(["Adam", "Mia", "Zoe"]);
+    expect(sortPeople(people, "hours", shifts).map((p) => p.name)).toEqual(["Zoe", "Mia", "Adam"]);
+    expect(sortPeople(people, "start", shifts).map((p) => p.name)).toEqual(["Mia", "Zoe", "Adam"]);
+  });
+});
+
+describe("inRange", () => {
+  it("treats missing ends as open", () => {
+    expect(inRange("2026-12-07", null, null)).toBe(true);
+    expect(inRange("2026-12-07", "2026-12-08", null)).toBe(false);
+    expect(inRange("2026-12-07", null, "2026-12-07")).toBe(true);
   });
 });

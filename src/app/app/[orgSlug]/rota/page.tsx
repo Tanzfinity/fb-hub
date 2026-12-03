@@ -36,6 +36,8 @@ import { ShiftForm } from "@/modules/rota/components/shift-form";
 import { DraggableShift, DropCell, RotaDnd } from "@/modules/rota/components/grid-dnd";
 import { TemplatesPanel } from "@/modules/rota/components/templates-panel";
 import { DayView } from "@/modules/rota/components/day-view";
+import { StaffingChart } from "@/modules/rota/components/staffing-chart";
+import { hourlyStaffing, sortPeople, type RotaSort } from "@/modules/rota/planning";
 import { ViewToolbar } from "@/modules/rota/components/view-toolbar";
 import { autoFillOpenShifts } from "@/modules/rota/planning-actions";
 import { parseWeek } from "@/modules/rota/week";
@@ -92,7 +94,10 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
     (deptFilter === "none" ? !s.department_id : s.department_id === deptFilter);
   const shifts = allWeekShifts.filter(inDept);
   const openShifts = allOpen.filter(inDept);
-  const people =
+  const sort: RotaSort = sp.sort === "hours" || sp.sort === "start" ? sp.sort : "name";
+  const shiftHours = (x: (typeof shifts)[number]) =>
+    workedHours({ startsAt: x.starts_at, endsAt: x.ends_at, breakMinutes: x.break_minutes });
+  const filteredPeople =
     deptFilter === "all"
       ? allPeople
       : allPeople.filter(
@@ -100,6 +105,22 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
             shifts.some((s) => s.membership_id === p.membershipId) ||
             (deptFilter !== "none" && data.memberDepts.get(p.membershipId)?.includes(deptFilter)),
         );
+  const people = sortPeople(
+    filteredPeople,
+    sort,
+    shifts.map((x) => ({
+      membershipId: x.membership_id,
+      startsAt: x.starts_at,
+      hours: shiftHours(x),
+    })),
+  );
+  const rotaHours = shifts.reduce((n, x) => n + shiftHours(x), 0);
+  const target = filteredPeople.reduce(
+    (n, p) =>
+      n +
+      Number(data.settings.find((x) => x.membership_id === p.membershipId)?.contracted_hours ?? 0),
+    0,
+  );
   const colourOf = new Map(data.departments.map((d) => [d.id, d.colour]));
   const link = (over: Record<string, string>) => {
     const q = new URLSearchParams({
@@ -108,6 +129,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
       day: selectedDay,
       dept: deptFilter,
       group,
+      sort,
       ...over,
     });
     return `${base}?${q.toString()}`;
@@ -127,7 +149,13 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
   const onLeave = (person: string, day: string) =>
     data.leave.find((l) => l.membership_id === person && l.starts_on <= day && day <= l.ends_on);
   const unavailable = (person: string, day: string) =>
-    data.availability.filter((a) => a.membership_id === person && a.weekday === dow(day));
+    data.availability.filter(
+      (a) =>
+        a.membership_id === person &&
+        a.weekday === dow(day) &&
+        (!a.starts_on || a.starts_on <= day) &&
+        (!a.ends_on || day <= a.ends_on),
+    );
   const warnText = (w: WtWarning) => tk(w.kind, { value: w.value ?? 0 });
   const contracted = new Map(data.settings.map((p) => [p.membership_id, p.contracted_hours]));
   // For the shift form: who is already working, on leave or unavailable each day.
@@ -409,6 +437,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
         day={selectedDay}
         dept={deptFilter}
         group={group}
+        sort={sort}
         days={days}
         dayLabels={days.map((d) => `${tw(String(dow(d)))} ${formatDate(d).slice(0, 5)}`)}
         departments={data.departments}
@@ -417,6 +446,42 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
           days.map((d) => [d, shifts.filter((x) => dayOf(x.starts_at) === d).length]),
         )}
       />
+
+      {manager && view === "week" ? (
+        <dl
+          aria-label={t("totals.title")}
+          className="border-border bg-surface grid grid-cols-2 gap-3 rounded-lg border p-3 text-sm sm:grid-cols-5 print:hidden"
+        >
+          {[
+            [
+              t("totals.hours"),
+              target
+                ? t("totals.ofTarget", {
+                    n: Math.round(rotaHours * 10) / 10,
+                    of: Math.round(target * 10) / 10,
+                  })
+                : String(Math.round(rotaHours * 10) / 10),
+            ],
+            [t("totals.shifts"), String(shifts.length)],
+            [t("totals.open"), String(openShifts.length)],
+            [
+              t("totals.people"),
+              String(
+                new Set(shifts.filter((x) => x.membership_id).map((x) => x.membership_id)).size,
+              ),
+            ],
+            [t("totals.drafts"), String(shifts.filter((x) => x.status === "draft").length)],
+          ].map(([k, v]) => (
+            <div key={k} className="flex flex-col">
+              <dt className="text-muted-foreground text-xs">{k}</dt>
+              <dd className="text-base font-semibold tabular-nums">{v}</dd>
+            </div>
+          ))}
+          {target ? (
+            <p className="text-muted-foreground col-span-full text-xs">{t("totals.targetHint")}</p>
+          ) : null}
+        </dl>
+      ) : null}
 
       {manager ? (
         <AddShiftPanel label={t("addShift")} defaultOpen={allWeekShifts.length === 0}>
@@ -449,32 +514,56 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
       ) : null}
 
       {view === "day" ? (
-        <DayView
-          day={selectedDay}
-          bankHoliday={data.bankHolidays.get(selectedDay) ?? null}
-          shifts={shifts.filter((x) => dayOf(x.starts_at) === selectedDay)}
-          names={name}
-          departments={data.departments}
-          onLeave={people.flatMap((p) => {
-            const l = onLeave(p.membershipId, selectedDay);
-            return l && l.status === "approved"
-              ? [{ name: p.name, label: l.type_name ?? tlk(l.kind as never) }]
-              : [];
-          })}
-          unavailable={
-            manager
-              ? people.flatMap((p) =>
-                  unavailable(p.membershipId, selectedDay).map((u) => ({
-                    name: p.name,
-                    when: u.start_time
-                      ? `${u.start_time.slice(0, 5)}–${u.end_time?.slice(0, 5)}`
-                      : t("notAvailableAllDay"),
+        <>
+          <DayView
+            day={selectedDay}
+            bankHoliday={data.bankHolidays.get(selectedDay) ?? null}
+            shifts={shifts.filter((x) => dayOf(x.starts_at) === selectedDay)}
+            names={name}
+            departments={data.departments}
+            onLeave={people.flatMap((p) => {
+              const l = onLeave(p.membershipId, selectedDay);
+              return l && l.status === "approved"
+                ? [{ name: p.name, label: l.type_name ?? tlk(l.kind as never) }]
+                : [];
+            })}
+            unavailable={
+              manager
+                ? people.flatMap((p) =>
+                    unavailable(p.membershipId, selectedDay).map((u) => ({
+                      name: p.name,
+                      when: u.start_time
+                        ? `${u.start_time.slice(0, 5)}–${u.end_time?.slice(0, 5)}`
+                        : t("notAvailableAllDay"),
+                    })),
+                  )
+                : []
+            }
+            shiftHref={manager ? (id) => `${base}/shifts/${id}?week=${monday}` : undefined}
+          />
+          {manager ? (
+            <StaffingChart
+              rows={hourlyStaffing(
+                selectedDay,
+                shifts
+                  .filter((x) => x.membership_id)
+                  .map((x) => ({ startsAt: x.starts_at, endsAt: x.ends_at })),
+                data.requirements
+                  .filter(
+                    (r) =>
+                      deptFilter === "all" ||
+                      (deptFilter === "none" ? !r.department_id : r.department_id === deptFilter),
+                  )
+                  .map((r) => ({
+                    weekday: r.weekday,
+                    startTime: r.start_time,
+                    endTime: r.end_time,
+                    headcount: r.headcount,
                   })),
-                )
-              : []
-          }
-          shiftHref={manager ? (id) => `${base}/shifts/${id}?week=${monday}` : undefined}
-        />
+              )}
+            />
+          ) : null}
+        </>
       ) : (
         <>
           {/* Desktop and tablet: the week grid */}

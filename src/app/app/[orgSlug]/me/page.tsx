@@ -5,7 +5,12 @@ import { ChevronRight, IdCard, LogOut, ShieldCheck } from "lucide-react";
 import { buildNavItems } from "@/components/app-shell/nav-items";
 import { SidebarLink } from "@/components/app-shell/nav-link";
 import { ThemeSwitch } from "@/components/app-shell/theme-switch";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label, Select } from "@/components/ui/form-controls";
+import { ActionForm } from "@/components/forms/action-form";
+import { SubmitButton } from "@/components/forms/submit-button";
+import { createClient } from "@/lib/supabase/server";
+import { removeBirthday, shareBirthday } from "./actions";
 import { PushToggle } from "@/components/push/push-toggle";
 import { signOut } from "@/app/(auth)/actions";
 import { getWorkspace } from "@/core/tenancy";
@@ -22,7 +27,22 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
   const ws = await getWorkspace(orgSlug);
   const t = await getTranslations("me");
   const tc = await getTranslations("common");
-  const [items, { properties }] = await Promise.all([buildNavItems(ws), getCurrentProperty(ws)]);
+  const tb = await getTranslations("me.birthday");
+  const supabase = await createClient();
+  const [items, { properties }, { data: birthday }] = await Promise.all([
+    buildNavItems(ws),
+    getCurrentProperty(ws),
+    supabase
+      .from("birthdays")
+      .select("birth_day, birth_month")
+      .eq("membership_id", ws.membershipId)
+      .maybeSingle(),
+  ]);
+  const months = Array.from({ length: 12 }, (_, i) =>
+    new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" }).format(
+      new Date(Date.UTC(2000, i, 1)),
+    ),
+  );
   const name = ws.user.fullName ?? ws.user.email ?? "";
   const initials =
     name
@@ -49,6 +69,55 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
               {ws.role.name} · {ws.organisation.name}
             </p>
           </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{tb("title")}</CardTitle>
+          <CardDescription>{tb("hint")}</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          {birthday ? (
+            <div className="flex flex-wrap items-center gap-3 text-sm">
+              <span>
+                {tb("sharing", {
+                  date: `${birthday.birth_day} ${months[birthday.birth_month - 1]}`,
+                })}
+              </span>
+              <ActionForm action={removeBirthday}>
+                <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
+                <SubmitButton size="sm" variant="secondary">
+                  {tb("remove")}
+                </SubmitButton>
+              </ActionForm>
+            </div>
+          ) : (
+            <ActionForm action={shareBirthday} className="flex flex-row flex-wrap items-end gap-3">
+              <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="bd-day">{tb("day")}</Label>
+                <Select id="bd-day" name="day" defaultValue="1" className="w-24">
+                  {Array.from({ length: 31 }, (_, i) => (
+                    <option key={i} value={i + 1}>
+                      {i + 1}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="bd-month">{tb("month")}</Label>
+                <Select id="bd-month" name="month" defaultValue="1" className="w-40">
+                  {months.map((m, i) => (
+                    <option key={m} value={i + 1}>
+                      {m}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <SubmitButton size="sm">{tb("share")}</SubmitButton>
+            </ActionForm>
+          )}
         </CardContent>
       </Card>
 

@@ -750,6 +750,7 @@ export type Database = {
       rota_settings: Tbl<{
         organisation_id: string; swaps_need_approval: boolean; leave_year_start_month: number;
         default_leave_days: number; updated_at: string; bank_holiday_region: string; leave_day_hours: number;
+        availability_needs_approval: boolean;
       }>;
       leave_types: Tbl<{
         id: string; organisation_id: string; system_key: string | null; name: string; pay_type: string;
@@ -783,7 +784,10 @@ export type Database = {
       availability: Tbl<{
         id: string; organisation_id: string; membership_id: string; weekday: number;
         start_time: string | null; end_time: string | null; note: string | null; created_at: string;
+        status: string; starts_on: string | null; ends_on: string | null; decided_by: string | null;
+        decided_at: string | null; decision_note: string | null;
       }>;
+      birthdays: Tbl<{ membership_id: string; organisation_id: string; birth_day: number; birth_month: number; created_at: string }>;
       rota_people: Tbl<{
         membership_id: string; organisation_id: string; wtr_opt_out: boolean;
         opt_out_signed_on: string | null; contracted_hours: number | null; updated_at: string;
@@ -997,6 +1001,34 @@ export type Database = {
         Returns: { work_date: string; cost_pence: number; costed_entries: number; uncosted_entries: number }[];
       };
       add_time_for_shift: { Args: { p_shift: string; p_note?: string | null }; Returns: string };
+      decide_availability: { Args: { p_ids: string[]; p_approve: boolean; p_note?: string | null }; Returns: number };
+      attendance_summary: {
+        Args: { p_location: string; p_from: string; p_to: string; p_grace?: number };
+        Returns: {
+          membership_id: string; full_name: string; shifts: number; late_count: number; late_minutes: number;
+          early_count: number; no_shows: number; recorded_absences: number;
+        }[];
+      };
+      overtime_summary: {
+        Args: { p_location: string; p_from: string; p_to: string };
+        Returns: { membership_id: string; full_name: string; week_start: string; worked_minutes: number; contracted_hours: number | null }[];
+      };
+      labour_cost_breakdown: {
+        Args: { p_org: string; p_from: string; p_to: string };
+        Returns: { location_id: string; department_id: string | null; worked_minutes: number; cost_pence: number; uncosted_entries: number }[];
+      };
+      pay_rate_changes: {
+        Args: { p_org: string; p_from: string; p_to: string };
+        Returns: {
+          membership_id: string; full_name: string; pay_type: string; amount_pence: number;
+          previous_pay_type: string | null; previous_pence: number | null; effective_from: string;
+          recorded_at: string; note: string | null;
+        }[];
+      };
+      team_leavers: {
+        Args: { p_org: string; p_from: string; p_to: string };
+        Returns: { left_at: string; full_name: string; joined_at: string | null }[];
+      };
       labour_cost: {
         Args: { p_org: string; p_location: string; p_from: string; p_to: string };
         Returns: { work_date: string; cost_pence: number; costed_shifts: number; uncosted_shifts: number }[];

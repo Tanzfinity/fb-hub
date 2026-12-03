@@ -6,6 +6,7 @@ import {
   BookOpenCheck,
   CalendarDays,
   CalendarPlus,
+  CalendarClock,
   Repeat,
   CheckCircle2,
   Inbox,
@@ -24,7 +25,7 @@ import { createClient } from "@/lib/supabase/server";
 import { displayName, listPeople, listTeam } from "@/core/people";
 import { getWorkspace } from "@/core/tenancy";
 import { formatDate, formatDateTime, isoToLondonLocal } from "@/core/time";
-import { decideClaim, decideLeave } from "@/modules/rota/actions";
+import { decideAvailability, decideClaim, decideLeave } from "@/modules/rota/actions";
 import { decideSwap } from "@/modules/rota/planning-actions";
 import { mondayOf } from "@/modules/rota/week";
 import { transitionSop } from "@/modules/sops/actions";
@@ -49,6 +50,7 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
 
   const supabase = await createClient();
   const tr = await getTranslations("rota");
+  const tw = await getTranslations("rota.weekdays");
   const [a, people, team, { data: locations }] = await Promise.all([
     getApprovals(ws),
     listPeople(ws),
@@ -62,7 +64,8 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
     a.issues.length +
     a.leave.length +
     a.claims.length +
-    a.swaps.length;
+    a.swaps.length +
+    a.availability.length;
   const member = new Map(team.map((m) => [m.membershipId, m.name]));
   const local = (iso: string) => isoToLondonLocal(iso);
 
@@ -381,6 +384,72 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
                 </li>
               ))}
             </ul>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {a.availability.length ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <CalendarClock className="text-accent-text size-5" aria-hidden />
+              {t("availability")}
+            </CardTitle>
+            <CardDescription>{t("availabilityHint")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ActionForm action={decideAvailability} className="flex flex-col gap-4">
+              <input type="hidden" name="orgSlug" value={slug} />
+              <ul className="divide-border flex flex-col divide-y">
+                {a.availability.map((v) => (
+                  <li key={v.id} className="py-2 first:pt-0">
+                    <label className="flex items-start gap-3 text-sm">
+                      <input
+                        type="checkbox"
+                        name="availabilityId"
+                        value={v.id}
+                        defaultChecked
+                        className="accent-primary mt-1 size-4"
+                      />
+                      <span>
+                        <span className="font-semibold">
+                          {member.get(v.membershipId) ?? t("someone")}
+                        </span>
+                        {" · "}
+                        {tw(String(v.weekday))}{" "}
+                        {v.startTime && v.endTime
+                          ? `${v.startTime.slice(0, 5)}–${v.endTime.slice(0, 5)}`
+                          : tr("notAvailableAllDay")}
+                        {v.startsOn || v.endsOn ? (
+                          <span className="text-muted-foreground block">
+                            {t("availabilityDates", {
+                              from: v.startsOn ? formatDate(v.startsOn) : "—",
+                              to: v.endsOn ? formatDate(v.endsOn) : "—",
+                            })}
+                          </span>
+                        ) : null}
+                        {v.note ? (
+                          <span className="text-muted-foreground block">{v.note}</span>
+                        ) : null}
+                      </span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+              <div className="flex flex-wrap items-end gap-3">
+                <div className="flex min-w-56 flex-1 flex-col gap-1">
+                  <Label htmlFor="availability-note">{t("decisionNote")}</Label>
+                  <Input id="availability-note" name="note" maxLength={200} />
+                </div>
+                <SubmitButton size="sm" name="decision" value="approve">
+                  <CheckCircle2 aria-hidden />
+                  {t("approveSelected")}
+                </SubmitButton>
+                <SubmitButton size="sm" variant="secondary" name="decision" value="decline">
+                  {t("declineSelected")}
+                </SubmitButton>
+              </div>
+            </ActionForm>
           </CardContent>
         </Card>
       ) : null}

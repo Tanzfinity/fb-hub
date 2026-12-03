@@ -34,3 +34,25 @@ export function shiftTimes(date: string, start: string, end: string) {
   const endsAt = londonLocalToIso(`${endDate}T${end}`);
   return startsAt && endsAt ? { startsAt, endsAt } : null;
 }
+
+/**
+ * The days of a longer read-only view: two weeks from the Monday of `start`,
+ * or the calendar month containing `start`. Also gives the previous and next start.
+ */
+export function rangeDays(start: string, span: "fortnight" | "month") {
+  if (span === "fortnight") {
+    const monday = mondayOf(start);
+    return {
+      days: Array.from({ length: 14 }, (_, i) => addDays(monday, i)),
+      prev: addDays(monday, -14),
+      next: addDays(monday, 14),
+    };
+  }
+  const first = `${start.slice(0, 7)}-01`;
+  const [y, m] = first.split("-").map(Number);
+  const nextFirst = m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, "0")}-01`;
+  const prevFirst = m === 1 ? `${y - 1}-12-01` : `${y}-${String(m - 1).padStart(2, "0")}-01`;
+  const days: string[] = [];
+  for (let d = first; d < nextFirst; d = addDays(d, 1)) days.push(d);
+  return { days, prev: prevFirst, next: nextFirst };
+}

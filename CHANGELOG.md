@@ -4,6 +4,15 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Added — 03/12/2026 · Stage H3c: more rota views, staffing chart, availability approval, workforce reports, overview additions
+- **Rota week:** a totals panel for managers (rota hours against a **target** = the contracted hours of the people shown, shifts, open shifts, people working, not published) and **sorting** (by name, most hours first, earliest start). Everything stays in the URL.
+- **Staffing through the day** (day view, managers): people on duty each hour against the staffing levels set for that weekday, with the short hours marked and the same figures as a table.
+- **2 weeks and Month** views: a read-only overview of the property's rota, one row per person and one column per day, with hours per person and per day, open shifts and approved leave. Each day opens the week view.
+- **Availability approval** (Rota → Staffing levels and settings, off by default): new availability waits in **Approvals** (tick the entries, approve or decline them together, optional note) and is used for the rota only once approved. People can give availability a start and end date. Managers are notified; the person is told the decision.
+- **Workforce reports** (Workforce → Reports), each section only with the right access: **attendance** (late, left early, no clock-in, recorded absences, with "use with care" wording; patterns are prompts for a conversation, never automatic decisions), **overtime** against contracted hours, **labour cost by property and department** and **pay rate changes** (pay access with two-step sign-in; viewing pay changes is logged), **rota changes** (from the audit log), **leave balances**, **qualifications** expired or expiring in 30 days and people with none, and **joiners and leavers**.
+- **Overview:** labour cost this week (rota against clocked so far, pay access only), today's clock-ins at the property, and **birthdays coming up** — only for people who choose to share theirs on the Me page (day and month, no year; they can stop sharing at any time).
+- **Tests:** `workforce_h3c_test.sql` 8/8; `rota_test.sql` 8/8 re-run; unit tests for the staffing chart, sorting, date ranges, report helpers and birthdays; `e2e/stage-h3c.spec.ts`.
+
 ### Added — 03/12/2026 · Stage H3b: ready for payroll, rota against actual, automatic approval
 - **Ready for payroll?** on Pay & payroll: before anything is exported, F&B Hub lists what to fix. **Blocking** (the CSV can't be downloaded until fixed, checked again on download): still clocked in, timesheets not approved, approved hours or paid leave with no pay rate. **To check:** worked time more than 30 minutes away from the shift, time worked with no shift on the rota, more than 6 hours with under 20 minutes' break, and a finished shift with no time and no leave.
 - **Payroll export** now shows contracted hours (a week), rota hours, approved hours, **paid leave hours and pay** (weekdays of the leave × hours a day × rate × the type's pay multiplier), and worked, leave and total gross.

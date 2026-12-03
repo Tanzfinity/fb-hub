@@ -294,7 +294,30 @@
       "noHandovers": "No handovers yet.",
       "acknowledged": "Acknowledged",
       "awaiting": "Awaiting",
-      "openHandovers": "Open handovers"
+      "openHandovers": "Open handovers",
+      "birthdays": {
+        "title": "Birthdays coming up",
+        "today": "Today",
+        "shareYours": "Share yours (optional)"
+      },
+      "clockFeed": {
+        "title": "Clocked in today",
+        "someone": "A team member",
+        "inAt": "in at {time}",
+        "inOut": "{in}–{out}",
+        "onShift": "On shift",
+        "noShift": "No shift",
+        "empty": "Nobody has clocked in yet today.",
+        "open": "Open timesheets"
+      },
+      "weeklyCost": {
+        "title": "Labour cost this week",
+        "planned": "Rota (whole week)",
+        "clocked": "Clocked so far",
+        "soFar": "Rota to today: {planned}",
+        "hint": "Hourly pay only, before tax, National Insurance, pension and holiday pay.",
+        "open": "Open the rota"
+      }
     },
     "notFound": "We couldn't find that organisation, or you don't have access to it.",
     "newOrganisation": "New organisation",
@@ -317,7 +340,8 @@
       "handovers": "Shift handovers",
       "incidentsLabel": "Incidents & Handovers",
       "pay": "Pay & payroll",
-      "hrLog": "HR access log"
+      "hrLog": "HR access log",
+      "workforceReports": "Reports"
     },
     "search": {
       "label": "Search",
@@ -1419,7 +1443,18 @@
     "recordHint": "Your details, pay, certificates and skills",
     "everything": "Everything else",
     "security": "Two-step sign-in",
-    "securityHint": "Use an authenticator app to protect your account"
+    "securityHint": "Use an authenticator app to protect your account",
+    "birthday": {
+      "title": "Birthday",
+      "hint": "Optional. Share the day and month (not the year) so your team can see it on the overview. You can remove it at any time.",
+      "sharing": "You're sharing {date}.",
+      "remove": "Stop sharing",
+      "day": "Day",
+      "month": "Month",
+      "share": "Share",
+      "saved": "Birthday shared.",
+      "removed": "Birthday removed."
+    }
   },
   "push": {
     "title": "Notifications on this device",
@@ -1473,7 +1508,12 @@
     "swapsHint": "A colleague has agreed to take the shift. Approving moves it and tells them both.",
     "swapLine": "{from} → {to}",
     "swapBack": "In return: {when}",
-    "approveSwap": "Approve swap"
+    "approveSwap": "Approve swap",
+    "availability": "Availability",
+    "availabilityHint": "Times people say they can't work. Untick anything you don't want to include, then approve or decline the rest together.",
+    "availabilityDates": "Dates: {from} to {to}",
+    "approveSelected": "Approve selected",
+    "declineSelected": "Decline selected"
   },
   "overview": {
     "label": "Today at a glance",
@@ -1709,7 +1749,17 @@
       "availabilityNoteHint": "e.g. college on Tuesdays",
       "addAvailability": "Add",
       "remove": "Remove",
-      "kindHint": "Types marked by your manager, such as no-shows, aren't listed here."
+      "kindHint": "Types marked by your manager, such as no-shows, aren't listed here.",
+      "availabilityRange": "From {from} to {to}",
+      "availabilityFrom": "From {from}",
+      "availabilityUntil": "Until {to}",
+      "availabilityFromLabel": "Starting (optional)",
+      "availabilityToLabel": "Ending (optional)",
+      "availabilityStatus": {
+        "pending": "Waiting for approval",
+        "declined": "Not approved",
+        "approved": "Approved"
+      }
     },
     "leaveKinds": {
       "annual_leave": "Annual leave",
@@ -1726,12 +1776,13 @@
       "shift": "Check the shift details: a start, a finish and a break of up to 180 minutes.",
       "leave": "Choose the type of leave and both dates.",
       "leaveDates": "The last day can't be before the first.",
-      "availability": "Tick all day, or give a time when you're not available that ends after it starts.",
+      "availability": "Tick all day, or give a time when you're not available that ends after it starts. An ending date must be on or after the starting date.",
       "move": "That shift couldn't be moved.",
       "alreadyFilled": "Someone already has this shift.",
       "templateName": "Give the template a name.",
       "requirement": "Choose at least one day, a time that ends after it starts and a number of people.",
-      "alreadyOffered": "You have already offered this shift."
+      "alreadyOffered": "You have already offered this shift.",
+      "chooseAvailability": "Choose at least one entry."
     },
     "shiftSaved": "Shift saved.",
     "shiftAdded": "Shift added as a draft.",
@@ -1842,7 +1893,9 @@
         "leaveYear": "Leave year starts in",
         "leaveDays": "Annual leave days (full time)",
         "leaveHint": "The UK statutory minimum is 5.6 weeks a year (28 days for a five-day week, bank holidays included). Part-time and irregular-hours workers are entitled to a pro-rata amount; set it per person in Working Time settings. F&B Hub counts each requested day as one day.",
-        "save": "Save settings"
+        "save": "Save settings",
+        "availabilityNeedsApproval": "Availability needs a manager's approval",
+        "availabilityHint": "When on, new availability waits in Approvals and is only used for the rota once approved."
       }
     },
     "months": {
@@ -1950,7 +2003,15 @@
       "open": "Open shift",
       "draft": "draft",
       "onLeave": "On leave:",
-      "unavailable": "Not available:"
+      "unavailable": "Not available:",
+      "fortnight": "2 weeks",
+      "month": "Month",
+      "sort": "Sort people",
+      "sorts": {
+        "name": "By name",
+        "hours": "Most hours first",
+        "start": "Earliest start"
+      }
     },
     "print": {
       "title": "Print the rota",
@@ -2097,7 +2158,52 @@
       "recorded": "Recorded. They've been told.",
       "withdrawn": "Withdrawn."
     },
-    "bankHoliday": "Bank holiday"
+    "bankHoliday": "Bank holiday",
+    "availabilitySent": "Sent to your manager to approve.",
+    "availabilityApproved": "{n, plural, one {# entry approved.} other {# entries approved.}}",
+    "availabilityDeclined": "{n, plural, one {# entry not approved.} other {# entries not approved.}}",
+    "totals": {
+      "title": "Week totals",
+      "hours": "Rota hours",
+      "ofTarget": "{n} of {of}",
+      "shifts": "Shifts",
+      "open": "Open shifts",
+      "people": "People working",
+      "drafts": "Not published",
+      "targetHint": "The target is the contracted hours of the people shown. Set contracted hours in Rota → People."
+    },
+    "staffing": {
+      "title": "Staffing through the day",
+      "covered": "Enough people on duty for the staffing levels you set.",
+      "short": "{count, plural, one {Short of the staffing level in # hour.} other {Short of the staffing level in # hours.}}",
+      "onDuty": "On duty",
+      "needed": "Needed",
+      "chartLabel": "Bar chart of people on duty each hour against the level needed. {short, plural, =0 {No hours are short.} one {# hour is short.} other {# hours are short.}}",
+      "tooltip": "{time}: {onDuty} on duty, {needed} needed",
+      "asTable": "Show as a table",
+      "time": "Hour",
+      "shortBy": "{n} short"
+    },
+    "range": {
+      "title": "Rota overview",
+      "noProperty": "Add a property first to plan a rota.",
+      "fortnightTitle": "Two weeks: {from} – {to}",
+      "monthTitle": "Month: {from} – {to}",
+      "description": "A read-only overview. Open a day to make changes in the week view.",
+      "backToWeek": "Week view",
+      "previous": "Earlier",
+      "next": "Later",
+      "showFortnight": "Show 2 weeks",
+      "showMonth": "Show the month",
+      "summary": "{hours} hours · {shifts} shifts · {open} open",
+      "publishedOnly": "You see published shifts only.",
+      "caption": "Shifts per person and day",
+      "person": "Person",
+      "hours": "Hours",
+      "leave": "Leave",
+      "open": "Open shifts",
+      "dayHours": "Hours per day"
+    }
   },
   "time": {
     "done": {
@@ -2653,6 +2759,120 @@
       "not_on_rota": "worked without a shift on {date}",
       "short_break": "{n} min break after more than 6 hours on {date}",
       "no_timesheet": "a shift on {date} with no time and no leave"
+    }
+  },
+  "workforceReports": {
+    "title": "Workforce reports",
+    "eyebrow": "Workforce",
+    "description": "Attendance, hours, cost, changes, leave and qualifications for a period. Each section appears only if you have access to it.",
+    "from": "From",
+    "to": "To",
+    "show": "Show",
+    "period": "{from} to {to}",
+    "clamped": "Reports cover up to three months, so the start date was moved.",
+    "person": "Person",
+    "someone": "A team member",
+    "needsTwoStep": "Pay figures need two-step sign-in.",
+    "verify": "Set it up or confirm it",
+    "attendance": {
+      "title": "Attendance",
+      "description": "Published shifts at this property that have finished. Late and early mean more than 5 minutes from the shift times.",
+      "fairUseTitle": "Use with care",
+      "fairUse": "These figures show patterns, not reasons. Lateness and missed shifts can have causes such as caring responsibilities, transport, health or a disability. Talk to the person and check the facts before taking any action, follow your own procedures, and get HR or legal advice where needed. F&B Hub does not make decisions about anyone.",
+      "patterns": "Patterns worth a conversation",
+      "pattern": {
+        "late": "late {late} times",
+        "no_show": "{noShows} shifts without clocking in",
+        "early": "left early {early} times"
+      },
+      "shifts": "Shifts",
+      "late": "Late",
+      "lateMinutes": "Minutes late",
+      "early": "Left early",
+      "noShows": "No clock-in",
+      "recorded": "Recorded absences",
+      "empty": "No finished shifts in this period."
+    },
+    "overtime": {
+      "title": "Overtime",
+      "description": "Weeks (Monday to Sunday) where clocked hours, less breaks, went over the person's contracted hours.",
+      "week": "week of {date}",
+      "line": "{worked} h worked · {contracted} h contracted · {over} h over",
+      "empty": "Nobody went over their contracted hours."
+    },
+    "cost": {
+      "title": "Labour cost by property and department",
+      "description": "Clocked hours costed at each person's hourly rate on the day. The department comes from the shift the time was linked to.",
+      "property": "Property",
+      "department": "Department",
+      "hours": "Hours",
+      "cost": "Cost",
+      "noDepartment": "No department",
+      "uncosted": "{n, plural, one {# entry without an hourly rate} other {# entries without an hourly rate}}",
+      "empty": "No clocked time in this period.",
+      "disclaimer": "An estimate before tax, National Insurance, pension and holiday pay. Check figures with your payroll provider."
+    },
+    "payChanges": {
+      "title": "Pay rate changes",
+      "description": "Pay rates recorded in this period. Viewing this list is recorded in the HR access log.",
+      "effective": "from {date}",
+      "change": "{from} → {to} {unit}",
+      "first": "First rate: {to} {unit}",
+      "unit": {
+        "hourly": "an hour",
+        "salary": "a year"
+      },
+      "empty": "No pay rates recorded in this period."
+    },
+    "rotaChanges": {
+      "title": "Rota changes",
+      "description": "Shifts added, changed or removed in this period (latest 100).",
+      "system": "F&B Hub",
+      "action": {
+        "insert": "added a shift",
+        "update": "changed a shift",
+        "delete": "removed a shift",
+        "event": "updated the rota"
+      },
+      "shift": "shift {when}",
+      "changed": "Changed: {fields}",
+      "fields": {
+        "starts_at": "start",
+        "ends_at": "finish",
+        "membership_id": "person",
+        "status": "status",
+        "department_id": "department",
+        "break_minutes": "break"
+      },
+      "empty": "No rota changes in this period."
+    },
+    "leave": {
+      "title": "Leave balances",
+      "description": "Annual leave for the leave year {from} to {to}. Days left = entitlement less approved days.",
+      "entitlement": "Entitlement",
+      "booked": "Approved",
+      "pending": "Waiting",
+      "left": "Left"
+    },
+    "qualifications": {
+      "title": "Qualifications",
+      "description": "Certificates that have expired or expire in the next 30 days, and people with none recorded.",
+      "expired": "Expired {date}",
+      "expires": "Expires {date}",
+      "empty": "Nothing expired or expiring in the next 30 days.",
+      "none": "{n, plural, one {# person has no certificates recorded:} other {# people have no certificates recorded:}}"
+    },
+    "joiners": {
+      "title": "Joiners and leavers",
+      "description": "People who joined (or started) and people removed from the organisation in this period.",
+      "joined": "Joined ({n})",
+      "left": "Left ({n})",
+      "started": "started {date}",
+      "added": "added {date}",
+      "removed": "removed {date}",
+      "noneJoined": "Nobody joined in this period.",
+      "noneLeft": "Nobody left in this period.",
+      "leaversNeedAll": "Only people with access to every property can see leavers."
     }
   }
 }

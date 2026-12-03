@@ -90,9 +90,10 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
       .order("starts_on", { ascending: false }),
     supabase
       .from("availability")
-      .select("id, weekday, start_time, end_time, note")
+      .select("id, weekday, start_time, end_time, note, status, starts_on, ends_on, decision_note")
       .eq("organisation_id", org)
       .eq("membership_id", ws.membershipId)
+      .or(`ends_on.is.null,ends_on.gte.${today}`)
       .order("weekday"),
     supabase
       .from("shift_claims")
@@ -549,7 +550,27 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
                       ? `${a.start_time.slice(0, 5)}–${a.end_time?.slice(0, 5)}`
                       : t("notAvailableAllDay")}
                     {a.note ? ` · ${a.note}` : ""}
+                    {a.starts_on || a.ends_on ? (
+                      <span className="text-muted-foreground block text-xs">
+                        {a.starts_on && a.ends_on
+                          ? t("me.availabilityRange", {
+                              from: formatDate(a.starts_on),
+                              to: formatDate(a.ends_on),
+                            })
+                          : a.starts_on
+                            ? t("me.availabilityFrom", { from: formatDate(a.starts_on) })
+                            : t("me.availabilityUntil", { to: formatDate(a.ends_on!) })}
+                      </span>
+                    ) : null}
+                    {a.status === "declined" && a.decision_note ? (
+                      <span className="text-muted-foreground block text-xs">{a.decision_note}</span>
+                    ) : null}
                   </span>
+                  {a.status !== "approved" ? (
+                    <Badge tone={a.status === "pending" ? "warning" : "danger"}>
+                      {t(`me.availabilityStatus.${a.status}`)}
+                    </Badge>
+                  ) : null}
                   <ActionForm action={removeAvailability} className="ml-auto">
                     <input type="hidden" name="orgSlug" value={slug} />
                     <input type="hidden" name="availabilityId" value={a.id} />
@@ -581,6 +602,14 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
             <div className="flex flex-col gap-2">
               <Label htmlFor="av-end">{t("me.notUntil")}</Label>
               <Input id="av-end" name="end" type="time" />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="av-from">{t("me.availabilityFromLabel")}</Label>
+              <Input id="av-from" name="from" type="date" min={today} />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="av-to">{t("me.availabilityToLabel")}</Label>
+              <Input id="av-to" name="to" type="date" min={today} />
             </div>
             <div className="flex flex-col gap-2 sm:col-span-2">
               <Label htmlFor="av-note">{t("me.note")}</Label>

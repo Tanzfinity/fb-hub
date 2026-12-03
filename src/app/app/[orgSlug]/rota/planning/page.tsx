@@ -70,13 +70,14 @@ export default async function RotaPlanningPage({
       : none,
     supabase
       .from("rota_settings")
-      .select("swaps_need_approval, leave_year_start_month, default_leave_days")
+      .select("swaps_need_approval, availability_needs_approval, leave_year_start_month, default_leave_days")
       .eq("organisation_id", org)
       .maybeSingle(),
   ]);
   const dept = new Map((departments.data ?? []).map((d) => [d.id, d.name]));
   const s = settings.data ?? {
     swaps_need_approval: true,
+    availability_needs_approval: false,
     leave_year_start_month: 1,
     default_leave_days: 28,
   };
@@ -236,6 +237,14 @@ export default async function RotaPlanningPage({
                 label={t("settings.swapsNeedApproval")}
                 hint={t("settings.swapsHint")}
                 defaultChecked={s.swaps_need_approval}
+                className="sm:col-span-2"
+              />
+              <CheckboxTile
+                name="availabilityNeedsApproval"
+                value="on"
+                label={t("settings.availabilityNeedsApproval")}
+                hint={t("settings.availabilityHint")}
+                defaultChecked={s.availability_needs_approval}
                 className="sm:col-span-2"
               />
               <div className="flex flex-col gap-2">

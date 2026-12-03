@@ -286,8 +286,11 @@ const availabilitySchema = z
     start: z.preprocess(blank, z.string().regex(TIME).nullable()),
     end: z.preprocess(blank, z.string().regex(TIME).nullable()),
     note: z.string().trim().max(120).default(""),
+    from: z.preprocess(blank, z.string().regex(DATE).nullable()),
+    to: z.preprocess(blank, z.string().regex(DATE).nullable()),
   })
-  .refine((d) => d.allDay || (d.start && d.end && d.end > d.start));
+  .refine((d) => d.allDay || (d.start && d.end && d.end > d.start))
+  .refine((d) => !d.from || !d.to || d.to >= d.from);
 
 export async function addAvailability(_: ActionResult, fd: FormData) {
   return runAction(fd, { namespace: NS, module: "rota" }, async ({ ws, supabase, t }) => {
@@ -297,18 +300,28 @@ export async function addAvailability(_: ActionResult, fd: FormData) {
       start: fd.get("start"),
       end: fd.get("end"),
       note: fd.get("note") ?? "",
+      from: fd.get("from"),
+      to: fd.get("to"),
     });
     if (!parsed.success) throw new ActionError(t("errors.availability"));
     const d = parsed.data;
-    const { error } = await supabase.from("availability").insert({
-      organisation_id: ws.organisation.id,
-      weekday: d.weekday,
-      start_time: d.allDay ? null : d.start,
-      end_time: d.allDay ? null : d.end,
-      note: d.note || null,
-    });
+    const { data, error } = await supabase
+      .from("availability")
+      .insert({
+        organisation_id: ws.organisation.id,
+        weekday: d.weekday,
+        start_time: d.allDay ? null : d.start,
+        end_time: d.allDay ? null : d.end,
+        note: d.note || null,
+        starts_on: d.from,
+        ends_on: d.to,
+      })
+      .select("status")
+      .single();
     if (error) await throwDbError(error);
-    return { message: t("availabilitySaved") };
+    return {
+      message: t(data?.status === "pending" ? "availabilitySent" : "availabilitySaved"),
+    };
   });
 }
 
@@ -324,6 +337,39 @@ export async function removeAvailability(_: ActionResult, fd: FormData) {
     if (error) await throwDbError(error);
     return { message: t("availabilityRemoved") };
   });
+}
+
+const availabilityDecisionSchema = z.object({
+  ids: z.array(z.uuid()).min(1).max(200),
+  approve: z.boolean(),
+  note: z.string().trim().max(200).default(""),
+});
+
+/** Approves or declines one or more pending availability entries (rota managers). */
+export async function decideAvailability(_: ActionResult, fd: FormData) {
+  return runAction(
+    fd,
+    { namespace: NS, module: "rota", permissions: ["rota.manage"] },
+    async ({ supabase, t }) => {
+      const parsed = availabilityDecisionSchema.safeParse({
+        ids: fd.getAll("availabilityId"),
+        approve: fd.get("decision") === "approve",
+        note: fd.get("note") ?? "",
+      });
+      if (!parsed.success) throw new ActionError(t("errors.chooseAvailability"));
+      const { data, error } = await supabase.rpc("decide_availability", {
+        p_ids: parsed.data.ids,
+        p_approve: parsed.data.approve,
+        p_note: parsed.data.note || null,
+      });
+      if (error) await throwDbError(error);
+      return {
+        message: t(parsed.data.approve ? "availabilityApproved" : "availabilityDeclined", {
+          n: data ?? 0,
+        }),
+      };
+    },
+  );
 }
 
 /** Records a signed 48-hour opt-out and contracted hours for one person. */

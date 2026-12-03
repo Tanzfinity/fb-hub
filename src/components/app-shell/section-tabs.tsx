@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { can, type Workspace } from "@/core/tenancy";
+import { workforceReportAccess } from "@/core/workforce-reports";
 import { SectionTabList, type SectionTab } from "./section-tab-list";
 
 /** Tabs for "Tasks & Workflows": tasks, today's checklists and the Action Centre. */
@@ -26,6 +27,8 @@ export async function WorkforceTabs({ ws }: { ws: Workspace }) {
       tabs.push({ href: `${base}/staff/onboarding`, label: t("onboarding") });
     if (ws.enabledModules.has("hr_pay") && can(ws, "pay.manage"))
       tabs.push({ href: `${base}/staff/pay`, label: t("pay") });
+    if (workforceReportAccess(ws).any)
+      tabs.push({ href: `${base}/staff/reports`, label: t("workforceReports") });
     if (ws.enabledModules.has("hr_pay") && can(ws, "audit.view"))
       tabs.push({ href: `${base}/staff/hr-log`, label: t("hrLog") });
   }
