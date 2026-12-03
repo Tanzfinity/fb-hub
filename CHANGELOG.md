@@ -4,6 +4,9 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Approved — 03/12/2026
+- Owner approved Stage H3 (H3a, H3b, H3c) and Stage H4.
+
 ### Added — 03/12/2026 · Stage H4: department rotas, training shifts, naming someone on an open shift (owner request)
 - **Department managers plan only their own department.** A rota manager assigned to one department at a property (for example a Department Manager limited to the Kitchen) sees drafts, adds, changes, removes and publishes shifts, templates and staffing levels only in that department. Assigning them to more departments (Settings → People) opens those too. Owners, admins, managers, general and duty managers, and anyone assigned to the whole property still plan every department. Property-wide shifts (no department) need whole-property access. Staff see the published rota as before.
 - The rota week, day view, shift form and shift page show a department manager only **their departments and their team**; a department is required on their new shifts. A department-limited manager can only put people from that department (or whole-property staff) on its shifts — checked in the database.
