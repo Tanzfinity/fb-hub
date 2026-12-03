@@ -4,6 +4,15 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Changed — 03/12/2026 · Showcase demo builder: countersigned checklists (after 5c approval)
+- Yesterday's kitchen opening checks now include a fridge reading outside the range (its corrective action is shown resolved) and are left uncountersigned, so the demo login sees "Checklist to countersign" in the Action Centre and can try it. The checks from the day before are countersigned by the General Manager with a note.
+- Photo evidence is not added to the demo (photos are files uploaded from a device, not database rows). Records kept: everything (no retention period set).
+- The demo itself has **not** been rebuilt. A dry run (rolled back) produced the expected records.
+- Migrations `showcase_demo_countersign`, `showcase_demo_countersign_fix`.
+
+### Decided — 03/12/2026 · No automatic deletion of food safety records (owner decision)
+- Records are kept until an owner deletes older ones from the Records page. pg_cron is not enabled.
+
 ### Added — 03/12/2026 · Phase 5c: food safety hardening
 - **Offline temperatures and cleaning:** without a connection, a temperature reading or cleaning sign-off is kept on the device with the time it was made, a banner shows how many records are waiting, and they are sent when the connection returns (or with "Send now"). Each record carries its own id, so sending it twice saves it once. Device times are accepted up to 72 hours old; a clock more than 5 minutes ahead is refused. Cleaning signed off offline counts on the day it was done, so it is not marked late just because it was sent the next day. Records the server refuses (for example, equipment removed meanwhile) are listed as "Not saved".
 - **Photo evidence:** an optional photo on out-of-range temperature readings, deliveries and cleaning sign-offs (needs a connection; a record made offline is saved without one). Photos are compressed on the device, kept in a private bucket and shown through 10-minute links on the Temperatures, Deliveries, Cleaning and Records pages.
