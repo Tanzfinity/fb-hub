@@ -64,9 +64,7 @@ _Last updated: 03/12/2026 · One-page summary of where Taventra Hub stands. Deta
 - **Department managers:** their Build week proposals may be refused at save, with a database message.
 - **Downloads:** rota downloads (CSV, Excel) are not written to the audit log.
 - **Timesheets test:** no end-to-end test yet for creating timesheets from the rota.
-- **Old name in places:**
-  - Supabase Auth email templates and sender name may still use the old product name. These are external settings, not changed without permission.
-  - The screenshots on the landing page and in the phone mock-ups still show the old name and logo. The owner wants new, unique screenshots with the Taventra Hub name (to do).
+- **Old name in places:** Supabase Auth email templates and sender name may still use the old product name. These are external settings, not changed without permission.
 - **Scotland:** the allergen guidance from Food Standards Scotland is still to be reviewed (compliance checklist 4.5).
 
 ## 7. Deferred or not started

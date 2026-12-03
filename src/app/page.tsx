@@ -23,7 +23,8 @@ import { Button } from "@/components/ui/button";
 import desktopShot from "../../public/marketing/app-desktop.png";
 import phoneShot from "../../public/marketing/app-mobile.png";
 import reportShot from "../../public/marketing/app-mobile-report.png";
-import checksShot from "../../public/marketing/app-mobile-checks.png";
+import temperaturesShot from "../../public/marketing/app-mobile-temperatures.png";
+import overviewShot from "../../public/marketing/app-overview.png";
 
 /** A laptop outline around a real screenshot of the app. */
 function Laptop({ alt }: { alt: string }) {
@@ -171,7 +172,7 @@ export default async function HomePage() {
           </div>
           <div className="border-border bg-surface overflow-hidden rounded-lg border shadow-lg">
             <Image
-              src={desktopShot}
+              src={overviewShot}
               alt={t("shots.overview")}
               sizes="(min-width: 1024px) 560px, 92vw"
               className="h-auto w-full"
@@ -184,8 +185,8 @@ export default async function HomePage() {
             <div className="flex items-start justify-center gap-6">
               <Phone src={reportShot} alt={t("shots.report")} className="w-[46%] max-w-[230px]" />
               <Phone
-                src={checksShot}
-                alt={t("shots.checks")}
+                src={temperaturesShot}
+                alt={t("shots.temperatures")}
                 className="mt-12 w-[46%] max-w-[230px]"
               />
             </div>

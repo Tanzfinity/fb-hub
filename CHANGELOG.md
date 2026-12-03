@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Changed — 03/12/2026 · New landing page screenshots (owner request)
+- Every screenshot on the landing page and the sign-in panel has been retaken from the Oakmere showcase demo with the Taventra Hub name and logo (the old ones showed F&B Hub). The demo banner was hidden for the shots; nothing in the demo was changed.
+- Each spot now has its own picture: the laptop shows the rota board (covers forecast, people on each service, department colours, hours against budget), the managers section shows the overview and Action Centre, and the phones show today's briefing, Report an issue and temperature logging. The checklist phone shot has been replaced by temperature logging.
+- Alt text updated to describe each new picture.
+
 ### Docs — 03/12/2026 · Progress summary
 - New `docs/PROGRESS.md`: one page on what is built, what is approved or waiting for review, known gaps, deferred work, decisions and costs before a pilot, the demo and test status.
 - `docs/PROJECT_PLAN.md` brought up to date: current phase, Phase 5 ticked, R1–R6 and the 03/12/2026 work in the stage table, resolved decisions crossed out (remote migrations, credentials, region) and new open ones added.

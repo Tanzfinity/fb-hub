@@ -37,11 +37,11 @@
       "note": "Access is by invitation while we onboard each business personally. No card or online payment."
     },
     "shots": {
-      "desktop": "Taventra Hub on a laptop: the manager's overview with checks, tasks, issues and approvals for today, and the Action Centre listing an overdue checklist, an overdue task and a fridge reading outside its safe range.",
-      "phone": "Taventra Hub on a team member's phone: today's briefing with an \"I've read this\" button and a large Report an issue button.",
-      "overview": "The manager's overview in Taventra Hub, with today's numbers, priorities and departments.",
+      "desktop": "Taventra Hub on a laptop: the rota board for a hotel and brasserie, with each day's opening hours, covers forecast and planned hours, staff on breakfast, lunch and dinner, shifts coloured by department, and a panel of rota hours against the hours budget.",
+      "phone": "Taventra Hub on a team member's phone: today's briefing about a wedding show-round and 140 covers tonight, with an \"I've read this\" button.",
+      "overview": "The manager's overview in Taventra Hub: today's checks, open tasks, open issues and approvals, and the Action Centre listing expiring first aid certificates, overdue checklists and dishes whose allergen information needs review.",
       "report": "Taventra Hub on a phone: reporting an issue, choosing from maintenance, accident or injury, guest complaint, stock, food safety and security.",
-      "checks": "Taventra Hub on a phone: an opening checklist where the walk-in fridge reading is outside its safe range and a corrective action has been raised."
+      "temperatures": "Taventra Hub on a phone: logging food safety temperatures, with the hot cupboard's limit of 63°C or above and today's last reading of 66°C within limits."
     },
     "facts": {
       "devices": "Works in the browser on laptops, tablets and phones, and can be added to the home screen.",
