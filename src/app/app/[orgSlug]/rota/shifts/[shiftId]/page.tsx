@@ -12,7 +12,7 @@ import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { isoToLondonLocal } from "@/core/time";
 import { deleteShift } from "@/modules/rota/actions";
-import { candidateContext } from "@/modules/rota/data";
+import { candidateContext, managerScope } from "@/modules/rota/data";
 import { rankCandidates } from "@/modules/rota/planning";
 import { assignShift } from "@/modules/rota/planning-actions";
 import { ShiftForm } from "@/modules/rota/components/shift-form";
@@ -40,7 +40,7 @@ export default async function ShiftPage({
     supabase
       .from("shifts")
       .select(
-        "id, location_id, membership_id, department_id, starts_at, ends_at, break_minutes, break_start, role_label, notes, status",
+        "id, location_id, membership_id, department_id, starts_at, ends_at, break_minutes, break_start, role_label, notes, status, is_training",
       )
       .eq("id", shiftId)
       .eq("organisation_id", ws.organisation.id)
@@ -51,7 +51,7 @@ export default async function ShiftPage({
 
   const shiftDay = isoToLondonLocal(shift.starts_at).slice(0, 10);
   const monday = mondayOf(shiftDay);
-  const [{ data: departments }, ctx] = await Promise.all([
+  const [{ data: departments }, { data: assignments }, ctx] = await Promise.all([
     supabase
       .from("departments")
       .select("id, name")
@@ -59,9 +59,36 @@ export default async function ShiftPage({
       .eq("location_id", shift.location_id)
       .is("archived_at", null)
       .order("name"),
+    supabase
+      .from("employee_assignments")
+      .select("membership_id, department_id")
+      .eq("organisation_id", ws.organisation.id)
+      .eq("location_id", shift.location_id),
     shift.membership_id ? Promise.resolve(null) : candidateContext(ws, shift.location_id, monday),
   ]);
   const tb = await getTranslations("rota.blockers");
+  // A department manager plans only their departments and names only their team.
+  const scope = managerScope(
+    ws,
+    (assignments ?? []).filter((a) => a.membership_id === ws.membershipId),
+  );
+  const deptsOf = (id: string) =>
+    (assignments ?? []).filter((a) => a.membership_id === id).map((a) => a.department_id);
+  const inTeam = (id: string) => {
+    const mine = deptsOf(id);
+    if (scope.all) return true;
+    return (
+      id === shift.membership_id ||
+      mine.some((d) => d !== null && scope.departmentIds.includes(d)) ||
+      (shift.department_id !== null && mine.includes(null))
+    );
+  };
+  const canStaff = (id: string) => {
+    const mine = deptsOf(id);
+    return (
+      !shift.department_id || mine.includes(null) || mine.includes(shift.department_id) || scope.all
+    );
+  };
   const suggestions = ctx
     ? rankCandidates({
         ...ctx,
@@ -71,7 +98,7 @@ export default async function ShiftPage({
           endsAt: shift.ends_at,
           breakMinutes: shift.break_minutes,
         },
-        people: ctx.people.map((p) => p.membershipId),
+        people: ctx.people.map((p) => p.membershipId).filter((id) => inTeam(id) && canStaff(id)),
       })
     : [];
   const nameOf = new Map(team.map((m) => [m.membershipId, m.name]));
@@ -79,7 +106,9 @@ export default async function ShiftPage({
   const base = `/app/${ws.organisation.slug}/rota`;
   const people = team
     .filter(
-      (m) => m.locationIds.includes(shift.location_id) || m.membershipId === shift.membership_id,
+      (m) =>
+        (m.locationIds.includes(shift.location_id) && inTeam(m.membershipId)) ||
+        m.membershipId === shift.membership_id,
     )
     .sort((a, b) => a.name.localeCompare(b.name, "en-GB"));
 
@@ -102,7 +131,10 @@ export default async function ShiftPage({
             locationId={shift.location_id}
             days={weekDays(monday)}
             people={people}
-            departments={departments ?? []}
+            departments={(departments ?? []).filter(
+              (d) => scope.all || scope.departmentIds.includes(d.id),
+            )}
+            requireDepartment={!scope.all}
             shift={shift}
           />
           {shift.status === "published" ? (

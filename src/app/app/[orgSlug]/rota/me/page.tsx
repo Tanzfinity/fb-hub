@@ -74,7 +74,7 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
   ] = await Promise.all([
     supabase
       .from("shifts")
-      .select("id, location_id, starts_at, ends_at, break_minutes, role_label, notes")
+      .select("id, location_id, starts_at, ends_at, break_minutes, role_label, notes, is_training")
       .eq("organisation_id", org)
       .eq("membership_id", ws.membershipId)
       .eq("status", "published")
@@ -252,6 +252,7 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
                         .filter(Boolean)
                         .join(" · ")}
                     </span>
+                    {s.is_training ? <Badge tone="info">{t("training.badge")}</Badge> : null}
                     {s.notes ? <span className="w-full text-sm">{s.notes}</span> : null}
                     {openSwapFor.has(s.id) ? (
                       <span className="flex w-full flex-wrap items-center gap-2 text-sm">

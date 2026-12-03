@@ -316,7 +316,8 @@
         "clocked": "Clocked so far",
         "soFar": "Rota to today: {planned}",
         "hint": "Hourly pay only, before tax, National Insurance, pension and holiday pay.",
-        "open": "Open the rota"
+        "open": "Open the rota",
+        "training": "Planned training (apart)"
       }
     },
     "notFound": "We couldn't find that organisation, or you don't have access to it.",
@@ -1710,7 +1711,9 @@
       "breakStart": "Break starts (optional)",
       "repeat": "Repeat",
       "repeatNone": "Just this week",
-      "repeatWeeks": "{n, plural, one {Also next week} other {For the next # weeks}}"
+      "repeatWeeks": "{n, plural, one {Also next week} other {For the next # weeks}}",
+      "training": "Training shift",
+      "trainingHint": "Paid at the person's normal rate. Shown apart from labour cost and not counted as cover."
     },
     "people": {
       "title": "Working Time settings",
@@ -1782,7 +1785,8 @@
       "templateName": "Give the template a name.",
       "requirement": "Choose at least one day, a time that ends after it starts and a number of people.",
       "alreadyOffered": "You have already offered this shift.",
-      "chooseAvailability": "Choose at least one entry."
+      "chooseAvailability": "Choose at least one entry.",
+      "choosePerson": "Choose who to put on this shift."
     },
     "shiftSaved": "Shift saved.",
     "shiftAdded": "Shift added as a draft.",
@@ -2170,7 +2174,8 @@
       "open": "Open shifts",
       "people": "People working",
       "drafts": "Not published",
-      "targetHint": "The target is the contracted hours of the people shown. Set contracted hours in Rota → People."
+      "targetHint": "The target is the contracted hours of the people shown. Set contracted hours in Rota → People.",
+      "training": "Training hours"
     },
     "staffing": {
       "title": "Staffing through the day",
@@ -2203,6 +2208,16 @@
       "leave": "Leave",
       "open": "Open shifts",
       "dayHours": "Hours per day"
+    },
+    "training": {
+      "badge": "Training"
+    },
+    "assign": {
+      "label": "Assign to someone",
+      "choose": "Choose…",
+      "button": "Assign",
+      "team": "Department team",
+      "others": "Cover from another department"
     }
   },
   "time": {
@@ -2716,14 +2731,17 @@
       "rotaHours": "Rota hours",
       "leaveHours": "Paid leave hours",
       "csvWorkedGross": "Worked gross (£)",
-      "csvLeaveGross": "Paid leave gross (£)"
+      "csvLeaveGross": "Paid leave gross (£)",
+      "trainingHours": "Training hours",
+      "csvTrainingGross": "Training pay (included in worked pay)"
     },
     "labour": {
       "title": "Estimated labour cost this week: {total}",
       "hint": "Rota hours × hourly pay. Salaried people and anyone without a rate are not included.",
       "uncosted": "{count, plural, one {# shift has} other {# shifts have}} no hourly rate.",
       "verifyFirst": "Labour cost is hidden until you enter a two-step sign-in code.",
-      "verify": "Enter a code"
+      "verify": "Enter a code",
+      "training": "Training: {cost} ({hours} hours), not included above."
     },
     "log": {
       "eyebrow": "Workforce",
@@ -2810,7 +2828,8 @@
       "noDepartment": "No department",
       "uncosted": "{n, plural, one {# entry without an hourly rate} other {# entries without an hourly rate}}",
       "empty": "No clocked time in this period.",
-      "disclaimer": "An estimate before tax, National Insurance, pension and holiday pay. Check figures with your payroll provider."
+      "disclaimer": "An estimate before tax, National Insurance, pension and holiday pay. Check figures with your payroll provider.",
+      "training": "Training"
     },
     "payChanges": {
       "title": "Pay rate changes",
@@ -2873,6 +2892,17 @@
       "noneJoined": "Nobody joined in this period.",
       "noneLeft": "Nobody left in this period.",
       "leaversNeedAll": "Only people with access to every property can see leavers."
+    },
+    "training": {
+      "title": "Training shifts",
+      "description": "Who was rota'd for training, by department. Training is paid at the normal rate and kept apart from operational labour cost.",
+      "date": "Date",
+      "person": "Person",
+      "rota": "Rota hours",
+      "worked": "Clocked hours",
+      "paid": "Paid",
+      "empty": "No training shifts in this period.",
+      "hint": "Pay is shown only to people with pay access after two-step sign-in. Rota managers see the departments they plan."
     }
   }
 }

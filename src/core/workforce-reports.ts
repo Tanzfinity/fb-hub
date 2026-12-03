@@ -8,6 +8,7 @@ export function workforceReportAccess(ws: Workspace) {
     pay: m.has("hr_pay") && can(ws, "pay.manage"),
     rotaChanges: m.has("rota") && can(ws, "audit.view"),
     leave: m.has("rota") && can(ws, "rota.manage"),
+    training: m.has("rota") && can(ws, "rota.manage"),
     people: m.has("staff") && can(ws, "staff.view"),
     leavers: m.has("staff") && can(ws, "staff.view") && can(ws, "locations.access_all"),
   };

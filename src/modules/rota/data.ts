@@ -5,6 +5,7 @@ import { can, type Workspace } from "@/core/tenancy";
 import { addDays } from "@/core/time";
 import { weekBounds, weekDays } from "./week";
 import { coverage, type Cover } from "./planning";
+import { planningScope, plansDepartment } from "./scope";
 import { REFERENCE_WEEKS, workingTimeWarnings, type WtWarning } from "./working-time";
 
 export type RotaShift = {
@@ -18,7 +19,16 @@ export type RotaShift = {
   notes: string | null;
   status: string;
   break_start: string | null;
+  is_training: boolean;
 };
+
+/** The signed-in manager's planning scope at a property (see scope.ts). */
+export function managerScope(ws: Workspace, myAssignments: { department_id: string | null }[]) {
+  return planningScope(
+    can(ws, "locations.access_all") || can(ws, "departments.access_all"),
+    myAssignments,
+  );
+}
 
 /**
  * Everything the rota week needs for one property. All queries run under the
@@ -54,7 +64,7 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
     supabase
       .from("shifts")
       .select(
-        "id, membership_id, department_id, starts_at, ends_at, break_minutes, break_start, role_label, notes, status, location_id",
+        "id, membership_id, department_id, starts_at, ends_at, break_minutes, break_start, role_label, notes, status, location_id, is_training",
       )
       .eq("organisation_id", org)
       .gte("starts_at", historyStart)
@@ -136,13 +146,28 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
   const weekShifts: RotaShift[] = allShifts.filter(
     (s) => s.location_id === locationId && s.starts_at >= startIso && s.starts_at < endIso,
   );
+  // A department manager plans only their own departments and team.
+  const scope = managerScope(
+    ws,
+    (assignmentsRes.data ?? []).filter((a) => a.membership_id === ws.membershipId),
+  );
+  const inScope = (dept: string | null) => plansDepartment(scope, dept);
+  const inTeam = (membershipId: string) =>
+    !manager ||
+    scope.all ||
+    membershipId === ws.membershipId ||
+    (memberDepts.get(membershipId) ?? []).some((d) => scope.departmentIds.includes(d)) ||
+    weekShifts.some((s) => s.membership_id === membershipId && inScope(s.department_id));
   const people = team
     .filter(
       (m) =>
-        m.locationIds.includes(locationId) ||
-        weekShifts.some((s) => s.membership_id === m.membershipId),
+        (m.locationIds.includes(locationId) ||
+          weekShifts.some((s) => s.membership_id === m.membershipId)) &&
+        inTeam(m.membershipId),
     )
     .sort((a, b) => a.name.localeCompare(b.name, "en-GB"));
+  const departments = departmentsRes.data ?? [];
+  const plannable = departments.filter((d) => inScope(d.id));
   const typeNames = new Map((typesRes.data ?? []).map((t) => [t.id, t.name]));
   const leave = (leaveRes.data ?? []).map((l) => ({
     ...l,
@@ -195,15 +220,17 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
           departmentId: r.department_id,
           roleLabel: r.role_label,
         })),
-        weekShifts.map((s) => ({
-          id: s.id,
-          membershipId: s.membership_id ?? "",
-          startsAt: s.starts_at,
-          endsAt: s.ends_at,
-          breakMinutes: s.break_minutes,
-          departmentId: s.department_id,
-          roleLabel: s.role_label,
-        })),
+        weekShifts
+          .filter((s) => !s.is_training)
+          .map((s) => ({
+            id: s.id,
+            membershipId: s.membership_id ?? "",
+            startsAt: s.starts_at,
+            endsAt: s.ends_at,
+            breakMinutes: s.break_minutes,
+            departmentId: s.department_id,
+            roleLabel: s.role_label,
+          })),
       )
     : [];
 
@@ -221,7 +248,10 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
     bankHolidays,
     availability,
     settings,
-    departments: departmentsRes.data ?? [],
+    departments,
+    /** Departments this person can plan (pickers); all of them for staff views. */
+    plannable,
+    scope,
     memberDepts,
     claims: claimsRes.data ?? [],
     warnings,

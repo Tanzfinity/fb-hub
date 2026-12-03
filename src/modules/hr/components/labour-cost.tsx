@@ -49,6 +49,9 @@ export async function LabourCost({
   const byDay = new Map((data ?? []).map((r) => [r.work_date, r]));
   const total = (data ?? []).reduce((sum, r) => sum + Number(r.cost_pence), 0);
   const uncosted = (data ?? []).reduce((sum, r) => sum + r.uncosted_shifts, 0);
+  // Training is paid at the normal rate but kept apart from the operational cost.
+  const training = (data ?? []).reduce((sum, r) => sum + Number(r.training_pence), 0);
+  const trainingMinutes = (data ?? []).reduce((sum, r) => sum + r.training_minutes, 0);
   return (
     <Card>
       <CardHeader>
@@ -60,6 +63,14 @@ export async function LabourCost({
           {t("hint")}
           {uncosted ? ` ${t("uncosted", { count: uncosted })}` : ""}
         </CardDescription>
+        {trainingMinutes ? (
+          <p className="text-sm font-medium">
+            {t("training", {
+              cost: formatPence(training),
+              hours: Math.round((trainingMinutes / 60) * 10) / 10,
+            })}
+          </p>
+        ) : null}
       </CardHeader>
       <CardContent>
         <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-7">

@@ -17,6 +17,9 @@ export type PayrollRow = {
   contractedHours: number | null;
   leaveMinutes: number;
   leavePence: number;
+  /** Part of paid time spent on training shifts (already inside paid hours and gross). */
+  trainingMinutes: number;
+  trainingPence: number;
 };
 
 export type PayrollCheck = {
@@ -57,6 +60,8 @@ export async function loadPayroll(
       contractedHours: r.contracted_hours === null ? null : Number(r.contracted_hours),
       leaveMinutes: r.leave_minutes,
       leavePence: Number(r.leave_pence),
+      trainingMinutes: r.training_minutes,
+      trainingPence: Number(r.training_pence),
     })),
     error: null,
   };

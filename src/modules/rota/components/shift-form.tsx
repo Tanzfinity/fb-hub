@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Input, Label, Select } from "@/components/ui/form-controls";
+import { CheckboxTile } from "@/components/ui/checkbox-tile";
 import { PersonDayPicker } from "./person-day-picker";
 import { formatDate, isoToLondonLocal } from "@/core/time";
 import { saveShift } from "../actions";
@@ -17,6 +18,7 @@ export async function ShiftForm({
   shift,
   defaultDate,
   status = {},
+  requireDepartment = false,
 }: {
   orgSlug: string;
   locationId: string;
@@ -27,6 +29,8 @@ export async function ShiftForm({
   defaultDate?: string;
   /** date → membershipId → note about that person on that day. */
   status?: Record<string, Record<string, string>>;
+  /** Department managers must pick one of their departments (no property-wide shifts). */
+  requireDepartment?: boolean;
 }) {
   const t = await getTranslations("rota.form");
   const tw = await getTranslations("rota.weekdays");
@@ -95,8 +99,15 @@ export async function ShiftForm({
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor="shift-department">{t("department")}</Label>
-        <Select id="shift-department" name="departmentId" defaultValue={shift?.department_id ?? ""}>
-          <option value="">{t("anyDepartment")}</option>
+        <Select
+          id="shift-department"
+          name="departmentId"
+          required={requireDepartment}
+          defaultValue={
+            shift?.department_id ?? (requireDepartment ? (departments[0]?.id ?? "") : "")
+          }
+        >
+          {requireDepartment ? null : <option value="">{t("anyDepartment")}</option>}
           {departments.map((d) => (
             <option key={d.id} value={d.id}>
               {d.name}
@@ -118,6 +129,14 @@ export async function ShiftForm({
         <Label htmlFor="shift-notes">{t("notes")}</Label>
         <Input id="shift-notes" name="notes" maxLength={300} defaultValue={shift?.notes ?? ""} />
       </div>
+      <CheckboxTile
+        name="isTraining"
+        value="on"
+        label={t("training")}
+        hint={t("trainingHint")}
+        defaultChecked={shift?.is_training ?? false}
+        className="sm:col-span-2"
+      />
       {shift ? null : (
         <div className="flex flex-col gap-2">
           <Label htmlFor="shift-repeat">{t("repeat")}</Label>

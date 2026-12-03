@@ -215,6 +215,7 @@ export default async function PayPage({
                           <th className="py-1 pr-3 font-medium">{t("payroll.contracted")}</th>
                           <th className="py-1 pr-3 font-medium">{t("payroll.rotaHours")}</th>
                           <th className="py-1 pr-3 font-medium">{t("payroll.hours")}</th>
+                          <th className="py-1 pr-3 font-medium">{t("payroll.trainingHours")}</th>
                           <th className="py-1 pr-3 font-medium">{t("payroll.leaveHours")}</th>
                           <th className="py-1 pr-3 font-medium">{t("payroll.rate")}</th>
                           <th className="py-1 pr-3 font-medium">{t("payroll.gross")}</th>
@@ -229,6 +230,9 @@ export default async function PayPage({
                             <td className="py-2 pr-3">{r.contractedHours ?? "—"}</td>
                             <td className="py-2 pr-3">{hours(r.rotaMinutes)}</td>
                             <td className="py-2 pr-3">{hours(r.paidMinutes)}</td>
+                            <td className="py-2 pr-3">
+                              {r.trainingMinutes ? hours(r.trainingMinutes) : "—"}
+                            </td>
                             <td className="py-2 pr-3">{r.leaveMinutes ? hours(r.leaveMinutes) : "—"}</td>
                             <td className="py-2 pr-3">
                               {r.ratePence

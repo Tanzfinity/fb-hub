@@ -82,6 +82,7 @@ export default async function WorkforceReportsPage({
     rotaPeople,
     locations,
     departments,
+    training,
   ] = await Promise.all([
     listTeam(ws),
     listPeople(ws),
@@ -139,6 +140,9 @@ export default async function WorkforceReportsPage({
       : none,
     supabase.from("locations").select("id, name").eq("organisation_id", org),
     supabase.from("departments").select("id, name").eq("organisation_id", org),
+    access.training
+      ? supabase.rpc("training_report", { p_org: org, p_from: from, p_to: to })
+      : none,
   ]);
 
   // Leave balances need the organisation's leave year, so they come second.
@@ -358,6 +362,59 @@ export default async function WorkforceReportsPage({
         </Card>
       ) : null}
 
+      {access.training ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("training.title")}</CardTitle>
+            <CardDescription>{t("training.description")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {(training.data ?? []).length ? (
+              <table className="w-full text-left text-sm">
+                <caption className="sr-only">{t("training.title")}</caption>
+                <thead className="text-muted-foreground">
+                  <tr>
+                    <th className="py-2 font-medium">{t("training.date")}</th>
+                    <th className="py-2 font-medium">{t("training.person")}</th>
+                    <th className="py-2 font-medium">{t("cost.department")}</th>
+                    <th className="py-2 text-right font-medium">{t("training.rota")}</th>
+                    <th className="py-2 text-right font-medium">{t("training.worked")}</th>
+                    {payOk ? (
+                      <th className="py-2 text-right font-medium">{t("training.paid")}</th>
+                    ) : null}
+                  </tr>
+                </thead>
+                <tbody className="tabular-nums">
+                  {(training.data ?? []).map((r) => (
+                    <tr key={r.shift_id} className="border-border border-t">
+                      <td className="py-2">{formatDate(r.work_date)}</td>
+                      <td className="py-2">{r.full_name}</td>
+                      <td className="py-2">
+                        {r.department_id
+                          ? (deptName.get(r.department_id) ?? "—")
+                          : t("cost.noDepartment")}
+                      </td>
+                      <td className="py-2 text-right">{hours(r.rota_minutes)}</td>
+                      <td className="py-2 text-right">
+                        {r.worked_minutes === null ? "—" : hours(r.worked_minutes)}
+                      </td>
+                      {payOk ? (
+                        <td className="py-2 text-right">
+                          {r.cost_pence === null ? "—" : formatPence(Number(r.cost_pence))}
+                        </td>
+                      ) : null}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <p className="text-muted-foreground text-sm">{t("training.empty")}</p>
+            )}
+            <p className="text-muted-foreground mt-3 text-xs">{t("training.hint")}</p>
+          </CardContent>
+        </Card>
+      ) : null}
+
       {access.pay ? (
         <Card>
           <CardHeader>
@@ -384,6 +441,7 @@ export default async function WorkforceReportsPage({
                     <th className="py-2 font-medium">{t("cost.department")}</th>
                     <th className="py-2 text-right font-medium">{t("cost.hours")}</th>
                     <th className="py-2 text-right font-medium">{t("cost.cost")}</th>
+                    <th className="py-2 text-right font-medium">{t("cost.training")}</th>
                   </tr>
                 </thead>
                 <tbody className="tabular-nums">
@@ -406,6 +464,18 @@ export default async function WorkforceReportsPage({
                             {t("cost.uncosted", { n: r.uncosted_entries })}
                           </span>
                         ) : null}
+                      </td>
+                      <td className="py-2 text-right">
+                        {r.training_minutes ? (
+                          <>
+                            {formatPence(Number(r.training_pence))}
+                            <span className="text-muted-foreground block text-xs">
+                              {hours(r.training_minutes)}
+                            </span>
+                          </>
+                        ) : (
+                          "—"
+                        )}
                       </td>
                     </tr>
                   ))}

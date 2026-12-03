@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,6 +28,8 @@ export async function DayView({
   bankHoliday,
   unavailable,
   shiftHref,
+  trainingLabel,
+  assign,
 }: {
   day: string;
   shifts: RotaShift[];
@@ -38,6 +41,10 @@ export async function DayView({
   unavailable: { name: string; when: string }[];
   /** Managers get a link to each shift. */
   shiftHref?: (id: string) => string;
+  /** Shown on training shifts. */
+  trainingLabel?: string;
+  /** Managers get a picker under each open shift to name someone from their team. */
+  assign?: (s: RotaShift) => ReactNode;
 }) {
   const t = await getTranslations("rota.view");
   const dept = new Map(departments.map((d) => [d.id, d]));
@@ -101,6 +108,9 @@ export async function DayView({
                       {s.status === "draft" ? (
                         <span className="text-muted-foreground"> · {t("draft")}</span>
                       ) : null}
+                      {s.is_training && trainingLabel ? (
+                        <span className="font-semibold"> · {trainingLabel}</span>
+                      ) : null}
                     </>
                   );
                   const barClass = cn(
@@ -108,16 +118,20 @@ export async function DayView({
                     "dept-tint dept-edge border-border absolute inset-y-0 flex items-center overflow-hidden rounded-md border px-2 text-xs whitespace-nowrap",
                     s.status === "draft" && "border-dashed",
                   );
+                  const picker = !s.membership_id && assign ? assign(s) : null;
                   return (
-                    <li key={s.id} className="flex items-center gap-2">
-                      <span
-                        className={cn(
-                          "w-38 shrink-0 truncate text-sm",
-                          s.membership_id ? "font-medium" : "text-muted-foreground italic",
-                        )}
-                      >
-                        {who}
-                      </span>
+                    <li key={s.id} className="flex items-start gap-2">
+                      <div className="flex w-38 shrink-0 flex-col gap-1">
+                        <span
+                          className={cn(
+                            "flex h-9 items-center truncate text-sm",
+                            s.membership_id ? "font-medium" : "text-muted-foreground italic",
+                          )}
+                        >
+                          {who}
+                        </span>
+                        {picker}
+                      </div>
                       <div className="bg-surface-muted/50 relative h-9 flex-1 rounded-md">
                         {hours.map((h) => (
                           <span

@@ -173,6 +173,11 @@ _Last updated: 01/12/2026_
 - Attendance figures carry fair-use wording and are never used for automatic decisions about anyone.
 - `birthdays`: opt-in, day and month only (no year), set and removed only by the person (`membership_id` comes from the trigger); colleagues in the same organisation can read them. `workforce_h3c_test.sql` covers all of the above, including cross-organisation isolation.
 
+## 1r. Department rotas and training shifts (Stage H4, 03/12/2026)
+- Planning rule `private.can_manage_department(org, loc, dept)` (`SECURITY DEFINER`, `search_path = ''`): true with `locations.access_all` or `departments.access_all`, or an assignment at that property with no department or that department. Unlike `can_access_department`, a property-wide record (no department) needs whole-property access. It gates manager reads of drafts and all writes on `shifts`, `rota_template_shifts` and `staffing_requirements`, and which drafts `publish_rota()` publishes. Staff read access to the published rota is unchanged.
+- `shift_before_write()`: when a department-limited rota manager (no access-all permission, no whole-property assignment) names someone on a department's shift, the person must be able to access that department (`person_can_access_department`). Claims and swaps keep their own checks.
+- `shifts.is_training` is writable only through the manager shift policies. Pay functions stay behind `hr_can('pay.manage')` (aal2). `training_report()` needs `rota.manage` and returns only departments the caller plans; the pay column is filled only with `hr_can('pay.manage')`, and then the view is written to the HR access log (no values). `rota_h4_test.sql` covers the rule, a second assignment, publishing, staffing levels, the person check, the training split in all cost functions and cross-organisation isolation.
+
 ## 2. Rules (mandatory)
 
 1. **Never** commit secrets. Only `.env.example` with placeholder names is committed.

@@ -37,6 +37,7 @@ import { DraggableShift, DropCell, RotaDnd } from "@/modules/rota/components/gri
 import { TemplatesPanel } from "@/modules/rota/components/templates-panel";
 import { DayView } from "@/modules/rota/components/day-view";
 import { StaffingChart } from "@/modules/rota/components/staffing-chart";
+import { AssignOpenShift } from "@/modules/rota/components/assign-open-shift";
 import { hourlyStaffing, sortPeople, type RotaSort } from "@/modules/rota/planning";
 import { ViewToolbar } from "@/modules/rota/components/view-toolbar";
 import { autoFillOpenShifts } from "@/modules/rota/planning-actions";
@@ -182,6 +183,46 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
   for (const c of data.cover) coverByDay.set(c.date, [...(coverByDay.get(c.date) ?? []), c]);
   const draftOpen = allOpen.filter((s) => s.status === "draft").length;
 
+  // Who a manager can name on an open shift: free people from the shift's
+  // department (or whole-property staff); managers who plan every department
+  // may also pick someone else to cover.
+  const overlaps = (person: string, s: RotaShift) =>
+    allWeekShifts.some(
+      (x) =>
+        x.membership_id === person &&
+        x.id !== s.id &&
+        x.starts_at < s.ends_at &&
+        s.starts_at < x.ends_at,
+    );
+  const assignOptions = (s: RotaShift) => {
+    const day = dayOf(s.starts_at);
+    const free = allPeople.filter(
+      (p) => onLeave(p.membershipId, day)?.status !== "approved" && !overlaps(p.membershipId, s),
+    );
+    const inDeptTeam = (id: string) => {
+      const depts = data.memberDepts.get(id) ?? [];
+      return !s.department_id || depts.length === 0 || depts.includes(s.department_id);
+    };
+    const pick = (p: (typeof allPeople)[number]) => ({
+      membershipId: p.membershipId,
+      name: p.name,
+    });
+    return {
+      team: free.filter((p) => inDeptTeam(p.membershipId)).map(pick),
+      others: data.scope.all ? free.filter((p) => !inDeptTeam(p.membershipId)).map(pick) : [],
+    };
+  };
+  const assignLabels = {
+    assignTo: t("assign.label"),
+    choose: t("assign.choose"),
+    assign: t("assign.button"),
+    team: t("assign.team"),
+    others: t("assign.others"),
+  };
+  const trainingHours = shifts
+    .filter((x) => x.is_training && x.membership_id)
+    .reduce((n, x) => n + shiftHours(x), 0);
+
   const ShiftChip = ({ s }: { s: RotaShift }) => {
     const ws_ = warningsByShift.get(s.id) ?? [];
     const label = `${hhmm(s.starts_at)}–${hhmm(s.ends_at)}`;
@@ -199,6 +240,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
         ) : null}
         <span className="mt-1 flex flex-wrap gap-1">
           {s.status === "draft" ? <Badge tone="neutral">{t("draft")}</Badge> : null}
+          {s.is_training ? <Badge tone="info">{t("training.badge")}</Badge> : null}
           {ws_.length ? (
             <Badge tone="warning" title={ws_.map(warnText).join("\n")}>
               <TriangleAlert aria-hidden />
@@ -229,6 +271,14 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
   const OpenShift = ({ s }: { s: RotaShift }) => (
     <div className="flex flex-col gap-1">
       <ShiftChip s={s} />
+      {manager ? (
+        <AssignOpenShift
+          orgSlug={slug}
+          shiftId={s.id}
+          {...assignOptions(s)}
+          labels={assignLabels}
+        />
+      ) : null}
       {!manager && s.status === "published" ? (
         myClaims.has(s.id) ? (
           <span className="text-muted-foreground text-xs">{t("requested")}</span>
@@ -440,7 +490,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
         sort={sort}
         days={days}
         dayLabels={days.map((d) => `${tw(String(dow(d)))} ${formatDate(d).slice(0, 5)}`)}
-        departments={data.departments}
+        departments={manager ? data.plannable : data.departments}
         printHref={`${base}/print?${new URLSearchParams({ week: monday, dept: deptFilter, group: group === "stacked" ? "staff" : group }).toString()}`}
         counts={Object.fromEntries(
           days.map((d) => [d, shifts.filter((x) => dayOf(x.starts_at) === d).length]),
@@ -450,7 +500,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
       {manager && view === "week" ? (
         <dl
           aria-label={t("totals.title")}
-          className="border-border bg-surface grid grid-cols-2 gap-3 rounded-lg border p-3 text-sm sm:grid-cols-5 print:hidden"
+          className="border-border bg-surface grid grid-cols-2 gap-3 rounded-lg border p-3 text-sm sm:grid-cols-3 lg:grid-cols-6 print:hidden"
         >
           {[
             [
@@ -471,6 +521,9 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
               ),
             ],
             [t("totals.drafts"), String(shifts.filter((x) => x.status === "draft").length)],
+            ...(trainingHours
+              ? [[t("totals.training"), String(Math.round(trainingHours * 10) / 10)]]
+              : []),
           ].map(([k, v]) => (
             <div key={k} className="flex flex-col">
               <dt className="text-muted-foreground text-xs">{k}</dt>
@@ -490,7 +543,8 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
             locationId={current.id}
             days={days}
             people={allPeople}
-            departments={data.departments}
+            departments={data.plannable}
+            requireDepartment={!data.scope.all}
             defaultDate={days.includes(today) ? today : days[0]}
             status={dayStatus}
           />
@@ -540,13 +594,26 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
                 : []
             }
             shiftHref={manager ? (id) => `${base}/shifts/${id}?week=${monday}` : undefined}
+            trainingLabel={t("training.badge")}
+            assign={
+              manager
+                ? (s) => (
+                    <AssignOpenShift
+                      orgSlug={slug}
+                      shiftId={s.id}
+                      {...assignOptions(s)}
+                      labels={assignLabels}
+                    />
+                  )
+                : undefined
+            }
           />
           {manager ? (
             <StaffingChart
               rows={hourlyStaffing(
                 selectedDay,
                 shifts
-                  .filter((x) => x.membership_id)
+                  .filter((x) => x.membership_id && !x.is_training)
                   .map((x) => ({ startsAt: x.starts_at, endsAt: x.ends_at })),
                 data.requirements
                   .filter(

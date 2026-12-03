@@ -721,6 +721,7 @@ export type Database = {
         membership_id: string | null; starts_at: string; ends_at: string; break_minutes: number;
         role_label: string | null; notes: string | null; status: string; published_at: string | null;
         created_by: string | null; created_at: string; updated_at: string; break_start: string | null;
+        is_training: boolean;
       }>;
       clock_settings: Tbl<{
         location_id: string; organisation_id: string; method: string; latitude: number | null;
@@ -765,7 +766,7 @@ export type Database = {
       rota_template_shifts: Tbl<{
         id: string; organisation_id: string; template_id: string; weekday: number; start_time: string; end_time: string;
         break_minutes: number; break_start: string | null; membership_id: string | null; department_id: string | null;
-        role_label: string | null; notes: string | null;
+        role_label: string | null; notes: string | null; is_training: boolean;
       }>;
       staffing_requirements: Tbl<{
         id: string; organisation_id: string; location_id: string; department_id: string | null; weekday: number;
@@ -983,6 +984,8 @@ export type Database = {
           contracted_hours: number | null;
           leave_minutes: number;
           leave_pence: number;
+          training_minutes: number;
+          training_pence: number;
         }[];
       };
       payroll_checks: {
@@ -998,7 +1001,10 @@ export type Database = {
       };
       labour_cost_actual: {
         Args: { p_org: string; p_location: string; p_from: string; p_to: string };
-        Returns: { work_date: string; cost_pence: number; costed_entries: number; uncosted_entries: number }[];
+        Returns: {
+          work_date: string; cost_pence: number; costed_entries: number; uncosted_entries: number;
+          training_pence: number;
+        }[];
       };
       add_time_for_shift: { Args: { p_shift: string; p_note?: string | null }; Returns: string };
       decide_availability: { Args: { p_ids: string[]; p_approve: boolean; p_note?: string | null }; Returns: number };
@@ -1015,7 +1021,10 @@ export type Database = {
       };
       labour_cost_breakdown: {
         Args: { p_org: string; p_from: string; p_to: string };
-        Returns: { location_id: string; department_id: string | null; worked_minutes: number; cost_pence: number; uncosted_entries: number }[];
+        Returns: {
+          location_id: string; department_id: string | null; worked_minutes: number; cost_pence: number;
+          uncosted_entries: number; training_minutes: number; training_pence: number;
+        }[];
       };
       pay_rate_changes: {
         Args: { p_org: string; p_from: string; p_to: string };
@@ -1031,7 +1040,18 @@ export type Database = {
       };
       labour_cost: {
         Args: { p_org: string; p_location: string; p_from: string; p_to: string };
-        Returns: { work_date: string; cost_pence: number; costed_shifts: number; uncosted_shifts: number }[];
+        Returns: {
+          work_date: string; cost_pence: number; costed_shifts: number; uncosted_shifts: number;
+          training_pence: number; training_minutes: number;
+        }[];
+      };
+      training_report: {
+        Args: { p_org: string; p_from: string; p_to: string };
+        Returns: {
+          shift_id: string; membership_id: string; full_name: string; location_id: string;
+          department_id: string | null; work_date: string; rota_minutes: number;
+          worked_minutes: number | null; cost_pence: number | null;
+        }[];
       };
       hr_access_log_list: {
         Args: { p_org: string; p_limit?: number };

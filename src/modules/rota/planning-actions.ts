@@ -87,7 +87,9 @@ export async function assignShift(_: ActionResult, fd: FormData) {
     const parsed = z
       .object({ shiftId: z.uuid(), membershipId: z.uuid() })
       .safeParse({ shiftId: fd.get("shiftId"), membershipId: fd.get("membershipId") });
-    if (!parsed.success) return invalidInput();
+    if (!parsed.success) throw new ActionError(t("errors.choosePerson"));
+    // The database checks the person is in the shift's department team, is free
+    // then, and that this manager plans that department.
     const { data, error } = await supabase
       .from("shifts")
       .update({ membership_id: parsed.data.membershipId })
@@ -97,6 +99,13 @@ export async function assignShift(_: ActionResult, fd: FormData) {
       .select("id");
     if (error) await throwDbError(error);
     if (!data?.length) throw new ActionError(t("errors.alreadyFilled"));
+    // Anyone who asked to take this open shift hears it has been filled.
+    await supabase
+      .from("shift_claims")
+      .update({ status: "declined" })
+      .eq("shift_id", parsed.data.shiftId)
+      .eq("organisation_id", ws.organisation.id)
+      .eq("status", "pending");
     return { message: t("shiftAssigned") };
   });
 }
@@ -168,7 +177,7 @@ export async function saveTemplate(_: ActionResult, fd: FormData) {
     const { data: shifts, error } = await supabase
       .from("shifts")
       .select(
-        "membership_id, department_id, starts_at, ends_at, break_minutes, break_start, role_label, notes",
+        "membership_id, department_id, starts_at, ends_at, break_minutes, break_start, role_label, notes, is_training",
       )
       .eq("organisation_id", ws.organisation.id)
       .eq("location_id", locationId)
@@ -196,6 +205,7 @@ export async function saveTemplate(_: ActionResult, fd: FormData) {
         department_id: s.department_id,
         role_label: s.role_label,
         notes: s.notes,
+        is_training: s.is_training,
       })),
     );
     if (rowsError) await throwDbError(rowsError);
@@ -221,7 +231,7 @@ export async function applyTemplate(_: ActionResult, fd: FormData) {
       supabase
         .from("rota_template_shifts")
         .select(
-          "weekday, start_time, end_time, break_minutes, break_start, membership_id, department_id, role_label, notes",
+          "weekday, start_time, end_time, break_minutes, break_start, membership_id, department_id, role_label, notes, is_training",
         )
         .eq("template_id", parsed.data.templateId),
     ]);
@@ -245,6 +255,7 @@ export async function applyTemplate(_: ActionResult, fd: FormData) {
         break_start: r.break_start,
         role_label: r.role_label,
         notes: r.notes,
+        is_training: r.is_training,
       });
       if (!error) added++;
     }

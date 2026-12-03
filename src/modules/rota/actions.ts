@@ -25,6 +25,7 @@ const shiftSchema = z.object({
   notes: z.string().trim().max(300).default(""),
   breakStart: z.preprocess(blank, z.string().regex(TIME).nullable()),
   repeatWeeks: z.preprocess(blank, z.coerce.number().int().min(0).max(12).nullable()),
+  isTraining: z.preprocess((v) => v === "on", z.boolean()),
 });
 
 /** Adds a draft shift (optionally repeated weekly), or changes an existing one. */
@@ -48,6 +49,7 @@ export async function saveShift(_: ActionResult, fd: FormData) {
         role_label: d.roleLabel || null,
         notes: d.notes || null,
         break_start: d.breakMinutes > 0 ? d.breakStart : null,
+        is_training: d.isTraining,
       };
       if (d.shiftId) {
         const { data, error } = await supabase
@@ -142,7 +144,7 @@ export async function copyPreviousWeek(_: ActionResult, fd: FormData) {
       const { data: source, error } = await supabase
         .from("shifts")
         .select(
-          "location_id, department_id, membership_id, starts_at, ends_at, break_minutes, role_label, notes",
+          "location_id, department_id, membership_id, starts_at, ends_at, break_minutes, role_label, notes, is_training",
         )
         .eq("organisation_id", ws.organisation.id)
         .eq("location_id", parsed.data.locationId)

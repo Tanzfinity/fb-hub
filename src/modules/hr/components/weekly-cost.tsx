@@ -43,6 +43,7 @@ export async function WeeklyCost({ ws }: { ws: Workspace }) {
   const planned = sum(rota.data);
   const plannedSoFar = sum(rota.data, today);
   const clocked = sum(actual?.data);
+  const training = (rota.data ?? []).reduce((n, r) => n + Number(r.training_pence), 0);
   const max = Math.max(1, planned, clocked);
   const bar = (n: number) => `${(n / max) * 100}%`;
   return (
@@ -82,6 +83,12 @@ export async function WeeklyCost({ ws }: { ws: Workspace }) {
               <p className="text-muted-foreground mt-1 text-xs">
                 {t("soFar", { planned: formatPence(plannedSoFar) })}
               </p>
+            </div>
+          ) : null}
+          {training ? (
+            <div className="flex justify-between">
+              <dt>{t("training")}</dt>
+              <dd className="font-semibold tabular-nums">{formatPence(training)}</dd>
             </div>
           ) : null}
         </dl>
