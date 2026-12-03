@@ -50,7 +50,7 @@ async function addShift(page: Page, o: { dayIndex: number; start: string; end: s
   const who = page.getByLabel("Who");
   const option = who.locator("option").filter({ hasText: "Sam Staff" }).first();
   await who.selectOption((await option.getAttribute("value")) ?? "");
-  await page.getByLabel("Day").selectOption({ index: o.dayIndex });
+  await page.getByLabel("Day", { exact: true }).selectOption({ index: o.dayIndex });
   await page.getByLabel("Start", { exact: true }).fill(o.start);
   await page.getByLabel("Finish").fill(o.end);
   const add = page.getByRole("button", { name: "Add shift" });
@@ -152,6 +152,8 @@ test("Stage H3c: availability approval, rota views, workforce reports and birthd
     await addShift(page, { dayIndex: 2, start: "09:00", end: "13:00" });
     await addShift(page, { dayIndex: 4, start: "17:00", end: "23:00" });
     const totals = page.getByLabel("Stats and tools");
+    // The panel starts closed; open it.
+    await totals.getByRole("button", { name: "Stats and tools" }).click();
     await expect(totals.getByText("Rota hours")).toBeVisible();
     await expect(page.getByText("Draft: not published yet")).toBeVisible();
     await page.locator("#rota-sort").selectOption("hours");

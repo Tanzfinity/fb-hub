@@ -257,7 +257,10 @@ export default async function RotaLeavePage({ params }: PageProps<"/app/[orgSlug
               <h3 className="text-sm font-semibold">{t("record.recent")}</h3>
               <ul className="divide-border flex flex-col divide-y">
                 {(recorded.data ?? []).map((l) => (
-                  <li key={l.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
+                  <li
+                    key={l.id}
+                    className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm"
+                  >
                     <span className="font-medium">{personName.get(l.membership_id) ?? "—"}</span>
                     <span>{typeName.get(l.leave_type_id)}</span>
                     <span className="text-muted-foreground tabular-nums">
@@ -292,7 +295,9 @@ export default async function RotaLeavePage({ params }: PageProps<"/app/[orgSlug
                 <details className="group border-border rounded-md border">
                   <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 px-4 py-3 text-sm [&::-webkit-details-marker]:hidden">
                     <span className="font-semibold">{x.name}</span>
-                    <Badge tone={x.pay_type === "paid" ? "success" : "neutral"}>{payLabel(x)}</Badge>
+                    <Badge tone={x.pay_type === "paid" ? "success" : "neutral"}>
+                      {payLabel(x)}
+                    </Badge>
                     {x.uses_allowance ? <Badge tone="info">{t("badges.allowance")}</Badge> : null}
                     {!x.needs_approval ? <Badge>{t("badges.noApproval")}</Badge> : null}
                     {!x.staff_can_request ? <Badge>{t("badges.managerOnly")}</Badge> : null}
@@ -310,7 +315,9 @@ export default async function RotaLeavePage({ params }: PageProps<"/app/[orgSlug
                         <input type="hidden" name="orgSlug" value={slug} />
                         <input type="hidden" name="typeId" value={x.id} />
                         {typeFields(x, x.id)}
-                        <SubmitButton className="sm:justify-self-start">{t("types.save")}</SubmitButton>
+                        <SubmitButton className="sm:justify-self-start">
+                          {t("types.save")}
+                        </SubmitButton>
                       </ActionForm>
                       <div className="flex flex-wrap gap-2">
                         <ActionForm action={archiveLeaveType}>
@@ -339,7 +346,10 @@ export default async function RotaLeavePage({ params }: PageProps<"/app/[orgSlug
             <details className="group border-border rounded-md border">
               <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
                 {t("types.add")}
-                <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />
+                <ChevronDown
+                  className="size-4 transition-transform group-open:rotate-180"
+                  aria-hidden
+                />
               </summary>
               <div className="border-border border-t p-4">
                 <ActionForm action={addLeaveType} className="grid gap-4 sm:grid-cols-2">
@@ -388,7 +398,9 @@ export default async function RotaLeavePage({ params }: PageProps<"/app/[orgSlug
                   {t("bank.dayHoursHint")}
                 </p>
               </div>
-              <SubmitButton className="sm:justify-self-start">{t("bank.saveSettings")}</SubmitButton>
+              <SubmitButton className="sm:justify-self-start">
+                {t("bank.saveSettings")}
+              </SubmitButton>
             </fieldset>
           </ActionForm>
 
@@ -430,7 +442,10 @@ export default async function RotaLeavePage({ params }: PageProps<"/app/[orgSlug
           )}
 
           {orgWide ? (
-            <ActionForm action={addBankHoliday} className="grid gap-4 sm:grid-cols-[auto_1fr_auto] sm:items-end">
+            <ActionForm
+              action={addBankHoliday}
+              className="grid gap-4 sm:grid-cols-[auto_1fr_auto] sm:items-end"
+            >
               <input type="hidden" name="orgSlug" value={slug} />
               <div className="flex flex-col gap-2">
                 <Label htmlFor="bh-date">{t("bank.date")}</Label>

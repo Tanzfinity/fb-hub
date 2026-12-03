@@ -197,6 +197,11 @@ test("Stage I: personal details, two-step sign-in, pay and the access log", asyn
     await shot(page, "i5-pay");
 
     await page.goto(`/app/${slug}/rota`);
+    // Labour cost sits in the stats panel, which starts closed.
+    await page
+      .getByLabel("Stats and tools")
+      .getByRole("button", { name: "Stats and tools" })
+      .click();
     await expect(page.getByText(/Estimated labour cost this week: £0\.00/)).toBeVisible();
 
     await page.goto(`/app/${slug}/staff/hr-log`);
@@ -228,7 +233,7 @@ test("Stage I: personal details, two-step sign-in, pay and the access log", asyn
     const who = page.getByLabel("Who");
     const option = who.locator("option").filter({ hasText: "Sam Staff" }).first();
     await who.selectOption((await option.getAttribute("value")) ?? "");
-    await page.getByLabel("Day").selectOption({ index: dayIndex });
+    await page.getByLabel("Day", { exact: true }).selectOption({ index: dayIndex });
     await page.getByLabel("Start", { exact: true }).fill("10:00");
     await page.getByLabel("Finish").fill("15:00");
     await page.getByRole("button", { name: "Add shift" }).click();

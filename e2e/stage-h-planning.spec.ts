@@ -52,7 +52,7 @@ async function addShift(
   await expect(who).toBeVisible();
   const option = who.locator("option").filter({ hasText: opts.who }).first();
   await who.selectOption((await option.getAttribute("value")) ?? "");
-  await page.getByLabel("Day").selectOption({ index: opts.dayIndex });
+  await page.getByLabel("Day", { exact: true }).selectOption({ index: opts.dayIndex });
   await page.getByLabel("Start", { exact: true }).fill(opts.start);
   await page.getByLabel("Finish").fill(opts.end);
   if (opts.role) await page.getByLabel("Role on this shift").fill(opts.role);
@@ -146,7 +146,7 @@ test("Stage H1b: rota planning, templates, swaps and leave balance", async ({ br
     await expect(staffing.getByText("0/2 people")).toBeVisible();
 
     // The who's-free picker: Sam already works on Monday.
-    await page.getByLabel("Day").selectOption({ index: 0 });
+    await page.getByLabel("Day", { exact: true }).selectOption({ index: 0 });
     await expect(
       page.getByLabel("Who").locator("option", { hasText: /Sam Staff — Working 09:00–17:00/ }),
     ).toHaveCount(1);

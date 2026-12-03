@@ -173,7 +173,7 @@ test("Rota board: drafts, drag to move or copy, save, publish and revert", async
       .getByRole("button", { name: "Shift options, 10:00–18:00" })
       .click();
     const menu = page.getByRole("dialog");
-    await menu.getByLabel("Day").selectOption({ index: 3 });
+    await menu.getByLabel("Day", { exact: true }).selectOption({ index: 3 });
     await menu.getByRole("button", { name: "Move", exact: true }).click();
     await saveBar().getByRole("button", { name: "Review and save" }).click();
     const review = page.getByRole("dialog", { name: "Review and save changes" });
@@ -240,7 +240,7 @@ test("Rota board: drafts, drag to move or copy, save, publish and revert", async
     await page.goto(`/app/${slug}/rota/people`);
     const regular = page.getByRole("region", { name: "Regular shifts for Sam Staff" });
     await regular.getByText("Add a regular shift").click();
-    await regular.getByLabel("Day").selectOption({ label: "Wed" });
+    await regular.getByLabel("Day", { exact: true }).selectOption({ label: "Wed" });
     await regular.getByLabel("Start", { exact: true }).fill("07:00");
     await regular.getByLabel("End", { exact: true }).fill("11:00");
     await regular.getByLabel("Starting the week of").fill(after);

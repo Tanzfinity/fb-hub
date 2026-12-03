@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { CalendarDays, CalendarRange, Calendar, Printer } from "lucide-react";
+import { CalendarDays, CalendarRange, Calendar, ChevronDown, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/form-controls";
 import { AutoSubmitSelect } from "@/components/forms/auto-submit-select";
@@ -17,6 +17,8 @@ export async function ViewToolbar({
   view,
   day,
   dept,
+  deptIds,
+  deptNone,
   group,
   sort,
   days,
@@ -29,7 +31,11 @@ export async function ViewToolbar({
   week: string;
   view: "week" | "day";
   day: string;
+  /** The department filter as it goes in the URL ("all" or a comma list). */
   dept: string;
+  /** Selected department ids, and whether "no department" is selected (empty: all). */
+  deptIds: string[];
+  deptNone: boolean;
   group: string;
   sort: string;
   days: string[];
@@ -40,6 +46,10 @@ export async function ViewToolbar({
   counts: Record<string, number>;
 }) {
   const t = await getTranslations("rota.view");
+  const selectedNames = [
+    ...departments.filter((d) => deptIds.includes(d.id)).map((d) => d.name),
+    ...(deptNone ? [t("noDepartment")] : []),
+  ];
   const href = (over: Record<string, string>) =>
     `${base}?${new URLSearchParams({ week, view, day, dept, group, sort, ...over }).toString()}`;
   return (
@@ -88,23 +98,66 @@ export async function ViewToolbar({
           <input type="hidden" name="view" value={view} />
           <input type="hidden" name="day" value={day} />
           <div className="flex flex-col gap-1">
-            <Label htmlFor="rota-dept" className="text-muted-foreground text-xs">
+            <span id="rota-dept-label" className="text-muted-foreground text-xs font-medium">
               {t("department")}
-            </Label>
-            <AutoSubmitSelect
-              id="rota-dept"
-              name="dept"
-              defaultValue={dept}
-              className="h-9 w-48 text-sm"
-            >
-              <option value="all">{t("allDepartments")}</option>
-              {departments.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-              <option value="none">{t("noDepartment")}</option>
-            </AutoSubmitSelect>
+            </span>
+            <details key={dept} className="group/dept relative">
+              <summary
+                aria-labelledby="rota-dept-label rota-dept-value"
+                className="border-border bg-surface flex h-9 w-56 cursor-pointer list-none items-center justify-between gap-2 rounded-md border px-3 text-sm [&::-webkit-details-marker]:hidden"
+              >
+                <span id="rota-dept-value" className="truncate">
+                  {selectedNames.length === 0
+                    ? t("allDepartments")
+                    : selectedNames.length === 1
+                      ? selectedNames[0]
+                      : t("departmentsSelected", { count: selectedNames.length })}
+                </span>
+                <ChevronDown
+                  className="size-4 shrink-0 transition-transform group-open/dept:rotate-180"
+                  aria-hidden
+                />
+              </summary>
+              <div className="border-border bg-surface absolute left-0 z-40 mt-1 flex w-64 flex-col gap-1 rounded-md border p-2 shadow-lg">
+                <fieldset className="flex max-h-72 flex-col gap-0.5 overflow-y-auto">
+                  <legend className="text-muted-foreground mb-1 text-xs">
+                    {t("departmentsHint")}
+                  </legend>
+                  {[...departments, { id: "none", name: t("noDepartment"), colour: "slate" }].map(
+                    (d) => (
+                      <label
+                        key={d.id}
+                        className="hover:bg-surface-muted flex items-center gap-2 rounded px-1.5 py-1 text-sm"
+                      >
+                        <input
+                          type="checkbox"
+                          name="dept"
+                          value={d.id}
+                          defaultChecked={d.id === "none" ? deptNone : deptIds.includes(d.id)}
+                          className="size-4"
+                        />
+                        <span
+                          className={cn(deptClass(d.colour), "dept-swatch size-3 rounded-full")}
+                          aria-hidden
+                        />
+                        {d.name}
+                      </label>
+                    ),
+                  )}
+                </fieldset>
+                <div className="border-border flex items-center justify-between gap-2 border-t pt-2">
+                  <Link
+                    href={href({ dept: "all" })}
+                    className="text-primary text-xs font-semibold hover:underline"
+                  >
+                    {t("showAllDepartments")}
+                  </Link>
+                  <Button type="submit" size="sm">
+                    {t("apply")}
+                  </Button>
+                </div>
+              </div>
+            </details>
           </div>
           {view === "week" ? (
             <div className="flex flex-col gap-1">

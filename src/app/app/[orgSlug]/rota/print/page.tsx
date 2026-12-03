@@ -8,6 +8,7 @@ import { CheckboxTile } from "@/components/ui/checkbox-tile";
 import { getWorkspace, requireModule } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
 import { deptClass } from "@/core/department-colours";
+import { matchesDept, memberInDept, parseDeptFilter } from "@/modules/rota/dept-filter";
 import { formatDate, formatDateTime, isoToLondonLocal, londonToday, nowMs } from "@/core/time";
 import { cn } from "@/lib/utils";
 import { loadRotaWeek, type RotaShift } from "@/modules/rota/data";
@@ -54,28 +55,24 @@ export default async function PrintRotaPage({
   const showLeave = sp.leave !== "0";
   const showReasons = sp.reasons === "1";
   const withDrafts = data.manager && sp.drafts === "1";
-  const deptParam = typeof sp.dept === "string" ? sp.dept : "all";
-  const dept =
-    deptParam === "none" || data.departments.some((d) => d.id === deptParam) ? deptParam : "all";
-  const inDept = (s: { department_id: string | null }) =>
-    dept === "all" || (dept === "none" ? !s.department_id : s.department_id === dept);
+  const deptSel = parseDeptFilter(sp.dept, data.departments);
+  const dept = deptSel.param;
+  const inDept = (s: { department_id: string | null }) => matchesDept(deptSel, s.department_id);
   const shifts = data.shifts.filter((s) => inDept(s) && (withDrafts || s.status === "published"));
   const people = data.people.filter(
     (p) =>
       shifts.some((s) => s.membership_id === p.membershipId) ||
-      (dept === "all"
-        ? true
-        : dept !== "none" && data.memberDepts.get(p.membershipId)?.includes(dept)),
+      memberInDept(deptSel, data.memberDepts.get(p.membershipId)),
   );
   const deptName = new Map(data.departments.map((d) => [d.id, d.name]));
   const colourOf = new Map(data.departments.map((d) => [d.id, d.colour]));
   const dow = (d: string) => ((new Date(`${d}T12:00:00Z`).getUTCDay() + 6) % 7) + 1;
-  const title =
-    dept === "all"
-      ? t("allDepartments")
-      : dept === "none"
-        ? t("noDepartment")
-        : (deptName.get(dept) ?? "");
+  const title = deptSel.all
+    ? t("allDepartments")
+    : [
+        ...deptSel.ids.map((id) => deptName.get(id) ?? ""),
+        ...(deptSel.none ? [t("noDepartment")] : []),
+      ].join(", ");
   const leaveOn = (person: string, day: string) =>
     data.leave.find(
       (l) =>
@@ -251,6 +248,9 @@ export default async function PrintRotaPage({
             <Label htmlFor="p-dept">{t("department")}</Label>
             <Select id="p-dept" name="dept" defaultValue={dept}>
               <option value="all">{t("allDepartments")}</option>
+              {!deptSel.all && deptSel.ids.length + Number(deptSel.none) > 1 ? (
+                <option value={dept}>{title}</option>
+              ) : null}
               {data.departments.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name}

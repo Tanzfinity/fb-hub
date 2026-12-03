@@ -49,7 +49,9 @@ export default async function ClockingSetupPage({
   const supabase = await createClient();
   const { data: settings } = await supabase
     .from("clock_settings")
-    .select("method, latitude, longitude, radius_m, qr_token, kiosk_created_at, auto_approve, auto_approve_minutes")
+    .select(
+      "method, latitude, longitude, radius_m, qr_token, kiosk_created_at, auto_approve, auto_approve_minutes",
+    )
     .eq("location_id", current.id)
     .maybeSingle();
   const method = settings?.method ?? "qr";

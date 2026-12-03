@@ -37,7 +37,7 @@ export const newShiftId = () => `${NEW_PREFIX}${Date.now().toString(36)}-${(seq+
  * it is not clipped by the grid's scroll area, and follows its button on scroll.
  * Escape or a click outside closes it; Escape returns focus to the button.
  */
-function Popover({
+export function Popover({
   label,
   className,
   open,
@@ -150,12 +150,14 @@ function Popover({
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         onClick={() => setOpen(!open)}
-        className={cn(
-          "text-muted-foreground hover:bg-surface-muted hover:text-foreground focus-visible:ring-ring inline-flex size-7 items-center justify-center rounded-md focus-visible:ring-2 focus-visible:outline-none print:hidden",
-          className,
-        )}
+        className={cn("rota-icon-btn", className)}
       >
-        {trigger ?? <MoreHorizontal className="size-4" aria-hidden />}
+        {trigger ?? (
+          // A text "⋯" rather than an icon: this button is repeated in every cell.
+          <span aria-hidden className="text-base leading-none font-bold">
+            ⋯
+          </span>
+        )}
       </button>
       {open && pos ? (
         <div
@@ -281,15 +283,12 @@ export function CellMenu({
       setOpen={setOpen}
       trigger={
         variant === "add" ? (
-          <span className="flex items-center gap-1 text-xs font-medium">
-            <Plus className="size-3.5" aria-hidden />
-            {t("addShiftShort")}
-          </span>
+          <span className="text-xs font-medium">+ {t("addShiftShort")}</span>
         ) : undefined
       }
       className={
         variant === "add"
-          ? "group-hover:border-border h-7 w-full justify-center border border-dashed border-transparent opacity-0 group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 pointer-coarse:opacity-60"
+          ? "rota-reveal h-6 w-full"
           : "opacity-60 group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100"
       }
     >

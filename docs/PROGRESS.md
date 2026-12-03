@@ -41,6 +41,8 @@ _Last updated: 03/12/2026 · One-page summary of where Taventra Hub stands. Deta
 - **Missing shifts:** in businesses with more than about 60 shifts a week, the rota board was missing shifts and saving some weeks failed. Supabase returns at most 1,000 rows per request; large queries now read every page. The same fix covers inspection records, payroll checks and the overtime report.
 - **Rota key for staff:** team members' rota key no longer shows manager-only states.
 
+**Rota board improvements (03/12/2026, owner request):** lighter and faster board, smooth drag to move or copy, "Day off" on empty cells, change a person's shifts to someone else from their name, "Add person", full screen and a closed-by-default stats panel for more room, and a Department filter that takes several departments at once. Vercel Functions pinned to London in `vercel.json`.
+
 ## 4. Showcase demo
 
 - **What it is:** "Oakmere House Hotel & Brasserie", a fictional hotel and brasserie with 70 people. It covers rotas, tasks, checklists, procedures, incidents, briefings, allergens, food safety records, countersigned checklists and the R4–R6 rota planning data.
@@ -51,7 +53,7 @@ _Last updated: 03/12/2026 · One-page summary of where Taventra Hub stands. Deta
 ## 5. Tests (all passing on 03/12/2026)
 
 - **Database:** 27 SQL suites (security and behaviour, listed in CLAUDE.md).
-- **Unit:** 144 tests.
+- **Unit:** 150 tests.
 - **End-to-end:** 19 browser specs on fresh test businesses. The platform-admin spec runs only when the test owner is temporarily made a platform admin.
 - **How to run the end-to-end specs:**
   - **Leftover test businesses:** the specs leave their test businesses behind, so delete them between batches. A full run in one go hits the five-business limit.

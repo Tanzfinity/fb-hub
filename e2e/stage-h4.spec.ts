@@ -59,7 +59,7 @@ async function addShift(
   const who = page.getByLabel("Who");
   const option = who.locator("option").filter({ hasText: o.who }).first();
   await who.selectOption((await option.getAttribute("value")) ?? "");
-  await page.getByLabel("Day").selectOption({ index: o.dayIndex });
+  await page.getByLabel("Day", { exact: true }).selectOption({ index: o.dayIndex });
   await page.getByLabel("Start", { exact: true }).fill(o.start);
   await page.getByLabel("Finish").fill(o.end);
   if (o.department) await page.locator("#shift-department").selectOption({ label: o.department });

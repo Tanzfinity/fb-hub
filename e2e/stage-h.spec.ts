@@ -51,7 +51,7 @@ async function addShift(
   await expect(who).toBeVisible();
   const option = who.locator("option").filter({ hasText: opts.who }).first();
   await who.selectOption((await option.getAttribute("value")) ?? "");
-  await page.getByLabel("Day").selectOption({ index: opts.dayIndex });
+  await page.getByLabel("Day", { exact: true }).selectOption({ index: opts.dayIndex });
   await page.getByLabel("Start", { exact: true }).fill(opts.start);
   await page.getByLabel("Finish").fill(opts.end);
   if (opts.role) await page.getByLabel("Role on this shift").fill(opts.role);

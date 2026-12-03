@@ -146,9 +146,7 @@ export default async function RotaPeoplePage({ params }: PageProps<"/app/[orgSlu
                     aria-label={tg("titleFor", { name: p.name })}
                     className="border-border mt-5 flex flex-col gap-3 border-t pt-4"
                   >
-                    <h3 className="text-sm font-semibold">
-                      {tg("title")}
-                    </h3>
+                    <h3 className="text-sm font-semibold">{tg("title")}</h3>
                     {(regular ?? []).filter((r) => r.membership_id === p.membershipId).length ? (
                       <ul className="flex flex-col gap-1">
                         {(regular ?? [])

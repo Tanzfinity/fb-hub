@@ -238,6 +238,40 @@
   .accent-word {
     color: var(--accent-text);
   }
+
+  /* The rota's planning links: a list in the stats panel, a row under the board. */
+  .rota-tools {
+    @apply border-border flex flex-col gap-2 border-t pt-3;
+  }
+  .rota-tools-row .rota-tools {
+    @apply flex-row flex-wrap items-center gap-x-4 gap-y-1 border-t-0 pt-0;
+  }
+
+  /*
+   * Rota board pieces repeated in every cell. Kept as short class names so a
+   * large rota (hundreds of cells) stays small to send and quick to show.
+   */
+  .rota-icon-btn {
+    @apply text-muted-foreground hover:bg-surface-muted hover:text-foreground focus-visible:ring-ring inline-flex size-7 items-center justify-center rounded-md focus-visible:ring-2 focus-visible:outline-none print:hidden;
+  }
+  /* Shown when the cell is hovered or the control has focus. */
+  .rota-reveal {
+    @apply group-hover:border-border border border-dashed border-transparent opacity-0 group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 pointer-coarse:opacity-60;
+  }
+  .rota-cell {
+    @apply border-border h-14 border-r border-b p-1 align-top;
+  }
+  /* The cell under a dragged shift (set directly on the cell while dragging). */
+  .rota-cell[data-drop],
+  .rota-drop[data-drop] {
+    @apply bg-accent/15 outline-accent outline-2 -outline-offset-2;
+  }
+  .rota-chip {
+    @apply relative touch-manipulation select-none;
+  }
+  .rota-chip[data-dragging] {
+    @apply opacity-40;
+  }
 }
 
 /* Department colour helpers: set --dept, then use the dept-* utilities. */

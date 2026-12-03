@@ -308,6 +308,10 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
     templates: templatesRes.data ?? [],
     days,
     people,
+    /** Everyone this person may plan for, at any property (for "+ Add person"). */
+    team: team
+      .filter((m) => inTeam(m.membershipId))
+      .sort((a, b) => a.name.localeCompare(b.name, "en-GB")),
     shifts: weekShifts,
     openShifts: weekShifts.filter((s) => !s.membership_id),
     drafts: weekShifts.filter((s) => s.status === "draft").length,

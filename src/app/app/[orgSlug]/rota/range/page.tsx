@@ -11,6 +11,7 @@ import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
 import { listTeam } from "@/core/people";
 import { deptClass } from "@/core/department-colours";
+import { matchesDept, parseDeptFilter } from "@/modules/rota/dept-filter";
 import { addDays, formatDate, isoToLondonLocal, londonLocalToIso, londonToday } from "@/core/time";
 import { cn } from "@/lib/utils";
 import { mondayOf, rangeDays } from "@/modules/rota/week";
@@ -45,7 +46,6 @@ export default async function RotaRangePage({
   const span = sp.span === "month" ? "month" : "fortnight";
   const start =
     typeof sp.start === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.start) ? sp.start : today;
-  const dept = typeof sp.dept === "string" ? sp.dept : "all";
   const { days, prev, next } = rangeDays(start, span);
   const { current } = await getCurrentProperty(ws);
   if (!current) {
@@ -89,9 +89,9 @@ export default async function RotaRangePage({
       .eq("location_id", current.id),
   ]);
   const colour = new Map((departmentsRes.data ?? []).map((d) => [d.id, d.colour]));
-  const shifts = (shiftsRes.data ?? []).filter(
-    (s) => dept === "all" || (dept === "none" ? !s.department_id : s.department_id === dept),
-  );
+  const deptSel = parseDeptFilter(sp.dept, departmentsRes.data ?? []);
+  const dept = deptSel.param;
+  const shifts = (shiftsRes.data ?? []).filter((s) => matchesDept(deptSel, s.department_id));
   const leave = leaveRes.data ?? [];
   const hours = (s: (typeof shifts)[number]) =>
     workedHours({ startsAt: s.starts_at, endsAt: s.ends_at, breakMinutes: s.break_minutes });
@@ -99,7 +99,7 @@ export default async function RotaRangePage({
     .filter(
       (m) =>
         shifts.some((s) => s.membership_id === m.membershipId) ||
-        (dept === "all" && m.locationIds.includes(current.id)),
+        (deptSel.all && m.locationIds.includes(current.id)),
     )
     .sort((a, b) => a.name.localeCompare(b.name, "en-GB"));
   const dayOf = (iso: string) => local(iso).slice(0, 10);

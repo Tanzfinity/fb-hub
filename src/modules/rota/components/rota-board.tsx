@@ -1,6 +1,16 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import {
+  Fragment,
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -12,9 +22,9 @@ import {
   LayoutGrid,
   Lock,
   LockOpen,
+  Maximize2,
+  Minimize2,
   MessageSquare,
-  Copy,
-  MoveRight,
   RotateCcw,
   Send,
   Save,
@@ -42,6 +52,7 @@ import {
 import { workedHours } from "../working-time";
 import { CellMenu, newShiftId, ShiftMenu } from "./cell-menu";
 import { ReviewDialog } from "./review-dialog";
+import { AddPersonMenu, PersonMenu } from "./person-menu";
 import { BuildDialog } from "./build-dialog";
 import { revertRotaWeek } from "../board-actions";
 import { setWeekLock } from "../calendar-actions";
@@ -76,6 +87,8 @@ export type RotaBoardProps = {
   today: string;
   days: BoardDay[];
   people: BoardPerson[];
+  /** People who can be added to the board ("+ Add person"): not shown yet. */
+  others: BoardPerson[];
   shifts: BoardShift[];
   daysOff: string[];
   leave: { membershipId: string; from: string; to: string; label: string; approved: boolean }[];
@@ -127,24 +140,68 @@ export type RotaBoardProps = {
 };
 
 const hhmm = (iso: string) => isoToLondonLocal(iso).slice(11, 16);
+
+/** Whether the stats panel is open, remembered in this browser. */
+const STATS_KEY = "rota.statsOpen";
+const statsListeners = new Set<() => void>();
+function readStats() {
+  try {
+    return localStorage.getItem(STATS_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+function writeStats(open: boolean) {
+  try {
+    localStorage.setItem(STATS_KEY, open ? "1" : "0");
+  } catch {}
+  statsListeners.forEach((l) => l());
+}
+function subscribeStats(l: () => void) {
+  statsListeners.add(l);
+  return () => statsListeners.delete(l);
+}
+const NARROW = "(max-width: 767px)";
+const readNarrow = () => window.matchMedia(NARROW).matches;
+function subscribeNarrow(l: () => void) {
+  const mq = window.matchMedia(NARROW);
+  mq.addEventListener("change", l);
+  return () => mq.removeEventListener("change", l);
+}
+
+/** A rota row that is only drawn again when its signature or the shared context changes. */
+const BoardRow = memo(
+  function BoardRow({ render }: { sig: string; ctx: object; render: () => React.ReactNode }) {
+    return <tr>{render()}</tr>;
+  },
+  (a, b) => a.sig === b.sig && a.ctx === b.ctx,
+);
 const round = (n: number) => Math.round(n * 10) / 10;
 const hoursOf = (s: BoardShift) =>
   workedHours({ startsAt: s.startsAt, endsAt: s.endsAt, breakMinutes: s.breakMinutes });
-
-type DragState = {
-  id: string;
-  x: number;
-  y: number;
-  copy: boolean;
-  target: { membershipId: string | null; date: string } | null;
-};
 
 export function RotaBoard(props: RotaBoardProps) {
   const t = useTranslations("rota");
   const tb = useTranslations("rota.board");
   const router = useRouter();
   const notice = useNotice();
-  const { manager, days, people } = props;
+  const { manager, days } = props;
+  // People added to the board with "+ Add person" (until the page reloads; once
+  // they have shifts here they are listed anyway).
+  const [added, setAdded] = useState<string[]>([]);
+  const people = useMemo(() => {
+    const shown = new Set(props.people.map((p) => p.membershipId));
+    return [
+      ...props.people,
+      ...props.others.filter((o) => added.includes(o.membershipId) && !shown.has(o.membershipId)),
+    ];
+  }, [props.people, props.others, added]);
+  const everyone = useMemo(() => [...props.people, ...props.others], [props.people, props.others]);
+  /** For the shift menus' person pickers (built once, not per shift). */
+  const personOptions = useMemo(
+    () => people.map((p) => ({ membershipId: p.membershipId, name: p.name })),
+    [people],
+  );
   // Managers edit the board unless the week is locked.
   const editable = manager && !props.locked;
   const [ops, setOps] = useState<DraftOp[]>([]);
@@ -153,7 +210,25 @@ export function RotaBoard(props: RotaBoardProps) {
   const [building, setBuilding] = useState(false);
   const [reverting, startRevert] = useTransition();
   const [locking, startLock] = useTransition();
-  const [statsOpen, setStatsOpen] = useState(true);
+  // The stats panel starts closed so the grid gets the room; the choice is remembered.
+  const statsOpen = useSyncExternalStore(subscribeStats, readStats, () => false);
+  const setStatsOpen = (f: (v: boolean) => boolean) => writeStats(f(readStats()));
+  // Full screen: the grid (and the stats panel) fill the window.
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    if (!full) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !document.querySelector("[role=dialog]")) setFull(false);
+    };
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.removeProperty("overflow");
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [full]);
+  // Phones get a day-by-day list instead of the grid; only drawn on small screens.
+  const narrow = useSyncExternalStore(subscribeNarrow, readNarrow, () => false);
   const [types, setTypes] = useState<Set<string>>(new Set());
   const [tagFilter, setTagFilter] = useState<Set<string>>(new Set());
   /** "" or "person:id", "role:title", "dept:id", "tag:id", "group:label". */
@@ -202,52 +277,87 @@ export function RotaBoard(props: RotaBoardProps) {
   }, [undo]);
 
   // ---- Drag and drop (mouse and pen; touch uses the shift menu's Move/Copy) ----
-  const [drag, setDrag] = useState<DragState | null>(null);
+  // Nothing re-renders while dragging: a small label follows the pointer and the
+  // cell under it is highlighted directly, so dragging stays smooth on big rotas.
+  // The move or copy becomes a draft change when the shift is dropped.
   const pending = useRef<{ id: string; x: number; y: number; pointer: number } | null>(null);
   const justDragged = useRef(false);
-  const dragRef = useRef<DragState | null>(null);
+  const dragRef = useRef<{ id: string; label: string; copy: boolean } | null>(null);
+  const ghostRef = useRef<HTMLDivElement>(null);
+  const overRef = useRef<HTMLElement | null>(null);
+  const sourceRef = useRef<HTMLElement | null>(null);
+  const draftShiftsRef = useRef(draft.shifts);
   useEffect(() => {
-    dragRef.current = drag;
-  }, [drag]);
+    draftShiftsRef.current = draft.shifts;
+  }, [draft.shifts]);
+  const ghostText = useRef({ move: tb("moveShift"), copy: tb("copyShift") });
 
-  const targetAt = (x: number, y: number) => {
-    const el = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-cell]");
-    if (!el) return null;
-    return { membershipId: el.dataset.member || null, date: el.dataset.date! };
-  };
   useEffect(() => {
     if (!editable) return;
+    const cellAt = (x: number, y: number) =>
+      document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-cell]") ?? null;
+    const paint = (x: number, y: number) => {
+      const d = dragRef.current;
+      const ghost = ghostRef.current;
+      if (!d || !ghost) return;
+      ghost.style.transform = `translate(${x + 12}px, ${y + 12}px)`;
+      ghost.textContent = `${d.label} · ${d.copy ? ghostText.current.copy : ghostText.current.move}`;
+      ghost.dataset.copy = d.copy ? "true" : "false";
+      const over = cellAt(x, y);
+      if (over !== overRef.current) {
+        overRef.current?.removeAttribute("data-drop");
+        over?.setAttribute("data-drop", "");
+        overRef.current = over;
+      }
+    };
+    const stop = () => {
+      overRef.current?.removeAttribute("data-drop");
+      overRef.current = null;
+      sourceRef.current?.removeAttribute("data-dragging");
+      sourceRef.current = null;
+      if (ghostRef.current) ghostRef.current.hidden = true;
+      document.body.style.removeProperty("cursor");
+      dragRef.current = null;
+    };
     const onMove = (e: PointerEvent) => {
       const p = pending.current;
       if (!p || e.pointerId !== p.pointer) return;
-      const current = dragRef.current;
-      // A drag only starts after the pointer moves a little, so clicks stay clicks.
-      if (!current && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 8) return;
+      if (!dragRef.current) {
+        // A drag only starts after the pointer moves a little, so clicks stay clicks.
+        if (Math.hypot(e.clientX - p.x, e.clientY - p.y) < 6) return;
+        const s = draftShiftsRef.current.find((x) => x.id === p.id);
+        if (!s) return;
+        dragRef.current = {
+          id: p.id,
+          label: `${hhmm(s.startsAt)}–${hhmm(s.endsAt)}`,
+          copy: e.shiftKey || e.altKey,
+        };
+        sourceRef.current = document.querySelector<HTMLElement>(`[data-shift="${p.id}"]`);
+        sourceRef.current?.setAttribute("data-dragging", "");
+        if (ghostRef.current) ghostRef.current.hidden = false;
+        document.body.style.cursor = "grabbing";
+        window.getSelection()?.removeAllRanges();
+      }
       e.preventDefault();
-      setDrag({
-        id: p.id,
-        x: e.clientX,
-        y: e.clientY,
-        copy: e.shiftKey,
-        target: targetAt(e.clientX, e.clientY),
-      });
+      dragRef.current.copy = e.shiftKey || e.altKey;
+      paint(e.clientX, e.clientY);
     };
     const finish = (e: PointerEvent, cancel: boolean) => {
       const p = pending.current;
       if (!p || e.pointerId !== p.pointer) return;
       pending.current = null;
       const d = dragRef.current;
-      setDrag(null);
+      const over = cancel ? null : cellAt(e.clientX, e.clientY);
+      stop();
       if (!d) return;
       justDragged.current = true;
       setTimeout(() => (justDragged.current = false), 0);
-      const target = cancel ? null : targetAt(e.clientX, e.clientY);
-      if (!target) return;
-      const s = draft.shifts.find((x) => x.id === d.id);
+      if (!over) return;
+      const target = { membershipId: over.dataset.member || null, date: over.dataset.date! };
+      const s = draftShiftsRef.current.find((x) => x.id === d.id);
       if (!s) return;
-      const sameCell = s.membershipId === target.membershipId && shiftDate(s) === target.date;
-      const copy = e.shiftKey || d.copy;
-      if (sameCell) return;
+      const copy = e.shiftKey || e.altKey || d.copy;
+      if (!copy && s.membershipId === target.membershipId && shiftDate(s) === target.date) return;
       push(
         copy
           ? {
@@ -263,10 +373,19 @@ export function RotaBoard(props: RotaBoardProps) {
     const onUp = (e: PointerEvent) => finish(e, false);
     const onCancel = (e: PointerEvent) => finish(e, true);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Shift") setDrag((d) => (d ? { ...d, copy: e.type === "keydown" } : d));
-      if (e.key === "Escape" && dragRef.current) {
+      const d = dragRef.current;
+      if (!d) return;
+      if (e.key === "Shift" || e.key === "Alt") {
+        d.copy = e.type === "keydown";
+        const g = ghostRef.current;
+        if (g) {
+          g.textContent = `${d.label} · ${d.copy ? ghostText.current.copy : ghostText.current.move}`;
+          g.dataset.copy = d.copy ? "true" : "false";
+        }
+      }
+      if (e.key === "Escape") {
         pending.current = null;
-        setDrag(null);
+        stop();
       }
     };
     window.addEventListener("pointermove", onMove);
@@ -280,8 +399,9 @@ export function RotaBoard(props: RotaBoardProps) {
       window.removeEventListener("pointercancel", onCancel);
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("keyup", onKey);
+      stop();
     };
-  }, [editable, draft.shifts, push]);
+  }, [editable, push]);
 
   // ---- Derived figures ----
   const visiblePeople = people.filter(
@@ -312,12 +432,12 @@ export function RotaBoard(props: RotaBoardProps) {
     [...props.leave, ...draft.leave.map((l) => ({ ...l, label: l.typeName, approved: true }))].find(
       (l) => l.membershipId === m && l.from <= d && d <= l.to,
     );
-  const names = new Map(people.map((p) => [p.membershipId, p.name]));
+  const names = new Map(everyone.map((p) => [p.membershipId, p.name]));
   const colourOf = new Map(props.departments.map((d) => [d.id, d.colour]));
   const deptName = new Map(props.departments.map((d) => [d.id, d.name]));
   const dayOptions = days.map((d) => ({ date: d.date, label: d.label }));
   const employmentTypes = [...new Set(people.map((p) => p.employmentType ?? "none"))];
-  const personById = new Map(people.map((p) => [p.membershipId, p]));
+  const personById = new Map(everyone.map((p) => [p.membershipId, p]));
   const tagName = new Map(props.tags.map((x) => [x.id, x]));
   const roles = [...new Set(people.map((p) => p.role).filter((r): r is string => !!r))].sort();
   const shiftGroups = [
@@ -380,7 +500,6 @@ export function RotaBoard(props: RotaBoardProps) {
     const label = `${hhmm(s.startsAt)}–${hhmm(s.endsAt)}`;
     const unsaved = draft.touched.has(s.id) || isNewId(s.id);
     const warnings = unsaved ? [] : (props.shiftWarnings[s.id] ?? []);
-    const dragging = drag?.id === s.id;
     const body = (
       <>
         <span className="block font-semibold whitespace-nowrap tabular-nums">{label}</span>
@@ -428,14 +547,12 @@ export function RotaBoard(props: RotaBoardProps) {
       s.status === "draft" && "border-dashed",
       s.changed && "ring-warning ring-1",
       unsaved && "ring-accent ring-2",
-      dragging && "opacity-40",
       spotKind && (shiftLit(s) ? "ring-primary ring-2" : "opacity-30"),
     );
     if (!editable) return <div className={cls}>{body}</div>;
-    const notes: Record<string, string> = {};
     return (
       <div
-        className="relative touch-manipulation select-none"
+        className="rota-chip"
         data-shift={s.id}
         onPointerDown={(e) => {
           if (e.button !== 0 || e.pointerType === "touch") return;
@@ -448,6 +565,8 @@ export function RotaBoard(props: RotaBoardProps) {
         ) : (
           <Link
             href={`${props.shiftHref}/${s.id}?week=${props.week}`}
+            // Not prefetched: a big rota has hundreds of these.
+            prefetch={false}
             draggable={false}
             onClick={(e) => {
               if (justDragged.current) e.preventDefault();
@@ -463,11 +582,7 @@ export function RotaBoard(props: RotaBoardProps) {
           date={shiftDate(s)}
           timeLabel={label}
           currentId={s.membershipId}
-          people={people.map((p) => ({
-            membershipId: p.membershipId,
-            name: p.name,
-            note: notes[p.membershipId],
-          }))}
+          people={personOptions}
           days={dayOptions}
           editHref={isNewId(s.id) || dirty ? null : `${props.shiftHref}/${s.id}?week=${props.week}`}
           onDraft={push}
@@ -476,28 +591,41 @@ export function RotaBoard(props: RotaBoardProps) {
     );
   };
 
-  const isTarget = (m: string | null, d: string) =>
-    !!drag?.target && drag.target.membershipId === m && drag.target.date === d;
-  const dragShift = drag ? draft.shifts.find((x) => x.id === drag.id) : undefined;
-
   const cell = (p: BoardPerson, d: BoardDay) => {
     const k = dayKey(p.membershipId, d.date);
     const mine = byCell.get(k) ?? [];
     const leave = leaveOn(p.membershipId, d.date);
     const off = draft.daysOff.has(k);
     const busy = props.unavailable[k];
-    const target = isTarget(p.membershipId, d.date);
+    const menu = (variant: "add" | "dots") => (
+      <CellMenu
+        variant={variant}
+        membershipId={p.membershipId}
+        name={p.name}
+        date={d.date}
+        dateLabel={d.label}
+        hasShifts={mine.length > 0}
+        dayOff={off}
+        onLeave={!!leave?.approved}
+        isSelf={p.isSelf}
+        leaveTypes={props.leaveTypes}
+        departments={props.plannable}
+        defaultDepartment={p.defaultDepartment}
+        requireDepartment={props.requireDepartment}
+        weekEnd={days[days.length - 1].date}
+        onDraft={push}
+      />
+    );
     return (
       <td
         data-cell
         data-member={p.membershipId}
         data-date={d.date}
         className={cn(
-          "border-border group h-14 border-r border-b p-1 align-top",
+          "rota-cell group",
           d.date === props.today && "bg-accent/5",
           leave?.approved && "bg-leave/8",
           busy && !leave && "bg-surface-muted/70",
-          target && "bg-accent/12 outline-accent outline-2 -outline-offset-2",
         )}
       >
         <div className="flex flex-col gap-1">
@@ -522,36 +650,98 @@ export function RotaBoard(props: RotaBoardProps) {
           {mine.map((s) => (
             <Fragment key={s.id}>{chip(s)}</Fragment>
           ))}
-          {target && dragShift ? (
-            <div className="border-accent text-accent-text rounded-md border border-dashed px-1.5 py-1 text-xs font-semibold tabular-nums">
-              {hhmm(dragShift.startsAt)}–{hhmm(dragShift.endsAt)}
-            </div>
-          ) : null}
           {editable ? (
-            <div className={cn("flex", mine.length || off || leave ? "justify-end" : "")}>
-              <CellMenu
-                variant={mine.length || off || leave ? "dots" : "add"}
-                membershipId={p.membershipId}
-                name={p.name}
-                date={d.date}
-                dateLabel={d.label}
-                hasShifts={mine.length > 0}
-                dayOff={off}
-                onLeave={!!leave?.approved}
-                isSelf={p.isSelf}
-                leaveTypes={props.leaveTypes}
-                departments={props.plannable}
-                defaultDepartment={p.defaultDepartment}
-                requireDepartment={props.requireDepartment}
-                weekEnd={days[days.length - 1].date}
-                onDraft={push}
-              />
-            </div>
+            mine.length || off || leave ? (
+              <div className="flex justify-end">{menu("dots")}</div>
+            ) : (
+              // An empty cell: add a shift, mark a day off in one click, or more.
+              <div className="flex flex-col gap-0.5">
+                {menu("add")}
+                <div className="flex gap-0.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      push({
+                        kind: "dayOff",
+                        membershipId: p.membershipId,
+                        date: d.date,
+                        off: true,
+                      })
+                    }
+                    aria-label={tb("dayOffLabel", { name: p.name, date: d.label })}
+                    className="rota-icon-btn rota-reveal h-6 w-auto flex-1 text-[11px] font-medium"
+                  >
+                    {t("quick.dayOff")}
+                  </button>
+                  {menu("dots")}
+                </div>
+              </div>
+            )
           ) : null}
         </div>
       </td>
     );
   };
+
+  // ---- Changing the person on a row, and adding people to the board ----
+  const groupTitle = (g: string) => deptName.get(g) ?? tb("person.noDepartment");
+  const candidateNote = (m: string) => {
+    const h = round(hoursByPerson.get(m) ?? 0);
+    const away = days.some((d) => leaveOn(m, d.date)?.approved);
+    return [tb("person.hours", { n: h }), away ? tb("person.leaveThisWeek") : null]
+      .filter(Boolean)
+      .join(" · ");
+  };
+  const asCandidate = (p: BoardPerson) => ({
+    membershipId: p.membershipId,
+    name: p.name,
+    role: p.role,
+    note: candidateNote(p.membershipId),
+  });
+  type Groups = { title: string; people: ReturnType<typeof asCandidate>[] }[];
+  /** The latest lists and actions, read when a menu opens (rows may be drawn earlier). */
+  const latest = useRef<{
+    swap: (p: BoardPerson) => Groups;
+    add: () => Groups;
+    swapTo: (p: BoardPerson, to: string) => void;
+  } | null>(null);
+  const swapPerson = (p: BoardPerson, to: string) => {
+    const theirs = draft.shifts.filter((s) => s.membershipId === p.membershipId);
+    if (!theirs.length) return;
+    push({
+      kind: "batch",
+      ops: theirs.map((s) => ({ kind: "assign" as const, id: s.id, membershipId: to })),
+    });
+    if (!people.some((x) => x.membershipId === to)) setAdded((a) => [...a, to]);
+    notice?.(tb("person.changed", { n: theirs.length, from: p.name, to: names.get(to) ?? "" }));
+  };
+  useEffect(() => {
+    latest.current = {
+      // The person's department first, then (for managers of every department) everyone else.
+      swap: (p) => {
+        const pool = everyone.filter((x) => x.membershipId !== p.membershipId);
+        const team = pool.filter((x) => x.group === p.group);
+        const rest = props.requireDepartment ? [] : pool.filter((x) => x.group !== p.group);
+        return [
+          { title: groupTitle(p.group), people: team.map(asCandidate) },
+          { title: tb("person.everyoneElse"), people: rest.map(asCandidate) },
+        ];
+      },
+      // Everyone not on the board yet, by department.
+      add: () => {
+        const shown = new Set(people.map((x) => x.membershipId));
+        const pool = everyone.filter((x) => !shown.has(x.membershipId));
+        return [...new Set(pool.map((x) => x.group))]
+          .sort((a, b) => groupTitle(a).localeCompare(groupTitle(b), "en-GB"))
+          .map((g) => ({
+            title: groupTitle(g),
+            people: pool.filter((x) => x.group === g).map(asCandidate),
+          }));
+      },
+      swapTo: swapPerson,
+    };
+  });
+  const addPerson = (id: string) => setAdded((a) => (a.includes(id) ? a : [...a, id]));
 
   const personHeader = (p: BoardPerson) => {
     const hours = round(hoursByPerson.get(p.membershipId) ?? 0);
@@ -568,7 +758,16 @@ export function RotaBoard(props: RotaBoardProps) {
           spotKind && !personLit(p) && "text-muted-foreground",
         )}
       >
-        <span className="block truncate text-sm font-semibold">{p.name}</span>
+        {editable ? (
+          <PersonMenu
+            name={p.name}
+            shiftCount={draft.shifts.filter((s) => s.membershipId === p.membershipId).length}
+            candidates={() => latest.current?.swap(p) ?? []}
+            onPick={(to) => latest.current?.swapTo(p, to)}
+          />
+        ) : (
+          <span className="block truncate text-sm font-semibold">{p.name}</span>
+        )}
         {p.role ? (
           <span className="text-muted-foreground block truncate text-[11px]">{p.role}</span>
         ) : null}
@@ -628,6 +827,44 @@ export function RotaBoard(props: RotaBoardProps) {
     );
   };
 
+  // Each row is only drawn again when something in it changes (its shifts, days
+  // off, leave or hours) or something every row uses changes (rowCtx). Keeps
+  // edits quick on large rotas.
+  const rowSig = (p: BoardPerson) => {
+    const parts: unknown[] = [
+      p.name,
+      p.role,
+      p.contracted,
+      p.group,
+      p.tagIds.join(","),
+      round(hoursByPerson.get(p.membershipId) ?? 0),
+    ];
+    for (const d of days) {
+      const k = dayKey(p.membershipId, d.date);
+      const l = leaveOn(p.membershipId, d.date);
+      parts.push(draft.daysOff.has(k), l ? `${l.label}|${l.approved}` : "");
+      for (const x of byCell.get(k) ?? [])
+        parts.push(
+          x.id,
+          x.startsAt,
+          x.endsAt,
+          x.breakMinutes,
+          x.departmentId,
+          x.roleLabel,
+          x.status,
+          x.changed,
+          x.isTraining,
+          draft.touched.has(x.id),
+        );
+    }
+    return parts.join("\u0001");
+  };
+  const rowCtx = useMemo(
+    () => ({}),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a token: rows redraw when these change
+    [props, editable, spotlight, dirty, personOptions, t, tb],
+  );
+
   const groups =
     props.group === "role" || props.group === "shiftGroup"
       ? (() => {
@@ -669,10 +906,7 @@ export function RotaBoard(props: RotaBoardProps) {
           data-cell
           data-member=""
           data-date={d.date}
-          className={cn(
-            "border-border border-r border-b p-1 align-top",
-            isTarget(null, d.date) && "bg-accent/12 outline-accent outline-2 -outline-offset-2",
-          )}
+          className="border-border rota-drop border-r border-b p-1 align-top"
         >
           <div className="flex flex-col gap-1">
             {(byCell.get(dayKey("", d.date)) ?? []).map((s) => (
@@ -1036,6 +1270,18 @@ export function RotaBoard(props: RotaBoardProps) {
               </button>
             ))}
           </div>
+          <Button
+            size="sm"
+            variant="secondary"
+            className="h-9"
+            onClick={() => {
+              setMode("grid");
+              setFull(true);
+            }}
+          >
+            <Maximize2 aria-hidden />
+            {tb("fullScreen")}
+          </Button>
           <div className="flex flex-col gap-1">
             <label
               htmlFor="rota-spotlight"
@@ -1106,16 +1352,34 @@ export function RotaBoard(props: RotaBoardProps) {
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
+      <div
+        className={cn(
+          "flex flex-col gap-3 lg:flex-row lg:items-start",
+          full && "bg-background fixed inset-0 z-40 overflow-auto p-3 pb-24 lg:flex-wrap",
+        )}
+      >
+        {full ? (
+          <div className="flex w-full justify-end">
+            <Button size="sm" variant="secondary" onClick={() => setFull(false)}>
+              <Minimize2 aria-hidden />
+              {tb("exitFullScreen")}
+            </Button>
+          </div>
+        ) : null}
         {mode === "stats" ? statsTable() : null}
         {/* Desktop and tablet: the grid */}
         <div
           className={cn(
-            "border-border bg-surface hidden min-w-0 flex-1 rounded-lg border",
+            "border-border bg-surface isolate hidden min-w-0 flex-1 rounded-lg border",
             mode === "grid" && "md:block",
           )}
         >
-          <div className="max-h-[75vh] overflow-auto" aria-busy={!!drag}>
+          <div
+            className={cn(
+              "overflow-auto",
+              full ? "max-h-[calc(100dvh-4.5rem)]" : "max-h-[calc(100dvh-6rem)]",
+            )}
+          >
             <table className="w-full min-w-[900px] table-fixed border-separate border-spacing-0 text-sm">
               <caption className="sr-only">{t("gridCaption")}</caption>
               <thead>
@@ -1266,73 +1530,96 @@ export function RotaBoard(props: RotaBoardProps) {
                         </tr>
                       ) : null}
                       {g.people.map((p) => (
-                        <tr key={p.membershipId}>
-                          {personHeader(p)}
-                          {days.map((d) => (
-                            <Fragment key={d.date}>{cell(p, d)}</Fragment>
-                          ))}
-                        </tr>
+                        <BoardRow
+                          key={p.membershipId}
+                          sig={rowSig(p)}
+                          ctx={rowCtx}
+                          render={() => (
+                            <>
+                              {personHeader(p)}
+                              {days.map((d) => (
+                                <Fragment key={d.date}>{cell(p, d)}</Fragment>
+                              ))}
+                            </>
+                          )}
+                        />
                       ))}
                     </Fragment>
                   ))
                 )}
+                {editable && props.others.length ? (
+                  <tr>
+                    <th
+                      scope="row"
+                      className="border-border bg-surface sticky left-0 z-10 border-r border-b p-1 text-left"
+                    >
+                      <AddPersonMenu
+                        candidates={() => latest.current?.add() ?? []}
+                        onPick={addPerson}
+                      />
+                    </th>
+                    <td colSpan={days.length} className="border-border border-b" />
+                  </tr>
+                ) : null}
               </tbody>
             </table>
           </div>
         </div>
 
         {/* Phones: one day at a time, with the same draft and menus */}
-        <div className={cn("flex flex-col gap-3 md:hidden", mode === "stats" && "hidden")}>
-          {days.map((d) => {
-            const dayShifts = draft.shifts
-              .filter(
-                (s) =>
-                  shiftDate(s) === d.date && (!s.membershipId || visibleIds.has(s.membershipId)),
-              )
-              .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
-            return (
-              <section key={d.date} className="border-border bg-surface rounded-lg border p-3">
-                <h3
-                  className={cn(
-                    "mb-2 text-sm font-semibold",
-                    d.date === props.today && "text-accent-text",
+        {narrow ? (
+          <div className={cn("flex flex-col gap-3 md:hidden", mode === "stats" && "hidden")}>
+            {days.map((d) => {
+              const dayShifts = draft.shifts
+                .filter(
+                  (s) =>
+                    shiftDate(s) === d.date && (!s.membershipId || visibleIds.has(s.membershipId)),
+                )
+                .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+              return (
+                <section key={d.date} className="border-border bg-surface rounded-lg border p-3">
+                  <h3
+                    className={cn(
+                      "mb-2 text-sm font-semibold",
+                      d.date === props.today && "text-accent-text",
+                    )}
+                  >
+                    {d.long}
+                    <span className="text-muted-foreground ml-2 text-xs font-normal tabular-nums">
+                      {props.targetHours[d.date]
+                        ? tb("dayHours", {
+                            planned: round(plannedByDay(d.date)),
+                            target: round(props.targetHours[d.date]),
+                          })
+                        : tb("dayHoursNoTarget", { planned: round(plannedByDay(d.date)) })}
+                    </span>
+                  </h3>
+                  {dayShifts.length === 0 ? (
+                    <p className="text-muted-foreground text-sm">{t("noShiftsDay")}</p>
+                  ) : (
+                    <ul className="flex flex-col gap-2">
+                      {dayShifts.map((s) => (
+                        <li key={s.id} className="flex items-start gap-3">
+                          <span className="w-28 shrink-0 pt-1 text-sm font-medium">
+                            {s.membershipId
+                              ? (names.get(s.membershipId) ?? t("someone"))
+                              : t("openShift")}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            {chip(s)}
+                            {!s.membershipId && !draft.touched.has(s.id)
+                              ? props.openShiftExtras?.[s.id]
+                              : null}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
                   )}
-                >
-                  {d.long}
-                  <span className="text-muted-foreground ml-2 text-xs font-normal tabular-nums">
-                    {props.targetHours[d.date]
-                      ? tb("dayHours", {
-                          planned: round(plannedByDay(d.date)),
-                          target: round(props.targetHours[d.date]),
-                        })
-                      : tb("dayHoursNoTarget", { planned: round(plannedByDay(d.date)) })}
-                  </span>
-                </h3>
-                {dayShifts.length === 0 ? (
-                  <p className="text-muted-foreground text-sm">{t("noShiftsDay")}</p>
-                ) : (
-                  <ul className="flex flex-col gap-2">
-                    {dayShifts.map((s) => (
-                      <li key={s.id} className="flex items-start gap-3">
-                        <span className="w-28 shrink-0 pt-1 text-sm font-medium">
-                          {s.membershipId
-                            ? (names.get(s.membershipId) ?? t("someone"))
-                            : t("openShift")}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          {chip(s)}
-                          {!s.membershipId && !draft.touched.has(s.id)
-                            ? props.openShiftExtras?.[s.id]
-                            : null}
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-            );
-          })}
-        </div>
+                </section>
+              );
+            })}
+          </div>
+        ) : null}
 
         {/* Stats and tools */}
         {manager ? (
@@ -1487,35 +1774,30 @@ export function RotaBoard(props: RotaBoardProps) {
         ) : null}
       </div>
 
-      {/* The floating "Move shift" / "Copy shift" label while dragging */}
-      {drag && dragShift ? (
-        <div
-          role="status"
-          className="bg-ink text-ink-foreground pointer-events-none fixed z-50 flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold shadow-lg"
-          style={{ left: drag.x + 14, top: drag.y + 14 }}
-        >
-          {drag.copy ? (
-            <Copy className="size-3.5" aria-hidden />
-          ) : (
-            <MoveRight className="size-3.5" aria-hidden />
-          )}
-          {drag.copy ? tb("copyShift") : tb("moveShift")} · {hhmm(dragShift.startsAt)}–
-          {hhmm(dragShift.endsAt)}
-          {drag.target ? (
-            <span className="font-normal">
-              → {drag.target.membershipId ? names.get(drag.target.membershipId) : t("openShift")},{" "}
-              {days.find((x) => x.date === drag.target!.date)?.label}
-            </span>
-          ) : null}
+      {/* With the stats panel closed, the planning links stay in reach under the board. */}
+      {manager && !statsOpen && props.tools ? (
+        <div className="rota-tools-row border-border bg-surface rounded-lg border px-3 py-2 text-sm">
+          {props.tools}
         </div>
       ) : null}
+
+      {/* The floating "Move shift" / "Copy shift" label while dragging (filled in directly). */}
+      <div
+        ref={ghostRef}
+        hidden
+        role="status"
+        className="bg-ink text-ink-foreground data-[copy=true]:bg-accent data-[copy=true]:text-accent-foreground pointer-events-none fixed top-0 left-0 z-50 rounded-md px-2 py-1 text-xs font-semibold whitespace-nowrap shadow-lg"
+      />
 
       {/* Save bar */}
       {editable && (dirty || ops.length) ? (
         <div
           role="region"
           aria-label={tb("saveBar")}
-          className="border-border bg-surface sticky bottom-3 z-40 flex flex-wrap items-center gap-2 rounded-lg border p-3 shadow-lg"
+          className={cn(
+            "border-border bg-surface z-50 flex flex-wrap items-center gap-2 rounded-lg border p-3 shadow-lg",
+            full ? "fixed inset-x-3 bottom-3" : "sticky bottom-3",
+          )}
         >
           <span className="text-sm font-semibold">{tb("unsavedCount", { n: summary.total })}</span>
           <span className="text-muted-foreground text-xs">

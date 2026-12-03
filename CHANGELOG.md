@@ -4,6 +4,16 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Changed — 03/12/2026 · Rota board: faster, smoother dragging, day off, change person, more room (owner request)
+- **Faster to load and use:** the board sends about 40% less to the browser (1.6 MB → 1.0 MB of page on the Oakmere demo; about 10,000 → 5,500 page elements). Repeated cell pieces use short shared styles and text marks instead of icons; the phone list is only drawn on phones; shift links are no longer loaded ahead in the background; rows only redraw when something in them changes.
+- **Drag and drop:** moving or copying a shift no longer redraws the whole board on every mouse move (about 650 ms → 22 ms per step on the demo). A label follows the pointer ("Move shift", or "Copy shift" while Shift or Alt is held) and the cell under it is highlighted; Escape cancels. Both still become unsaved changes to review and save.
+- **Day off from an empty cell:** each empty cell has a "Day off" button next to "+ Add shift".
+- **Change the person from their name:** pressing a name lists the other staff in their department (then everyone else, for managers of every department), with their hours and leave this week. Picking someone gives them all of that person's shifts this week, as unsaved changes. "Add person" under the last row puts someone not yet on the board onto it.
+- **Bigger table:** the Stats and tools panel starts closed (remembered in the browser), leaving the grid the full width; the planning links sit in a row under the board while it is closed. New **Full screen** button (Escape to leave). "Add a shift" and Templates moved below the board. The grid's headers no longer draw over the app's top bar.
+- **Several departments at once:** the Department filter is now a list of tick boxes (plus "No department") with Show and "Show all". Works on the week, day, 2-week and month views and the print page (`dept=a,b`; `src/modules/rota/dept-filter.ts`, with tests).
+- **Hosting:** `vercel.json` now pins Vercel Functions to London (`lhr1`), next to the London database, so it no longer depends on the dashboard setting (owner approved). Takes effect on the next deployment.
+- End-to-end specs updated for the new department filter, the closed stats panel and the day-off buttons (`rota-quick`, `stage-h`, `stage-h-planning`, `stage-h-views`, `stage-h3c`, `stage-h4`, `stage-i`); all pass.
+
 ### Changed — 03/12/2026 · Landing page module list (owner request)
 - The landing page's "What's included" list now shows six more modules that are already built: Rota and leave, Clocking and timesheets, HR and pay, Allergens, Cleaning and deliveries, and Reports.
 - The outdated "Coming next: reports and a staff rota." line now reads "Each business switches on only the modules it needs."

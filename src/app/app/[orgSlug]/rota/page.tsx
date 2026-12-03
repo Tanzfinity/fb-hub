@@ -35,10 +35,15 @@ import { TemplatesPanel } from "@/modules/rota/components/templates-panel";
 import { DayView } from "@/modules/rota/components/day-view";
 import { StaffingChart } from "@/modules/rota/components/staffing-chart";
 import { AssignOpenShift } from "@/modules/rota/components/assign-open-shift";
-import { RotaBoard, type RotaBoardProps } from "@/modules/rota/components/rota-board";
+import {
+  RotaBoard,
+  type BoardPerson,
+  type RotaBoardProps,
+} from "@/modules/rota/components/rota-board";
 import { hourlyStaffing, sortPeople, type RotaSort } from "@/modules/rota/planning";
 import { ViewToolbar } from "@/modules/rota/components/view-toolbar";
 import { parseWeek } from "@/modules/rota/week";
+import { matchesDept, memberInDept, parseDeptFilter } from "@/modules/rota/dept-filter";
 import { workedHours, type WtWarning } from "@/modules/rota/working-time";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -106,31 +111,27 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
     sp.group === "shiftGroup"
       ? sp.group
       : "staff";
-  const deptParam = typeof sp.dept === "string" ? sp.dept : "all";
-  const deptFilter =
-    deptParam === "none" || data.departments.some((d) => d.id === deptParam) ? deptParam : "all";
+  const deptSel = parseDeptFilter(sp.dept, data.departments);
+  const deptFilter = deptSel.param;
   const selectedDay =
     typeof sp.day === "string" && days.includes(sp.day)
       ? sp.day
       : days.includes(today)
         ? today
         : days[0];
-  const inDept = (s: { department_id: string | null }) =>
-    deptFilter === "all" ||
-    (deptFilter === "none" ? !s.department_id : s.department_id === deptFilter);
+  const inDept = (s: { department_id: string | null }) => matchesDept(deptSel, s.department_id);
   const shifts = allWeekShifts.filter(inDept);
   const openShifts = allOpen.filter(inDept);
   const sort: RotaSort = sp.sort === "hours" || sp.sort === "start" ? sp.sort : "name";
   const shiftHours = (x: (typeof shifts)[number]) =>
     workedHours({ startsAt: x.starts_at, endsAt: x.ends_at, breakMinutes: x.break_minutes });
-  const filteredPeople =
-    deptFilter === "all"
-      ? allPeople
-      : allPeople.filter(
-          (p) =>
-            shifts.some((s) => s.membership_id === p.membershipId) ||
-            (deptFilter !== "none" && data.memberDepts.get(p.membershipId)?.includes(deptFilter)),
-        );
+  const filteredPeople = deptSel.all
+    ? allPeople
+    : allPeople.filter(
+        (p) =>
+          shifts.some((s) => s.membership_id === p.membershipId) ||
+          memberInDept(deptSel, data.memberDepts.get(p.membershipId)),
+      );
   const people = sortPeople(
     filteredPeople,
     sort,
@@ -255,12 +256,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
     days.map((d) => [
       d,
       data.requirements
-        .filter(
-          (r) =>
-            r.weekday === dow(d) &&
-            (deptFilter === "all" ||
-              (deptFilter === "none" ? !r.department_id : r.department_id === deptFilter)),
-        )
+        .filter((r) => r.weekday === dow(d) && matchesDept(deptSel, r.department_id))
         .reduce((n, r) => {
           const span = (minutes(r.end_time) - minutes(r.start_time) + 1440) % 1440 || 1440;
           return n + (r.headcount * span) / 60;
@@ -344,6 +340,25 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
       )
     : undefined;
   const toolLink = "text-primary flex items-center gap-2 text-xs font-semibold hover:underline";
+  const boardPerson = (p: { membershipId: string; name: string }): BoardPerson => {
+    const profile = data.profiles.get(p.membershipId);
+    const self = p.membershipId === ws.membershipId;
+    return {
+      membershipId: p.membershipId,
+      name: p.name,
+      // Staff see names only: no colleague's hours, contract or details.
+      role: manager ? (profile?.jobTitle ?? null) : null,
+      contracted: manager || self ? Number(contracted.get(p.membershipId) ?? 0) || null : null,
+      employmentType: manager ? (profile?.employmentType ?? null) : null,
+      isSelf: self,
+      group: personDept(p.membershipId),
+      tagIds: manager ? (tagsOf.get(p.membershipId) ?? []) : [],
+      defaultDepartment:
+        (data.memberDepts.get(p.membershipId) ?? []).find((x) =>
+          data.plannable.some((dp) => dp.id === x),
+        ) ?? (data.scope.all ? null : (data.plannable[0]?.id ?? null)),
+    };
+  };
   const boardProps: RotaBoardProps = {
     orgSlug: slug,
     locationId: current.id,
@@ -354,25 +369,12 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
       label: dayLabel(d),
       long: `${tw(String(dow(d)))} ${formatDate(d)}`,
     })),
-    people: people.map((p) => {
-      const profile = data.profiles.get(p.membershipId);
-      const self = p.membershipId === ws.membershipId;
-      return {
-        membershipId: p.membershipId,
-        name: p.name,
-        // Staff see names only: no colleague's hours, contract or details.
-        role: manager ? (profile?.jobTitle ?? null) : null,
-        contracted: manager || self ? Number(contracted.get(p.membershipId) ?? 0) || null : null,
-        employmentType: manager ? (profile?.employmentType ?? null) : null,
-        isSelf: self,
-        group: personDept(p.membershipId),
-        tagIds: manager ? (tagsOf.get(p.membershipId) ?? []) : [],
-        defaultDepartment:
-          (data.memberDepts.get(p.membershipId) ?? []).find((x) =>
-            data.plannable.some((dp) => dp.id === x),
-          ) ?? (data.scope.all ? null : (data.plannable[0]?.id ?? null)),
-      };
-    }),
+    people: people.map(boardPerson),
+    others: manager
+      ? data.team
+          .filter((m) => !people.some((p) => p.membershipId === m.membershipId))
+          .map(boardPerson)
+      : [],
     shifts: [...shifts].map((s) => ({
       id: s.id,
       membershipId: s.membership_id,
@@ -453,7 +455,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
     tools: manager ? (
       <nav
         aria-label={t("tools.title")}
-        className="border-border flex flex-col gap-2 border-t pt-3"
+        className="rota-tools"
       >
         <span className="text-xs font-semibold">{t("tools.title")}</span>
         <Link href={`${base}/planning`} className={toolLink}>
@@ -554,6 +556,8 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
         view={view}
         day={selectedDay}
         dept={deptFilter}
+        deptIds={deptSel.ids}
+        deptNone={deptSel.none}
         group={group}
         sort={sort}
         days={days}
@@ -564,31 +568,6 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
           days.map((d) => [d, shifts.filter((x) => dayOf(x.starts_at) === d).length]),
         )}
       />
-
-      {manager ? (
-        <AddShiftPanel label={t("addShift")} defaultOpen={allWeekShifts.length === 0}>
-          <ShiftForm
-            orgSlug={slug}
-            locationId={current.id}
-            days={days}
-            people={allPeople}
-            departments={data.plannable}
-            requireDepartment={!data.scope.all}
-            defaultDate={days.includes(today) ? today : days[0]}
-            status={dayStatus}
-          />
-        </AddShiftPanel>
-      ) : null}
-
-      {manager ? (
-        <TemplatesPanel
-          orgSlug={slug}
-          locationId={current.id}
-          week={monday}
-          templates={data.templates}
-          canSave={allWeekShifts.length > 0}
-        />
-      ) : null}
 
       {manager && data.warnings.length ? (
         <Alert tone="warning" title={t("warningsTitle", { count: data.warnings.length })}>
@@ -645,11 +624,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
                   .filter((x) => x.membership_id && !x.is_training)
                   .map((x) => ({ startsAt: x.starts_at, endsAt: x.ends_at })),
                 data.requirements
-                  .filter(
-                    (r) =>
-                      deptFilter === "all" ||
-                      (deptFilter === "none" ? !r.department_id : r.department_id === deptFilter),
-                  )
+                  .filter((r) => matchesDept(deptSel, r.department_id))
                   .map((r) => ({
                     weekday: r.weekday,
                     startTime: r.start_time,
@@ -663,6 +638,32 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
       ) : (
         <RotaBoard {...boardProps} />
       )}
+
+      {manager ? (
+        <AddShiftPanel label={t("addShift")} defaultOpen={allWeekShifts.length === 0}>
+          <ShiftForm
+            orgSlug={slug}
+            locationId={current.id}
+            days={days}
+            people={allPeople}
+            departments={data.plannable}
+            requireDepartment={!data.scope.all}
+            defaultDate={days.includes(today) ? today : days[0]}
+            status={dayStatus}
+          />
+        </AddShiftPanel>
+      ) : null}
+
+      {manager ? (
+        <TemplatesPanel
+          orgSlug={slug}
+          locationId={current.id}
+          week={monday}
+          templates={data.templates}
+          canSave={allWeekShifts.length > 0}
+        />
+      ) : null}
+
 
       <p className="text-muted-foreground text-xs">{t("disclaimer")}</p>
     </div>

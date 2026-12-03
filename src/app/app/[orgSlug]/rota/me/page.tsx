@@ -88,7 +88,9 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
       .limit(60),
     supabase
       .from("leave_requests")
-      .select("id, kind, leave_type_id, recorded_by, starts_on, ends_on, status, note, decision_note")
+      .select(
+        "id, kind, leave_type_id, recorded_by, starts_on, ends_on, status, note, decision_note",
+      )
       .eq("organisation_id", org)
       .eq("membership_id", ws.membershipId)
       .gte("ends_on", addDays(today, -60))

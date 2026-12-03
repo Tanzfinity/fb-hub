@@ -145,15 +145,18 @@ test("Rota views: colours, department filter, day view and printing", async ({ b
   });
 
   await test.step("filter by department and group by department", async () => {
-    await page.locator("#rota-dept").selectOption({ label: "Bar" });
+    // Department is a multi-select: tick Bar and press Show.
+    const depts = page.locator('details:has(input[name="dept"])');
+    await depts.locator("summary").click();
+    await depts.getByRole("checkbox", { name: "Bar" }).check();
+    await depts.getByRole("button", { name: "Show", exact: true }).click();
     await page.waitForURL(/dept=/);
     const grid = page.getByRole("table");
     await expect(grid.getByText("17:00–23:00")).toBeVisible();
     await expect(grid.getByText("07:00–15:00")).toHaveCount(0);
-    await page
-      .getByLabel("Department", { exact: true })
-      .first()
-      .selectOption({ label: "All departments" });
+    await page.locator('details:has(input[name="dept"]) > summary').click();
+    await page.getByRole("link", { name: "Show all" }).click();
+    await page.waitForURL(/dept=all/);
     await page.getByLabel("Group by").selectOption({ label: "Department" });
     await page.waitForURL(/group=department/);
     await expect(page.getByRole("table").getByText("Kitchen", { exact: true })).toBeVisible();
