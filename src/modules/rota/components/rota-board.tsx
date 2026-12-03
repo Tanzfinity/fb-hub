@@ -1361,9 +1361,9 @@ export function RotaBoard(props: RotaBoardProps) {
                                 const v = variance(totals.hours, props.hoursBudget);
                                 return v === null
                                   ? String(props.hoursBudget)
-                                  : tb("stats.budgetValue", {
+                                  : tb(v > 0 ? "stats.budgetOver" : "stats.budgetUnder", {
                                       budget: props.hoursBudget,
-                                      diff: v > 0 ? `+${v}` : String(v),
+                                      diff: Math.abs(v),
                                     });
                               })(),
                             ],

@@ -227,6 +227,7 @@ _Last updated: 01/12/2026_
 - Nothing is published or notified automatically; publishing and reverting each need an explicit confirmation.
 - Tests: `rota_versions_test.sql` 11/11.
 - **Staff tags** (R4) are visible only to people with `rota.manage`; tagging is limited to the people a manager plans for (`rls_manageable_members`). The board passes tags to managers only. Tests: `rota_tags_test.sql` 5/5.
+- **Planning calendar** (R5): opening hours, time bands and events/blackouts are readable by everyone at the property; budgets, forecasts (including sales figures) and manager comments only by rota managers at that property (set-based `private.rota_managed_locations()`). Only a comment's author can remove it. **Week locks** are enforced by a trigger on `shifts`, so no route (board, quick actions, functions running as the user) can change a locked week; locking and unlocking need `rota.lock`. Tests: `rota_calendar_test.sql` 9/9.
 
 ## 2. Rules (mandatory)
 

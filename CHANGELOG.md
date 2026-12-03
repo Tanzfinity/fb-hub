@@ -4,6 +4,15 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Added — 03/12/2026 · Rota R5: planning calendar, budgets, forecast, comments and locking (owner request)
+- **Opening hours, time bands, events and blackout dates** per property (Rota → Staffing levels and settings). The board's day headers show the hours (or Closed), events, blackout dates, forecast covers and comment counts; an "On during" row shows who is working in each time band (for example Lunch, Dinner).
+- **Week plan page** (Rota → Budget, forecast and comments): an hours budget and a labour cost budget for the week, expected covers, sales and notes for each day, and comments for other managers. Suggested hours come from a covers-per-staff-hour ratio set by the organisation. Everything is typed in; nothing is fetched from other systems. Only rota managers see this page.
+- **Variance**: the Stats and tools panel shows hours against the hours budget; labour cost (for people who can see pay) shows how far over or under the cost budget the week is.
+- **Lock and unlock a week** (new use of the `rota.lock` permission: owners, admins and general managers by default). A locked week cannot be changed by anyone (enforced in the database), the board is read-only and shows why. Unlocking needs the same permission.
+- **Blackout dates** are now part of the checks before saving leave on the board, and staff see upcoming blackout dates when they ask for leave (they can still ask).
+- New tables `rota_opening_hours`, `rota_time_bands`, `rota_budgets`, `rota_forecasts`, `rota_events`, `rota_comments`, `rota_week_locks`; `rota_settings.covers_per_labour_hour` (migration `rota_planning_calendar`).
+- Tests: `rota_calendar_test.sql` 9/9; `forecast.test.ts`; end-to-end week plan and lock/unlock steps in `e2e/rota-quick.spec.ts`.
+
 ### Added — 03/12/2026 · Rota board R4: Spotlight, grouping, tags, stats view (owner request)
 - **Spotlight** (rota board): pick a person, job title, shift group, department or tag; matching shifts are outlined and the rest dimmed. Nothing is filtered out, so cover stays visible.
 - **Grouping** by job title or by shift group (each person's main shift label that week), as well as by person, department or stacked.

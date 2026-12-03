@@ -213,6 +213,27 @@ test("Rota board: drafts, drag to move or copy, save, publish and revert", async
     await expect(samRow()).toBeVisible();
   });
 
+  await test.step("week plan budget, then locking the week stops changes until unlocked", async () => {
+    await page.goto(`/app/${slug}/rota/week-plan?week=${next}`);
+    await page.getByLabel("Hours budget").fill("120");
+    await page
+      .getByLabel(/^Expected covers on /)
+      .first()
+      .fill("80");
+    await page.getByRole("button", { name: "Save week plan" }).click();
+    await expect(page.getByText("Week plan saved.")).toBeVisible();
+    await page.goto(`/app/${slug}/rota?week=${next}`);
+    await expect(page.getByText(/Forecast 80 covers/).first()).toBeVisible();
+    await page.getByRole("button", { name: "Lock week" }).click();
+    await expect(
+      page.getByText("This week is locked, so it cannot be changed.", { exact: false }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Unlock week" })).toBeVisible();
+    if (shots) await page.screenshot({ path: `${shots}/rota-locked.png` });
+    await page.getByRole("button", { name: "Unlock week" }).click();
+    await expect(page.getByRole("button", { name: "Lock week" })).toBeVisible();
+  });
+
   await test.step("today: a published shift shows on the dashboard, then same-day leave", async () => {
     await page.goto(`/app/${slug}/rota`);
     const todayCell = cellOf(samRow(), today);

@@ -2424,7 +2424,8 @@
         "clearFilter": "Show everyone",
         "tags": "Tags",
         "budget": "Hours budget",
-        "budgetValue": "{budget} ({diff})"
+        "budgetOver": "{budget} h · {diff} h over",
+        "budgetUnder": "{budget} h · {diff} h under"
       },
       "reviewTitle": "Review and save changes",
       "publishTitle": "Publish this week",
