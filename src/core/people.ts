@@ -1,17 +1,30 @@
 import "server-only";
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { can, type Workspace } from "./tenancy";
 
 export type Person = { userId: string; name: string; email: string | null; roleId: string };
 
-/** Active members with display names (RLS: only the caller's organisation). */
-export async function listPeople(ws: Workspace): Promise<Person[]> {
+type MemberRow = { id: string; user_id: string; role_id: string };
+
+/** Active memberships of the organisation, once per request. */
+const activeMemberships = cache(async (orgId: string): Promise<MemberRow[]> => {
   const supabase = await createClient();
-  const { data: memberships } = await supabase
+  const { data } = await supabase
     .from("memberships")
-    .select("user_id, role_id")
-    .eq("organisation_id", ws.organisation.id)
+    .select("id, user_id, role_id")
+    .eq("organisation_id", orgId)
     .eq("status", "active");
+  return data ?? [];
+});
+
+/**
+ * Active members with display names (RLS: only the caller's organisation).
+ * Cached per request: several widgets on one page use it.
+ */
+export const listPeople = cache(async (ws: Workspace): Promise<Person[]> => {
+  const supabase = await createClient();
+  const memberships = await activeMemberships(ws.organisation.id);
   const ids = (memberships ?? []).map((m) => m.user_id);
   if (ids.length === 0) return [];
   const { data: profiles } = await supabase
@@ -30,7 +43,7 @@ export async function listPeople(ws: Workspace): Promise<Person[]> {
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name, "en-GB"));
-}
+});
 
 export function displayName(people: Person[], userId: string | null | undefined) {
   if (!userId) return "";
@@ -48,16 +61,12 @@ export type TeamMember = Person & {
  * locations.access_all, otherwise people sharing one of the caller's sites.
  * (Mirrors private.can_view_member; RLS remains the real control.)
  */
-export async function listTeam(ws: Workspace): Promise<TeamMember[]> {
+export const listTeam = cache(async (ws: Workspace): Promise<TeamMember[]> => {
   const supabase = await createClient();
-  const [people, { data: memberships }, { data: assignments }, { data: roles }] = await Promise.all(
+  const [people, memberships, { data: assignments }, { data: roles }] = await Promise.all(
     [
       listPeople(ws),
-      supabase
-        .from("memberships")
-        .select("id, user_id")
-        .eq("organisation_id", ws.organisation.id)
-        .eq("status", "active"),
+      activeMemberships(ws.organisation.id),
       supabase
         .from("employee_assignments")
         .select("membership_id, location_id")
@@ -74,7 +83,7 @@ export async function listTeam(ws: Workspace): Promise<TeamMember[]> {
 
   return people
     .map((p) => {
-      const membershipId = (memberships ?? []).find((m) => m.user_id === p.userId)?.id ?? "";
+      const membershipId = memberships.find((m) => m.user_id === p.userId)?.id ?? "";
       return {
         ...p,
         membershipId,
@@ -87,4 +96,4 @@ export async function listTeam(ws: Workspace): Promise<TeamMember[]> {
         m.membershipId &&
         (m.membershipId === ws.membershipId || allSites || m.locationIds.some((l) => mine.has(l))),
     );
-}
+});

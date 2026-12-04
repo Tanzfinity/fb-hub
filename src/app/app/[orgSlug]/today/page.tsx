@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
 import {
@@ -14,12 +15,12 @@ import {
 } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, Badge } from "@/components/ui/feedback";
+import { Alert, Badge, Skeleton } from "@/components/ui/feedback";
 import { ActionList, getActionItems } from "@/components/action-centre/action-list";
 import { WorkingToday } from "@/modules/rota/components/working-today";
 import { ClockFeed } from "@/modules/time/components/clock-feed";
 import { createClient } from "@/lib/supabase/server";
-import { can, getWorkspace, isFrontline } from "@/core/tenancy";
+import { can, getWorkspace, isFrontline, type Workspace } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
 import {
   addDays,
@@ -38,6 +39,7 @@ import {
   type CountSummary,
 } from "@/core/today";
 import { cn } from "@/lib/utils";
+import { getTodaysChecklists } from "@/components/overview/todays-checklists";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("todayScreen");
@@ -92,8 +94,9 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
   const rotaManager = m.has("rota") && can(ws, "rota.manage");
   const supabase = await createClient();
 
+  // The Action Centre is the slowest query: it streams in on its own (UrgentStat,
+  // ActionList) so the rest of the page does not wait for it.
   const [
-    items,
     { data: checklists },
     { data: equipment },
     { data: temps },
@@ -106,9 +109,8 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
     { data: events },
     { data: forecast },
   ] = await Promise.all([
-    getActionItems(ws),
     m.has("daily_operations")
-      ? supabase.rpc("todays_checklists", { p_organisation_id: org })
+      ? getTodaysChecklists(org)
       : Promise.resolve(none),
     fsOn
       ? supabase
@@ -203,10 +205,6 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
       : Promise.resolve(none),
   ]);
 
-  const here = (items ?? []).filter(
-    (i) => !i.snoozed_until && (!i.location_id || i.location_id === loc),
-  );
-  const urgent = here.filter((i) => i.severity === 1).length;
   const checks = (checklists ?? []).filter((c) => c.location_id === loc);
   const checkSum = checklistSummary(checks);
   const tempSum = temperatureSummary(
@@ -249,13 +247,19 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
         className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6"
         aria-label={t("summary")}
       >
-        <Stat
-          icon={ListChecks}
-          label={t("stats.urgent")}
-          value={items ? String(urgent) : "–"}
-          tone={urgent ? "danger" : "ok"}
-          href={`${base}/actions`}
-        />
+        <Suspense
+          fallback={
+            <Stat
+              icon={ListChecks}
+              label={t("stats.urgent")}
+              value="…"
+              tone="ok"
+              href={`${base}/actions`}
+            />
+          }
+        >
+          <UrgentStat ws={ws} loc={loc} label={t("stats.urgent")} href={`${base}/actions`} />
+        </Suspense>
         {m.has("daily_operations") ? (
           <Stat
             icon={ClipboardCheck}
@@ -311,11 +315,17 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
             <CardDescription>{t("doNowHint")}</CardDescription>
           </CardHeader>
           <CardContent>
-            <ActionList ws={ws} limit={8} locationId={loc} />
+            <Suspense fallback={<ListSkeleton />}>
+              <ActionList ws={ws} limit={8} locationId={loc} />
+            </Suspense>
           </CardContent>
         </Card>
 
-        {m.has("rota") && can(ws, "rota.view") ? <WorkingToday ws={ws} /> : null}
+        {m.has("rota") && can(ws, "rota.view") ? (
+          <Suspense fallback={<CardSkeleton />}>
+            <WorkingToday ws={ws} />
+          </Suspense>
+        ) : null}
 
         {m.has("daily_operations") ? (
           <Card>
@@ -411,7 +421,11 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
           </Card>
         ) : null}
 
-        {m.has("time_attendance") && can(ws, "time.manage") ? <ClockFeed ws={ws} /> : null}
+        {m.has("time_attendance") && can(ws, "time.manage") ? (
+          <Suspense fallback={<CardSkeleton />}>
+            <ClockFeed ws={ws} />
+          </Suspense>
+        ) : null}
 
         {rotaManager && (forecast || staffHours !== null) ? (
           <Card>
@@ -514,6 +528,47 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
           </Card>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+async function UrgentStat({
+  ws,
+  loc,
+  label,
+  href,
+}: {
+  ws: Workspace;
+  loc: string;
+  label: string;
+  href: string;
+}) {
+  const items = await getActionItems(ws);
+  const urgent = (items ?? []).filter(
+    (i) =>
+      !i.snoozed_until && (!i.location_id || i.location_id === loc) && i.severity === 1,
+  ).length;
+  return (
+    <Stat
+      icon={ListChecks}
+      label={label}
+      value={items ? String(urgent) : "–"}
+      tone={urgent ? "danger" : "ok"}
+      href={href}
+    />
+  );
+}
+
+function CardSkeleton() {
+  return <Skeleton className="h-64 rounded-lg" />;
+}
+
+function ListSkeleton() {
+  return (
+    <div className="flex flex-col gap-2" aria-hidden>
+      {[0, 1, 2, 3].map((i) => (
+        <Skeleton key={i} className="h-10" />
+      ))}
     </div>
   );
 }

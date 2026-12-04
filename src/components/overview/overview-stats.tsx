@@ -13,6 +13,7 @@ import type { Workspace } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
 import { nowMs } from "@/core/time";
 import { cn } from "@/lib/utils";
+import { getTodaysChecklists } from "@/components/overview/todays-checklists";
 
 type Stat = {
   key: string;
@@ -59,7 +60,7 @@ export async function OverviewStats({ ws }: { ws: Workspace }) {
 
   const [checks, openTasks, overdueTasks, openIssues, urgentIssues, approvals] = await Promise.all([
     m.has("daily_operations")
-      ? supabase.rpc("todays_checklists", { p_organisation_id: org })
+      ? getTodaysChecklists(org)
       : Promise.resolve({ data: null }),
     m.has("tasks") ? tasksQuery() : Promise.resolve({ count: null }),
     m.has("tasks") ? tasksQuery().lt("due_at", nowIso) : Promise.resolve({ count: null }),

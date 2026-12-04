@@ -1029,6 +1029,7 @@ export type Database = {
         }[];
       };
       fs_purge_expired: { Args: { p_org: string; p_dry_run?: boolean }; Returns: Json };
+      approvals_count: { Args: { p_org: string }; Returns: number };
       action_items: {
         Args: { p_organisation_id: string };
         Returns: {

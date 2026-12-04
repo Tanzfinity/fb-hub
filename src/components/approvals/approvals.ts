@@ -265,16 +265,14 @@ export const getApprovals = cache(async (ws: Workspace): Promise<Approvals> => {
   };
 });
 
-export async function countApprovals(ws: Workspace) {
+/**
+ * The number on the menu's Approvals badge: one database call
+ * (public.approvals_count, same gates and RLS as the inbox), not the whole inbox.
+ */
+export const countApprovals = cache(async (ws: Workspace) => {
   if (!canApprove(ws)) return 0;
-  const a = await getApprovals(ws);
-  return (
-    a.sops.length +
-    a.handovers.length +
-    a.issues.length +
-    a.leave.length +
-    a.claims.length +
-    a.swaps.length +
-    a.availability.length
-  );
-}
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("approvals_count", { p_org: ws.organisation.id });
+  if (error) console.error("approvals_count failed", error.code, error.message);
+  return data ?? 0;
+});

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
 import {
@@ -17,7 +18,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/feedback";
+import { Badge, Skeleton } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, isFrontline, type Workspace } from "@/core/tenancy";
 import { StaffHome } from "@/components/staff-home/staff-home";
@@ -33,6 +34,7 @@ import { ActionList } from "@/components/action-centre/action-list";
 import { AllergenChangesWidget } from "@/modules/allergens/components/allergen-widget";
 import { formatDateTime } from "@/core/time";
 import { getCurrentProperty } from "@/core/properties";
+import { getTodaysChecklists } from "@/components/overview/todays-checklists";
 
 const WIDGET_ICONS: Record<WidgetKey, LucideIcon> = {
   action_centre: ListChecks,
@@ -94,22 +96,54 @@ export default async function DashboardPage({ params }: PageProps<"/app/[orgSlug
         <p className="text-muted-foreground max-w-2xl">{t("intro")}</p>
       </div>
 
-      <OverviewStats ws={workspace} />
+      <Suspense fallback={<StatsSkeleton />}>
+        <OverviewStats ws={workspace} />
+      </Suspense>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 [&>*]:min-w-0">
         {widgets
           .filter((key) => key !== "departments")
           .map((key) => (
-            <Widget key={key} widget={key} workspace={workspace} />
+            <Suspense
+              key={key}
+              fallback={<CardSkeleton className={key === "action_centre" ? "lg:col-span-2" : ""} />}
+            >
+              <Widget widget={key} workspace={workspace} />
+            </Suspense>
           ))}
-        <DepartmentsToday ws={workspace} />
+        {/* Each card streams in on its own, so one slow query does not hold up the page. */}
+        <Suspense fallback={<CardSkeleton />}>
+          <DepartmentsToday ws={workspace} />
+        </Suspense>
         {workspace.enabledModules.has("rota") && can(workspace, "rota.view") ? (
-          <WorkingToday ws={workspace} />
+          <Suspense fallback={<CardSkeleton />}>
+            <WorkingToday ws={workspace} />
+          </Suspense>
         ) : null}
-        <WeeklyCost ws={workspace} />
-        <ClockFeed ws={workspace} />
-        <BirthdaysCard ws={workspace} />
+        <Suspense fallback={null}>
+          <WeeklyCost ws={workspace} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <ClockFeed ws={workspace} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <BirthdaysCard ws={workspace} />
+        </Suspense>
       </div>
+    </div>
+  );
+}
+
+function CardSkeleton({ className }: { className?: string }) {
+  return <Skeleton className={`h-64 rounded-lg ${className ?? ""}`} />;
+}
+
+function StatsSkeleton() {
+  return (
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-hidden>
+      {[0, 1, 2, 3].map((i) => (
+        <Skeleton key={i} className="h-24" />
+      ))}
     </div>
   );
 }
@@ -162,9 +196,8 @@ async function ActionCentreWidget({ workspace }: { workspace: Workspace }) {
 async function TodaysChecksWidget({ workspace }: { workspace: Workspace }) {
   const t = await getTranslations("app.dashboard");
   const tw = await getTranslations("widgets");
-  const supabase = await createClient();
   const [{ data }, { current }] = await Promise.all([
-    supabase.rpc("todays_checklists", { p_organisation_id: workspace.organisation.id }),
+    getTodaysChecklists(workspace.organisation.id),
     getCurrentProperty(workspace),
   ]);
   const rows = (data ?? []).filter((r) => !current || r.location_id === current.id);
