@@ -57,7 +57,7 @@ Accessibility:
 - [ ] Rota R1–R6 and the 03/12/2026 fixes: approved, but the owner will check them all again and may come back with changes.
 - [ ] Known gaps G1–G6 and the 04/12/2026 follow-ups: awaiting the owner's review.
 - [ ] Phase 7A Maintenance: approved 04/12/2026, but the owner will check it again and may come back with changes. Small gaps: urgent-fault push notifications are not marked urgent on the phone (send-push only knows older urgent kinds); fault photos have no retention period yet.
-- [ ] Phase 7B Audits: awaiting the owner's review. Gaps: audit photos have no retention period yet (9.2); a "don't photograph people" hint for audit and fault photos; the food hygiene example's wording to check against FSA guidance (9.1); audits are not yet on the dashboard "Audits" widget (it still shows the placeholder).
+- [ ] Phase 7B Audits: approved 04/12/2026, owner will re-check it before launch. Gaps: audit photos have no retention period yet (9.2); a "don't photograph people" hint for audit and fault photos; the food hygiene example's wording to check against FSA guidance (9.1); audits are not yet on the dashboard "Audits" widget (it still shows the placeholder).
 - [ ] Customer interviews: 8–12 operator conversations (still open).
 
 ## 5. Deferred features (not started; each needs approval)

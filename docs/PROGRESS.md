@@ -82,7 +82,7 @@ Still open:
 - **AI stages F–G** (Manager Copilot, staff SOP assistant, automation levels): waiting for an AI budget decision.
 - **Phase 6:** approved 04/12/2026; email notifications deferred until an email provider is chosen.
 - **Help Centre** (owner request 04/12/2026): public `/help` with three sample guides built for the owner to review the style; the remaining guides (about 30, key steps only) follow once approved. A PDF version is left for later.
-- **Phase 7:** 7A Equipment & maintenance approved 04/12/2026 (owner will re-check it); 7B Audits & inspections built 04/12/2026 (awaiting review); 7E integrations researched (docs/INTEGRATIONS_RESEARCH.md); 7C Stock (basic) and 7D Events to follow, each after approval.
+- **Phase 7:** 7A Equipment & maintenance approved 04/12/2026 (owner will re-check it); 7B Audits & inspections approved 04/12/2026 (owner will re-check it); 7C Stock (basic) in progress; 7E integrations researched (docs/INTEGRATIONS_RESEARCH.md); 7C Stock (basic) and 7D Events to follow, each after approval.
 - **Phase 8:** pilot and launch preparation (security and performance testing, legal, pilot onboarding).
 - **Better reports** (owner request 04/12/2026): clearer, more useful reports than today's basic ones; overlaps with Phase 6.
 - **HR:** staff documents (deferred by the owner), tips, minimum-wage age checks.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowDown, ArrowUp, Check, Loader2, Plus, Save, Trash2 } from "lucide-react";
 import { Alert } from "@/components/ui/feedback";
@@ -51,8 +51,11 @@ export function TemplateEditor({
   const [locationId, setLocationId] = useState(
     initial.locationId ?? (canAllProperties ? "" : (locations[0]?.id ?? "")),
   );
+  // Keys must match between the server render and hydration, so they are
+  // counters rather than random values.
+  const nextKey = useRef(initial.questions.length);
   const [rows, setRows] = useState<Row[]>(() =>
-    initial.questions.map((q) => ({ ...q, key: crypto.randomUUID() })),
+    initial.questions.map((q, i) => ({ ...q, key: `q${i}` })),
   );
   const [error, setError] = useState<string | null>(null);
   const [saving, startSave] = useTransition();
@@ -70,7 +73,7 @@ export function TemplateEditor({
     setRows((r) => [
       ...r,
       {
-        key: crypto.randomUUID(),
+        key: `q${nextKey.current++}`,
         section: r[r.length - 1]?.section ?? t("defaultSection"),
         label: "",
         guidance: null,

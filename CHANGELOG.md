@@ -4,6 +4,9 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Fixed — 04/12/2026 · Audits
+- Audit template editor: question fields no longer give a hydration warning when the page loads (stable question keys instead of random ones). 7B approved by the owner ("I am approving 7B but we will come back to it later").
+
 ### Added — 04/12/2026 · Phase 7B Audits and inspections (owner: "I approve 7A although we will come back to it after I check it and now start with 7B")
 - New module **Audits** (switch on in Settings → Modules). Managers write scored audit templates: sections, questions with a weight from 1 to 10, a pass mark, how often it repeats, and points marked **critical** (a failed critical point fails the audit whatever the score) or **photo if it fails**. Three examples to start from and change: a practice food hygiene inspection, a front-of-house walk-round and a bar and cellar check (general good practice written for Taventra Hub, not an official checklist).
 - Changing questions or the pass mark saves a **new version**; audits keep the version they were started on. Templates are archived, never deleted.
