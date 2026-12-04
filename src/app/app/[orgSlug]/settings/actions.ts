@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import type { PostgrestError } from "@supabase/supabase-js";
+import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { publicEnv } from "@/lib/env";
 import { slugify } from "@/lib/utils";
@@ -280,28 +281,21 @@ export async function inviteMember(_: ActionResult, fd: FormData) {
         .select("id")
         .eq("organisation_id", ws.organisation.id)
         .eq("user_id", existing.id)
+        .is("deleted_at", null) // someone deleted can be invited back
         .maybeSingle();
       if (member) throw new ActionError(t("people.alreadyMember"));
     }
 
-    // A new link replaces any open invitation for the same email.
-    const { error: revokeError } = await supabase
-      .from("invitations")
-      .update({ revoked_at: new Date().toISOString() })
-      .eq("organisation_id", ws.organisation.id)
-      .eq("email", email)
-      .is("accepted_at", null)
-      .is("revoked_at", null);
-    if (revokeError) dbError(t, revokeError);
-
+    // A new link replaces any open invitation for the same email. Both steps run
+    // in one transaction, so a failed insert leaves the old link working.
     const token = randomBytes(32).toString("base64url");
     const tokenHash = createHash("sha256").update(token, "utf8").digest("hex");
-    const { error } = await supabase.from("invitations").insert({
-      organisation_id: ws.organisation.id,
-      email,
-      role_id: roleId,
-      location_id: locationId,
-      token_hash: tokenHash,
+    const { error } = await supabase.rpc("create_invitation", {
+      p_org: ws.organisation.id,
+      p_email: email,
+      p_role: roleId,
+      p_location: locationId ?? undefined,
+      p_token_hash: tokenHash,
     });
     if (error) dbError(t, error);
 
@@ -359,6 +353,31 @@ export async function setMemberStatus(_: ActionResult, fd: FormData) {
     if (!data || data.length === 0) throw new ActionError(t("errors.forbidden"));
     return { message: status === "suspended" ? t("people.suspended") : t("people.reactivated") };
   });
+}
+
+/**
+ * Delete a person from the business. Their access ends at once; their records
+ * stay linked and a copy of their details is kept on the Deleted people page
+ * for 10 years (public.delete_member checks permission again).
+ */
+export async function deleteMember(_: ActionResult, fd: FormData) {
+  let redirectTo: string | null = null;
+  const result = await run(fd, ["people.manage"], async ({ ws, supabase, t, base }) => {
+    const membershipId = uuidSchema.safeParse(fd.get("membershipId"));
+    const reason = z.string().trim().max(500).safeParse(str(fd, "reason"));
+    if (!membershipId.success || !reason.success) invalid(t);
+    if (str(fd, "confirm") !== "yes") throw new ActionError(t("people.deleteConfirmRequired"));
+    if (membershipId.data === ws.membershipId) throw new ActionError(t("people.notYourself"));
+    const { error } = await supabase.rpc("delete_member", {
+      p_membership: membershipId.data,
+      p_reason: reason.data || undefined,
+    });
+    if (error?.code === "P0002") throw new ActionError(t("errors.forbidden"));
+    if (error) dbError(t, error);
+    redirectTo = `${base}/settings/people/deleted`;
+  });
+  if (redirectTo && result.status === "success") redirect(redirectTo);
+  return result;
 }
 
 /**

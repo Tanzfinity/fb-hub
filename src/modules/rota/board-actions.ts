@@ -15,7 +15,7 @@ import { checkRota, eachDay, gate, readRules, type CheckShift, type Issue } from
 import { londonParts, REFERENCE_WEEKS } from "./working-time";
 import { weekBounds, weekDays } from "./week";
 import { loadBlackouts } from "./calendar";
-import { fetchAllInWindows } from "@/lib/supabase/fetch-all";
+import { fetchAll, fetchAllInWindows } from "@/lib/supabase/fetch-all";
 
 /**
  * Reviews and saves a set of draft rota changes from the board. The server
@@ -150,7 +150,15 @@ async function buildReview(
         .from("rota_people")
         .select("membership_id, wtr_opt_out, contracted_hours")
         .eq("organisation_id", org),
-      supabase.from("staff_skills").select("membership_id, skill_id").eq("organisation_id", org),
+      fetchAll((a, b) =>
+        supabase
+          .from("staff_skills")
+          .select("membership_id, skill_id")
+          .eq("organisation_id", org)
+          .order("membership_id")
+          .order("skill_id")
+          .range(a, b),
+      ),
       supabase
         .from("staffing_requirements")
         .select("id, weekday, start_time, end_time, headcount, department_id, role_label")

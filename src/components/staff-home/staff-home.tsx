@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/feedback";
+import { Alert, Badge } from "@/components/ui/feedback";
 import { RichText } from "@/components/ui/rich-text";
 import { ActionList } from "@/components/action-centre/action-list";
 import { createClient } from "@/lib/supabase/server";
@@ -61,7 +61,8 @@ export async function StaffHome({ ws, greeting }: { ws: Workspace; greeting: Rea
           .from("tasks")
           .select("id, title, due_at, priority")
           .eq("organisation_id", ws.organisation.id)
-          .eq("assignee_id", ws.user.id)
+          // Mine, or anyone in my role (as on the Tasks page).
+          .or(`assignee_id.eq.${ws.user.id},assigned_role_id.eq.${ws.role.id}`)
           .eq("status", "open")
           .order("due_at", { ascending: true, nullsFirst: false })
           .limit(5)
@@ -112,10 +113,15 @@ export async function StaffHome({ ws, greeting }: { ws: Workspace; greeting: Rea
   );
   const checkRows = (checks.data ?? []).filter((r) => !current || r.location_id === current.id);
   const checksLeft = checkRows.filter((r) => r.run_status !== "completed").length;
+  // A failed query must not read as "nothing to do".
+  const loadFailed = [briefings, myAcks, tasks, checks, nextShift].some(
+    (r) => "error" in r && r.error,
+  );
 
   return (
     <div className="flex flex-col gap-6">
       {greeting}
+      {loadFailed ? <Alert tone="warning">{t("loadFailed")}</Alert> : null}
 
       {m.has("incidents") && can(ws, "incidents.report") ? (
         <Button

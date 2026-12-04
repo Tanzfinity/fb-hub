@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import type { Tables } from "@/lib/supabase/database.types";
 import { getSessionClaims, type CurrentUser } from "./auth";
 import { redirect } from "next/navigation";
@@ -140,10 +141,17 @@ export async function getAssignableRoles(workspace: Workspace) {
       .eq("organisation_id", workspace.organisation.id)
       .order("is_system", { ascending: false })
       .order("name"),
-    supabase
-      .from("role_permissions")
-      .select("role_id, permission_key")
-      .eq("organisation_id", workspace.organisation.id),
+    // Every row: a cut-off list would show permissions as unticked, and saving
+    // the role editor would then remove them.
+    fetchAll((a, b) =>
+      supabase
+        .from("role_permissions")
+        .select("role_id, permission_key")
+        .eq("organisation_id", workspace.organisation.id)
+        .order("role_id")
+        .order("permission_key")
+        .range(a, b),
+    ),
   ]);
   const byRole = new Map<string, string[]>();
   for (const p of perms ?? []) {

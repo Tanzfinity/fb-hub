@@ -400,7 +400,8 @@ export async function proposeFill(
 function cellText(v: ExcelJS.CellValue): string {
   if (v === null || v === undefined) return "";
   if (v instanceof Date) {
-    const iso = v.toISOString();
+    // Round to the nearest minute: Excel's floating-point times can come back as 09:29:59.999.
+    const iso = new Date(Math.round(v.getTime() / 60_000) * 60_000).toISOString();
     // Excel keeps times of day as dates on 30/12/1899.
     if (v.getUTCFullYear() < 1901) return iso.slice(11, 16);
     if (iso.slice(11, 16) !== "00:00")

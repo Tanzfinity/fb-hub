@@ -1,17 +1,22 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ArrowLeft } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, Select } from "@/components/ui/form-controls";
+import { Field, Select, Textarea } from "@/components/ui/form-controls";
 import { Alert, Badge } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/core/schemas";
 import { can, getAssignableRoles, getWorkspace } from "@/core/tenancy";
-import { setMemberStatus, updateMemberLocations, updateMemberRole } from "../../actions";
+import {
+  deleteMember,
+  setMemberStatus,
+  updateMemberLocations,
+  updateMemberRole,
+} from "../../actions";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("settings.nav");
@@ -31,11 +36,12 @@ export default async function MemberPage({
   const supabase = await createClient();
   const { data: member } = await supabase
     .from("memberships")
-    .select("id, user_id, role_id, status")
+    .select("id, user_id, role_id, status, deleted_at")
     .eq("id", membershipId)
     .eq("organisation_id", workspace.organisation.id)
     .maybeSingle();
   if (!member) notFound();
+  if (member.deleted_at) redirect(`/app/${slug}/settings/people/deleted`);
 
   const [
     { data: profile },
@@ -195,6 +201,37 @@ export default async function MemberPage({
                 className="self-start"
               >
                 {member.status === "active" ? t("suspend") : t("reactivate")}
+              </SubmitButton>
+            </ActionForm>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {canEditRole ? (
+        <Card className="border-danger/30">
+          <CardHeader>
+            <CardTitle>{t("deleteTitle")}</CardTitle>
+            <CardDescription>{t("deleteDescription")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ActionForm action={deleteMember}>
+              <input type="hidden" name="orgSlug" value={slug} />
+              <input type="hidden" name="membershipId" value={member.id} />
+              <Field id="delete-reason" label={t("deleteReason")} hint={t("deleteReasonHint")}>
+                <Textarea name="reason" maxLength={500} rows={2} />
+              </Field>
+              <label className="flex items-start gap-3 text-sm">
+                <input
+                  type="checkbox"
+                  name="confirm"
+                  value="yes"
+                  required
+                  className="accent-primary mt-1 size-4"
+                />
+                <span>{t("deleteConfirm", { name })}</span>
+              </label>
+              <SubmitButton variant="destructive" className="self-start">
+                {t("deletePerson")}
               </SubmitButton>
             </ActionForm>
           </CardContent>

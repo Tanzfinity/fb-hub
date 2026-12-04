@@ -48,32 +48,18 @@ export async function createHandover(_: ActionResult, fd: FormData) {
       const d = parsed.data;
       if (!d.notes && d.items.length === 0) throw new ActionError(t("errors.empty"));
 
-      const { data: handover, error } = await supabase
-        .from("handovers")
-        .insert({
-          organisation_id: ws.organisation.id,
-          location_id: d.locationId,
-          department_id: d.departmentId,
-          shift_label: d.shiftLabel,
-          notes: d.notes || null,
-        })
-        .select("id")
-        .single();
+      // The handover and its items are saved together (one transaction), so a
+      // failure can't leave a handover without its items for a retry to duplicate.
+      const { data: handoverId, error } = await supabase.rpc("create_handover", {
+        p_org: ws.organisation.id,
+        p_location: d.locationId,
+        p_department: d.departmentId ?? undefined,
+        p_shift_label: d.shiftLabel,
+        p_notes: d.notes || undefined,
+        p_items: d.items.map((i) => ({ kind: i.kind, severity: i.severity, body: i.body })),
+      });
       if (error) await throwDbError(error);
-
-      if (d.items.length) {
-        const { error: itemsError } = await supabase.from("handover_items").insert(
-          d.items.map((i) => ({
-            organisation_id: ws.organisation.id,
-            handover_id: handover!.id,
-            kind: i.kind,
-            severity: i.severity,
-            body: i.body,
-          })),
-        );
-        if (itemsError) await throwDbError(itemsError);
-      }
-      destination = `${base}/handovers/${handover!.id}?created=1`;
+      destination = `${base}/handovers/${handoverId}?created=1`;
     },
   );
   if (destination && result.status === "success") redirect(destination);
@@ -151,11 +137,20 @@ export async function convertItemToTask(_: ActionResult, fd: FormData) {
       .select("id")
       .single();
     if (error) await throwDbError(error);
-    const { error: linkError } = await supabase
+    // Link only if nobody else converted it meanwhile (and RLS allowed the update);
+    // otherwise cancel the task just made (tasks are never deleted through the API),
+    // so repeat clicks never leave duplicate open tasks.
+    const { data: linked, error: linkError } = await supabase
       .from("handover_items")
       .update({ converted_task_id: task!.id })
-      .eq("id", item.id);
-    if (linkError) await throwDbError(linkError);
+      .eq("id", item.id)
+      .is("converted_task_id", null)
+      .select("id");
+    if (linkError || !linked?.length) {
+      await supabase.from("tasks").update({ status: "cancelled" }).eq("id", task!.id);
+      if (linkError) await throwDbError(linkError);
+      return invalidInput();
+    }
     return { message: t("convertedToTask") };
   });
 }

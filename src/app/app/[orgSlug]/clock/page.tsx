@@ -8,7 +8,7 @@ import { Alert } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
-import { isoToLondonLocal } from "@/core/time";
+import { formatDate, isoToLondonLocal, londonToday } from "@/core/time";
 import { ClockPanel } from "@/modules/time/components/clock-panel";
 import { PinForm } from "@/modules/time/components/pin-form";
 
@@ -59,7 +59,13 @@ export default async function ClockPage({
   });
   const status = data as Status | null;
   const elsewhere = status?.location_id && status.location_id !== place.id;
-  const since = status?.clock_in_at ? isoToLondonLocal(status.clock_in_at).slice(11, 16) : null;
+  // Show the date too when the clock-in wasn't today (a forgotten clock-out).
+  const sinceLocal = status?.clock_in_at ? isoToLondonLocal(status.clock_in_at) : null;
+  const since = sinceLocal
+    ? sinceLocal.slice(0, 10) === londonToday()
+      ? sinceLocal.slice(11, 16)
+      : `${formatDate(sinceLocal.slice(0, 10))} ${sinceLocal.slice(11, 16)}`
+    : null;
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-6">

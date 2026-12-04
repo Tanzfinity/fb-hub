@@ -121,22 +121,38 @@ export async function saveSopDraft(_: ActionResult, fd: FormData) {
         .eq("organisation_id", ws.organisation.id)
         .maybeSingle();
       if (!version) return invalidInput();
+      // Submitted in another tab: nothing may be written (no half-saved title).
+      if (version.status !== "draft" && version.status !== "rejected") {
+        throw new ActionError(t("errors.notDraft"));
+      }
 
+      const { data: doc } = await supabase
+        .from("sop_documents")
+        .select("current_version_id")
+        .eq("id", version.document_id)
+        .maybeSingle();
+      if (!doc) return invalidInput();
       const categoryId = await resolveCategory(
         supabase,
         ws.organisation.id,
         d.categoryId,
         d.newCategory,
       );
-      const { error: docError } = await supabase
-        .from("sop_documents")
-        .update({ title: d.title, category_id: categoryId })
-        .eq("id", version.document_id);
-      if (docError) await throwDbError(docError);
+      // Never published yet: the document itself carries the title. Once a version
+      // is live, a new title waits on the draft and is applied when it's approved.
+      const live = doc.current_version_id !== null;
+      if (!live) {
+        const { error: docError } = await supabase
+          .from("sop_documents")
+          .update({ title: d.title, category_id: categoryId })
+          .eq("id", version.document_id);
+        if (docError) await throwDbError(docError);
+      }
 
       const { error } = await supabase
         .from("sop_versions")
         .update({
+          ...(live ? { draft_title: d.title, draft_category_id: categoryId } : {}),
           body: d.body,
           change_summary: d.changeSummary || null,
           requires_acknowledgement: fd.get("requiresAcknowledgement") === "on",

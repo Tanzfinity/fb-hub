@@ -80,12 +80,15 @@ export default async function ActionCentrePage({
         .select("id, title, details, location_id, created_at")
         .eq("organisation_id", ws.organisation.id)
         .eq("status", "open")
+        // The selected property, as for the action items above.
+        .or(locationId ? `location_id.is.null,location_id.eq.${locationId}` : "id.not.is.null")
         .order("created_at", { ascending: false }),
       supabase
         .from("corrective_actions")
         .select("id, title, resolution, resolved_at, location_id")
         .eq("organisation_id", ws.organisation.id)
         .eq("status", "resolved")
+        .or(locationId ? `location_id.is.null,location_id.eq.${locationId}` : "id.not.is.null")
         .order("resolved_at", { ascending: false })
         .limit(10),
       supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id),

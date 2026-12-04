@@ -4,6 +4,7 @@ import { Truck } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { FoodSafetyTabs } from "@/components/app-shell/section-tabs";
 import { ActionForm } from "@/components/forms/action-form";
+import { ClientIdField } from "@/components/forms/client-id-field";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
@@ -98,6 +99,7 @@ export default async function DeliveriesPage({
             <ActionForm action={recordDelivery} className="gap-5">
               <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
               <input type="hidden" name="locationId" value={current.id} />
+              <ClientIdField />
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field id="delivery-supplier" label={t("deliveries.fields.supplier")}>
                   <Input name="supplierName" required minLength={2} maxLength={120} />

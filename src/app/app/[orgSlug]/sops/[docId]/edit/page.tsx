@@ -63,8 +63,9 @@ export default async function EditSopPage({
         <input type="hidden" name="versionId" value={version.id} />
         <SopEditorFields
           values={{
-            title: doc.title,
-            categoryId: doc.category_id,
+            // A draft of a live procedure keeps its proposed title until approval.
+            title: version.draft_title ?? doc.title,
+            categoryId: version.draft_title ? version.draft_category_id : doc.category_id,
             body: version.body,
             changeSummary: version.change_summary ?? "",
             requiresAcknowledgement: version.requires_acknowledgement,

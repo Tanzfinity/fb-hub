@@ -96,19 +96,7 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
 
   // The Action Centre is the slowest query: it streams in on its own (UrgentStat,
   // ActionList) so the rest of the page does not wait for it.
-  const [
-    { data: checklists },
-    { data: equipment },
-    { data: temps },
-    { data: cleaning },
-    { data: issues },
-    { data: tasks },
-    { data: handover },
-    { data: shifts },
-    { data: hours },
-    { data: events },
-    { data: forecast },
-  ] = await Promise.all([
+  const results = await Promise.all([
     m.has("daily_operations") ? getTodaysChecklists(org) : Promise.resolve(none),
     fsOn
       ? supabase
@@ -202,6 +190,21 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
           .maybeSingle()
       : Promise.resolve(none),
   ]);
+  const [
+    { data: checklists },
+    { data: equipment },
+    { data: temps },
+    { data: cleaning },
+    { data: issues },
+    { data: tasks },
+    { data: handover },
+    { data: shifts },
+    { data: hours },
+    { data: events },
+    { data: forecast },
+  ] = results;
+  // A failed query must not read as "nothing to do".
+  const loadFailed = results.some((r) => "error" in r && r.error);
 
   const checks = (checklists ?? []).filter((c) => c.location_id === loc);
   const checkSum = checklistSummary(checks);
@@ -227,6 +230,7 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
   return (
     <div className="flex flex-col gap-6">
       {header}
+      {loadFailed ? <Alert tone="warning">{t("loadFailed")}</Alert> : null}
 
       {openingLine || events?.length ? (
         <div className="flex flex-wrap items-center gap-2 text-sm">

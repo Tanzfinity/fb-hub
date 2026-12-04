@@ -45,6 +45,7 @@ import { ViewToolbar } from "@/modules/rota/components/view-toolbar";
 import { parseWeek } from "@/modules/rota/week";
 import { matchesDept, memberInDept, parseDeptFilter } from "@/modules/rota/dept-filter";
 import { workedHours, type WtWarning } from "@/modules/rota/working-time";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("rota");
@@ -91,10 +92,15 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
           .order("name")
       : Promise.resolve({ data: [] as { id: string; name: string; colour: string }[] }),
     planner
-      ? supabaseTags
-          .from("rota_tag_members")
-          .select("tag_id, membership_id")
-          .eq("organisation_id", ws.organisation.id)
+      ? fetchAll((a, b) =>
+          supabaseTags
+            .from("rota_tag_members")
+            .select("tag_id, membership_id")
+            .eq("organisation_id", ws.organisation.id)
+            .order("tag_id")
+            .order("membership_id")
+            .range(a, b),
+        )
       : Promise.resolve({ data: [] as { tag_id: string; membership_id: string }[] }),
     loadWeekCalendar(ws.organisation.id, current.id, monday),
   ]);

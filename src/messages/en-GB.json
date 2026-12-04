@@ -558,6 +558,23 @@
       "reactivateDescription": "Restore this person's access to the organisation.",
       "suspend": "Suspend access",
       "reactivate": "Restore access",
+      "deleteTitle": "Delete this person",
+      "deleteDescription": "Use this when someone has left. Their access ends straight away and they disappear from staff lists. Their rota, time, pay, leave and food-safety records stay in place for your records. A copy of their name, email, role and properties is kept on the Deleted people page for 10 years, then removed automatically with their records. To bring them back, invite them again.",
+      "deleteReason": "Reason (optional)",
+      "deleteReasonHint": "For example \"Left the business\". Visible to people who manage staff.",
+      "deleteConfirm": "I understand {name} will lose access and be listed under Deleted people for 10 years.",
+      "deleteConfirmRequired": "Tick the box to confirm.",
+      "deletePerson": "Delete person",
+      "deletedLink": "Deleted people",
+      "deletedTitle": "Deleted people",
+      "deletedDescription": "People deleted from your business. Their details are kept for 10 years from the day they were deleted, then removed automatically together with their records in this business. Only people who manage staff can see this page.",
+      "deletedEmpty": "No one has been deleted.",
+      "deletedLoadFailed": "Deleted people couldn't be loaded. Refresh the page to try again.",
+      "deletedOn": "Deleted {date} by {by}",
+      "deletedJoined": "joined {date}",
+      "deletedReason": "Reason: {reason}",
+      "deletedKeptUntil": "Kept until {date}",
+      "deletedRestored": "Invited back {date}",
       "suspended": "Access suspended.",
       "reactivated": "Access restored.",
       "notYourself": "You can't change your own access. Ask another manager.",
@@ -996,7 +1013,8 @@
       "by": "{name}, {time}",
       "already": "This checklist has already been countersigned.",
       "badge": "Countersigned"
-    }
+    },
+    "loadFailed": "Some of this page couldn't be loaded just now, so it may be incomplete. Refresh the page to try again."
   },
   "tasks": {
     "title": "Tasks",
@@ -1067,7 +1085,8 @@
       "recurrenceNeedsDue": "Repeating tasks need a due date.",
       "comment": "Comments can be up to 2,000 characters."
     },
-    "wholeProperty": "{name} (whole property)"
+    "wholeProperty": "{name} (whole property)",
+    "loadFailed": "Some of this page couldn't be loaded just now, so it may be incomplete. Refresh the page to try again."
   },
   "handovers": {
     "title": "Shift handovers",
@@ -1225,7 +1244,8 @@
       "saveAndSubmit": "Save and submit for approval"
     },
     "errors": {
-      "title": "Give the procedure a title (2–160 characters)."
+      "title": "Give the procedure a title (2–160 characters).",
+      "notDraft": "This version has already been submitted, so it can no longer be edited. Reload the page."
     }
   },
   "staff": {
@@ -1581,7 +1601,8 @@
     "clockIn": "Clocked in since {since}",
     "clockKiosk": "Use the tablet at your property",
     "clockQr": "Scan the QR code at your property",
-    "clockOpen": "Open"
+    "clockOpen": "Open",
+    "loadFailed": "Some of this page couldn't be loaded just now, so it may be incomplete. Refresh the page to try again."
   },
   "me": {
     "title": "Me",
@@ -1758,8 +1779,8 @@
       "checklistsDue": "Checklists due",
       "checklistsCompleted": "Checklists completed",
       "checklistsOnTime": "Checklists completed on time",
-      "temperatureReadings": "Temperature readings",
-      "temperatureOutOfRange": "Temperature readings out of range",
+      "checklistTemperatureReadings": "Checklist temperature readings",
+      "checklistTemperatureOutOfRange": "Checklist temperature readings out of range",
       "correctiveOpened": "Corrective actions raised",
       "correctiveResolved": "Corrective actions resolved",
       "correctiveMedianHours": "Corrective actions: median hours to resolve",
@@ -1775,7 +1796,22 @@
       "handoversMedianMinutes": "Handovers: median minutes to acknowledge",
       "briefingsPublished": "Briefings published",
       "briefingReads": "Briefings confirmed as read",
-      "date": "Date"
+      "date": "Date",
+      "fsReadings": "Food safety: equipment temperature readings",
+      "fsOutOfRange": "Food safety: equipment readings out of range",
+      "fsEquipmentDays": "Food safety: equipment days in period",
+      "fsEquipmentDaysLogged": "Food safety: equipment days with a reading",
+      "fsCleaningDue": "Food safety: cleaning sign-offs due",
+      "fsCleaningDone": "Food safety: cleaning signed off on time",
+      "fsCleaningLate": "Food safety: cleaning signed off late",
+      "fsCleaningMissed": "Food safety: cleaning missed",
+      "fsDeliveries": "Food safety: deliveries checked",
+      "fsDeliveriesRejected": "Food safety: deliveries rejected",
+      "fsDeliveriesWithIssue": "Food safety: deliveries with an issue",
+      "fsIncidents": "Food safety: incidents recorded",
+      "fsIncidentsOpen": "Food safety: incidents still open",
+      "fsActionsOpened": "Food safety: corrective actions raised",
+      "fsActionsResolved": "Food safety: corrective actions resolved"
     },
     "sinceStart": "Since you started",
     "customDates": "Choose dates",
@@ -4360,7 +4396,8 @@
     "noHandover": "No handovers here yet.",
     "acknowledged": "Acknowledged",
     "awaiting": "Waiting",
-    "writeHandover": "Write a handover"
+    "writeHandover": "Write a handover",
+    "loadFailed": "Some of this page couldn't be loaded just now, so it may be incomplete. Refresh the page to try again."
   },
   "help": {
     "meta": {

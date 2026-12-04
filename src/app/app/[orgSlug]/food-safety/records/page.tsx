@@ -181,7 +181,12 @@ export default async function FoodSafetyRecordsPage({
   ]);
   const signoffPhoto = new Map((signoffPhotos ?? []).map((p) => [p.id, p.photo_path]));
   const cleaning = (schedule ?? [])
-    .filter((r) => r.location_id === current.id && r.period_end <= to)
+    // Finished periods, plus any current weekly/monthly period already signed off.
+    .filter(
+      (r) =>
+        r.location_id === current.id &&
+        (r.period_end <= to || r.status === "done" || r.status === "late"),
+    )
     .sort((a, b) => a.period_start.localeCompare(b.period_start) || a.title.localeCompare(b.title));
   const [names, photos] = await Promise.all([
     loadNames(supabase, [

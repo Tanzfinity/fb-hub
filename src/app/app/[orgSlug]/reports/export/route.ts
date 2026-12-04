@@ -5,6 +5,7 @@ import { can, getWorkspace } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
 import { formatDate, isoToLondonLocal, londonToday } from "@/core/time";
 import { resolvePeriod, toCsv, type Report } from "@/modules/reporting/report";
+import { sumFoodSafety, type FoodSafetyRow } from "@/modules/reporting/insights";
 
 /**
  * CSV download of the report on screen. Same checks as the page: signed in,
@@ -23,7 +24,7 @@ export async function GET(
   const t = await getTranslations("reports.csv");
   const sp = request.nextUrl.searchParams;
   const all = sp.get("scope") === "all";
-  const { current } = await getCurrentProperty(ws);
+  const { current, properties } = await getCurrentProperty(ws);
   const since = isoToLondonLocal(ws.organisation.created_at).slice(0, 10);
   const { from, to } = resolvePeriod(
     {
@@ -36,14 +37,31 @@ export async function GET(
   );
 
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("report_operations", {
-    p_organisation_id: ws.organisation.id,
-    p_from: from,
-    p_to: to,
-    p_location_id: all ? null : (current?.id ?? null),
-  });
-  if (error || !data) return new Response(null, { status: 500 });
+  const locationId = all ? null : (current?.id ?? null);
+  const showFood = ws.enabledModules.has("food_safety");
+  const [{ data, error }, food] = await Promise.all([
+    supabase.rpc("report_operations", {
+      p_organisation_id: ws.organisation.id,
+      p_from: from,
+      p_to: to,
+      p_location_id: locationId,
+    }),
+    showFood
+      ? supabase.rpc("report_food_safety", {
+          p_org: ws.organisation.id,
+          p_from: from,
+          p_to: to,
+          p_location: locationId,
+        })
+      : Promise.resolve({ data: null, error: null }),
+  ]);
+  if (error || !data || food.error) return new Response(null, { status: 500 });
   const r = data as Report;
+  // Same properties as the page shows (the SQL applies access to every figure).
+  const visibleIds = new Set(properties.map((p) => p.id));
+  const fs = food.data
+    ? sumFoodSafety((food.data as FoodSafetyRow[]).filter((x) => visibleIds.has(x.location_id)))
+    : null;
 
   const rows: (string | number | null)[][] = [
     [t("organisation"), ws.organisation.name],
@@ -54,8 +72,8 @@ export async function GET(
     [t("checklistsDue"), r.checklists.due],
     [t("checklistsCompleted"), r.checklists.completed],
     [t("checklistsOnTime"), r.checklists.on_time],
-    [t("temperatureReadings"), r.temperatures.readings],
-    [t("temperatureOutOfRange"), r.temperatures.out_of_range],
+    [t("checklistTemperatureReadings"), r.temperatures.readings],
+    [t("checklistTemperatureOutOfRange"), r.temperatures.out_of_range],
     [t("correctiveOpened"), r.corrective_actions.opened],
     [t("correctiveResolved"), r.corrective_actions.resolved],
     [t("correctiveMedianHours"), r.corrective_actions.median_hours_to_resolve],
@@ -71,6 +89,25 @@ export async function GET(
     [t("handoversMedianMinutes"), r.handovers.median_minutes_to_acknowledge],
     [t("briefingsPublished"), r.briefings.published],
     [t("briefingReads"), r.briefings.acknowledgements],
+    ...(fs
+      ? [
+          [t("fsReadings"), fs.readings],
+          [t("fsOutOfRange"), fs.out_of_range],
+          [t("fsEquipmentDays"), fs.equipment_days],
+          [t("fsEquipmentDaysLogged"), fs.equipment_days_logged],
+          [t("fsCleaningDue"), fs.cleaning_due],
+          [t("fsCleaningDone"), fs.cleaning_done],
+          [t("fsCleaningLate"), fs.cleaning_late],
+          [t("fsCleaningMissed"), fs.cleaning_missed],
+          [t("fsDeliveries"), fs.deliveries],
+          [t("fsDeliveriesRejected"), fs.deliveries_rejected],
+          [t("fsDeliveriesWithIssue"), fs.deliveries_with_issue],
+          [t("fsIncidents"), fs.incidents],
+          [t("fsIncidentsOpen"), fs.incidents_open],
+          [t("fsActionsOpened"), fs.actions_opened],
+          [t("fsActionsResolved"), fs.actions_resolved],
+        ]
+      : []),
     [],
     [t("date"), t("checklistsDue"), t("checklistsCompleted")],
     ...r.checklists.daily.map((d) => [formatDate(d.date), d.due, d.completed]),

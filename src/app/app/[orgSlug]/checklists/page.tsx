@@ -5,7 +5,7 @@ import { ClipboardCheck, History, ListPlus, MapPin } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge, EmptyState } from "@/components/ui/feedback";
+import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
@@ -32,7 +32,11 @@ export default async function ChecklistsTodayPage({
 
   const supabase = await createClient();
   const { current } = await getCurrentProperty(ws);
-  const [{ data: todayAll }, { data: onDemandAll }, { data: locationsAll }] = await Promise.all([
+  const [
+    { data: todayAll, error: todayError },
+    { data: onDemandAll, error: onDemandError },
+    { data: locationsAll },
+  ] = await Promise.all([
     supabase.rpc("todays_checklists", { p_organisation_id: ws.organisation.id }),
     supabase
       .from("checklist_templates")
@@ -91,6 +95,7 @@ export default async function ChecklistsTodayPage({
         }
       />
       <WorkflowTabs ws={ws} />
+      {todayError || onDemandError ? <Alert tone="warning">{t("loadFailed")}</Alert> : null}
 
       {!today?.length ? (
         <Card>

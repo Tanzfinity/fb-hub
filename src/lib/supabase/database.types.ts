@@ -69,6 +69,60 @@ export type Database = {
         };
         Relationships: [];
       };
+      deleted_members: {
+        Row: {
+          deleted_at: string;
+          deleted_by: string | null;
+          deleted_by_name: string | null;
+          email: string | null;
+          full_name: string;
+          id: string;
+          joined_at: string | null;
+          membership_id: string;
+          organisation_id: string;
+          properties: string[];
+          reason: string | null;
+          restored_at: string | null;
+          role_name: string | null;
+          retain_until: string;
+          user_id: string;
+        };
+        Insert: {
+          deleted_at?: string;
+          deleted_by?: string | null;
+          deleted_by_name?: string | null;
+          email?: string | null;
+          full_name: string;
+          id?: string;
+          joined_at?: string | null;
+          membership_id: string;
+          organisation_id: string;
+          properties?: string[];
+          reason?: string | null;
+          restored_at?: string | null;
+          role_name?: string | null;
+          retain_until: string;
+          user_id: string;
+        };
+        Update: {
+          deleted_at?: string;
+          deleted_by?: string | null;
+          deleted_by_name?: string | null;
+          email?: string | null;
+          full_name?: string;
+          id?: string;
+          joined_at?: string | null;
+          membership_id?: string;
+          organisation_id?: string;
+          properties?: string[];
+          reason?: string | null;
+          restored_at?: string | null;
+          role_name?: string | null;
+          retain_until?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       departments: {
         Row: {
           archived_at: string | null;
@@ -219,6 +273,7 @@ export type Database = {
       memberships: {
         Row: {
           created_at: string;
+          deleted_at: string | null;
           id: string;
           joined_at: string;
           organisation_id: string;
@@ -229,6 +284,7 @@ export type Database = {
         };
         Insert: {
           created_at?: string;
+          deleted_at?: string | null;
           id?: string;
           joined_at?: string;
           organisation_id: string;
@@ -239,6 +295,7 @@ export type Database = {
         };
         Update: {
           created_at?: string;
+          deleted_at?: string | null;
           id?: string;
           joined_at?: string;
           organisation_id?: string;
@@ -892,7 +949,7 @@ export type Database = {
         target_role_ids: string[]; target_location_ids: string[]; created_by: string | null;
         created_at: string; updated_at: string; submitted_by: string | null; submitted_at: string | null;
         decided_by: string | null; decided_at: string | null; decision_comment: string | null;
-        published_at: string | null;
+        published_at: string | null; draft_title: string | null; draft_category_id: string | null;
       }>;
       sop_acknowledgements: Tbl<{
         id: string; organisation_id: string; version_id: string; user_id: string; acknowledged_at: string;
@@ -1023,6 +1080,31 @@ export type Database = {
         Returns: number;
       };
       allergen_fingerprint: { Args: { p_recipe: string }; Returns: string };
+      create_handover: {
+        Args: {
+          p_org: string;
+          p_location: string;
+          p_department?: string;
+          p_shift_label: string;
+          p_notes?: string;
+          p_items: Json;
+        };
+        Returns: string;
+      };
+      create_invitation: {
+        Args: {
+          p_org: string;
+          p_email: string;
+          p_role: string;
+          p_location?: string;
+          p_token_hash: string;
+        };
+        Returns: string;
+      };
+      delete_member: {
+        Args: { p_membership: string; p_reason?: string };
+        Returns: undefined;
+      };
       fs_cleaning_schedule: {
         Args: { p_org: string; p_from: string; p_to: string };
         Returns: {

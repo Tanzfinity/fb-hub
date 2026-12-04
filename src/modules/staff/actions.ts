@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
 import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
 import { uuidSchema } from "@/core/schemas";
+import type { createClient } from "@/lib/supabase/server";
 import { EMPLOYMENT_TYPES, SKILL_LEVELS, SUGGESTED_ONBOARDING_STEPS } from "./constants";
 
 const NS = "staff";
@@ -77,17 +78,29 @@ export async function toggleOnboardingStep(_: ActionResult, fd: FormData) {
   });
 }
 
+/** Highest step position used so far (archived steps included), so new steps go last. */
+async function lastOnboardingPosition(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  orgId: string,
+): Promise<number> {
+  const { data } = await supabase
+    .from("onboarding_steps")
+    .select("position")
+    .eq("organisation_id", orgId)
+    .order("position", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return data?.position ?? 0;
+}
+
 export async function addOnboardingStep(_: ActionResult, fd: FormData) {
   return runAction(fd, MANAGE, async ({ ws, supabase, t }) => {
     const title = String(fd.get("title") ?? "").trim();
     if (title.length < 2 || title.length > 120) throw new ActionError(t("errors.stepTitle"));
-    const { count } = await supabase
-      .from("onboarding_steps")
-      .select("id", { count: "exact", head: true })
-      .eq("organisation_id", ws.organisation.id);
+    const position = (await lastOnboardingPosition(supabase, ws.organisation.id)) + 1;
     const { error } = await supabase
       .from("onboarding_steps")
-      .insert({ organisation_id: ws.organisation.id, title, position: (count ?? 0) + 1 });
+      .insert({ organisation_id: ws.organisation.id, title, position });
     if (error) await throwDbError(error);
   });
 }
@@ -104,7 +117,7 @@ export async function addSuggestedOnboardingSteps(_: ActionResult, fd: FormData)
       (title) => !have.has(title),
     );
     if (titles.length === 0) return { message: t("onboarding.suggestedAlready") };
-    const start = (existing?.length ?? 0) + 1;
+    const start = (await lastOnboardingPosition(supabase, ws.organisation.id)) + 1;
     const { error } = await supabase.from("onboarding_steps").insert(
       titles.map((title, i) => ({
         organisation_id: ws.organisation.id,

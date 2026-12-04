@@ -327,7 +327,8 @@ async function GettingStartedWidget({ workspace }: { workspace: Workspace }) {
       supabase
         .from("memberships")
         .select("id", { count: "exact", head: true })
-        .eq("organisation_id", orgId),
+        .eq("organisation_id", orgId)
+        .is("deleted_at", null),
       can(workspace, "people.manage")
         ? supabase
             .from("invitations")

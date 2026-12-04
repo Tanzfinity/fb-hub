@@ -4,6 +4,25 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Added and fixed — 04/12/2026 · Delete a person, and the rest of the bug scan (owner: "Deleting a user (GDPR) - allow to delete but create a page for deleted users and keep them for 10 years. All others found but not fixed yet you need to fix them now")
+
+**Delete a person**
+- Settings → People → a person → "Delete this person" (reason optional, confirmation required). Their access ends at once; their timesheets, pay, leave and records stay linked so history is not lost. Managers cannot delete themselves, someone more senior, or the last owner.
+- New page Settings → People → Deleted people: name, email, role, properties, who deleted them and when, the reason and "Kept until" (10 years, the owner's decision). Re-inviting the same person restores their old membership and marks them "Restored".
+- A daily job removes people whose 10 years have passed (membership, records and, if unused elsewhere, the account). Deleting an account directly in the Supabase dashboard is now refused while the person still belongs to a business (migration `gdpr_deleted_people`, test `deleted_people_test.sql` 9/9).
+
+**Fixed**
+- **Action Centre:** marking a daily item done or snoozing it no longer hides the next day's item, and items at different properties no longer share an id. Action Centre states can only be changed through the Action Centre, not written directly.
+- **Security:** an internal helper could tell a signed-in user which business another membership belonged to; signed-out visitors could call internal helpers. Both closed.
+- **Re-inviting** someone no longer cancels their working invitation if the new one fails; **saving a handover** saves everything or nothing.
+- **SOP drafts:** changing the title of a draft no longer renames the live procedure; the new title applies when the draft is approved. Saving a draft that was submitted in another tab is refused cleanly.
+- **Recurring tasks:** completing, reopening and completing again no longer creates two next tasks; the next due time stays at the same local time across the clock change.
+- **Load failures** on Today, Checklists, Tasks and the staff home now show "couldn't be loaded" instead of looking like there is nothing to do.
+- **Reports:** cleaning figures over long periods are no longer cut to 93 days; the CSV labels checklist temperature readings as such and adds the food safety totals.
+- **Food safety records:** weekly and monthly cleaning already signed off this period now appears.
+- **Deliveries:** a retry after a lost connection no longer records the delivery twice.
+- **Smaller fixes:** staff home "My tasks" includes tasks for your role; the Tasks "Mine" view is filtered in the database (no row cap); Action Centre corrective actions follow the selected property; tapping a push notification marks it read; converting a handover item to a task twice no longer leaves duplicate tasks; the role editor, rota skills check and rota tags read every row; Excel rota imports round times to the minute; the clock page shows the date when you clocked in on an earlier day; new onboarding steps always go last.
+
 ### Fixed — 04/12/2026 · Whole-product bug scan (owner: "fix the bug and scan for all the bugs in the Taventra SaaS")
 Five read-only reviews (core platform; rota, time and HR; daily operations; food safety, allergens and reports; database security). Each finding was checked against the code before it was fixed.
 

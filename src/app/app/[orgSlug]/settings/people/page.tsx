@@ -35,6 +35,7 @@ export default async function PeoplePage({ params }: PageProps<"/app/[orgSlug]/s
         .from("memberships")
         .select("id, user_id, role_id, status, joined_at")
         .eq("organisation_id", orgId)
+        .is("deleted_at", null)
         .order("joined_at"),
       getAssignableRoles(workspace),
       supabase
@@ -98,6 +99,14 @@ export default async function PeoplePage({ params }: PageProps<"/app/[orgSlug]/s
           <CardDescription>
             {t("membersCount", { count: memberships?.length ?? 0 })}
           </CardDescription>
+          {canManage ? (
+            <Link
+              href={`${base}/deleted`}
+              className="text-primary self-start text-sm font-semibold hover:underline"
+            >
+              {t("deletedLink")}
+            </Link>
+          ) : null}
         </CardHeader>
         <CardContent>
           {!memberships || memberships.length === 0 ? (

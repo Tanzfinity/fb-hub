@@ -5,7 +5,7 @@ import { ChevronRight, Plus, Repeat, SquareCheckBig } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { SettingsNav } from "@/components/app-shell/settings-nav";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge, EmptyState } from "@/components/ui/feedback";
+import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -52,35 +52,44 @@ export default async function TasksPage({
     .eq("organisation_id", ws.organisation.id);
   // Tasks at the selected property, plus tasks not tied to any property.
   if (current) query = query.or(`location_id.is.null,location_id.eq.${current.id}`);
+  // Filter "Mine" in the database, so a busy business's other tasks never push
+  // the person's own past the row limit.
+  if (view === "mine")
+    query = query.or(`assignee_id.eq.${ws.user.id},assigned_role_id.eq.${ws.role.id}`);
   if (view === "done")
     query = query
       .in("status", ["done", "cancelled"])
       .order("completed_at", { ascending: false })
       .limit(50);
   else query = query.eq("status", "open").order("due_at", { ascending: true, nullsFirst: false });
-  const [{ data: tasks }, people, { data: roles }, { data: locations }, { data: departments }] =
-    await Promise.all([
-      query,
-      listPeople(ws),
-      supabase
-        .from("roles")
-        .select("id, name")
-        .eq("organisation_id", ws.organisation.id)
-        .is("archived_at", null)
-        .order("name"),
-      supabase
-        .from("locations")
-        .select("id, name")
-        .eq("organisation_id", ws.organisation.id)
-        .is("archived_at", null)
-        .order("name"),
-      supabase
-        .from("departments")
-        .select("id, name, location_id")
-        .eq("organisation_id", ws.organisation.id)
-        .is("archived_at", null)
-        .order("name"),
-    ]);
+  const [
+    { data: tasks, error: tasksError },
+    people,
+    { data: roles },
+    { data: locations },
+    { data: departments },
+  ] = await Promise.all([
+    query,
+    listPeople(ws),
+    supabase
+      .from("roles")
+      .select("id, name")
+      .eq("organisation_id", ws.organisation.id)
+      .is("archived_at", null)
+      .order("name"),
+    supabase
+      .from("locations")
+      .select("id, name")
+      .eq("organisation_id", ws.organisation.id)
+      .is("archived_at", null)
+      .order("name"),
+    supabase
+      .from("departments")
+      .select("id, name, location_id")
+      .eq("organisation_id", ws.organisation.id)
+      .is("archived_at", null)
+      .order("name"),
+  ]);
   const myRole = ws.role.id;
   const visible = (tasks ?? []).filter((task) =>
     view === "mine" ? task.assignee_id === ws.user.id || task.assigned_role_id === myRole : true,
@@ -103,6 +112,7 @@ export default async function TasksPage({
         description={t("description")}
       />
       <WorkflowTabs ws={ws} />
+      {tasksError ? <Alert tone="warning">{t("loadFailed")}</Alert> : null}
 
       <details className="group bg-surface border-border rounded-lg border shadow-md">
         <summary className="flex cursor-pointer list-none items-center gap-2 p-5 font-semibold [&::-webkit-details-marker]:hidden">

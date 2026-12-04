@@ -8,6 +8,7 @@ _Created 04/12/2026 at the owner's request: "keep it for when we finish the proj
 - [ ] **Email sender name** shows Supabase's default until our own email provider is connected (Authentication → SMTP settings). See §2, "Email sender".
 - [ ] **Leaked-password protection** in Supabase Auth (security advisor warning; COMPLIANCE_CHECKLIST 2.7).
 - [ ] **`pg_net` extension in the public schema**: security advisor warning, to review before launch.
+- [ ] **Deleting people:** use Settings → People → "Delete this person", not the Supabase dashboard. Since 04/12/2026 deleting an account in Authentication → Users is refused while the person still belongs to a business (this protects their records). Check the privacy notice explains the 10-year retention (COMPLIANCE_CHECKLIST 5.11).
 - [ ] **Old Ireland Supabase project** (paused 02/12/2026, restorable for 90 days): decide whether to delete it before about 02/03/2027.
 - [ ] **Vercel**: London region (`lhr1`) is set in `vercel.json`; check it in the dashboard after the next deployment.
 

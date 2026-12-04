@@ -10,7 +10,11 @@ self.addEventListener("push", (event) => {
     data = {};
   }
   const title = typeof data.title === "string" && data.title ? data.title : "Taventra Hub";
-  const url = typeof data.url === "string" && data.url.startsWith("/") ? data.url : "/";
+  let url = typeof data.url === "string" && data.url.startsWith("/") ? data.url : "/";
+  // Open through /app/<org>/notifications/<id>, which marks it read and then redirects.
+  const org = /^\/app\/([a-z0-9-]+)\//.exec(url);
+  const id = typeof data.tag === "string" ? data.tag : "";
+  if (org && /^[0-9a-f-]{36}$/i.test(id)) url = `/app/${org[1]}/notifications/${id}`;
   event.waitUntil(
     self.registration.showNotification(title, {
       body: "Tap to open Taventra Hub.",
