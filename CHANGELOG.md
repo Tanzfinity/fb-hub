@@ -10,6 +10,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ### Docs — 04/12/2026 · Launch reminders (owner request)
 - New `docs/LAUNCH_REMINDERS.md`: one checklist of everything left behind for the end of the project: owner-only settings (Supabase email templates, sender, leaked-password protection, advisor warnings, old Ireland project), paid decisions, legal and compliance items, pending owner reviews, deferred features and housekeeping. Linked from PROGRESS.md and PROJECT_PLAN.md.
+- Owner request: "better reports" added to the deferred features in `docs/LAUNCH_REMINDERS.md`.
 
 ### Changed — 04/12/2026 · Follow-ups to the gaps (owner: "if anything needs to be fixed do it")
 - **Department managers' Build week is now tested end to end:** `stage-h4` has a Kitchen-only manager import Kitchen, Bar and property-wide shifts; the preview keeps the Kitchen shift, says "2 shifts skipped – not your department." and the save succeeds.
