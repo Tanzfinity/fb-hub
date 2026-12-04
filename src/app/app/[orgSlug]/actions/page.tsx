@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { AlertTriangle } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { getActionItems, ManagedActionList } from "@/components/action-centre/action-list";
 import { CheckboxTile } from "@/components/ui/checkbox-tile";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";

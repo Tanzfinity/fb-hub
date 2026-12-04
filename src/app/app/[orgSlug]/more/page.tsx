@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { LifeBuoy, LogOut } from "lucide-react";
 import { buildNavItems } from "@/components/app-shell/nav-items";
 import { SidebarLink } from "@/components/app-shell/nav-link";

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
 import { ChevronRight, IdCard, LogOut, ShieldCheck } from "lucide-react";
 import { buildNavItems } from "@/components/app-shell/nav-items";

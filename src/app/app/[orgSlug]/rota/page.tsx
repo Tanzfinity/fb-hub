@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { LabourCost } from "@/modules/hr/components/labour-cost";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
 import {
   CalendarDays,

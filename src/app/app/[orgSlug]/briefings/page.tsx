@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
 import { CheckCircle2, ChevronRight, Megaphone, PenLine } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";

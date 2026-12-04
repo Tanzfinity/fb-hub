@@ -67,6 +67,7 @@ A monorepo (Turborepo) is **not** needed yet; split only if native apps arrive.
 2. `src/core/tenancy.ts#getWorkspace(slug)` → verifies the user with the Auth server, loads the organisation **through RLS** (a non-member gets a 404, indistinguishable from "does not exist"), the membership, role permissions and enabled modules. Deduplicated per request with React `cache`.
 3. Pages/actions use `can()` / `requirePermission()` / `requireModule()` from the same workspace object. Navigation is built from these, so employees only see what applies to them.
 4. Every Server Action validates input with Zod schemas from `src/core/schemas.ts`.
+5. Links into `/app` use `@/components/ui/link`, which prefetches only on intent (pointer over, touch, focus). Workspace pages are dynamic with a `loading.tsx`, so a viewport prefetch renders the workspace layout on the server (workspace and properties queries) and is never cached in the browser; with `next/link` the sidebar alone caused about 60 server renders per page view. ESLint blocks `next/link` in `src/app/app`, `src/app/admin`, `src/modules` and `src/components` (except the public Help Centre).
 
 ## 4. Multi-tenancy model
 
@@ -213,3 +214,4 @@ The PWA is the mobile strategy until there is evidence (push reliability on iOS,
 | 02/12/2026 | **Database moved to London** (Supabase `eu-west-2`, project `ydqcnuypokrdcpplzaie`) so staff and HR data stay in the UK. A region cannot be changed, so a new Free-plan project was built from the migrations and the Ireland project paused (the Free plan allows two active projects). Started clean (test data only). Cost £0 | Implemented; owner to update Vercel env vars and Auth URLs |
 | 03/12/2026 | Function region pinned in `vercel.json` (`"regions": ["lhr1"]`) so it stays in London whatever the dashboard says | Implemented (owner approved) |
 | 01/12/2026 | Taventra Hub will not run payroll (PAYE/NI/RTI/pensions); it exports approved hours and pay data to UK payroll software | Proposed |
+| 04/12/2026 | Workspace links prefetch on intent only (`@/components/ui/link`), not on entering the viewport: viewport prefetches of dynamic routes were most of the database load | Implemented |
