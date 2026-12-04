@@ -129,3 +129,16 @@ export async function EventsTabs({ ws }: { ws: Workspace }) {
   if (can(ws, "events.manage")) tabs.push({ href: `${base}/rooms`, label: t("evRooms") });
   return <SectionTabList tabs={tabs} label={t("eventsLabel")} />;
 }
+
+export async function AssistantTabs({ ws }: { ws: Workspace }) {
+  const t = await getTranslations("app.sectionTabs");
+  const base = `/app/${ws.organisation.slug}/assistant`;
+  const tabs: SectionTab[] = [];
+  if (can(ws, "assistant.ask")) tabs.push({ href: base, label: t("aiSops"), exact: true });
+  if (can(ws, "assistant.copilot")) tabs.push({ href: `${base}/copilot`, label: t("aiCopilot") });
+  if (can(ws, "assistant.manage")) {
+    tabs.push({ href: `${base}/log`, label: t("aiLog") });
+    tabs.push({ href: `${base}/settings`, label: t("aiSettings") });
+  }
+  return <SectionTabList tabs={tabs} label={t("assistantLabel")} />;
+}

@@ -143,6 +143,17 @@ export async function buildNavSections(ws: Workspace): Promise<NavSection[]> {
       icon: "allergens",
     });
 
+  if (
+    m.has("assistant") &&
+    (can(ws, "assistant.ask") || can(ws, "assistant.copilot") || can(ws, "assistant.manage"))
+  )
+    knowledge.push({
+      href: `${base}/assistant`,
+      label: t("assistant"),
+      short: t("short.assistant"),
+      icon: "assistant",
+    });
+
   const admin: NavItem[] = [];
   if (can(ws, "locations.manage"))
     admin.push({ href: `${base}/settings/locations`, label: t("properties"), icon: "properties" });
@@ -207,6 +218,7 @@ export async function buildStaffTabs(ws: Workspace, unreadCount: number): Promis
       `${base}/audits`,
       `${base}/stock`,
       `${base}/events`,
+      `${base}/assistant`,
       `${base}/staff`,
       ...(m.has("rota") ? [`${base}/briefings`] : []),
     ],

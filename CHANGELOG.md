@@ -4,6 +4,18 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Added — 04/12/2026 · Phase 8A Assistant: AI Stages F–G without live AI (owner: "Start Phase 8 and lets do everything except the live AI calls")
+- New module **Assistant** (switch on in Settings → Modules), under Knowledge in the menu, with four tabs: Ask about SOPs, Manager Copilot, Log and Settings.
+- **Practice mode (the default, free):** answers are put together from the business's own records with no AI service, and nothing leaves Taventra Hub. Live AI answers are written and wired in but **switched off**: they need an AI account, a key the owner adds in Vercel, and the business switching to AI answers. Until then the AI choice in Settings is greyed out and the server refuses it.
+- **Ask about SOPs** (`assistant.ask`, given to roles that complete checklists): searches the business's **published** SOPs and shows the best-matching section with a link to the SOP. If no SOP answers it, it says so and never guesses.
+- **Allergy questions are never answered**: a question asking whether a dish or food is safe or suitable for someone with an allergy gets a fixed reply sending the person to the approved allergen information and the chef or manager on duty. These are stopped before any search or AI call and logged as "Allergy question".
+- **Manager Copilot** (`assistant.copilot`, given to roles that see reports): answers about today at the chosen property from records the person can already see: the Action Centre (most urgent first), their open tasks, events in the next 7 days, stock at or below the reorder level and today's shifts. Never reads HR & Pay data.
+- **Automation levels** (Settings, `assistant.manage`): *Suggest only* (no task suggestions), *Draft tasks for approval* (the default: follow-up tasks for the most urgent items, created only when a person clicks Create task) and *Create routine tasks* (follow-up tasks are created and given to the person who asked, skipping ones already open). The Copilot never changes any other record.
+- **Monthly limit** of AI answers (default 300, 0 turns AI answers off); practice answers are free and not counted. Changes to settings go in the audit log.
+- **Log:** everyone sees their own questions; assistant managers see the whole business's. Questions are kept for 90 days, then deleted every night.
+- Demo builder step 22 turns the assistant on in practice mode (also added on its own to the live demo on 04/12/2026; no full rebuild).
+- Migrations `p8a_assistant`, `p8a_assistant_audit_fix`, `p8a_demo_assistant`; test `assistant_test.sql` 12/12; unit tests for the allergy check, topics and SOP excerpts.
+
 ### Added — 04/12/2026 · Phase 7D Events and banqueting (owner: "I approve 7C for now and we will come back later to it before launch. Start 7D now") — approved by the owner 04/12/2026 ("I approve 7D for now but we will come back to it later before launch"); showcase demo fully rebuilt
 - New module **Events** (switch on in Settings → Modules) for weddings, private dining, parties, meetings, conferences, funerals and Christmas parties.
 - **Rooms** per property with seated and standing capacity and notes; archived, never deleted. Two provisional or confirmed events cannot overlap in the same room (the booking is refused, naming the clash).

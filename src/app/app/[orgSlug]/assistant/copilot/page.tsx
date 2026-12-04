@@ -1,0 +1,49 @@
+import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/app-shell/page-header";
+import { AssistantTabs } from "@/components/app-shell/section-tabs";
+import { createClient } from "@/lib/supabase/server";
+import { getCurrentProperty } from "@/core/properties";
+import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
+import { askCopilot, createSuggestedTask } from "@/modules/assistant/actions";
+import { AskPanel } from "@/modules/assistant/components/ask-panel";
+import { ModeBanner } from "@/modules/assistant/components/mode-banner";
+import { loadSettings } from "@/modules/assistant/data";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("assistant.copilot");
+  return { title: t("title") };
+}
+
+/** The Manager Copilot: questions about today's work, from records the manager can see. */
+export default async function CopilotPage({
+  params,
+}: PageProps<"/app/[orgSlug]/assistant/copilot">) {
+  const { orgSlug } = await params;
+  const ws = await getWorkspace(orgSlug);
+  requireModule(ws, "assistant");
+  requirePermission(ws, "assistant.copilot");
+  const t = await getTranslations("assistant.copilot");
+  const [settings, { current }] = await Promise.all([
+    loadSettings(ws, await createClient()),
+    getCurrentProperty(ws),
+  ]);
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title={t("title")}
+        description={current ? t("hintProperty", { property: current.name }) : t("hint")}
+      />
+      <AssistantTabs ws={ws} />
+      <ModeBanner ws={ws} mode={settings.mode} />
+      <AskPanel
+        orgSlug={ws.organisation.slug}
+        kind="copilot"
+        ask={askCopilot}
+        createTask={ws.enabledModules.has("tasks") ? createSuggestedTask : undefined}
+        examples={[t("example1"), t("example2"), t("example3"), t("example4")]}
+      />
+    </div>
+  );
+}

@@ -1208,11 +1208,45 @@ export type Database = {
         organisation_id: string; kind: string; ref_id: string; title: string | null; owner_id: string | null;
         snoozed_until: string | null; snooze_note: string | null; updated_by: string | null; updated_at: string;
       }>;
+      ai_settings: Tbl<{
+        organisation_id: string; mode: "practice" | "live"; automation_level: "suggest" | "draft" | "routine";
+        monthly_limit: number; updated_by: string | null; updated_at: string;
+      }>;
+      ai_requests: Tbl<{
+        id: string; organisation_id: string; user_id: string | null; location_id: string | null;
+        kind: "sop" | "copilot"; mode: "practice" | "live"; question: string;
+        outcome: "pending" | "answered" | "no_source" | "safety" | "declined" | "error";
+        model: string | null; input_tokens: number | null; output_tokens: number | null; sources: Json;
+        tasks_created: number; created_at: string; finished_at: string | null;
+      }>;
     };
     Views: {
       [_ in never]: never;
     };
     Functions: {
+      ai_save_settings: {
+        Args: { p_organisation_id: string; p_mode: string; p_automation_level: string; p_monthly_limit: number };
+        Returns: undefined;
+      };
+      ai_begin_request: {
+        Args: { p_organisation_id: string; p_kind: string; p_location_id: string | null; p_question: string; p_mode: string };
+        Returns: string;
+      };
+      ai_finish_request: {
+        Args: {
+          p_organisation_id: string; p_request_id: string; p_outcome: string; p_model: string | null;
+          p_input_tokens: number; p_output_tokens: number; p_sources: Json; p_tasks_created: number;
+        };
+        Returns: undefined;
+      };
+      ai_usage: {
+        Args: { p_organisation_id: string };
+        Returns: { live_used: number; practice_used: number; monthly_limit: number }[];
+      };
+      assistant_search_sops: {
+        Args: { p_organisation_id: string; p_query: string; p_limit?: number };
+        Returns: { document_id: string; version_id: string; title: string; body: string; rank: number }[];
+      };
       allergen_suggestion: {
         Args: { p_recipe: string };
         Returns: {

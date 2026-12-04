@@ -1,0 +1,387 @@
+"use server";
+
+import { z } from "zod";
+import type { ActionResult } from "@/core/action-result";
+import { getCurrentProperty } from "@/core/properties";
+import {
+  ActionError,
+  invalidInput,
+  runAction,
+  throwDbError,
+  type ActionContext,
+  type Translate,
+} from "@/core/server-action";
+import { can } from "@/core/tenancy";
+import { addDays, londonLocalToIso, londonToday, formatDate } from "@/core/time";
+import {
+  AUTOMATION_LEVELS,
+  DEFAULT_SETTINGS,
+  detectTopics,
+  isAllergenSafetyQuestion,
+  isCopilotAllergenQuestion,
+  MAX_QUESTION,
+  MAX_SUGGESTIONS,
+  MODES,
+  type Answer,
+  type AutomationLevel,
+  type Mode,
+  type Outcome,
+  type Suggestion,
+} from "./constants";
+import {
+  isLiveConfigured,
+  liveCopilotAnswer,
+  LiveDeclined,
+  liveSopAnswer,
+  type LiveUsage,
+} from "./live";
+import { practiceCopilotAnswer, practiceSopAnswer } from "./practice";
+import { loadCopilotRecords } from "./records";
+
+const NS = "assistant";
+const questionSchema = z.string().trim().min(2).max(MAX_QUESTION);
+
+async function settingsFor(ctx: ActionContext) {
+  const { data } = await ctx.supabase
+    .from("ai_settings")
+    .select("mode, automation_level, monthly_limit")
+    .eq("organisation_id", ctx.ws.organisation.id)
+    .maybeSingle();
+  const s = data ?? DEFAULT_SETTINGS;
+  // Live answers need both the business's choice and a key on the server.
+  const mode: Mode = s.mode === "live" && isLiveConfigured() ? "live" : "practice";
+  return { mode, automation: s.automation_level as AutomationLevel };
+}
+
+async function begin(
+  ctx: ActionContext,
+  kind: "sop" | "copilot",
+  locationId: string | null,
+  q: string,
+  mode: Mode,
+) {
+  const { data, error } = await ctx.supabase.rpc("ai_begin_request", {
+    p_organisation_id: ctx.ws.organisation.id,
+    p_kind: kind,
+    p_location_id: locationId,
+    p_question: q,
+    p_mode: mode,
+  });
+  if (error) await throwDbError(error);
+  return data as string;
+}
+
+async function finish(
+  ctx: ActionContext,
+  id: string,
+  outcome: Exclude<Outcome, "pending">,
+  usage: LiveUsage | null,
+  sources: unknown[],
+  tasksCreated = 0,
+) {
+  // The log is best-effort: a failure here must not hide the answer.
+  await ctx.supabase.rpc("ai_finish_request", {
+    p_organisation_id: ctx.ws.organisation.id,
+    p_request_id: id,
+    p_outcome: outcome,
+    p_model: usage?.model ?? null,
+    p_input_tokens: usage?.inputTokens ?? 0,
+    p_output_tokens: usage?.outputTokens ?? 0,
+    p_sources: sources as never,
+    p_tasks_created: tasksCreated,
+  });
+}
+
+function safetyAnswer(
+  t: Translate,
+  base: string,
+  ctx: ActionContext,
+  kind: "sop" | "copilot",
+): Answer {
+  const sources = ctx.ws.enabledModules.has("allergens")
+    ? [{ title: t("safety.allergensLink"), href: `${base}/allergens` }]
+    : [];
+  return {
+    kind,
+    outcome: "safety",
+    mode: "practice",
+    paragraphs: [t("safety.body"), t("safety.next")],
+    sections: [],
+    sources,
+    suggestions: [],
+    automation: "suggest",
+  };
+}
+
+/** Staff question answered from the business's published SOPs. */
+export async function askSop(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return runAction(
+    fd,
+    { namespace: NS, module: "assistant", permissions: ["assistant.ask"], revalidate: false },
+    async (ctx) => {
+      const { ws, supabase, t, base } = ctx;
+      const parsed = questionSchema.safeParse(fd.get("question"));
+      if (!parsed.success) throw new ActionError(t("errors.question"));
+      const q = parsed.data;
+      const { current } = await getCurrentProperty(ws);
+      const locationId = current?.id ?? null;
+
+      if (isAllergenSafetyQuestion(q)) {
+        const id = await begin(ctx, "sop", locationId, q, "practice");
+        await finish(ctx, id, "safety", null, []);
+        return { status: "success", message: "", data: safetyAnswer(t, base, ctx, "sop") };
+      }
+
+      const { mode } = await settingsFor(ctx);
+      const id = await begin(ctx, "sop", locationId, q, mode);
+      const { data: hits, error } = await supabase.rpc("assistant_search_sops", {
+        p_organisation_id: ws.organisation.id,
+        p_query: q,
+        p_limit: mode === "live" ? 4 : 3,
+      });
+      if (error) {
+        await finish(ctx, id, "error", null, []);
+        throw new ActionError(t("errors.failed"));
+      }
+      const found = hits ?? [];
+      const sourceLog = found.map((h) => ({ type: "sop", id: h.document_id }));
+
+      if (mode === "practice" || !found.length) {
+        const a = practiceSopAnswer(t, base, q, found);
+        await finish(ctx, id, a.found ? "answered" : "no_source", null, sourceLog);
+        return {
+          status: "success",
+          message: "",
+          data: {
+            kind: "sop",
+            outcome: a.found ? "answered" : "no_source",
+            mode: "practice",
+            paragraphs: a.paragraphs,
+            sections: a.sections,
+            sources: a.sources,
+            suggestions: [],
+            automation: "suggest",
+          } satisfies Answer,
+        };
+      }
+
+      try {
+        const { answer, usage } = await liveSopAnswer(q, found);
+        const used = answer.used_sop_numbers
+          .map((n) => found[n - 1])
+          .filter((h): h is (typeof found)[number] => Boolean(h));
+        const outcome = answer.found ? "answered" : "no_source";
+        await finish(ctx, id, outcome, usage, sourceLog);
+        return {
+          status: "success",
+          message: "",
+          data: {
+            kind: "sop",
+            outcome,
+            mode: "live",
+            paragraphs: [answer.answer],
+            sections: answer.steps.length
+              ? [{ heading: null, lines: answer.steps.slice(0, 15) }]
+              : [],
+            sources: (used.length ? used : found.slice(0, 1)).map((h) => ({
+              title: h.title,
+              href: `${base}/sops/${h.document_id}`,
+            })),
+            suggestions: [],
+            automation: "suggest",
+          } satisfies Answer,
+        };
+      } catch (e) {
+        await finish(ctx, id, e instanceof LiveDeclined ? "declined" : "error", null, sourceLog);
+        throw new ActionError(
+          e instanceof LiveDeclined ? t("errors.declined") : t("errors.failed"),
+        );
+      }
+    },
+  );
+}
+
+/** Manager question answered from records the manager can already see. */
+export async function askCopilot(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return runAction(
+    fd,
+    { namespace: NS, module: "assistant", permissions: ["assistant.copilot"], revalidate: false },
+    async (ctx) => {
+      const { ws, supabase, t, base } = ctx;
+      const parsed = questionSchema.safeParse(fd.get("question"));
+      if (!parsed.success) throw new ActionError(t("errors.question"));
+      const q = parsed.data;
+      const { current } = await getCurrentProperty(ws);
+      const locationId = current?.id ?? null;
+
+      if (isCopilotAllergenQuestion(q)) {
+        const id = await begin(ctx, "copilot", locationId, q, "practice");
+        await finish(ctx, id, "safety", null, []);
+        return { status: "success", message: "", data: safetyAnswer(t, base, ctx, "copilot") };
+      }
+
+      const { mode, automation } = await settingsFor(ctx);
+      const id = await begin(ctx, "copilot", locationId, q, mode);
+      const topics = detectTopics(q);
+      const today = londonToday();
+      const records = await loadCopilotRecords(ws, supabase, locationId, topics, {
+        dayStart: londonLocalToIso(`${today}T00:00`)!,
+        dayEnd: londonLocalToIso(`${addDays(today, 1)}T00:00`)!,
+        weekEnd: londonLocalToIso(`${addDays(today, 8)}T00:00`)!,
+      });
+      const sourceLog = topics.map((topic) => ({ type: topic }));
+
+      let answer: Omit<Answer, "suggestions" | "automation"> & { suggestions: Suggestion[] };
+      let usage: LiveUsage | null = null;
+      if (mode === "practice") {
+        const a = practiceCopilotAnswer(t, base, topics, records);
+        answer = { kind: "copilot", outcome: "answered", mode, ...a };
+      } else {
+        try {
+          const live = await liveCopilotAnswer(q, records, formatDate(today));
+          usage = live.usage;
+          const practice = practiceCopilotAnswer(t, base, topics, records);
+          answer = {
+            kind: "copilot",
+            outcome: "answered",
+            mode,
+            paragraphs: live.answer.paragraphs.slice(0, 4),
+            sections: practice.sections,
+            sources: practice.sources,
+            suggestions: live.answer.suggested_tasks.slice(0, MAX_SUGGESTIONS).map((s, i) => ({
+              key: `live:${i}:${s.title.slice(0, 40)}`,
+              title: s.title.slice(0, 190),
+              detail: s.detail ? s.detail.slice(0, 500) : null,
+            })),
+          };
+        } catch (e) {
+          await finish(ctx, id, e instanceof LiveDeclined ? "declined" : "error", null, sourceLog);
+          throw new ActionError(
+            e instanceof LiveDeclined ? t("errors.declined") : t("errors.failed"),
+          );
+        }
+      }
+
+      // Automation level: suggest = text only; draft = the person creates each task;
+      // routine = tasks for the person asking are created now (never for anyone else).
+      const tasksOn = ws.enabledModules.has("tasks");
+      let suggestions = tasksOn && automation !== "suggest" ? answer.suggestions : [];
+      let created = 0;
+      if (automation === "routine" && suggestions.length) {
+        suggestions = await createOwnTasks(ctx, locationId, suggestions);
+        created = suggestions.filter((s) => s.taskId).length;
+      }
+      await finish(ctx, id, "answered", usage, sourceLog, created);
+      return {
+        status: "success",
+        message: "",
+        data: { ...answer, suggestions, automation } satisfies Answer,
+      };
+    },
+  );
+}
+
+/** Creates assistant tasks for the person asking, skipping ones they already have open. */
+async function createOwnTasks(
+  ctx: ActionContext,
+  locationId: string | null,
+  suggestions: Suggestion[],
+) {
+  const { ws, supabase } = ctx;
+  const { data: existing } = await supabase
+    .from("tasks")
+    .select("title")
+    .eq("organisation_id", ws.organisation.id)
+    .eq("assignee_id", ws.user.id)
+    .eq("source_type", "assistant")
+    .eq("status", "open")
+    .limit(200);
+  const have = new Set((existing ?? []).map((x) => x.title));
+  const out: Suggestion[] = [];
+  for (const s of suggestions) {
+    if (have.has(s.title)) {
+      out.push({ ...s, taskId: null });
+      continue;
+    }
+    const { data, error } = await supabase
+      .from("tasks")
+      .insert({
+        organisation_id: ws.organisation.id,
+        location_id: locationId,
+        title: s.title,
+        description: s.detail,
+        assignee_id: ws.user.id,
+        source_type: "assistant",
+      })
+      .select("id")
+      .single();
+    out.push({ ...s, taskId: error ? null : data.id });
+  }
+  return out;
+}
+
+const taskSchema = z.object({
+  title: z.string().trim().min(2).max(200),
+  detail: z.string().trim().max(2000).optional(),
+});
+
+/** "Draft" level: the manager creates a suggested task for themselves. */
+export async function createSuggestedTask(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return runAction(fd, { namespace: NS, module: "assistant" }, async (ctx) => {
+    const { ws, supabase, t } = ctx;
+    if (!ws.enabledModules.has("tasks") || !can(ws, "assistant.copilot")) {
+      throw new ActionError(t("errors.tasksOff"));
+    }
+    const parsed = taskSchema.safeParse({
+      title: fd.get("title"),
+      detail: fd.get("detail") || undefined,
+    });
+    if (!parsed.success) return invalidInput();
+    const { current } = await getCurrentProperty(ws);
+    const { data, error } = await supabase
+      .from("tasks")
+      .insert({
+        organisation_id: ws.organisation.id,
+        location_id: current?.id ?? null,
+        title: parsed.data.title,
+        description: parsed.data.detail ?? null,
+        assignee_id: ws.user.id,
+        source_type: "assistant",
+      })
+      .select("id")
+      .single();
+    if (error) await throwDbError(error);
+    return { message: t("taskCreated"), data: { taskId: data!.id } };
+  });
+}
+
+const settingsSchema = z.object({
+  mode: z.enum(MODES),
+  automation: z.enum(AUTOMATION_LEVELS),
+  limit: z.coerce.number().int().min(0).max(100000),
+});
+
+export async function saveAssistantSettings(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return runAction(
+    fd,
+    { namespace: NS, module: "assistant", permissions: ["assistant.manage"] },
+    async ({ ws, supabase, t }) => {
+      const parsed = settingsSchema.safeParse({
+        mode: fd.get("mode"),
+        automation: fd.get("automation"),
+        limit: fd.get("limit"),
+      });
+      if (!parsed.success) return invalidInput();
+      if (parsed.data.mode === "live" && !isLiveConfigured()) {
+        throw new ActionError(t("settings.liveNotConnected"));
+      }
+      const { error } = await supabase.rpc("ai_save_settings", {
+        p_organisation_id: ws.organisation.id,
+        p_mode: parsed.data.mode,
+        p_automation_level: parsed.data.automation,
+        p_monthly_limit: parsed.data.limit,
+      });
+      if (error) await throwDbError(error);
+    },
+  );
+}

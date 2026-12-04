@@ -21,7 +21,8 @@ From PROGRESS.md §8 and COMPLIANCE_CHECKLIST §7:
 - [ ] **Domain.**
 - [ ] **Legal review**: terms, privacy policy, DPA, cookie statement, allergen and food safety wording (7.3, 1.2, 1.4).
 - [ ] **Penetration test** before scale (2.9).
-- [ ] **AI budget**, before AI Stages F–G.
+- [ ] **AI budget and switching on live answers** (Phase 8A built in practice mode). Steps: approve a monthly AI budget and record it in BUDGET.md; open an Anthropic API account and set a spend limit there; accept its commercial terms and DPA (add Anthropic as a sub-processor, COMPLIANCE 12.2); add `ANTHROPIC_API_KEY` in Vercel (server only, never committed); re-check model prices and the models in `src/modules/assistant/live.ts`; then a business manager chooses AI answers in Assistant → Settings. Test with the monthly limit set low first.
+- [ ] **AI answers when the main model is busy or declines:** today a declined or failed live answer is logged and the person is told to try again; consider a fallback model before launch.
 
 ## 3. Legal and compliance (COMPLIANCE_CHECKLIST.md)
 
@@ -61,6 +62,8 @@ Accessibility:
 - [ ] Phase 7C Stock: approved 04/12/2026, owner will re-check it before launch. Gaps by design for now: no till/POS link (sales are not taken off), no purchase orders or emailing suppliers (the order list is print-only), no recipe costing or transfers between properties as a single step (use an adjustment at each), counts apply as soon as a stocktake is submitted (sign-off is a review, not a gate). Privacy notice to cover supplier contacts and staff names on stock records (10.4).
 - [ ] Phase 7D Events & banqueting: approved 04/12/2026 ("I approve 7D for now but we will come back to it later before launch"); re-check before launch. Gaps by design for now: no online enquiry form, contracts, invoices or payments (deposits are recorded only), no calendar view or room availability grid (list by date only), no link to the rota for event staffing or to stock for ordering, no menu packages or costing beyond priced sheet lines, no emails to organisers. Before launch: privacy notice for organisers and guests' dietary needs, including the Article 9 condition for health data and a retention period (11.2, 11.3).
 - [ ] Customer interviews: 8–12 operator conversations (still open).
+
+- [ ] Phase 8A Assistant: built 04/12/2026 in practice mode, awaiting the owner's review. Live AI answers are off until the steps in §2 are done.
 
 ## 5. Deferred features (not started; each needs approval)
 

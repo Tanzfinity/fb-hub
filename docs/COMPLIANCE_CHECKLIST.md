@@ -166,6 +166,16 @@ _Owner decisions are marked **Decision**._
 | 11.4 | Issued function sheets cannot be changed and record who issued them and when; changes create a new version with a note. | ☑ | **[V]** No write grants on events tables; `ev_sheet_versions` is insert-only through `ev_issue_sheet`; audit triggers (`events_test.sql`). |
 | 11.5 | Quoted values in Reports are as entered, not invoices or accounts; deposits are recorded, not taken (no payments). | ☑ | **[V]** No payment integration; the Reports card says values are as entered on each booking. |
 
+## 12. Assistant and AI (Phase 8A)
+
+| # | Item | Status | Evidence / notes |
+|---|---|---|---|
+| 12.1 | The assistant never says whether a dish or food is safe or suitable for someone with an allergy, and never claims an answer makes the business legally compliant or food safe. | ☑ | **[V]** Built 04/12/2026: allergy-safety questions are stopped before any search or AI call and get a fixed reply pointing to the approved allergen information and the chef or manager (`isAllergenSafetyQuestion`, unit tests; logged as "safety"); the AI instructions repeat both rules; every answer carries a disclaimer. |
+| 12.2 | An AI service would be a **sub-processor**: questions, SOP text and record summaries (which can include staff names in record titles) would be sent to it. Before switching live: its DPA and commercial terms, data location and whether inputs are used for training, listed in the privacy notice (1.13). | ☐ | **[A]** Not activated: no account, key or data sent (practice mode only). Terms not yet researched; check before the owner approves the AI budget. |
+| 12.3 | The assistant only uses what the asking person can already see, and never HR & Pay data. | ☑ | **[V]** All reads run as the signed-in person under RLS (`assistant_search_sops` is SECURITY INVOKER, published versions only); the Copilot reads Action Centre, tasks, events, stock and shifts only; module, permission and property checks in `ai_begin_request` (`assistant_test.sql`). |
+| 12.4 | Questions are personal data (they name the asker and may mention others). Keep them only as long as needed. | ◐ | **[V]** Questions kept 90 days, then deleted nightly (`purge-ai-requests`); answers are not stored. People see their own; only `assistant.manage` sees everyone's. **[A]** Cover in the privacy notice with the 90-day period before launch. |
+| 12.5 | AI actions stay under human control. | ☑ | **[V]** The Copilot only suggests; at most it creates follow-up tasks given to the person who asked (routine level, chosen by a manager); it never changes any other record. Settings changes are audit-logged. |
+
 ### Sources checked on 02/12/2026
 - **ICO:**
   - [Data protection fee](https://ico.org.uk/for-organisations/data-protection-fee/data-protection-fee)

@@ -30,6 +30,7 @@ import {
   Wrench,
   Package,
   PartyPopper,
+  Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -61,6 +62,7 @@ const ICONS: Record<string, LucideIcon> = {
   audits: ClipboardList,
   stock: Package,
   events: PartyPopper,
+  assistant: Sparkles,
 };
 
 export type NavItem = {

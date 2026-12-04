@@ -29,6 +29,7 @@ _Last updated: 01/12/2026 · Total budget: **£100** · Approved spend to date: 
 | Stripe | Billing | Pay-as-you-go fees per transaction | No fixed fee | Prepared, not activated. |
 | Translation API | Multilingual content | Various | Usage-based | Not permitted without approval. |
 | Error monitoring | Sentry free tier | £0 | Verify commercial terms of free tier | Optional, Phase 8. |
+| AI service (Anthropic API) | Live answers for the Assistant (Phase 8A) | Pay per use, by tokens | Not estimated here; re-check current prices before any request | **Not activated (04/12/2026).** The Assistant runs in practice mode at £0. Needs an approved monthly budget, an account with a spend limit and a key added by the owner. The in-app monthly limit (default 300 answers) caps use per business. |
 
 ## 3. Budget assessment
 

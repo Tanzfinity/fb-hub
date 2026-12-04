@@ -244,6 +244,12 @@ _Last updated: 01/12/2026_
 - The food safety summary is labelled as a summary of records, not a hygiene rating or proof of compliance.
 - Tests: `reports_p6c_test.sql` 8/8 (figures, pro-rata budgets, a single-property manager sees nothing for another property, today not counted against equipment checks, team members refused, period limit, module gating, cross-tenant and anon).
 
+## 1aa. Assistant (Phase 8A, 04/12/2026)
+- Tables `ai_settings` and `ai_requests`: RLS on, select only for signed-in users (settings: module enabled; requests: your own, or all with `assistant.manage`); every write goes through SECURITY DEFINER functions with `search_path = ''` that check the module, the permission for the kind of question and property access (`assistant_test.sql` 12/12, including cross-business isolation).
+- SOP search is SECURITY INVOKER and returns only published current versions, so it never widens access.
+- The AI key (`ANTHROPIC_API_KEY`) is server-only (`live.ts` imports `server-only`), not set anywhere today, never committed; the browser never calls the AI service. Without it the server refuses live mode.
+- Live use is capped per business by a monthly limit enforced in SQL; questions are capped at 500 characters; prompts tell the model to use only the given records and never make allergen-safety or compliance claims, and allergy-safety questions never reach it.
+
 ## 2. Rules (mandatory)
 
 1. **Never** commit secrets. Only `.env.example` with placeholder names is committed.

@@ -279,7 +279,8 @@
         "maintenance": "Repairs",
         "audits": "Audits",
         "stock": "Stock",
-        "events": "Events"
+        "events": "Events",
+        "assistant": "Assistant"
       },
       "briefings": "Daily Briefings",
       "briefing": "Briefing",
@@ -297,7 +298,8 @@
       "maintenance": "Maintenance",
       "audits": "Audits",
       "stock": "Stock",
-      "events": "Events"
+      "events": "Events",
+      "assistant": "Assistant"
     },
     "workspaceSwitcher": "Switch organisation",
     "allLocations": "All properties",
@@ -412,7 +414,12 @@
       "eventsLabel": "Events sections",
       "evEvents": "Events",
       "evTasks": "My tasks",
-      "evRooms": "Rooms"
+      "evRooms": "Rooms",
+      "aiSops": "Ask about SOPs",
+      "aiCopilot": "Manager Copilot",
+      "aiLog": "Log",
+      "aiSettings": "Settings",
+      "assistantLabel": "Assistant sections"
     },
     "search": {
       "label": "Search",
@@ -730,7 +737,8 @@
     "briefings": "Daily Briefings",
     "rota": "Rota",
     "time_attendance": "Time & Attendance",
-    "hr_pay": "HR & Pay"
+    "hr_pay": "HR & Pay",
+    "assistant": "Assistant"
   },
   "departmentKinds": {
     "kitchen": "Kitchen",
@@ -770,7 +778,8 @@
     "maintenance": "Equipment and maintenance",
     "audits": "Audits and inspections",
     "stock": "Stock",
-    "events": "Events and banqueting"
+    "events": "Events and banqueting",
+    "assistant": "Assistant"
   },
   "actions": {
     "saved": "Saved.",
@@ -5661,6 +5670,156 @@
       "archived": "Archived",
       "archivedTitle": "Archived rooms",
       "restore": "Restore"
+    }
+  },
+  "assistant": {
+    "ask": "Ask",
+    "enterHint": "Press Enter to ask, Shift and Enter for a new line. Up to {max} characters.",
+    "tryAsking": "Try asking:",
+    "modePractice": "Practice mode",
+    "modeLive": "AI answer",
+    "sources": "Taken from:",
+    "taskCreated": "Task created for you.",
+    "disclaimerSop": "Answers come only from your published SOPs. Check the full SOP if you are unsure, and ask your manager. This does not replace training or make anything legally compliant.",
+    "disclaimerCopilot": "Based only on records you can already see. Check before you act; nothing is changed until a person does it.",
+    "banner": {
+      "practiceTitle": "Practice mode",
+      "practice": "Answers are put together from your own records without any AI service. Nothing you ask leaves Taventra Hub.",
+      "liveTitle": "AI answers are on",
+      "live": "Your question and the records needed to answer it are sent to the AI service. Personal HR and pay details are never sent.",
+      "settingsLink": "Assistant settings"
+    },
+    "safety": {
+      "title": "Allergy questions are not answered here",
+      "body": "The assistant never says whether a dish or food is safe for someone with an allergy or intolerance.",
+      "next": "Check the approved allergen information for the dish, and ask the chef or the manager on duty before you tell the guest anything.",
+      "allergensLink": "Approved allergen information"
+    },
+    "errors": {
+      "question": "Ask a question between 2 and 500 characters long.",
+      "failed": "The assistant could not answer just now. Try again in a moment.",
+      "declined": "The assistant could not answer that question. Try asking it another way.",
+      "tasksOff": "Tasks are switched off for this business."
+    },
+    "suggested": {
+      "heading": "Suggested tasks",
+      "draftHint": "Nothing is created until you choose. Each task is given to you.",
+      "routineHint": "Your business lets the assistant create these for you. They are labelled as created by the assistant.",
+      "create": "Create task",
+      "created": "Task created",
+      "alreadyOpen": "You already have this task open"
+    },
+    "sop": {
+      "title": "Ask about SOPs",
+      "hint": "Ask how something is done here. Answers come only from your business's published SOPs.",
+      "label": "Your question",
+      "placeholder": "For example: How do I close down the fryer?",
+      "example1": "How do I wash my hands properly?",
+      "example2": "What do I do if the fire alarm goes off?",
+      "example3": "How do I clean a guest room?",
+      "noSource": "I could not find a published SOP that answers this. Ask your manager, or look in the SOP library.",
+      "fromSop": "From the SOP “{title}”:",
+      "openFull": "Open the SOP to read the full steps."
+    },
+    "copilot": {
+      "title": "Manager Copilot",
+      "hint": "Ask about today's work. Answers use only records you can already see.",
+      "hintProperty": "Ask about today's work at {property}. Answers use only records you can already see.",
+      "label": "Your question",
+      "placeholder": "For example: What needs my attention today?",
+      "example1": "What needs my attention today?",
+      "example2": "What events are coming up this week?",
+      "example3": "What stock is running low?",
+      "example4": "Who is working today?",
+      "attentionCount": "There {count, plural, one {is # item} other {are # items}} in the Action Centre, {urgent, plural, =0 {none of them urgent} one {# urgent} other {# urgent}}.",
+      "attentionNone": "Nothing needs attention in the Action Centre right now.",
+      "attentionHeading": "Most urgent first",
+      "dueAt": "due {when}",
+      "sourceActions": "Action Centre",
+      "tasksOff": "Tasks are switched off for this business.",
+      "tasksNone": "You have no open tasks.",
+      "tasksCount": "You have {count, plural, one {# open task} other {# open tasks}}.",
+      "tasksHeading": "Your open tasks",
+      "sourceTasks": "Tasks",
+      "eventsOff": "Events are switched off, or you cannot see them.",
+      "eventsNone": "No provisional or confirmed events in the next seven days.",
+      "eventsCount": "{count, plural, one {# event} other {# events}} in the next seven days.",
+      "eventsHeading": "Coming up",
+      "eventLine": "{title} · {date} at {time} · {guests} guests",
+      "sourceEvents": "Events",
+      "stockOff": "Stock is switched off, or you cannot see it.",
+      "stockNone": "Nothing is at or below its reorder level.",
+      "stockCount": "{count, plural, one {# item is} other {# items are}} at or below the reorder level.",
+      "stockHeading": "Low or out of stock",
+      "stockOut": "{name}: out of stock",
+      "stockLow": "{name}: {onHand} left (reorder at {reorder})",
+      "sourceStock": "Stock to reorder",
+      "shiftsOff": "The rota is switched off, or you cannot see it.",
+      "shiftsNone": "No published shifts start today.",
+      "shiftsCount": "{count, plural, one {# published shift starts} other {# published shifts start}} today, the first at {first}. {open, plural, =0 {All are filled.} one {# is still open.} other {# are still open.}}",
+      "sourceRota": "Rota",
+      "followUp": "Follow up: {title}"
+    },
+    "settings": {
+      "title": "Assistant settings",
+      "hint": "Choose how the assistant answers, what it may do and how many AI answers a month it may use.",
+      "usageTitle": "This month",
+      "usagePractice": "{count, plural, one {# practice answer} other {# practice answers}} (free).",
+      "usageLive": "{count} of {limit} AI answers used.",
+      "formTitle": "How it works",
+      "notConnectedTitle": "No AI service connected",
+      "notConnected": "AI answers need an account with the AI service and a key added by the platform owner. Until then the assistant uses practice mode, which costs nothing.",
+      "liveNotConnected": "AI answers cannot be switched on until an AI service is connected.",
+      "modeLabel": "Answers",
+      "modePractice": "Practice mode",
+      "modePracticeHint": "Answers put together from your records with no AI service. Free, and nothing leaves Taventra Hub.",
+      "modeLive": "AI answers",
+      "modeLiveHint": "Written by the AI service ({sop} for SOP questions, {copilot} for the Copilot). Each answer counts towards the monthly limit.",
+      "automationLabel": "What the Copilot may do",
+      "automation": {
+        "suggest": "Suggest only",
+        "draft": "Draft tasks for approval",
+        "routine": "Create routine tasks"
+      },
+      "automationHint": {
+        "suggest": "The Copilot only answers. It never offers to create anything.",
+        "draft": "The Copilot suggests follow-up tasks. A person chooses which ones to create.",
+        "routine": "The Copilot creates follow-up tasks for the person asking, never for anyone else. Each one is labelled and logged."
+      },
+      "limitLabel": "AI answers a month",
+      "limitHint": "When the limit is reached, AI answers stop until the 1st of next month. Practice answers are not counted. 0 stops AI answers.",
+      "save": "Save settings",
+      "rulesTitle": "Rules the assistant always follows",
+      "rule1": "It only reads records the person asking could already open.",
+      "rule2": "It never says whether food is safe for someone with an allergy, and never changes allergen records.",
+      "rule3": "It never sees HR and pay details.",
+      "rule4": "It never claims that anything makes the business legally compliant or food safe.",
+      "rule5": "Questions are kept for 90 days, then deleted."
+    },
+    "log": {
+      "title": "Assistant log",
+      "hint": "Questions asked in the last 90 days, newest first (up to 200).",
+      "loadError": "The log could not be loaded. Try again.",
+      "noneTitle": "No questions yet",
+      "none": "Questions asked to the assistant will appear here.",
+      "tokens": "{input} in / {output} out",
+      "tasks": "{count, plural, one {# task created} other {# tasks created}}",
+      "outcome": {
+        "pending": "Not finished",
+        "answered": "Answered",
+        "no_source": "No SOP found",
+        "safety": "Allergy question",
+        "declined": "Not answered",
+        "error": "Error"
+      },
+      "kind": {
+        "sop": "SOP question",
+        "copilot": "Copilot"
+      },
+      "mode": {
+        "practice": "Practice",
+        "live": "AI"
+      }
     }
   }
 }
