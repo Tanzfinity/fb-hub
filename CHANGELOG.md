@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Changed — 04/12/2026 · Showcase demo: four weeks of checklist history (owner: "add checklist history to the demo and rebuild")
+- New demo step `private.demo_checklist_history` (migration `20261204035612_p6_showcase_demo_checklists`), run before step 16: the demo properties and checklist templates are dated four weeks back, and every daily checklist gets a run for each of the last 27 days. A fixed per-day pattern misses about 9% and finishes about 8% late in the older fortnight, then 4% and 5% in the latest, so Reports show an improving trend. Readings stay in range. Fictional data only. Demo rebuilt 04/12/2026 (196 runs; Reports go back to 07/11/2026; the previous week shows 96% done, 93% on time).
+
+### Fixed — 04/12/2026 · Reports no longer count today's checklists before they are due
+- `report_operations` (migration `20261204104358_p6c_report_operations_today`) counted every checklist scheduled for today as due, so a morning report marked down work that was not yet due. Today's checklists now count once their due time has passed or they are done; earlier days are unchanged. This matches the 6C food safety fix. `reports_test.sql` 7/7 and `reports_p6c_test.sql` 8/8 pass.
+
 ### Docs — 04/12/2026 · Email providers: second-pass research (owner: "do a deeper research for an email provider")
 - `docs/EMAIL_PROVIDERS.md` rewritten: 15 providers, quotes from the providers' own help, terms and DPA pages (via search extracts; their sites are still blocked from this session, so nothing is [V]), Supabase SMTP constraints, UK GDPR transfer notes, owner decisions and a list of unverified or conflicting facts. Recommendation for the pilot: Brevo free, then Scaleway TEM, then Resend free (US data storage). Nothing signed up for.
 
