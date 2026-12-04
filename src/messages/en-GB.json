@@ -4359,5 +4359,176 @@
     "acknowledged": "Acknowledged",
     "awaiting": "Waiting",
     "writeHandover": "Write a handover"
+  },
+  "help": {
+    "meta": {
+      "title": "Help Centre",
+      "description": "Step-by-step guides with screenshots for setting up and using Taventra Hub."
+    },
+    "nav": {
+      "label": "Help Centre",
+      "home": "Help Centre",
+      "signIn": "Sign in",
+      "demo": "Try the demo"
+    },
+    "eyebrow": "Help Centre",
+    "title": "How can we help?",
+    "intro": "Step-by-step guides with screenshots for setting up and using Taventra Hub. The screenshots show a fictional demo business, so names and figures are made up.",
+    "search": {
+      "label": "Search the guides",
+      "placeholder": "For example: rota, checklist, temperature",
+      "noResults": "No guides match “{query}”. Try a shorter word.",
+      "results": "{count, plural, one {# guide found} other {# guides found}}"
+    },
+    "sections": {
+      "gettingStarted": {
+        "title": "Getting started",
+        "description": "Sign in, find your way around and keep your account safe."
+      },
+      "setup": {
+        "title": "Setting up your business",
+        "description": "Properties, departments, modules, roles and inviting your team."
+      },
+      "everyday": {
+        "title": "Every day",
+        "description": "Today, the Action Centre, checklists, tasks, handovers, briefings and issues."
+      },
+      "rotaTime": {
+        "title": "Rota and time",
+        "description": "Build and publish the rota, leave, clocking in and timesheets."
+      },
+      "people": {
+        "title": "People",
+        "description": "Staff profiles, onboarding, skills, and HR and pay details."
+      },
+      "foodSafety": {
+        "title": "Food safety and allergens",
+        "description": "Temperatures, cleaning, deliveries, records, the inspection pack and allergens."
+      },
+      "reports": {
+        "title": "Reports",
+        "description": "Read your reports, compare periods and properties, and download them."
+      },
+      "staff": {
+        "title": "For team members",
+        "description": "Everything you need on your phone for your first shift."
+      }
+    },
+    "comingSoon": "Guides for this area are on the way.",
+    "guideCount": "{count, plural, one {# guide} other {# guides}}",
+    "audience": {
+      "everyone": "Everyone",
+      "managers": "Managers",
+      "staff": "Team members",
+      "owners": "Owners and admins"
+    },
+    "device": {
+      "desktop": "On a computer",
+      "phone": "On a phone"
+    },
+    "minutes": "About {n} min",
+    "guide": {
+      "back": "All guides",
+      "step": "Step {n}",
+      "onThisPage": "On this page",
+      "related": "Related guides",
+      "tryDemo": "Try it in the demo",
+      "tryDemoText": "Follow the steps in a sample business with fictional people. Nothing you do there affects a real business.",
+      "markersNote": "The numbers on each screenshot match the numbers in the steps.",
+      "enlarge": "Open the full-size screenshot",
+      "tip": "Tip",
+      "marker": "Marker {n}"
+    },
+    "disclaimer": "Taventra Hub helps your team keep records. It does not guarantee food safety, allergen accuracy or legal compliance, and its checks are not legal advice.",
+    "appLink": "Help",
+    "guides": {
+      "find-your-way-around": {
+        "title": "Find your way around",
+        "summary": "The main screen, the menu, the Action Centre and your account settings.",
+        "steps": {
+          "layout": {
+            "title": "Know the main screen",
+            "body": "After you sign in, you land on <b>Overview</b>. If you work for more than one business, switch between them with the business switcher <m>1</m>. The property picker <m>2</m> chooses which hotel, restaurant or bar you are looking at. The menu <m>3</m> takes you to each area; you only see the areas your role allows. Search <m>4</m> finds tasks, procedures and people, and the bell <m>5</m> shows your notifications.",
+            "alt": "The Overview screen on a computer, with the menu on the left, the property picker, search and notifications at the top, and today's figures and the Action Centre in the middle."
+          },
+          "actionCentre": {
+            "title": "Start with what needs you",
+            "body": "The cards at the top give today's figures. <b>Waiting for you</b> <m>1</m> counts everything that needs your attention. The Action Centre below lists those items, most urgent first: missed checklists, overdue tasks, handovers to acknowledge and open issues. Select an item <m>2</m> to open it and deal with it.",
+            "alt": "The Overview screen with the Waiting for you card and the first item in the Action Centre highlighted."
+          },
+          "account": {
+            "title": "Your account settings",
+            "body": "At the bottom of the menu, choose how the app looks <m>1</m>: Light, Dark or the same as your device. Set up two-step sign-in <m>2</m> to protect your account, and sign out <m>3</m> when you finish on a shared device.",
+            "tip": "Two-step sign-in is needed before anyone can see HR or pay details.",
+            "alt": "The bottom of the menu, with the Light, Dark and System choice, the Two-step sign-in link and the Sign out button highlighted."
+          }
+        }
+      },
+      "complete-a-checklist": {
+        "title": "Complete a checklist on your phone",
+        "summary": "Open today's checklists, tick items, record temperatures and finish.",
+        "steps": {
+          "open": {
+            "title": "Open today's checklists",
+            "body": "Tap <b>Tasks</b> <m>1</m> in the bar at the bottom of the screen, then the <b>Checklists</b> tab. Check the property picker <m>2</m> shows where you are working. Each checklist shows when it is due. Tap <b>Start</b>, or <b>Continue</b> <m>3</m> if someone has already begun it.",
+            "alt": "Today's checklists on a phone, with the Tasks button, the property picker and the Continue button highlighted."
+          },
+          "tick": {
+            "title": "Work through the items",
+            "body": "The bar at the top <m>1</m> shows how many items are done and how many required ones are left. For a yes-or-no item, tap <b>Mark as done</b>. It changes to <b>Done</b> <m>2</m> and shows <b>Saved</b>. Each answer saves as you go, so you can leave and come back.",
+            "alt": "A checklist on a phone showing 3 of 7 done, with the progress bar and a Done button highlighted."
+          },
+          "temperature": {
+            "title": "Record temperatures",
+            "body": "Type the reading in °C <m>1</m> and tap <b>Record</b> <m>2</m>. The safe range is shown above each reading. If a reading is outside it, the app tells you <m>3</m> and raises a corrective action for your manager. Follow your own procedure, for example move the stock and check again.",
+            "alt": "Temperature readings on a phone: a freezer reading with its Record button, and a fridge reading marked outside the safe range."
+          },
+          "finish": {
+            "title": "Finish the checklist",
+            "body": "Answer every required item, for example by tapping <b>Mark as done</b> <m>1</m>. Then tap <b>Complete checklist</b> <m>2</m>. A completed checklist cannot be changed, and your manager sees when it was done.",
+            "tip": "No signal? Keep going. Your answers are kept on your phone and sent when you are back online.",
+            "alt": "The end of a checklist on a phone, with a Mark as done button and the Complete checklist button highlighted."
+          }
+        }
+      },
+      "build-and-publish-the-rota": {
+        "title": "Build and publish the rota",
+        "summary": "Add shifts, check and save your changes, then publish the week to your team.",
+        "steps": {
+          "open": {
+            "title": "Open the rota for the right week",
+            "body": "Choose <b>Rota & Leave</b> <m>1</m> in the menu and check the property <m>2</m>. Use the arrows <m>3</m> to move between weeks. <b>Week</b> <m>4</m>, <b>Day</b>, <b>2 weeks</b> and <b>Month</b> change the view.",
+            "alt": "The rota on a computer, with Rota & Leave in the menu, the property picker, the next week arrow and the Week view highlighted."
+          },
+          "add": {
+            "title": "Add a shift",
+            "body": "Select <b>+ Add shift</b> in a person's row on the day you want. Enter the start and end times <m>1</m>, the break, a role if you want one and the department <m>2</m>, then select <b>Add shift</b> <m>3</m>.",
+            "tip": "To fill a whole week at once, use Build week to copy your shift templates or regular schedules.",
+            "alt": "The Add shift window on the rota, with the start time, the department and the Add shift button highlighted."
+          },
+          "unsaved": {
+            "title": "Check your changes",
+            "body": "New and changed shifts are marked <b>Unsaved</b> <m>1</m>. Nothing is saved yet. <b>Undo</b> <m>2</m> takes back your last change and <b>Discard</b> <m>3</m> drops them all. When you are happy, select <b>Review and save</b> <m>4</m>.",
+            "alt": "The rota with a new shift marked Unsaved, and the Undo, Discard and Review and save buttons highlighted."
+          },
+          "save": {
+            "title": "Review and save",
+            "body": "Taventra Hub checks your changes against your rota rules and working-time limits, and lists anything worth a look. Select <b>Save changes</b> <m>1</m>. Saved shifts are drafts: your team cannot see them yet.",
+            "tip": "The checks help you plan. They are not legal advice and cannot know every agreement or exception.",
+            "alt": "The Review and save changes window, showing no problems found, with the Save changes button highlighted."
+          },
+          "publish": {
+            "title": "Publish the week",
+            "body": "When the week is ready, select <b>Publish</b> <m>1</m>. The button shows how many changes will go out to the team.",
+            "alt": "The rota for a draft week, with the Publish 56 changes button highlighted."
+          },
+          "confirm": {
+            "title": "Confirm and tell the team",
+            "body": "Read any warnings, for example someone who said they are not available. Tick the box to confirm <m>1</m>, then select <b>Publish</b> <m>2</m>. Everyone with a new, changed or removed shift is notified.",
+            "alt": "The Publish this week window with two availability warnings, and the confirmation box and Publish button highlighted."
+          }
+        }
+      }
+    }
   }
 }

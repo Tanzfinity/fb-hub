@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { LogOut } from "lucide-react";
+import Link from "next/link";
+import { LifeBuoy, LogOut } from "lucide-react";
 import { buildNavItems } from "@/components/app-shell/nav-items";
 import { SidebarLink } from "@/components/app-shell/nav-link";
 import { ThemeSwitch } from "@/components/app-shell/theme-switch";
@@ -20,6 +21,7 @@ export default async function MorePage({ params }: PageProps<"/app/[orgSlug]/mor
   const ws = await getWorkspace(orgSlug);
   const t = await getTranslations("app.nav");
   const tc = await getTranslations("common");
+  const th = await getTranslations("help");
   const items = await buildNavItems(ws);
 
   return (
@@ -33,6 +35,13 @@ export default async function MorePage({ params }: PageProps<"/app/[orgSlug]/mor
         {items.map((item) => (
           <SidebarLink key={item.href} item={item} />
         ))}
+        <Link
+          href="/help"
+          className="text-muted-foreground hover:bg-surface-muted hover:text-foreground flex h-11 w-full items-center gap-3 rounded-md px-3 text-sm font-semibold"
+        >
+          <LifeBuoy className="size-5" aria-hidden />
+          {th("appLink")}
+        </Link>
         <ThemeSwitch className="my-2" />
         <form action={signOut}>
           <button

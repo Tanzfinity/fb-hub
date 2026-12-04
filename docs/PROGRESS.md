@@ -81,6 +81,7 @@ Still open:
 
 - **AI stages F–G** (Manager Copilot, staff SOP assistant, automation levels): waiting for an AI budget decision.
 - **Phase 6:** management intelligence (escalation, email notifications, trends).
+- **Help Centre** (owner request 04/12/2026): public `/help` with three sample guides built for the owner to review the style; the remaining guides (about 30, key steps only) follow once approved. A PDF version is left for later.
 - **Phase 7:** additional modules (stock, events, maintenance, audits, integrations).
 - **Phase 8:** pilot and launch preparation (security and performance testing, legal, pilot onboarding).
 - **Better reports** (owner request 04/12/2026): clearer, more useful reports than today's basic ones; overlaps with Phase 6.

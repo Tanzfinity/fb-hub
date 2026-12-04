@@ -1,0 +1,351 @@
+{
+  "checklist-complete": {
+    "src": "/help/checklist-complete.18b3acdb.webp",
+    "width": 780,
+    "height": 1688,
+    "device": "phone",
+    "markers": [
+      {
+        "n": 1,
+        "x": 8.46,
+        "y": 50.21,
+        "w": 83.08,
+        "h": 6.16
+      },
+      {
+        "n": 2,
+        "x": 4.1,
+        "y": 82.51,
+        "w": 91.79,
+        "h": 6.16
+      }
+    ]
+  },
+  "checklist-list": {
+    "src": "/help/checklist-list.2901ed4d.webp",
+    "width": 780,
+    "height": 1688,
+    "device": "phone",
+    "markers": [
+      {
+        "n": 1,
+        "x": 60,
+        "y": 93.36,
+        "w": 20,
+        "h": 6.64
+      },
+      {
+        "n": 2,
+        "x": 21.03,
+        "y": 1.6,
+        "w": 31.79,
+        "h": 4.27
+      },
+      {
+        "n": 3,
+        "x": 9.49,
+        "y": 77.13,
+        "w": 81.03,
+        "h": 5.21
+      }
+    ]
+  },
+  "checklist-temperature": {
+    "src": "/help/checklist-temperature.1bd52f73.webp",
+    "width": 780,
+    "height": 1688,
+    "device": "phone",
+    "markers": [
+      {
+        "n": 1,
+        "x": 8.46,
+        "y": 55.76,
+        "w": 52.12,
+        "h": 5.69
+      },
+      {
+        "n": 2,
+        "x": 62.63,
+        "y": 55.76,
+        "w": 28.91,
+        "h": 6.16
+      },
+      {
+        "n": 3,
+        "x": 21.03,
+        "y": 28.77,
+        "w": 66.15,
+        "h": 12.32
+      }
+    ]
+  },
+  "checklist-tick": {
+    "src": "/help/checklist-tick.b9744df7.webp",
+    "width": 780,
+    "height": 1688,
+    "device": "phone",
+    "markers": [
+      {
+        "n": 1,
+        "x": 7.44,
+        "y": 30.76,
+        "w": 85.13,
+        "h": 2.37
+      },
+      {
+        "n": 2,
+        "x": 8.46,
+        "y": 50.71,
+        "w": 83.08,
+        "h": 6.16
+      }
+    ]
+  },
+  "nav-account": {
+    "src": "/help/nav-account.201eb011.webp",
+    "width": 1920,
+    "height": 1120,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 1.25,
+        "y": 66.79,
+        "w": 22.4,
+        "h": 8.21
+      },
+      {
+        "n": 2,
+        "x": 1.25,
+        "y": 76.43,
+        "w": 22.4,
+        "h": 7.14
+      },
+      {
+        "n": 3,
+        "x": 1.25,
+        "y": 90.71,
+        "w": 22.4,
+        "h": 7.14
+      }
+    ]
+  },
+  "nav-action-centre": {
+    "src": "/help/nav-action-centre.19494745.webp",
+    "width": 2686,
+    "height": 1120,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 76.25,
+        "y": 25.57,
+        "w": 19.58,
+        "h": 20.36
+      },
+      {
+        "n": 2,
+        "x": 16.68,
+        "y": 63.25,
+        "w": 49.69,
+        "h": 11.07
+      }
+    ]
+  },
+  "nav-overview": {
+    "src": "/help/nav-overview.74ec7f5a.webp",
+    "width": 2880,
+    "height": 1800,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 0.83,
+        "y": 7.11,
+        "w": 14.93,
+        "h": 5.33
+      },
+      {
+        "n": 2,
+        "x": 20.42,
+        "y": 1.5,
+        "w": 12.99,
+        "h": 4
+      },
+      {
+        "n": 3,
+        "x": 0,
+        "y": 13.78,
+        "w": 16.6,
+        "h": 59.22
+      },
+      {
+        "n": 4,
+        "x": 73.89,
+        "y": 1.5,
+        "w": 20,
+        "h": 4
+      },
+      {
+        "n": 5,
+        "x": 94.72,
+        "y": 1.06,
+        "w": 3.06,
+        "h": 4.89
+      }
+    ]
+  },
+  "rota-add-shift": {
+    "src": "/help/rota-add-shift.a2c005ce.webp",
+    "width": 1920,
+    "height": 1144,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 36.38,
+        "y": 34.81,
+        "w": 13.23,
+        "h": 8.39
+      },
+      {
+        "n": 2,
+        "x": 36.38,
+        "y": 62.78,
+        "w": 27.29,
+        "h": 8.39
+      },
+      {
+        "n": 3,
+        "x": 36.38,
+        "y": 79.57,
+        "w": 9.66,
+        "h": 6.29
+      }
+    ]
+  },
+  "rota-open": {
+    "src": "/help/rota-open.f1d92cab.webp",
+    "width": 1920,
+    "height": 1328,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 1.25,
+        "y": 53.77,
+        "w": 22.4,
+        "h": 6.02
+      },
+      {
+        "n": 2,
+        "x": 30.63,
+        "y": 2.03,
+        "w": 19.48,
+        "h": 5.42
+      },
+      {
+        "n": 3,
+        "x": 60.79,
+        "y": 30.63,
+        "w": 5.63,
+        "h": 5.42
+      },
+      {
+        "n": 4,
+        "x": 32.29,
+        "y": 44.79,
+        "w": 8.76,
+        "h": 5.42
+      }
+    ]
+  },
+  "rota-publish": {
+    "src": "/help/rota-publish.8a506c87.webp",
+    "width": 1920,
+    "height": 1120,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 59.3,
+        "y": 46.86,
+        "w": 20.06,
+        "h": 6.43
+      }
+    ]
+  },
+  "rota-publish-confirm": {
+    "src": "/help/rota-publish-confirm.016b4b02.webp",
+    "width": 1920,
+    "height": 1126,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 19.48,
+        "y": 53.29,
+        "w": 1.67,
+        "h": 2.84
+      },
+      {
+        "n": 2,
+        "x": 68.13,
+        "y": 67.32,
+        "w": 12.29,
+        "h": 7.82
+      }
+    ]
+  },
+  "rota-review": {
+    "src": "/help/rota-review.3752862d.webp",
+    "width": 1920,
+    "height": 1120,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 59.19,
+        "y": 53.93,
+        "w": 16.95,
+        "h": 7.86
+      }
+    ]
+  },
+  "rota-unsaved": {
+    "src": "/help/rota-unsaved.2766dc6f.webp",
+    "width": 1920,
+    "height": 1506,
+    "device": "desktop",
+    "markers": [
+      {
+        "n": 1,
+        "x": 49.21,
+        "y": 33.88,
+        "w": 11.44,
+        "h": 7.31
+      },
+      {
+        "n": 2,
+        "x": 51.07,
+        "y": 91.9,
+        "w": 10.22,
+        "h": 4.78
+      },
+      {
+        "n": 3,
+        "x": 62.12,
+        "y": 91.9,
+        "w": 11.85,
+        "h": 4.78
+      },
+      {
+        "n": 4,
+        "x": 74.81,
+        "y": 91.9,
+        "w": 18,
+        "h": 4.78
+      }
+    ]
+  }
+}

@@ -1,6 +1,15 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { Bell, ChevronsUpDown, LogOut, MapPin, Plus, Search, ShieldCheck } from "lucide-react";
+import {
+  Bell,
+  ChevronsUpDown,
+  LifeBuoy,
+  LogOut,
+  MapPin,
+  Plus,
+  Search,
+  ShieldCheck,
+} from "lucide-react";
 import { Logo, LogoMark } from "@/components/brand/logo";
 import { signOut } from "@/app/(auth)/actions";
 import { isFrontline, type OrganisationSummary, type Workspace } from "@/core/tenancy";
@@ -33,6 +42,7 @@ export async function AppShell({
 }) {
   const t = await getTranslations("app");
   const tc = await getTranslations("common");
+  const th = await getTranslations("help");
   const base = `/app/${workspace.organisation.slug}`;
 
   const sections = await buildNavSections(workspace);
@@ -98,6 +108,15 @@ export async function AppShell({
                 <span className="collapsed:sr-only">{tc("security")}</span>
               </Link>
             )}
+            <Link
+              href="/help"
+              target="_blank"
+              title={th("appLink")}
+              className="text-muted-foreground hover:bg-surface-muted hover:text-foreground collapsed:justify-center flex h-10 w-full items-center gap-3 rounded-md px-3 text-sm"
+            >
+              <LifeBuoy className="size-5" aria-hidden />
+              <span className="collapsed:sr-only">{th("appLink")}</span>
+            </Link>
             <form action={signOut}>
               <button
                 type="submit"
@@ -114,7 +133,10 @@ export async function AppShell({
 
       <div className="flex min-w-0 flex-1 flex-col">
         {workspace.organisation.is_demo ? (
-          <div className="bg-accent text-accent-foreground flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-sm sm:px-8">
+          <div
+            data-demo-banner
+            className="bg-accent text-accent-foreground flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-sm sm:px-8"
+          >
             {workspace.organisation.demo_expires_at ? (
               <>
                 <span className="font-semibold">{t("demo.banner")}</span>

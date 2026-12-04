@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Added — 04/12/2026 · Help Centre: first sample guides for owner review (owner: "build a page on how to use the whole software with screenshots… first build only a few")
+- Public Help Centre at `/help` (no sign-in): search, eight sections (most marked "on the way") and three sample guides: **Find your way around** (computer), **Complete a checklist on your phone** and **Build and publish the rota**. Each step has text and a screenshot with numbered boxes over the controls to press; the step text carries the same numbers, so it reads without the pictures. Wording in the messages file (`help`), with the usual safety wording on food safety, allergens and legal advice.
+- Screenshots come from the fictional showcase demo with `scripts/help-screenshots.mjs` (`HELP_DEMO_PASSWORD=… node scripts/help-screenshots.mjs`): it signs in, hides the demo banner, finds each control, crops computer screens around the marked area, saves WebP files with a content hash in `public/help/` and the marker positions in `src/help/shots.json`. Forms are filled but not saved; the publish window is closed without publishing. The demo password is never stored in the repository.
+- **Help** link in the app's menu (opens in a new tab) and on the phone's More page.
+
 ### Changed — 04/12/2026 · Showcase demo: four weeks of checklist history (owner: "add checklist history to the demo and rebuild")
 - New demo step `private.demo_checklist_history` (migration `20261204035612_p6_showcase_demo_checklists`), run before step 16: the demo properties and checklist templates are dated four weeks back, and every daily checklist gets a run for each of the last 27 days. A fixed per-day pattern misses about 9% and finishes about 8% late in the older fortnight, then 4% and 5% in the latest, so Reports show an improving trend. Readings stay in range. Fictional data only. Demo rebuilt 04/12/2026 (196 runs; Reports go back to 07/11/2026; the previous week shows 96% done, 93% on time).
 
