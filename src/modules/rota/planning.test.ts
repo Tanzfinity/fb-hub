@@ -177,6 +177,22 @@ describe("leave balance", () => {
     });
     expect(b).toMatchObject({ booked: 5, pending: 2, left: 23 });
   });
+
+  it("counts part-day leave as a share of a leave day", () => {
+    const part = { kind: "annual_leave", startsOn: "2026-06-01", endsOn: "2026-06-01" };
+    const b = leaveBalance({
+      today: "2026-12-02",
+      startMonth: 1,
+      entitlement: 28,
+      dayHours: 8,
+      requests: [
+        { ...part, status: "approved", startTime: "09:00:00", endTime: "12:00:00" },
+        { ...part, status: "pending", startTime: "13:00", endTime: "17:00" },
+        { ...part, status: "approved", startTime: "06:00", endTime: "18:00" },
+      ],
+    });
+    expect(b).toMatchObject({ booked: 1.38, pending: 0.5, left: 26.63 });
+  });
 });
 
 describe("hourlyStaffing", () => {

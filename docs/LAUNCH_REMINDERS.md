@@ -74,8 +74,7 @@ From PROGRESS.md §7:
   - holiday pay for irregular hours.
 - **Leave:**
   - document uploads;
-  - different hours or team for each day of one leave;
-  - demo sample data for sick, part-day and pending leave.
+  - different hours or team for each day of one leave.
 - **Allergens:**
   - customer allergen requirements;
   - menus and PPDS labels;
@@ -88,5 +87,5 @@ From PROGRESS.md §7:
 
 ## 6. Housekeeping
 
-- [ ] The showcase demo (Oakmere) is rebuilt only when the owner asks. Rebuild it before demos to customers.
+- [ ] The showcase demo (Oakmere) is rebuilt only when the owner asks (last rebuilt 04/12/2026). Rebuild it before demos to customers.
 - [ ] Delete leftover `e2e-` test businesses before handing over.

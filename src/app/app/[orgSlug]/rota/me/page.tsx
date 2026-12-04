@@ -53,7 +53,7 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
 
   const { data: settingsRow } = await supabase
     .from("rota_settings")
-    .select("leave_year_start_month, default_leave_days")
+    .select("leave_year_start_month, default_leave_days, leave_day_hours")
     .eq("organisation_id", org)
     .maybeSingle();
   const startMonth = settingsRow?.leave_year_start_month ?? 1;
@@ -126,7 +126,7 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
       .maybeSingle(),
     supabase
       .from("leave_requests")
-      .select("kind, status, starts_on, ends_on")
+      .select("kind, status, starts_on, ends_on, start_time, end_time")
       .eq("organisation_id", org)
       .eq("membership_id", ws.membershipId)
       .eq("kind", "annual_leave")
@@ -220,11 +220,14 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
     today,
     startMonth,
     entitlement,
+    dayHours: Number(settingsRow?.leave_day_hours ?? 8),
     requests: (yearLeave.data ?? []).map((l) => ({
       kind: l.kind,
       status: l.status,
       startsOn: l.starts_on,
       endsOn: l.ends_on,
+      startTime: l.start_time,
+      endTime: l.end_time,
     })),
   });
   const colleagues = team

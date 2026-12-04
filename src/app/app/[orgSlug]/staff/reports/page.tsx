@@ -152,7 +152,7 @@ export default async function WorkforceReportsPage({
     access.leave
       ? supabase
           .from("rota_settings")
-          .select("leave_year_start_month, default_leave_days")
+          .select("leave_year_start_month, default_leave_days, leave_day_hours")
           .eq("organisation_id", org)
           .maybeSingle()
       : none,
@@ -172,7 +172,7 @@ export default async function WorkforceReportsPage({
   const leaveRes = access.leave
     ? await supabase
         .from("leave_requests")
-        .select("membership_id, kind, status, starts_on, ends_on")
+        .select("membership_id, kind, status, starts_on, ends_on, start_time, end_time")
         .eq("organisation_id", org)
         .in("status", ["approved", "pending"])
         .lte("starts_on", year.to)
@@ -184,6 +184,8 @@ export default async function WorkforceReportsPage({
           status: string;
           starts_on: string;
           ends_on: string;
+          start_time: string | null;
+          end_time: string | null;
         }[],
       };
 
@@ -217,6 +219,7 @@ export default async function WorkforceReportsPage({
             today,
             startMonth,
             entitlement: Number(entitlementOf.get(m.membershipId) ?? defaultDays),
+            dayHours: Number(rotaSettings.data?.leave_day_hours ?? 8),
             requests: (leaveRes.data ?? [])
               .filter((l) => l.membership_id === m.membershipId)
               .map((l) => ({
@@ -224,6 +227,8 @@ export default async function WorkforceReportsPage({
                 status: l.status,
                 startsOn: l.starts_on,
                 endsOn: l.ends_on,
+                startTime: l.start_time,
+                endTime: l.end_time,
               })),
           }),
         }))

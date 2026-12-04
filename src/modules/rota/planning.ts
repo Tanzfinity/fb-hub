@@ -203,19 +203,38 @@ export function daysInside(startsOn: string, endsOn: string, from: string, to: s
   return Math.round((ms(`${b}T12:00:00Z`) - ms(`${a}T12:00:00Z`)) / (24 * H)) + 1;
 }
 
-/** Approved and requested annual leave in the leave year, and what is left. */
+/**
+ * Approved and requested annual leave in the leave year, and what is left.
+ * Part-day leave (with a start and end time) counts as its hours divided by
+ * the business's leave day hours (default 8), never more than a whole day.
+ */
 export function leaveBalance(input: {
   today: string;
   startMonth: number;
   entitlement: number;
-  requests: { kind: string; status: string; startsOn: string; endsOn: string }[];
+  dayHours?: number;
+  requests: {
+    kind: string;
+    status: string;
+    startsOn: string;
+    endsOn: string;
+    startTime?: string | null;
+    endTime?: string | null;
+  }[];
 }) {
   const { from, to } = leaveYear(input.today, input.startMonth);
+  const dayHours = input.dayHours && input.dayHours > 0 ? input.dayHours : 8;
+  const round = (n: number) => Math.round(n * 100) / 100;
   let booked = 0;
   let pending = 0;
   for (const r of input.requests) {
     if (r.kind !== "annual_leave") continue;
-    const days = daysInside(r.startsOn, r.endsOn, from, to);
+    let days = daysInside(r.startsOn, r.endsOn, from, to);
+    if (r.startTime && r.endTime) {
+      const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+      const hours = Math.max(0, mins(r.endTime) - mins(r.startTime)) / 60;
+      days *= Math.min(1, hours / dayHours);
+    }
     if (r.status === "approved") booked += days;
     else if (r.status === "pending") pending += days;
   }
@@ -223,9 +242,9 @@ export function leaveBalance(input: {
     from,
     to,
     entitlement: input.entitlement,
-    booked,
-    pending,
-    left: input.entitlement - booked,
+    booked: round(booked),
+    pending: round(pending),
+    left: round(input.entitlement - booked),
   };
 }
 

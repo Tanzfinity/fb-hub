@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Changed — 04/12/2026 · Showcase demo rebuilt with the new features (owner request)
+- New demo step 15 (`private.demo_new_features`, migration `20261204002021_showcase_demo_new_features`), recorded as the general manager through the app's own functions: statutory sick leave tomorrow and the day after, with that person's shifts left open to cover (so the published week shows 2 changes to publish); a three-hour part-day appointment beside a shift that stays; a TOIL day a manager entered as pending; and rota and timesheet downloads so the Workforce reports **Downloads** list has entries. Fictional data only. Demo rebuilt 04/12/2026.
+- **Fix: part-day leave in leave balances.** Balances on Workforce reports, My shifts and the leave window counted any approved or requested holiday as whole days, so a three-hour appointment used a full day. Part-day leave now counts as its hours divided by the business's leave day hours (default 8), never more than one day; balances show up to two decimal places. Unit test added (151 tests).
+
 ### Docs — 04/12/2026 · Launch reminders (owner request)
 - New `docs/LAUNCH_REMINDERS.md`: one checklist of everything left behind for the end of the project: owner-only settings (Supabase email templates, sender, leaked-password protection, advisor warnings, old Ireland project), paid decisions, legal and compliance items, pending owner reviews, deferred features and housekeeping. Linked from PROGRESS.md and PROJECT_PLAN.md.
 

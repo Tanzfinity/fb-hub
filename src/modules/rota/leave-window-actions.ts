@@ -169,7 +169,7 @@ export async function previewLeave(input: z.input<typeof whenSchema>): Promise<A
         const year = leaveYear(today, startMonth);
         const { data: taken, error } = await supabase
           .from("leave_requests")
-          .select("kind, status, starts_on, ends_on")
+          .select("kind, status, starts_on, ends_on, start_time, end_time")
           .eq("organisation_id", org)
           .eq("membership_id", d.membershipId)
           .eq("kind", "annual_leave")
@@ -181,11 +181,14 @@ export async function previewLeave(input: z.input<typeof whenSchema>): Promise<A
           today,
           startMonth,
           entitlement: Number(person.data?.leave_days ?? settings.data?.default_leave_days ?? 28),
+          dayHours,
           requests: (taken ?? []).map((l) => ({
             kind: l.kind,
             status: l.status,
             startsOn: l.starts_on,
             endsOn: l.ends_on,
+            startTime: l.start_time,
+            endTime: l.end_time,
           })),
         });
         const part = d.startTime !== null ? round(hoursPerDay / dayHours) : 1;
