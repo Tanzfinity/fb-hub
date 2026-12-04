@@ -4,15 +4,18 @@ import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ArrowLeft } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, Select, Textarea } from "@/components/ui/form-controls";
+import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { Alert, Badge } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/core/schemas";
 import { can, getAssignableRoles, getWorkspace } from "@/core/tenancy";
+import { formatDate } from "@/core/time";
 import {
   deleteMember,
+  reactivateMember,
+  setMemberDates,
   setMemberStatus,
   updateMemberLocations,
   updateMemberRole,
@@ -36,7 +39,7 @@ export default async function MemberPage({
   const supabase = await createClient();
   const { data: member } = await supabase
     .from("memberships")
-    .select("id, user_id, role_id, status, deleted_at")
+    .select("id, user_id, role_id, status, deleted_at, starts_on, ends_on")
     .eq("id", membershipId)
     .eq("organisation_id", workspace.organisation.id)
     .maybeSingle();
@@ -80,6 +83,9 @@ export default async function MemberPage({
     (assignments ?? []).map((a) => [a.location_id, a.department_id ?? "all"] as const),
   );
   const name = profile?.preferred_name || profile?.full_name || profile?.email || t("unknown");
+  // Left: access ended after their last day. Leaving: an end date still to come.
+  const left = member.status === "suspended" && member.ends_on !== null;
+  const leaving = member.status === "active" && member.ends_on !== null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -94,9 +100,22 @@ export default async function MemberPage({
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="text-2xl font-extrabold">{name}</h2>
         <Badge tone="info">{currentRole?.name}</Badge>
-        {member.status === "suspended" ? <Badge tone="danger">{t("statusSuspended")}</Badge> : null}
+        {left ? (
+          <Badge tone="neutral">{t("statusLeft", { date: formatDate(member.ends_on!) })}</Badge>
+        ) : member.status === "suspended" ? (
+          <Badge tone="danger">{t("statusSuspended")}</Badge>
+        ) : leaving ? (
+          <Badge tone="warning">{t("statusLeaving", { date: formatDate(member.ends_on!) })}</Badge>
+        ) : null}
       </div>
-      <p className="text-muted-foreground -mt-4 text-sm">{profile?.email}</p>
+      <p className="text-muted-foreground -mt-4 text-sm">
+        {profile?.email}
+        {member.starts_on ? ` · ${t("startedOn", { date: formatDate(member.starts_on) })}` : ""}
+      </p>
+
+      {left ? (
+        <Alert tone="info">{t("leftExplainer", { date: formatDate(member.ends_on!) })}</Alert>
+      ) : null}
 
       {!canEditRole ? <Alert tone="info">{t("cannotEditHigherRole")}</Alert> : null}
 
@@ -180,6 +199,64 @@ export default async function MemberPage({
       </div>
 
       {canEditRole ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("datesTitle")}</CardTitle>
+            <CardDescription>{t("datesDescription")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ActionForm action={setMemberDates}>
+              <input type="hidden" name="orgSlug" value={slug} />
+              <input type="hidden" name="membershipId" value={member.id} />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field id="member-starts-on" label={t("startDate")}>
+                  <Input type="date" name="startsOn" defaultValue={member.starts_on ?? ""} />
+                </Field>
+                <Field id="member-ends-on" label={t("endDate")} hint={t("endDateHint")}>
+                  <Input type="date" name="endsOn" defaultValue={member.ends_on ?? ""} />
+                </Field>
+              </div>
+              {!left ? (
+                <label className="flex items-start gap-3 text-sm">
+                  <input
+                    type="checkbox"
+                    name="endNow"
+                    value="yes"
+                    className="accent-primary mt-1 size-4"
+                  />
+                  <span>{t("endNow")}</span>
+                </label>
+              ) : null}
+              <SubmitButton className="self-start">{t("saveDates")}</SubmitButton>
+            </ActionForm>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {canEditRole && left ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("reactivateTitle")}</CardTitle>
+            <CardDescription>{t("reactivateLeftDescription")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ActionForm action={reactivateMember}>
+              <input type="hidden" name="orgSlug" value={slug} />
+              <input type="hidden" name="membershipId" value={member.id} />
+              <Field
+                id="reactivate-starts-on"
+                label={t("newStartDate")}
+                hint={t("newStartDateHint")}
+              >
+                <Input type="date" name="startsOn" />
+              </Field>
+              <SubmitButton className="self-start">{t("reactivate")}</SubmitButton>
+            </ActionForm>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {canEditRole && !left ? (
         <Card>
           <CardHeader>
             <CardTitle>{t("accessTitle")}</CardTitle>

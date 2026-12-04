@@ -380,6 +380,60 @@ export async function deleteMember(_: ActionResult, fd: FormData) {
   return result;
 }
 
+const isoDate = z.iso.date();
+
+/**
+ * Start and end dates with the business. The end date is the person's last day:
+ * access ends after it, or at once with "end access now". They are kept (listed
+ * as having left) until a manager reactivates or deletes them.
+ */
+export async function setMemberDates(_: ActionResult, fd: FormData) {
+  return run(fd, ["people.manage"], async ({ ws, supabase, t }) => {
+    const membershipId = uuidSchema.safeParse(fd.get("membershipId"));
+    const startsOn = isoDate.or(z.literal("")).safeParse(str(fd, "startsOn"));
+    const endsOn = isoDate.or(z.literal("")).safeParse(str(fd, "endsOn"));
+    if (!membershipId.success || !startsOn.success || !endsOn.success) invalid(t);
+    if (membershipId.data === ws.membershipId) throw new ActionError(t("people.notYourself"));
+    if (startsOn.data && endsOn.data && endsOn.data < startsOn.data) {
+      throw new ActionError(t("people.datesOrder"));
+    }
+    const { data, error } = await supabase.rpc("set_member_dates", {
+      p_membership: membershipId.data,
+      p_starts_on: startsOn.data || null,
+      p_ends_on: endsOn.data || null,
+      p_end_now: str(fd, "endNow") === "yes",
+    });
+    if (error?.code === "P0002") throw new ActionError(t("errors.forbidden"));
+    if (error?.code === "22023") throw new ActionError(t("people.datesOrder"));
+    if (error) dbError(t, error);
+    return {
+      message:
+        data === "ended"
+          ? t("people.datesEnded")
+          : data === "leaving"
+            ? t("people.datesLeaving")
+            : t("people.datesSaved"),
+    };
+  });
+}
+
+/** Give someone who left (or was suspended) access again, optionally with a new start date. */
+export async function reactivateMember(_: ActionResult, fd: FormData) {
+  return run(fd, ["people.manage"], async ({ ws, supabase, t }) => {
+    const membershipId = uuidSchema.safeParse(fd.get("membershipId"));
+    const startsOn = isoDate.or(z.literal("")).safeParse(str(fd, "startsOn"));
+    if (!membershipId.success || !startsOn.success) invalid(t);
+    if (membershipId.data === ws.membershipId) throw new ActionError(t("people.notYourself"));
+    const { error } = await supabase.rpc("reactivate_member", {
+      p_membership: membershipId.data,
+      p_starts_on: startsOn.data || undefined,
+    });
+    if (error?.code === "P0002") throw new ActionError(t("errors.forbidden"));
+    if (error) dbError(t, error);
+    return { message: t("people.reactivated") };
+  });
+}
+
 /**
  * Where someone works: for each property, not there, the whole property, or one
  * department. Form fields are `assign_<locationId>` = "" | "all" | <departmentId>.

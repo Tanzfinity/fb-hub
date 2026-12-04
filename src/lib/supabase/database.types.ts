@@ -274,6 +274,8 @@ export type Database = {
         Row: {
           created_at: string;
           deleted_at: string | null;
+          starts_on: string | null;
+          ends_on: string | null;
           id: string;
           joined_at: string;
           organisation_id: string;
@@ -285,6 +287,8 @@ export type Database = {
         Insert: {
           created_at?: string;
           deleted_at?: string | null;
+          starts_on?: string | null;
+          ends_on?: string | null;
           id?: string;
           joined_at?: string;
           organisation_id: string;
@@ -296,6 +300,8 @@ export type Database = {
         Update: {
           created_at?: string;
           deleted_at?: string | null;
+          starts_on?: string | null;
+          ends_on?: string | null;
           id?: string;
           joined_at?: string;
           organisation_id?: string;
@@ -1103,6 +1109,19 @@ export type Database = {
       };
       delete_member: {
         Args: { p_membership: string; p_reason?: string };
+        Returns: undefined;
+      };
+      set_member_dates: {
+        Args: {
+          p_membership: string;
+          p_starts_on: string | null;
+          p_ends_on: string | null;
+          p_end_now?: boolean;
+        };
+        Returns: string;
+      };
+      reactivate_member: {
+        Args: { p_membership: string; p_starts_on?: string };
         Returns: undefined;
       };
       fs_cleaning_schedule: {

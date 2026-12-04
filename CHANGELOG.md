@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Added — 04/12/2026 · Start and end dates for people (owner: "On people put a start date and an end date on the business. When they end businesses can delete them, keep them and reactivate them when need it.")
+- Settings → People → a person: new "Start and end dates" card. The end date is their last day; they keep access until the end of it, then an hourly job ends it. "End their access now" ends it at once.
+- People who have left stay in the People list with a "Left DD/MM/YYYY" badge (and "Leaving …" before their last day). Managers can keep them as they are, reactivate them (optionally with a new start date, for example for a new season), or delete them (10-year archive).
+- The Staff profile start date and the People start date are the same date and stay in step.
+- Same rules as deleting: you need `people.manage` and every permission of their role; never yourself; the last owner can't be given an end date (migration `people_employment_dates`, test `employment_dates_test.sql` 9/9).
+
 ### Added and fixed — 04/12/2026 · Delete a person, and the rest of the bug scan (owner: "Deleting a user (GDPR) - allow to delete but create a page for deleted users and keep them for 10 years. All others found but not fixed yet you need to fix them now")
 
 **Delete a person**

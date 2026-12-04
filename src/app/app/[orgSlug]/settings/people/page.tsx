@@ -9,6 +9,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { can, getAssignableRoles, getWorkspace } from "@/core/tenancy";
+import { formatDate } from "@/core/time";
 import { revokeInvitation } from "../actions";
 import { InviteForm } from "./invite-form";
 
@@ -33,7 +34,7 @@ export default async function PeoplePage({ params }: PageProps<"/app/[orgSlug]/s
     await Promise.all([
       supabase
         .from("memberships")
-        .select("id, user_id, role_id, status, joined_at")
+        .select("id, user_id, role_id, status, joined_at, ends_on")
         .eq("organisation_id", orgId)
         .is("deleted_at", null)
         .order("joined_at"),
@@ -59,7 +60,12 @@ export default async function PeoplePage({ params }: PageProps<"/app/[orgSlug]/s
         : Promise.resolve({ data: [] as never[] }),
     ]);
 
-  const userIds = (memberships ?? []).map((m) => m.user_id);
+  // People who have left stay listed (kept until reactivated or deleted), after everyone else.
+  const hasLeft = (m: { status: string; ends_on: string | null }) =>
+    m.status === "suspended" && m.ends_on !== null;
+  const people = [...(memberships ?? [])].sort((a, b) => Number(hasLeft(a)) - Number(hasLeft(b)));
+  const leftCount = people.filter(hasLeft).length;
+  const userIds = people.map((m) => m.user_id);
   const { data: profiles } = userIds.length
     ? await supabase
         .from("profiles")
@@ -97,7 +103,8 @@ export default async function PeoplePage({ params }: PageProps<"/app/[orgSlug]/s
         <CardHeader>
           <CardTitle>{t("membersTitle")}</CardTitle>
           <CardDescription>
-            {t("membersCount", { count: memberships?.length ?? 0 })}
+            {t("membersCount", { count: people.length - leftCount })}
+            {leftCount > 0 ? ` · ${t("leftCount", { count: leftCount })}` : ""}
           </CardDescription>
           {canManage ? (
             <Link
@@ -109,11 +116,11 @@ export default async function PeoplePage({ params }: PageProps<"/app/[orgSlug]/s
           ) : null}
         </CardHeader>
         <CardContent>
-          {!memberships || memberships.length === 0 ? (
+          {people.length === 0 ? (
             <EmptyState icon={Users} title={t("empty")} />
           ) : (
             <ul className="divide-border flex flex-col divide-y">
-              {memberships.map((m) => {
+              {people.map((m) => {
                 const p = profileById.get(m.user_id);
                 const name = p?.preferred_name || p?.full_name || p?.email || t("unknown");
                 const sites = (assignments ?? [])
@@ -130,8 +137,14 @@ export default async function PeoplePage({ params }: PageProps<"/app/[orgSlug]/s
                       <span className="flex flex-wrap items-center gap-2 font-medium">
                         {name}
                         {isMe ? <Badge>{t("you")}</Badge> : null}
-                        {m.status === "suspended" ? (
+                        {hasLeft(m) ? (
+                          <Badge>{t("statusLeft", { date: formatDate(m.ends_on!) })}</Badge>
+                        ) : m.status === "suspended" ? (
                           <Badge tone="danger">{t("statusSuspended")}</Badge>
+                        ) : m.ends_on ? (
+                          <Badge tone="warning">
+                            {t("statusLeaving", { date: formatDate(m.ends_on) })}
+                          </Badge>
                         ) : null}
                       </span>
                       <span className="text-muted-foreground truncate text-sm">
