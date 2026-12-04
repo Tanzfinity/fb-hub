@@ -813,7 +813,8 @@
       "alertsOnHint": "Alerts appear in notifications and as phone notifications if turned on.",
       "save": "Save",
       "saved": "Settings saved."
-    }
+    },
+    "loadFailed": "The Action Centre couldn't be loaded just now. Refresh the page to try again."
   },
   "notifications": {
     "title": "Notifications",
@@ -4231,5 +4232,66 @@
       "deleted": "{count, plural, =0 {Nothing to delete.} one {# record deleted.} other {# records deleted.}}",
       "nothingOlder": "Nothing is older than {date}."
     }
+  },
+  "todayScreen": {
+    "title": "Today",
+    "titleAt": "Today at {property}",
+    "description": "{date}. What needs doing, the day's checks and records, and who is working, at the property chosen at the top of the page.",
+    "noProperty": "Choose or add a property to see its day.",
+    "frontline": "Your day is on the Overview page: your shifts, checklists and anything to read.",
+    "summary": "Today at a glance",
+    "openHours": "Open {opens}–{closes}",
+    "closedToday": "Closed today",
+    "stats": {
+      "urgent": "Critical items",
+      "checks": "Checklists",
+      "temperatures": "Temperatures logged",
+      "cleaning": "Cleaning signed off",
+      "issues": "Open issues",
+      "staff": "People on the rota",
+      "overdue": "{count} overdue",
+      "outOfRange": "{count, plural, one {# reading} other {# readings}} out of range",
+      "missed": "{count} missed",
+      "staffHours": "{hours} paid hours"
+    },
+    "doNow": "Do now",
+    "doNowHint": "The most urgent open items at this property. Take, give or snooze them in the Action Centre.",
+    "checksTitle": "Today's checklists",
+    "noChecks": "No checklists scheduled here today.",
+    "anyTime": "Any",
+    "status": {
+      "done": "Done",
+      "overdue": "Overdue",
+      "started": "Started",
+      "toDo": "To do"
+    },
+    "cleaningTitle": "Cleaning",
+    "cleaningStatus": {
+      "done": "Done",
+      "late": "Done late",
+      "due": "Due",
+      "missed": "Missed"
+    },
+    "openCleaning": "Open cleaning",
+    "forecastTitle": "Forecast",
+    "forecastCovers": "{covers} covers expected",
+    "noForecast": "No forecast for today.",
+    "coversPerHour": "{value} covers per rota hour",
+    "openPlanning": "Open planning",
+    "issuesTitle": "Open issues",
+    "noIssues": "No open issues here.",
+    "openIssues": "All issues",
+    "high": "High",
+    "tasksTitle": "Tasks due",
+    "noTasks": "Nothing due today.",
+    "openTasks": "All tasks",
+    "overdueSince": "Due {when}",
+    "dueAt": "Due {time}",
+    "late": "Overdue",
+    "handoverTitle": "Latest handover",
+    "noHandover": "No handovers here yet.",
+    "acknowledged": "Acknowledged",
+    "awaiting": "Waiting",
+    "writeHandover": "Write a handover"
   }
 }

@@ -55,7 +55,7 @@ export default async function SopLibraryPage({ params }: PageProps<"/app/[orgSlu
   );
 
   const toRead = new Set(
-    actionItems.filter((a) => a.kind === "sop_acknowledgement").map((a) => a.ref_id),
+    (actionItems ?? []).filter((a) => a.kind === "sop_acknowledgement").map((a) => a.ref_id),
   );
   const published = new Map(
     (versions ?? []).filter((v) => v.status === "published").map((v) => [v.document_id, v]),

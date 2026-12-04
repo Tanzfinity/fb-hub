@@ -4,6 +4,15 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Added — 04/12/2026 · Phase 6B: Today screen per property
+- New **Today** page (`/app/[orgSlug]/today`, in the main menu under Overview for managers and supervisors) for the property chosen at the top of the page: opening hours and today's events, then at-a-glance counts (critical items, checklists done, temperatures logged, cleaning signed off, open issues, people and paid hours on the rota), each linking to where the work is done.
+- Below: **Do now** (the most urgent Action Centre items for this property), who's working, today's checklists by due time, cleaning due, clock-ins, the day's forecast (rota managers: covers and covers per rota hour), open issues, tasks due or overdue, and the latest handover with a link to write one. Sections appear only for switched-on modules and the person's permissions; all data is read under RLS as the user. No new tables or functions.
+- Team members opening the page are pointed to their Overview, which already holds their day.
+- Unit tests for the summaries (158 tests); the Phase 6A e2e spec now also checks the Today screen.
+
+### Fixed — 04/12/2026 · Action Centre never shows "nothing to do" when it failed to load
+- If the Action Centre could not be loaded (for example a database timeout), the lists showed "Nothing needs your attention right now". They now say it couldn't be loaded and to refresh, and the failure is logged on the server. The list is loaded once per page even when several parts of the page use it. On phones the priority badge is hidden (the coloured bar still shows it; screen readers still hear it) so titles have room.
+
 ### Added — 04/12/2026 · Phase 6A: Action Centre priorities, owners and snooze (owner: "Start Phase 6")
 - **Priorities rise with age.** Open checks, issues, tasks, handovers, cleaning, temperatures, allergen reviews and shifts move up one level once open longer than the business's setting (default 4 hours), with an "Open N h" badge. Leave, timesheets and other approvals don't rise by age.
 - **Rota and time items** in the Action Centre for people who manage them: not clocked in (15 minutes after a published shift starts, ignoring people on approved leave), open shifts in the next 48 hours, leave to decide (urgent within 3 days), shift claims, agreed swaps, availability changes and timesheets to approve (one line per property with the count). Department scoping uses the existing rota and time rules.

@@ -1,6 +1,6 @@
 import "server-only";
 import { getTranslations } from "next-intl/server";
-import { can, canSeeSettings, type Workspace } from "@/core/tenancy";
+import { can, canSeeSettings, isFrontline, type Workspace } from "@/core/tenancy";
 import { canApprove, countApprovals } from "@/components/approvals/approvals";
 import type { NavItem } from "./nav-link";
 
@@ -18,6 +18,9 @@ export async function buildNavSections(ws: Workspace): Promise<NavSection[]> {
   const m = ws.enabledModules;
 
   const operations: NavItem[] = [{ href: base, label: t("overview"), icon: "home", exact: true }];
+  // Today: one property's day on one screen, for people who run a shift.
+  if (!isFrontline(ws))
+    operations.push({ href: `${base}/today`, label: t("today"), icon: "today" });
   if (canApprove(ws))
     operations.push({
       href: `${base}/approvals`,

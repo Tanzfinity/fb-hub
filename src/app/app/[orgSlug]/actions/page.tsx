@@ -6,7 +6,7 @@ import Link from "next/link";
 import { getActionItems, ManagedActionList } from "@/components/action-centre/action-list";
 import { CheckboxTile } from "@/components/ui/checkbox-tile";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge, EmptyState } from "@/components/ui/feedback";
+import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { Field, Input, Textarea } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -92,11 +92,12 @@ export default async function ActionCentrePage({
     ]);
   const site = new Map((locations ?? []).map((l) => [l.id, l.name]));
 
-  const inScope = items.filter(
+  const loadFailed = items === null;
+  const inScope = (items ?? []).filter(
     (i) => !locationId || !i.location_id || i.location_id === locationId,
   );
   const counts = countByArea(inScope);
-  const { open: openItems, snoozed } = filterActionItems(items, {
+  const { open: openItems, snoozed } = filterActionItems(items ?? [], {
     locationId,
     area,
     ownerId: mine ? ws.user.id : null,
@@ -172,14 +173,18 @@ export default async function ActionCentrePage({
               ) : null}
             </div>
           </nav>
-          <ManagedActionList
-            ws={ws}
-            items={openItems}
-            manage={manage}
-            assignees={assignees}
-            meId={ws.user.id}
-            emptyTitle={area || mine ? t("emptyFiltered") : undefined}
-          />
+          {loadFailed ? (
+            <Alert tone="warning">{t("loadFailed")}</Alert>
+          ) : (
+            <ManagedActionList
+              ws={ws}
+              items={openItems}
+              manage={manage}
+              assignees={assignees}
+              meId={ws.user.id}
+              emptyTitle={area || mine ? t("emptyFiltered") : undefined}
+            />
+          )}
         </CardContent>
       </Card>
 

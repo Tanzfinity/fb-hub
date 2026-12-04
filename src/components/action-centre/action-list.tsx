@@ -1,3 +1,4 @@
+import { cache } from "react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import {
@@ -25,7 +26,7 @@ import {
   UtensilsCrossed,
   type LucideIcon,
 } from "lucide-react";
-import { Badge, EmptyState } from "@/components/ui/feedback";
+import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { Field, Input, Select } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -72,12 +73,21 @@ const SEVERITY = {
   3: { tone: "info", bar: "border-l-info" },
 } as const;
 
-/** Everything that needs the signed-in person's attention, with priority, owner and snooze. */
-export async function getActionItems(ws: Workspace): Promise<ActionItem[]> {
+/**
+ * Everything that needs the signed-in person's attention, with priority, owner
+ * and snooze. Null when it could not be loaded, so callers never show an empty
+ * list ("nothing needs attention") by mistake.
+ */
+export const getActionItems = cache(async (ws: Workspace): Promise<ActionItem[] | null> => {
   const supabase = await createClient();
-  const { data } = await supabase.rpc("action_centre", { p_org: ws.organisation.id });
+  const { data, error } = await supabase.rpc("action_centre", { p_org: ws.organisation.id });
+  // Never show "nothing needs attention" when the list could not be loaded.
+  if (error) {
+    console.error("action_centre failed", error.code, error.message);
+    return null;
+  }
   return data ?? [];
-}
+});
 
 type T = Awaited<ReturnType<typeof getTranslations<"actionCentre">>>;
 
@@ -116,7 +126,10 @@ function ItemLink({ item, base, t }: { item: ActionItem; base: string; t: T }) {
         </span>
       </span>
       {item.escalated ? <Badge tone="danger">{t("escalated", { hours })}</Badge> : null}
-      <Badge tone={sev.tone}>{t(`severity.${item.severity}`)}</Badge>
+      <span className="sr-only sm:hidden">{t(`severity.${item.severity}`)}</span>
+      <Badge tone={sev.tone} className="hidden sm:inline-flex">
+        {t(`severity.${item.severity}`)}
+      </Badge>
       <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden />
     </Link>
   );
@@ -130,16 +143,24 @@ export async function ActionList({
   ws,
   limit,
   exclude,
+  locationId,
 }: {
   ws: Workspace;
   limit?: number;
   /** Kinds already shown elsewhere on the page. */
   exclude?: string[];
+  /** Only this property (items without a property still show). */
+  locationId?: string;
 }) {
   const t = await getTranslations("actionCentre");
   // action_centre() only returns snoozed_until while the snooze is still running.
-  const items = (await getActionItems(ws)).filter(
-    (i) => !exclude?.includes(i.kind) && !i.snoozed_until,
+  const all = await getActionItems(ws);
+  if (!all) return <Alert tone="warning">{t("loadFailed")}</Alert>;
+  const items = all.filter(
+    (i) =>
+      !exclude?.includes(i.kind) &&
+      !i.snoozed_until &&
+      (!locationId || !i.location_id || i.location_id === locationId),
   );
   const shown = limit ? items.slice(0, limit) : items;
   const base = `/app/${ws.organisation.slug}`;

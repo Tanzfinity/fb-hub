@@ -32,7 +32,7 @@ async function shot(page: Page, name: string) {
   if (shots) await page.screenshot({ path: `${shots}/${name}.png`, fullPage: true });
 }
 
-test("Phase 6A: Action Centre owners, snooze and settings", async ({ browser }) => {
+test("Phase 6A/6B: Action Centre owners, snooze, settings and the Today screen", async ({ browser }) => {
   const slug = `e2e-ac-${Date.now().toString(36)}`;
   const page = await (await browser.newContext()).newPage();
   const staffPage = await (await browser.newContext()).newPage();
@@ -64,7 +64,9 @@ test("Phase 6A: Action Centre owners, snooze and settings", async ({ browser }) 
     await staffPage.goto(`/app/${slug}/handovers/new`);
     await staffPage.getByLabel("Summary").fill("Quiet evening, fryer oil changed.");
     await staffPage.getByRole("button", { name: "Submit handover" }).click();
-    await staffPage.waitForURL(`**/handovers/*`);
+    await expect(
+      staffPage.getByText("Waiting for the incoming manager to acknowledge."),
+    ).toBeVisible();
   });
 
   const item = () =>
@@ -111,10 +113,24 @@ test("Phase 6A: Action Centre owners, snooze and settings", async ({ browser }) 
     await expect(page.getByLabel("Raise priority after (hours)")).toHaveValue("6");
   });
 
+  await test.step("owner runs the day from the Today screen", async () => {
+    await page.goto(`/app/${slug}`);
+    await page.getByRole("link", { name: "Today", exact: true }).first().click();
+    await page.waitForURL(`**/app/${slug}/today`);
+    await expect(page.getByRole("heading", { name: "Today at Main site" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Do now" })).toBeVisible();
+    await expect(page.getByText("Handover to acknowledge: ")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Latest handover" })).toBeVisible();
+    await expect(page.getByText(/Quiet evening, fryer oil changed\./)).toBeVisible();
+    await shot(page, "6b-today");
+  });
+
   await test.step("team member sees no owner or snooze controls or settings", async () => {
     await staffPage.goto(`/app/${slug}/actions`);
     await expect(staffPage.getByRole("heading", { name: "Action Centre" })).toBeVisible();
     await expect(staffPage.getByText("Owner and snooze")).toHaveCount(0);
     await expect(staffPage.getByRole("heading", { name: "Priorities and alerts" })).toHaveCount(0);
+    await staffPage.goto(`/app/${slug}/today`);
+    await expect(staffPage.getByText(/Your day is on the Overview page/)).toBeVisible();
   });
 });

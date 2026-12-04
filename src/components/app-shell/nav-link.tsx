@@ -25,12 +25,14 @@ import {
   UserRound,
   Users,
   UtensilsCrossed,
+  Sunrise,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // Icons are resolved on the client so server components can pass plain strings.
 const ICONS: Record<string, LucideIcon> = {
   home: Home,
+  today: Sunrise,
   settings: Settings,
   actions: ListChecks,
   checklists: ClipboardCheck,
