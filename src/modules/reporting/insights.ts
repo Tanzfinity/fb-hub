@@ -91,7 +91,7 @@ export function sumLabour(rows: LabourRow[]): LabourRow {
     training_minutes: sum("training_minutes"),
     open_shifts: sum("open_shifts"),
     worked_minutes: addNullable(rows.map((r) => r.worked_minutes)),
-    budget_hours: addNullable(rows.map((r) => r.budget_hours)),
+    budget_hours: round1(addNullable(rows.map((r) => r.budget_hours))),
     budget_cost_pence: addNullable(rows.map((r) => r.budget_cost_pence)),
     forecast_covers: addNullable(rows.map((r) => r.forecast_covers)),
     forecast_sales_pence: addNullable(rows.map((r) => r.forecast_sales_pence)),

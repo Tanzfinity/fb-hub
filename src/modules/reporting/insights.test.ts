@@ -116,6 +116,8 @@ describe("labour measures", () => {
     expect(t.planned_minutes).toBe(180);
     expect(t.worked_minutes).toBe(30);
     expect(t.budget_hours).toBe(2);
+    // Floating-point sums are rounded to one decimal place.
+    expect(sumLabour([labour({ budget_hours: 1980.6 }), labour({ budget_hours: 0.1 })]).budget_hours).toBe(1980.7);
     expect(t.forecast_sales_pence).toBeNull();
     expect(t.forecast_days).toBe(3);
   });
