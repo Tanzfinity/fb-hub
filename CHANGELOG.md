@@ -4,6 +4,9 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Docs — 04/12/2026 · Email providers: second-pass research (owner: "do a deeper research for an email provider")
+- `docs/EMAIL_PROVIDERS.md` rewritten: 15 providers, quotes from the providers' own help, terms and DPA pages (via search extracts; their sites are still blocked from this session, so nothing is [V]), Supabase SMTP constraints, UK GDPR transfer notes, owner decisions and a list of unverified or conflicting facts. Recommendation for the pilot: Brevo free, then Scaleway TEM, then Resend free (US data storage). Nothing signed up for.
+
 ### Fixed — 04/12/2026 · Action Centre retries once after a database timeout
 - An e2e run hit two 8-second statement timeouts on the Action Centre in one minute (direct calls take about 55 ms in the database and 0.3–1 s through the API). The list now retries once after a timeout before showing "couldn't be loaded". The full Phase 6A/6B e2e spec then passed.
 
