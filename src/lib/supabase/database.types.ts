@@ -1084,6 +1084,14 @@ export type Database = {
         Args: { p_organisation_id: string; p_from: string; p_to: string; p_location_id?: string | null };
         Returns: Json;
       };
+      report_labour: {
+        Args: { p_org: string; p_from: string; p_to: string; p_location?: string | null };
+        Returns: Json;
+      };
+      report_food_safety: {
+        Args: { p_org: string; p_from: string; p_to: string; p_location?: string | null };
+        Returns: Json;
+      };
       workspace_context: { Args: { p_slug: string }; Returns: Json };
       clock_status: { Args: { p_org: string; p_location: string }; Returns: Json };
       my_suspended_workspace: { Args: { p_slug: string }; Returns: Json };

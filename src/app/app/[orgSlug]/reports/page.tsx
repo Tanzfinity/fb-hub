@@ -21,20 +21,33 @@ import {
   type Report,
 } from "@/modules/reporting/report";
 import { DailyChart } from "@/modules/reporting/components/daily-chart";
+import { Stat } from "@/modules/reporting/components/stat";
+import {
+  ComparisonCard,
+  FoodSafetyCard,
+  LabourCard,
+  TrendsCard,
+  type ComparisonRow,
+  type CostState,
+  type TrendRow,
+} from "@/modules/reporting/components/insight-cards";
+import {
+  daysIn,
+  foodSafetyMeasures,
+  labourMeasures,
+  previousPeriod,
+  sumFoodSafety,
+  sumLabour,
+  type FoodSafetyRow,
+  type LabourRow,
+} from "@/modules/reporting/insights";
+
+/** Most properties shown side by side; more would make the table unreadable. */
+const MAX_COMPARE = 12;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("reports");
   return { title: t("title") };
-}
-
-function Stat({ label, value, note }: { label: string; value: string; note?: string | null }) {
-  return (
-    <div className="border-border flex flex-col gap-1 rounded-md border p-3">
-      <span className="text-muted-foreground text-sm">{label}</span>
-      <span className="text-2xl font-extrabold tabular-nums">{value}</span>
-      {note ? <span className="text-muted-foreground text-xs">{note}</span> : null}
-    </div>
-  );
 }
 
 export default async function ReportsPage({
@@ -60,13 +73,209 @@ export default async function ReportsPage({
   const { period, from, to } = resolvePeriod(sp, today, since);
 
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("report_operations", {
-    p_organisation_id: ws.organisation.id,
-    p_from: from,
-    p_to: to,
-    p_location_id: locationId,
-  });
-  const r = (error ? null : data) as Report | null;
+  const org = ws.organisation.id;
+  // The period before, of the same length, for trends (none before the business started).
+  const prevRange = previousPeriod(from, to);
+  const prev = prevRange.to >= since ? prevRange : null;
+  const showLabour = m.has("rota");
+  const showFood = m.has("food_safety");
+  // Labour cost needs pay access and a two-step sign-in; the pay function covers up to 93 days.
+  const payAllowed = can(ws, "pay.manage") && m.has("time_attendance");
+  const costState: CostState["kind"] =
+    !showLabour || !payAllowed
+      ? "hidden"
+      : ws.user.aal !== "aal2"
+        ? "verify"
+        : daysIn(from, to) > 93
+          ? "tooLong"
+          : "shown";
+  const visibleIds = new Set(properties.map((p) => p.id));
+  const compareProps =
+    scope === "all" && properties.length > 1 ? properties.slice(0, MAX_COMPARE) : [];
+
+  const ops = (f: string, tt: string, loc: string | null) =>
+    supabase
+      .rpc("report_operations", { p_organisation_id: org, p_from: f, p_to: tt, p_location_id: loc })
+      .then(({ data, error }) => (error ? null : (data as Report)));
+  const labour = (f: string, tt: string) =>
+    supabase
+      .rpc("report_labour", { p_org: org, p_from: f, p_to: tt, p_location: locationId })
+      .then(({ data, error }) => (error ? null : (data as LabourRow[])));
+  const food = (f: string, tt: string) =>
+    supabase
+      .rpc("report_food_safety", { p_org: org, p_from: f, p_to: tt, p_location: locationId })
+      .then(({ data, error }) => (error ? null : (data as FoodSafetyRow[])));
+
+  const [r, rPrev, lab, labPrev, fs, fsPrev, costRows, perProperty] = await Promise.all([
+    ops(from, to, locationId),
+    prev ? ops(prev.from, prev.to, locationId) : null,
+    showLabour ? labour(from, to) : null,
+    showLabour && prev ? labour(prev.from, prev.to) : null,
+    showFood ? food(from, to) : null,
+    showFood && prev ? food(prev.from, prev.to) : null,
+    costState === "shown"
+      ? supabase
+          .rpc("labour_cost_breakdown", { p_org: org, p_from: from, p_to: to })
+          .then(({ data, error }) => (error ? null : data))
+      : null,
+    Promise.all(compareProps.map((p) => ops(from, to, p.id))),
+  ]);
+
+  // Only the properties this person works at (the SQL already applies access to every figure).
+  const mine = <R extends { location_id: string }>(rows: R[] | null) =>
+    rows ? rows.filter((x) => visibleIds.has(x.location_id)) : null;
+  const labRows = mine(lab);
+  const fsRows = mine(fs);
+  const labTotal = labRows ? sumLabour(labRows) : null;
+  const labPrevTotal = mine(labPrev) ? sumLabour(mine(labPrev)!) : null;
+  const fsTotal = fsRows ? sumFoodSafety(fsRows) : null;
+  const fsPrevTotal = mine(fsPrev) ? sumFoodSafety(mine(fsPrev)!) : null;
+  const cost: CostState =
+    costState === "shown"
+      ? costRows
+        ? {
+            kind: "shown",
+            pence: costRows
+              .filter((c) =>
+                locationId ? c.location_id === locationId : visibleIds.has(c.location_id),
+              )
+              .reduce((a, c) => a + c.cost_pence, 0),
+          }
+        : { kind: "hidden" }
+      : { kind: costState };
+
+  const trendRows: TrendRow[] = [];
+  if (r && rPrev) {
+    const add = (row: TrendRow) => trendRows.push(row);
+    if (m.has("daily_operations")) {
+      add({
+        key: "cl",
+        label: t("checklists.completed"),
+        unit: "pct",
+        goodWhen: "up",
+        current: percent(r.checklists.completed, r.checklists.due),
+        previous: percent(rPrev.checklists.completed, rPrev.checklists.due),
+      });
+      add({
+        key: "clt",
+        label: t("checklists.onTime"),
+        unit: "pct",
+        goodWhen: "up",
+        current: percent(r.checklists.on_time, r.checklists.due),
+        previous: percent(rPrev.checklists.on_time, rPrev.checklists.due),
+      });
+    }
+    if (fsTotal && fsPrevTotal) {
+      const a = foodSafetyMeasures(fsTotal);
+      const b = foodSafetyMeasures(fsPrevTotal);
+      add({
+        key: "eq",
+        label: t("foodSafety.equipmentChecked"),
+        unit: "pct",
+        goodWhen: "up",
+        current: a.loggedPercent,
+        previous: b.loggedPercent,
+      });
+      add({
+        key: "oor",
+        label: t("foodSafety.outOfRange"),
+        unit: "count",
+        goodWhen: "down",
+        current: fsTotal.out_of_range,
+        previous: fsPrevTotal.out_of_range,
+      });
+      add({
+        key: "cln",
+        label: t("foodSafety.cleaning"),
+        unit: "pct",
+        goodWhen: "up",
+        current: a.cleaningPercent,
+        previous: b.cleaningPercent,
+      });
+    }
+    if (m.has("tasks")) {
+      add({
+        key: "tk",
+        label: t("tasks.completed"),
+        unit: "count",
+        goodWhen: "up",
+        current: r.tasks.completed,
+        previous: rPrev.tasks.completed,
+      });
+      add({
+        key: "tkt",
+        label: t("tasks.onTime"),
+        unit: "pct",
+        goodWhen: "up",
+        current: percent(r.tasks.completed_on_time, r.tasks.completed_with_due),
+        previous: percent(rPrev.tasks.completed_on_time, rPrev.tasks.completed_with_due),
+      });
+    }
+    if (m.has("incidents")) {
+      add({
+        key: "is",
+        label: t("issues.reported"),
+        unit: "count",
+        goodWhen: "neutral",
+        current: r.issues.reported,
+        previous: rPrev.issues.reported,
+      });
+      add({
+        key: "ist",
+        label: t("issues.resolveTime"),
+        unit: "hours",
+        goodWhen: "down",
+        current: r.issues.median_hours_to_resolve,
+        previous: rPrev.issues.median_hours_to_resolve,
+      });
+    }
+    if (m.has("handovers")) {
+      add({
+        key: "ho",
+        label: t("handovers.acknowledged"),
+        unit: "pct",
+        goodWhen: "up",
+        current: percent(r.handovers.acknowledged, r.handovers.submitted),
+        previous: percent(rPrev.handovers.acknowledged, rPrev.handovers.submitted),
+      });
+    }
+    if (labTotal && labPrevTotal) {
+      const a = labourMeasures(labTotal);
+      const b = labourMeasures(labPrevTotal);
+      add({
+        key: "lp",
+        label: t("labour.planned"),
+        unit: "hours",
+        goodWhen: "neutral",
+        current: a.plannedHours,
+        previous: b.plannedHours,
+      });
+      add({
+        key: "lw",
+        label: t("labour.worked"),
+        unit: "hours",
+        goodWhen: "neutral",
+        current: a.workedHours,
+        previous: b.workedHours,
+      });
+      add({
+        key: "ls",
+        label: t("labour.salesPerHour"),
+        unit: "money",
+        goodWhen: "up",
+        current: a.salesPerHourPence,
+        previous: b.salesPerHourPence,
+      });
+    }
+  }
+
+  const comparison: ComparisonRow[] = compareProps.map((p, i) => ({
+    id: p.id,
+    name: p.name,
+    ops: perProperty[i] ?? null,
+    labour: labRows?.find((x) => x.location_id === p.id) ?? null,
+    foodSafety: fsRows?.find((x) => x.location_id === p.id) ?? null,
+  }));
 
   const query = (p: Period, s: string) => {
     const q = new URLSearchParams({ period: String(p) });
@@ -195,6 +404,24 @@ export default async function ReportsPage({
         <Alert tone="warning">{t("error")}</Alert>
       ) : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 [&>*]:min-w-0">
+          <TrendsCard
+            rows={trendRows}
+            previous={rPrev && prev ? prev : null}
+            partial={!!prev && prev.from < since}
+          />
+          {comparison.length > 1 ? (
+            <ComparisonCard
+              rows={comparison}
+              show={{
+                checklists: m.has("daily_operations"),
+                issues: m.has("incidents"),
+                labour: !!labRows,
+                foodSafety: !!fsRows,
+              }}
+            />
+          ) : null}
+          {labTotal ? <LabourCard row={labTotal} cost={cost} /> : null}
+          {fsTotal ? <FoodSafetyCard row={fsTotal} /> : null}
           {m.has("daily_operations") ? (
             <Card className="lg:col-span-2">
               <CardHeader>

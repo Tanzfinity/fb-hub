@@ -1713,7 +1713,7 @@
       "mostMissed": "Most often missed"
     },
     "temperatures": {
-      "outOfRange": "Readings out of range",
+      "outOfRange": "Checklist readings out of range",
       "ofReadings": "of {n} readings"
     },
     "corrective": {
@@ -1781,7 +1781,73 @@
     "to": "To",
     "show": "Show report",
     "sinceNote": "Your reports go back to {date}, when you started using Taventra Hub.",
-    "weekOf": "Week {start} – {end}"
+    "weekOf": "Week {start} – {end}",
+    "trends": {
+      "title": "Compared with the previous period",
+      "hint": "Against {from} to {to}, the same number of days just before.",
+      "none": "There is no earlier period to compare with yet.",
+      "partial": "Part of the previous period is before you started using Taventra Hub, so it may show less activity.",
+      "measure": "Measure",
+      "thisPeriod": "This period",
+      "previousPeriod": "Previous period",
+      "change": "Change",
+      "points": "{n} pts",
+      "tone": {
+        "good": "better",
+        "bad": "worse",
+        "same": "no change"
+      }
+    },
+    "labour": {
+      "title": "Labour against budget and sales",
+      "hint": "Published rota hours and clocked hours against your weekly budgets and forecast covers and sales.",
+      "planned": "Rota hours",
+      "ofBudget": "Budget {budget} h · {pct} of budget",
+      "noBudget": "No budget set",
+      "worked": "Clocked hours",
+      "ofPlanned": "{pct}% of rota hours",
+      "noWorked": "No clocked time you can see",
+      "openShifts": "Open shifts",
+      "training": "{n} h of training shifts",
+      "salesPerHour": "Forecast sales per labour hour",
+      "forecastSales": "{sales} forecast over {days, plural, one {# day} other {# days}}",
+      "noForecast": "No sales forecast",
+      "coversPerHour": "Forecast covers per labour hour",
+      "forecastCovers": "{n} covers forecast",
+      "cost": "Labour cost",
+      "costNote": "Clocked time at current pay rates",
+      "labourPercent": "Labour cost as % of forecast sales",
+      "labourPercentNote": "Based on forecast sales, not takings",
+      "costVsBudget": "Labour cost against budget",
+      "costBudget": "Budget {budget}",
+      "costVerify": "Labour cost is hidden until you enter a two-step sign-in code.",
+      "costTooLong": "Labour cost is shown for periods of up to 93 days. Choose a shorter period to see it.",
+      "perHourWorked": "Per-hour figures use clocked hours.",
+      "perHourPlanned": "Per-hour figures use rota hours, as no clocked time is visible.",
+      "visibility": "Budgets and forecasts show only for properties where you manage the rota. Sales figures are forecasts entered on the rota, not till takings."
+    },
+    "foodSafety": {
+      "title": "Food safety summary",
+      "hint": "What your team recorded for temperatures, cleaning, deliveries and food safety issues.",
+      "equipmentChecked": "Equipment checked each day",
+      "outOfRange": "Equipment readings out of range",
+      "ofReadings": "of {n} equipment readings ({pct})",
+      "cleaning": "Cleaning signed off",
+      "cleaningNote": "{done} on time · {late} late · {missed} missed",
+      "deliveries": "Deliveries checked",
+      "deliveryIssues": "{rejected} rejected · {issue} accepted with an issue",
+      "incidents": "Food safety issues",
+      "actions": "Corrective actions raised",
+      "actionsNote": "{resolved} resolved · typical time to fix {median}",
+      "disclaimer": "A summary of what was recorded in Taventra Hub. It is not a food hygiene rating and does not show that food is safe or that the business is compliant."
+    },
+    "compare": {
+      "title": "Properties side by side",
+      "hint": "The same period for each property you can see.",
+      "property": "Property",
+      "openIssues": "Issues open now",
+      "rotaVsBudget": "Rota hours (% of budget)"
+    }
   },
   "rota": {
     "title": "Rota",

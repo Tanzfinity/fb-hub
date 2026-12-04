@@ -237,6 +237,13 @@ _Last updated: 01/12/2026_
 - Notifications are still created only through `private.notify()`.
 - Tests: `action_centre_test.sql` 9/9 (escalation, settings RLS, team members refused, take/assign/notify once, snooze, cross-tenant, rota items for managers only, sweep alerts once and resets the role, grants).
 
+## 1z. Management reports (Phase 6C, 04/12/2026)
+- `report_labour()` and `report_food_safety()` are `SECURITY INVOKER` with `search_path = ''`: every figure is aggregated from rows the caller can already read under RLS (budgets and forecasts only where they manage the rota, clocked time only where they manage time, food safety records only at their properties). Both require the Reports module and `reports.view`, refuse periods over ten years and are not granted to `anon`. Aggregating in SQL avoids the 1,000-row API limit.
+- Labour **cost** is not in these functions. The page reads it from the existing `labour_cost_breakdown()` (pay functions: `pay.manage` and a two-step sign-in), and only for periods of up to 93 days. Without the two-step sign-in the card says cost is hidden.
+- The property comparison calls `report_operations()` once per property the person works at (at most 12), each applying the same access rules.
+- The food safety summary is labelled as a summary of records, not a hygiene rating or proof of compliance.
+- Tests: `reports_p6c_test.sql` 8/8 (figures, pro-rata budgets, a single-property manager sees nothing for another property, today not counted against equipment checks, team members refused, period limit, module gating, cross-tenant and anon).
+
 ## 2. Rules (mandatory)
 
 1. **Never** commit secrets. Only `.env.example` with placeholder names is committed.

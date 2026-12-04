@@ -65,7 +65,7 @@ From PROGRESS.md §7:
   - Phase 7: more modules.
   - Phase 8: pilot and launch.
   - AI Stages F–G.
-- **Better reports** (owner request, 04/12/2026): today's reports (Workforce reports, rota stats, timesheets, payroll export, food safety inspection pack) work but are basic. Review what operators need and design clearer, more useful reports. Overlaps with Phase 6, management intelligence.
+- **Better reports** (owner request, 04/12/2026): today's reports (Workforce reports, rota stats, timesheets, payroll export, food safety inspection pack) work but are basic. Review what operators need and design clearer, more useful reports. Overlaps with Phase 6, management intelligence. **Partly done in Phase 6C (04/12/2026):** trends against the previous period, properties side by side, labour against budget and forecast sales, and a food safety summary on the Reports page. Still open: Workforce reports, timesheets and the payroll export as they were; actual sales from a till system (needs an integration).
 - **HR:**
   - staff documents;
   - tips;
