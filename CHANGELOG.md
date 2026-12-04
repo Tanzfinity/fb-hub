@@ -4,7 +4,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
-### Added — 04/12/2026 · Phase 7D Events and banqueting (owner: "I approve 7C for now and we will come back later to it before launch. Start 7D now")
+### Added — 04/12/2026 · Phase 7D Events and banqueting (owner: "I approve 7C for now and we will come back later to it before launch. Start 7D now") — approved by the owner 04/12/2026 ("I approve 7D for now but we will come back to it later before launch"); showcase demo fully rebuilt
 - New module **Events** (switch on in Settings → Modules) for weddings, private dining, parties, meetings, conferences, funerals and Christmas parties.
 - **Rooms** per property with seated and standing capacity and notes; archived, never deleted. Two provisional or confirmed events cannot overlap in the same room (the booking is refused, naming the clash).
 - **Bookings**: name, type, room, start and finish (up to 7 days), expected guests, layout, final numbers due date, coordinator and notes for the team. **Organiser details and money** (contact, company, phone, email, quoted total, deposit, deposit due and paid, sales notes) are in a separate record only events managers can read.
