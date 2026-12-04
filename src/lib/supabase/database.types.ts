@@ -987,6 +987,40 @@ export type Database = {
         status: "open" | "done" | "cancelled"; closed_note: string | null; photo_path: string | null;
         closed_by: string | null; closed_at: string | null; created_at: string; updated_at: string;
       }>;
+      st_suppliers: Tbl<{
+        id: string; organisation_id: string; name: string; contact_name: string | null; phone: string | null;
+        email: string | null; account_ref: string | null; order_days: string | null; notes: string | null;
+        archived_at: string | null; created_by: string | null; created_at: string; updated_at: string;
+      }>;
+      /** unit_cost_pence is not readable by signed-in users: use st_item_costs. */
+      st_items: Tbl<{
+        id: string; organisation_id: string; location_id: string; name: string;
+        category: "food" | "soft_drinks" | "alcohol" | "cleaning" | "packaging" | "other";
+        unit: "each" | "kg" | "g" | "litre" | "ml" | "bottle" | "case" | "pack" | "box" | "portion";
+        storage_area: string | null; supplier_id: string | null; supplier_code: string | null;
+        par_level: number | null; reorder_level: number | null; on_hand: number; last_counted_at: string | null;
+        archived_at: string | null; created_by: string | null; created_at: string; updated_at: string;
+      }>;
+      st_stocktakes: Tbl<{
+        id: string; organisation_id: string; location_id: string; category: string | null;
+        status: "in_progress" | "submitted" | "approved" | "cancelled"; client_id: string | null;
+        started_by: string | null; started_at: string; submitted_by: string | null; submitted_at: string | null;
+        note: string | null; items_counted: number | null; items_not_counted: number | null;
+        approved_by: string | null; approved_at: string | null; approval_note: string | null;
+        cancelled_by: string | null; cancelled_at: string | null;
+      }>;
+      st_stocktake_counts: Tbl<{
+        id: string; client_id: string; organisation_id: string; stocktake_id: string; item_id: string;
+        quantity: number; counted_by: string | null; counted_at: string; received_at: string;
+      }>;
+      /** unit_cost_pence is not readable by signed-in users. */
+      st_movements: Tbl<{
+        id: string; organisation_id: string; location_id: string; item_id: string;
+        kind: "opening" | "delivery" | "waste" | "count" | "adjustment";
+        quantity_change: number; quantity_after: number; reason: string | null; note: string | null;
+        supplier_id: string | null; reference: string | null; stocktake_id: string | null; batch_id: string | null;
+        client_id: string | null; recorded_by: string | null; occurred_at: string; recorded_at: string;
+      }>;
       incident_reports: Tbl<{
         id: string; organisation_id: string; location_id: string; department_id: string | null;
         kind: string; severity: string; title: string; description: string | null;
@@ -1225,6 +1259,119 @@ export type Database = {
           last_score: number | null; last_passed: boolean | null; next_due_on: string;
           in_progress_run: string | null;
         }[];
+      };
+      st_save_supplier: {
+        Args: {
+          p_organisation_id: string;
+          p_supplier_id: string | null;
+          p_name: string;
+          p_contact_name: string | null;
+          p_phone: string | null;
+          p_email: string | null;
+          p_account_ref: string | null;
+          p_order_days: string | null;
+          p_notes: string | null;
+        };
+        Returns: string;
+      };
+      st_set_supplier_archived: {
+        Args: { p_organisation_id: string; p_supplier_id: string; p_archived: boolean };
+        Returns: undefined;
+      };
+      st_save_item: {
+        Args: {
+          p_organisation_id: string;
+          p_item_id: string | null;
+          p_location_id: string | null;
+          p_name: string;
+          p_category: string;
+          p_unit: string;
+          p_storage_area: string | null;
+          p_supplier_id: string | null;
+          p_supplier_code: string | null;
+          p_unit_cost_pence: number;
+          p_par_level: number | null;
+          p_reorder_level: number | null;
+          p_opening_quantity?: number | null;
+        };
+        Returns: string;
+      };
+      st_set_item_archived: {
+        Args: { p_organisation_id: string; p_item_id: string; p_archived: boolean };
+        Returns: undefined;
+      };
+      st_record_waste: {
+        Args: {
+          p_organisation_id: string;
+          p_item_id: string;
+          p_quantity: number;
+          p_reason: string;
+          p_note: string | null;
+          p_client_id: string;
+          p_occurred_at?: string | null;
+        };
+        Returns: string;
+      };
+      st_book_delivery: {
+        Args: {
+          p_organisation_id: string;
+          p_location_id: string;
+          p_supplier_id: string | null;
+          p_reference: string | null;
+          p_lines: Json;
+          p_client_id: string;
+          p_occurred_at?: string | null;
+        };
+        Returns: string;
+      };
+      st_adjust: {
+        Args: {
+          p_organisation_id: string;
+          p_item_id: string;
+          p_change: number;
+          p_reason: string;
+          p_note: string;
+          p_client_id: string;
+        };
+        Returns: string;
+      };
+      st_start_stocktake: {
+        Args: { p_organisation_id: string; p_location_id: string; p_category: string | null; p_client_id: string | null };
+        Returns: string;
+      };
+      st_record_count: {
+        Args: {
+          p_organisation_id: string;
+          p_stocktake_id: string;
+          p_item_id: string;
+          p_quantity: number;
+          p_client_id: string;
+          p_counted_at?: string | null;
+        };
+        Returns: undefined;
+      };
+      st_submit_stocktake: {
+        Args: { p_organisation_id: string; p_stocktake_id: string; p_note: string | null };
+        Returns: undefined;
+      };
+      st_cancel_stocktake: { Args: { p_organisation_id: string; p_stocktake_id: string }; Returns: undefined };
+      st_approve_stocktake: {
+        Args: { p_organisation_id: string; p_stocktake_id: string; p_note: string | null };
+        Returns: undefined;
+      };
+      st_item_costs: {
+        Args: { p_organisation_id: string; p_location_id?: string | null };
+        Returns: { item_id: string; unit_cost_pence: number }[];
+      };
+      st_stocktake_lines: {
+        Args: { p_organisation_id: string; p_stocktake_id: string };
+        Returns: {
+          item_id: string; expected: number; counted: number; difference: number; value_pence: number | null;
+        }[];
+      };
+      report_stock: {
+        Args: { p_org: string; p_from: string; p_to: string; p_location?: string | null };
+        Returns: Json;
       };
       report_audits: {
         Args: { p_org: string; p_from: string; p_to: string; p_location?: string | null };

@@ -100,3 +100,20 @@ export async function AuditsTabs({ ws }: { ws: Workspace }) {
   if (can(ws, "audits.manage")) tabs.push({ href: `${base}/templates`, label: t("auTemplates") });
   return <SectionTabList tabs={tabs} label={t("auditsLabel")} />;
 }
+
+/** Tabs for "Stock": levels, waste, deliveries, stocktakes and (managers) the order list and suppliers. */
+export async function StockTabs({ ws }: { ws: Workspace }) {
+  const t = await getTranslations("app.sectionTabs");
+  const base = `/app/${ws.organisation.slug}/stock`;
+  const tabs: SectionTab[] = [
+    { href: base, label: t("stItems"), exact: true },
+    { href: `${base}/waste`, label: t("stWaste") },
+    { href: `${base}/deliveries`, label: t("stDeliveries") },
+    { href: `${base}/stocktakes`, label: t("stStocktakes") },
+  ];
+  if (can(ws, "stock.manage")) {
+    tabs.push({ href: `${base}/order`, label: t("stOrder") });
+    tabs.push({ href: `${base}/suppliers`, label: t("stSuppliers") });
+  }
+  return <SectionTabList tabs={tabs} label={t("stockLabel")} />;
+}

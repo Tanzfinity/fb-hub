@@ -48,6 +48,8 @@ export const PERMISSIONS = [
   "maintenance.manage",
   "audits.conduct",
   "audits.manage",
+  "stock.count",
+  "stock.manage",
 ] as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[number];

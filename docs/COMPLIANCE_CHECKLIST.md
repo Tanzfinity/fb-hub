@@ -146,6 +146,16 @@ _Owner decisions are marked **Decision**._
 | 9.3 | Audit answers and results cannot be altered after saving and record who and when; approval is by someone other than the auditor. | ☑ | **[V]** No write grants on audit tables; answers append-only; score fixed at submit; approval refuses the auditor (`audits_test.sql`). Audit triggers on templates, versions, audits and actions. |
 | 9.4 | Audits and corrective actions name the people who did them and who owns each fix: personal data used for performance. Cover in the privacy notice (lawful basis likely legitimate interests) and the staff handbook. | ☐ | **[A]** To add to the privacy notice before launch, with a retention period. |
 
+## 10. Stock (Phase 7C)
+
+| # | Item | Status | Evidence / notes |
+|---|---|---|---|
+| 10.1 | Never present stock figures, values or variances as accounts, a stock valuation for tax, or proof of losses; the module is not linked to a till. | ◐ | **[V]** Built 04/12/2026: disclaimer on the stock pages, order list and Reports card ("estimates, not accounts"; "not linked to your till"). **[A]** Year-end stock valuation and VAT treatment are for the business's accountant; not researched here. |
+| 10.2 | Costs and values are commercially sensitive: only stock managers see them. | ☑ | **[V]** Cost columns left out of the column grants on `st_items` and `st_movements`; managers read costs only through `st_item_costs`, `st_stocktake_lines` and `report_stock`, which check `stock.manage` (`stock_test.sql`). |
+| 10.3 | Stock records cannot be altered after saving and record who and when. | ☑ | **[V]** No write grants on stock tables; movements and counts are append-only; changes only through the `st_*` functions, which write movements with the person and time; audit triggers (`stock_test.sql`). |
+| 10.4 | Supplier contact names, phone numbers and emails may identify sole traders, and waste and stocktake records name staff: personal data. Cover in the privacy notice (lawful basis likely legitimate interests) with a retention period. | ☐ | **[A]** To add to the privacy notice before launch. Demo data uses fictional names, `.example` email addresses and Ofcom drama-range numbers. |
+| 10.5 | The order list is a suggestion only; nothing is sent to suppliers. | ☑ | **[V]** No ordering or email integration; the page says so. |
+
 ### Sources checked on 02/12/2026
 - **ICO:**
   - [Data protection fee](https://ico.org.uk/for-organisations/data-protection-fee/data-protection-fee)

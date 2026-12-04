@@ -46,6 +46,7 @@ import {
 const MAX_COMPARE = 12;
 
 import { AuditReportCard, type AuditReport } from "@/modules/audits/components/audit-report-card";
+import { StockReportCard, type StockReport } from "@/modules/stock/components/stock-report-card";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("reports");
@@ -82,6 +83,7 @@ export default async function ReportsPage({
   const showLabour = m.has("rota");
   const showFood = m.has("food_safety");
   const showAudits = m.has("audits");
+  const showStock = m.has("stock") && can(ws, "stock.manage");
   // Labour cost needs pay access and a two-step sign-in; the pay function covers up to 93 days.
   const payAllowed = can(ws, "pay.manage") && m.has("time_attendance");
   const costState: CostState["kind"] =
@@ -116,7 +118,7 @@ export default async function ReportsPage({
   // Score trend: the past 12 months, whatever period is chosen.
   const trendFrom = [addDays(today, -365), since].sort()[1];
 
-  const [r, rPrev, lab, labPrev, fs, fsPrev, costRows, perProperty, au, auTrend] =
+  const [r, rPrev, lab, labPrev, fs, fsPrev, costRows, perProperty, au, auTrend, stock] =
     await Promise.all([
       ops(from, to, locationId),
       prev ? ops(prev.from, prev.to, locationId) : null,
@@ -132,6 +134,11 @@ export default async function ReportsPage({
       Promise.all(compareProps.map((p) => ops(from, to, p.id))),
       showAudits ? audits(from, to) : null,
       showAudits ? audits(trendFrom, today) : null,
+      showStock
+        ? supabase
+            .rpc("report_stock", { p_org: org, p_from: from, p_to: to, p_location: locationId })
+            .then(({ data, error }) => (error ? null : (data as StockReport)))
+        : null,
     ]);
 
   // Only the properties this person works at (the SQL already applies access to every figure).
@@ -440,6 +447,9 @@ export default async function ReportsPage({
               period={{ ...au, properties: mine(au.properties) ?? [] }}
               trend={auTrend ? { ...auTrend, trend: mine(auTrend.trend) ?? [] } : null}
             />
+          ) : null}
+          {stock ? (
+            <StockReportCard report={{ ...stock, properties: mine(stock.properties) ?? [] }} />
           ) : null}
           {m.has("daily_operations") ? (
             <Card className="lg:col-span-2">

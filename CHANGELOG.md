@@ -4,6 +4,21 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Added — 04/12/2026 · Phase 7C Stock, basic (owner: "I am approving 7B but we will come back to it later" and move to 7C)
+- New module **Stock** (switch on in Settings → Modules). Basic stock control per property, **not linked to a till**: sales are not taken off automatically, so figures are only as good as the deliveries, waste and counts recorded.
+- **Items**: name, category (food, soft drinks, alcohol, cleaning, packaging, other), the unit you count in, where it is kept, supplier and product code, cost per unit, reorder level, par level and opening stock. Each item has its full history (opening stock, deliveries, waste, counts, adjustments) with who and when; items are archived, never deleted. Stock value and "to reorder" totals per property.
+- **Costs are for stock managers only**: other staff see quantities but never costs or values (column grants hide the cost columns; managers read them through `st_item_costs`).
+- **Waste**: anyone who counts stock records waste with a reason (out of date, spoiled, damaged, over-production, returned by a guest, other — a note is needed for Other).
+- **Deliveries**: book in a delivery with the supplier, delivery note number and one line per item. Managers see the cost per unit filled in from the item; a changed cost becomes the item's new cost. A retry of the same delivery is booked once.
+- **Stocktakes**: one stocktake at a time per property, for everything or one category. Anyone counting can join in on their phone; each count saves as they leave the box and the latest count wins. Submitting applies the counts straight away (items not counted keep their stock); a manager then signs it off. Results show expected, counted and the difference, with values for managers.
+- **Adjustments** (managers): add or take off stock with a reason and a note, for corrections and moving stock to another property.
+- **Order list** (managers): items at or below their reorder level, grouped by supplier with their contact and ordering details, how much to order to get back to par and an estimated cost; prints cleanly. Suggestions only — nothing is sent to suppliers.
+- **Suppliers**: contact, phone, email, account number, ordering and delivery days, notes; archived, never deleted.
+- **Action Centre**: stock to reorder (one line per property, higher priority when something has run out), stocktakes to sign off, and stocktakes left open for more than 12 hours. The person who submitted a stocktake is notified when it is signed off.
+- **Reports**: a Stock card (stock managers) with delivered, wasted and stocktake differences by property, stock value now, items to reorder, waste by reason and the most wasted items by value.
+- Demo builder step 20 adds five fictional suppliers, 22 items across both properties (a few running low or out), a week of deliveries and waste, a signed-off bar stocktake at the Brasserie and a food stocktake at the House waiting for sign-off. This step was also added on its own to the live demo on 04/12/2026 so the pages could be checked in a browser (no full rebuild).
+- Migrations `p7c_stock_tables`, `p7c_stock_functions`, `p7c_stock_action_centre`, `p7c_report_stock`, `p7c_demo_stock`; test `stock_test.sql` 12/12.
+
 ### Fixed — 04/12/2026 · Audits
 - Audit template editor: question fields no longer give a hydration warning when the page loads (stable question keys instead of random ones). 7B approved by the owner ("I am approving 7B but we will come back to it later").
 

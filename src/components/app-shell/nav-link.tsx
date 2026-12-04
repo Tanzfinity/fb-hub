@@ -28,6 +28,7 @@ import {
   UtensilsCrossed,
   Sunrise,
   Wrench,
+  Package,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -57,6 +58,7 @@ const ICONS: Record<string, LucideIcon> = {
   foodSafety: ShieldCheck,
   maintenance: Wrench,
   audits: ClipboardList,
+  stock: Package,
 };
 
 export type NavItem = {

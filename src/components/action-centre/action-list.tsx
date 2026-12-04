@@ -28,6 +28,7 @@ import {
   Wrench,
   Hammer,
   BadgeAlert,
+  Package,
   type LucideIcon,
 } from "lucide-react";
 import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
@@ -78,6 +79,9 @@ const ICONS: Record<string, LucideIcon> = {
   audit_action_overdue: ListChecks,
   audit_action_mine: ListChecks,
   audit_due: ClipboardList,
+  stock_low: Package,
+  stocktake_approval: ClipboardCheck,
+  stocktake_open: ClipboardList,
 };
 
 const SEVERITY = {
@@ -111,6 +115,12 @@ type T = Awaited<ReturnType<typeof getTranslations<"actionCentre">>>;
 function detailOf(item: ActionItem, t: T) {
   if (item.kind === "timesheets_to_approve") {
     return t("timesheetsCount", { count: Number(item.detail) || 0 });
+  }
+  if (item.kind === "stock_low") {
+    return t("stockLowCount", { count: Number(item.detail) || 0 });
+  }
+  if (item.kind === "stocktake_approval" || item.kind === "stocktake_open") {
+    return t("stocktakeWhat", { category: item.detail || "everything" });
   }
   return item.detail;
 }

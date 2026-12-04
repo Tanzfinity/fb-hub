@@ -1,0 +1,84 @@
+import "server-only";
+import type { Supabase } from "@/core/server-action";
+import type { Workspace } from "@/core/tenancy";
+import { can } from "@/core/tenancy";
+import { fetchAll } from "@/lib/supabase/fetch-all";
+import type { StockCategory, StockUnit } from "./constants";
+
+export type StockItem = {
+  id: string;
+  location_id: string;
+  name: string;
+  category: StockCategory;
+  unit: StockUnit;
+  storage_area: string | null;
+  supplier_id: string | null;
+  supplier_code: string | null;
+  par_level: number | null;
+  reorder_level: number | null;
+  on_hand: number;
+  last_counted_at: string | null;
+  archived_at: string | null;
+};
+
+export const ITEM_COLUMNS =
+  "id, location_id, name, category, unit, storage_area, supplier_id, supplier_code, par_level, reorder_level, on_hand, last_counted_at, archived_at";
+
+/**
+ * Stock items the person can see (one property or all of theirs), with the cost per
+ * unit for stock managers (null for everyone else), and the organisation's suppliers.
+ */
+export async function loadStock(
+  ws: Workspace,
+  supabase: Supabase,
+  opts: { locationId: string | null; archived?: boolean },
+) {
+  const manager = can(ws, "stock.manage");
+  const items = () => {
+    let q = supabase
+      .from("st_items")
+      .select(ITEM_COLUMNS)
+      .eq("organisation_id", ws.organisation.id);
+    if (opts.locationId) q = q.eq("location_id", opts.locationId);
+    q = opts.archived ? q.not("archived_at", "is", null) : q.is("archived_at", null);
+    return q.order("name").order("id");
+  };
+  const page = (from: number, to: number) =>
+    items()
+      .range(from, to)
+      .then(({ data, error }) => ({ data: (data ?? null) as StockItem[] | null, error }));
+  const [rows, costs, suppliers] = await Promise.all([
+    fetchAll<StockItem>(page),
+    manager
+      ? fetchAll<{ item_id: string; unit_cost_pence: number }>((from, to) =>
+          supabase
+            .rpc("st_item_costs", {
+              p_organisation_id: ws.organisation.id,
+              p_location_id: opts.locationId,
+            })
+            .order("item_id")
+            .range(from, to),
+        ).then(({ data }) => data ?? [])
+      : Promise.resolve([] as { item_id: string; unit_cost_pence: number }[]),
+    supabase
+      .from("st_suppliers")
+      .select("id, name, archived_at")
+      .eq("organisation_id", ws.organisation.id)
+      .order("name"),
+  ]);
+  const cost = new Map(costs.map((c) => [c.item_id, c.unit_cost_pence]));
+  return {
+    manager,
+    failed: !!rows.error,
+    items: (rows.data ?? []).map((r) => ({
+      ...r,
+      on_hand: Number(r.on_hand),
+      par_level: r.par_level === null ? null : Number(r.par_level),
+      reorder_level: r.reorder_level === null ? null : Number(r.reorder_level),
+      unit_cost_pence: manager ? (cost.get(r.id) ?? 0) : null,
+    })),
+    suppliers: suppliers.data ?? [],
+  };
+}
+
+export type LoadedItem = Awaited<ReturnType<typeof loadStock>>["items"][number];

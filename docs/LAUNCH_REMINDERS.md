@@ -58,6 +58,7 @@ Accessibility:
 - [ ] Known gaps G1–G6 and the 04/12/2026 follow-ups: awaiting the owner's review.
 - [ ] Phase 7A Maintenance: approved 04/12/2026, but the owner will check it again and may come back with changes. Small gaps: urgent-fault push notifications are not marked urgent on the phone (send-push only knows older urgent kinds); fault photos have no retention period yet.
 - [ ] Phase 7B Audits: approved 04/12/2026, owner will re-check it before launch. Gaps: audit photos have no retention period yet (9.2); a "don't photograph people" hint for audit and fault photos; the food hygiene example's wording to check against FSA guidance (9.1); audits are not yet on the dashboard "Audits" widget (it still shows the placeholder).
+- [ ] Phase 7C Stock: built 04/12/2026, awaiting the owner's review. Gaps by design for now: no till/POS link (sales are not taken off), no purchase orders or emailing suppliers (the order list is print-only), no recipe costing or transfers between properties as a single step (use an adjustment at each), counts apply as soon as a stocktake is submitted (sign-off is a review, not a gate). Privacy notice to cover supplier contacts and staff names on stock records (10.4).
 - [ ] Customer interviews: 8–12 operator conversations (still open).
 
 ## 5. Deferred features (not started; each needs approval)
