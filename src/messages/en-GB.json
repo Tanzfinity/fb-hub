@@ -687,7 +687,7 @@
     "modules": "Modules",
     "audit": "Audit log",
     "checklists": "Checklists",
-    "actions": "Corrective actions",
+    "actions": "Action Centre and corrective actions",
     "tasks": "Tasks",
     "sops": "Procedures",
     "handovers": "Handovers",
@@ -738,7 +738,14 @@
       "allergen_unread": "Allergen change to read",
       "cleaning_missed": "Cleaning not signed off",
       "temperature_missing": "No temperature logged today",
-      "checklist_countersign": "Checklist to countersign"
+      "checklist_countersign": "Checklist to countersign",
+      "clock_in_missing": "Not clocked in",
+      "open_shift_soon": "Open shift to fill",
+      "leave_pending": "Leave to decide",
+      "claim_pending": "Shift claim to decide",
+      "swap_pending": "Shift swap to approve",
+      "availability_pending": "Availability to approve",
+      "timesheets_to_approve": "Timesheets to approve"
     },
     "correctiveTitle": "Corrective actions",
     "correctiveDescription": "Raised automatically when a reading is outside its safe range. Record what was done so there is a complete record.",
@@ -747,7 +754,66 @@
     "resolutionLabel": "What was done?",
     "resolutionHint": "For example: moved stock to fridge 2, called the engineer, discarded product.",
     "resolve": "Mark as resolved",
-    "recentlyResolved": "Recently resolved"
+    "recentlyResolved": "Recently resolved",
+    "timesheetsCount": "{count, plural, one {# timesheet} other {# timesheets}} waiting",
+    "ownedBy": "With {name}",
+    "escalated": "Open {hours} h",
+    "manage": "Owner and snooze",
+    "manageHint": "Items rise in priority the longer they stay open. Take an item or give it to someone so everyone knows who is dealing with it.",
+    "take": "I'll deal with it",
+    "release": "Hand back",
+    "giveTo": "Give to",
+    "choosePerson": "Choose a person",
+    "give": "Give",
+    "snooze": "Snooze",
+    "snoozeFor": "Snooze for",
+    "snoozeNote": "Reason (optional)",
+    "snoozeOptions": {
+      "1": "1 hour",
+      "4": "4 hours",
+      "tomorrow": "Until 08:00 tomorrow"
+    },
+    "unsnooze": "Bring back now",
+    "snoozedUntil": "Snoozed until {when}",
+    "snoozedTitle": "Snoozed ({count})",
+    "snoozedDescription": "Hidden from the main list until the time shown. They come back on their own if still open.",
+    "emptyFiltered": "Nothing matches these filters.",
+    "filters": {
+      "label": "Filter the Action Centre",
+      "thisProperty": "This property",
+      "allProperties": "All properties",
+      "everything": "Everything",
+      "givenToMe": "Given to me"
+    },
+    "areas": {
+      "food_safety": "Food safety",
+      "rota": "Rota and time",
+      "work": "Tasks and issues",
+      "people": "Team"
+    },
+    "errors": {
+      "gone": "This item is no longer open. The list has been refreshed.",
+      "notAllowed": "That person can't be given Action Centre items, or the snooze is too long (7 days at most)."
+    },
+    "done": {
+      "take": "You're now dealing with it.",
+      "assign": "Item handed over. They've been notified.",
+      "release": "Item handed back.",
+      "snooze": "Item snoozed.",
+      "unsnooze": "Item is back in the list."
+    },
+    "settings": {
+      "title": "Priorities and alerts",
+      "description": "How quickly open items rise in priority, and when the people with alert permission get a notification.",
+      "raise": "Raise priority after (hours)",
+      "raiseHint": "An open item moves up one level once it has been open this long. Applies to checks, issues, tasks, handovers and shifts.",
+      "alert": "Alert after (hours)",
+      "alertHint": "Critical items still open after this long send an alert to owners and general managers.",
+      "alertsOn": "Send alerts",
+      "alertsOnHint": "Alerts appear in notifications and as phone notifications if turned on.",
+      "save": "Save",
+      "saved": "Settings saved."
+    }
   },
   "notifications": {
     "title": "Notifications",

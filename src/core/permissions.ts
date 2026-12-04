@@ -18,6 +18,8 @@ export const PERMISSIONS = [
   "checklists.complete",
   "checklists.manage",
   "actions.resolve",
+  "actions.manage",
+  "actions.escalations",
   "tasks.manage",
   "sops.edit",
   "sops.approve",

@@ -997,6 +997,14 @@ export type Database = {
         id: string; organisation_id: string; location_id: string; run_id: string; note: string | null;
         verified_by: string; verified_at: string;
       }>;
+      action_settings: Tbl<{
+        organisation_id: string; raise_after_hours: number; alert_after_hours: number; alerts_on: boolean;
+        updated_by: string | null; updated_at: string;
+      }>;
+      action_item_states: Tbl<{
+        organisation_id: string; kind: string; ref_id: string; title: string | null; owner_id: string | null;
+        snoozed_until: string | null; snooze_note: string | null; updated_by: string | null; updated_at: string;
+      }>;
     };
     Views: {
       [_ in never]: never;
@@ -1025,8 +1033,28 @@ export type Database = {
         Args: { p_organisation_id: string };
         Returns: {
           kind: string; severity: number; title: string; detail: string;
-          due_at: string | null; link: string; ref_id: string;
+          due_at: string | null; link: string; ref_id: string; location_id: string | null;
         }[];
+      };
+      action_centre: {
+        Args: { p_org: string };
+        Returns: {
+          kind: string; base_severity: number; severity: number; escalated: boolean; title: string;
+          detail: string; due_at: string | null; link: string; ref_id: string; location_id: string | null;
+          owner_id: string | null; owner_name: string | null; snoozed_until: string | null;
+          snooze_note: string | null;
+        }[];
+      };
+      set_action_item: {
+        Args: {
+          p_org: string; p_kind: string; p_ref: string; p_action: string; p_owner?: string | null;
+          p_until?: string | null; p_note?: string | null;
+        };
+        Returns: undefined;
+      };
+      action_assignees: {
+        Args: { p_org: string; p_location?: string | null };
+        Returns: { user_id: string; name: string }[];
       };
       log_export: { Args: { p_org: string; p_kind: string; p_detail: Json }; Returns: undefined };
       todays_checklists: {

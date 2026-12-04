@@ -3,25 +3,43 @@ import { getTranslations } from "next-intl/server";
 import {
   AlertTriangle,
   BookOpenCheck,
+  CalendarClock,
+  CalendarHeart,
   ChevronRight,
   ClipboardCheck,
   ClipboardSignature,
+  Clock4,
   FileCheck2,
+  Hand,
   ListChecks,
   Megaphone,
   MessagesSquare,
+  Repeat,
   ShieldAlert,
   SprayCan,
   SquareCheckBig,
   Thermometer,
+  Timer,
   TriangleAlert,
+  UserX,
   UtensilsCrossed,
   type LucideIcon,
 } from "lucide-react";
 import { Badge, EmptyState } from "@/components/ui/feedback";
+import { Field, Input, Select } from "@/components/ui/form-controls";
+import { ActionForm } from "@/components/forms/action-form";
+import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/core/time";
 import type { Workspace } from "@/core/tenancy";
+import { hoursOpen, type ActionItem } from "@/core/action-centre";
+import {
+  assignActionItem,
+  releaseActionItem,
+  snoozeActionItem,
+  takeActionItem,
+  unsnoozeActionItem,
+} from "@/core/action-centre-actions";
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<string, LucideIcon> = {
@@ -39,6 +57,13 @@ const ICONS: Record<string, LucideIcon> = {
   cleaning_missed: SprayCan,
   temperature_missing: Thermometer,
   checklist_countersign: ClipboardSignature,
+  clock_in_missing: UserX,
+  open_shift_soon: CalendarClock,
+  leave_pending: CalendarHeart,
+  claim_pending: Hand,
+  swap_pending: Repeat,
+  availability_pending: Clock4,
+  timesheets_to_approve: Timer,
 };
 
 const SEVERITY = {
@@ -47,13 +72,60 @@ const SEVERITY = {
   3: { tone: "info", bar: "border-l-info" },
 } as const;
 
-export async function getActionItems(ws: Workspace) {
+/** Everything that needs the signed-in person's attention, with priority, owner and snooze. */
+export async function getActionItems(ws: Workspace): Promise<ActionItem[]> {
   const supabase = await createClient();
-  const { data } = await supabase.rpc("action_items", { p_organisation_id: ws.organisation.id });
+  const { data } = await supabase.rpc("action_centre", { p_org: ws.organisation.id });
   return data ?? [];
 }
 
-/** Prioritised list of what needs attention. Each item links to where it is fixed. */
+type T = Awaited<ReturnType<typeof getTranslations<"actionCentre">>>;
+
+function detailOf(item: ActionItem, t: T) {
+  if (item.kind === "timesheets_to_approve") {
+    return t("timesheetsCount", { count: Number(item.detail) || 0 });
+  }
+  return item.detail;
+}
+
+function ItemLink({ item, base, t }: { item: ActionItem; base: string; t: T }) {
+  const Icon = ICONS[item.kind] ?? ListChecks;
+  const sev = SEVERITY[item.severity as 1 | 2 | 3] ?? SEVERITY[3];
+  const hours = item.escalated ? hoursOpen(item.due_at) : 0;
+  return (
+    <Link
+      href={`${base}${item.link}`}
+      className={cn(
+        "border-border bg-background hover:bg-surface-muted flex items-center gap-3 rounded-md border border-l-4 p-3",
+        sev.bar,
+      )}
+    >
+      <Icon className="text-muted-foreground size-5 shrink-0" aria-hidden />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-sm font-semibold">
+          {t(`kinds.${item.kind}`)}: {item.title}
+        </span>
+        <span className="text-muted-foreground truncate text-xs">
+          {[
+            detailOf(item, t),
+            item.due_at ? formatDateTime(item.due_at) : null,
+            item.owner_name ? t("ownedBy", { name: item.owner_name }) : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </span>
+      </span>
+      {item.escalated ? <Badge tone="danger">{t("escalated", { hours })}</Badge> : null}
+      <Badge tone={sev.tone}>{t(`severity.${item.severity}`)}</Badge>
+      <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden />
+    </Link>
+  );
+}
+
+/**
+ * Compact list for the overview and staff home: open items, most urgent first.
+ * Snoozed items are left out here; the Action Centre page shows them separately.
+ */
 export async function ActionList({
   ws,
   limit,
@@ -65,7 +137,10 @@ export async function ActionList({
   exclude?: string[];
 }) {
   const t = await getTranslations("actionCentre");
-  const items = (await getActionItems(ws)).filter((i) => !exclude?.includes(i.kind));
+  // action_centre() only returns snoozed_until while the snooze is still running.
+  const items = (await getActionItems(ws)).filter(
+    (i) => !exclude?.includes(i.kind) && !i.snoozed_until,
+  );
   const shown = limit ? items.slice(0, limit) : items;
   const base = `/app/${ws.organisation.slug}`;
 
@@ -76,35 +151,11 @@ export async function ActionList({
   return (
     <div className="flex flex-col gap-3">
       <ul className="flex flex-col gap-2">
-        {shown.map((item) => {
-          const Icon = ICONS[item.kind] ?? ListChecks;
-          const sev = SEVERITY[(item.severity as 1 | 2 | 3) ?? 3] ?? SEVERITY[3];
-          return (
-            <li key={`${item.kind}-${item.ref_id}`}>
-              <Link
-                href={`${base}${item.link}`}
-                className={cn(
-                  "border-border bg-background hover:bg-surface-muted flex items-center gap-3 rounded-md border border-l-4 p-3",
-                  sev.bar,
-                )}
-              >
-                <Icon className="text-muted-foreground size-5 shrink-0" aria-hidden />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-sm font-semibold">
-                    {t(`kinds.${item.kind}`)}: {item.title}
-                  </span>
-                  <span className="text-muted-foreground truncate text-xs">
-                    {[item.detail, item.due_at ? formatDateTime(item.due_at) : null]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
-                </span>
-                <Badge tone={sev.tone}>{t(`severity.${item.severity}`)}</Badge>
-                <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden />
-              </Link>
-            </li>
-          );
-        })}
+        {shown.map((item) => (
+          <li key={`${item.kind}-${item.ref_id}`}>
+            <ItemLink item={item} base={base} t={t} />
+          </li>
+        ))}
       </ul>
       {limit && items.length > limit ? (
         <Link
@@ -115,5 +166,135 @@ export async function ActionList({
         </Link>
       ) : null}
     </div>
+  );
+}
+
+/** Full list for the Action Centre page, with owner and snooze controls for managers. */
+export async function ManagedActionList({
+  ws,
+  items,
+  manage,
+  assignees,
+  meId,
+  emptyTitle,
+}: {
+  ws: Workspace;
+  items: ActionItem[];
+  manage: boolean;
+  assignees: { user_id: string; name: string }[];
+  meId: string;
+  emptyTitle?: string;
+}) {
+  const t = await getTranslations("actionCentre");
+  const base = `/app/${ws.organisation.slug}`;
+  const slug = ws.organisation.slug;
+
+  if (items.length === 0) {
+    return <EmptyState icon={ListChecks} title={emptyTitle ?? t("empty")} body={t("emptyHint")} />;
+  }
+
+  return (
+    <ul className="flex flex-col gap-2">
+      {items.map((item) => {
+        const key = `${item.kind}-${item.ref_id}`;
+        const hidden = (
+          <>
+            <input type="hidden" name="orgSlug" value={slug} />
+            <input type="hidden" name="kind" value={item.kind} />
+            <input type="hidden" name="ref" value={item.ref_id} />
+          </>
+        );
+        const snoozed = !!item.snoozed_until;
+        return (
+          <li key={key} className="flex flex-col gap-1">
+            <ItemLink item={item} base={base} t={t} />
+            {snoozed ? (
+              <p className="text-muted-foreground px-1 text-xs">
+                {t("snoozedUntil", { when: formatDateTime(item.snoozed_until!) })}
+                {item.snooze_note ? ` · ${item.snooze_note}` : ""}
+              </p>
+            ) : null}
+            {manage ? (
+              <details className="group px-1">
+                <summary className="text-primary w-fit cursor-pointer text-xs font-semibold">
+                  {t("manage")}
+                  <span className="sr-only">: {item.title}</span>
+                </summary>
+                <div className="mt-2 flex flex-wrap items-end gap-3">
+                  {item.owner_id === meId ? (
+                    <ActionForm action={releaseActionItem} className="gap-2">
+                      {hidden}
+                      <SubmitButton size="sm" variant="secondary">
+                        {t("release")}
+                      </SubmitButton>
+                    </ActionForm>
+                  ) : (
+                    <ActionForm action={takeActionItem} className="gap-2">
+                      {hidden}
+                      <SubmitButton size="sm" variant="secondary">
+                        {t("take")}
+                      </SubmitButton>
+                    </ActionForm>
+                  )}
+                  {assignees.length > 0 ? (
+                    <ActionForm action={assignActionItem} className="flex-row items-end gap-2">
+                      {hidden}
+                      <Field id={`owner-${key}`} label={t("giveTo")}>
+                        <Select
+                          name="owner"
+                          required
+                          defaultValue={item.owner_id ?? ""}
+                          className="h-9 text-sm"
+                        >
+                          <option value="" disabled>
+                            {t("choosePerson")}
+                          </option>
+                          {assignees.map((a) => (
+                            <option key={a.user_id} value={a.user_id}>
+                              {a.name}
+                            </option>
+                          ))}
+                        </Select>
+                      </Field>
+                      <SubmitButton size="sm" variant="secondary">
+                        {t("give")}
+                      </SubmitButton>
+                    </ActionForm>
+                  ) : null}
+                  {snoozed ? (
+                    <ActionForm action={unsnoozeActionItem} className="gap-2">
+                      {hidden}
+                      <SubmitButton size="sm" variant="secondary">
+                        {t("unsnooze")}
+                      </SubmitButton>
+                    </ActionForm>
+                  ) : (
+                    <ActionForm
+                      action={snoozeActionItem}
+                      className="flex-row flex-wrap items-end gap-2"
+                    >
+                      {hidden}
+                      <Field id={`for-${key}`} label={t("snoozeFor")}>
+                        <Select name="for" defaultValue="1" className="h-9 text-sm">
+                          <option value="1">{t("snoozeOptions.1")}</option>
+                          <option value="4">{t("snoozeOptions.4")}</option>
+                          <option value="tomorrow">{t("snoozeOptions.tomorrow")}</option>
+                        </Select>
+                      </Field>
+                      <Field id={`note-${key}`} label={t("snoozeNote")}>
+                        <Input name="note" maxLength={200} className="h-9 text-sm" />
+                      </Field>
+                      <SubmitButton size="sm" variant="secondary">
+                        {t("snooze")}
+                      </SubmitButton>
+                    </ActionForm>
+                  )}
+                </div>
+              </details>
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
   );
 }

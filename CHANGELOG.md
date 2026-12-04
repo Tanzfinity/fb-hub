@@ -4,6 +4,18 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Added — 04/12/2026 · Phase 6A: Action Centre priorities, owners and snooze (owner: "Start Phase 6")
+- **Priorities rise with age.** Open checks, issues, tasks, handovers, cleaning, temperatures, allergen reviews and shifts move up one level once open longer than the business's setting (default 4 hours), with an "Open N h" badge. Leave, timesheets and other approvals don't rise by age.
+- **Rota and time items** in the Action Centre for people who manage them: not clocked in (15 minutes after a published shift starts, ignoring people on approved leave), open shifts in the next 48 hours, leave to decide (urgent within 3 days), shift claims, agreed swaps, availability changes and timesheets to approve (one line per property with the count). Department scoping uses the existing rota and time rules.
+- **Owners.** Anyone with the new `actions.manage` permission can take an item ("I'll deal with it"), give it to another person with that permission (they get a notification, once) or hand it back. The owner's name shows on the item.
+- **Snooze** for 1 hour, 4 hours or until 08:00 tomorrow, with an optional reason (7 days at most). Snoozed items move to their own section and come back on their own.
+- **Filters:** this property or all properties, area (Food safety, Rota and time, Tasks and issues, Team) with counts, and "Given to me".
+- **Escalation alerts.** With the owner's approval pg_cron is switched on: every 15 minutes, critical operational items still open after the alert setting (default 2 hours) notify people with the new `actions.escalations` permission (owners, admins and general managers by default), once per item, in the app and by phone push. Demo workspaces are skipped. Owners set both times and turn alerts off under **Priorities and alerts** on the Action Centre page. No email yet: see `docs/EMAIL_PROVIDERS.md`.
+- Migrations `20261204020412_p6a_action_centre`, `20261204021405_p6a_escalation_kinds`, `20261204021917_p6a_assign_notify_once`. Tests: `action_centre_test.sql` 9/9, unit tests for the filters (155 tests), e2e `phase6a-action-centre.spec.ts`.
+
+### Docs — 04/12/2026 · Email provider research (owner: "Research free providers first")
+- New `docs/EMAIL_PROVIDERS.md`: free and cheap transactional email options compared. Unverified (the providers' sites were blocked in this session), so marked [S-off]/[S]/[A]. Provisional recommendation Brevo free plan, fallback Scaleway TEM. Nothing signed up for; owner decisions listed.
+
 ### Changed — 04/12/2026 · Showcase demo rebuilt with the new features (owner request)
 - New demo step 15 (`private.demo_new_features`, migration `20261204002021_showcase_demo_new_features`), recorded as the general manager through the app's own functions: statutory sick leave tomorrow and the day after, with that person's shifts left open to cover (so the published week shows 2 changes to publish); a three-hour part-day appointment beside a shift that stays; a TOIL day a manager entered as pending; and rota and timesheet downloads so the Workforce reports **Downloads** list has entries. Fictional data only. Demo rebuilt 04/12/2026.
 - **Fix: part-day leave in leave balances.** Balances on Workforce reports, My shifts and the leave window counted any approved or requested holiday as whole days, so a three-hour appointment used a full day. Part-day leave now counts as its hours divided by the business's leave day hours (default 8), never more than one day; balances show up to two decimal places. Unit test added (151 tests).

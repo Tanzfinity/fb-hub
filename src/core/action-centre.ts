@@ -1,0 +1,97 @@
+/**
+ * Action Centre helpers shared by the page, the overview widget and the staff
+ * home. Pure functions (no database) so they can be unit-tested.
+ */
+
+export type ActionItem = {
+  kind: string;
+  base_severity: number;
+  severity: number;
+  escalated: boolean;
+  title: string;
+  detail: string;
+  due_at: string | null;
+  link: string;
+  ref_id: string;
+  location_id: string | null;
+  owner_id: string | null;
+  owner_name: string | null;
+  snoozed_until: string | null;
+  snooze_note: string | null;
+};
+
+export const ACTION_AREAS = ["food_safety", "rota", "work", "people"] as const;
+export type ActionArea = (typeof ACTION_AREAS)[number];
+
+const AREA_OF: Record<string, ActionArea> = {
+  checklist_overdue: "food_safety",
+  checklist_countersign: "food_safety",
+  corrective_action: "food_safety",
+  cleaning_missed: "food_safety",
+  temperature_missing: "food_safety",
+  allergen_review: "food_safety",
+  allergen_unapproved: "food_safety",
+  allergen_unread: "food_safety",
+  clock_in_missing: "rota",
+  open_shift_soon: "rota",
+  leave_pending: "rota",
+  claim_pending: "rota",
+  swap_pending: "rota",
+  availability_pending: "rota",
+  timesheets_to_approve: "rota",
+  task_overdue: "work",
+  handover_unacknowledged: "work",
+  incident_open: "work",
+  certificate_expiring: "people",
+  sop_acknowledgement: "people",
+  sop_review: "people",
+  briefing_unread: "people",
+};
+
+/** The area an item belongs to (unknown kinds count as "work"). */
+export function areaOf(kind: string): ActionArea {
+  return AREA_OF[kind] ?? "work";
+}
+
+export function isActionArea(value: unknown): value is ActionArea {
+  return typeof value === "string" && (ACTION_AREAS as readonly string[]).includes(value);
+}
+
+export type ActionFilter = {
+  /** Only this property; items without a property always show. */
+  locationId?: string | null;
+  area?: ActionArea | null;
+  /** Only items given to this person. */
+  ownerId?: string | null;
+};
+
+/** Applies the page filters. Snoozed items are split out, not dropped. */
+export function filterActionItems(items: ActionItem[], f: ActionFilter, now = Date.now()) {
+  const shown = items.filter(
+    (i) =>
+      (!f.locationId || !i.location_id || i.location_id === f.locationId) &&
+      (!f.area || areaOf(i.kind) === f.area) &&
+      (!f.ownerId || i.owner_id === f.ownerId),
+  );
+  const snoozed = (i: ActionItem) => !!i.snoozed_until && Date.parse(i.snoozed_until) > now;
+  return {
+    open: shown.filter((i) => !snoozed(i)),
+    snoozed: shown.filter(snoozed),
+  };
+}
+
+/** Number of open (not snoozed) items in each area, for the filter chips. */
+export function countByArea(items: ActionItem[], now = Date.now()): Record<ActionArea, number> {
+  const counts = { food_safety: 0, rota: 0, work: 0, people: 0 } as Record<ActionArea, number>;
+  for (const i of items) {
+    if (i.snoozed_until && Date.parse(i.snoozed_until) > now) continue;
+    counts[areaOf(i.kind)] += 1;
+  }
+  return counts;
+}
+
+/** Whole hours an item has been open (0 when it is not due yet). */
+export function hoursOpen(dueAt: string | null, now = Date.now()): number {
+  if (!dueAt) return 0;
+  return Math.max(0, Math.floor((now - Date.parse(dueAt)) / 3_600_000));
+}
