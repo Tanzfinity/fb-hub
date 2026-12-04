@@ -46,6 +46,11 @@ const AREA_OF: Record<string, ActionArea> = {
   sop_acknowledgement: "people",
   sop_review: "people",
   briefing_unread: "people",
+  maintenance_urgent: "work",
+  maintenance_overdue: "work",
+  maintenance_mine: "work",
+  service_due: "work",
+  warranty_expiring: "work",
 };
 
 /** The area an item belongs to (unknown kinds count as "work"). */

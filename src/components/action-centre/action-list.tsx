@@ -24,6 +24,9 @@ import {
   TriangleAlert,
   UserX,
   UtensilsCrossed,
+  Wrench,
+  Hammer,
+  BadgeAlert,
   type LucideIcon,
 } from "lucide-react";
 import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
@@ -65,6 +68,11 @@ const ICONS: Record<string, LucideIcon> = {
   swap_pending: Repeat,
   availability_pending: Clock4,
   timesheets_to_approve: Timer,
+  maintenance_urgent: Wrench,
+  maintenance_overdue: Wrench,
+  maintenance_mine: Wrench,
+  service_due: Hammer,
+  warranty_expiring: BadgeAlert,
 };
 
 const SEVERITY = {

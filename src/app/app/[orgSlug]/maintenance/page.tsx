@@ -1,0 +1,196 @@
+import type { Metadata } from "next";
+import Link from "@/components/ui/link";
+import { getTranslations } from "next-intl/server";
+import { CalendarCog, ChevronRight, Wrench } from "lucide-react";
+import { PageHeader } from "@/components/app-shell/page-header";
+import { MaintenanceTabs } from "@/components/app-shell/section-tabs";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge, EmptyState } from "@/components/ui/feedback";
+import { createClient } from "@/lib/supabase/server";
+import { displayName, listPeople } from "@/core/people";
+import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { formatDate, formatDateTime, londonToday } from "@/core/time";
+import { getCurrentProperty } from "@/core/properties";
+import { cn } from "@/lib/utils";
+import {
+  OPEN_STATUSES,
+  PRIORITY_RANK,
+  PRIORITY_TONE,
+  STATUS_TONE,
+  isOpen,
+} from "@/modules/maintenance/constants";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("maintenance");
+  return { title: t("title") };
+}
+
+const VIEWS = ["open", "mine", "closed"] as const;
+type View = (typeof VIEWS)[number];
+
+export default async function MaintenancePage({
+  params,
+  searchParams,
+}: PageProps<"/app/[orgSlug]/maintenance">) {
+  const { orgSlug } = await params;
+  const sp = await searchParams;
+  const ws = await getWorkspace(orgSlug);
+  requireModule(ws, "maintenance");
+  const t = await getTranslations("maintenance");
+  const base = `/app/${ws.organisation.slug}/maintenance`;
+  const manager = can(ws, "maintenance.manage");
+  const requested = typeof sp.view === "string" ? sp.view : "";
+  const view: View = (VIEWS as readonly string[]).includes(requested)
+    ? (requested as View)
+    : "open";
+
+  const supabase = await createClient();
+  const { current } = await getCurrentProperty(ws);
+  let query = supabase
+    .from("mt_jobs")
+    .select(
+      "id, location_id, asset_id, kind, title, priority, status, assigned_to, contractor, due_on, reported_at, fixed_at",
+    )
+    .eq("organisation_id", ws.organisation.id)
+    .order("reported_at", { ascending: false })
+    // Open jobs are re-sorted by priority, so read enough that an older urgent
+    // job cannot fall outside the window.
+    .limit(view === "open" ? 1000 : 100);
+  if (view === "mine") {
+    query = query.or(`reported_by.eq.${ws.user.id},assigned_to.eq.${ws.user.id}`);
+  } else {
+    if (current) query = query.eq("location_id", current.id);
+    query =
+      view === "closed"
+        ? query.in("status", ["fixed", "cancelled"])
+        : query.in("status", [...OPEN_STATUSES]);
+  }
+  const [{ data: jobs }, people, { data: locations }, { data: assets }] = await Promise.all([
+    query,
+    listPeople(ws),
+    supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id),
+    supabase.from("mt_assets").select("id, name").eq("organisation_id", ws.organisation.id),
+  ]);
+  const site = new Map((locations ?? []).map((l) => [l.id, l.name]));
+  const assetName = new Map((assets ?? []).map((a) => [a.id, a.name]));
+  const today = londonToday();
+  const sorted =
+    view === "open"
+      ? [...(jobs ?? [])].sort(
+          (a, b) =>
+            (PRIORITY_RANK[a.priority] ?? 9) - (PRIORITY_RANK[b.priority] ?? 9) ||
+            (a.due_on ?? "9999").localeCompare(b.due_on ?? "9999") ||
+            b.reported_at.localeCompare(a.reported_at),
+        )
+      : (jobs ?? []);
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        eyebrow={ws.organisation.name}
+        title={t("title")}
+        description={manager ? t("descriptionManager") : t("descriptionStaff")}
+        actions={
+          <>
+            {manager ? (
+              <Button asChild variant="secondary">
+                <Link href={`${base}/new?kind=service`}>
+                  <CalendarCog aria-hidden />
+                  {t("planService")}
+                </Link>
+              </Button>
+            ) : null}
+            {can(ws, "maintenance.report") ? (
+              <Button asChild variant="accent">
+                <Link href={`${base}/new`}>
+                  <Wrench aria-hidden />
+                  {t("report")}
+                </Link>
+              </Button>
+            ) : null}
+          </>
+        }
+      />
+      <MaintenanceTabs ws={ws} />
+
+      <nav aria-label={t("viewsLabel")} className="flex flex-wrap gap-2">
+        {VIEWS.map((v) => (
+          <Link
+            key={v}
+            href={v === "open" ? base : `${base}?view=${v}`}
+            aria-current={v === view ? "page" : undefined}
+            className={cn(
+              "border-border flex h-9 items-center rounded-full border px-4 text-sm font-medium",
+              v === view
+                ? "bg-ink text-ink-foreground border-transparent"
+                : "hover:bg-surface-muted",
+            )}
+          >
+            {t(`views.${v}`)}
+          </Link>
+        ))}
+      </nav>
+
+      {sorted.length === 0 ? (
+        <EmptyState
+          icon={Wrench}
+          title={view === "mine" ? t("noneMine") : view === "closed" ? t("noneClosed") : t("none")}
+          body={t("noneBody")}
+        />
+      ) : (
+        <Card>
+          <CardContent className="p-0">
+            <ul className="divide-border divide-y">
+              {sorted.map((job) => {
+                const overdue = isOpen(job.status) && job.due_on !== null && job.due_on < today;
+                return (
+                  <li key={job.id}>
+                    <Link
+                      href={`${base}/${job.id}`}
+                      className="hover:bg-surface-muted flex items-center gap-3 px-4 py-3 sm:px-6"
+                    >
+                      <div className="flex min-w-0 flex-1 flex-col gap-1">
+                        <span className="truncate font-semibold">{job.title}</span>
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          <Badge tone={PRIORITY_TONE[job.priority]}>
+                            {t(`priorities.${job.priority}`)}
+                          </Badge>
+                          <Badge tone={STATUS_TONE[job.status]}>
+                            {t(`statuses.${job.status}`)}
+                          </Badge>
+                          <Badge>{t(`kinds.${job.kind}`)}</Badge>
+                          {overdue ? <Badge tone="danger">{t("overdue")}</Badge> : null}
+                        </span>
+                        <span className="text-muted-foreground text-xs">
+                          {[
+                            site.get(job.location_id),
+                            job.asset_id ? assetName.get(job.asset_id) : null,
+                            job.due_on
+                              ? t("dueOn", { date: formatDate(job.due_on) })
+                              : formatDateTime(job.reported_at),
+                            job.assigned_to
+                              ? t("withPerson", { name: displayName(people, job.assigned_to) })
+                              : job.contractor
+                                ? t("withContractor", { name: job.contractor })
+                                : isOpen(job.status)
+                                  ? t("unassigned")
+                                  : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </span>
+                      </div>
+                      <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+      <p className="text-muted-foreground text-xs">{t("disclaimer")}</p>
+    </div>
+  );
+}

@@ -925,6 +925,31 @@ export type Database = {
         id: string; user_id: string; endpoint: string; p256dh: string; auth: string;
         user_agent: string | null; created_at: string; last_used_at: string | null;
       }>;
+      mt_assets: Tbl<{
+        id: string; organisation_id: string; location_id: string; name: string; category: string;
+        make: string | null; model: string | null; serial_number: string | null;
+        location_detail: string | null; purchased_on: string | null; warranty_until: string | null;
+        service_interval_months: number | null; last_serviced_on: string | null;
+        next_service_on: string | null; fs_equipment_id: string | null; contractor_name: string | null;
+        contractor_phone: string | null; contractor_email: string | null; notes: string | null;
+        archived_at: string | null; created_by: string | null; created_at: string; updated_at: string;
+      }>;
+      mt_jobs: Tbl<{
+        id: string; organisation_id: string; location_id: string; asset_id: string | null;
+        kind: "fault" | "service"; title: string; details: string | null;
+        priority: "low" | "normal" | "high" | "urgent";
+        status: "reported" | "assigned" | "waiting" | "fixed" | "cancelled";
+        assigned_to: string | null; contractor: string | null; due_on: string | null;
+        source_type: "manual" | "handover" | "incident"; source_id: string | null;
+        photo_path: string | null; client_id: string | null; reported_by: string | null;
+        reported_at: string; resolution: string | null; cost_pence: number | null;
+        fixed_by: string | null; fixed_at: string | null; updated_at: string;
+      }>;
+      mt_job_notes: Tbl<{
+        id: string; organisation_id: string; job_id: string;
+        kind: "note" | "status" | "assigned" | "priority" | "due"; meta: Json; body: string | null;
+        author_id: string | null; created_at: string;
+      }>;
       incident_reports: Tbl<{
         id: string; organisation_id: string; location_id: string; department_id: string | null;
         kind: string; severity: string; title: string; description: string | null;
@@ -1111,6 +1136,21 @@ export type Database = {
         Args: { p_membership: string; p_reason?: string };
         Returns: undefined;
       };
+      mt_manage_job: {
+        Args: {
+          p_job: string;
+          p_priority: string;
+          p_assigned_to: string | null;
+          p_contractor: string | null;
+          p_due_on: string | null;
+        };
+        Returns: undefined;
+      };
+      mt_set_job_status: {
+        Args: { p_job: string; p_status: string; p_text?: string | null; p_cost_pence?: number | null };
+        Returns: undefined;
+      };
+      mt_import_fs_equipment: { Args: { p_organisation_id: string }; Returns: number };
       set_member_dates: {
         Args: {
           p_membership: string;

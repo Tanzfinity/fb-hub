@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { CheckCircle2, ListPlus, RotateCcw } from "lucide-react";
+import { CheckCircle2, ListPlus, RotateCcw, Wrench } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, Badge } from "@/components/ui/feedback";
@@ -46,14 +46,28 @@ export default async function HandoverPage({
     .eq("organisation_id", ws.organisation.id)
     .maybeSingle();
   if (!h) notFound();
-  const [{ data: items }, { data: location }, { data: department }, people] = await Promise.all([
-    supabase.from("handover_items").select("*").eq("handover_id", h.id).order("created_at"),
-    supabase.from("locations").select("name").eq("id", h.location_id).maybeSingle(),
-    h.department_id
-      ? supabase.from("departments").select("name").eq("id", h.department_id).maybeSingle()
-      : Promise.resolve({ data: null }),
-    listPeople(ws),
-  ]);
+  const maintenanceOn = ws.enabledModules.has("maintenance") && can(ws, "maintenance.report");
+  const [{ data: items }, { data: location }, { data: department }, people, { data: jobs }] =
+    await Promise.all([
+      supabase.from("handover_items").select("*").eq("handover_id", h.id).order("created_at"),
+      supabase.from("locations").select("name").eq("id", h.location_id).maybeSingle(),
+      h.department_id
+        ? supabase.from("departments").select("name").eq("id", h.department_id).maybeSingle()
+        : Promise.resolve({ data: null }),
+      listPeople(ws),
+      // Repair jobs already raised from this handover's notes.
+      maintenanceOn
+        ? supabase
+            .from("mt_jobs")
+            .select("id, source_id")
+            .eq("organisation_id", ws.organisation.id)
+            .eq("source_type", "handover")
+            .eq("location_id", h.location_id)
+            .gte("reported_at", h.submitted_at)
+            .limit(1000)
+        : Promise.resolve({ data: null }),
+    ]);
+  const jobFor = new Map((jobs ?? []).map((j) => [j.source_id, j.id]));
 
   const canAck =
     can(ws, "handovers.acknowledge") && !h.acknowledged_at && h.author_id !== ws.user.id;
@@ -177,6 +191,24 @@ export default async function HandoverPage({
                             </SubmitButton>
                           </ActionForm>
                         )
+                      ) : null}
+                      {maintenanceOn && item.kind === "maintenance" ? (
+                        jobFor.has(item.id) ? (
+                          <Link
+                            href={`/app/${slug}/maintenance/${jobFor.get(item.id)}`}
+                            className="text-primary self-center text-sm font-semibold hover:underline"
+                          >
+                            {t("viewRepairJob")}
+                          </Link>
+                        ) : item.status === "open" ? (
+                          <Link
+                            href={`/app/${slug}/maintenance/new?source=handover&sourceId=${item.id}`}
+                            className="text-primary inline-flex items-center gap-1.5 self-center text-sm font-semibold hover:underline"
+                          >
+                            <Wrench className="size-4" aria-hidden />
+                            {t("reportAsFault")}
+                          </Link>
+                        ) : null
                       ) : null}
                     </div>
                   ) : null}

@@ -106,6 +106,7 @@ _Owner decisions are marked **Decision**._
 | 5.11 | **Leavers:** when someone leaves, their account access ends at once; their records are kept only for the retention periods, then deleted. | ◐ | **04/12/2026:** Settings → People → "Delete this person" ends access at once (membership suspended and marked deleted) and keeps their records linked; Settings → People → Deleted people lists them with the reason and a "kept until" date. **04/12/2026 (later):** people also have start and end dates; access ends automatically after the last day, and the person is kept (no access) until a manager reactivates or deletes them. **Owner decision 04/12/2026:** keep deleted people for **10 years**, then a daily job deletes the membership, its records and (if unused elsewhere) the account. **[A]** 10 years is longer than the periods found for most records (for example Working Time records 2 years, §3.1); it must be justified in the privacy notice (1.4) and retention schedule (1.9) before launch, or shortened per record type. This is not legal advice. |
 | 5.12 | **DPIA, privacy notice and DPA updated** for Stage I before any real HR data is entered. | ☐ | Links to 1.2, 1.4, 1.6. |
 
+
 ## 6. Accessibility and product quality
 
 | # | Item | Status | Evidence / notes |
@@ -126,6 +127,15 @@ _Owner decisions are marked **Decision**._
 | 7.6 | **Email provider** for app and sign-in emails (Phase 6): free plan terms must allow commercial use, with a DPA and UK/EU data location. | ☐ | Research only, unverified: `docs/EMAIL_PROVIDERS.md` ([S-off]/[S]/[A]). Owner decisions pending; nothing signed up for. |
 
 ---
+
+## 8. Equipment and maintenance (Phase 7A)
+
+| # | Item | Status | Evidence / notes |
+|---|---|---|---|
+| 8.1 | Never present the maintenance records as proof of statutory inspections (gas safety, electrical installation, fire equipment, LOLER, pressure systems); these need qualified people and their own certificates. | ◐ | **[V]** Built 04/12/2026: disclaimer on every maintenance page and in table comments; service intervals are "the business's own". **[A]** Which inspections apply to a venue was not researched here; do not add suggested intervals without primary sources. |
+| 8.2 | Contractor contact details (name, phone, email) may identify a sole trader: personal data. Lawful basis (likely legitimate interests) and retention to cover in the privacy notice. | ☐ | **[A]** Fields are optional and visible to members at the property only (RLS, `maintenance_test.sql` M9–M10). Demo data uses fictional names and Ofcom drama-range numbers. |
+| 8.3 | Fault photos are private to the business and visible only with the job they belong to; staff are told not to photograph people. | ◐ | **[V]** Private bucket, own-folder uploads, readable only through a visible job (same pattern as 4.13). **[A]** Add a "don't include people in photos" hint before launch; retention period for photos not yet set (currently kept with the job). |
+| 8.4 | Repair history and timeline cannot be altered after saving and record who and when. | ☑ | **[V]** No UPDATE/DELETE grants on jobs or notes; changes only through `mt_manage_job` / `mt_set_job_status`, which write timeline entries; audit triggers on equipment and jobs (`maintenance_test.sql` M4, M8). |
 
 ### Sources checked on 02/12/2026
 - **ICO:**

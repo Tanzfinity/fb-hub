@@ -86,6 +86,14 @@ export async function buildNavSections(ws: Workspace): Promise<NavSection[]> {
       icon: "foodSafety",
     });
 
+  if (m.has("maintenance"))
+    operations.push({
+      href: `${base}/maintenance`,
+      label: t("maintenance"),
+      short: t("short.maintenance"),
+      icon: "maintenance",
+    });
+
   if (m.has("reporting") && can(ws, "reports.view"))
     operations.push({
       href: `${base}/reports`,
@@ -171,6 +179,7 @@ export async function buildStaffTabs(ws: Workspace, unreadCount: number): Promis
       `${base}/sops`,
       `${base}/allergens`,
       `${base}/food-safety`,
+      `${base}/maintenance`,
       `${base}/staff`,
       ...(m.has("rota") ? [`${base}/briefings`] : []),
     ],

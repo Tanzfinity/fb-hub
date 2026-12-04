@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import Link from "@/components/ui/link";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, Badge } from "@/components/ui/feedback";
@@ -46,16 +47,31 @@ export default async function IssuePage({
     .maybeSingle();
   if (!issue) notFound();
 
-  const [{ data: location }, { data: department }, people, photo] = await Promise.all([
-    supabase.from("locations").select("name").eq("id", issue.location_id).maybeSingle(),
-    issue.department_id
-      ? supabase.from("departments").select("name").eq("id", issue.department_id).maybeSingle()
-      : Promise.resolve({ data: null }),
-    listPeople(ws),
-    issue.photo_path
-      ? supabase.storage.from("incident-photos").createSignedUrl(issue.photo_path, 600)
-      : Promise.resolve({ data: null }),
-  ]);
+  const repairOn =
+    issue.kind === "maintenance" &&
+    ws.enabledModules.has("maintenance") &&
+    can(ws, "maintenance.report");
+  const [{ data: location }, { data: department }, people, photo, { data: repairJob }] =
+    await Promise.all([
+      supabase.from("locations").select("name").eq("id", issue.location_id).maybeSingle(),
+      issue.department_id
+        ? supabase.from("departments").select("name").eq("id", issue.department_id).maybeSingle()
+        : Promise.resolve({ data: null }),
+      listPeople(ws),
+      issue.photo_path
+        ? supabase.storage.from("incident-photos").createSignedUrl(issue.photo_path, 600)
+        : Promise.resolve({ data: null }),
+      repairOn
+        ? supabase
+            .from("mt_jobs")
+            .select("id")
+            .eq("organisation_id", ws.organisation.id)
+            .eq("source_type", "incident")
+            .eq("source_id", issue.id)
+            .limit(1)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+    ]);
 
   const manager = can(ws, "incidents.manage");
   const canUpdate = manager || issue.assigned_to === ws.user.id;
@@ -86,6 +102,18 @@ export default async function IssuePage({
             ? `${t(`kinds.${issue.kind}`)} · ${t(`foodCategories.${issue.food_category}`)}`
             : t(`kinds.${issue.kind}`)}
         </Badge>
+        {repairOn ? (
+          <Link
+            href={
+              repairJob
+                ? `/app/${slug}/maintenance/${repairJob.id}`
+                : `/app/${slug}/maintenance/new?source=incident&sourceId=${issue.id}`
+            }
+            className="text-primary self-center text-sm font-semibold hover:underline"
+          >
+            {repairJob ? t("viewRepairJob") : t("createRepairJob")}
+          </Link>
+        ) : null}
       </div>
 
       <Card>

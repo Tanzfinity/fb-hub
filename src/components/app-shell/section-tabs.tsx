@@ -77,3 +77,14 @@ export async function FoodSafetyTabs({ ws }: { ws: Workspace }) {
   }
   return <SectionTabList tabs={tabs} label={t("foodSafetyLabel")} />;
 }
+
+/** Tabs for "Maintenance": repair jobs and the equipment register. */
+export async function MaintenanceTabs({ ws }: { ws: Workspace }) {
+  const t = await getTranslations("app.sectionTabs");
+  const base = `/app/${ws.organisation.slug}/maintenance`;
+  const tabs: SectionTab[] = [
+    { href: base, label: t("mtJobs"), exact: true },
+    { href: `${base}/equipment`, label: t("mtEquipment") },
+  ];
+  return <SectionTabList tabs={tabs} label={t("maintenanceLabel")} />;
+}

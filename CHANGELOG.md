@@ -4,6 +4,19 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Added — 04/12/2026 · Phase 7A Equipment and maintenance (owner: "I approve phase 6 for now and let's do phase 7")
+- New module **Maintenance** (switch on in Settings → Modules). Anyone on shift reports a fault from their phone with an optional photo; the people who manage maintenance at that property are notified (urgent and high priority faults are marked "Urgent").
+- **Repair jobs**: Open / Mine / Closed views, sorted by priority. Managers set the priority, the person assigned or an outside contractor, and a due date. The person assigned can mark it Waiting (for a part or a visit) or Fixed; fixing needs a note of what was done and can record the cost (£). Cancelling or reopening is for managers. Every change is kept in the job's history with who and when; notes can be added but never edited.
+- **Equipment register**: make, model, serial number, where it is, purchase date, warranty, service interval, last service and contractor details, with each item's full repair and service history and total cost. "Copy from food safety" adds the fridges and freezers already logged in Food safety. Equipment is archived, never deleted.
+- **Planned services**: managers book a service against a piece of equipment; when it is marked fixed, the equipment's last-service date moves on and the next one is worked out from the interval.
+- **Action Centre**: urgent and high priority jobs, overdue jobs, jobs assigned to you, services due within 14 days (or overdue) and warranties ending within 30 days.
+- **Links**: a maintenance note in a shift handover has "Report as a fault"; a maintenance issue in Issues has "Create a repair job" (and then "View repair job").
+- Demo builder step 18 adds fictional equipment, contractors and jobs at every stage (not yet applied to the live demo; rebuilt only when the owner asks).
+- Migrations `p7a_maintenance_tables`, `p7a_maintenance_job_functions`, `p7a_maintenance_action_centre`, `p7a_showcase_demo_maintenance`; test `maintenance_test.sql` 12/12.
+
+### Added — 04/12/2026 · Phase 7E integrations research
+- `docs/INTEGRATIONS_RESEARCH.md`: tills, accounting, payroll, hotel systems and suppliers for UK venues, with a recommended order (payroll CSV pack, Xero, Square, then one more till, Mews later). Research only: no sign-ups, no spend. Vendor developer sites were blocked in this session, so findings are from search summaries and tagged [S]/[A]; to be checked before any decision.
+
 ### Added — 04/12/2026 · Start and end dates for people (owner: "On people put a start date and an end date on the business. When they end businesses can delete them, keep them and reactivate them when need it.")
 - Settings → People → a person: new "Start and end dates" card. The end date is their last day; they keep access until the end of it, then an hourly job ends it. "End their access now" ends it at once.
 - People who have left stay in the People list with a "Left DD/MM/YYYY" badge (and "Leaving …" before their last day). Managers can keep them as they are, reactivate them (optionally with a new start date, for example for a new season), or delete them (10-year archive).
