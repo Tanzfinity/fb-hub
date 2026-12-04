@@ -4,7 +4,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
-### Added — 04/12/2026 · Phase 8A Assistant: AI Stages F–G without live AI (owner: "Start Phase 8 and lets do everything except the live AI calls")
+### Added — 04/12/2026 · Phase 8A Assistant: AI Stages F–G without live AI (owner: "Start Phase 8 and lets do everything except the live AI calls") — approved by the owner 04/12/2026 ("I approve 8A but we will come back later to it")
 - New module **Assistant** (switch on in Settings → Modules), under Knowledge in the menu, with four tabs: Ask about SOPs, Manager Copilot, Log and Settings.
 - **Practice mode (the default, free):** answers are put together from the business's own records with no AI service, and nothing leaves Taventra Hub. Live AI answers are written and wired in but **switched off**: they need an AI account, a key the owner adds in Vercel, and the business switching to AI answers. Until then the AI choice in Settings is greyed out and the server refuses it.
 - **Ask about SOPs** (`assistant.ask`, given to roles that complete checklists): searches the business's **published** SOPs and shows the best-matching section with a link to the SOP. If no SOP answers it, it says so and never guesses.

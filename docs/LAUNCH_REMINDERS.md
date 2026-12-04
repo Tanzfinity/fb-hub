@@ -63,7 +63,7 @@ Accessibility:
 - [ ] Phase 7D Events & banqueting: approved 04/12/2026 ("I approve 7D for now but we will come back to it later before launch"); re-check before launch. Gaps by design for now: no online enquiry form, contracts, invoices or payments (deposits are recorded only), no calendar view or room availability grid (list by date only), no link to the rota for event staffing or to stock for ordering, no menu packages or costing beyond priced sheet lines, no emails to organisers. Before launch: privacy notice for organisers and guests' dietary needs, including the Article 9 condition for health data and a retention period (11.2, 11.3).
 - [ ] Customer interviews: 8–12 operator conversations (still open).
 
-- [ ] Phase 8A Assistant: built 04/12/2026 in practice mode, awaiting the owner's review. Live AI answers are off until the steps in §2 are done.
+- [ ] Phase 8A Assistant: approved 04/12/2026, owner will re-check it before launch. Live AI answers are off until the steps in §2 are done.
 
 ## 5. Deferred features (not started; each needs approval)
 
