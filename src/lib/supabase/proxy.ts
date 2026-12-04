@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "./database.types";
+import { safeNextPath } from "@/lib/utils";
 
 const PROTECTED_PREFIXES = [
   "/app",
@@ -56,18 +57,14 @@ export async function updateSession(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/sign-in";
     url.search = "";
-    url.searchParams.set("next", path);
+    url.searchParams.set("next", path + request.nextUrl.search);
     return redirectWithCookies(url, response);
   }
 
   // Demo visitors (anonymous sessions) may still open sign-in and sign-up.
   if (user && !user.is_anonymous && isAuthPage) {
     const next = request.nextUrl.searchParams.get("next");
-    const safe =
-      next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\")
-        ? next
-        : "/app";
-    return redirectWithCookies(new URL(safe, request.url), response);
+    return redirectWithCookies(new URL(safeNextPath(next), request.url), response);
   }
 
   return response;

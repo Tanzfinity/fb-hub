@@ -131,6 +131,21 @@ export async function startRun(_: ActionResult, fd: FormData) {
         })
         .select("id")
         .single();
+      if (error?.code === "23505" && scheduled) {
+        // Someone else started today's run at the same moment: open theirs.
+        const { data: existing } = await supabase
+          .from("checklist_runs")
+          .select("id")
+          .eq("template_id", templateId.data)
+          .eq("location_id", locationId.data)
+          .eq("run_date", today)
+          .eq("is_scheduled", true)
+          .maybeSingle();
+        if (existing) {
+          destination = `${base}/checklists/runs/${existing.id}`;
+          return;
+        }
+      }
       if (error) await throwDbError(error);
       destination = `${base}/checklists/runs/${run!.id}`;
     },

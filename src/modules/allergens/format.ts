@@ -102,3 +102,15 @@ export function matchesSearch(query: string, ...fields: (string | null | undefin
   if (!q) return true;
   return fields.some((f) => f && norm(f).includes(q));
 }
+
+/**
+ * The allergen summary a person is looking at, in the same form as
+ * public.allergen_fingerprint(): "key:status:kind,kind" per allergen, joined
+ * with ";", in the order allergen_suggestion() returns them. Sent with an
+ * approval so the database can refuse it if the dish changed meanwhile.
+ */
+export function allergenFingerprint(
+  rows: readonly { allergen_key: string; status: string; kinds: readonly string[] | null }[],
+): string {
+  return rows.map((r) => `${r.allergen_key}:${r.status}:${(r.kinds ?? []).join(",")}`).join(";");
+}

@@ -48,7 +48,7 @@ export async function grantAccess(_: ActionResult, fd: FormData) {
     const requestId = uuidSchema.safeParse(fd.get("requestId"));
     if (requestId.success) {
       const { data: auth } = await supabase.auth.getUser();
-      await supabase
+      const { error: requestError } = await supabase
         .from("access_requests")
         .update({
           status: "granted",
@@ -56,6 +56,7 @@ export async function grantAccess(_: ActionResult, fd: FormData) {
           handled_at: new Date().toISOString(),
         })
         .eq("id", requestId.data);
+      if (requestError) throw new Error(t("generic"));
     }
     await supabase.rpc("admin_log_access", { p_action: "access.granted", p_email: email.data });
     return t("granted");

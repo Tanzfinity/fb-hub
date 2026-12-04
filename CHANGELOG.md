@@ -4,6 +4,41 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Fixed — 04/12/2026 · Whole-product bug scan (owner: "fix the bug and scan for all the bugs in the Taventra SaaS")
+Five read-only reviews (core platform; rota, time and HR; daily operations; food safety, allergens and reports; database security). Each finding was checked against the code before it was fixed.
+
+**Security**
+- **Table grants:** eight tables still had Supabase's default grants, including TRUNCATE, which ignores RLS (even signed-out visitors could empty `staff_profiles`, `certificates` and others). Removed; only the intended grants remain (migration `bugfix_table_grants`, test `table_grants_test.sql`).
+- **Self-assignment:** a manager with `people.manage` could assign themselves to any property or department through the API. A database guard now applies the same rules as the screens (migration `bugfix_assignment_guard`, test `assignment_guard_test.sql`).
+- **Invitations:** a revoked invitation could be reinstated by editing it. Now it can only be revoked (migration `bugfix_invitation_revoke`).
+- **Open redirect:** `?next=/%09/evil.com` sent people off the site after sign-in. `safeNextPath` now refuses control characters and backslashes and checks the result stays on our site; the sign-in redirect in the proxy uses it too and keeps the page's query string.
+- **Sign-out on shared devices:** signing out now removes this device's push subscription, so the next person to sign in does not receive the previous person's notifications. Turning notifications on re-links an existing subscription to the person signed in.
+
+**Allergens**
+- Approving a dish checked what the page showed, not what was current: if someone changed an ingredient after the page opened, the old result was approved. The approval now carries a fingerprint of the result shown, and the database refuses it if the result has changed. The database also refuses approval while any allergen is still "not checked" (the screen already did) (migration `bugfix_allergen_approve`, `allergens_test.sql` 12/12). Approval is still always a human decision.
+
+**Daily operations and records**
+- Checklist runs could be started for any date through the API, making back-dated records possible. Now only today or yesterday, on the current version (migration `bugfix_checklist_run_date`).
+- Two people starting the same scheduled checklist at once: the second saw an error. Now they are both taken to the same run.
+- Food safety "last 7 days" started at UTC midnight rather than London midnight in summer.
+- Handovers: the open-items list and the Overview card could show another property's items or miss this property's; a new handover now defaults to the current property.
+- Briefings: read receipts could fall outside the 1,000-row limit, showing a read briefing as unread.
+- Issues: an older critical issue could fall off the active list. The list now reads all open issues before sorting by severity.
+
+**Rota and time**
+- Moving to another week, property or department kept unsaved draft changes from the previous view. The board now starts fresh, and the server refuses changes outside the week being published.
+- Clocking in by QR at a property with a location set was auto-approved when the phone gave no location. It now waits for a manager (migration `bugfix_auto_approve_no_location`).
+- "Who's working today" missed people clocked in before midnight and still on shift.
+- Breaks and leave in reports and timesheets are now read in full (were capped at 1,000 rows); the timesheet CSV shows the distance for clock-ins outside the property.
+- Dates on the business list (admin) and on "My rota" requests now use DD/MM/YYYY.
+
+**Settings and people**
+- Saving a person's properties removed them from an archived department, and could drop assignments at properties not on the form. Both kept now; an archived department shows only when the person is in it.
+- Roles: a manager could open the edit page of a role with more permissions than their own and see archive buttons that would fail. Those roles are now read-only for them.
+- Admin: approving an access request ignored a database error.
+
+Tests: unit 173/173; database suites listed above re-run and passing. Found and not yet fixed (need a decision or a larger change) are listed in the report to the owner.
+
 ### Fixed — 04/12/2026 · Today: task due times showed "Due 2026-"
 - The "Tasks due" card cut the due timestamp to its first five characters. It now shows the London time (new `formatClock()` in `src/core/time.ts`, with unit tests). Formatting (Prettier) restored on seven files.
 

@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { Alert } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { getCurrentProperty } from "@/core/properties";
 import { HandoverForm } from "@/modules/handovers/components/handover-form";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -21,7 +22,7 @@ export default async function NewHandoverPage({
   if (!can(ws, "handovers.write")) notFound();
   const t = await getTranslations("handovers");
   const supabase = await createClient();
-  const [{ data: locations }, { data: departments }] = await Promise.all([
+  const [{ data: locations }, { data: departments }, { current }] = await Promise.all([
     supabase
       .from("locations")
       .select("id, name")
@@ -34,6 +35,7 @@ export default async function NewHandoverPage({
       .eq("organisation_id", ws.organisation.id)
       .is("archived_at", null)
       .order("name"),
+    getCurrentProperty(ws),
   ]);
 
   return (
@@ -50,6 +52,7 @@ export default async function NewHandoverPage({
           orgSlug={ws.organisation.slug}
           locations={locations}
           departments={departments ?? []}
+          defaultLocationId={current?.id}
         />
       )}
     </div>

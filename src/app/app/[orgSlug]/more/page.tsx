@@ -7,7 +7,7 @@ import { SidebarLink } from "@/components/app-shell/nav-link";
 import { ThemeSwitch } from "@/components/app-shell/theme-switch";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { PushToggle } from "@/components/push/push-toggle";
-import { signOut } from "@/app/(auth)/actions";
+import { SignOutForm } from "@/components/push/sign-out-form";
 import { getWorkspace } from "@/core/tenancy";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -43,7 +43,7 @@ export default async function MorePage({ params }: PageProps<"/app/[orgSlug]/mor
           {th("appLink")}
         </Link>
         <ThemeSwitch className="my-2" />
-        <form action={signOut}>
+        <SignOutForm>
           <button
             type="submit"
             className="text-muted-foreground hover:bg-surface-muted hover:text-foreground flex h-11 w-full items-center gap-3 rounded-md px-3 text-sm font-semibold"
@@ -51,7 +51,7 @@ export default async function MorePage({ params }: PageProps<"/app/[orgSlug]/mor
             <LogOut className="size-5" aria-hidden />
             {tc("signOut")}
           </button>
-        </form>
+        </SignOutForm>
       </nav>
     </div>
   );

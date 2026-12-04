@@ -50,7 +50,9 @@ export default async function IssuesPage({
     )
     .eq("organisation_id", ws.organisation.id)
     .order("reported_at", { ascending: false })
-    .limit(100);
+    // Active issues are re-sorted by severity, so read enough that an older
+    // critical issue cannot fall outside the window.
+    .limit(view === "active" ? 1000 : 100);
   if (view === "mine") {
     query = query.or(`reported_by.eq.${ws.user.id},assigned_to.eq.${ws.user.id}`);
   } else {

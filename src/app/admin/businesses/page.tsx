@@ -96,7 +96,7 @@ export default async function AdminBusinessesPage({
                   <td className="p-3 text-right tabular-nums">{b.properties}</td>
                   <td className="p-3 text-right tabular-nums">{b.members}</td>
                   <td className="p-3 text-right tabular-nums">{b.modules.length}</td>
-                  <td className="p-3 whitespace-nowrap">{formatDate(b.created_at.slice(0, 10))}</td>
+                  <td className="p-3 whitespace-nowrap">{formatDate(b.created_at)}</td>
                   <td className="p-3 whitespace-nowrap">
                     {b.last_activity ? formatDateTime(b.last_activity) : "—"}
                   </td>

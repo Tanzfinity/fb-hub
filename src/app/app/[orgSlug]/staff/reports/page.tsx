@@ -169,14 +169,20 @@ export default async function WorkforceReportsPage({
   // Leave balances need the organisation's leave year, so they come second.
   const startMonth = rotaSettings.data?.leave_year_start_month ?? 1;
   const year = access.leave ? leaveYear(today, startMonth) : { from: yearFrom, to: yearTo };
+  // A whole business over a whole leave year can pass 1,000 rows: read every page.
   const leaveRes = access.leave
-    ? await supabase
-        .from("leave_requests")
-        .select("membership_id, kind, status, starts_on, ends_on, start_time, end_time")
-        .eq("organisation_id", org)
-        .in("status", ["approved", "pending"])
-        .lte("starts_on", year.to)
-        .gte("ends_on", year.from)
+    ? await fetchAll((a, b) =>
+        supabase
+          .from("leave_requests")
+          .select("membership_id, kind, status, starts_on, ends_on, start_time, end_time")
+          .eq("organisation_id", org)
+          .in("status", ["approved", "pending"])
+          .lte("starts_on", year.to)
+          .gte("ends_on", year.from)
+          .order("starts_on")
+          .order("id")
+          .range(a, b),
+      )
     : {
         data: [] as {
           membership_id: string;

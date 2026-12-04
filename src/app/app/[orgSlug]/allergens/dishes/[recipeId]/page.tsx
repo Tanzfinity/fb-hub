@@ -26,6 +26,7 @@ import {
 } from "@/modules/allergens/actions";
 import { ALLERGEN_KEYS, ALLERGEN_KINDS, type AllergenKey } from "@/modules/allergens/constants";
 import {
+  allergenFingerprint,
   describeAllergens,
   parseApprovedAllergens,
   parseApprovedComponents,
@@ -523,6 +524,13 @@ export default async function AllergenDishPage({
                 ) : (
                   <ActionForm action={approveDish}>
                     {hidden}
+                    {/* What the approver is looking at; the database refuses the
+                        approval if it changed in the meantime. */}
+                    <input
+                      type="hidden"
+                      name="expected"
+                      value={allergenFingerprint(suggestion ?? [])}
+                    />
                     <Field
                       id="approve-note"
                       label={t("approval.note")}

@@ -52,6 +52,9 @@ export async function StaffHome({ ws, greeting }: { ws: Workspace; greeting: Rea
           .select("briefing_id, acknowledged_at")
           .eq("organisation_id", ws.organisation.id)
           .eq("user_id", ws.user.id)
+          // Newest first, so the 1,000-row cap never drops today's confirmations.
+          .order("acknowledged_at", { ascending: false })
+          .limit(500)
       : Promise.resolve({ data: [] as never[] }),
     m.has("tasks")
       ? supabase

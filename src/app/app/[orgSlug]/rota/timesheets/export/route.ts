@@ -51,10 +51,15 @@ export async function GET(
       t(`status.${r.entry.status}`),
       r.flags
         .map((f) =>
-          "minutes" in f
-            ? tf(f.kind, { minutes: f.minutes })
-            : f.kind === "outside"
+          f.kind === "outside"
+            ? f.metres === null
               ? tf("outsideUnknown")
+              : tf("outside", {
+                  distance:
+                    f.metres >= 1000 ? `${(f.metres / 1000).toFixed(1)} km` : `${f.metres} m`,
+                })
+            : "minutes" in f
+              ? tf(f.kind, { minutes: f.minutes })
               : tf(f.kind),
         )
         .join("; "),

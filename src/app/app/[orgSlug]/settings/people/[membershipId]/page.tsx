@@ -62,9 +62,8 @@ export default async function MemberPage({
       .eq("membership_id", member.id),
     supabase
       .from("departments")
-      .select("id, name, location_id")
+      .select("id, name, location_id, archived_at")
       .eq("organisation_id", workspace.organisation.id)
-      .is("archived_at", null)
       .order("name"),
   ]);
 
@@ -146,10 +145,18 @@ export default async function MemberPage({
                         <option value="">{t("notAssigned")}</option>
                         <option value="all">{t("wholeProperty")}</option>
                         {(departments ?? [])
-                          .filter((d) => d.location_id === l.id)
+                          .filter(
+                            (d) =>
+                              d.location_id === l.id &&
+                              // An archived department only while they're still in it,
+                              // so saving doesn't quietly remove it.
+                              (!d.archived_at || assigned.get(l.id) === d.id),
+                          )
                           .map((d) => (
                             <option key={d.id} value={d.id}>
-                              {t("onlyDepartment", { name: d.name })}
+                              {d.archived_at
+                                ? t("onlyDepartmentArchived", { name: d.name })
+                                : t("onlyDepartment", { name: d.name })}
                             </option>
                           ))}
                       </Select>

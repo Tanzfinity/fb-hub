@@ -635,7 +635,12 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
           ) : null}
         </>
       ) : (
-        <RotaBoard {...boardProps} />
+        <RotaBoard
+          // A new property, week or department filter starts a fresh draft, so
+          // unsaved changes can never be saved against the wrong week or site.
+          key={`${current.id}|${monday}|${deptFilter}`}
+          {...boardProps}
+        />
       )}
 
       {manager ? (

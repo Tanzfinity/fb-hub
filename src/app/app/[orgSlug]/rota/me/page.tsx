@@ -517,7 +517,7 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
           <CardContent className="flex flex-col gap-2">
             {(claims.data ?? []).map((c) => (
               <p key={c.id} className="flex items-center justify-between gap-2 text-sm">
-                <span>{t("me.claimMade", { date: formatDate(c.created_at.slice(0, 10)) })}</span>
+                <span>{t("me.claimMade", { date: formatDate(c.created_at) })}</span>
                 <Badge tone={STATUS_TONE[c.status as keyof typeof STATUS_TONE] ?? "neutral"}>
                   {t(`status.${c.status}`)}
                 </Badge>

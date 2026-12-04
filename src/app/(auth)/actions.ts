@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { publicEnv } from "@/lib/env";
 import { safeNextPath } from "@/lib/utils";
@@ -134,8 +135,13 @@ export async function updatePassword(
   redirect("/app");
 }
 
-export async function signOut(): Promise<void> {
+export async function signOut(formData?: FormData): Promise<void> {
   const supabase = await createClient();
+  // This device's push subscription (sent by SignOutForm) stops with the session.
+  const endpoint = z.url().max(1000).safeParse(formData?.get("pushEndpoint"));
+  if (endpoint.success) {
+    await supabase.from("push_subscriptions").delete().eq("endpoint", endpoint.data);
+  }
   await supabase.auth.signOut();
   redirect("/sign-in");
 }

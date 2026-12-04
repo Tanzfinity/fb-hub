@@ -12,7 +12,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { removeBirthday, shareBirthday } from "./actions";
 import { PushToggle } from "@/components/push/push-toggle";
-import { signOut } from "@/app/(auth)/actions";
+import { SignOutForm } from "@/components/push/sign-out-form";
 import { getWorkspace } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
 
@@ -171,7 +171,7 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
           <SidebarLink key={item.href} item={item} />
         ))}
         <ThemeSwitch className="my-2" />
-        <form action={signOut}>
+        <SignOutForm>
           <button
             type="submit"
             className="text-muted-foreground hover:bg-surface-muted hover:text-foreground flex h-11 w-full items-center gap-3 rounded-md px-3 text-sm font-semibold"
@@ -179,7 +179,7 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
             <LogOut className="size-5" aria-hidden />
             {tc("signOut")}
           </button>
-        </form>
+        </SignOutForm>
       </nav>
     </div>
   );

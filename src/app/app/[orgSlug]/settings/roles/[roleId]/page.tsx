@@ -68,7 +68,7 @@ export default async function RolePage({
         <Alert tone="info" title={t("systemTitle")}>
           {t("systemBody")}
         </Alert>
-      ) : !role.assignable && canManage ? (
+      ) : !role.holdsAll && canManage ? (
         <Alert tone="info">{t("cannotEditHigher")}</Alert>
       ) : null}
 
@@ -141,7 +141,7 @@ export default async function RolePage({
         </Card>
       </ActionForm>
 
-      {canManage && !role.is_system && role.assignable ? (
+      {canManage && !role.is_system && role.holdsAll ? (
         <Card>
           <CardHeader>
             <CardTitle>{role.archived_at ? t("restoreTitle") : t("archiveTitle")}</CardTitle>

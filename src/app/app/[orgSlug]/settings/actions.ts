@@ -376,35 +376,43 @@ export async function updateMemberLocations(_: ActionResult, fd: FormData) {
       supabase.from("locations").select("id").eq("organisation_id", ws.organisation.id),
       supabase
         .from("departments")
-        .select("id, location_id")
-        .eq("organisation_id", ws.organisation.id)
-        .is("archived_at", null),
+        .select("id, location_id, archived_at")
+        .eq("organisation_id", ws.organisation.id),
     ]);
+    const { data: current, error: readError } = await supabase
+      .from("employee_assignments")
+      .select("id, location_id, department_id")
+      .eq("membership_id", membershipId.data);
+    if (readError) dbError(t, readError);
     const visibleIds = new Set((visible ?? []).map((l) => l.id));
-    const deptLocation = new Map((departments ?? []).map((d) => [d.id, d.location_id]));
+    const currentDepts = new Set((current ?? []).map((a) => a.department_id));
+    // Active departments, plus an archived one the person is still in (kept as is).
+    const deptLocation = new Map(
+      (departments ?? [])
+        .filter((d) => !d.archived_at || currentDepts.has(d.id))
+        .map((d) => [d.id, d.location_id]),
+    );
 
+    // Only properties shown on the form are changed: an archived property has no
+    // field, and its assignments stay for when it is restored.
+    const submitted = new Set<string>();
     const wanted = new Map<string, string | null>();
     for (const [key, raw] of fd.entries()) {
       if (!key.startsWith("assign_")) continue;
       const locationId = key.slice("assign_".length);
       const value = String(raw);
       if (!visibleIds.has(locationId)) invalid(t);
+      submitted.add(locationId);
       if (value === "") continue;
       if (value === "all") wanted.set(locationId, null);
       else if (deptLocation.get(value) === locationId) wanted.set(locationId, value);
       else invalid(t);
     }
 
-    const { data: current, error: readError } = await supabase
-      .from("employee_assignments")
-      .select("id, location_id, department_id")
-      .eq("membership_id", membershipId.data);
-    if (readError) dbError(t, readError);
-
     const keep = new Set<string>();
     const toRemove: string[] = [];
     for (const a of current ?? []) {
-      if (!visibleIds.has(a.location_id)) continue;
+      if (!visibleIds.has(a.location_id) || !submitted.has(a.location_id)) continue;
       const want = wanted.get(a.location_id);
       if (want !== undefined && want === a.department_id && !keep.has(a.location_id)) {
         keep.add(a.location_id);

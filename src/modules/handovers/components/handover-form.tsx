@@ -26,14 +26,19 @@ export function HandoverForm({
   orgSlug,
   locations,
   departments,
+  defaultLocationId,
 }: {
   orgSlug: string;
   locations: { id: string; name: string }[];
   departments: { id: string; name: string; location_id: string | null }[];
+  /** The property selected in the menu; the handover is for it unless changed. */
+  defaultLocationId?: string;
 }) {
   const t = useTranslations("handovers");
   const [state, action] = useActionState<ActionResult, FormData>(createHandover, {});
-  const [locationId, setLocationId] = useState(locations[0]?.id ?? "");
+  const [locationId, setLocationId] = useState(
+    locations.find((l) => l.id === defaultLocationId)?.id ?? locations[0]?.id ?? "",
+  );
   const [departmentId, setDepartmentId] = useState("");
   const [shift, setShift] = useState(t(`shifts.${defaultShift()}`));
   const [notes, setNotes] = useState("");

@@ -48,6 +48,7 @@ export async function WorkingToday({ ws }: { ws: Workspace }) {
   const to = londonLocalToIso(`${addDays(today, 1)}T00:00`)!;
   const org = ws.organisation.id;
   const timeOn = ws.enabledModules.has("time_attendance") && can(ws, "time.manage");
+  const since = new Date(Date.parse(from) - 24 * 3600 * 1000).toISOString();
   const [{ data }, team, clocked, breaks, leave, types] = await Promise.all([
     supabase
       .from("shifts")
@@ -65,8 +66,11 @@ export async function WorkingToday({ ws }: { ws: Workspace }) {
           .select("id, shift_id, membership_id, clock_in_at, clock_out_at")
           .eq("organisation_id", org)
           .eq("location_id", current.id)
-          .gte("clock_in_at", from)
+          // Anyone on the clock today, including overnight shifts that started
+          // yesterday evening (clocked in before midnight, still working).
+          .gte("clock_in_at", since)
           .lt("clock_in_at", to)
+          .or(`clock_out_at.is.null,clock_out_at.gt.${from}`)
       : Promise.resolve({ data: [] as never[] }),
     timeOn
       ? supabase
@@ -74,7 +78,7 @@ export async function WorkingToday({ ws }: { ws: Workspace }) {
           .select("entry_id, started_at")
           .eq("organisation_id", org)
           .is("ended_at", null)
-          .gte("started_at", from)
+          .gte("started_at", since)
       : Promise.resolve({ data: [] as never[] }),
     supabase
       .from("leave_requests")

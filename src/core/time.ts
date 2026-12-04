@@ -104,9 +104,9 @@ export function nowMs(): number {
   return Date.now();
 }
 
-/** The calendar date (YYYY-MM-DD, UTC) `days` days ago. */
+/** The London calendar date (YYYY-MM-DD) `days` days ago. */
 export function isoDateDaysAgo(days: number): string {
-  return new Date(Date.now() - days * 24 * 3600 * 1000).toISOString().slice(0, 10);
+  return addDays(londonToday(), -days);
 }
 
 /** Adds whole days to a YYYY-MM-DD date (calendar arithmetic, no time zones). */

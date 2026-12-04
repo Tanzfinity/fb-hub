@@ -39,7 +39,10 @@ export default async function BriefingsPage({ params }: PageProps<"/app/[orgSlug
       .from("briefing_acknowledgements")
       .select("briefing_id")
       .eq("organisation_id", ws.organisation.id)
-      .eq("user_id", ws.user.id),
+      .eq("user_id", ws.user.id)
+      // Newest first, so the 1,000-row cap never drops recent confirmations.
+      .order("acknowledged_at", { ascending: false })
+      .limit(500),
     supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id),
   ]);
   const read = new Set((mine ?? []).map((a) => a.briefing_id));

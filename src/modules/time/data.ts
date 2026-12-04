@@ -71,12 +71,23 @@ export async function loadTimesheetWeek(ws: Workspace, locationId: string, monda
     ),
   ]);
   const ids = (entriesRes.data ?? []).map((e) => e.id);
-  const { data: breaksData } = ids.length
-    ? await supabase
-        .from("time_breaks")
-        .select("entry_id, started_at, ended_at")
-        .in("entry_id", ids)
-    : { data: [] as { entry_id: string; started_at: string; ended_at: string | null }[] };
+  // In batches (a long id list overflows the request URL), each read in full
+  // (a busy week can have more than 1,000 breaks).
+  const batches: string[][] = [];
+  for (let i = 0; i < ids.length; i += 150) batches.push(ids.slice(i, i + 150));
+  const breakPages = await Promise.all(
+    batches.map((batch) =>
+      fetchAll((a, b) =>
+        supabase
+          .from("time_breaks")
+          .select("id, entry_id, started_at, ended_at")
+          .in("entry_id", batch)
+          .order("id")
+          .range(a, b),
+      ),
+    ),
+  );
+  const breaksData = breakPages.flatMap((p) => p.data ?? []);
   const breaks: Break[] = (breaksData ?? []).map((b) => ({
     entryId: b.entry_id,
     startedAt: b.started_at,

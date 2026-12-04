@@ -316,6 +316,26 @@ begin
   if not ok then raise exception 'ALLERGEN TEST FAILED: A11 appointed Head Chef cannot approve'; end if;
   passed := passed + 1;
 
-  raise exception 'ALLERGEN TESTS PASSED (%/11)', passed;
+  -- A12 Approval refuses what the approver didn't see: an allergen summary that
+  -- changed since the page loaded, and a dish with no allergen data at all
+  -- (its only line is an empty sub-recipe).
+  perform set_config('request.jwt.claims', c_k, true);
+  set local role authenticated;
+  ok := false;
+  begin perform public.allergen_approve(r_pie, null, 'celery:not_present:');
+  exception when raise_exception then ok := true; end;
+  if not ok then reset role; raise exception 'ALLERGEN TEST FAILED: A12 approved a stale summary'; end if;
+  n := public.allergen_approve(r_pie, 'Rechecked', public.allergen_fingerprint(r_pie));
+  if n is null then reset role; raise exception 'ALLERGEN TEST FAILED: A12 matching fingerprint refused'; end if;
+  insert into public.allergen_recipes (organisation_id, name, is_sub_recipe) values (org_a, 'Stock ' || sfx, true) returning id into custom;
+  insert into public.allergen_recipes (organisation_id, name) values (org_a, 'Soup ' || sfx) returning id into v2;
+  insert into public.allergen_recipe_items (organisation_id, recipe_id, sub_recipe_id) values (org_a, v2, custom);
+  ok := false;
+  begin perform public.allergen_approve(v2, null); exception when raise_exception then ok := true; end;
+  reset role;
+  if not ok then raise exception 'ALLERGEN TEST FAILED: A12 dish with no allergen data approved'; end if;
+  passed := passed + 1;
+
+  raise exception 'ALLERGEN TESTS PASSED (%/12)', passed;
 end;
 $t$;

@@ -10,7 +10,13 @@ import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { formatDateTime, isoDateDaysAgo, isoToLondonLocal, londonToday } from "@/core/time";
+import {
+  formatDateTime,
+  isoDateDaysAgo,
+  isoToLondonLocal,
+  londonLocalToIso,
+  londonToday,
+} from "@/core/time";
 import { TemperatureForm } from "@/modules/food-safety/components/temperature-form";
 import { OfflineSync } from "@/modules/food-safety/components/offline-sync";
 import { PhotoLink } from "@/modules/food-safety/components/photo-link";
@@ -75,7 +81,7 @@ export default async function TemperaturesPage({
       )
       .eq("organisation_id", ws.organisation.id)
       .eq("location_id", current.id)
-      .gte("recorded_at", `${isoDateDaysAgo(7)}T00:00:00Z`)
+      .gte("recorded_at", londonLocalToIso(`${isoDateDaysAgo(7)}T00:00`)!)
       .order("recorded_at", { ascending: false })
       .limit(100),
   ]);

@@ -1018,7 +1018,11 @@ export type Database = {
         }[];
       };
       allergen_save_ingredient: { Args: { p_ingredient: string; p_items: Json }; Returns: undefined };
-      allergen_approve: { Args: { p_recipe: string; p_note?: string | null }; Returns: number };
+      allergen_approve: {
+        Args: { p_recipe: string; p_note?: string | null; p_expected?: string | null };
+        Returns: number;
+      };
+      allergen_fingerprint: { Args: { p_recipe: string }; Returns: string };
       fs_cleaning_schedule: {
         Args: { p_org: string; p_from: string; p_to: string };
         Returns: {

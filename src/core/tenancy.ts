@@ -158,10 +158,14 @@ export async function getAssignableRoles(workspace: Workspace) {
       (canAppointHeadChef && (k === "allergens.manage" || k === "allergens.approve")));
   const all = (roles ?? []).map((r) => {
     const keys = byRole.get(r.id) ?? [];
+    // holdsAll: you hold every permission of the role (you may edit, archive or
+    // restore it). assignable: holdsAll and not archived (you may give it out).
+    const holdsAll = keys.every(holds);
     return {
       ...r,
       permissionKeys: keys,
-      assignable: !r.archived_at && keys.every(holds),
+      holdsAll,
+      assignable: !r.archived_at && holdsAll,
     };
   });
   return all;

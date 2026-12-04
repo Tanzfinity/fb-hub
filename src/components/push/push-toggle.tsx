@@ -40,7 +40,17 @@ export function PushToggle() {
         "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
       if (!supported) return isIos() && !isStandalone() ? "install-first" : "unsupported";
       if (Notification.permission === "denied") return "blocked";
-      return (await currentSubscription()) ? "on" : "off";
+      const sub = await currentSubscription();
+      if (!sub) return "off";
+      // The browser's subscription may still be linked to someone who used this
+      // device before; saving it again links it to whoever is signed in now.
+      const json = sub.toJSON();
+      const saved = await savePushSubscription({
+        endpoint: json.endpoint,
+        keys: json.keys,
+        userAgent: navigator.userAgent.slice(0, 300),
+      });
+      return saved.ok ? "on" : "off";
     };
     decide()
       .then((s) => !cancelled && setState(s))

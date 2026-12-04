@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  allergenFingerprint,
   describeAllergens,
   matchesSearch,
   matrixCell,
@@ -113,5 +114,16 @@ describe("matchesSearch", () => {
     expect(matchesSearch("PIE", null, "Apple pie")).toBe(true);
     expect(matchesSearch("soup", "Apple pie")).toBe(false);
     expect(matchesSearch("  ", "anything")).toBe(true);
+  });
+});
+
+describe("allergenFingerprint", () => {
+  it("matches the database's format", () => {
+    expect(
+      allergenFingerprint([
+        { allergen_key: "celery", status: "not_present", kinds: [] },
+        { allergen_key: "milk", status: "contains", kinds: ["butter", "cream"] },
+      ]),
+    ).toBe("celery:not_present:;milk:contains:butter,cream");
   });
 });

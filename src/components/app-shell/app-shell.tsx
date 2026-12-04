@@ -11,7 +11,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { Logo, LogoMark } from "@/components/brand/logo";
-import { signOut } from "@/app/(auth)/actions";
+import { SignOutForm } from "@/components/push/sign-out-form";
 import { isFrontline, type OrganisationSummary, type Workspace } from "@/core/tenancy";
 import type { Property } from "@/core/properties";
 import { formatDateTime } from "@/core/time";
@@ -117,7 +117,7 @@ export async function AppShell({
               <LifeBuoy className="size-5" aria-hidden />
               <span className="collapsed:sr-only">{th("appLink")}</span>
             </Link>
-            <form action={signOut}>
+            <SignOutForm>
               <button
                 type="submit"
                 title={tc("signOut")}
@@ -126,7 +126,7 @@ export async function AppShell({
                 <LogOut className="size-5" aria-hidden />
                 <span className="collapsed:sr-only">{tc("signOut")}</span>
               </button>
-            </form>
+            </SignOutForm>
           </div>
         </aside>
       </div>
@@ -155,11 +155,11 @@ export async function AppShell({
             <Link href="/request-access" className="font-semibold underline underline-offset-2">
               {t("demo.requestAccess")}
             </Link>
-            <form action={signOut} className="ml-auto">
+            <SignOutForm className="ml-auto">
               <button type="submit" className="font-semibold underline underline-offset-2">
                 {t("demo.exit")}
               </button>
-            </form>
+            </SignOutForm>
           </div>
         ) : null}
         {/* Top bar */}
@@ -225,7 +225,7 @@ export async function AppShell({
               />
             ) : null}
           </Link>
-          <form action={signOut} className="lg:hidden">
+          <SignOutForm className="lg:hidden">
             <button
               type="submit"
               className="text-muted-foreground hover:bg-surface-muted flex size-11 items-center justify-center rounded-md"
@@ -233,7 +233,7 @@ export async function AppShell({
             >
               <LogOut className="size-5" aria-hidden />
             </button>
-          </form>
+          </SignOutForm>
         </header>
 
         <main

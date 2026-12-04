@@ -564,6 +564,7 @@
       "notAssigned": "Doesn't work here",
       "wholeProperty": "Whole property",
       "onlyDepartment": "Only {name}",
+      "onlyDepartmentArchived": "Only {name} (archived department)",
       "departmentHint": "Choosing one department limits what managers and team members see to that department's tasks, issues, handovers and team, unless their role can see every department."
     },
     "roles": {
@@ -586,6 +587,7 @@
       "systemTitle": "Standard role",
       "systemBody": "Standard roles can't be edited, so they always work as expected. Create a custom role if you need something different.",
       "cannotEditHigher": "This role includes permissions you don't have, so you can't change it.",
+      "systemReadOnly": "Built-in roles can't be changed. Create a custom role instead.",
       "permissionsTitle": "Permissions",
       "permissionsDescription": "Tick what people with this role can do. New modules will add their own permissions here.",
       "youLack": "You don't have this permission, so you can't grant it.",

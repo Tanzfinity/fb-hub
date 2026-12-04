@@ -379,6 +379,7 @@ export async function approveDish(_: ActionResult, fd: FormData) {
       const { data, error } = await supabase.rpc("allergen_approve", {
         p_recipe: id.data,
         p_note: note.data,
+        p_expected: typeof fd.get("expected") === "string" ? (fd.get("expected") as string) : null,
       });
       if (error) await throwDbError(error);
       return { message: t("approval.approved", { number: data ?? 1 }) };

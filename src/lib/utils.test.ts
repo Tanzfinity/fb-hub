@@ -6,12 +6,27 @@ describe("safeNextPath", () => {
     expect(safeNextPath("/app/the-anchor")).toBe("/app/the-anchor");
   });
 
-  it.each(["//evil.com", "https://evil.com", "/\\evil.com", "evil", "", undefined, 42])(
-    "rejects %s",
-    (value) => {
-      expect(safeNextPath(value)).toBe("/app");
-    },
-  );
+  it("keeps the query string", () => {
+    expect(safeNextPath("/app/x/staff/pay?week=2026-12-01")).toBe(
+      "/app/x/staff/pay?week=2026-12-01",
+    );
+  });
+
+  it.each([
+    "//evil.com",
+    "https://evil.com",
+    "/\\evil.com",
+    "/\t/evil.com",
+    "/\n/evil.com",
+    "/\r\n//evil.com",
+    "/app\\..\\\\evil.com",
+    "evil",
+    "",
+    undefined,
+    42,
+  ])("rejects %s", (value) => {
+    expect(safeNextPath(value)).toBe("/app");
+  });
 });
 
 describe("slugify", () => {

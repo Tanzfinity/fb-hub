@@ -12,8 +12,17 @@ export function cn(...inputs: ClassValue[]) {
  */
 export function safeNextPath(value: unknown, fallback = "/app"): string {
   if (typeof value !== "string") return fallback;
-  if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) return fallback;
-  if (value.length > 512) return fallback;
+  if (!value.startsWith("/") || value.length > 512) return fallback;
+  // Browsers drop tabs and newlines and treat "\\" as "/", so "/\t/evil.com"
+  // would leave the site. Refuse control characters and backslashes outright,
+  // then make sure the path still resolves to this origin.
+  if (/[\u0000-\u001f\u007f\\]/.test(value)) return fallback;
+  try {
+    if (new URL(value, "http://internal.invalid").origin !== "http://internal.invalid")
+      return fallback;
+  } catch {
+    return fallback;
+  }
   return value;
 }
 
