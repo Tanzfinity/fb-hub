@@ -33,20 +33,12 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
-import { Field, Input, Select } from "@/components/ui/form-controls";
-import { ActionForm } from "@/components/forms/action-form";
-import { SubmitButton } from "@/components/forms/submit-button";
+import { AssigneesProvider, ManagePanel } from "./manage-panel";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import { formatDateTime } from "@/core/time";
 import type { Workspace } from "@/core/tenancy";
 import { hoursOpen, type ActionItem } from "@/core/action-centre";
-import {
-  assignActionItem,
-  releaseActionItem,
-  snoozeActionItem,
-  takeActionItem,
-  unsnoozeActionItem,
-} from "@/core/action-centre-actions";
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<string, LucideIcon> = {
@@ -101,7 +93,19 @@ const SEVERITY = {
  */
 export const getActionItems = cache(async (ws: Workspace): Promise<ActionItem[] | null> => {
   const supabase = await createClient();
-  const load = () => supabase.rpc("action_centre", { p_org: ws.organisation.id });
+  // Every page of the list (a large group can pass the 1,000-row limit), in the same
+  // order as the function: most urgent first, then by due time.
+  const load = () =>
+    fetchAll((from, to) =>
+      supabase
+        .rpc("action_centre", { p_org: ws.organisation.id })
+        .order("severity")
+        .order("escalated", { ascending: false })
+        .order("due_at", { nullsFirst: false })
+        .order("kind")
+        .order("ref_id")
+        .range(from, to),
+    );
   let { data, error } = await load();
   // One retry after a statement timeout (57014): a brief spike on the database
   // should not leave a manager without their list.
@@ -255,107 +259,35 @@ export async function ManagedActionList({
   }
 
   return (
-    <ul className="flex flex-col gap-2">
-      {items.map((item) => {
-        const key = `${item.kind}-${item.ref_id}`;
-        const hidden = (
-          <>
-            <input type="hidden" name="orgSlug" value={slug} />
-            <input type="hidden" name="kind" value={item.kind} />
-            <input type="hidden" name="ref" value={item.ref_id} />
-          </>
-        );
-        const snoozed = !!item.snoozed_until;
-        return (
-          <li key={key} className="flex flex-col gap-1">
-            <ItemLink item={item} base={base} t={t} />
-            {snoozed ? (
-              <p className="text-muted-foreground px-1 text-xs">
-                {t("snoozedUntil", { when: formatDateTime(item.snoozed_until!) })}
-                {item.snooze_note ? ` · ${item.snooze_note}` : ""}
-              </p>
-            ) : null}
-            {manage ? (
-              <details className="group px-1">
-                <summary className="text-primary w-fit cursor-pointer text-xs font-semibold">
-                  {t("manage")}
-                  <span className="sr-only">: {item.title}</span>
-                </summary>
-                <div className="mt-2 flex flex-wrap items-end gap-3">
-                  {item.owner_id === meId ? (
-                    <ActionForm action={releaseActionItem} className="gap-2">
-                      {hidden}
-                      <SubmitButton size="sm" variant="secondary">
-                        {t("release")}
-                      </SubmitButton>
-                    </ActionForm>
-                  ) : (
-                    <ActionForm action={takeActionItem} className="gap-2">
-                      {hidden}
-                      <SubmitButton size="sm" variant="secondary">
-                        {t("take")}
-                      </SubmitButton>
-                    </ActionForm>
-                  )}
-                  {assignees.length > 0 ? (
-                    <ActionForm action={assignActionItem} className="flex-row items-end gap-2">
-                      {hidden}
-                      <Field id={`owner-${key}`} label={t("giveTo")}>
-                        <Select
-                          name="owner"
-                          required
-                          defaultValue={item.owner_id ?? ""}
-                          className="h-9 text-sm"
-                        >
-                          <option value="" disabled>
-                            {t("choosePerson")}
-                          </option>
-                          {assignees.map((a) => (
-                            <option key={a.user_id} value={a.user_id}>
-                              {a.name}
-                            </option>
-                          ))}
-                        </Select>
-                      </Field>
-                      <SubmitButton size="sm" variant="secondary">
-                        {t("give")}
-                      </SubmitButton>
-                    </ActionForm>
-                  ) : null}
-                  {snoozed ? (
-                    <ActionForm action={unsnoozeActionItem} className="gap-2">
-                      {hidden}
-                      <SubmitButton size="sm" variant="secondary">
-                        {t("unsnooze")}
-                      </SubmitButton>
-                    </ActionForm>
-                  ) : (
-                    <ActionForm
-                      action={snoozeActionItem}
-                      className="flex-row flex-wrap items-end gap-2"
-                    >
-                      {hidden}
-                      <Field id={`for-${key}`} label={t("snoozeFor")}>
-                        <Select name="for" defaultValue="1" className="h-9 text-sm">
-                          <option value="1">{t("snoozeOptions.1")}</option>
-                          <option value="4">{t("snoozeOptions.4")}</option>
-                          <option value="tomorrow">{t("snoozeOptions.tomorrow")}</option>
-                        </Select>
-                      </Field>
-                      <Field id={`note-${key}`} label={t("snoozeNote")}>
-                        <Input name="note" maxLength={200} className="h-9 text-sm" />
-                      </Field>
-                      <SubmitButton size="sm" variant="secondary">
-                        {t("snooze")}
-                      </SubmitButton>
-                    </ActionForm>
-                  )}
-                </div>
-              </details>
-            ) : null}
-          </li>
-        );
-      })}
-    </ul>
+    <AssigneesProvider assignees={assignees}>
+      <ul className="flex flex-col gap-2">
+        {items.map((item) => {
+          const key = `${item.kind}-${item.ref_id}`;
+          const snoozed = !!item.snoozed_until;
+          return (
+            <li key={key} className="flex flex-col gap-1">
+              <ItemLink item={item} base={base} t={t} />
+              {snoozed ? (
+                <p className="text-muted-foreground px-1 text-xs">
+                  {t("snoozedUntil", { when: formatDateTime(item.snoozed_until!) })}
+                  {item.snooze_note ? ` · ${item.snooze_note}` : ""}
+                </p>
+              ) : null}
+              {manage ? (
+                <ManagePanel
+                  slug={slug}
+                  kind={item.kind}
+                  refId={item.ref_id}
+                  title={item.title}
+                  ownerId={item.owner_id}
+                  meId={meId}
+                  snoozed={snoozed}
+                />
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+    </AssigneesProvider>
   );
 }

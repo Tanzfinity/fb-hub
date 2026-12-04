@@ -1,0 +1,41 @@
+/**
+ * The message sections that code running in the browser reads (through `useTranslations`).
+ * Only these are sent to the browser with each page; the rest of the messages file stays
+ * on the server. `client-namespaces.test.ts` scans the source and fails if a section used
+ * with `useTranslations` is missing here.
+ */
+export const CLIENT_NAMESPACES = [
+  "access",
+  "actionCentre",
+  "allergens",
+  "assistant",
+  "audits",
+  "auth",
+  "briefings",
+  "businessTypes",
+  "checklists",
+  "common",
+  "demo",
+  "errors",
+  "events",
+  "foodSafety",
+  "handovers",
+  "help",
+  "hr",
+  "incidents",
+  "maintenance",
+  "mfa",
+  "onboarding",
+  "push",
+  "rota",
+  "settings",
+  "stock",
+  "time",
+  "validation",
+] as const;
+
+export function pickClientMessages(messages: Record<string, unknown>) {
+  return Object.fromEntries(
+    CLIENT_NAMESPACES.filter((ns) => ns in messages).map((ns) => [ns, messages[ns]]),
+  );
+}

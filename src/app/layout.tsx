@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
-import { getTranslations } from "next-intl/server";
+import { getMessages, getTranslations } from "next-intl/server";
+import { pickClientMessages } from "@/i18n/client-namespaces";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
@@ -33,7 +34,9 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const t = await getTranslations("common");
+  const [t, messages] = await Promise.all([getTranslations("common"), getMessages()]);
+  // Only the sections browser code uses (see client-namespaces.ts), not the whole file.
+  const clientMessages = pickClientMessages(messages);
   return (
     <html
       lang="en-GB"
@@ -51,7 +54,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         >
           {t("skipToContent")}
         </a>
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        <NextIntlClientProvider messages={clientMessages}>{children}</NextIntlClientProvider>
       </body>
     </html>
   );
