@@ -83,9 +83,10 @@ Still open:
 - **Phase 6:** management intelligence (escalation, email notifications, trends).
 - **Phase 7:** additional modules (stock, events, maintenance, audits, integrations).
 - **Phase 8:** pilot and launch preparation (security and performance testing, legal, pilot onboarding).
+- **Better reports** (owner request 04/12/2026): clearer, more useful reports than today's basic ones; overlaps with Phase 6.
 - **HR:** staff documents (deferred by the owner), tips, minimum-wage age checks.
 - **Rota:** shift reminders (need a scheduled job), holiday pay for irregular hours.
-- **Leave:** document uploads for leave (left out at the owner's request), different hours or team for each day of one leave, demo sample data for sick, part-day and pending leave.
+- **Leave:** document uploads for leave (left out at the owner's request), different hours or team for each day of one leave.
 - **Allergens:** customer allergen requirements, menus and PPDS labels, free-from claims.
 - **Food safety:** probe and sensor integrations (paid hardware), HACCP plan builder, supplier approval.
 
