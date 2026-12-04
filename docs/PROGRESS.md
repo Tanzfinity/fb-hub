@@ -109,4 +109,5 @@ None of these has been bought or switched on. Every spend needs the owner's appr
 - [PROJECT_PLAN.md](PROJECT_PLAN.md): roadmap, approvals, completion reports, risks.
 - [ARCHITECTURE.md](ARCHITECTURE.md), [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) (including the migration log) and [SECURITY.md](SECURITY.md).
 - [COMPLIANCE_CHECKLIST.md](COMPLIANCE_CHECKLIST.md): legal and data-protection items with evidence.
+- [LAUNCH_REMINDERS.md](LAUNCH_REMINDERS.md): everything left behind (owner settings such as the Supabase email templates, paid decisions, legal items, deferred features), to review when the project is finished.
 - [BUDGET.md](BUDGET.md): costs and approvals.

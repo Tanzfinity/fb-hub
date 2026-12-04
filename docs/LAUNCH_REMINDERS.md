@@ -1,0 +1,92 @@
+# Launch reminders: everything left behind
+
+_Created 04/12/2026 at the owner's request: "keep it for when we finish the project". Review this list before the customer pilot (Phase 8) and tick items off as they are done. Details live in the linked documents; this page only makes sure nothing is forgotten._
+
+## 1. Settings only the owner can change (no cost)
+
+- [ ] **Supabase sign-in email templates still say "F&B Hub".** Supabase dashboard → project "Taventra Hub app (London)" → Authentication → Emails: replace "F&B Hub" with "Taventra Hub" in every template (confirm sign-up, invite, magic link, change email, reset password, reauthentication). Claude has no tool for these settings.
+- [ ] **Email sender name** shows Supabase's default until our own email provider is connected (Authentication → SMTP settings). See §2, "Email sender".
+- [ ] **Leaked-password protection** in Supabase Auth (security advisor warning; COMPLIANCE_CHECKLIST 2.7).
+- [ ] **`pg_net` extension in the public schema**: security advisor warning, to review before launch.
+- [ ] **Old Ireland Supabase project** (paused 02/12/2026, restorable for 90 days): decide whether to delete it before about 02/03/2027.
+- [ ] **Vercel**: London region (`lhr1`) is set in `vercel.json`; check it in the dashboard after the next deployment.
+
+## 2. Paid decisions (each needs approval and an entry in BUDGET.md)
+
+From PROGRESS.md §8 and COMPLIANCE_CHECKLIST §7:
+- [ ] **Hosting that allows commercial use.** Vercel Hobby is personal and non-commercial only (7.1).
+- [ ] **Supabase Pro**, for backups, no pausing and point-in-time recovery (7.2).
+- [ ] **Email sender** for invitations and password resets. Supabase's built-in sender is for testing only.
+- [ ] **Domain.**
+- [ ] **Legal review**: terms, privacy policy, DPA, cookie statement, allergen and food safety wording (7.3, 1.2, 1.4).
+- [ ] **Penetration test** before scale (2.9).
+- [ ] **AI budget**, before AI Stages F–G.
+
+## 3. Legal and compliance (COMPLIANCE_CHECKLIST.md)
+
+Must be done before real customer or staff data:
+- [ ] ICO data protection fee (1.3).
+- [ ] Data Processing Agreement (1.2).
+- [ ] Privacy notice, and a staff privacy notice template (1.4).
+- [ ] Sub-processors listed (1.13).
+- [ ] Record of processing (1.5).
+- [ ] DPIA covering clock-in location, HR and pay data, and sick leave (1.6, 1.7, 5.12).
+- [ ] Article 9 condition and policy document for sickness absence records (1.8, 5.1).
+- [ ] Retention schedule with automatic deletion; this needs a scheduled job and owner permission (1.9, 5.10).
+- [ ] Data subject request procedures (1.10).
+- [ ] Breach runbook, tested (1.11).
+- [ ] Leavers' access and record deletion (5.11).
+
+Employment records:
+- [ ] Young-worker checks (3.3).
+- [ ] Irregular-hours holiday at 12.07% (3.5).
+- [ ] Record retention periods confirmed against legislation (3.6–3.10).
+
+Food:
+- [ ] Re-check the allergen sources before launch (4.6), including:
+  - the UK–EU SPS Agreement (applies from 01/03/2028);
+  - the outcome of Food Standards Scotland's 2026 allergen consultation.
+- [ ] Final wording review: the product never claims to guarantee safety or compliance (4.1).
+
+Accessibility:
+- [ ] Full WCAG 2.2 AA audit (6.1).
+
+## 4. Owner reviews still pending
+
+- [ ] Rota R1–R6 and the 03/12/2026 fixes: approved, but the owner will check them all again and may come back with changes.
+- [ ] Known gaps G1–G6 and the 04/12/2026 follow-ups: awaiting the owner's review.
+- [ ] Customer interviews: 8–12 operator conversations (still open).
+
+## 5. Deferred features (not started; each needs approval)
+
+From PROGRESS.md §7:
+- **Phases still to come:**
+  - Phase 6: management intelligence.
+  - Phase 7: more modules.
+  - Phase 8: pilot and launch.
+  - AI Stages F–G.
+- **HR:**
+  - staff documents;
+  - tips;
+  - minimum-wage age checks.
+- **Rota:**
+  - shift reminders (need a scheduled job);
+  - holiday pay for irregular hours.
+- **Leave:**
+  - document uploads;
+  - different hours or team for each day of one leave;
+  - demo sample data for sick, part-day and pending leave.
+- **Allergens:**
+  - customer allergen requirements;
+  - menus and PPDS labels;
+  - free-from claims.
+- **Food safety:**
+  - probe and sensor integrations (paid hardware);
+  - HACCP plan builder;
+  - supplier approval;
+  - optionally, a dedicated cooking and reheating log. Today these are temperature questions in Daily Operations checklists.
+
+## 6. Housekeeping
+
+- [ ] The showcase demo (Oakmere) is rebuilt only when the owner asks. Rebuild it before demos to customers.
+- [ ] Delete leftover `e2e-` test businesses before handing over.

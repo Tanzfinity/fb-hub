@@ -4,6 +4,9 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Docs — 04/12/2026 · Launch reminders (owner request)
+- New `docs/LAUNCH_REMINDERS.md`: one checklist of everything left behind for the end of the project: owner-only settings (Supabase email templates, sender, leaked-password protection, advisor warnings, old Ireland project), paid decisions, legal and compliance items, pending owner reviews, deferred features and housekeeping. Linked from PROGRESS.md and PROJECT_PLAN.md.
+
 ### Changed — 04/12/2026 · Follow-ups to the gaps (owner: "if anything needs to be fixed do it")
 - **Department managers' Build week is now tested end to end:** `stage-h4` has a Kitchen-only manager import Kitchen, Bar and property-wide shifts; the preview keeps the Kitchen shift, says "2 shifts skipped – not your department." and the save succeeds.
 - **Food Standards Scotland temperature guidance reviewed** (Food Hygiene (Scotland) Regulations 2006 sch. 4; FSS CookSafe House Rules: Temperature control). The suggested limits already match. The freezer hint now cites CookSafe ("-18°C or below") instead of "a common setting"; the hot-holding hint and the equipment note say Scottish law requires hot food **above** 63°C (the FSA says at or above), so a Scottish business may set its limit a little higher. Reheating to 82°C (a legal requirement in Scotland) and cooking probe checks are recorded as temperature questions in Daily Operations checklists. COMPLIANCE_CHECKLIST 4.8 ticked with evidence.
