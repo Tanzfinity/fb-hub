@@ -80,7 +80,11 @@ const SEVERITY = {
  */
 export const getActionItems = cache(async (ws: Workspace): Promise<ActionItem[] | null> => {
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("action_centre", { p_org: ws.organisation.id });
+  const load = () => supabase.rpc("action_centre", { p_org: ws.organisation.id });
+  let { data, error } = await load();
+  // One retry after a statement timeout (57014): a brief spike on the database
+  // should not leave a manager without their list.
+  if (error?.code === "57014") ({ data, error } = await load());
   // Never show "nothing needs attention" when the list could not be loaded.
   if (error) {
     console.error("action_centre failed", error.code, error.message);

@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Fixed — 04/12/2026 · Action Centre retries once after a database timeout
+- An e2e run hit two 8-second statement timeouts on the Action Centre in one minute (direct calls take about 55 ms in the database and 0.3–1 s through the API). The list now retries once after a timeout before showing "couldn't be loaded". The full Phase 6A/6B e2e spec then passed.
+
+### Changed — 04/12/2026 · Showcase demo: Phase 6 sample data (builder only)
+- New demo step 16 (`private.demo_phase6`, migration `20261204033127_p6_showcase_demo`): the demo business's start date moves back to its first record so Reports can show earlier periods and trends; the general manager takes one Action Centre item, gives one to the demo login ("Given to me") and snoozes one until 08:00 tomorrow with a reason. Fictional data only. Tried on the current demo inside a rolled-back transaction; the demo itself is not rebuilt until the owner asks.
+
 ### Added — 04/12/2026 · Phase 6C: Better reports
 - **Compared with the previous period:** Reports now show each headline measure against the same number of days just before (checklists done and on time, equipment checked, equipment readings out of range, cleaning signed off, tasks, issues, handovers, rota and clocked hours, forecast sales per labour hour) with the change marked better, worse or no change. Measures where neither direction is better (hours, issues reported) are not marked. Nothing is compared before the business started using Taventra Hub; a partly earlier period is noted.
 - **Properties side by side** (when "All my properties" is chosen and the person works at more than one): checklists done, equipment checked, equipment readings out of range, cleaning signed off, issues open now, rota hours against budget and forecast sales per labour hour.
