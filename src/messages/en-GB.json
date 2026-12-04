@@ -4055,7 +4055,7 @@
     "equipment": {
       "title": "Equipment",
       "description": "Fridges, freezers and hot-holding units with the limits your food safety plan sets.",
-      "limitsNote": "Set limits from your own food safety plan. Suggestions: fridges 5°C or below and chilled food 8°C or below (gov.uk food hygiene guidance; 8°C is a legal limit in England, Wales and Northern Ireland), hot holding 63°C or above. Changing limits does not change past records.",
+      "limitsNote": "Set limits from your own food safety plan. Suggestions: fridges 5°C or below and chilled food 8°C or below (gov.uk food hygiene guidance and Food Standards Scotland's CookSafe; 8°C is a legal limit in England, Wales and Northern Ireland and recommended in Scotland), freezers −18°C or below, hot holding 63°C or above (in Scotland the law says above 63°C, so a Scottish business may set its lowest allowed a little higher). Changing limits does not change past records.",
       "listTitle": "At {property}",
       "listDescription": "Change the name, type or limits, or remove equipment that is no longer used. Its records are kept.",
       "none": "No equipment yet.",
@@ -4070,8 +4070,8 @@
       },
       "suggestions": {
         "fridge": "Suggested: 5°C or below (\"Set your fridge to 5°C or below\", gov.uk).",
-        "freezer": "Suggested: −18°C or below (a common freezer setting; check your own plan).",
-        "hot_hold": "Suggested: 63°C or above (\"Hot food must be kept at or above 63°C\", gov.uk).",
+        "freezer": "Suggested: −18°C or below (\"Freezing of food at temperatures of -18°C or below will prevent bacteria multiplying\", Food Standards Scotland CookSafe).",
+        "hot_hold": "Suggested: 63°C or above (\"Hot food must be kept at or above 63°C\", gov.uk). In Scotland the law says above 63°C.",
         "display": "Suggested: 8°C or below (\"Chilled food must be kept at 8°C or below\", gov.uk).",
         "other": "Set at least one limit."
       },

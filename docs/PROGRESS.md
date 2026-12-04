@@ -74,7 +74,8 @@ Fixed on 03/12/2026 (G1–G6, owner approved the plan; awaiting the owner's revi
 
 Still open:
 - **Old name in places:** Supabase Auth email templates and sender name may still use the old product name. These are external settings, not changed without permission.
-- **Food Standards Scotland temperature guidance** not yet reviewed (checklist 4.8).
+- ~~Food Standards Scotland temperature guidance not reviewed~~ — reviewed 04/12/2026; suggestions match; hints now say Scotland requires hot food above 63°C (checklist 4.8 ticked).
+- ~~No department-manager test for Build week~~ — added to `stage-h4`.
 
 ## 7. Deferred or not started
 

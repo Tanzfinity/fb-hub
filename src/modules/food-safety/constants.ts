@@ -5,8 +5,11 @@
  *    for businesses: Chilling and freezing) [V]
  *  - display 8°C or below: "Chilled food must be kept at 8°C or below. This is a legal
  *    requirement in England, Wales and Northern Ireland. It's recommended in Scotland." (same page) [V]
- *  - hot holding 63°C or above: "Hot food must be kept at or above 63°C" (gov.uk, Cooking) [V]
- *  - freezer -18°C or below: common industry setting, not found on the FSA pages [A]
+ *  - hot holding 63°C or above: "Hot food must be kept at or above 63°C" (gov.uk, Cooking) [V].
+ *    Scotland: food must be kept "at a temperature above 63°C" (Food Hygiene (Scotland)
+ *    Regulations 2006, sch. 4 para. 2) and FSS CookSafe says "above 63°C" [V]; the hint says so.
+ *  - freezer -18°C or below: "Freezing of food at temperatures of -18°C or below will
+ *    prevent bacteria multiplying" (FSS CookSafe House Rules: Temperature control) [V]
  */
 export const EQUIPMENT_KINDS = ["fridge", "freezer", "hot_hold", "display", "other"] as const;
 export type EquipmentKind = (typeof EQUIPMENT_KINDS)[number];

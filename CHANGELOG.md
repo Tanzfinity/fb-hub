@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Changed — 04/12/2026 · Follow-ups to the gaps (owner: "if anything needs to be fixed do it")
+- **Department managers' Build week is now tested end to end:** `stage-h4` has a Kitchen-only manager import Kitchen, Bar and property-wide shifts; the preview keeps the Kitchen shift, says "2 shifts skipped – not your department." and the save succeeds.
+- **Food Standards Scotland temperature guidance reviewed** (Food Hygiene (Scotland) Regulations 2006 sch. 4; FSS CookSafe House Rules: Temperature control). The suggested limits already match. The freezer hint now cites CookSafe ("-18°C or below") instead of "a common setting"; the hot-holding hint and the equipment note say Scottish law requires hot food **above** 63°C (the FSA says at or above), so a Scottish business may set its limit a little higher. Reheating to 82°C (a legal requirement in Scotland) and cooking probe checks are recorded as temperature questions in Daily Operations checklists. COMPLIANCE_CHECKLIST 4.8 ticked with evidence.
+
 ### Changed — 03/12/2026 · Known gaps G1–G6 (owner approved all six)
 - **G1 · Templates through Build week:** using a rota template no longer writes shifts straight away. In **Build week**, "Use a template" lists the property's templates; "Preview template" shows the shifts (clashes with the board left out), and "Add to the board" makes them unsaved changes that go through Review and save like any other source. Saving the week as a template is unchanged; the Templates panel now lists templates and points to Build week. The old direct-insert `applyTemplate` action is removed (`proposeTemplate` in `src/modules/rota/build-actions.ts`).
 - **G2 · Touch drag on the rota:** on a touch screen, press and hold a shift for half a second, then drag it to another person or day; a second finger on the screen makes it a copy. A normal swipe still scrolls, and the shift menu's Move/Copy stays. The long-press link menu is suppressed on shifts. Board hint updated.

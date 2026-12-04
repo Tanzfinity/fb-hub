@@ -151,9 +151,15 @@ test("Stage H4: department rota, training shifts and naming someone on an open s
       training: true,
     });
     await expect(page.getByText("Training", { exact: true }).first()).toBeVisible();
-    await page.getByRole("group", { name: "Show the rota as" }).getByRole("button", { name: "Stats" }).click();
+    await page
+      .getByRole("group", { name: "Show the rota as" })
+      .getByRole("button", { name: "Stats" })
+      .click();
     await expect(page.getByText("Training hours").first()).toBeVisible();
-    await page.getByRole("group", { name: "Show the rota as" }).getByRole("button", { name: "Grid" }).click();
+    await page
+      .getByRole("group", { name: "Show the rota as" })
+      .getByRole("button", { name: "Grid" })
+      .click();
     await shot(page, "h4-owner-week");
   });
 
@@ -178,6 +184,36 @@ test("Stage H4: department rota, training shifts and naming someone on an open s
     await expect(sam.getByText("Shift given to them.")).toBeVisible();
     const row = sam.getByRole("row").filter({ hasText: "Sam Staff" });
     await expect(row.getByText("10:00–16:00")).toBeVisible();
+  });
+
+  await test.step("Sam's Build week skips other departments instead of failing at save", async () => {
+    const next = plusDays(week, 7);
+    const day = plusDays(next, 2);
+    const uk = `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`;
+    await sam.goto(`/app/${slug}/rota?week=${next}`);
+    await sam.getByRole("button", { name: "Build week" }).click();
+    const build = sam.getByRole("dialog", { name: "Build this week" });
+    await build.getByLabel("Import from a spreadsheet").setInputFiles({
+      name: "rota.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(
+        `Date,Person,Start,End,Break,Department\n${uk},,10:00,16:00,30,Kitchen\n${uk},,18:00,23:00,0,Bar\n${uk},,12:00,14:00,0,\n`,
+      ),
+    });
+    await build.getByRole("button", { name: "Preview", exact: true }).click();
+    await expect(build.getByRole("heading", { name: "1 change to add" })).toBeVisible();
+    await expect(build.getByText("2 shifts skipped – not your department.")).toBeVisible();
+    await shot(sam, "h4-build-week-skipped");
+    await build.getByRole("button", { name: "Add 1 change to the board" }).click();
+    const saveBar = sam.getByRole("region", { name: "Unsaved rota changes" });
+    await saveBar.getByRole("button", { name: "Review and save" }).click();
+    const review = sam.getByRole("dialog", { name: "Review and save changes" });
+    const confirm = review.getByRole("checkbox");
+    if (await confirm.count()) await confirm.check();
+    await review.getByRole("button", { name: "Save changes" }).click();
+    await expect(saveBar).toBeHidden();
+    const open = sam.getByRole("row").filter({ hasText: "Open shifts" });
+    await expect(open.getByText("10:00–16:00")).toBeVisible();
   });
 
   await test.step("the day view offers the same picker for open shifts", async () => {
