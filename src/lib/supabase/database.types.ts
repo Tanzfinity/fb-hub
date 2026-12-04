@@ -950,6 +950,43 @@ export type Database = {
         kind: "note" | "status" | "assigned" | "priority" | "due"; meta: Json; body: string | null;
         author_id: string | null; created_at: string;
       }>;
+      au_templates: Tbl<{
+        id: string; organisation_id: string; location_id: string | null; name: string;
+        description: string | null;
+        category: "brand_standards" | "food_hygiene" | "health_safety" | "bar_cellar" | "housekeeping" | "other";
+        pass_mark: number; frequency: "none" | "weekly" | "fortnightly" | "monthly" | "quarterly";
+        current_version_id: string | null; archived_at: string | null; created_by: string | null;
+        created_at: string; updated_at: string;
+      }>;
+      au_template_versions: Tbl<{
+        id: string; organisation_id: string; template_id: string; version_no: number; pass_mark: number;
+        created_by: string | null; created_at: string;
+      }>;
+      au_questions: Tbl<{
+        id: string; organisation_id: string; version_id: string; position: number; section: string;
+        label: string; guidance: string | null; weight: number; critical: boolean; photo_on_fail: boolean;
+      }>;
+      au_runs: Tbl<{
+        id: string; organisation_id: string; location_id: string; template_id: string; version_id: string;
+        status: "in_progress" | "submitted" | "approved" | "cancelled"; client_id: string | null;
+        started_by: string | null; started_at: string; submitted_at: string | null; summary: string | null;
+        points_possible: number | null; points_scored: number | null; score_pct: number | null;
+        pass_mark: number | null; critical_failed: boolean | null; passed: boolean | null;
+        approved_by: string | null; approved_at: string | null; approval_note: string | null;
+        cancelled_by: string | null; cancelled_at: string | null;
+      }>;
+      au_answers: Tbl<{
+        id: string; client_id: string; organisation_id: string; run_id: string; question_id: string;
+        result: "pass" | "fail" | "na"; note: string | null; photo_path: string | null;
+        action_owner: string | null; action_due_on: string | null; answered_by: string | null;
+        answered_at: string; received_at: string;
+      }>;
+      au_actions: Tbl<{
+        id: string; organisation_id: string; location_id: string; run_id: string; question_id: string;
+        title: string; details: string | null; critical: boolean; assigned_to: string | null; due_on: string;
+        status: "open" | "done" | "cancelled"; closed_note: string | null; photo_path: string | null;
+        closed_by: string | null; closed_at: string | null; created_at: string; updated_at: string;
+      }>;
       incident_reports: Tbl<{
         id: string; organisation_id: string; location_id: string; department_id: string | null;
         kind: string; severity: string; title: string; description: string | null;
@@ -1135,6 +1172,63 @@ export type Database = {
       delete_member: {
         Args: { p_membership: string; p_reason?: string };
         Returns: undefined;
+      };
+      au_save_template: {
+        Args: {
+          p_organisation_id: string;
+          p_template_id: string | null;
+          p_location_id: string | null;
+          p_name: string;
+          p_description: string | null;
+          p_category: string;
+          p_pass_mark: number;
+          p_frequency: string;
+          p_questions: Json;
+        };
+        Returns: string;
+      };
+      au_set_template_archived: { Args: { p_template: string; p_archived: boolean }; Returns: undefined };
+      au_start_run: {
+        Args: { p_template: string; p_location: string; p_client_id?: string | null };
+        Returns: string;
+      };
+      au_record_answer: {
+        Args: {
+          p_run: string;
+          p_question: string;
+          p_result: string;
+          p_note: string | null;
+          p_photo_path: string | null;
+          p_action_owner: string | null;
+          p_action_due_on: string | null;
+          p_client_id: string;
+          p_answered_at?: string | null;
+        };
+        Returns: undefined;
+      };
+      au_submit_run: { Args: { p_run: string; p_summary?: string | null }; Returns: undefined };
+      au_approve_run: { Args: { p_run: string; p_note?: string | null }; Returns: undefined };
+      au_cancel_run: { Args: { p_run: string }; Returns: undefined };
+      au_manage_action: {
+        Args: { p_action: string; p_assigned_to: string; p_due_on: string };
+        Returns: undefined;
+      };
+      au_set_action_status: {
+        Args: { p_action: string; p_status: string; p_note?: string | null; p_photo_path?: string | null };
+        Returns: undefined;
+      };
+      au_schedule: {
+        Args: { p_organisation_id: string };
+        Returns: {
+          template_id: string; template_name: string; category: string; frequency: string;
+          location_id: string; location_name: string; last_submitted_at: string | null;
+          last_score: number | null; last_passed: boolean | null; next_due_on: string;
+          in_progress_run: string | null;
+        }[];
+      };
+      report_audits: {
+        Args: { p_org: string; p_from: string; p_to: string; p_location?: string | null };
+        Returns: Json;
       };
       mt_manage_job: {
         Args: {
