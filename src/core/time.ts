@@ -89,7 +89,12 @@ export function formatDate(value: string | null | undefined): string {
   }).format(new Date(value));
 }
 
-/** HH:mm from a Postgres time ("09:00:00"). */
+/** HH:mm in London from a timestamp ("2026-12-04T17:30:00Z" → "17:30"). */
+export function formatClock(iso: string | null | undefined): string {
+  return isoToLondonLocal(iso).slice(11, 16);
+}
+
+/** A time-of-day column ("17:30:00") as HH:MM. For timestamps use formatClock. */
 export function formatTime(value: string | null | undefined): string {
   return value ? value.slice(0, 5) : "";
 }

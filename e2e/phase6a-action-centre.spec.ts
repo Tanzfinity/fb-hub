@@ -32,7 +32,9 @@ async function shot(page: Page, name: string) {
   if (shots) await page.screenshot({ path: `${shots}/${name}.png`, fullPage: true });
 }
 
-test("Phase 6A/6B: Action Centre owners, snooze, settings and the Today screen", async ({ browser }) => {
+test("Phase 6A/6B: Action Centre owners, snooze, settings and the Today screen", async ({
+  browser,
+}) => {
   const slug = `e2e-ac-${Date.now().toString(36)}`;
   const page = await (await browser.newContext()).newPage();
   const staffPage = await (await browser.newContext()).newPage();

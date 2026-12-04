@@ -26,6 +26,7 @@ import {
   addDays,
   formatDate,
   formatDateTime,
+  formatClock,
   formatTime,
   londonLocalToIso,
   londonToday,
@@ -109,9 +110,7 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
     { data: events },
     { data: forecast },
   ] = await Promise.all([
-    m.has("daily_operations")
-      ? getTodaysChecklists(org)
-      : Promise.resolve(none),
+    m.has("daily_operations") ? getTodaysChecklists(org) : Promise.resolve(none),
     fsOn
       ? supabase
           .from("fs_equipment")
@@ -486,7 +485,7 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
                 ? ""
                 : Date.parse(task.due_at) < Date.parse(dayStart)
                   ? t("overdueSince", { when: formatDateTime(task.due_at) })
-                  : t("dueAt", { time: formatTime(task.due_at) }),
+                  : t("dueAt", { time: formatClock(task.due_at) }),
               badge:
                 task.due_at && Date.parse(task.due_at) < Date.parse(dayStart) ? t("late") : null,
             }))}
@@ -545,8 +544,7 @@ async function UrgentStat({
 }) {
   const items = await getActionItems(ws);
   const urgent = (items ?? []).filter(
-    (i) =>
-      !i.snoozed_until && (!i.location_id || i.location_id === loc) && i.severity === 1,
+    (i) => !i.snoozed_until && (!i.location_id || i.location_id === loc) && i.severity === 1,
   ).length;
   return (
     <Stat

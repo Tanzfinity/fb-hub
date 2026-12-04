@@ -4,6 +4,9 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Fixed — 04/12/2026 · Today: task due times showed "Due 2026-"
+- The "Tasks due" card cut the due timestamp to its first five characters. It now shows the London time (new `formatClock()` in `src/core/time.ts`, with unit tests). Formatting (Prettier) restored on seven files.
+
 ### Fixed — 04/12/2026 · Faster Overview, Today, Rota and Approvals (owner: "Overview, Today and Rota and Approvals" still slow)
 - Traced every database request these pages make on a production build. Before: about 45 on Overview, 45 on Rota, 37 on Today and 19 on Approvals. After: 28, 35, 25 and 17.
 - **Approvals badge:** the menu loaded the whole approvals inbox (8 queries and 2 follow-ups) on every page just to show the number. It now makes one call to the new `public.approvals_count()` (migration `20261204125211_speed_approvals_count`; same permissions, modules and RLS as the inbox; checked against the demo: 13 on the badge, 13 in the inbox). Test suite `approvals_count_test.sql` 5/5.

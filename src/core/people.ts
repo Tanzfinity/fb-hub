@@ -63,17 +63,15 @@ export type TeamMember = Person & {
  */
 export const listTeam = cache(async (ws: Workspace): Promise<TeamMember[]> => {
   const supabase = await createClient();
-  const [people, memberships, { data: assignments }, { data: roles }] = await Promise.all(
-    [
-      listPeople(ws),
-      activeMemberships(ws.organisation.id),
-      supabase
-        .from("employee_assignments")
-        .select("membership_id, location_id")
-        .eq("organisation_id", ws.organisation.id),
-      supabase.from("roles").select("id, name").eq("organisation_id", ws.organisation.id),
-    ],
-  );
+  const [people, memberships, { data: assignments }, { data: roles }] = await Promise.all([
+    listPeople(ws),
+    activeMemberships(ws.organisation.id),
+    supabase
+      .from("employee_assignments")
+      .select("membership_id, location_id")
+      .eq("organisation_id", ws.organisation.id),
+    supabase.from("roles").select("id, name").eq("organisation_id", ws.organisation.id),
+  ]);
   const roleName = new Map((roles ?? []).map((r) => [r.id, r.name]));
   const sites = new Map<string, string[]>();
   for (const a of assignments ?? [])

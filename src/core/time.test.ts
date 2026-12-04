@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addDays,
+  formatClock,
   formatDate,
   formatDateTime,
   isoToLondonLocal,
@@ -45,5 +46,17 @@ describe("addDays", () => {
     expect(addDays("2026-12-30", 3)).toBe("2027-01-02");
     expect(addDays("2026-03-28", 2)).toBe("2026-03-30");
     expect(addDays("2026-12-02", -1)).toBe("2026-12-01");
+  });
+});
+
+describe("formatClock", () => {
+  it("gives the London clock time of a timestamp", () => {
+    expect(formatClock("2026-12-04T17:30:00Z")).toBe("17:30"); // GMT
+    expect(formatClock("2026-07-01T08:05:00Z")).toBe("09:05"); // BST
+    expect(formatClock("2026-12-04T17:30:00+00:00")).toBe("17:30");
+  });
+  it("is empty for missing or invalid values", () => {
+    expect(formatClock(null)).toBe("");
+    expect(formatClock("not a date")).toBe("");
   });
 });

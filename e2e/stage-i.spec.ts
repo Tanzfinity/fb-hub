@@ -61,7 +61,6 @@ async function freshCode(page: Page, secret: string, lastWindow: number) {
   return next;
 }
 
-
 /** Publishes the week from the rota board (R1 publish dialog). */
 async function publishWeek(page: Page, changes: number) {
   await page.getByRole("button", { name: new RegExp(`^Publish ${changes} change`) }).click();
@@ -217,7 +216,9 @@ test("Stage I: personal details, two-step sign-in, pay and the access log", asyn
   });
 
   await test.step("H3b: they worked it, then payroll checks block the export until fixed", async () => {
-    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date());
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(
+      new Date(),
+    );
     const y = new Date(`${today}T12:00:00Z`);
     y.setUTCDate(y.getUTCDate() - 1);
     const yesterday = y.toISOString().slice(0, 10);
@@ -270,7 +271,9 @@ test("Stage I: personal details, two-step sign-in, pay and the access log", asyn
     await expect(page.getByText(/Pay rate (added|saved)/)).toBeVisible();
     await page.goto(pay);
     await expect(page.getByText("Nothing to fix for this period.")).toBeVisible();
-    const csv = await page.request.get(`/app/${slug}/staff/pay/export?from=${yesterday}&to=${today}`);
+    const csv = await page.request.get(
+      `/app/${slug}/staff/pay/export?from=${yesterday}&to=${today}`,
+    );
     expect(csv.status()).toBe(200);
     const body = await csv.text();
     expect(body).toContain("Paid leave hours");

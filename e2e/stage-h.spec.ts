@@ -61,7 +61,6 @@ async function addShift(
   await expect(add).toBeEnabled(); // the form has reset for the next shift
 }
 
-
 /** Publishes the week from the rota board (R1 publish dialog). */
 async function publishWeek(page: Page, changes: number) {
   await page.getByRole("button", { name: new RegExp(`^Publish ${changes} change`) }).click();
@@ -226,7 +225,8 @@ test("Stage H1: rota, open shifts, leave and approvals", async ({ browser }) => 
     const review = page.getByRole("dialog", { name: "Review and save changes" });
     await expect(review.getByText(/No problems found|warning|check/).first()).toBeVisible();
     const reason = review.getByRole("textbox");
-    for (let i = 0; i < (await reason.count()); i++) await reason.nth(i).fill("Agreed with the team");
+    for (let i = 0; i < (await reason.count()); i++)
+      await reason.nth(i).fill("Agreed with the team");
     const confirm = review.getByRole("checkbox");
     if (await confirm.count()) await confirm.check();
     await review.getByRole("button", { name: "Save changes" }).click();

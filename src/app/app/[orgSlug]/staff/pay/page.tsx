@@ -16,7 +16,13 @@ import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
-import { DATE_RE, defaultPeriod, hours, loadPayroll, loadPayrollChecks } from "@/modules/hr/payroll";
+import {
+  DATE_RE,
+  defaultPeriod,
+  hours,
+  loadPayroll,
+  loadPayrollChecks,
+} from "@/modules/hr/payroll";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("hr.payPage");
@@ -175,7 +181,10 @@ export default async function PayPage({
                   <Alert tone="success">{t("checks.ready")}</Alert>
                 ) : null}
                 {blocking.length ? (
-                  <Alert tone="danger" title={t("checks.blockingTitle", { count: blocking.length })}>
+                  <Alert
+                    tone="danger"
+                    title={t("checks.blockingTitle", { count: blocking.length })}
+                  >
                     <ul className="mt-1 list-disc pl-5">
                       {blocking.map((c, i) => (
                         <li key={i}>
@@ -186,7 +195,10 @@ export default async function PayPage({
                   </Alert>
                 ) : null}
                 {warnings.length ? (
-                  <Alert tone="warning" title={t("checks.warningsTitle", { count: warnings.length })}>
+                  <Alert
+                    tone="warning"
+                    title={t("checks.warningsTitle", { count: warnings.length })}
+                  >
                     <ul className="mt-1 list-disc pl-5">
                       {warnings.map((c, i) => (
                         <li key={i}>
@@ -197,7 +209,10 @@ export default async function PayPage({
                   </Alert>
                 ) : null}
                 <p className="text-muted-foreground text-xs">
-                  <Link href={`/app/${ws.organisation.slug}/rota/timesheets`} className="text-primary font-semibold hover:underline">
+                  <Link
+                    href={`/app/${ws.organisation.slug}/rota/timesheets`}
+                    className="text-primary font-semibold hover:underline"
+                  >
                     {t("checks.fixLink")}
                   </Link>
                 </p>
@@ -233,7 +248,9 @@ export default async function PayPage({
                             <td className="py-2 pr-3">
                               {r.trainingMinutes ? hours(r.trainingMinutes) : "—"}
                             </td>
-                            <td className="py-2 pr-3">{r.leaveMinutes ? hours(r.leaveMinutes) : "—"}</td>
+                            <td className="py-2 pr-3">
+                              {r.leaveMinutes ? hours(r.leaveMinutes) : "—"}
+                            </td>
                             <td className="py-2 pr-3">
                               {r.ratePence
                                 ? formatPence(r.ratePence)
