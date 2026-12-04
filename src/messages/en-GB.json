@@ -763,7 +763,8 @@
     "food_safety": "Food safety",
     "maintenance": "Equipment and maintenance",
     "audits": "Audits and inspections",
-    "stock": "Stock"
+    "stock": "Stock",
+    "events": "Events and banqueting"
   },
   "actions": {
     "saved": "Saved.",

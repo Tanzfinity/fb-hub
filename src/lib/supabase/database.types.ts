@@ -1021,6 +1021,50 @@ export type Database = {
         supplier_id: string | null; reference: string | null; stocktake_id: string | null; batch_id: string | null;
         client_id: string | null; recorded_by: string | null; occurred_at: string; recorded_at: string;
       }>;
+      ev_spaces: Tbl<{
+        id: string; organisation_id: string; location_id: string; name: string;
+        capacity_seated: number | null; capacity_standing: number | null; notes: string | null;
+        archived_at: string | null; created_by: string | null; created_at: string; updated_at: string;
+      }>;
+      ev_events: Tbl<{
+        id: string; organisation_id: string; location_id: string; space_id: string | null; title: string;
+        event_type: "wedding" | "private_dining" | "party" | "conference" | "meeting" | "funeral" | "christmas" | "other";
+        status: "enquiry" | "provisional" | "confirmed" | "completed" | "cancelled";
+        starts_at: string; ends_at: string; guests: number; final_guests: number | null;
+        final_numbers_due: string | null;
+        layout: "banquet" | "cabaret" | "theatre" | "classroom" | "boardroom" | "u_shape" | "reception" | "other" | null;
+        team_notes: string | null; coordinator_id: string | null; sheet_version: number;
+        sheet_issued_at: string | null; sheet_changed_at: string | null; confirmed_at: string | null;
+        completed_at: string | null; cancelled_at: string | null; cancelled_reason: string | null;
+        created_by: string | null; created_at: string; updated_at: string;
+      }>;
+      /** Organiser details and money: events managers only. */
+      ev_event_details: Tbl<{
+        event_id: string; organisation_id: string; contact_name: string | null; company: string | null;
+        phone: string | null; email: string | null; quoted_total_pence: number | null; deposit_pence: number | null;
+        deposit_due_on: string | null; deposit_paid_on: string | null; sales_notes: string | null; updated_at: string;
+      }>;
+      /** Working function sheet: events managers only. */
+      ev_sheet_lines: Tbl<{
+        id: string; organisation_id: string; event_id: string; position: number;
+        section: "timings" | "food" | "drinks" | "room" | "equipment" | "staffing" | "other";
+        at_time: string | null; description: string; quantity: number | null; unit_price_pence: number | null;
+        notes: string | null;
+      }>;
+      /** Working dietary needs: events managers only. */
+      ev_dietary: Tbl<{
+        id: string; organisation_id: string; event_id: string; position: number; guest_label: string;
+        guests: number; requirement: string; allergens: string[];
+      }>;
+      ev_sheet_versions: Tbl<{
+        id: string; organisation_id: string; event_id: string; version: number; snapshot: Json;
+        change_note: string | null; issued_by: string | null; issued_at: string;
+      }>;
+      ev_tasks: Tbl<{
+        id: string; organisation_id: string; event_id: string; title: string; due_on: string;
+        assignee_id: string | null; done_at: string | null; done_by: string | null; created_by: string | null;
+        created_at: string;
+      }>;
       incident_reports: Tbl<{
         id: string; organisation_id: string; location_id: string; department_id: string | null;
         kind: string; severity: string; title: string; description: string | null;
@@ -1368,6 +1412,58 @@ export type Database = {
         Returns: {
           item_id: string; expected: number; counted: number; difference: number; value_pence: number | null;
         }[];
+      };
+      ev_save_space: {
+        Args: {
+          p_organisation_id: string; p_space_id: string | null; p_location_id: string | null; p_name: string;
+          p_capacity_seated: number | null; p_capacity_standing: number | null; p_notes: string | null;
+        };
+        Returns: string;
+      };
+      ev_set_space_archived: {
+        Args: { p_organisation_id: string; p_space_id: string; p_archived: boolean };
+        Returns: undefined;
+      };
+      ev_save_event: {
+        Args: {
+          p_organisation_id: string; p_event_id: string | null; p_location_id: string | null;
+          p_space_id: string | null; p_title: string; p_event_type: string; p_starts_at: string; p_ends_at: string;
+          p_guests: number; p_final_numbers_due: string | null; p_layout: string | null; p_team_notes: string | null;
+          p_coordinator_id: string | null; p_details: Json;
+        };
+        Returns: string;
+      };
+      ev_set_status: {
+        Args: { p_organisation_id: string; p_event_id: string; p_status: string; p_reason: string | null };
+        Returns: undefined;
+      };
+      ev_set_final_numbers: {
+        Args: { p_organisation_id: string; p_event_id: string; p_final_guests: number | null };
+        Returns: undefined;
+      };
+      ev_save_sheet: {
+        Args: { p_organisation_id: string; p_event_id: string; p_lines: Json; p_dietary: Json };
+        Returns: undefined;
+      };
+      ev_issue_sheet: {
+        Args: { p_organisation_id: string; p_event_id: string; p_change_note: string | null };
+        Returns: number;
+      };
+      ev_save_task: {
+        Args: {
+          p_organisation_id: string; p_task_id: string | null; p_event_id: string | null; p_title: string;
+          p_due_on: string; p_assignee_id: string | null;
+        };
+        Returns: string;
+      };
+      ev_set_task_done: {
+        Args: { p_organisation_id: string; p_task_id: string; p_done: boolean };
+        Returns: undefined;
+      };
+      ev_delete_task: { Args: { p_organisation_id: string; p_task_id: string }; Returns: undefined };
+      report_events: {
+        Args: { p_org: string; p_from: string; p_to: string; p_location?: string | null };
+        Returns: Json;
       };
       report_stock: {
         Args: { p_org: string; p_from: string; p_to: string; p_location?: string | null };
