@@ -4,6 +4,18 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Added — 04/12/2026 · Phase 7B Audits and inspections (owner: "I approve 7A although we will come back to it after I check it and now start with 7B")
+- New module **Audits** (switch on in Settings → Modules). Managers write scored audit templates: sections, questions with a weight from 1 to 10, a pass mark, how often it repeats, and points marked **critical** (a failed critical point fails the audit whatever the score) or **photo if it fails**. Three examples to start from and change: a practice food hygiene inspection, a front-of-house walk-round and a bar and cellar check (general good practice written for Taventra Hub, not an official checklist).
+- Changing questions or the pass mark saves a **new version**; audits keep the version they were started on. Templates are archived, never deleted.
+- **Carrying out an audit** on a phone: Pass / Fail / N/A per point, a note, a photo, and for a failed point who will fix it and by when (default: the auditor; due tomorrow for critical points, otherwise in 7 days). A running score shows as you go. Answers made without a connection are kept on the device and sent later; answers are never overwritten (the latest one counts).
+- **Score** = points passed ÷ points passed or failed, by weight; N/A points are left out. On submit, every failed point becomes a **corrective action** with an owner and a due date; owners and managers are notified.
+- **Approval**: a manager other than the auditor approves the submitted audit. Results show the score by section, every answer and photo, and print cleanly.
+- **Audit actions**: Open / Mine / Closed. The owner marks an action done with what was done and an optional photo; managers change the owner or due date, cancel (with a reason) or reopen.
+- **Due audits**: repeating templates show as due on the Audits page and in the Action Centre (3 days ahead), alongside audits to approve, overdue actions and your own actions.
+- **Reports**: an Audits card with audits, average score, passed / below, critical fails and actions (raised, done, on time, overdue) by property, and the average score by month over the past 12 months.
+- Demo builder step 19 adds the three templates, eight weeks of audits at both properties with an improving trend, closed and overdue actions, one audit awaiting approval and one in progress (not yet applied to the live demo; rebuilt only when the owner asks).
+- Migrations `p7b_audit_tables`, `p7b_audit_functions`, `p7b_audit_action_centre`, `p7b_report_audits`, `p7b_showcase_demo_audits`; test `audits_test.sql` 12/12.
+
 ### Added — 04/12/2026 · Phase 7A Equipment and maintenance (owner: "I approve phase 6 for now and let's do phase 7")
 - New module **Maintenance** (switch on in Settings → Modules). Anyone on shift reports a fault from their phone with an optional photo; the people who manage maintenance at that property are notified (urgent and high priority faults are marked "Urgent").
 - **Repair jobs**: Open / Mine / Closed views, sorted by priority. Managers set the priority, the person assigned or an outside contractor, and a due date. The person assigned can mark it Waiting (for a part or a visit) or Fixed; fixing needs a note of what was done and can record the cost (£). Cancelling or reopening is for managers. Every change is kept in the job's history with who and when; notes can be added but never edited.

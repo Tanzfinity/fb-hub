@@ -137,6 +137,15 @@ _Owner decisions are marked **Decision**._
 | 8.3 | Fault photos are private to the business and visible only with the job they belong to; staff are told not to photograph people. | ◐ | **[V]** Private bucket, own-folder uploads, readable only through a visible job (same pattern as 4.13). **[A]** Add a "don't include people in photos" hint before launch; retention period for photos not yet set (currently kept with the job). |
 | 8.4 | Repair history and timeline cannot be altered after saving and record who and when. | ☑ | **[V]** No UPDATE/DELETE grants on jobs or notes; changes only through `mt_manage_job` / `mt_set_job_status`, which write timeline entries; audit triggers on equipment and jobs (`maintenance_test.sql` M4, M8). |
 
+## 9. Audits and inspections (Phase 7B)
+
+| # | Item | Status | Evidence / notes |
+|---|---|---|---|
+| 9.1 | Never present an audit score as a food hygiene rating, a prediction of one, or proof of compliance; example templates are not official checklists. | ◐ | **[V]** Built 04/12/2026: disclaimer on the audit pages and the Reports card; the example templates say they are general good practice written for Taventra Hub and must be changed to suit the business. **[A]** The food hygiene example follows the three broad areas an inspector looks at; check the wording against the FSA's published guidance before launch. |
+| 9.2 | Audit photos may show staff or guests: personal data. Staff are told not to photograph people; photos are private and visible only with the audit or action. | ◐ | **[V]** Private bucket `audit-photos`, own-folder uploads, readable only through a visible answer or action (`audits_test.sql`). **[A]** Add a "don't include people in photos" hint before launch; no retention period set yet (photos kept with the audit). |
+| 9.3 | Audit answers and results cannot be altered after saving and record who and when; approval is by someone other than the auditor. | ☑ | **[V]** No write grants on audit tables; answers append-only; score fixed at submit; approval refuses the auditor (`audits_test.sql`). Audit triggers on templates, versions, audits and actions. |
+| 9.4 | Audits and corrective actions name the people who did them and who owns each fix: personal data used for performance. Cover in the privacy notice (lawful basis likely legitimate interests) and the staff handbook. | ☐ | **[A]** To add to the privacy notice before launch, with a retention period. |
+
 ### Sources checked on 02/12/2026
 - **ICO:**
   - [Data protection fee](https://ico.org.uk/for-organisations/data-protection-fee/data-protection-fee)
