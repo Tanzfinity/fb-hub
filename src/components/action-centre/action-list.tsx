@@ -29,6 +29,7 @@ import {
   Hammer,
   BadgeAlert,
   Package,
+  PartyPopper,
   type LucideIcon,
 } from "lucide-react";
 import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
@@ -82,6 +83,9 @@ const ICONS: Record<string, LucideIcon> = {
   stock_low: Package,
   stocktake_approval: ClipboardCheck,
   stocktake_open: ClipboardList,
+  event_numbers_due: PartyPopper,
+  event_sheet_unissued: PartyPopper,
+  event_task_mine: PartyPopper,
 };
 
 const SEVERITY = {
@@ -121,6 +125,15 @@ function detailOf(item: ActionItem, t: T) {
   }
   if (item.kind === "stocktake_approval" || item.kind === "stocktake_open") {
     return t("stocktakeWhat", { category: item.detail || "everything" });
+  }
+  if (item.kind === "event_sheet_unissued") {
+    return t("eventSheetWhat", { state: item.detail === "changed" ? "changed" : "new" });
+  }
+  if (item.kind === "event_numbers_due") {
+    return t("eventNumbersWhere", { property: item.detail ?? "" });
+  }
+  if (item.kind === "event_task_mine") {
+    return t("eventTaskFor", { event: item.detail ?? "" });
   }
   return item.detail;
 }

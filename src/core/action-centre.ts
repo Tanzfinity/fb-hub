@@ -58,6 +58,9 @@ const AREA_OF: Record<string, ActionArea> = {
   stock_low: "work",
   stocktake_approval: "work",
   stocktake_open: "work",
+  event_numbers_due: "work",
+  event_sheet_unissued: "work",
+  event_task_mine: "work",
 };
 
 /** The area an item belongs to (unknown kinds count as "work"). */

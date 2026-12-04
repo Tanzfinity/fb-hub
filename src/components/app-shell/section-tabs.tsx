@@ -117,3 +117,15 @@ export async function StockTabs({ ws }: { ws: Workspace }) {
   }
   return <SectionTabList tabs={tabs} label={t("stockLabel")} />;
 }
+
+/** Tabs for "Events": bookings, my event tasks and (managers) rooms. */
+export async function EventsTabs({ ws }: { ws: Workspace }) {
+  const t = await getTranslations("app.sectionTabs");
+  const base = `/app/${ws.organisation.slug}/events`;
+  const tabs: SectionTab[] = [
+    { href: base, label: t("evEvents"), exact: true },
+    { href: `${base}/tasks`, label: t("evTasks") },
+  ];
+  if (can(ws, "events.manage")) tabs.push({ href: `${base}/rooms`, label: t("evRooms") });
+  return <SectionTabList tabs={tabs} label={t("eventsLabel")} />;
+}

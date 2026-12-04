@@ -1,0 +1,517 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { FileText, Pencil } from "lucide-react";
+import { PageHeader } from "@/components/app-shell/page-header";
+import { ActionForm } from "@/components/forms/action-form";
+import { SubmitButton } from "@/components/forms/submit-button";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Alert, Badge } from "@/components/ui/feedback";
+import { Input, Label, Select, Textarea } from "@/components/ui/form-controls";
+import Link from "@/components/ui/link";
+import { createClient } from "@/lib/supabase/server";
+import { formatPence } from "@/core/money";
+import { displayName, listPeople } from "@/core/people";
+import { uuidSchema } from "@/core/schemas";
+import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { formatClock, formatDate, formatDateTime, londonToday } from "@/core/time";
+import {
+  deleteTask,
+  issueSheet,
+  saveTask,
+  setEventStatus,
+  setFinalNumbers,
+  setTaskDone,
+} from "@/modules/events/actions";
+import {
+  NEXT_STATUSES,
+  STATUS_TONE,
+  isClosed,
+  sheetTotalPence,
+  type SheetLine,
+} from "@/modules/events/constants";
+import { EVENT_COLUMNS, type EventRow } from "@/modules/events/data";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("events");
+  return { title: t("title") };
+}
+
+type Details = {
+  contact_name: string | null;
+  company: string | null;
+  phone: string | null;
+  email: string | null;
+  quoted_total_pence: number | null;
+  deposit_pence: number | null;
+  deposit_due_on: string | null;
+  deposit_paid_on: string | null;
+  sales_notes: string | null;
+};
+type Task = {
+  id: string;
+  title: string;
+  due_on: string;
+  assignee_id: string | null;
+  done_at: string | null;
+  done_by: string | null;
+};
+
+export default async function EventPage({
+  params,
+  searchParams,
+}: PageProps<"/app/[orgSlug]/events/[eventId]">) {
+  const { orgSlug, eventId } = await params;
+  const { saved } = await searchParams;
+  const ws = await getWorkspace(orgSlug);
+  requireModule(ws, "events");
+  if (!uuidSchema.safeParse(eventId).success) notFound();
+  const t = await getTranslations("events");
+  const slug = ws.organisation.slug;
+  const base = `/app/${slug}/events`;
+  const manager = can(ws, "events.manage");
+  const org = ws.organisation.id;
+
+  const supabase = await createClient();
+  const [{ data: row }, { data: taskRows }, { data: versions }, details, lines, people] =
+    await Promise.all([
+      supabase
+        .from("ev_events")
+        .select(EVENT_COLUMNS)
+        .eq("id", eventId)
+        .eq("organisation_id", org)
+        .maybeSingle(),
+      supabase
+        .from("ev_tasks")
+        .select("id, title, due_on, assignee_id, done_at, done_by")
+        .eq("event_id", eventId)
+        .eq("organisation_id", org)
+        .order("due_on")
+        .order("id"),
+      supabase
+        .from("ev_sheet_versions")
+        .select("version, change_note, issued_by, issued_at")
+        .eq("event_id", eventId)
+        .eq("organisation_id", org)
+        .order("version", { ascending: false }),
+      manager
+        ? supabase
+            .from("ev_event_details")
+            .select(
+              "contact_name, company, phone, email, quoted_total_pence, deposit_pence, deposit_due_on, deposit_paid_on, sales_notes",
+            )
+            .eq("event_id", eventId)
+            .eq("organisation_id", org)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+      manager
+        ? supabase
+            .from("ev_sheet_lines")
+            .select("section, at_time, description, quantity, unit_price_pence, notes")
+            .eq("event_id", eventId)
+            .eq("organisation_id", org)
+            .order("position")
+        : Promise.resolve({ data: null }),
+      listPeople(ws),
+    ]);
+  if (!row) notFound();
+  const e = row as EventRow;
+  const [{ data: location }, { data: space }] = await Promise.all([
+    supabase.from("locations").select("name").eq("id", e.location_id).maybeSingle(),
+    e.space_id
+      ? supabase.from("ev_spaces").select("name").eq("id", e.space_id).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+  const d = (details.data ?? null) as Details | null;
+  const draft = (lines.data ?? []) as SheetLine[];
+  const tasks = (taskRows ?? []) as Task[];
+  const closed = isClosed(e.status);
+  const today = londonToday();
+  const me = ws.user.id;
+
+  const sameDay = formatDate(e.starts_at) === formatDate(e.ends_at);
+  const facts: [string, string | null][] = [
+    [
+      t("issued.when"),
+      sameDay
+        ? t("issued.whenSameDay", {
+            date: formatDate(e.starts_at),
+            from: formatClock(e.starts_at),
+            to: formatClock(e.ends_at),
+          })
+        : t("issued.whenRange", {
+            from: formatDateTime(e.starts_at),
+            to: formatDateTime(e.ends_at),
+          }),
+    ],
+    [t("form.room"), space?.name ?? null],
+    [t("form.type"), t(`types.${e.event_type}`)],
+    [t("form.guests"), String(e.guests)],
+    [t("finalNumbers"), e.final_guests !== null ? String(e.final_guests) : null],
+    [t("form.numbersDue"), e.final_numbers_due ? formatDate(e.final_numbers_due) : null],
+    [t("form.layout"), e.layout ? t(`layouts.${e.layout}`) : null],
+    [t("form.coordinator"), e.coordinator_id ? displayName(people, e.coordinator_id) : null],
+  ];
+  const money: [string, string | null][] = d
+    ? [
+        [t("form.contactName"), d.contact_name],
+        [t("form.company"), d.company],
+        [t("form.phone"), d.phone],
+        [t("form.email"), d.email],
+        [
+          t("form.quoted"),
+          d.quoted_total_pence !== null ? formatPence(d.quoted_total_pence) : null,
+        ],
+        [t("form.deposit"), d.deposit_pence !== null ? formatPence(d.deposit_pence) : null],
+        [t("form.depositDue"), d.deposit_due_on ? formatDate(d.deposit_due_on) : null],
+        [t("form.depositPaid"), d.deposit_paid_on ? formatDate(d.deposit_paid_on) : null],
+        [t("sheetTotal"), draft.length ? formatPence(sheetTotalPence(draft)) : null],
+      ]
+    : [];
+  const visibleMoney = money.filter(([, v]) => v);
+
+  return (
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+      <PageHeader
+        back={{ href: base, label: t("title") }}
+        eyebrow={location?.name}
+        title={e.title}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            {e.sheet_version > 0 ? (
+              <Button asChild variant="secondary">
+                <Link href={`${base}/${e.id}/sheet`}>
+                  <FileText aria-hidden />
+                  {t("viewSheet")}
+                </Link>
+              </Button>
+            ) : null}
+            {manager && !closed ? (
+              <Button asChild variant="secondary">
+                <Link href={`${base}/${e.id}/edit`}>
+                  <Pencil aria-hidden />
+                  {t("edit")}
+                </Link>
+              </Button>
+            ) : null}
+          </div>
+        }
+      />
+      {saved ? <Alert tone="success">{t("saved")}</Alert> : null}
+
+      <Card>
+        <CardContent className="flex flex-col gap-4 pt-6">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone={STATUS_TONE[e.status]}>{t(`statuses.${e.status}`)}</Badge>
+            {e.status === "cancelled" && e.cancelled_reason ? (
+              <span className="text-sm">
+                {t("cancelledBecause", { reason: e.cancelled_reason })}
+              </span>
+            ) : null}
+          </div>
+          <dl className="grid gap-3 text-sm sm:grid-cols-2">
+            {facts
+              .filter(([, v]) => v)
+              .map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-muted-foreground">{label}</dt>
+                  <dd className="font-medium">{value}</dd>
+                </div>
+              ))}
+          </dl>
+          {e.team_notes ? (
+            <div className="text-sm">
+              <p className="text-muted-foreground">{t("form.teamNotes")}</p>
+              <p className="whitespace-pre-line">{e.team_notes}</p>
+            </div>
+          ) : null}
+        </CardContent>
+      </Card>
+
+      {manager ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("statusTitle")}</CardTitle>
+            <CardDescription>{t(`statusHint.${e.status}`)}</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <div className="flex flex-wrap gap-2">
+              {NEXT_STATUSES[e.status]
+                .filter((s) => s !== "cancelled")
+                .map((s) => (
+                  <ActionForm key={s} action={setEventStatus}>
+                    <input type="hidden" name="orgSlug" value={slug} />
+                    <input type="hidden" name="eventId" value={e.id} />
+                    <input type="hidden" name="status" value={s} />
+                    <SubmitButton
+                      size="sm"
+                      variant={s === "confirmed" || s === "completed" ? "primary" : "secondary"}
+                    >
+                      {t(`moveTo.${s}`)}
+                    </SubmitButton>
+                  </ActionForm>
+                ))}
+            </div>
+            {NEXT_STATUSES[e.status].includes("cancelled") ? (
+              <details className="border-border rounded-lg border p-3">
+                <summary className="cursor-pointer text-sm font-medium">
+                  {t("cancel.title")}
+                </summary>
+                <ActionForm action={setEventStatus} className="mt-3">
+                  <input type="hidden" name="orgSlug" value={slug} />
+                  <input type="hidden" name="eventId" value={e.id} />
+                  <input type="hidden" name="status" value="cancelled" />
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="cancel-reason">{t("cancel.reason")}</Label>
+                    <Textarea
+                      id="cancel-reason"
+                      name="reason"
+                      required
+                      minLength={3}
+                      maxLength={500}
+                      rows={2}
+                    />
+                  </div>
+                  <p className="text-muted-foreground text-xs">{t("cancel.hint")}</p>
+                  <SubmitButton size="sm" variant="destructive" className="self-start">
+                    {t("cancel.confirm")}
+                  </SubmitButton>
+                </ActionForm>
+              </details>
+            ) : null}
+            {!closed ? (
+              <ActionForm action={setFinalNumbers}>
+                <input type="hidden" name="orgSlug" value={slug} />
+                <input type="hidden" name="eventId" value={e.id} />
+                <div className="flex flex-wrap items-end gap-3">
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="final-guests">{t("finalNumbers")}</Label>
+                    <Input
+                      id="final-guests"
+                      name="finalGuests"
+                      inputMode="numeric"
+                      className="w-32"
+                      defaultValue={e.final_guests ?? ""}
+                    />
+                  </div>
+                  <SubmitButton size="sm" variant="secondary">
+                    {t("saveFinalNumbers")}
+                  </SubmitButton>
+                </div>
+              </ActionForm>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {manager ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("form.organiser")}</CardTitle>
+            <CardDescription>{t("organiserPrivate")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {visibleMoney.length ? (
+              <dl className="grid gap-3 text-sm sm:grid-cols-2">
+                {visibleMoney.map(([label, value]) => (
+                  <div key={label}>
+                    <dt className="text-muted-foreground">{label}</dt>
+                    <dd className="font-medium break-words">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <p className="text-muted-foreground text-sm">{t("noOrganiser")}</p>
+            )}
+            {d?.sales_notes ? (
+              <div className="mt-4 text-sm">
+                <p className="text-muted-foreground">{t("form.salesNotes")}</p>
+                <p className="whitespace-pre-line">{d.sales_notes}</p>
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("sheet.title")}</CardTitle>
+          <CardDescription>
+            {e.sheet_version > 0
+              ? t("sheet.issuedVersion", {
+                  version: e.sheet_version,
+                  date: formatDateTime(e.sheet_issued_at),
+                })
+              : t("sheet.notIssued")}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          {manager && e.sheet_changed_at && e.sheet_version > 0 ? (
+            <Alert tone="warning">{t("sheet.changedSince")}</Alert>
+          ) : null}
+          {manager ? (
+            <p className="text-sm">
+              {t("sheet.draftCount", { count: draft.length })}{" "}
+              {!closed ? (
+                <Link className="font-medium underline" href={`${base}/${e.id}/sheet/edit`}>
+                  {t("sheet.edit")}
+                </Link>
+              ) : null}
+            </p>
+          ) : null}
+          {manager && e.status === "confirmed" && draft.length > 0 ? (
+            <ActionForm action={issueSheet}>
+              <input type="hidden" name="orgSlug" value={slug} />
+              <input type="hidden" name="eventId" value={e.id} />
+              {e.sheet_version > 0 ? (
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="issue-note">{t("sheet.changeNote")}</Label>
+                  <Input id="issue-note" name="note" required maxLength={500} />
+                </div>
+              ) : null}
+              <p className="text-muted-foreground text-xs">{t("sheet.issueHint")}</p>
+              <SubmitButton size="sm" className="self-start">
+                {e.sheet_version > 0 ? t("sheet.issueNew") : t("sheet.issue")}
+              </SubmitButton>
+            </ActionForm>
+          ) : manager && e.status !== "confirmed" && !closed ? (
+            <p className="text-muted-foreground text-sm">{t("sheet.confirmFirst")}</p>
+          ) : null}
+          {versions?.length ? (
+            <ul className="divide-border divide-y text-sm">
+              {versions.map((v) => (
+                <li key={v.version} className="flex flex-wrap items-baseline gap-x-3 py-2">
+                  <Link
+                    className="font-medium underline"
+                    href={`${base}/${e.id}/sheet?v=${v.version}`}
+                  >
+                    {t("sheet.versionN", { version: v.version })}
+                  </Link>
+                  <span className="text-muted-foreground">
+                    {[formatDateTime(v.issued_at), displayName(people, v.issued_by)]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                  {v.change_note ? <span className="w-full">{v.change_note}</span> : null}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("tasks.title")}</CardTitle>
+          {!manager ? <CardDescription>{t("tasks.yours")}</CardDescription> : null}
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          {tasks.length ? (
+            <ul className="divide-border divide-y">
+              {tasks.map((task) => {
+                const overdue = !task.done_at && task.due_on < today;
+                const canTick = manager || task.assignee_id === me;
+                return (
+                  <li key={task.id} className="flex flex-wrap items-center gap-3 py-2">
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <span
+                        className={
+                          task.done_at ? "text-muted-foreground line-through" : "font-medium"
+                        }
+                      >
+                        {task.title}
+                      </span>
+                      <span className="text-muted-foreground text-xs">
+                        {[
+                          t("tasks.due", { date: formatDate(task.due_on) }),
+                          task.assignee_id
+                            ? displayName(people, task.assignee_id)
+                            : t("tasks.nobody"),
+                          task.done_at
+                            ? t("tasks.doneBy", {
+                                name: displayName(people, task.done_by) || "—",
+                                date: formatDateTime(task.done_at),
+                              })
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    </div>
+                    {overdue ? <Badge tone="danger">{t("tasks.overdue")}</Badge> : null}
+                    {canTick && e.status !== "cancelled" ? (
+                      <ActionForm action={setTaskDone}>
+                        <input type="hidden" name="orgSlug" value={slug} />
+                        <input type="hidden" name="taskId" value={task.id} />
+                        <input type="hidden" name="done" value={task.done_at ? "0" : "1"} />
+                        <SubmitButton size="sm" variant={task.done_at ? "ghost" : "secondary"}>
+                          {task.done_at ? t("tasks.reopen") : t("tasks.markDone")}
+                        </SubmitButton>
+                      </ActionForm>
+                    ) : null}
+                    {manager && !task.done_at && !closed ? (
+                      <ActionForm action={deleteTask}>
+                        <input type="hidden" name="orgSlug" value={slug} />
+                        <input type="hidden" name="taskId" value={task.id} />
+                        <SubmitButton size="sm" variant="ghost">
+                          {t("tasks.delete")}
+                        </SubmitButton>
+                      </ActionForm>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="text-muted-foreground text-sm">{t("tasks.none")}</p>
+          )}
+          {manager && !closed ? (
+            <ActionForm action={saveTask} className="border-border border-t pt-4">
+              <input type="hidden" name="orgSlug" value={slug} />
+              <input type="hidden" name="eventId" value={e.id} />
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="flex flex-col gap-2 sm:col-span-3">
+                  <Label htmlFor="task-title">{t("tasks.newTitle")}</Label>
+                  <Input id="task-title" name="title" required minLength={2} maxLength={200} />
+                </div>
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="task-due">{t("tasks.dueOn")}</Label>
+                  <Input
+                    id="task-due"
+                    name="dueOn"
+                    type="date"
+                    required
+                    defaultValue={
+                      formatDateIso(e.starts_at) < today ? today : formatDateIso(e.starts_at)
+                    }
+                  />
+                </div>
+                <div className="flex flex-col gap-2 sm:col-span-2">
+                  <Label htmlFor="task-owner">{t("tasks.owner")}</Label>
+                  <Select id="task-owner" name="assigneeId" defaultValue="">
+                    <option value="">{t("tasks.nobody")}</option>
+                    {people.map((p) => (
+                      <option key={p.userId} value={p.userId}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              </div>
+              <SubmitButton size="sm" variant="secondary" className="self-start">
+                {t("tasks.add")}
+              </SubmitButton>
+            </ActionForm>
+          ) : null}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+/** The London date (YYYY-MM-DD) of a timestamp. */
+function formatDateIso(iso: string): string {
+  const [dd, mm, yyyy] = formatDate(iso).split("/");
+  return `${yyyy}-${mm}-${dd}`;
+}

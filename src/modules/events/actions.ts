@@ -1,0 +1,396 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import type { ActionResult } from "@/core/action-result";
+import { poundsToPence } from "@/core/money";
+import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
+import { londonLocalToIso } from "@/core/time";
+import {
+  EVENT_STATUSES,
+  EVENT_TYPES,
+  LAYOUTS,
+  MAX_SHEET_ROWS,
+  SHEET_SECTIONS,
+  parseWhole,
+} from "./constants";
+
+const NS = "events";
+
+const emptyToNull = (v: unknown) =>
+  v === "" || v === undefined || v === null || (typeof v === "string" && v.trim() === "")
+    ? null
+    : v;
+const optionalText = (max: number) =>
+  z.preprocess(emptyToNull, z.string().trim().max(max).nullable());
+const optionalUuid = z.preprocess(emptyToNull, z.uuid().nullable());
+const optionalDate = z.preprocess(
+  emptyToNull,
+  z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .nullable(),
+);
+const optionalString = z.preprocess(emptyToNull, z.string().trim().max(40).nullable());
+
+function fields(fd: FormData, names: string[]) {
+  return Object.fromEntries(names.map((n) => [n, fd.get(n)]));
+}
+
+/** "", null → null; "0" → 0; otherwise pounds → pence (or an error). */
+function moneyToPence(value: string | null, message: string): number | null {
+  if (value === null) return null;
+  if (/^[£\s]*0+(\.0{1,2})?$/.test(value)) return 0;
+  const pence = poundsToPence(value);
+  if (pence === null) throw new ActionError(message);
+  return pence;
+}
+
+function wholeOrNull(value: string | null, message: string, min = 0, max = 10000): number | null {
+  const n = parseWhole(value);
+  if (n === null) return null;
+  if (Number.isNaN(n) || n < min || n > max) throw new ActionError(message);
+  return n;
+}
+
+// Rooms -------------------------------------------------------------------------------
+
+export async function saveSpace(_: ActionResult, fd: FormData) {
+  return runAction(
+    fd,
+    { namespace: NS, module: "events", permissions: ["events.manage"] },
+    async ({ ws, supabase, t }) => {
+      const parsed = z
+        .object({
+          spaceId: optionalUuid,
+          locationId: optionalUuid,
+          name: z.string().trim().min(2).max(80),
+          seated: optionalString,
+          standing: optionalString,
+          notes: optionalText(1000),
+        })
+        .safeParse(fields(fd, ["spaceId", "locationId", "name", "seated", "standing", "notes"]));
+      if (!parsed.success) return invalidInput();
+      const d = parsed.data;
+      if (!d.spaceId && !d.locationId) return invalidInput();
+      const { error } = await supabase.rpc("ev_save_space", {
+        p_organisation_id: ws.organisation.id,
+        p_space_id: d.spaceId,
+        p_location_id: d.locationId,
+        p_name: d.name,
+        p_capacity_seated: wholeOrNull(d.seated, t("errors.capacity"), 1, 5000),
+        p_capacity_standing: wholeOrNull(d.standing, t("errors.capacity"), 1, 10000),
+        p_notes: d.notes,
+      });
+      if (error) await throwDbError(error);
+    },
+  );
+}
+
+export async function setSpaceArchived(_: ActionResult, fd: FormData) {
+  return runAction(
+    fd,
+    { namespace: NS, module: "events", permissions: ["events.manage"] },
+    async ({ ws, supabase }) => {
+      const parsed = z
+        .object({ spaceId: z.uuid(), archived: z.enum(["0", "1"]) })
+        .safeParse(fields(fd, ["spaceId", "archived"]));
+      if (!parsed.success) return invalidInput();
+      const { error } = await supabase.rpc("ev_set_space_archived", {
+        p_organisation_id: ws.organisation.id,
+        p_space_id: parsed.data.spaceId,
+        p_archived: parsed.data.archived === "1",
+      });
+      if (error) await throwDbError(error);
+    },
+  );
+}
+
+// Bookings ----------------------------------------------------------------------------
+
+export async function saveEvent(_: ActionResult, fd: FormData) {
+  let destination: string | null = null;
+  const result = await runAction(
+    fd,
+    { namespace: NS, module: "events", permissions: ["events.manage"] },
+    async ({ ws, supabase, t, base }) => {
+      const parsed = z
+        .object({
+          eventId: optionalUuid,
+          locationId: optionalUuid,
+          spaceId: optionalUuid,
+          title: z.string().trim().min(2).max(120),
+          eventType: z.enum(EVENT_TYPES),
+          startsAt: z.string().min(1),
+          endsAt: z.string().min(1),
+          guests: z.string().trim().min(1),
+          finalNumbersDue: optionalDate,
+          layout: z.preprocess(emptyToNull, z.enum(LAYOUTS).nullable()),
+          teamNotes: optionalText(2000),
+          coordinatorId: optionalUuid,
+          contactName: optionalText(120),
+          company: optionalText(120),
+          phone: optionalText(40),
+          email: z.preprocess(emptyToNull, z.email().max(200).nullable()),
+          quoted: optionalString,
+          deposit: optionalString,
+          depositDueOn: optionalDate,
+          depositPaidOn: optionalDate,
+          salesNotes: optionalText(2000),
+        })
+        .safeParse(
+          fields(fd, [
+            "eventId",
+            "locationId",
+            "spaceId",
+            "title",
+            "eventType",
+            "startsAt",
+            "endsAt",
+            "guests",
+            "finalNumbersDue",
+            "layout",
+            "teamNotes",
+            "coordinatorId",
+            "contactName",
+            "company",
+            "phone",
+            "email",
+            "quoted",
+            "deposit",
+            "depositDueOn",
+            "depositPaidOn",
+            "salesNotes",
+          ]),
+        );
+      if (!parsed.success) return invalidInput();
+      const d = parsed.data;
+      if (!d.eventId && !d.locationId) return invalidInput();
+      const startsAt = londonLocalToIso(d.startsAt);
+      const endsAt = londonLocalToIso(d.endsAt);
+      if (!startsAt || !endsAt || endsAt <= startsAt) throw new ActionError(t("errors.times"));
+      const guests = wholeOrNull(d.guests, t("errors.guests"), 1, 10000);
+      if (guests === null) throw new ActionError(t("errors.guests"));
+      const { data, error } = await supabase.rpc("ev_save_event", {
+        p_organisation_id: ws.organisation.id,
+        p_event_id: d.eventId,
+        p_location_id: d.locationId,
+        p_space_id: d.spaceId,
+        p_title: d.title,
+        p_event_type: d.eventType,
+        p_starts_at: startsAt,
+        p_ends_at: endsAt,
+        p_guests: guests,
+        p_final_numbers_due: d.finalNumbersDue,
+        p_layout: d.layout,
+        p_team_notes: d.teamNotes,
+        p_coordinator_id: d.coordinatorId,
+        p_details: {
+          contact_name: d.contactName,
+          company: d.company,
+          phone: d.phone,
+          email: d.email,
+          quoted_total_pence: moneyToPence(d.quoted, t("errors.money")),
+          deposit_pence: moneyToPence(d.deposit, t("errors.money")),
+          deposit_due_on: d.depositDueOn,
+          deposit_paid_on: d.depositPaidOn,
+          sales_notes: d.salesNotes,
+        },
+      });
+      if (error) await throwDbError(error);
+      destination = `${base}/events/${data}?saved=1`;
+    },
+  );
+  if (destination && result.status === "success") redirect(destination);
+  return result;
+}
+
+export async function setEventStatus(_: ActionResult, fd: FormData) {
+  return runAction(
+    fd,
+    { namespace: NS, module: "events", permissions: ["events.manage"] },
+    async ({ ws, supabase }) => {
+      const parsed = z
+        .object({
+          eventId: z.uuid(),
+          status: z.enum(EVENT_STATUSES),
+          reason: optionalText(500),
+        })
+        .safeParse(fields(fd, ["eventId", "status", "reason"]));
+      if (!parsed.success) return invalidInput();
+      const { error } = await supabase.rpc("ev_set_status", {
+        p_organisation_id: ws.organisation.id,
+        p_event_id: parsed.data.eventId,
+        p_status: parsed.data.status,
+        p_reason: parsed.data.reason,
+      });
+      if (error) await throwDbError(error);
+    },
+  );
+}
+
+export async function setFinalNumbers(_: ActionResult, fd: FormData) {
+  return runAction(
+    fd,
+    { namespace: NS, module: "events", permissions: ["events.manage"] },
+    async ({ ws, supabase, t }) => {
+      const parsed = z
+        .object({ eventId: z.uuid(), finalGuests: optionalString })
+        .safeParse(fields(fd, ["eventId", "finalGuests"]));
+      if (!parsed.success) return invalidInput();
+      const { error } = await supabase.rpc("ev_set_final_numbers", {
+        p_organisation_id: ws.organisation.id,
+        p_event_id: parsed.data.eventId,
+        p_final_guests: wholeOrNull(parsed.data.finalGuests, t("errors.guests"), 0, 10000),
+      });
+      if (error) await throwDbError(error);
+    },
+  );
+}
+
+// Function sheet ------------------------------------------------------------------------
+
+const lineSchema = z.object({
+  section: z.enum(SHEET_SECTIONS),
+  at_time: z.preprocess(
+    emptyToNull,
+    z
+      .string()
+      .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+      .nullable(),
+  ),
+  description: z.string().trim().min(1).max(300),
+  quantity: z.number().int().min(0).max(100000).nullable(),
+  unit_price_pence: z.number().int().min(0).max(10000000).nullable(),
+  notes: z.preprocess(emptyToNull, z.string().trim().max(500).nullable()),
+});
+const dietarySchema = z.object({
+  guest_label: z.string().trim().min(1).max(80),
+  guests: z.number().int().min(1).max(1000),
+  requirement: z.string().trim().min(2).max(300),
+  allergens: z.array(z.string().max(40)).max(14),
+});
+
+function parseJson(value: FormDataEntryValue | null): unknown {
+  try {
+    return JSON.parse(String(value ?? ""));
+  } catch {
+    return null;
+  }
+}
+
+export async function saveSheet(_: ActionResult, fd: FormData) {
+  return runAction(
+    fd,
+    { namespace: NS, module: "events", permissions: ["events.manage"] },
+    async ({ ws, supabase, t }) => {
+      const parsed = z
+        .object({
+          eventId: z.uuid(),
+          lines: z.array(lineSchema).max(MAX_SHEET_ROWS),
+          dietary: z.array(dietarySchema).max(MAX_SHEET_ROWS),
+        })
+        .safeParse({
+          eventId: fd.get("eventId"),
+          lines: parseJson(fd.get("lines")),
+          dietary: parseJson(fd.get("dietary")),
+        });
+      if (!parsed.success) throw new ActionError(t("errors.sheet"));
+      const { error } = await supabase.rpc("ev_save_sheet", {
+        p_organisation_id: ws.organisation.id,
+        p_event_id: parsed.data.eventId,
+        p_lines: parsed.data.lines,
+        p_dietary: parsed.data.dietary,
+      });
+      if (error) await throwDbError(error);
+      return { status: "success", message: t("sheet.savedDraft") };
+    },
+  );
+}
+
+export async function issueSheet(_: ActionResult, fd: FormData) {
+  let destination: string | null = null;
+  const result = await runAction(
+    fd,
+    { namespace: NS, module: "events", permissions: ["events.manage"] },
+    async ({ ws, supabase, base }) => {
+      const parsed = z
+        .object({ eventId: z.uuid(), note: optionalText(500) })
+        .safeParse(fields(fd, ["eventId", "note"]));
+      if (!parsed.success) return invalidInput();
+      const { data, error } = await supabase.rpc("ev_issue_sheet", {
+        p_organisation_id: ws.organisation.id,
+        p_event_id: parsed.data.eventId,
+        p_change_note: parsed.data.note,
+      });
+      if (error) await throwDbError(error);
+      destination = `${base}/events/${parsed.data.eventId}/sheet?v=${data}&issued=1`;
+    },
+  );
+  if (destination && result.status === "success") redirect(destination);
+  return result;
+}
+
+// Tasks ----------------------------------------------------------------------------------
+
+export async function saveTask(_: ActionResult, fd: FormData) {
+  return runAction(
+    fd,
+    { namespace: NS, module: "events", permissions: ["events.manage"] },
+    async ({ ws, supabase }) => {
+      const parsed = z
+        .object({
+          taskId: optionalUuid,
+          eventId: optionalUuid,
+          title: z.string().trim().min(2).max(200),
+          dueOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+          assigneeId: optionalUuid,
+        })
+        .safeParse(fields(fd, ["taskId", "eventId", "title", "dueOn", "assigneeId"]));
+      if (!parsed.success) return invalidInput();
+      const d = parsed.data;
+      if (!d.taskId && !d.eventId) return invalidInput();
+      const { error } = await supabase.rpc("ev_save_task", {
+        p_organisation_id: ws.organisation.id,
+        p_task_id: d.taskId,
+        p_event_id: d.eventId,
+        p_title: d.title,
+        p_due_on: d.dueOn,
+        p_assignee_id: d.assigneeId,
+      });
+      if (error) await throwDbError(error);
+    },
+  );
+}
+
+/** The task's owner or an events manager (the database checks which). */
+export async function setTaskDone(_: ActionResult, fd: FormData) {
+  return runAction(fd, { namespace: NS, module: "events" }, async ({ ws, supabase }) => {
+    const parsed = z
+      .object({ taskId: z.uuid(), done: z.enum(["0", "1"]) })
+      .safeParse(fields(fd, ["taskId", "done"]));
+    if (!parsed.success) return invalidInput();
+    const { error } = await supabase.rpc("ev_set_task_done", {
+      p_organisation_id: ws.organisation.id,
+      p_task_id: parsed.data.taskId,
+      p_done: parsed.data.done === "1",
+    });
+    if (error) await throwDbError(error);
+  });
+}
+
+export async function deleteTask(_: ActionResult, fd: FormData) {
+  return runAction(
+    fd,
+    { namespace: NS, module: "events", permissions: ["events.manage"] },
+    async ({ ws, supabase }) => {
+      const parsed = z.object({ taskId: z.uuid() }).safeParse(fields(fd, ["taskId"]));
+      if (!parsed.success) return invalidInput();
+      const { error } = await supabase.rpc("ev_delete_task", {
+        p_organisation_id: ws.organisation.id,
+        p_task_id: parsed.data.taskId,
+      });
+      if (error) await throwDbError(error);
+    },
+  );
+}

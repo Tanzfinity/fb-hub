@@ -156,6 +156,16 @@ _Owner decisions are marked **Decision**._
 | 10.4 | Supplier contact names, phone numbers and emails may identify sole traders, and waste and stocktake records name staff: personal data. Cover in the privacy notice (lawful basis likely legitimate interests) with a retention period. | ☐ | **[A]** To add to the privacy notice before launch. Demo data uses fictional names, `.example` email addresses and Ofcom drama-range numbers. |
 | 10.5 | The order list is a suggestion only; nothing is sent to suppliers. | ☑ | **[V]** No ordering or email integration; the page says so. |
 
+## 11. Events and banqueting (Phase 7D)
+
+| # | Item | Status | Evidence / notes |
+|---|---|---|---|
+| 11.1 | Never present a function sheet's dietary list as confirming that a dish is safe for a guest with an allergy. | ☑ | **[V]** Built 04/12/2026: warning on the sheet editor and on every issued sheet ("does not confirm that a dish is safe… check every dish against the allergen records and with the guest"); allergens are only a list to avoid, with no link that marks dishes as safe; table comments say the same. |
+| 11.2 | Dietary needs such as coeliac disease or an allergy are likely health data (special category under UK GDPR Article 9). Keep them to what the kitchen needs, away from guests' names, visible only to managers until issued, and cover them in the privacy notice with a retention period. | ◐ | **[V]** The editor asks for a table or seat, not a name; working lists are managers-only; issued versions go only to staff at that property with `events.view` (`events_test.sql`). **[A]** Lawful basis and Article 9 condition (likely explicit consent from the organiser or guest, or another condition a lawyer confirms), retention period and wording in the privacy notice to settle before launch; not yet researched. |
+| 11.3 | Organiser contact details (name, phone, email) are personal data; quotes and deposits are commercially sensitive. Only events managers see them. | ◐ | **[V]** Held in `ev_event_details`, readable only with `events.manage` at the property (`events_test.sql`); the team-notes field warns against putting personal details there. **[A]** Privacy notice to cover event organisers (lawful basis likely contract) with a retention period, before launch. |
+| 11.4 | Issued function sheets cannot be changed and record who issued them and when; changes create a new version with a note. | ☑ | **[V]** No write grants on events tables; `ev_sheet_versions` is insert-only through `ev_issue_sheet`; audit triggers (`events_test.sql`). |
+| 11.5 | Quoted values in Reports are as entered, not invoices or accounts; deposits are recorded, not taken (no payments). | ☑ | **[V]** No payment integration; the Reports card says values are as entered on each booking. |
+
 ### Sources checked on 02/12/2026
 - **ICO:**
   - [Data protection fee](https://ico.org.uk/for-organisations/data-protection-fee/data-protection-fee)

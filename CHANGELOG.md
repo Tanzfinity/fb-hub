@@ -4,6 +4,19 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Added — 04/12/2026 · Phase 7D Events and banqueting (owner: "I approve 7C for now and we will come back later to it before launch. Start 7D now")
+- New module **Events** (switch on in Settings → Modules) for weddings, private dining, parties, meetings, conferences, funerals and Christmas parties.
+- **Rooms** per property with seated and standing capacity and notes; archived, never deleted. Two provisional or confirmed events cannot overlap in the same room (the booking is refused, naming the clash).
+- **Bookings**: name, type, room, start and finish (up to 7 days), expected guests, layout, final numbers due date, coordinator and notes for the team. **Organiser details and money** (contact, company, phone, email, quoted total, deposit, deposit due and paid, sales notes) are in a separate record only events managers can read.
+- **Status**: enquiry → provisional → confirmed → completed, or cancelled with a reason (open tasks close with it); a cancelled event can be reopened as an enquiry. The team (`events.view`) only sees confirmed and completed events; enquiries and provisional bookings stay with managers. The coordinator is told when an event is confirmed or cancelled.
+- **Function sheets**: managers keep a working sheet of timed lines by section (timings, food, drinks, room and set-up, equipment, staffing, other) with quantities and prices, and a list of dietary needs by table or seat with the allergens to avoid. **Issuing** freezes a numbered version for the team, without prices; issued versions are never changed, a new version needs a note of what changed, and the coordinator and task owners are told. The event shows when the booking or working sheet has changed since the last version. Sheets print cleanly.
+- The dietary list says plainly that it does **not** confirm a dish is safe for a guest with an allergy, and asks for a table or seat rather than a guest's name.
+- **Event tasks** with an owner and due date; owners are told, see them under Events → My tasks and mark them done.
+- **Action Centre**: final numbers due within 3 days (or overdue), confirmed events in the next 7 days whose function sheet is not issued or has changed, and my event tasks due within 2 days or overdue.
+- **Reports**: an Events card (events managers) with events booked, enquiries, cancellations, guests and quoted value by property, and counts by type.
+- Demo builder step 21 adds four rooms and eight fictional events (a wedding with two issued sheet versions, a Christmas lunch with overdue final numbers, a board meeting tomorrow, a provisional party, an enquiry, a completed dinner, a cancelled booking and a Brasserie private dining event). This step was also added on its own to the live demo on 04/12/2026 so the pages could be checked in a browser (no full rebuild).
+- Migrations `p7d_event_tables`, `p7d_event_functions`, `p7d_event_action_centre`, `p7d_report_events`, `p7d_demo_events`; test `events_test.sql` 12/12.
+
 ### Added — 04/12/2026 · Phase 7C Stock, basic (owner: "I am approving 7B but we will come back to it later" and move to 7C)
 - New module **Stock** (switch on in Settings → Modules). Basic stock control per property, **not linked to a till**: sales are not taken off automatically, so figures are only as good as the deliveries, waste and counts recorded.
 - **Items**: name, category (food, soft drinks, alcohol, cleaning, packaging, other), the unit you count in, where it is kept, supplier and product code, cost per unit, reorder level, par level and opening stock. Each item has its full history (opening stock, deliveries, waste, counts, adjustments) with who and when; items are archived, never deleted. Stock value and "to reorder" totals per property.

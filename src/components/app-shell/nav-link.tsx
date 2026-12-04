@@ -29,6 +29,7 @@ import {
   Sunrise,
   Wrench,
   Package,
+  PartyPopper,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -59,6 +60,7 @@ const ICONS: Record<string, LucideIcon> = {
   maintenance: Wrench,
   audits: ClipboardList,
   stock: Package,
+  events: PartyPopper,
 };
 
 export type NavItem = {
