@@ -1,0 +1,271 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import Link from "@/components/ui/link";
+import { getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/app-shell/page-header";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/feedback";
+import { Input, Label, Select, Textarea } from "@/components/ui/form-controls";
+import { ActionForm } from "@/components/forms/action-form";
+import { SubmitButton } from "@/components/forms/submit-button";
+import { createClient } from "@/lib/supabase/server";
+import { displayName, listPeople } from "@/core/people";
+import { uuidSchema } from "@/core/schemas";
+import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { formatDate, formatDateTime, londonToday } from "@/core/time";
+import { manageAction, setActionStatus } from "@/modules/audits/actions";
+import { ACTION_STATUS_TONE } from "@/modules/audits/constants";
+import { ActionDoneForm } from "@/modules/audits/components/action-done-form";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("audits");
+  return { title: t("actionsTitle") };
+}
+
+export default async function AuditActionPage({
+  params,
+}: PageProps<"/app/[orgSlug]/audits/actions/[actionId]">) {
+  const { orgSlug, actionId } = await params;
+  const ws = await getWorkspace(orgSlug);
+  requireModule(ws, "audits");
+  if (!uuidSchema.safeParse(actionId).success) notFound();
+  const t = await getTranslations("audits");
+  const slug = ws.organisation.slug;
+  const base = `/app/${slug}/audits`;
+
+  const supabase = await createClient();
+  const { data: action } = await supabase
+    .from("au_actions")
+    .select("*")
+    .eq("id", actionId)
+    .eq("organisation_id", ws.organisation.id)
+    .maybeSingle();
+  if (!action) notFound();
+
+  const [{ data: question }, { data: run }, { data: location }, people, photo, failPhoto] =
+    await Promise.all([
+      supabase
+        .from("au_questions")
+        .select("section, label, guidance")
+        .eq("id", action.question_id)
+        .maybeSingle(),
+      // Only visible to people who can see the audit itself.
+      supabase
+        .from("au_runs")
+        .select("id, template_id, submitted_at")
+        .eq("id", action.run_id)
+        .maybeSingle(),
+      supabase.from("locations").select("name").eq("id", action.location_id).maybeSingle(),
+      listPeople(ws),
+      action.photo_path
+        ? supabase.storage.from("audit-photos").createSignedUrl(action.photo_path, 600)
+        : Promise.resolve({ data: null }),
+      supabase
+        .from("au_answers")
+        .select("photo_path")
+        .eq("run_id", action.run_id)
+        .eq("question_id", action.question_id)
+        .order("answered_at", { ascending: false })
+        .order("received_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ]);
+  const failPhotoUrl = failPhoto.data?.photo_path
+    ? (await supabase.storage.from("audit-photos").createSignedUrl(failPhoto.data.photo_path, 600))
+        .data?.signedUrl
+    : null;
+  const { data: template } = run
+    ? await supabase.from("au_templates").select("name").eq("id", run.template_id).maybeSingle()
+    : { data: null };
+
+  const manager = can(ws, "audits.manage");
+  const owner = action.assigned_to === ws.user.id;
+  const open = action.status === "open";
+  const overdue = open && action.due_on < londonToday();
+  const who = (id: string | null) => displayName(people, id) || t("someone");
+  const fixUrl = photo.data?.signedUrl ?? null;
+
+  return (
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+      <PageHeader
+        back={{ href: `${base}/actions`, label: t("actionsTitle") }}
+        eyebrow={[location?.name, question?.section].filter(Boolean).join(" · ")}
+        title={action.title}
+        description={t("action.byline", {
+          name: who(action.assigned_to),
+          date: formatDate(action.due_on),
+        })}
+      />
+
+      <div className="flex flex-wrap gap-2">
+        <Badge tone={ACTION_STATUS_TONE[action.status]}>
+          {t(`actionStatuses.${action.status}`)}
+        </Badge>
+        {action.critical ? <Badge tone="danger">{t("critical")}</Badge> : null}
+        {overdue ? <Badge tone="danger">{t("overdue")}</Badge> : null}
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("action.found")}</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          {question?.label && question.label !== action.title ? (
+            <p className="font-medium">{question.label}</p>
+          ) : null}
+          {action.details ? (
+            <p className="whitespace-pre-wrap">{action.details}</p>
+          ) : (
+            <p className="text-muted-foreground text-sm">{t("action.noDetails")}</p>
+          )}
+          {question?.guidance ? (
+            <p className="text-muted-foreground text-sm">{question.guidance}</p>
+          ) : null}
+          {failPhotoUrl ? (
+            <a href={failPhotoUrl} target="_blank" rel="noreferrer" className="self-start">
+              {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL */}
+              <img
+                src={failPhotoUrl}
+                alt={t("action.failPhotoAlt", { title: action.title })}
+                className="border-border max-h-72 rounded-md border object-contain"
+              />
+            </a>
+          ) : null}
+          {run ? (
+            <Link
+              className="text-primary self-start text-sm underline"
+              href={`${base}/runs/${run.id}`}
+            >
+              {t("action.fromAudit", {
+                name: template?.name ?? t("title"),
+                date: formatDate(run.submitted_at?.slice(0, 10)),
+              })}
+            </Link>
+          ) : null}
+        </CardContent>
+      </Card>
+
+      {!open ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t(`actionStatuses.${action.status}`)}</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            <p className="text-sm">
+              {t("action.closedBy", {
+                name: who(action.closed_by),
+                time: formatDateTime(action.closed_at),
+              })}
+            </p>
+            {action.closed_note ? (
+              <p className="whitespace-pre-wrap">{action.closed_note}</p>
+            ) : null}
+            {fixUrl ? (
+              <a href={fixUrl} target="_blank" rel="noreferrer" className="self-start">
+                {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL */}
+                <img
+                  src={fixUrl}
+                  alt={t("action.fixPhotoAlt", { title: action.title })}
+                  className="border-border max-h-72 rounded-md border object-contain"
+                />
+              </a>
+            ) : null}
+            {manager ? (
+              <ActionForm action={setActionStatus}>
+                <input type="hidden" name="orgSlug" value={slug} />
+                <input type="hidden" name="actionId" value={action.id} />
+                <input type="hidden" name="status" value="open" />
+                <SubmitButton variant="secondary" size="sm" className="self-start">
+                  {t("action.reopen")}
+                </SubmitButton>
+              </ActionForm>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {open && (owner || manager) ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("action.doneTitle")}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ActionDoneForm
+              orgSlug={slug}
+              orgId={ws.organisation.id}
+              userId={ws.user.id}
+              actionId={action.id}
+            />
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {open && manager ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("action.manageTitle")}</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-6">
+            <ActionForm action={manageAction}>
+              <input type="hidden" name="orgSlug" value={slug} />
+              <input type="hidden" name="actionId" value={action.id} />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="action-owner">{t("action.owner")}</Label>
+                  <Select
+                    id="action-owner"
+                    name="assignedTo"
+                    defaultValue={action.assigned_to ?? ""}
+                    required
+                  >
+                    {action.assigned_to ? null : (
+                      <option value="">{t("action.chooseOwner")}</option>
+                    )}
+                    {people.map((p) => (
+                      <option key={p.userId} value={p.userId}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="action-due">{t("action.due")}</Label>
+                  <Input
+                    id="action-due"
+                    name="dueOn"
+                    type="date"
+                    required
+                    defaultValue={action.due_on}
+                  />
+                </div>
+              </div>
+              <SubmitButton variant="secondary" className="self-start">
+                {t("action.save")}
+              </SubmitButton>
+            </ActionForm>
+
+            <ActionForm action={setActionStatus}>
+              <input type="hidden" name="orgSlug" value={slug} />
+              <input type="hidden" name="actionId" value={action.id} />
+              <input type="hidden" name="status" value="cancelled" />
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="action-cancel-note">{t("action.cancelReason")}</Label>
+                <Textarea
+                  id="action-cancel-note"
+                  name="note"
+                  rows={2}
+                  required
+                  minLength={3}
+                  maxLength={2000}
+                />
+              </div>
+              <SubmitButton variant="ghost" size="sm" className="self-start">
+                {t("action.cancel")}
+              </SubmitButton>
+            </ActionForm>
+          </CardContent>
+        </Card>
+      ) : null}
+    </div>
+  );
+}

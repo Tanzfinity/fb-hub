@@ -88,3 +88,15 @@ export async function MaintenanceTabs({ ws }: { ws: Workspace }) {
   ];
   return <SectionTabList tabs={tabs} label={t("maintenanceLabel")} />;
 }
+
+/** Tabs for "Audits": audits, corrective actions and (managers) templates. */
+export async function AuditsTabs({ ws }: { ws: Workspace }) {
+  const t = await getTranslations("app.sectionTabs");
+  const base = `/app/${ws.organisation.slug}/audits`;
+  const tabs: SectionTab[] = [
+    { href: base, label: t("auAudits"), exact: true },
+    { href: `${base}/actions`, label: t("auActions") },
+  ];
+  if (can(ws, "audits.manage")) tabs.push({ href: `${base}/templates`, label: t("auTemplates") });
+  return <SectionTabList tabs={tabs} label={t("auditsLabel")} />;
+}

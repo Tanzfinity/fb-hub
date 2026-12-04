@@ -51,6 +51,10 @@ const AREA_OF: Record<string, ActionArea> = {
   maintenance_mine: "work",
   service_due: "work",
   warranty_expiring: "work",
+  audit_approval: "work",
+  audit_action_overdue: "work",
+  audit_action_mine: "work",
+  audit_due: "work",
 };
 
 /** The area an item belongs to (unknown kinds count as "work"). */

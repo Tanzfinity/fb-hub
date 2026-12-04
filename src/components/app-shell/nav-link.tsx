@@ -10,6 +10,7 @@ import {
   CalendarDays,
   Building2,
   ClipboardCheck,
+  ClipboardList,
   Clock,
   Home,
   Inbox,
@@ -55,6 +56,7 @@ const ICONS: Record<string, LucideIcon> = {
   allergens: UtensilsCrossed,
   foodSafety: ShieldCheck,
   maintenance: Wrench,
+  audits: ClipboardList,
 };
 
 export type NavItem = {

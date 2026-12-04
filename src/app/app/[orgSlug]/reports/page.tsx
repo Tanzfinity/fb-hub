@@ -11,7 +11,7 @@ import { Alert } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
-import { formatDate, isoToLondonLocal, londonToday } from "@/core/time";
+import { addDays, formatDate, isoToLondonLocal, londonToday } from "@/core/time";
 import { cn } from "@/lib/utils";
 import {
   PERIODS,
@@ -44,6 +44,8 @@ import {
 
 /** Most properties shown side by side; more would make the table unreadable. */
 const MAX_COMPARE = 12;
+
+import { AuditReportCard, type AuditReport } from "@/modules/audits/components/audit-report-card";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("reports");
@@ -79,6 +81,7 @@ export default async function ReportsPage({
   const prev = prevRange.to >= since ? prevRange : null;
   const showLabour = m.has("rota");
   const showFood = m.has("food_safety");
+  const showAudits = m.has("audits");
   // Labour cost needs pay access and a two-step sign-in; the pay function covers up to 93 days.
   const payAllowed = can(ws, "pay.manage") && m.has("time_attendance");
   const costState: CostState["kind"] =
@@ -106,20 +109,30 @@ export default async function ReportsPage({
       .rpc("report_food_safety", { p_org: org, p_from: f, p_to: tt, p_location: locationId })
       .then(({ data, error }) => (error ? null : (data as FoodSafetyRow[])));
 
-  const [r, rPrev, lab, labPrev, fs, fsPrev, costRows, perProperty] = await Promise.all([
-    ops(from, to, locationId),
-    prev ? ops(prev.from, prev.to, locationId) : null,
-    showLabour ? labour(from, to) : null,
-    showLabour && prev ? labour(prev.from, prev.to) : null,
-    showFood ? food(from, to) : null,
-    showFood && prev ? food(prev.from, prev.to) : null,
-    costState === "shown"
-      ? supabase
-          .rpc("labour_cost_breakdown", { p_org: org, p_from: from, p_to: to })
-          .then(({ data, error }) => (error ? null : data))
-      : null,
-    Promise.all(compareProps.map((p) => ops(from, to, p.id))),
-  ]);
+  const audits = (f: string, tt: string) =>
+    supabase
+      .rpc("report_audits", { p_org: org, p_from: f, p_to: tt, p_location: locationId })
+      .then(({ data, error }) => (error ? null : (data as AuditReport)));
+  // Score trend: the past 12 months, whatever period is chosen.
+  const trendFrom = [addDays(today, -365), since].sort()[1];
+
+  const [r, rPrev, lab, labPrev, fs, fsPrev, costRows, perProperty, au, auTrend] =
+    await Promise.all([
+      ops(from, to, locationId),
+      prev ? ops(prev.from, prev.to, locationId) : null,
+      showLabour ? labour(from, to) : null,
+      showLabour && prev ? labour(prev.from, prev.to) : null,
+      showFood ? food(from, to) : null,
+      showFood && prev ? food(prev.from, prev.to) : null,
+      costState === "shown"
+        ? supabase
+            .rpc("labour_cost_breakdown", { p_org: org, p_from: from, p_to: to })
+            .then(({ data, error }) => (error ? null : data))
+        : null,
+      Promise.all(compareProps.map((p) => ops(from, to, p.id))),
+      showAudits ? audits(from, to) : null,
+      showAudits ? audits(trendFrom, today) : null,
+    ]);
 
   // Only the properties this person works at (the SQL already applies access to every figure).
   const mine = <R extends { location_id: string }>(rows: R[] | null) =>
@@ -422,6 +435,12 @@ export default async function ReportsPage({
           ) : null}
           {labTotal ? <LabourCard row={labTotal} cost={cost} /> : null}
           {fsTotal ? <FoodSafetyCard row={fsTotal} /> : null}
+          {au ? (
+            <AuditReportCard
+              period={{ ...au, properties: mine(au.properties) ?? [] }}
+              trend={auTrend ? { ...auTrend, trend: mine(auTrend.trend) ?? [] } : null}
+            />
+          ) : null}
           {m.has("daily_operations") ? (
             <Card className="lg:col-span-2">
               <CardHeader>

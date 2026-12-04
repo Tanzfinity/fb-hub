@@ -8,6 +8,7 @@ import {
   CalendarHeart,
   ChevronRight,
   ClipboardCheck,
+  ClipboardList,
   ClipboardSignature,
   Clock4,
   FileCheck2,
@@ -73,6 +74,10 @@ const ICONS: Record<string, LucideIcon> = {
   maintenance_mine: Wrench,
   service_due: Hammer,
   warranty_expiring: BadgeAlert,
+  audit_approval: ClipboardCheck,
+  audit_action_overdue: ListChecks,
+  audit_action_mine: ListChecks,
+  audit_due: ClipboardList,
 };
 
 const SEVERITY = {
