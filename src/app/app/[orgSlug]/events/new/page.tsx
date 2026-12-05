@@ -8,7 +8,7 @@ import { listPeople } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
 import { EventForm } from "@/modules/events/components/event-form";
-import { loadSpaces } from "@/modules/events/data";
+import { loadFields, loadSpaces, loadTemplateChoices } from "@/modules/events/data";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("events");
@@ -24,9 +24,11 @@ export default async function NewEventPage({ params }: PageProps<"/app/[orgSlug]
   const base = `/app/${ws.organisation.slug}/events`;
   const { current } = await getCurrentProperty(ws);
   const supabase = await createClient();
-  const [{ spaces }, people] = await Promise.all([
+  const [{ spaces }, people, { fields }, { choices }] = await Promise.all([
     current ? loadSpaces(supabase, ws.organisation.id, current.id) : { spaces: [] },
     listPeople(ws),
+    loadFields(supabase, ws.organisation.id),
+    loadTemplateChoices(supabase, ws.organisation.id),
   ]);
 
   return (
@@ -46,6 +48,8 @@ export default async function NewEventPage({ params }: PageProps<"/app/[orgSlug]
               orgSlug={ws.organisation.slug}
               spaces={spaces}
               people={people}
+              fields={fields}
+              templates={choices}
               values={{
                 id: null,
                 location_id: current.id,

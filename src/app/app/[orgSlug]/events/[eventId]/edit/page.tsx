@@ -10,7 +10,13 @@ import { uuidSchema } from "@/core/schemas";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
 import { EventForm } from "@/modules/events/components/event-form";
 import { isClosed } from "@/modules/events/constants";
-import { EVENT_COLUMNS, loadSpaces, type EventRow } from "@/modules/events/data";
+import {
+  EVENT_COLUMNS,
+  loadAnswers,
+  loadFields,
+  loadSpaces,
+  type EventRow,
+} from "@/modules/events/data";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("events");
@@ -29,7 +35,7 @@ export default async function EditEventPage({
   const base = `/app/${ws.organisation.slug}/events`;
   const org = ws.organisation.id;
   const supabase = await createClient();
-  const [{ data: row }, { data: details }, people] = await Promise.all([
+  const [{ data: row }, { data: details }, people, { fields }, answers] = await Promise.all([
     supabase
       .from("ev_events")
       .select(EVENT_COLUMNS)
@@ -45,6 +51,8 @@ export default async function EditEventPage({
       .eq("organisation_id", org)
       .maybeSingle(),
     listPeople(ws),
+    loadFields(supabase, org),
+    loadAnswers(supabase, org, eventId),
   ]);
   if (!row) notFound();
   const e = row as EventRow;
@@ -62,6 +70,8 @@ export default async function EditEventPage({
               orgSlug={ws.organisation.slug}
               spaces={spaces}
               people={people}
+              fields={fields}
+              answers={answers}
               values={{
                 ...e,
                 contact_name: details?.contact_name ?? null,

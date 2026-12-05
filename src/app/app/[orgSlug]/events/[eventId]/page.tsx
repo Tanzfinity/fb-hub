@@ -32,6 +32,7 @@ import {
   type SheetLine,
 } from "@/modules/events/constants";
 import { EVENT_COLUMNS, type EventRow } from "@/modules/events/data";
+import { isSaveWarning } from "@/modules/events/save-warnings";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("events");
@@ -63,7 +64,7 @@ export default async function EventPage({
   searchParams,
 }: PageProps<"/app/[orgSlug]/events/[eventId]">) {
   const { orgSlug, eventId } = await params;
-  const { saved } = await searchParams;
+  const { saved, warning } = await searchParams;
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "events");
   if (!uuidSchema.safeParse(eventId).success) notFound();
@@ -199,6 +200,9 @@ export default async function EventPage({
         }
       />
       {saved ? <Alert tone="success">{t("saved")}</Alert> : null}
+      {saved && isSaveWarning(warning) ? (
+        <Alert tone="warning">{t(`warnings.${warning}`)}</Alert>
+      ) : null}
 
       <Card>
         <CardContent className="flex flex-col gap-4 pt-6">

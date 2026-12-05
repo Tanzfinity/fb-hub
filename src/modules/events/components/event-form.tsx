@@ -6,7 +6,11 @@ import type { Person } from "@/core/people";
 import { isoToLondonLocal } from "@/core/time";
 import { saveEvent } from "../actions";
 import { EVENT_TYPES, LAYOUTS, type EventType, type Layout } from "../constants";
-import type { Space } from "../data";
+import type { Space, TemplateChoice } from "../data";
+import type { EventField } from "../fields";
+import { fieldsToShow } from "../fields";
+import { ExtraDetails } from "./extra-details";
+import { TemplatePicker } from "./template-picker";
 
 export type EventFormValues = {
   id: string | null;
@@ -40,17 +44,25 @@ export async function EventForm({
   values,
   spaces,
   people,
+  fields = [],
+  answers = {},
+  templates = null,
 }: {
   orgSlug: string;
   values: EventFormValues;
   spaces: Space[];
   people: Person[];
+  fields?: EventField[];
+  answers?: Record<string, string>;
+  /** Templates to choose from on a new booking; null on an existing booking. */
+  templates?: TemplateChoice[] | null;
 }) {
   const t = await getTranslations("events.form");
   const te = await getTranslations("events");
   const optional = (
     <span className="text-muted-foreground ml-1 font-normal">({te("optional")})</span>
   );
+  const shownFields = fieldsToShow(fields, answers);
   const rooms = spaces.filter((s) => !s.archived_at || s.id === values.space_id);
   return (
     <ActionForm action={saveEvent} className="gap-6">
@@ -86,6 +98,9 @@ export async function EventForm({
               ))}
             </Select>
           </div>
+          {!values.id && templates ? (
+            <TemplatePicker choices={templates} initialType={values.event_type} />
+          ) : null}
           <div className="flex flex-col gap-2">
             <Label htmlFor="ev-room">
               {t("room")}
@@ -313,6 +328,8 @@ export async function EventForm({
           />
         </div>
       </fieldset>
+
+      {shownFields.length > 0 ? <ExtraDetails fields={shownFields} initial={answers} /> : null}
 
       <SubmitButton className="self-start">{values.id ? t("save") : t("create")}</SubmitButton>
     </ActionForm>

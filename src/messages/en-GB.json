@@ -6064,6 +6064,12 @@
       "depositDue": "Deposit due",
       "depositPaid": "Deposit paid on",
       "salesNotes": "Sales notes",
+      "template": "Start from a template",
+      "noTemplate": "No template",
+      "templateHint": "Adds the template’s lines and starting details to the function sheet. Changing the type picks a matching template when there is only one.",
+      "extraDetails": "Extra details",
+      "extraDetailsHint": "Your own booking details, shown on the function sheet.",
+      "retiredField": "No longer used",
       "save": "Save booking",
       "create": "Add booking"
     },
