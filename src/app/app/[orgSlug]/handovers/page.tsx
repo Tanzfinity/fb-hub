@@ -29,8 +29,8 @@ export default async function HandoversPage({ params }: PageProps<"/app/[orgSlug
 
   const supabase = await createClient();
   const { current } = await getCurrentProperty(ws);
-  const [{ data: handovers }, { data: allOpenItems }, { data: locations }, people] =
-    await Promise.all([
+  const [{ data: handovers }, { data: openItems }, { data: locations }, people] = await Promise.all(
+    [
       supabase
         .from("handovers")
         .select("id, location_id, shift_label, notes, author_id, submitted_at, acknowledged_at")
@@ -38,30 +38,26 @@ export default async function HandoversPage({ params }: PageProps<"/app/[orgSlug
         .in("location_id", current ? [current.id] : [])
         .order("submitted_at", { ascending: false })
         .limit(30),
-      supabase
-        .from("handover_items")
-        .select("id, handover_id, kind, body, severity, created_at, converted_task_id")
-        .eq("organisation_id", ws.organisation.id)
-        .eq("status", "open")
-        .order("created_at", { ascending: false })
-        .limit(300),
+      // Open issues belong to a handover: keep those from the selected
+      // property's handovers (however old), newest 50.
+      current
+        ? supabase
+            .from("handover_items")
+            .select(
+              "id, handover_id, kind, body, severity, created_at, converted_task_id, handovers!inner(location_id)",
+            )
+            .eq("organisation_id", ws.organisation.id)
+            .eq("status", "open")
+            .eq("handovers.location_id", current.id)
+            .order("created_at", { ascending: false })
+            .order("id", { ascending: false })
+            .limit(50)
+        : Promise.resolve({ data: [] }),
       supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id),
       listPeople(ws),
-    ]);
+    ],
+  );
   const site = new Map((locations ?? []).map((l) => [l.id, l.name]));
-  // Open issues belong to a handover: keep those from the selected property's
-  // handovers (looked up by the open items' own handovers, however old).
-  const itemHandoverIds = [...new Set((allOpenItems ?? []).map((i) => i.handover_id))];
-  const { data: here } =
-    current && itemHandoverIds.length
-      ? await supabase
-          .from("handovers")
-          .select("id")
-          .eq("location_id", current.id)
-          .in("id", itemHandoverIds)
-      : { data: [] as { id: string }[] };
-  const hereIds = new Set((here ?? []).map((h) => h.id));
-  const openItems = (allOpenItems ?? []).filter((i) => hereIds.has(i.handover_id)).slice(0, 50);
 
   return (
     <div className="flex flex-col gap-6">

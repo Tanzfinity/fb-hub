@@ -135,11 +135,19 @@ async function buildReview(
         .eq("status", "approved")
         .lte("starts_on", addDays(d.week, 7))
         .gte("ends_on", addDays(d.week, -1)),
-      supabase
-        .from("availability")
-        .select("membership_id, weekday, start_time, end_time, starts_on, ends_on")
-        .eq("organisation_id", org)
-        .eq("status", "approved"),
+      // Rules in force around this week (as candidateContext reads them).
+      fetchAll((a, b) =>
+        supabase
+          .from("availability")
+          .select("membership_id, weekday, start_time, end_time, starts_on, ends_on")
+          .eq("organisation_id", org)
+          .eq("status", "approved")
+          .or(`starts_on.is.null,starts_on.lte.${addDays(d.week, 7)}`)
+          .or(`ends_on.is.null,ends_on.gte.${addDays(d.week, -1)}`)
+          .order("membership_id")
+          .order("id")
+          .range(a, b),
+      ),
       supabase
         .from("rota_days_off")
         .select("membership_id, day")

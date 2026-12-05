@@ -144,10 +144,15 @@ export default async function WorkforceReportsPage({
           .eq("organisation_id", org)
       : none,
     access.people
-      ? supabase
-          .from("certificates")
-          .select("id, membership_id, name, expires_on")
-          .eq("organisation_id", org)
+      ? fetchAll((a, b) =>
+          supabase
+            .from("certificates")
+            .select("id, membership_id, name, expires_on")
+            .eq("organisation_id", org)
+            .order("membership_id")
+            .order("id")
+            .range(a, b),
+        )
       : none,
     access.leave
       ? supabase

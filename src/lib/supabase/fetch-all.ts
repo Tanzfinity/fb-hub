@@ -55,3 +55,23 @@ export async function fetchAllInWindows<T>(
   if (failed) return { data: null, error: failed.error };
   return { data: results.flatMap((r) => r.data ?? []), error: null };
 }
+
+/**
+ * Reads a long `.in("id", ids)` list in chunks of at most `size` (capped at
+ * 200) ids, run in parallel, so the URL stays short. Each chunk must return
+ * fewer than 1,000 rows. Rows come back in chunk order.
+ */
+export async function fetchInChunks<T>(
+  ids: string[],
+  size: number,
+  page: (chunk: string[]) => PromiseLike<{ data: T[] | null; error: PostgrestError | null }>,
+): Promise<{ data: T[] | null; error: PostgrestError | null }> {
+  if (ids.length === 0) return { data: [], error: null };
+  const step = Math.max(1, Math.min(size, 200));
+  const chunks: string[][] = [];
+  for (let i = 0; i < ids.length; i += step) chunks.push(ids.slice(i, i + step));
+  const results = await Promise.all(chunks.map((c) => page(c)));
+  const failed = results.find((r) => r.error);
+  if (failed) return { data: null, error: failed.error };
+  return { data: results.flatMap((r) => r.data ?? []), error: null };
+}

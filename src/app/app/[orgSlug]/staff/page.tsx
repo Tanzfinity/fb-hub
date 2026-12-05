@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge, EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { londonToday } from "@/core/time";
 import { WorkforceTabs } from "@/components/app-shell/section-tabs";
@@ -48,14 +49,24 @@ export default async function StaffPage({ params }: PageProps<"/app/[orgSlug]/st
         .select("id")
         .eq("organisation_id", ws.organisation.id)
         .is("archived_at", null),
-      supabase
-        .from("onboarding_progress")
-        .select("membership_id, step_id")
-        .eq("organisation_id", ws.organisation.id),
-      supabase
-        .from("certificates")
-        .select("membership_id, name, expires_on")
-        .eq("organisation_id", ws.organisation.id),
+      fetchAll((from, to) =>
+        supabase
+          .from("onboarding_progress")
+          .select("membership_id, step_id")
+          .eq("organisation_id", ws.organisation.id)
+          .order("membership_id")
+          .order("id")
+          .range(from, to),
+      ),
+      fetchAll((from, to) =>
+        supabase
+          .from("certificates")
+          .select("membership_id, name, expires_on")
+          .eq("organisation_id", ws.organisation.id)
+          .order("membership_id")
+          .order("id")
+          .range(from, to),
+      ),
     ]);
 
   const today = londonToday();

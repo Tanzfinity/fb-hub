@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PostgrestError } from "@supabase/supabase-js";
-import { fetchAll, fetchAllInWindows, PAGE_SIZE } from "./fetch-all";
+import { fetchAll, fetchAllInWindows, fetchInChunks, PAGE_SIZE } from "./fetch-all";
 
 const table = (n: number) => Array.from({ length: n }, (_, i) => i);
 const source = (rows: number[]) => {
@@ -62,5 +62,33 @@ describe("fetchAllInWindows", () => {
       throw new Error("not called");
     });
     expect(r).toEqual({ data: [], error: null });
+  });
+});
+
+describe("fetchInChunks", () => {
+  it("splits ids into chunks of at most 200 and keeps their order", async () => {
+    const ids = Array.from({ length: 450 }, (_, i) => `id${i}`);
+    const sizes: number[] = [];
+    const r = await fetchInChunks(ids, 500, (chunk) => {
+      sizes.push(chunk.length);
+      return Promise.resolve({ data: chunk, error: null });
+    });
+    expect(sizes).toEqual([200, 200, 50]);
+    expect(r).toEqual({ data: ids, error: null });
+  });
+
+  it("returns nothing without calling for no ids", async () => {
+    const r = await fetchInChunks([], 100, () => {
+      throw new Error("not called");
+    });
+    expect(r).toEqual({ data: [], error: null });
+  });
+
+  it("returns the error and no rows when a chunk fails", async () => {
+    const error = new PostgrestError({ message: "boom", details: "", hint: "", code: "X" });
+    const r = await fetchInChunks(["a", "b", "c"], 2, (chunk) =>
+      Promise.resolve(chunk[0] === "c" ? { data: null, error } : { data: chunk, error: null }),
+    );
+    expect(r).toEqual({ data: null, error });
   });
 });

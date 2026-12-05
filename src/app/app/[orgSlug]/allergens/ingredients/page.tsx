@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge, EmptyState } from "@/components/ui/feedback";
 import { Field, Input, Select } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate } from "@/core/time";
 import { addIngredient } from "@/modules/allergens/actions";
@@ -34,12 +35,16 @@ export default async function AllergenIngredientsPage({
 
   const supabase = await createClient();
   const [{ data: ingredients }, { data: suppliers }] = await Promise.all([
-    supabase
-      .from("allergen_ingredients")
-      .select("id, name, supplier_id, product_code, spec_path, checked_at")
-      .eq("organisation_id", ws.organisation.id)
-      .is("archived_at", null)
-      .order("name"),
+    fetchAll((from, to) =>
+      supabase
+        .from("allergen_ingredients")
+        .select("id, name, supplier_id, product_code, spec_path, checked_at")
+        .eq("organisation_id", ws.organisation.id)
+        .is("archived_at", null)
+        .order("name")
+        .order("id")
+        .range(from, to),
+    ),
     supabase
       .from("allergen_suppliers")
       .select("id, name")

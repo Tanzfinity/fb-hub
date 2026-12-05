@@ -9,6 +9,7 @@ import { Field, Input } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { cn } from "@/lib/utils";
 import { addSkill } from "@/modules/staff/actions";
@@ -44,10 +45,15 @@ export default async function SkillsMatrixPage({
       .eq("organisation_id", ws.organisation.id)
       .is("archived_at", null)
       .order("name"),
-    supabase
-      .from("staff_skills")
-      .select("membership_id, skill_id, level")
-      .eq("organisation_id", ws.organisation.id),
+    fetchAll((from, to) =>
+      supabase
+        .from("staff_skills")
+        .select("membership_id, skill_id, level")
+        .eq("organisation_id", ws.organisation.id)
+        .order("membership_id")
+        .order("id")
+        .range(from, to),
+    ),
   ]);
   // RLS returns only rows the caller may see; without staff.view that is their own.
   const visible = can(ws, "staff.view")

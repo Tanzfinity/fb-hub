@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { Input, Label } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAll, fetchInChunks } from "@/lib/supabase/fetch-all";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate } from "@/core/time";
 import { matchesSearch, parseApprovedAllergens } from "@/modules/allergens/format";
@@ -36,28 +37,34 @@ export default async function AllergenLookupPage({
   const canAppoint = !manager && can(ws, "allergens.assign");
 
   const supabase = await createClient();
-  const { data: recipes } = await supabase
-    .from("allergen_recipes")
-    .select("id, name, category, approved_version_id, review_since")
-    .eq("organisation_id", ws.organisation.id)
-    .eq("is_sub_recipe", false)
-    .is("archived_at", null)
-    .not("approved_version_id", "is", null)
-    .order("name");
+  const { data: recipes } = await fetchAll((from, to) =>
+    supabase
+      .from("allergen_recipes")
+      .select("id, name, category, approved_version_id, review_since")
+      .eq("organisation_id", ws.organisation.id)
+      .eq("is_sub_recipe", false)
+      .is("archived_at", null)
+      .not("approved_version_id", "is", null)
+      .order("name")
+      .order("id")
+      .range(from, to),
+  );
   const versionIds = (recipes ?? []).map((r) => r.approved_version_id!);
-  const [{ data: versions }, { data: acks }] = versionIds.length
-    ? await Promise.all([
-        supabase
-          .from("allergen_dish_versions")
-          .select("id, version_no, allergens, approved_at, approved_by, approved_by_name")
-          .in("id", versionIds),
-        supabase
-          .from("allergen_acknowledgements")
-          .select("version_id")
-          .eq("user_id", ws.user.id)
-          .in("version_id", versionIds),
-      ])
-    : [{ data: [] }, { data: [] }];
+  const [{ data: versions }, { data: acks }] = await Promise.all([
+    fetchInChunks(versionIds, 200, (chunk) =>
+      supabase
+        .from("allergen_dish_versions")
+        .select("id, version_no, allergens, approved_at, approved_by, approved_by_name")
+        .in("id", chunk),
+    ),
+    fetchInChunks(versionIds, 200, (chunk) =>
+      supabase
+        .from("allergen_acknowledgements")
+        .select("version_id")
+        .eq("user_id", ws.user.id)
+        .in("version_id", chunk),
+    ),
+  ]);
   const versionById = new Map((versions ?? []).map((v) => [v.id, v]));
   const read = new Set((acks ?? []).map((a) => a.version_id));
 

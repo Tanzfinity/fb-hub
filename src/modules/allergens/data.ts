@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAll, fetchInChunks } from "@/lib/supabase/fetch-all";
 import type { Workspace } from "@/core/tenancy";
 import { parseApprovedAllergens, type ApprovedAllergen } from "./format";
 
@@ -20,20 +21,27 @@ export type ChartRow = {
  */
 export async function loadApprovedChart(ws: Workspace): Promise<ChartRow[]> {
   const supabase = await createClient();
-  const { data: recipes } = await supabase
-    .from("allergen_recipes")
-    .select("id, name, category, approved_version_id, review_since")
-    .eq("organisation_id", ws.organisation.id)
-    .eq("is_sub_recipe", false)
-    .is("archived_at", null)
-    .not("approved_version_id", "is", null);
+  const { data: recipes } = await fetchAll((from, to) =>
+    supabase
+      .from("allergen_recipes")
+      .select("id, name, category, approved_version_id, review_since")
+      .eq("organisation_id", ws.organisation.id)
+      .eq("is_sub_recipe", false)
+      .is("archived_at", null)
+      .not("approved_version_id", "is", null)
+      .order("name")
+      .order("id")
+      .range(from, to),
+  );
   const ids = (recipes ?? []).map((r) => r.approved_version_id!);
   if (!ids.length) return [];
-  const { data: versions } = await supabase
-    .from("allergen_dish_versions")
-    .select("id, name, category, version_no, approved_at, approved_by_name, allergens")
-    .eq("organisation_id", ws.organisation.id)
-    .in("id", ids);
+  const { data: versions } = await fetchInChunks(ids, 200, (chunk) =>
+    supabase
+      .from("allergen_dish_versions")
+      .select("id, name, category, version_no, approved_at, approved_by_name, allergens")
+      .eq("organisation_id", ws.organisation.id)
+      .in("id", chunk),
+  );
   const byId = new Map((versions ?? []).map((v) => [v.id, v]));
   return (recipes ?? [])
     .flatMap((r) => {

@@ -8,6 +8,7 @@ import { Badge, EmptyState } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAll, fetchInChunks } from "@/lib/supabase/fetch-all";
 import { can, getAssignableRoles, getWorkspace } from "@/core/tenancy";
 import { formatDate } from "@/core/time";
 import { revokeInvitation } from "../actions";
@@ -32,12 +33,16 @@ export default async function PeoplePage({ params }: PageProps<"/app/[orgSlug]/s
   const supabase = await createClient();
   const [{ data: memberships }, roles, { data: locations }, { data: assignments }, invitationsRes] =
     await Promise.all([
-      supabase
-        .from("memberships")
-        .select("id, user_id, role_id, status, joined_at, ends_on")
-        .eq("organisation_id", orgId)
-        .is("deleted_at", null)
-        .order("joined_at"),
+      fetchAll((from, to) =>
+        supabase
+          .from("memberships")
+          .select("id, user_id, role_id, status, joined_at, ends_on")
+          .eq("organisation_id", orgId)
+          .is("deleted_at", null)
+          .order("joined_at")
+          .order("id")
+          .range(from, to),
+      ),
       getAssignableRoles(workspace),
       supabase
         .from("locations")
@@ -45,10 +50,15 @@ export default async function PeoplePage({ params }: PageProps<"/app/[orgSlug]/s
         .eq("organisation_id", orgId)
         .is("archived_at", null)
         .order("name"),
-      supabase
-        .from("employee_assignments")
-        .select("membership_id, location_id")
-        .eq("organisation_id", orgId),
+      fetchAll((from, to) =>
+        supabase
+          .from("employee_assignments")
+          .select("membership_id, location_id")
+          .eq("organisation_id", orgId)
+          .order("membership_id")
+          .order("id")
+          .range(from, to),
+      ),
       canManage
         ? supabase
             .from("invitations")
@@ -66,12 +76,9 @@ export default async function PeoplePage({ params }: PageProps<"/app/[orgSlug]/s
   const people = [...(memberships ?? [])].sort((a, b) => Number(hasLeft(a)) - Number(hasLeft(b)));
   const leftCount = people.filter(hasLeft).length;
   const userIds = people.map((m) => m.user_id);
-  const { data: profiles } = userIds.length
-    ? await supabase
-        .from("profiles")
-        .select("id, full_name, preferred_name, email")
-        .in("id", userIds)
-    : { data: [] };
+  const { data: profiles } = await fetchInChunks(userIds, 200, (chunk) =>
+    supabase.from("profiles").select("id, full_name, preferred_name, email").in("id", chunk),
+  );
 
   const roleName = new Map(roles.map((r) => [r.id, r.name]));
   const locationName = new Map((locations ?? []).map((l) => [l.id, l.name]));

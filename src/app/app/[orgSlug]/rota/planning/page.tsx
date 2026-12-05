@@ -8,6 +8,7 @@ import { CheckboxTile } from "@/components/ui/checkbox-tile";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
 import {
@@ -87,7 +88,15 @@ export default async function RotaPlanningPage({
         .select("id, name, colour")
         .eq("organisation_id", org)
         .order("name"),
-      supabase.from("rota_tag_members").select("tag_id, membership_id").eq("organisation_id", org),
+      fetchAll((a, b) =>
+        supabase
+          .from("rota_tag_members")
+          .select("tag_id, membership_id")
+          .eq("organisation_id", org)
+          .order("tag_id")
+          .order("membership_id")
+          .range(a, b),
+      ),
       listTeam(ws),
     ]);
   const tagsOf = new Map<string, Set<string>>();

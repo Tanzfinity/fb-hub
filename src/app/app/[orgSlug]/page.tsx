@@ -247,7 +247,7 @@ async function HandoversWidget({ workspace }: { workspace: Workspace }) {
   const tw = await getTranslations("widgets");
   const supabase = await createClient();
   const { current } = await getCurrentProperty(workspace);
-  const [{ data: latest }, { data: openItems }] = await Promise.all([
+  const [{ data: latest }, { count: openIssues }] = await Promise.all([
     supabase
       .from("handovers")
       .select("id, shift_label, submitted_at, acknowledged_at")
@@ -255,25 +255,16 @@ async function HandoversWidget({ workspace }: { workspace: Workspace }) {
       .in("location_id", current ? [current.id] : [])
       .order("submitted_at", { ascending: false })
       .limit(3),
-    supabase
-      .from("handover_items")
-      .select("handover_id")
-      .eq("organisation_id", workspace.organisation.id)
-      .eq("status", "open")
-      .limit(1000),
+    // Open issues at this property, counted through their handover.
+    current
+      ? supabase
+          .from("handover_items")
+          .select("id, handovers!inner(location_id)", { count: "exact", head: true })
+          .eq("organisation_id", workspace.organisation.id)
+          .eq("status", "open")
+          .eq("handovers.location_id", current.id)
+      : Promise.resolve({ count: 0 }),
   ]);
-  // Open issues at this property: the open items' handovers that are here.
-  const itemHandoverIds = [...new Set((openItems ?? []).map((i) => i.handover_id))];
-  const { data: here } =
-    current && itemHandoverIds.length
-      ? await supabase
-          .from("handovers")
-          .select("id")
-          .eq("location_id", current.id)
-          .in("id", itemHandoverIds)
-      : { data: [] as { id: string }[] };
-  const hereIds = new Set((here ?? []).map((h) => h.id));
-  const openIssues = (openItems ?? []).filter((i) => hereIds.has(i.handover_id)).length;
   const base = `/app/${workspace.organisation.slug}/handovers`;
   return (
     <Card>

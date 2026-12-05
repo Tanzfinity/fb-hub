@@ -114,13 +114,18 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
       .in("status", ["approved", "pending"])
       .lte("starts_on", addDays(monday, 6))
       .gte("ends_on", monday),
-    supabase
-      .from("availability")
-      .select("membership_id, weekday, start_time, end_time, note, starts_on, ends_on")
-      .eq("organisation_id", org)
-      .eq("status", "approved")
-      .or(`starts_on.is.null,starts_on.lte.${addDays(monday, 6)}`)
-      .or(`ends_on.is.null,ends_on.gte.${monday}`),
+    fetchAll((from, to) =>
+      supabase
+        .from("availability")
+        .select("membership_id, weekday, start_time, end_time, note, starts_on, ends_on")
+        .eq("organisation_id", org)
+        .eq("status", "approved")
+        .or(`starts_on.is.null,starts_on.lte.${addDays(monday, 6)}`)
+        .or(`ends_on.is.null,ends_on.gte.${monday}`)
+        .order("membership_id")
+        .order("id")
+        .range(from, to),
+    ),
     supabase
       .from("rota_people")
       .select("membership_id, wtr_opt_out, opt_out_signed_on, contracted_hours")
@@ -385,13 +390,18 @@ export async function candidateContext(ws: Workspace, locationId: string, monday
       .eq("status", "approved")
       .lte("starts_on", addDays(monday, 7))
       .gte("ends_on", addDays(monday, -1)),
-    supabase
-      .from("availability")
-      .select("membership_id, weekday, start_time, end_time, starts_on, ends_on")
-      .eq("organisation_id", org)
-      .eq("status", "approved")
-      .or(`starts_on.is.null,starts_on.lte.${addDays(monday, 7)}`)
-      .or(`ends_on.is.null,ends_on.gte.${addDays(monday, -1)}`),
+    fetchAll((a, b) =>
+      supabase
+        .from("availability")
+        .select("membership_id, weekday, start_time, end_time, starts_on, ends_on")
+        .eq("organisation_id", org)
+        .eq("status", "approved")
+        .or(`starts_on.is.null,starts_on.lte.${addDays(monday, 7)}`)
+        .or(`ends_on.is.null,ends_on.gte.${addDays(monday, -1)}`)
+        .order("membership_id")
+        .order("id")
+        .range(a, b),
+    ),
     supabase
       .from("rota_people")
       .select("membership_id, wtr_opt_out, contracted_hours")

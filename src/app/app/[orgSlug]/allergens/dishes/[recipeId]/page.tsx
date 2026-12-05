@@ -11,6 +11,7 @@ import { CheckboxTile } from "@/components/ui/checkbox-tile";
 import { Alert, Badge } from "@/components/ui/feedback";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, formatDateTime } from "@/core/time";
 import { uuidSchema } from "@/core/schemas";
@@ -108,20 +109,28 @@ export default async function AllergenDishPage({
       ? supabase.rpc("allergen_suggestion", { p_recipe: recipeId })
       : Promise.resolve({ data: [] }),
     manager
-      ? supabase
-          .from("allergen_ingredients")
-          .select("id, name, checked_at")
-          .eq("organisation_id", org)
-          .is("archived_at", null)
-          .order("name")
+      ? fetchAll((from, to) =>
+          supabase
+            .from("allergen_ingredients")
+            .select("id, name, checked_at")
+            .eq("organisation_id", org)
+            .is("archived_at", null)
+            .order("name")
+            .order("id")
+            .range(from, to),
+        )
       : Promise.resolve({ data: [] }),
     manager
-      ? supabase
-          .from("allergen_recipes")
-          .select("id, name, is_sub_recipe")
-          .eq("organisation_id", org)
-          .is("archived_at", null)
-          .order("name")
+      ? fetchAll((from, to) =>
+          supabase
+            .from("allergen_recipes")
+            .select("id, name, is_sub_recipe")
+            .eq("organisation_id", org)
+            .is("archived_at", null)
+            .order("name")
+            .order("id")
+            .range(from, to),
+        )
       : Promise.resolve({ data: [] }),
     manager
       ? supabase
