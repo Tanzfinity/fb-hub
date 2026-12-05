@@ -214,7 +214,7 @@ Taventra Hub is for **business customers only**. It is not offered to consumers.
 
 17.1 **Export during the Agreement.** You can export Customer Data at any time using the export features in the Service (for example CSV or spreadsheet exports of rota, timesheets, payroll exports, food safety records and reports).
 
-17.2 **Export window.** For [EXPORT WINDOW: e.g. 30 DAYS] after the Agreement ends (the **Export Window**), we will, on request, provide an export of your Customer Data in a common machine-readable format (such as CSV) [and your Admins will keep read-only access to the Service's export features — CONFIRM THIS IS BUILT]. This matches clause 10 of the DPA.
+17.2 **Export window.** For [EXPORT WINDOW: e.g. 30 DAYS] after the Agreement ends (the **Export Window**), we will, on request, provide an export of your Customer Data in a common machine-readable format (such as CSV) [OPTIONAL, NOT YET BUILT: and your Admins will keep read-only access to the Service's export features. Delete this unless read-only access after termination is built before the Agreement is used; today exports are made for you on request]. This matches clause 10 of the DPA.
 
 17.3 **Deletion.** After the Export Window, we will delete Customer Data from the live Service within [DELETION PERIOD: e.g. 30 DAYS], and copies in our hosting providers' backups and system logs will be deleted as those copies expire under the providers' own schedules, and in any event within [BACKUP DELETION PERIOD: 12 MONTHS, TO MATCH DPA CLAUSE 10.3]. We will confirm deletion in writing on request. We may keep Customer Data only where the law requires us to, and then only for as long as required, keeping it confidential and secure.
 
