@@ -4585,6 +4585,10 @@
         "title": "Reports",
         "description": "Read your reports, compare periods and properties, and download them."
       },
+      "modules": {
+        "title": "More modules",
+        "description": "Maintenance, audits, stock, events and the assistant."
+      },
       "staff": {
         "title": "For team members",
         "description": "Everything you need on your phone for your first shift."
@@ -4702,6 +4706,383 @@
             "title": "Confirm and tell the team",
             "body": "Read any warnings, for example someone who said they are not available. Tick the box to confirm <m>1</m>, then select <b>Publish</b> <m>2</m>. Everyone with a new, changed or removed shift is notified.",
             "alt": "The Publish this week window with two availability warnings, and the confirmation box and Publish button highlighted."
+          }
+        }
+      },
+      "turn-on-two-step-sign-in": {
+        "title": "Turn on two-step sign-in",
+        "summary": "Protect your account with a code from an authenticator app. It is needed to see staff personal details and pay.",
+        "steps": {
+          "open": {
+            "title": "Open two-step sign-in",
+            "body": "Choose <b>Two-step sign-in</b> at the bottom of the side menu, or on your phone under <b>More</b>. Then press <b>Set up an authenticator app</b> <m>1</m>. You need an authenticator app on your phone first, for example Google Authenticator, Microsoft Authenticator or 1Password.",
+            "alt": "The two-step sign-in page, with the Set up an authenticator app button highlighted."
+          },
+          "scan": {
+            "title": "Scan the code and turn it on",
+            "body": "In your authenticator app, add a new account and scan the QR code on the screen, or type the set-up key shown below it. Then type the 6-digit code the app shows and press <b>Turn on</b>. The code changes every 30 seconds, so use the newest one.",
+            "tip": "If a code does not work, check that the time on your phone is set automatically."
+          },
+          "signIn": {
+            "title": "Signing in from now on",
+            "body": "After your password, Taventra Hub asks for a code from the app. Managers need this to open personal details and pay. If you lose your phone, ask the owner of your business to contact Taventra Hub support. We check it is you before removing it."
+          }
+        }
+      },
+      "set-up-properties-and-modules": {
+        "title": "Set up your properties, departments and modules",
+        "summary": "Add each venue, the departments that work there, and switch on the parts of Taventra Hub you need.",
+        "steps": {
+          "property": {
+            "title": "Add a property",
+            "body": "Go to <b>Settings</b> and open <b>Properties</b> <m>1</m>. A property is a hotel, restaurant, bar or other venue. Type its name <m>2</m> and address, then press <b>Add property</b> <m>3</m>.",
+            "alt": "Settings, Properties, with the Properties tab, the property name field and the Add property button highlighted."
+          },
+          "departments": {
+            "title": "Add departments and outlets",
+            "body": "Under each property, add its <b>Departments</b> <m>1</m>, for example Kitchen, Front of house or Housekeeping, with <b>Add department</b> <m>2</m>. Rotas, checklists and managers can be limited to a department. <b>Outlets</b> <m>3</m> are separate trading points, such as a hotel's restaurant and rooftop bar.",
+            "alt": "A property's departments and outlets, with the Departments heading, the Add department button and the Outlets heading highlighted."
+          },
+          "modules": {
+            "title": "Switch on the modules you need",
+            "body": "Open <b>Modules</b>. Switch on only what you need <m>1</m>: the core of Taventra Hub works on its own, and each module adds an area such as Rota, Food Safety or Stock. A module can be switched off again at any time <m>2</m>; its records are kept.",
+            "tip": "Some modules need another one first. The card says which.",
+            "alt": "The Modules page, with its heading and a Switch off button highlighted."
+          }
+        }
+      },
+      "invite-your-team": {
+        "title": "Invite your team",
+        "summary": "Create an invitation link for each person, send it however suits you, and choose what their role can do.",
+        "steps": {
+          "invite": {
+            "title": "Create an invitation link",
+            "body": "Go to <b>Settings</b>, <b>People</b>. Type the person's email address <m>1</m>, choose their role <m>2</m> and the property where they work <m>3</m>, then press <b>Create invitation link</b> <m>4</m>.",
+            "alt": "The Invite someone form, with the email address, role, property and Create invitation link button highlighted."
+          },
+          "send": {
+            "title": "Send the link",
+            "body": "Copy the link and send it by WhatsApp, text or email. It only works for the email address you entered and expires after 7 days. When they open it, they sign up with that email address and join your business. If it expires, create a new one."
+          },
+          "roles": {
+            "title": "Choose what each role can do",
+            "body": "Open <b>Roles</b> to see the standard roles, such as Owner, General Manager, Department Manager and Team member, and what each can do <m>3</m>. To make your own, give it a name <m>1</m>, choose a role to start from <m>2</m>, then tick or untick permissions.",
+            "tip": "You can only give a role permissions you have yourself.",
+            "alt": "The Roles page, with the role name field, the Start from list and the list of roles highlighted."
+          }
+        }
+      },
+      "use-today-and-the-action-centre": {
+        "title": "Use Today and the Action Centre",
+        "summary": "See what needs doing at your property, then take, give or snooze each item.",
+        "steps": {
+          "today": {
+            "title": "Check Today at your property",
+            "body": "Open <b>Today</b>. Check the property picker <m>1</m> shows where you are working. The cards <m>2</m> show critical items, checklists, temperatures, cleaning, open issues and who is on the rota. <b>Do now</b> <m>3</m> lists the most urgent items. Choose one to open it.",
+            "alt": "The Today screen, with the property picker, the summary cards and the Do now list highlighted."
+          },
+          "actions": {
+            "title": "Work through the Action Centre",
+            "body": "The <b>Action Centre</b> lists everything waiting across your modules, most urgent first. Filter by area <m>1</m>, such as Food safety or Rota and time. Open <b>Owner and snooze</b> on an item to press <b>I'll deal with it</b> <m>2</m>, give it to someone else <m>3</m>, or snooze it <m>4</m> with a reason.",
+            "alt": "The Action Centre with an item's Owner and snooze panel open, with the filters, I'll deal with it, Give to and Snooze highlighted."
+          },
+          "deal": {
+            "title": "Clear items by doing the work",
+            "body": "Items leave the list when the work is done, for example when the checklist is completed, the leave is decided or the repair is closed. Items that stay open too long become more urgent and are shown to more senior managers."
+          }
+        }
+      },
+      "tasks-and-handovers": {
+        "title": "Set tasks and write shift handovers",
+        "summary": "Give someone a one-off or repeating task, and pass on what the next shift needs to know.",
+        "steps": {
+          "task": {
+            "title": "Create a task",
+            "body": "Open <b>Tasks</b> and <b>New task</b>. Say what needs doing <m>1</m>, choose who does it <m>2</m>, and whether it repeats <m>3</m>, for example every week. Add a due time if it has one, then press <b>Create task</b> <m>4</m>. They see it in <b>My tasks</b> and in the Action Centre if it becomes overdue.",
+            "alt": "The New task form, with the task, Assign to, Repeats and Create task controls highlighted."
+          },
+          "handover": {
+            "title": "Write a handover",
+            "body": "At the end of a shift, open <b>Shift handovers</b> and <b>Write handover</b>. Choose the shift <m>1</m>, write a short summary <m>2</m>, then add anything to follow up <m>3</m>: a note, an incident, maintenance, stock, a guest or a to do.",
+            "alt": "The Write handover page, with the shift buttons, the summary and the follow-up types highlighted."
+          },
+          "submit": {
+            "title": "Submit it",
+            "body": "Press <b>Submit handover</b> <m>1</m>. The next manager on duty sees it in <b>Approvals</b> and acknowledges it, so you know it was read.",
+            "alt": "The bottom of the handover form, with the Submit handover button highlighted."
+          }
+        }
+      },
+      "report-an-issue": {
+        "title": "Report an issue on your phone",
+        "summary": "Tell your manager about a problem in a few seconds, with a photo if it helps.",
+        "steps": {
+          "what": {
+            "title": "Choose the kind of issue",
+            "body": "Open <b>Incidents & Handovers</b> under <b>More</b> and choose <b>Report an issue</b>. Pick the kind of issue <m>1</m>, for example Food safety, Maintenance or Guest complaint.",
+            "alt": "The Report an issue form on a phone, with the Food safety option highlighted."
+          },
+          "details": {
+            "title": "Say what is wrong",
+            "body": "Describe the problem in a few words <m>1</m>, and add details below if they help.",
+            "alt": "The Report an issue form on a phone, with the What's wrong field highlighted."
+          },
+          "send": {
+            "title": "Choose how urgent it is and send",
+            "body": "Choose how urgent it is <m>1</m>. Add a photo <m>2</m> if it helps, then tap <b>Send report</b> <m>3</m>. Your manager is told straight away and the issue appears in the Action Centre until someone deals with it.",
+            "tip": "If someone could be hurt, deal with the danger first and tell a manager in person. Then report it.",
+            "alt": "The bottom of the Report an issue form on a phone, with the High priority, the photo button and Send report highlighted."
+          }
+        }
+      },
+      "record-and-approve-leave": {
+        "title": "Record and approve leave",
+        "summary": "Add holiday, sickness or other absence for someone, and decide on requests from your team.",
+        "steps": {
+          "record": {
+            "title": "Record leave for someone",
+            "body": "From the rota, choose <b>Leave and absence</b> (or <b>Record leave</b> on the rota itself). Choose the person <m>1</m>, the type of leave <m>2</m>, such as Holiday leave or Statutory sick leave, and the dates <m>3</m>, then press <b>Record</b> <m>4</m>. It shows on the rota straight away.",
+            "tip": "Each type of leave can be set up on the same page: how it is paid, whether it uses the annual allowance and whether staff can ask for it.",
+            "alt": "The Record leave form, with the person, type, from date and Record button highlighted."
+          },
+          "approve": {
+            "title": "Approve or decline requests",
+            "body": "Requests from your team appear in <b>Approvals</b> under <b>Leave requests</b> <m>1</m> and in the Action Centre. Check the week's rota, add a note if you like <m>2</m>, then <b>Approve</b> <m>3</m> or <b>Decline</b> <m>4</m>. The person gets a notification.",
+            "alt": "Leave requests in Approvals, with the heading, the note field, and the Approve and Decline buttons highlighted."
+          }
+        }
+      },
+      "clocking-and-timesheets": {
+        "title": "Set up clocking and approve timesheets",
+        "summary": "Choose how staff clock in, then check their time against the rota and approve it for payroll.",
+        "steps": {
+          "setup": {
+            "title": "Choose how staff clock in",
+            "body": "Open <b>Timesheets</b>, then <b>Clocking set-up</b>. Staff can scan a QR poster with their phone <m>1</m>, or use a shared tablet at the property <m>2</m> with their own PIN. Set the allowed distance from the property <m>3</m>; clocking further away is still recorded but flagged. You can also approve time that matches the rota automatically <m>4</m>.",
+            "tip": "The location is only recorded when someone clocks in or out, never in between, and staff are told this.",
+            "alt": "Clocking set-up, with the QR code and tablet options, the allowed distance and automatic approval highlighted."
+          },
+          "timesheets": {
+            "title": "Check and approve the week",
+            "body": "Timesheets show each person's clocked time against their shifts. Move between weeks <m>1</m>. If something is wrong, open <b>Correct</b> <m>3</m> under the entry and fix the times with a note. When the week looks right, approve each person, or everything at once <m>2</m>. <b>Download (CSV)</b> <m>4</m> gives the week's hours for your payroll.",
+            "tip": "Nobody can approve their own timesheet.",
+            "alt": "Timesheets, with the next week link, the Approve all button, the Correct panel and Download (CSV) highlighted."
+          }
+        }
+      },
+      "staff-profiles-and-onboarding": {
+        "title": "Staff profiles and onboarding",
+        "summary": "Keep each person's work details, onboarding steps, certificates and skills in one place.",
+        "steps": {
+          "team": {
+            "title": "Find a team member",
+            "body": "Open <b>Workforce</b>. The tabs <m>1</m> lead to the skills matrix, onboarding steps, pay and payroll, and reports. Choose a person <m>2</m> to open their profile.",
+            "alt": "The Team page, with the tabs and a team member highlighted."
+          },
+          "profile": {
+            "title": "Keep their record up to date",
+            "body": "On the profile, tick off each onboarding step as it is done <m>1</m>. Under <b>Certificates and qualifications</b> <m>2</m>, choose <b>Add a certificate</b> with its expiry date: you are reminded before it runs out. Personal details and pay are protected and need two-step sign-in.",
+            "alt": "A staff profile, with the Onboarding and Certificates sections highlighted."
+          },
+          "steps": {
+            "title": "Set your onboarding steps",
+            "body": "Under <b>Onboarding steps</b>, add the steps every new starter goes through <m>1</m> and press <b>Add step</b> <m>2</m>, or start from a suggested list <m>3</m>, such as contract signed, right to work checked and fire safety briefing.",
+            "alt": "The Onboarding steps page, with the new step field, Add step and Add suggested steps highlighted."
+          }
+        }
+      },
+      "record-temperatures-cleaning-and-deliveries": {
+        "title": "Record temperatures, cleaning and deliveries",
+        "summary": "Log fridge and freezer readings, sign off cleaning and check in deliveries.",
+        "steps": {
+          "temperatures": {
+            "title": "Log a temperature",
+            "body": "Open <b>Food safety</b>. The tabs <m>1</m> lead to temperatures, cleaning, deliveries and equipment. Type the reading for each fridge, freezer or hot-holding unit <m>2</m> and press <b>Log</b> <m>3</m>. A reading outside the set range raises a corrective action for a manager.",
+            "alt": "Food safety temperatures, with the tabs, a reading field and the Log button highlighted."
+          },
+          "cleaning": {
+            "title": "Sign off cleaning",
+            "body": "Under <b>Cleaning</b>, sign off each task when it is done <m>1</m>, with a photo if you like <m>2</m>. Tasks not done on time move to <b>Missed</b> <m>3</m>, where they can still be signed off with a reason.",
+            "alt": "The cleaning list, with a Sign off button, the photo option and the Missed heading highlighted."
+          },
+          "deliveries": {
+            "title": "Check in a delivery",
+            "body": "Under <b>Deliveries</b>, choose the supplier <m>1</m> and record the chilled and frozen temperatures <m>2</m>. Say whether it was accepted, accepted with an issue <m>3</m> or rejected, then press <b>Record delivery</b>.",
+            "tip": "Follow your own food safety procedures for what to accept. Taventra Hub keeps the record; it does not decide what is safe.",
+            "alt": "The Record a delivery form, with the supplier, chilled temperature and Accepted with an issue highlighted."
+          }
+        }
+      },
+      "get-records-ready-for-an-inspection": {
+        "title": "Get records ready for an inspection",
+        "summary": "Gather temperatures, cleaning, deliveries, issues and corrective actions for any dates in one printable page.",
+        "steps": {
+          "records": {
+            "title": "Choose the dates and print",
+            "body": "Open <b>Food safety</b>, <b>Records for an inspection</b>. Choose the dates <m>1</m> and press <b>Show</b> <m>2</m>. The page starts with a summary <m>3</m>, then each kind of record. Press <b>Print</b> <m>4</m> to print it or save it as a PDF.",
+            "alt": "Records for an inspection, with the From date, Show, Print and the Summary heading highlighted."
+          },
+          "keep": {
+            "title": "Decide how long records are kept",
+            "body": "At the bottom of the same page, <b>Keep records for</b> sets how long food safety records are kept. Check what your local authority and your own procedures expect.",
+            "tip": "These records support your food safety management system. They are not a food hygiene rating and do not show that the business is compliant."
+          }
+        }
+      },
+      "approve-allergen-information": {
+        "title": "Approve a dish's allergen information",
+        "summary": "Build each dish from its ingredients, check the suggested allergens and approve them before guests see them.",
+        "steps": {
+          "dishes": {
+            "title": "Find dishes that need you",
+            "body": "Open <b>Allergens</b>, <b>Dishes</b>. Each dish shows whether it is approved, not approved <m>1</m> or needs review <m>2</m>. A dish needs review when one of its ingredients changes.",
+            "alt": "The Dishes list, with a dish not yet approved and a dish that needs review highlighted."
+          },
+          "recipe": {
+            "title": "Check the recipe",
+            "body": "Open the dish. Check its ingredients and sub-recipes <m>1</m> and add any that are missing <m>2</m>. Under <b>Cross-contact in this kitchen</b>, further down, record allergens that could get into the dish from how it is prepared.",
+            "alt": "A dish's page, with the ingredients and the ingredient picker highlighted."
+          },
+          "approve": {
+            "title": "Approve and publish",
+            "body": "Taventra Hub suggests allergens from the ingredients, shown under <b>Suggested allergens</b>. An authorised person checks them against the ingredient labels and how the dish is made, ticks the confirmation <m>1</m> and presses <b>Approve and publish</b> <m>2</m>. Only approved information reaches the allergen chart and lookup.",
+            "tip": "Taventra Hub never confirms that a dish is safe for someone with an allergy. Always follow your own allergen procedure when serving a guest.",
+            "alt": "The approval section, with the confirmation tick box and Approve and publish highlighted."
+          },
+          "chart": {
+            "title": "Print or download the chart",
+            "body": "The <b>Chart</b> shows approved dishes and their allergens. Print it <m>1</m> or download it as a spreadsheet <m>2</m>.",
+            "alt": "The allergen chart, with the Print and Download CSV buttons highlighted."
+          }
+        }
+      },
+      "read-your-reports": {
+        "title": "Read your reports",
+        "summary": "See how your properties are doing over any period and download the figures.",
+        "steps": {
+          "overview": {
+            "title": "Choose the period and properties",
+            "body": "Open <b>Reports & Performance</b>. Choose a period <m>1</m>, or your own dates, and one property or all of yours <m>2</m>. <b>Download CSV</b> <m>3</m> gives the same figures as a spreadsheet. The first section compares the period with the one before <m>4</m>.",
+            "alt": "Reports, with the period links, the property choice, Download CSV and the comparison heading highlighted."
+          },
+          "sections": {
+            "title": "Read each section",
+            "body": "Below the comparison are labour, food safety, audits, stock, events, checklists, tasks and issues, for the modules you use. Each chart can also be shown as a table, which is easier to read with a screen reader."
+          }
+        }
+      },
+      "report-and-fix-a-fault": {
+        "title": "Report and fix a fault",
+        "summary": "Report broken equipment, then assign the repair and close it with what was done.",
+        "steps": {
+          "report": {
+            "title": "Report the fault",
+            "body": "Open <b>Maintenance</b> and <b>Report a fault</b>. Say what is wrong <m>1</m>, choose the equipment <m>2</m> if it is listed, how urgent it is <m>3</m>, add a photo if it helps, and press <b>Report fault</b>. Maintenance managers at the property are told straight away.",
+            "tip": "Check the list of open jobs first, in case someone has already reported it.",
+            "alt": "The Report a fault form, with the description, equipment and High priority highlighted."
+          },
+          "fix": {
+            "title": "Assign and close the job",
+            "body": "Managers open the job and use <b>Assign and prioritise</b> <m>1</m> to give it to a person <m>2</m> or a contractor. As work goes on, change the status <m>3</m>, record the cost and what was done, and press <b>Update job</b>. Every change is kept in the job's history.",
+            "alt": "A repair job, with Assign and prioritise, the person assigned and the status highlighted."
+          }
+        }
+      },
+      "run-an-audit": {
+        "title": "Run an audit",
+        "summary": "Score a walk-round or practice inspection, and turn every failed point into an action.",
+        "steps": {
+          "start": {
+            "title": "Start an audit",
+            "body": "Open <b>Audits</b>. Under <b>Start an audit</b>, choose the template <m>1</m> and property, then press <b>Start audit</b> <m>2</m>. Audits waiting for a manager's approval are listed separately <m>3</m>.",
+            "alt": "The Audits page, with the template, the Start audit button and the Awaiting approval list highlighted."
+          },
+          "answer": {
+            "title": "Answer every point",
+            "body": "Go round with your phone or tablet and mark each point pass, fail or not applicable, with a note or photo. A failed critical point fails the whole audit. Submit it when every point is answered."
+          },
+          "result": {
+            "title": "Read the result and follow up",
+            "body": "The result shows the score against the pass mark <m>1</m>. Every failed point becomes an action with an owner and a due date, shown under <b>Actions</b> and in the Action Centre until it is closed.",
+            "tip": "A practice score is not a food hygiene rating and does not show that the business is safe or compliant.",
+            "alt": "A completed audit, with the score and pass mark highlighted."
+          }
+        }
+      },
+      "count-your-stock": {
+        "title": "Count your stock",
+        "summary": "Record waste and deliveries, see what to reorder and do a stocktake.",
+        "steps": {
+          "items": {
+            "title": "Keep stock up to date",
+            "body": "Open <b>Stock</b>. Use <b>Count stock</b> <m>1</m>, <b>Record waste</b> <m>2</m> and <b>Book a delivery</b> <m>3</m> to keep what you hold up to date. <b>To reorder</b> <m>4</m> shows items at or below their reorder level.",
+            "alt": "The Stock page, with Count stock, Record waste, Book a delivery and To reorder highlighted."
+          },
+          "count": {
+            "title": "Start a stocktake",
+            "body": "Under <b>Stocktakes</b>, choose what to count <m>1</m>, everything or one category, and press <b>Start counting</b> <m>2</m>. Anyone who counts stock can join in while it is open. Submitting the count updates stock on hand.",
+            "alt": "Start a stocktake, with What to count and Start counting highlighted."
+          },
+          "signOff": {
+            "title": "Sign it off",
+            "body": "A manager checks the differences between what was expected and what was counted, then signs it off. Signing off records that the differences were reviewed."
+          }
+        }
+      },
+      "plan-an-event": {
+        "title": "Plan an event",
+        "summary": "Take a booking, confirm final numbers and issue the function sheet to the team.",
+        "steps": {
+          "list": {
+            "title": "Add the booking",
+            "body": "Open <b>Events</b> and press <b>New booking</b> <m>1</m>. The lists <m>2</m> split events into upcoming, enquiries, past and cancelled. Choose an event <m>3</m> to open it.",
+            "alt": "The Events page, with New booking, the list tabs and an event highlighted."
+          },
+          "numbers": {
+            "title": "Confirm status and numbers",
+            "body": "Change the booking status <m>1</m> as it moves from enquiry to confirmed. When the organiser confirms, enter the final numbers <m>2</m> and press <b>Save final numbers</b> <m>3</m>.",
+            "alt": "An event, with the booking status, final numbers and Save final numbers highlighted."
+          },
+          "sheet": {
+            "title": "Issue the function sheet",
+            "body": "Edit the working sheet <m>1</m> with the timings, menu and set-up. Press <b>Issue a new version</b> <m>2</m> so the team works from the latest one; earlier versions are kept. Add tasks with a due date and person <m>3</m> for anything to do before the day.",
+            "alt": "The function sheet and tasks, with Edit the working sheet, Issue a new version and the new task field highlighted."
+          }
+        }
+      },
+      "ask-the-assistant": {
+        "title": "Ask the assistant about your procedures",
+        "summary": "Ask a question in your own words and get an answer from your business's published procedures.",
+        "steps": {
+          "ask": {
+            "title": "Ask a question",
+            "body": "Open <b>Assistant</b>. A banner shows which mode it is in <m>1</m>. Type your question <m>2</m> and press <b>Ask</b> <m>3</m>, or choose a suggested question <m>4</m>.",
+            "alt": "The assistant, with the mode banner, the question box, the Ask button and a suggested question highlighted."
+          },
+          "answer": {
+            "title": "Read the answer and its source",
+            "body": "The answer shows which procedure it was taken from, so you can open it and check. In practice mode, answers are put together from your own records without any AI service, and nothing you ask leaves Taventra Hub.",
+            "tip": "If the answer does not cover your situation, or something is unsafe, ask your manager."
+          }
+        }
+      },
+      "your-shifts-and-leave": {
+        "title": "See your shifts and ask for leave",
+        "summary": "Check when you are working, see your hours, and ask for time off from your phone.",
+        "steps": {
+          "shifts": {
+            "title": "See your shifts",
+            "body": "Open <b>Rota & Leave</b> and <b>My shifts</b>. <b>Upcoming shifts</b> <m>1</m> lists when and where you are working. <b>My time</b> <m>2</m> shows the time you clocked for the last two weeks.",
+            "alt": "My shifts on a phone, with Upcoming shifts and My time highlighted."
+          },
+          "leave": {
+            "title": "Ask for leave",
+            "body": "Under <b>Leave</b>, choose the type <m>1</m> and the dates <m>2</m>, add a note if you like, and tap <b>Ask for leave</b> <m>3</m>. You get a notification when your manager decides.",
+            "alt": "The leave request form on a phone, with the type, the from date and Ask for leave highlighted."
+          },
+          "availability": {
+            "title": "Say when you can't work",
+            "body": "Under <b>When I can't work</b>, add the days or times you are not available. Your manager sees them while building the rota."
           }
         }
       }

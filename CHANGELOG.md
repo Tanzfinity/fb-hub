@@ -4,7 +4,24 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
-### Mobile and accessibility — 05/12/2026 · Phase 8C (owner: "Go ahead with 8C now")
+### Help guides and test scripts — 05/12/2026 · Phase 8D (owner: "I approve 8C, go ahead with 8D")
+- **Help Centre (`/help`):** 19 new step-by-step guides, 22 in all, with 42 new screenshots from the demo business (fictional people; nothing saved to the demo while taking them).
+  - **Getting started:** turn on two-step sign-in.
+  - **Setting up your business:** set up properties, departments and modules; invite your team.
+  - **Every day:** use Today and the Action Centre; set tasks and write shift handovers; report an issue on your phone.
+  - **Rota and time:** record and approve leave; set up clocking and approve timesheets.
+  - **People:** staff profiles and onboarding.
+  - **Food safety and allergens:** record temperatures, cleaning and deliveries; get records ready for an inspection; approve a dish's allergen information.
+  - **Reports:** read your reports.
+  - **New "More modules" section:** report and fix a fault; run an audit; count your stock; plan an event; ask the assistant.
+  - **For team members:** see your shifts and ask for leave.
+- Guides say plainly that Taventra Hub keeps records and does not guarantee food safety, allergen accuracy or compliance.
+- New unit test `src/help/guides.test.ts` checks every guide has its wording, its screenshots exist, and every numbered marker in the text matches one on its screenshot (and the reverse).
+- `scripts/help-screenshots.mjs`: 42 new shots. `HELP_KEEP_GOING=1` reports every failing shot in one run. A shot now also runs the shots it builds on when asked for on its own.
+- All 23 Help Centre pages: 0 axe violations and no sideways scrolling (desktop light, phone 360 px dark).
+- **User acceptance test scripts:** `docs/UAT_TEST_SCRIPTS.md`, 128 tests in 19 areas for pilot testers, each with the role, device, steps, expected result, and result and notes columns. Also covers how to report a fault, known gaps, what is not in scope, and a sign-off table.
+
+### Mobile and accessibility — 05/12/2026 · Phase 8C (owner: "Go ahead with 8C now") — approved by the owner 05/12/2026 ("I approve 8C, go ahead with 8D")
 An automated accessibility review, not a full WCAG audit. Details and limits: DESIGN_SYSTEM.md §8.1.
 - **Scanned** with axe-core (WCAG 2.2 AA rules): 65 pages × desktop and phone × light and dark, about 20 detail pages and open states, and every app page at 320 px. Keyboard checks for the skip link, visible focus, rota dialogs and the rota cell menu.
 - **Fixed:**

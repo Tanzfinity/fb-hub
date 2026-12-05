@@ -70,6 +70,11 @@ async function chooseProperty(page, name) {
   }
 }
 
+/** A visible <label> by its text (radio and checkbox cards, whose input is hidden). */
+function label(page, text) {
+  return page.locator("label:visible").filter({ hasText: text }).first();
+}
+
 /**
  * Each shot: the device, how to get the screen ready, and the controls to mark in
  * the order the guide refers to them (marker 1, 2, 3 …).
@@ -335,6 +340,600 @@ const SHOTS = [
       await page.keyboard.press("Escape");
     },
   },
+  // Guide: turn on two-step sign-in
+  {
+    id: "mfa-security",
+    device: "desktop",
+    async prepare(page) {
+      await go(page, `${base}/account/security`);
+    },
+    markers: (page) => [page.getByRole("button", { name: "Set up an authenticator app" })],
+  },
+
+  // Guide: set up properties, departments and modules
+  {
+    id: "settings-properties",
+    device: "desktop",
+    async prepare(page) {
+      await go(page, app("/settings/locations"));
+    },
+    markers: (page) => [
+      page.locator("main").getByRole("link", { name: "Properties", exact: true }),
+      page.getByLabel("Property name").first(),
+      page.getByRole("button", { name: "Add property" }),
+    ],
+  },
+  {
+    id: "settings-departments",
+    device: "desktop",
+    reuse: "settings-properties",
+    async prepare(page) {
+      await centre(page.getByRole("heading", { name: "Departments" }).first());
+    },
+    markers: (page) => [
+      page.getByRole("heading", { name: "Departments" }).first(),
+      page.getByRole("button", { name: "Add department" }).first(),
+      page.getByRole("heading", { name: "Outlets" }).first(),
+    ],
+  },
+  {
+    id: "settings-modules",
+    device: "desktop",
+    async prepare(page) {
+      await go(page, app("/settings/modules"));
+    },
+    markers: (page) => [
+      page.getByRole("heading", { name: "Switch on only what you need" }),
+      page.getByRole("button", { name: "Switch off" }).first(),
+    ],
+  },
+
+  // Guide: invite your team
+  {
+    id: "settings-invite",
+    device: "desktop",
+    async prepare(page) {
+      await go(page, app("/settings/people"));
+      await page.getByLabel("Their email address").fill("new.starter@example.com");
+    },
+    markers: (page) => [
+      page.getByLabel("Their email address"),
+      page.getByLabel("Role", { exact: true }),
+      page.getByLabel("Property", { exact: true }),
+      page.getByRole("button", { name: "Create invitation link" }),
+    ],
+  },
+  {
+    id: "settings-roles",
+    device: "desktop",
+    async prepare(page) {
+      await go(page, app("/settings/roles"));
+    },
+    markers: (page) => [
+      page.getByLabel("Role name"),
+      page.getByLabel("Start from"),
+      page.locator("main").getByRole("heading", { name: "Roles", exact: true }),
+    ],
+  },
+
+  // Guide: use Today and the Action Centre
+  {
+    id: "today-overview",
+    device: "desktop",
+    async prepare(page) {
+      await go(page, app("/today"));
+      await chooseProperty(page, "Oakmere Brasserie");
+    },
+    markers: (page) => [
+      page.locator("select:visible").first(),
+      page.getByRole("link", { name: /^Critical items/ }).locator(".."),
+      page.getByRole("heading", { name: "Do now" }),
+    ],
+  },
+  {
+    id: "actions-panel",
+    device: "desktop",
+    async prepare(page) {
+      await go(page, app("/actions"));
+      await page.locator("summary").filter({ hasText: "Owner and snooze" }).first().click();
+      await page.waitForTimeout(300);
+    },
+    focus: (page) => page.locator("details[open]").first(),
+    markers: (page) => [
+      page.getByRole("link", { name: "Everything" }).locator(".."),
+      page.getByRole("button", { name: "I'll deal with it" }).first(),
+      page.getByLabel("Give to").first(),
+      page.getByRole("button", { name: "Snooze", exact: true }).first(),
+    ],
+  },
+
+  // Guide: tasks and shift handovers
+  {
+    id: "tasks-new",
+    device: "desktop",
+    async prepare(page) {
+      await go(page, app("/tasks"));
+      const field = page.getByLabel("Task", { exact: true });
+      if (!(await field.isVisible().catch(() => false))) {
+        await page.locator("summary").filter({ hasText: "New task" }).click();
+      }
+      await field.fill("Restock the bar fridge before service");
+    },
+    markers: (page) => [
+      page.getByLabel("Task", { exact: true }),
+      page.getByLabel("Assign to"),
+      page.getByLabel("Repeats"),
+      page.getByRole("button", { name: "Create task" }),
+    ],
+  },
+  {
+    id: "handover-new",
+    device: "desktop",
+    async prepare(page) {
+      await go(page, app("/handovers/new"));
+    },
+    markers: (page) => [
+      page.getByRole("button", { name: "Evening", exact: true }).locator(".."),
+      page.getByLabel("Summary"),
+      page.getByRole("button", { name: "Incident", exact: true }).locator(".."),
+    ],
+  },
+  {
+    id: "handover-submit",
+    device: "desktop",
+    reuse: "handover-new",
+    async prepare(page) {
+      await centre(page.getByRole("button", { name: "Submit handover" }));
+    },
+    markers: (page) => [page.getByRole("button", { name: "Submit handover" })],
+  },
+
+  // Guide: report an issue (phone)
+  {
+    id: "issue-type",
+    device: "phone",
+    async prepare(page) {
+      await go(page, app("/issues/new"));
+      await label(page, /^Food safety$/).click();
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.waitForTimeout(250);
+    },
+    markers: (page) => [label(page, /^Food safety$/)],
+  },
+  {
+    id: "issue-details",
+    device: "phone",
+    reuse: "issue-type",
+    async prepare(page) {
+      await page.getByLabel("What's wrong?").fill("Fridge door seal is split");
+      await label(page, /^High$/).click();
+      await centre(page.getByLabel("What's wrong?"));
+    },
+    markers: (page) => [page.getByLabel("What's wrong?")],
+  },
+  {
+    id: "issue-send",
+    device: "phone",
+    reuse: "issue-details",
+    async prepare(page) {
+      await centre(label(page, /Take or add a photo/));
+    },
+    markers: (page) => [
+      label(page, /^High$/),
+      label(page, /Take or add a photo/),
+      page.getByRole("button", { name: "Send report" }),
+    ],
+  },
+
+  // Guide: record and approve leave
+  {
+    id: "leave-record",
+    device: "desktop",
+    async prepare(page) {
+      await go(page, app("/rota/leave"));
+    },
+    markers: (page) => [
+      page.getByLabel("Person").first(),
+      page.getByLabel("Type", { exact: true }).first(),
+      page.getByLabel("From").first(),
+      page.getByRole("button", { name: "Record", exact: true }),
+    ],
+  },
+  {
+    id: "leave-approvals",
+    device: "desktop",
+    async prepare(page) {
+      await go(page, app("/approvals"));
+      await centre(page.getByRole("heading", { name: "Leave requests" }));
+    },
+    markers: (page) => [
+      page.getByRole("heading", { name: "Leave requests" }),
+      page.getByLabel("Note for them (optional)").first(),
+      page.getByRole("button", { name: "Approve", exact: true }).first(),
+      page.getByRole("button", { name: "Decline", exact: true }).first(),
+    ],
+  },
+
+  // Guide: set up clocking and approve timesheets
+  {
+    id: "clocking-setup",
+    device: "desktop",
+    async prepare(page) {
+      await go(page, app("/rota/clocking"));
+    },
+    markers: (page) => [
+      label(page, /^QR code on their phone/),
+      label(page, /^Tablet at the property/),
+      page.getByLabel("Allowed distance (metres)"),
+      label(page, /^Approve matching timesheets automatically/),
+    ],
+  },
+  {
+    id: "timesheets-approve",
+    device: "desktop",
+    async prepare(page) {
+      await go(page, app("/rota/timesheets"));
+    },
+    markers: (page) => [
+      page.getByRole("link", { name: "Next week" }),
+      page.getByRole("button", { name: /^Approve \d+ entr/ }),
+      page
+        .locator("summary")
+        .filter({ hasText: /^Correct$/ })
+        .first(),
+      page.getByRole("link", { name: "Download (CSV)" }),
+    ],
+  },
+
+  // Guide: staff profiles and onboarding
+  {
+    id: "staff-list",
+    device: "desktop",
+    async prepare(page) {
+      await go(page, app("/staff"));
+    },
+    markers: (page) => [
+      page.locator("main").getByRole("link", { name: "Skills matrix" }).locator(".."),
+      page.locator("main a").filter({ hasText: /^Alice Collins/ }),
+    ],
+  },
+  {
+    id: "staff-profile",
+    device: "desktop",
+    reuse: "staff-list",
+    async prepare(page) {
+      await page
+        .locator("main a")
+        .filter({ hasText: /^Alice Collins/ })
+        .click();
+      await page.waitForURL(/\/staff\/[0-9a-f-]{36}/);
+      await settle(page);
+      await centre(page.getByRole("heading", { name: "Onboarding" }));
+    },
+    markers: (page) => [
+      page.getByRole("heading", { name: "Onboarding" }),
+      page.getByRole("heading", { name: "Certificates and qualifications" }),
+    ],
+  },
+  {
+    id: "onboarding-steps",
+    device: "desktop",
+    async prepare(page) {
+      await go(page, app("/staff/onboarding"));
+    },
+    markers: (page) => [
+      page.getByLabel("New step"),
+      page.getByRole("button", { name: "Add step", exact: true }),
+      page.getByRole("button", { name: "Add suggested steps" }),
+    ],
+  },
+
+  // Guide: food safety records
+  {
+    id: "fs-temperatures",
+    device: "desktop",
+    async prepare(page) {
+      await go(page, app("/food-safety"));
+      await page.getByLabel("Reading for Prep fridge (°C)").fill("3.5");
+    },
+    markers: (page) => [
+      page.locator("main").getByRole("link", { name: "Cleaning", exact: true }).locator(".."),
+      page.getByLabel("Reading for Prep fridge (°C)"),
+      page
+        .getByLabel("Reading for Prep fridge (°C)")
+        .locator("xpath=ancestor::form[1]")
+        .getByRole("button", { name: "Log" }),
+    ],
+  },
+  {
+    id: "fs-cleaning",
+    device: "desktop",
+    async prepare(page) {
+      await go(page, app("/food-safety/cleaning"));
+    },
+    markers: (page) => [
+      page.getByRole("button", { name: /^Sign off / }).first(),
+      label(page, /^Add photo/),
+      page.getByRole("heading", { name: "Missed" }),
+    ],
+  },
+  {
+    id: "fs-deliveries",
+    device: "desktop",
+    async prepare(page) {
+      await go(page, app("/food-safety/deliveries"));
+      await centre(page.getByLabel(/Chilled food temperature/));
+    },
+    markers: (page) => [
+      page.getByLabel("Supplier"),
+      page.getByLabel(/Chilled food temperature/),
+      label(page, /^Accepted with an issue$/),
+    ],
+  },
+  {
+    id: "fs-records",
+    device: "desktop",
+    async prepare(page) {
+      await go(page, app("/food-safety/records"));
+    },
+    markers: (page) => [
+      page.getByLabel("From", { exact: true }),
+      page.getByRole("button", { name: "Show", exact: true }),
+      page.getByRole("button", { name: "Print" }),
+      page.getByRole("heading", { name: "Summary" }),
+    ],
+  },
+
+  // Guide: approve a dish's allergen information
+  {
+    id: "allergen-dishes",
+    device: "desktop",
+    async prepare(page) {
+      await go(page, app("/allergens/dishes"));
+    },
+    markers: (page) => [
+      page.locator("main a").filter({ hasText: /^Beef and soy skewers/ }),
+      page.locator("main a").filter({ hasText: /^Bowl of chips/ }),
+    ],
+  },
+  {
+    id: "allergen-dish-recipe",
+    device: "desktop",
+    reuse: "allergen-dishes",
+    async prepare(page) {
+      await page
+        .locator("main a")
+        .filter({ hasText: /^Beef and soy skewers/ })
+        .click();
+      await page.waitForURL(/\/allergens\/dishes\/[0-9a-f-]{36}/);
+      await settle(page);
+    },
+    markers: (page) => [
+      page.getByRole("heading", { name: "Ingredients and sub-recipes" }),
+      page.getByLabel("Ingredient or sub-recipe"),
+    ],
+  },
+  {
+    id: "allergen-dish-approve",
+    device: "desktop",
+    reuse: "allergen-dish-recipe",
+    async prepare(page) {
+      await centre(page.getByRole("heading", { name: "Approve allergen information" }));
+    },
+    markers: (page) => [
+      label(page, /^I have checked the suggested allergens/),
+      page.getByRole("button", { name: "Approve and publish" }),
+    ],
+  },
+  {
+    id: "allergen-chart",
+    device: "desktop",
+    async prepare(page) {
+      await go(page, app("/allergens/chart"));
+    },
+    markers: (page) => [
+      page.getByRole("button", { name: "Print" }),
+      page.getByRole("link", { name: "Download CSV" }),
+    ],
+  },
+
+  // Guide: read your reports
+  {
+    id: "reports-overview",
+    device: "desktop",
+    async prepare(page) {
+      await go(page, app("/reports"));
+    },
+    markers: (page) => [
+      page.getByRole("link", { name: "Last 30 days" }).locator(".."),
+      page.getByRole("link", { name: "All my properties" }).locator(".."),
+      page.getByText("Download CSV", { exact: true }),
+      page.getByRole("heading", { name: "Compared with the previous period" }),
+    ],
+  },
+
+  // Guide: your shifts and leave (phone)
+  {
+    id: "my-shifts",
+    device: "phone",
+    async prepare(page) {
+      await go(page, app("/rota/me"));
+      await centre(page.getByRole("heading", { name: "Upcoming shifts" }));
+    },
+    markers: (page) => [
+      page.getByRole("heading", { name: "Upcoming shifts" }),
+      page.getByRole("heading", { name: "My time" }),
+    ],
+  },
+  {
+    id: "my-leave",
+    device: "phone",
+    reuse: "my-shifts",
+    async prepare(page) {
+      await centre(page.getByLabel("From").first());
+    },
+    markers: (page) => [
+      page.getByLabel("Type", { exact: true }).first(),
+      page.getByLabel("From").first(),
+      page.getByRole("button", { name: "Ask for leave" }),
+    ],
+  },
+
+  // Guide: report and fix a fault
+  {
+    id: "maint-new",
+    device: "desktop",
+    async prepare(page) {
+      await go(page, app("/maintenance/new"));
+      await page.getByLabel("What's wrong?").fill("Dishwasher not draining");
+    },
+    markers: (page) => [
+      page.getByLabel("What's wrong?"),
+      page.getByLabel("Equipment"),
+      label(page, /^High$/),
+    ],
+  },
+  {
+    id: "maint-job",
+    device: "desktop",
+    async prepare(page) {
+      await go(page, app("/maintenance"));
+      await page
+        .locator("main a")
+        .filter({ hasText: /^Ice machine leaking/ })
+        .first()
+        .click();
+      await page.waitForURL(/\/maintenance\/[0-9a-f-]{36}/);
+      await settle(page);
+      await centre(page.getByRole("heading", { name: "Assign and prioritise" }));
+    },
+    markers: (page) => [
+      page.getByRole("heading", { name: "Assign and prioritise" }),
+      page.getByLabel("Person assigned"),
+      page.getByLabel("Status", { exact: true }),
+    ],
+  },
+
+  // Guide: run an audit
+  {
+    id: "audit-start",
+    device: "desktop",
+    async prepare(page) {
+      await go(page, app("/audits"));
+      await centre(page.getByRole("heading", { name: "Start an audit" }));
+    },
+    markers: (page) => [
+      page.getByLabel("Template"),
+      page
+        .getByLabel("Template")
+        .locator("xpath=ancestor::form[1]")
+        .getByRole("button", { name: "Start audit" }),
+      page.locator("main a").filter({ hasText: /^Awaiting approval/ }),
+    ],
+  },
+  {
+    id: "audit-result",
+    device: "desktop",
+    async prepare(page) {
+      await go(page, app("/audits"));
+      await page
+        .locator("main a")
+        .filter({ hasText: /Below pass mark/ })
+        .first()
+        .click();
+      await page.waitForURL(/\/audits\/runs\//);
+      await settle(page);
+      if (process.env.HELP_DEBUG) console.log(await page.locator("main").innerText());
+    },
+    markers: (page) => [page.getByText(/against a pass mark of/).first()],
+  },
+
+  // Guide: count stock
+  {
+    id: "stock-items",
+    device: "desktop",
+    async prepare(page) {
+      await go(page, app("/stock"));
+    },
+    markers: (page) => [
+      page.getByRole("link", { name: "Count stock" }),
+      page.getByRole("link", { name: "Record waste" }),
+      page.getByRole("link", { name: "Book a delivery" }),
+      page.getByRole("link", { name: "To reorder" }),
+    ],
+  },
+  {
+    id: "stocktake-start",
+    device: "desktop",
+    async prepare(page) {
+      await go(page, app("/stock/stocktakes"));
+    },
+    markers: (page) => [
+      page.getByLabel("What to count"),
+      page.getByRole("button", { name: "Start counting" }),
+    ],
+  },
+
+  // Guide: plan an event
+  {
+    id: "events-list",
+    device: "desktop",
+    async prepare(page) {
+      await go(page, app("/events"));
+    },
+    markers: (page) => [
+      page.getByRole("link", { name: "New booking" }),
+      page.getByRole("link", { name: "Upcoming" }).locator(".."),
+      page.locator("main a").filter({ hasText: /Patel family celebration/ }),
+    ],
+  },
+  {
+    id: "event-detail",
+    device: "desktop",
+    reuse: "events-list",
+    async prepare(page) {
+      await page
+        .locator("main a")
+        .filter({ hasText: /Patel family celebration/ })
+        .click();
+      await page.waitForURL(/\/events\/[0-9a-f-]{36}/);
+      await settle(page);
+      await centre(page.getByLabel("Final numbers"));
+    },
+    markers: (page) => [
+      page.getByRole("heading", { name: "Booking status" }),
+      page.getByLabel("Final numbers"),
+      page.getByRole("button", { name: "Save final numbers" }),
+    ],
+  },
+  {
+    id: "event-sheet",
+    device: "desktop",
+    reuse: "event-detail",
+    async prepare(page) {
+      await centre(page.getByRole("button", { name: "Issue a new version" }));
+    },
+    markers: (page) => [
+      page.getByRole("link", { name: "Edit the working sheet" }),
+      page.getByRole("button", { name: "Issue a new version" }),
+      page.getByLabel("New task"),
+    ],
+  },
+
+  // Guide: ask the assistant
+  {
+    id: "assistant-ask",
+    device: "desktop",
+    async prepare(page) {
+      await go(page, app("/assistant"));
+    },
+    markers: (page) => [
+      page.getByText("Practice mode", { exact: true }).first().locator(".."),
+      page.getByLabel("Your question"),
+      page.getByRole("button", { name: "Ask", exact: true }),
+      page.getByRole("button", { name: "How do I wash my hands properly?" }),
+    ],
+  },
 ];
 
 async function signIn(browser, device) {
@@ -372,128 +971,141 @@ async function main() {
   });
   const pages = {};
   try {
+    const failed = new Set();
     for (const shot of SHOTS) {
-      const wanted = only.size === 0 || only.has(shot.id);
-      const feedsWanted = SHOTS.some(
-        (s) => s.reuse === shot.id && (only.size === 0 || only.has(s.id)),
-      );
-      if (!wanted && !feedsWanted) continue;
-      if (!shot.reuse) {
-        if (pages[shot.device]) await pages[shot.device].context().close();
-        const browserPage = await signIn(browser, shot.device);
-        pages[shot.device] = browserPage;
+      if (shot.reuse && failed.has(shot.reuse)) {
+        failed.add(shot.id);
+        continue;
       }
-      const page = pages[shot.device];
-      await shot.prepare(page);
-      if (!wanted) continue;
-
-      // The guide shows the product as a customer sees it, without the demo banner.
-      await page.addStyleTag({ content: "[data-demo-banner]{display:none!important}" });
-      await page.waitForTimeout(150);
-      const { width, height } = DEVICES[shot.device].viewport;
-      const boxes = [];
-      for (const [i, locator] of shot.markers(page).entries()) {
-        const box = await locator
-          .first()
-          .boundingBox({ timeout: 5000 })
-          .catch(() => null);
-        if (!box) throw new Error(`${shot.id}: marker ${i + 1} not found`);
-        const x = Math.max(0, box.x);
-        const y = Math.max(0, box.y);
-        const w = Math.min(width, box.x + box.width) - x;
-        const h = Math.min(height, box.y + box.height) - y;
-        if (w <= 0 || h <= 0) throw new Error(`${shot.id}: marker ${i + 1} is off screen`);
-        boxes.push({ x, y, w, h });
-      }
-
-      // On a computer, keep the part of the screen around the marked controls (with
-      // some context) so the guide stays readable; a phone shows its whole screen.
-      let clip = { x: 0, y: 0, width, height };
-      if (shot.device === "desktop" && shot.crop !== false) {
-        const pad = 140;
-        // A window that is open (or another area the shot names) is kept whole.
-        const keep = [...boxes];
-        const focus = shot.focus
-          ? await shot
-              .focus(page)
-              .first()
-              .boundingBox()
-              .catch(() => null)
-          : null;
-        if (focus)
-          keep.push({
-            x: focus.x + pad - 24,
-            y: focus.y + pad - 24,
-            w: focus.width - 2 * (pad - 24),
-            h: focus.height - 2 * (pad - 24),
-          });
-        let x0 = Math.min(...keep.map((b) => b.x)) - pad;
-        let y0 = Math.min(...keep.map((b) => b.y)) - pad;
-        let x1 = Math.max(...keep.map((b) => b.x + b.w)) + pad;
-        let y1 = Math.max(...keep.map((b) => b.y + b.h)) + pad;
-        const minW = 960;
-        const minH = 560;
-        if (x1 - x0 < minW) {
-          const c = (x0 + x1) / 2;
-          x0 = c - minW / 2;
-          x1 = c + minW / 2;
+      try {
+        const wanted = only.size === 0 || only.has(shot.id);
+        // A shot that a wanted shot builds on (directly or through others) runs too.
+        const feeds = (id) =>
+          SHOTS.some((s) => s.reuse === id && (only.size === 0 || only.has(s.id) || feeds(s.id)));
+        const feedsWanted = feeds(shot.id);
+        if (!wanted && !feedsWanted) continue;
+        if (!shot.reuse) {
+          if (pages[shot.device]) await pages[shot.device].context().close();
+          const browserPage = await signIn(browser, shot.device);
+          pages[shot.device] = browserPage;
         }
-        if (y1 - y0 < minH) {
-          const c = (y0 + y1) / 2;
-          y0 = c - minH / 2;
-          y1 = c + minH / 2;
+        const page = pages[shot.device];
+        await shot.prepare(page);
+        if (!wanted) continue;
+
+        // The guide shows the product as a customer sees it, without the demo banner.
+        await page.addStyleTag({ content: "[data-demo-banner]{display:none!important}" });
+        await page.waitForTimeout(150);
+        const { width, height } = DEVICES[shot.device].viewport;
+        const boxes = [];
+        for (const [i, locator] of shot.markers(page).entries()) {
+          const box = await locator
+            .first()
+            .boundingBox({ timeout: 5000 })
+            .catch(() => null);
+          if (!box) throw new Error(`${shot.id}: marker ${i + 1} not found`);
+          const x = Math.max(0, box.x);
+          const y = Math.max(0, box.y);
+          const w = Math.min(width, box.x + box.width) - x;
+          const h = Math.min(height, box.y + box.height) - y;
+          if (w <= 0 || h <= 0) throw new Error(`${shot.id}: marker ${i + 1} is off screen`);
+          boxes.push({ x, y, w, h });
         }
-        // Shift back inside the screen, then clamp.
-        if (x0 < 0) [x0, x1] = [0, x1 - x0];
-        if (y0 < 0) [y0, y1] = [0, y1 - y0];
-        if (x1 > width) [x0, x1] = [Math.max(0, x0 - (x1 - width)), width];
-        if (y1 > height) [y0, y1] = [Math.max(0, y0 - (y1 - height)), height];
-        clip = {
-          x: Math.round(x0),
-          y: Math.round(y0),
-          width: Math.round(x1 - x0),
-          height: Math.round(y1 - y0),
+
+        // On a computer, keep the part of the screen around the marked controls (with
+        // some context) so the guide stays readable; a phone shows its whole screen.
+        let clip = { x: 0, y: 0, width, height };
+        if (shot.device === "desktop" && shot.crop !== false) {
+          const pad = 140;
+          // A window that is open (or another area the shot names) is kept whole.
+          const keep = [...boxes];
+          const focus = shot.focus
+            ? await shot
+                .focus(page)
+                .first()
+                .boundingBox()
+                .catch(() => null)
+            : null;
+          if (focus)
+            keep.push({
+              x: focus.x + pad - 24,
+              y: focus.y + pad - 24,
+              w: focus.width - 2 * (pad - 24),
+              h: focus.height - 2 * (pad - 24),
+            });
+          let x0 = Math.min(...keep.map((b) => b.x)) - pad;
+          let y0 = Math.min(...keep.map((b) => b.y)) - pad;
+          let x1 = Math.max(...keep.map((b) => b.x + b.w)) + pad;
+          let y1 = Math.max(...keep.map((b) => b.y + b.h)) + pad;
+          const minW = 960;
+          const minH = 560;
+          if (x1 - x0 < minW) {
+            const c = (x0 + x1) / 2;
+            x0 = c - minW / 2;
+            x1 = c + minW / 2;
+          }
+          if (y1 - y0 < minH) {
+            const c = (y0 + y1) / 2;
+            y0 = c - minH / 2;
+            y1 = c + minH / 2;
+          }
+          // Shift back inside the screen, then clamp.
+          if (x0 < 0) [x0, x1] = [0, x1 - x0];
+          if (y0 < 0) [y0, y1] = [0, y1 - y0];
+          if (x1 > width) [x0, x1] = [Math.max(0, x0 - (x1 - width)), width];
+          if (y1 > height) [y0, y1] = [Math.max(0, y0 - (y1 - height)), height];
+          clip = {
+            x: Math.round(x0),
+            y: Math.round(y0),
+            width: Math.round(x1 - x0),
+            height: Math.round(y1 - y0),
+          };
+        }
+        const markers = boxes.map((b, i) => ({
+          n: i + 1,
+          x: round(((b.x - clip.x) / clip.width) * 100),
+          y: round(((b.y - clip.y) / clip.height) * 100),
+          w: round((b.w / clip.width) * 100),
+          h: round((b.h / clip.height) * 100),
+        }));
+        // Crop a screenshot of the visible screen (marker boxes are in screen pixels).
+        const scale = DEVICES[shot.device].deviceScaleFactor;
+        const png = await sharp(await page.screenshot())
+          .extract({
+            left: clip.x * scale,
+            top: clip.y * scale,
+            width: clip.width * scale,
+            height: clip.height * scale,
+          })
+          .png()
+          .toBuffer();
+        // The file name carries a short content hash, so a new screenshot is never
+        // served from an old cached copy.
+        const webp = await sharp(png).webp({ quality: 80 }).toBuffer({ resolveWithObject: true });
+        const meta = { ...webp.info, size: webp.data.length };
+        const hash = createHash("sha256").update(webp.data).digest("hex").slice(0, 8);
+        const file = `${shot.id}.${hash}.webp`;
+        for (const old of await readdir(outDir)) {
+          if (old.startsWith(`${shot.id}.`) && old !== file) await rm(path.join(outDir, old));
+        }
+        await writeFile(path.join(outDir, file), webp.data);
+        manifest[shot.id] = {
+          src: `/help/${file}`,
+          width: meta.width,
+          height: meta.height,
+          device: shot.device,
+          markers,
         };
+        console.log(
+          `${shot.id}: ${meta.width}×${meta.height}, ${markers.length} markers, ${Math.round(meta.size / 1024)} KB`,
+        );
+        if (shot.cleanup) await shot.cleanup(page);
+      } catch (error) {
+        // HELP_KEEP_GOING=1 reports every failing shot in one run instead of stopping.
+        if (!process.env.HELP_KEEP_GOING) throw error;
+        failed.add(shot.id);
+        console.error(`FAILED ${shot.id}: ${error.message.split("\n")[0]}`);
       }
-      const markers = boxes.map((b, i) => ({
-        n: i + 1,
-        x: round(((b.x - clip.x) / clip.width) * 100),
-        y: round(((b.y - clip.y) / clip.height) * 100),
-        w: round((b.w / clip.width) * 100),
-        h: round((b.h / clip.height) * 100),
-      }));
-      // Crop a screenshot of the visible screen (marker boxes are in screen pixels).
-      const scale = DEVICES[shot.device].deviceScaleFactor;
-      const png = await sharp(await page.screenshot())
-        .extract({
-          left: clip.x * scale,
-          top: clip.y * scale,
-          width: clip.width * scale,
-          height: clip.height * scale,
-        })
-        .png()
-        .toBuffer();
-      // The file name carries a short content hash, so a new screenshot is never
-      // served from an old cached copy.
-      const webp = await sharp(png).webp({ quality: 80 }).toBuffer({ resolveWithObject: true });
-      const meta = { ...webp.info, size: webp.data.length };
-      const hash = createHash("sha256").update(webp.data).digest("hex").slice(0, 8);
-      const file = `${shot.id}.${hash}.webp`;
-      for (const old of await readdir(outDir)) {
-        if (old.startsWith(`${shot.id}.`) && old !== file) await rm(path.join(outDir, old));
-      }
-      await writeFile(path.join(outDir, file), webp.data);
-      manifest[shot.id] = {
-        src: `/help/${file}`,
-        width: meta.width,
-        height: meta.height,
-        device: shot.device,
-        markers,
-      };
-      console.log(
-        `${shot.id}: ${meta.width}×${meta.height}, ${markers.length} markers, ${Math.round(meta.size / 1024)} KB`,
-      );
-      if (shot.cleanup) await shot.cleanup(page);
     }
   } finally {
     await browser.close();

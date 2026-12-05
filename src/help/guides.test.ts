@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import messages from "@/messages/en-GB.json";
+import { getShot, helpGuides, helpSections } from "./guides";
+import shots from "./shots.json";
+
+type StepText = { title?: string; body?: string; alt?: string; tip?: string };
+type GuideText = { title?: string; summary?: string; steps?: Record<string, StepText> };
+const text = messages.help.guides as Record<string, GuideText>;
+const sections = messages.help.sections as Record<string, { title?: string }>;
+
+describe("Help Centre guides", () => {
+  it("have unique slugs and known sections", () => {
+    const slugs = helpGuides.map((g) => g.slug);
+    expect(new Set(slugs).size).toBe(slugs.length);
+    for (const g of helpGuides) expect(helpSections).toContain(g.section);
+    for (const s of helpSections) expect(sections[s]?.title).toBeTruthy();
+  });
+
+  it("only link to guides that exist", () => {
+    const slugs = new Set(helpGuides.map((g) => g.slug));
+    for (const g of helpGuides)
+      for (const r of g.related) expect(slugs, `${g.slug} → ${r}`).toContain(r);
+  });
+
+  it("have wording for every step", () => {
+    for (const g of helpGuides) {
+      const t = text[g.slug];
+      expect(t?.title, g.slug).toBeTruthy();
+      expect(t?.summary, g.slug).toBeTruthy();
+      for (const s of g.steps) {
+        const step = t?.steps?.[s.key];
+        expect(step?.title, `${g.slug}.${s.key}`).toBeTruthy();
+        expect(step?.body, `${g.slug}.${s.key}`).toBeTruthy();
+        if (s.shot) expect(step?.alt, `${g.slug}.${s.key} alt`).toBeTruthy();
+      }
+    }
+  });
+
+  it("refer only to markers drawn on their screenshot", () => {
+    for (const g of helpGuides) {
+      for (const s of g.steps) {
+        const body = text[g.slug]?.steps?.[s.key]?.body ?? "";
+        const used = [...body.matchAll(/<m>(\d+)<\/m>/g)].map((m) => Number(m[1]));
+        if (!s.shot) {
+          // A step without its own screenshot may only point back at the guide's first one.
+          const first = g.steps.find((x) => x.shot)?.shot;
+          const n = first ? getShot(first).markers.length : 0;
+          for (const u of used) expect(u, `${g.slug}.${s.key}`).toBeLessThanOrEqual(n);
+          continue;
+        }
+        expect(Object.keys(shots), `${g.slug}.${s.key}`).toContain(s.shot);
+        const markers = getShot(s.shot).markers.map((m) => m.n);
+        for (const u of used) expect(markers, `${g.slug}.${s.key} marker ${u}`).toContain(u);
+        for (const n of markers)
+          expect(used, `${g.slug}.${s.key} marker ${n} unexplained`).toContain(n);
+      }
+    }
+  });
+});

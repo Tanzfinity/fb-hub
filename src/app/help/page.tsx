@@ -12,6 +12,7 @@ import {
   Smartphone,
   ThermometerSnowflake,
   UserRound,
+  Wrench,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -26,6 +27,7 @@ const sectionIcons: Record<HelpSectionKey, LucideIcon> = {
   people: Users,
   foodSafety: ThermometerSnowflake,
   reports: ChartColumn,
+  modules: Wrench,
   staff: UserRound,
 };
 
