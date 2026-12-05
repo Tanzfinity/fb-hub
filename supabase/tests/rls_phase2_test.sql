@@ -48,11 +48,12 @@ begin
   reset role;
   -- Module plans: grant every available module (fixture only)
   insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
-  select org_a, 'module', key, 'manual' from public.modules where status = 'available';
+  select org_a, 'module', key, 'manual' from public.modules where status = 'available'
+    and key <> 'stock'; -- P13 needs a module outside the plan
   -- Switch on the recommended modules that create_organisation used to switch on
   insert into public.organisation_modules (organisation_id, module_key)
   select org_a, m.key from public.modules m
-  where m.status = 'available' and m.key in (
+  where m.key <> 'stock' and m.status = 'available' and m.key in (
     select unnest(bt.recommended_modules) from public.business_templates bt
     join public.organisations o on o.id = org_a
     where bt.business_type = any (case when cardinality(o.business_types) = 0 then array['other'] else o.business_types end))
