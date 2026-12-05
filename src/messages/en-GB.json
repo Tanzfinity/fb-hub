@@ -5926,6 +5926,9 @@
     "chooseProperty": "Choose a property at the top of the page first.",
     "edit": "Edit booking",
     "saved": "Booking saved.",
+    "savedTemplateFailed": "Booking saved, but the template was not added: {reason}.",
+    "templateUnknownReason": "something went wrong",
+    "templateApplied": "Added {lines, plural, one {# line} other {# lines}} and filled {answers, plural, one {# detail} other {# details}}.",
     "loadError": "Some events could not be loaded. Refresh the page to try again.",
     "optional": "optional",
     "print": "Print",
@@ -6018,12 +6021,16 @@
       "staffing": "Staffing",
       "other": "Other"
     },
+    "templates": {
+      "copySuffix": " (copy)"
+    },
     "errors": {
       "times": "Check the start and finish: the event must finish after it starts.",
       "guests": "Enter the number of guests as a whole number.",
       "money": "Enter amounts in pounds, for example 1250 or 1250.00.",
       "capacity": "Enter capacity as a whole number.",
-      "sheet": "Some lines on the function sheet are not valid. Check them and try again."
+      "sheet": "Some lines on the function sheet are not valid. Check them and try again.",
+      "template": "The template is not valid or could not be found. Check it and try again."
     },
     "form": {
       "booking": "Booking",

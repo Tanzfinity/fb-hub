@@ -4,7 +4,9 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
 import { poundsToPence } from "@/core/money";
+import { ForbiddenError } from "@/core/permissions";
 import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
+import { can, type Workspace } from "@/core/tenancy";
 import { londonLocalToIso } from "@/core/time";
 import {
   EVENT_STATUSES,
@@ -14,6 +16,7 @@ import {
   SHEET_SECTIONS,
   parseWhole,
 } from "./constants";
+import { changedAnswers } from "./fields";
 
 const NS = "events";
 
@@ -52,6 +55,15 @@ function wholeOrNull(value: string | null, message: string, min = 0, max = 10000
   if (Number.isNaN(n) || n < min || n > max) throw new ActionError(message);
   return n;
 }
+
+/** Managers and sheet writers may change a booking's working sheet, answers and template. */
+function requireSheetWriter(ws: Workspace) {
+  if (!can(ws, "events.manage") && !can(ws, "events.sheets")) {
+    throw new ForbiddenError("events.sheets");
+  }
+}
+
+const answersSchema = z.record(z.uuid(), z.string().max(500));
 
 // Rooms -------------------------------------------------------------------------------
 
@@ -137,9 +149,12 @@ export async function saveEvent(_: ActionResult, fd: FormData) {
           depositDueOn: optionalDate,
           depositPaidOn: optionalDate,
           salesNotes: optionalText(2000),
+          templateId: optionalUuid,
+          answers: answersSchema,
+          answersInitial: answersSchema,
         })
-        .safeParse(
-          fields(fd, [
+        .safeParse({
+          ...fields(fd, [
             "eventId",
             "locationId",
             "spaceId",
@@ -161,8 +176,11 @@ export async function saveEvent(_: ActionResult, fd: FormData) {
             "depositDueOn",
             "depositPaidOn",
             "salesNotes",
+            "templateId",
           ]),
-        );
+          answers: parseJson(fd.get("answers") ?? "{}"),
+          answersInitial: parseJson(fd.get("answersInitial") ?? "{}"),
+        });
       if (!parsed.success) return invalidInput();
       const d = parsed.data;
       if (!d.eventId && !d.locationId) return invalidInput();
@@ -198,7 +216,36 @@ export async function saveEvent(_: ActionResult, fd: FormData) {
         },
       });
       if (error) await throwDbError(error);
-      destination = `${base}/events/${data}?saved=1`;
+      const eventId = String(data);
+      const answerChanges = changedAnswers(d.answersInitial, d.answers);
+      if (answerChanges.length > 0) {
+        const { error: answersError } = await supabase.rpc("ev_save_field_values", {
+          p_organisation_id: ws.organisation.id,
+          p_event_id: eventId,
+          p_values: answerChanges,
+        });
+        if (answersError) await throwDbError(answersError);
+      }
+      let warning = "";
+      // A template is only applied when creating; the booking is already saved by now.
+      if (!d.eventId && d.templateId) {
+        const { error: templateError } = await supabase.rpc("ev_apply_template", {
+          p_organisation_id: ws.organisation.id,
+          p_event_id: eventId,
+          p_template_id: d.templateId,
+        });
+        if (templateError) {
+          const reason =
+            templateError.code === "P0001"
+              ? templateError.message.replace(/\.$/, "")
+              : t("templateUnknownReason");
+          warning = t("savedTemplateFailed", { reason });
+        }
+      }
+      destination = `${base}/events/${eventId}?saved=1${
+        warning ? `&templateWarning=${encodeURIComponent(warning)}` : ""
+      }`;
+      return { status: "success", message: warning ? warning : t("saved") };
     },
   );
   if (destination && result.status === "success") redirect(destination);
@@ -251,6 +298,7 @@ export async function setFinalNumbers(_: ActionResult, fd: FormData) {
 // Function sheet ------------------------------------------------------------------------
 
 const lineSchema = z.object({
+  id: z.uuid().optional(),
   section: z.enum(SHEET_SECTIONS),
   at_time: z.preprocess(
     emptyToNull,
@@ -280,32 +328,29 @@ function parseJson(value: FormDataEntryValue | null): unknown {
 }
 
 export async function saveSheet(_: ActionResult, fd: FormData) {
-  return runAction(
-    fd,
-    { namespace: NS, module: "events", permissions: ["events.manage"] },
-    async ({ ws, supabase, t }) => {
-      const parsed = z
-        .object({
-          eventId: z.uuid(),
-          lines: z.array(lineSchema).max(MAX_SHEET_ROWS),
-          dietary: z.array(dietarySchema).max(MAX_SHEET_ROWS),
-        })
-        .safeParse({
-          eventId: fd.get("eventId"),
-          lines: parseJson(fd.get("lines")),
-          dietary: parseJson(fd.get("dietary")),
-        });
-      if (!parsed.success) throw new ActionError(t("errors.sheet"));
-      const { error } = await supabase.rpc("ev_save_sheet", {
-        p_organisation_id: ws.organisation.id,
-        p_event_id: parsed.data.eventId,
-        p_lines: parsed.data.lines,
-        p_dietary: parsed.data.dietary,
+  return runAction(fd, { namespace: NS, module: "events" }, async ({ ws, supabase, t }) => {
+    requireSheetWriter(ws);
+    const parsed = z
+      .object({
+        eventId: z.uuid(),
+        lines: z.array(lineSchema).max(MAX_SHEET_ROWS),
+        dietary: z.array(dietarySchema).max(MAX_SHEET_ROWS),
+      })
+      .safeParse({
+        eventId: fd.get("eventId"),
+        lines: parseJson(fd.get("lines")),
+        dietary: parseJson(fd.get("dietary")),
       });
-      if (error) await throwDbError(error);
-      return { status: "success", message: t("sheet.savedDraft") };
-    },
-  );
+    if (!parsed.success) throw new ActionError(t("errors.sheet"));
+    const { error } = await supabase.rpc("ev_save_sheet", {
+      p_organisation_id: ws.organisation.id,
+      p_event_id: parsed.data.eventId,
+      p_lines: parsed.data.lines,
+      p_dietary: parsed.data.dietary,
+    });
+    if (error) await throwDbError(error);
+    return { status: "success", message: t("sheet.savedDraft") };
+  });
 }
 
 export async function issueSheet(_: ActionResult, fd: FormData) {
@@ -393,4 +438,196 @@ export async function deleteTask(_: ActionResult, fd: FormData) {
       if (error) await throwDbError(error);
     },
   );
+}
+
+// Extra fields, answers and templates ------------------------------------------------------
+
+export async function saveField(_: ActionResult, fd: FormData) {
+  return runAction(
+    fd,
+    { namespace: NS, module: "events", permissions: ["events.manage"] },
+    async ({ ws, supabase }) => {
+      const parsed = z
+        .object({ fieldId: optionalUuid, name: z.string().trim().min(2).max(60) })
+        .safeParse(fields(fd, ["fieldId", "name"]));
+      if (!parsed.success) return invalidInput();
+      const { error } = await supabase.rpc("ev_save_field", {
+        p_organisation_id: ws.organisation.id,
+        p_field_id: parsed.data.fieldId,
+        p_name: parsed.data.name,
+      });
+      if (error) await throwDbError(error);
+    },
+  );
+}
+
+export async function setFieldArchived(_: ActionResult, fd: FormData) {
+  return runAction(
+    fd,
+    { namespace: NS, module: "events", permissions: ["events.manage"] },
+    async ({ ws, supabase }) => {
+      const parsed = z
+        .object({ fieldId: z.uuid(), archived: z.enum(["0", "1"]) })
+        .safeParse(fields(fd, ["fieldId", "archived"]));
+      if (!parsed.success) return invalidInput();
+      const { error } = await supabase.rpc("ev_set_field_archived", {
+        p_organisation_id: ws.organisation.id,
+        p_field_id: parsed.data.fieldId,
+        p_archived: parsed.data.archived === "1",
+      });
+      if (error) await throwDbError(error);
+    },
+  );
+}
+
+export async function moveField(_: ActionResult, fd: FormData) {
+  return runAction(
+    fd,
+    { namespace: NS, module: "events", permissions: ["events.manage"] },
+    async ({ ws, supabase }) => {
+      const parsed = z
+        .object({ fieldId: z.uuid(), direction: z.enum(["up", "down"]) })
+        .safeParse(fields(fd, ["fieldId", "direction"]));
+      if (!parsed.success) return invalidInput();
+      const { error } = await supabase.rpc("ev_move_field", {
+        p_organisation_id: ws.organisation.id,
+        p_field_id: parsed.data.fieldId,
+        p_direction: parsed.data.direction,
+      });
+      if (error) await throwDbError(error);
+    },
+  );
+}
+
+/** Saves a booking's answers; only values that differ from when the form opened are sent. */
+export async function saveFieldValues(_: ActionResult, fd: FormData) {
+  return runAction(fd, { namespace: NS, module: "events" }, async ({ ws, supabase }) => {
+    requireSheetWriter(ws);
+    const parsed = z
+      .object({ eventId: z.uuid(), answers: answersSchema, answersInitial: answersSchema })
+      .safeParse({
+        eventId: fd.get("eventId"),
+        answers: parseJson(fd.get("answers")),
+        answersInitial: parseJson(fd.get("answersInitial") ?? "{}"),
+      });
+    if (!parsed.success) return invalidInput();
+    const changes = changedAnswers(parsed.data.answersInitial, parsed.data.answers);
+    if (changes.length === 0) return;
+    const { error } = await supabase.rpc("ev_save_field_values", {
+      p_organisation_id: ws.organisation.id,
+      p_event_id: parsed.data.eventId,
+      p_values: changes,
+    });
+    if (error) await throwDbError(error);
+  });
+}
+
+const templateLineSchema = lineSchema.omit({ id: true });
+const templateFieldValuesSchema = z.record(z.uuid(), z.string().trim().max(500));
+
+export async function saveTemplate(_: ActionResult, fd: FormData) {
+  return runAction(
+    fd,
+    { namespace: NS, module: "events", permissions: ["events.manage"] },
+    async ({ ws, supabase, t }) => {
+      const parsed = z
+        .object({
+          templateId: optionalUuid,
+          name: z.string().trim().min(2).max(80),
+          eventType: z.preprocess(emptyToNull, z.enum(EVENT_TYPES).nullable()),
+          fieldValues: templateFieldValuesSchema,
+          lines: z.array(templateLineSchema).max(MAX_SHEET_ROWS),
+        })
+        .safeParse({
+          ...fields(fd, ["templateId", "name", "eventType"]),
+          fieldValues: parseJson(fd.get("fieldValues") ?? "{}"),
+          lines: parseJson(fd.get("lines") ?? "[]"),
+        });
+      if (!parsed.success) throw new ActionError(t("errors.template"));
+      const d = parsed.data;
+      const answers = Object.fromEntries(Object.entries(d.fieldValues).filter(([, v]) => v !== ""));
+      const { error } = await supabase.rpc("ev_save_template", {
+        p_organisation_id: ws.organisation.id,
+        p_template_id: d.templateId,
+        p_name: d.name,
+        p_event_type: d.eventType,
+        p_field_values: answers,
+        p_lines: d.lines,
+      });
+      if (error) await throwDbError(error);
+    },
+  );
+}
+
+export async function setTemplateArchived(_: ActionResult, fd: FormData) {
+  return runAction(
+    fd,
+    { namespace: NS, module: "events", permissions: ["events.manage"] },
+    async ({ ws, supabase }) => {
+      const parsed = z
+        .object({ templateId: z.uuid(), archived: z.enum(["0", "1"]) })
+        .safeParse(fields(fd, ["templateId", "archived"]));
+      if (!parsed.success) return invalidInput();
+      const { error } = await supabase.rpc("ev_set_template_archived", {
+        p_organisation_id: ws.organisation.id,
+        p_template_id: parsed.data.templateId,
+        p_archived: parsed.data.archived === "1",
+      });
+      if (error) await throwDbError(error);
+    },
+  );
+}
+
+export async function duplicateTemplate(_: ActionResult, fd: FormData) {
+  return runAction(
+    fd,
+    { namespace: NS, module: "events", permissions: ["events.manage"] },
+    async ({ ws, supabase, t }) => {
+      const parsed = z.object({ templateId: z.uuid() }).safeParse(fields(fd, ["templateId"]));
+      if (!parsed.success) return invalidInput();
+      const { data: source, error: readError } = await supabase
+        .from("ev_sheet_templates")
+        .select("name, event_type, field_values, lines")
+        .eq("organisation_id", ws.organisation.id)
+        .eq("id", parsed.data.templateId)
+        .maybeSingle();
+      if (readError) await throwDbError(readError);
+      if (!source) throw new ActionError(t("errors.template"));
+      const suffix = t("templates.copySuffix");
+      const name = `${source.name.slice(0, Math.max(0, 80 - suffix.length))}${suffix}`;
+      const { error } = await supabase.rpc("ev_save_template", {
+        p_organisation_id: ws.organisation.id,
+        p_template_id: null,
+        p_name: name,
+        p_event_type: source.event_type,
+        p_field_values: source.field_values,
+        p_lines: source.lines,
+      });
+      if (error) await throwDbError(error);
+    },
+  );
+}
+
+export async function applyTemplate(_: ActionResult, fd: FormData) {
+  return runAction(fd, { namespace: NS, module: "events" }, async ({ ws, supabase, t }) => {
+    requireSheetWriter(ws);
+    const parsed = z
+      .object({ eventId: z.uuid(), templateId: z.uuid() })
+      .safeParse(fields(fd, ["eventId", "templateId"]));
+    if (!parsed.success) return invalidInput();
+    const { data, error } = await supabase.rpc("ev_apply_template", {
+      p_organisation_id: ws.organisation.id,
+      p_event_id: parsed.data.eventId,
+      p_template_id: parsed.data.templateId,
+    });
+    if (error) await throwDbError(error);
+    const result = (data ?? {}) as { lines_added?: number; answers_filled?: number };
+    return {
+      status: "success",
+      message: t("templateApplied", {
+        lines: result.lines_added ?? 0,
+        answers: result.answers_filled ?? 0,
+      }),
+    };
+  });
 }

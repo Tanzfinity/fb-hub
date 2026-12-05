@@ -1092,6 +1092,18 @@ export type Database = {
         assignee_id: string | null; done_at: string | null; done_by: string | null; created_by: string | null;
         created_at: string;
       }>;
+      ev_fields: Tbl<{
+        id: string; organisation_id: string; name: string; position: number; archived_at: string | null;
+        created_by: string | null; created_at: string; updated_at: string;
+      }>;
+      ev_event_field_values: Tbl<{
+        organisation_id: string; event_id: string; field_id: string; value: string; updated_at: string;
+      }>;
+      /** Reusable sheet templates: events managers only. */
+      ev_sheet_templates: Tbl<{
+        id: string; organisation_id: string; name: string; event_type: string | null; field_values: Json;
+        lines: Json; archived_at: string | null; created_by: string | null; created_at: string; updated_at: string;
+      }>;
       incident_reports: Tbl<{
         id: string; organisation_id: string; location_id: string; department_id: string | null;
         kind: string; severity: string; title: string; description: string | null;
@@ -1522,6 +1534,48 @@ export type Database = {
         Returns: undefined;
       };
       ev_delete_task: { Args: { p_organisation_id: string; p_task_id: string }; Returns: undefined };
+      ev_save_field: {
+        Args: { p_organisation_id: string; p_field_id: string | null; p_name: string };
+        Returns: string;
+      };
+      ev_set_field_archived: {
+        Args: { p_organisation_id: string; p_field_id: string; p_archived: boolean };
+        Returns: undefined;
+      };
+      ev_move_field: {
+        Args: { p_organisation_id: string; p_field_id: string; p_direction: string };
+        Returns: undefined;
+      };
+      ev_save_field_values: {
+        Args: { p_organisation_id: string; p_event_id: string; p_values: Json };
+        Returns: undefined;
+      };
+      ev_save_template: {
+        Args: {
+          p_organisation_id: string; p_template_id: string | null; p_name: string; p_event_type: string | null;
+          p_field_values: Json; p_lines: Json;
+        };
+        Returns: string;
+      };
+      ev_set_template_archived: {
+        Args: { p_organisation_id: string; p_template_id: string; p_archived: boolean };
+        Returns: undefined;
+      };
+      ev_template_choices: {
+        Args: { p_organisation_id: string };
+        Returns: { id: string; name: string; event_type: string | null; line_count: number }[];
+      };
+      ev_apply_template: {
+        Args: { p_organisation_id: string; p_event_id: string; p_template_id: string };
+        Returns: Json;
+      };
+      ev_sheet_lines_for_editor: {
+        Args: { p_organisation_id: string; p_event_id: string };
+        Returns: {
+          id: string; position: number; section: string; at_time: string | null; description: string;
+          quantity: number | null; notes: string | null; priced: boolean; unit_price_pence: number | null;
+        }[];
+      };
       report_events: {
         Args: { p_org: string; p_from: string; p_to: string; p_location?: string | null };
         Returns: Json;

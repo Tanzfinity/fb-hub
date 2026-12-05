@@ -45,6 +45,8 @@ export const SHEET_SECTIONS = [
 export type SheetSection = (typeof SHEET_SECTIONS)[number];
 
 export const MAX_SHEET_ROWS = 200;
+export const MAX_FIELDS = 50;
+export const MAX_TEMPLATES = 50;
 
 export const STATUS_TONE: Record<
   EventStatus,
@@ -81,6 +83,10 @@ export function parseWhole(value: string | null | undefined): number | null {
 }
 
 export type SheetLine = {
+  /** Present for lines already saved; lets the database keep a priced line's price. */
+  id?: string;
+  /** True when the line carries a price the editor cannot see (non-managers). */
+  priced?: boolean;
   section: SheetSection;
   at_time: string | null;
   description: string;
@@ -111,6 +117,8 @@ export type SheetSnapshot = {
   coordinator: string | null;
   lines: Omit<SheetLine, "unit_price_pence">[];
   dietary: DietaryNeed[];
+  /** Extra booking details, frozen when issued (older snapshots have none). */
+  fields?: { name: string; value: string }[];
 };
 
 /** Sum of quantity × unit price for priced lines, in pence. */
