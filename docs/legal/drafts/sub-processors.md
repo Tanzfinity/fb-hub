@@ -2,7 +2,6 @@
 
 # Taventra Hub sub-processors
 
-
 When your business uses Taventra Hub, your business is the controller of the personal data in your workspace, and Tanzfinity LTD (**Taventra**) is its processor. To run the service, we use a small number of other companies, called **sub-processors**. This page lists them, what they do, what data they handle, where, and how that data is protected when it leaves the UK.
 
 Our [Data Processing Agreement](/legal/data-processing-agreement) (DPA) sets out the rules, including your right to object to changes. Our [privacy notice](/legal/privacy-notice) explains how we use personal data for our own purposes, such as your account and billing details.

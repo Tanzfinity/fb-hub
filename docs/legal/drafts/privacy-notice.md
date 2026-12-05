@@ -2,8 +2,6 @@
 
 # Privacy notice
 
-_Last updated: [DD/MM/YYYY]_
-
 This notice explains how Tanzfinity LTD ("Taventra", "we", "us") uses personal information when we decide why and how it is used. It covers:
 
 - people who visit our website or ask for access to Taventra Hub;
@@ -26,7 +24,7 @@ It does **not** cover the information our customers put into their own workspace
 | **Where** | Our main database and files are stored in London. Some of our providers are based in, or reach data from, the USA, Singapore and other countries, under legal safeguards (section 8). |
 | **No selling, no advertising** | We do not sell personal information and we do not use it for advertising. |
 | **Your rights** | You can ask for a copy of your information, ask us to correct or delete it, and object to some uses (section 12). |
-| **Complaints** | Tell us first at {{EMAIL}} or with our [complaint form]([COMPLAINT FORM URL]). You can also complain to the Information Commission (section 13). |
+| **Complaints** | Tell us first by emailing {{EMAIL}}, or see our [complaints procedure](/legal/complaints). You can also complain to the Information Commission (section 13). |
 
 ---
 
@@ -35,12 +33,11 @@ It does **not** cover the information our customers put into their own workspace
 | | |
 |---|---|
 | Company | Tanzfinity LTD, registered in England and Wales, company number {{COMPANY_NUMBER}} |
-| Registered office | Inglewood, Llanwddyn, SY10 0LX, United Kingdom |
-| Postal address | Inglewood, Llanwddyn, SY10 0LX, United Kingdom |
-| Email for privacy questions and requests | {{EMAIL}} |
+| Registered office and postal address | Inglewood, Llanwddyn, SY10 0LX, United Kingdom |
+| Email for privacy questions and requests | Email: {{EMAIL}} |
 | Telephone | {{TELEPHONE}} |
 | Data protection registration | Registered with the Information Commission, registration number {{ICO_NUMBER}} |
-| Data protection officer | [We have not appointed a data protection officer because we are not required to. Questions go to {{EMAIL}}.] / [DPO NAME AND CONTACT DETAILS] |
+| Data protection officer | We have not appointed a data protection officer because we are not required to. Questions go to {{EMAIL}}. |
 
 ## 2. Our two roles: what this notice covers, and what it does not
 
@@ -87,7 +84,7 @@ UK data protection law requires us to have a "lawful basis" for each use. The ta
 | What we collect | Why | Lawful basis |
 |---|---|---|
 | Technical request information your browser sends when it loads a page: IP address, browser type, the page requested, the time, and the referring page | To deliver the website, keep it secure and find faults | Legitimate interests: running a secure, working website |
-| Information kept on your device by our website (see our [cookies and storage notice](/legal/cookie-notice)) | To keep you signed in, remember display choices and deliver notifications you turn on | Legitimate interests (and the storage rules in the cookies notice) |
+| Information kept on your device by our website (see our [cookies and storage notice](/legal/cookie-notice)) | To keep you signed in (until you close your browser, or for 30 days if you tick "Keep me signed in"), remember display choices and deliver notifications you turn on | Legitimate interests (and the storage rules in the cookies notice) |
 
 We do not use analytics or advertising cookies, and we do not track you across other websites.
 
@@ -106,7 +103,7 @@ The form also asks your browser to solve a short calculation before it sends. Th
 | What we collect | Why | Lawful basis |
 |---|---|---|
 | Name, job title, work email, phone number, the business you represent | To manage the customer relationship, send service and security notices, and agree changes | Legitimate interests: managing our contracts with business customers. If you are a sole trader: contract |
-| [Billing contact details, invoices, payment records and VAT details] — _[only once we charge for Taventra Hub]_ | To bill for the service and keep accounting records | Contract (sole traders) or legitimate interests (company contacts); legal obligation: keeping tax and accounting records |
+| Billing contact details, invoices and payment records (only once we charge for Taventra Hub) | To bill for the service and keep accounting records | Contract (sole traders) or legitimate interests (company contacts); legal obligation: keeping tax and accounting records |
 | Records of your instructions to us (for example, switching modules, suspending or closing a workspace) | To act on them and show we did | Legitimate interests: running the service as agreed |
 
 ### 3.4 Everyone who signs in: account, sign-in and security information
@@ -139,7 +136,7 @@ Please do not enter real personal information into a demo. The people in the dem
 | What we collect | Why | Lawful basis |
 |---|---|---|
 | Your name, contact details, business, the question or problem, and our replies | To answer your question, fix problems and improve our help pages | Legitimate interests: supporting our customers and their users |
-| Screenshots or information you choose to send us | As above | Legitimate interests: as above. _Please do not send us HR, pay, health or other sensitive details unless we ask for them to solve your problem._ |
+| Screenshots or information you choose to send us | As above | Legitimate interests: as above. *Please do not send us HR, pay, health or other sensitive details unless we ask for them to solve your problem.* |
 
 If you are a customer's staff member and your request is about your employer's workspace data, see section 2.2.
 
@@ -191,8 +188,7 @@ We share personal information only where we need to. We use these service provid
 | **Supabase Pte. Ltd.** (Singapore), with support from its US affiliate **Supabase, Inc.** | Database, sign-in, file storage, sending sign-in emails, and the server function that sends notifications | Data stored in London (AWS eu-west-2), including backups. Support staff may reach it from other countries; service logs are kept in EU data centres |
 | **Vercel Inc.** (USA) | Hosting our website and app | App servers in London. Requests first pass through Vercel's global network, which may handle them at the nearest location worldwide |
 | **Your browser's push service** (for example Google for Chrome, Apple for Safari, Mozilla for Firefox) | Delivers notifications to your device, if you turn them on. Your browser chooses the service, not us. It receives the notification address and the encrypted notification (title and link), not your account details | Usually outside the UK |
-| [EMAIL PROVIDER] — _[only if we change from Supabase's built-in email]_ | Sending account emails | [LOCATION] |
-| [PAYMENT PROVIDER] — _[only once we charge]_ | Taking payments | [LOCATION] |
+We do not yet use a separate email provider (account emails are sent by Supabase) or a payment provider. We will update this list before we start using either.
 
 We may also share information:
 
@@ -223,17 +219,17 @@ We keep information only as long as we need it for the purpose we collected it f
 
 | Information | How long we keep it |
 |---|---|
-| Access requests that do not become customers | [12 months] after we decline or close the request |
+| Access requests that do not become customers | 12 months after we decline or close the request |
 | Access requests that become customers | As part of the customer record (below) |
-| Customer administrator and contact details | For as long as the business is a customer, then [6 years] so we can deal with any questions or claims |
-| Billing and accounting records | [6 years] from the end of the financial year they relate to, to meet tax and accounting rules |
-| Your sign-in account (name, email, password in scrambled form, two-step sign-in set-up) | While you belong to at least one workspace. [ACCOUNT RETENTION AFTER REMOVAL — see drafting note] |
-| Sign-in and security records kept by our hosting providers | Service logs: currently 7 days (database and sign-in service) and [1 day] (app hosting). Sign-in history held in the sign-in service: [RETENTION PERIOD] |
-| Records of our platform staff's actions | [RETENTION PERIOD] |
+| Customer administrator and contact details | For as long as the business is a customer, then 6 years so we can deal with any questions or claims |
+| Billing and accounting records | 6 years from the end of the financial year they relate to, to meet tax and accounting rules |
+| Your sign-in account (name, email, password in scrambled form, two-step sign-in set-up) | While you belong to at least one workspace. If a business deletes you from its workspace, your account is kept, with no access to that workspace, for as long as the business keeps its records about you (currently 10 years), and is then deleted unless you still belong to another workspace |
+| Sign-in and security records kept by our hosting providers | Service logs: currently 7 days (database and sign-in service) and up to 1 day (app hosting). Sign-in history held in the sign-in service: up to 12 months |
+| Records of our platform staff's actions | 6 years |
 | Personal demo | Expires after 24 hours; the anonymous account, its workspace and everything in it are then deleted the next time our clean-up runs |
 | Shared showcase demo | Changes stay until the demo is next reset, which we do from time to time |
-| Support requests | [2 years] after the request is closed |
-| Complaints | [3 years] after the complaint is closed |
+| Support requests | 2 years after the request is closed |
+| Complaints | 3 years after the complaint is closed |
 | Notification subscriptions | Until you turn notifications off, sign out on that device, or your browser's push service tells us the subscription has ended. A push service may hold an undelivered notification for up to 6 hours |
 | Copies in our providers' backups and logs | After deletion, copies can remain in our hosting provider's backups and system logs for up to 12 months before they are overwritten |
 
@@ -260,7 +256,7 @@ You have the right to:
 
 We do not rely on consent for anything in this notice. If we ever do, you will be able to withdraw it at any time.
 
-To use your rights, email {{EMAIL}} or write to us at Inglewood, Llanwddyn, SY10 0LX, United Kingdom. We may ask you to confirm your identity if we are not sure who you are. We will reply within one month, or tell you within that month if we need longer (up to two further months for complex requests). There is usually no charge.
+To use your rights, email {{EMAIL}} or write to us at Tanzfinity LTD, Inglewood, Llanwddyn, SY10 0LX, United Kingdom. We may ask you to confirm your identity if we are not sure who you are. We will reply within one month, or tell you within that month if we need longer (up to two further months for complex requests). There is usually no charge.
 
 If your request is about your employer's workspace, see section 2.2.
 
@@ -270,9 +266,9 @@ If your request is about your employer's workspace, see section 2.2.
 
 If you are unhappy with how we have used your personal information, you have the right to complain to us. You can:
 
-- use our online [data protection complaint form]([COMPLAINT FORM URL]);
 - email {{EMAIL}};
-- write to Inglewood, Llanwddyn, SY10 0LX, United Kingdom; or
+- follow our [complaints procedure](/legal/complaints);
+- write to Tanzfinity LTD, Inglewood, Llanwddyn, SY10 0LX, United Kingdom; or
 - call {{TELEPHONE}}.
 
 We accept complaints however they reach us. We will:
@@ -287,15 +283,14 @@ It helps if you tell us what happened, when, and what you would like us to do, b
 
 You also have the right to complain to the UK regulator, the Information Commission (ICO):
 
-- Website: [ico.org.uk](https://ico.org.uk)
+- Website, including other ways to contact the ICO: [https://ico.org.uk/make-a-complaint/](https://ico.org.uk/make-a-complaint/)
 - Post: Information Commission, 4th Floor, No.3 Circle Square, 5 Hawkshaw Street, Manchester M1 7BL
-- Telephone: [ICO TELEPHONE]
 
 The ICO usually expects you to have raised your complaint with us first.
 
 ## 14. Cookies and similar technologies
 
-We use a small number of cookies and similar technologies that are needed to sign you in, remember a few display choices and deliver notifications you turn on. We do not use analytics or advertising cookies. See our [cookies and storage notice](/legal/cookie-notice).
+We use a small number of cookies and similar technologies that are needed to sign you in, remember a few display choices and deliver notifications you turn on. Your sign-in cookie lasts until you close your browser, unless you tick "Keep me signed in" on the [sign-in page](/sign-in): it then lasts 30 days and is renewed each time you use Taventra Hub. Signing out deletes it. We do not use analytics or advertising cookies. See our [cookies and storage notice](/legal/cookie-notice).
 
 ## 15. Children
 
@@ -356,3 +351,13 @@ We will update this notice when we change how we use personal information. The d
 16. **Sub-processor notice subscriptions.** Subscribe to Supabase change notices and email privacy@vercel.com, so customers can be given more than the vendors' 5-day objection windows. [V]
 17. **Demo clean-up timing.** "Deleted after 24 hours" is only true if a clean-up runs; currently it runs when someone starts a new demo. A daily scheduled job would make the statement exact. [V]/[A]
 18. **Link the notice** from the request-access form, sign-up, sign-in, the demo start page, the push toggle and the app footer (just-in-time). [V] ICO recommends layered and just-in-time notices.
+
+### Decisions applied 05/12/2026 (owner)
+
+- 05/12/2026: Controller named as Tanzfinity LTD ("Taventra"), registered in England and Wales; registered office and postal address merged into one row (Inglewood, Llanwddyn, SY10 0LX, United Kingdom). Company number, ICO registration number, email and telephone replaced with {{COMPANY_NUMBER}}, {{ICO_NUMBER}}, {{EMAIL}} and {{TELEPHONE}}.
+- 05/12/2026: DPO row: "We have not appointed a data protection officer because we are not required to." (owner decision; the solicitor should confirm no DPO is required).
+- 05/12/2026: Sign-in cookies: sections 3.1 and 14 now say the sign-in cookie lasts until the browser is closed, or 30 days renewed on use if "Keep me signed in" is ticked, and that signing out deletes it (app change of 05/12/2026; see cookie-notice.md).
+- 05/12/2026: Complaint form: no form is built yet (open point 3 still applies), so the "complaint form" links were replaced with email and a link to /legal/complaints. ICO telephone removed (open point 4); the page now points to https://ico.org.uk/make-a-complaint/ for other ways to contact the ICO.
+- 05/12/2026: Email and payment provider rows removed from section 7 and replaced with a sentence that none is used yet and the list will be updated before either is used (open point 13). Billing row kept as "only once we charge"; "VAT details" dropped because we are not VAT registered.
+- 05/12/2026: Retention defaults (open points 5–8, owner may change; deletion jobs for access requests, support and complaints records, sign-in history and the platform audit log still need building before these periods are true): access requests not converted 12 months; customer contacts 6 years after the relationship; billing records 6 years; sign-in account kept while the person is in a workspace and, after deletion by a business, for as long as the business keeps its records (currently 10 years, owner decision 04/12/2026), then deleted unless used elsewhere; Vercel logs "up to 1 day" (1 hour on Hobby); sign-in history up to 12 months; platform staff action records 6 years; support 2 years; complaints 3 years (same as complaints.md).
+- 05/12/2026: "Last updated" line removed from the body (the header carries the date); links updated to the final site paths.

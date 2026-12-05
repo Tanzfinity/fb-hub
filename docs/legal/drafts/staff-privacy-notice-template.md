@@ -2,30 +2,31 @@
 
 # Staff privacy notice template: information recorded in Taventra Hub
 
-_Guidance for the employer: This is a template for **you, the employer**, to adapt and give to your staff. You are the **controller** of the information you record about your staff in Taventra Hub, so this notice is yours, not Taventra's. Taventra is your **processor**: it stores and handles the information for you, on your instructions._
+*Guidance for the employer: This is a template for **you, the employer**, to adapt and give to your staff. You are the **controller** of the information you record about your staff in Taventra Hub, so this notice is yours, not Taventra's. Taventra is your **processor**: it stores and handles the information for you, on your instructions.*
 
-_How to use it:_
-- _Replace every [EMPLOYER: ...] placeholder. Delete the sections for modules you have not switched on, and anything that does not match how you work._
-- _It covers only what you record in Taventra Hub. If you already have a staff privacy notice, you can add this as a section of it instead._
-- _Give it to staff **before** they start using Taventra Hub, and again when you switch on a new module or change how you use it (for example, turning on clocking in by phone). Keep a record that you did._
-- _The wording is written so that a 16- or 17-year-old worker can follow it. Keep it that way when you edit it._
-- _This template is not legal advice. Taventra Hub helps you keep records; it does not make your business legally compliant. Take your own advice if you are unsure._
+*How to use it:*
+
+- *Replace every text marked "Employer to fill in", and remove the marking. Delete the sections for modules you have not switched on, and anything that does not match how you work.*
+- *It covers only what you record in Taventra Hub. If you already have a staff privacy notice, you can add this as a section of it instead.*
+- *Give it to staff **before** they start using Taventra Hub, and again when you switch on a new module or change how you use it (for example, turning on clocking in by phone). Keep a record that you did.*
+- *The wording is written so that a 16- or 17-year-old worker can follow it. Keep it that way when you edit it.*
+- *This template is not legal advice. Taventra Hub helps you keep records; it does not make your business legally compliant. Take your own advice if you are unsure.*
 
 ---
 
 # How we use your information in Taventra Hub
 
-_Last updated: [EMPLOYER: DD/MM/YYYY]_
+*Last updated:* *(Employer to fill in: date, DD/MM/YYYY)*
 
 ## 1. About this notice
 
 We use an app called **Taventra Hub** to plan rotas, record working time, run checklists and keep other work records. This notice explains what information about you we keep in it, why, who can see it, how long we keep it, and your rights.
 
-**Who is responsible for your information?** We are: [EMPLOYER: legal name of the business], [EMPLOYER: address]. If you have questions, contact [EMPLOYER: name or job title of the person who deals with privacy], at [EMPLOYER: email] or [EMPLOYER: phone].
+**Who is responsible for your information?** We are: *(Employer to fill in: legal name of the business)*, *(Employer to fill in: address)*. If you have questions, contact *(Employer to fill in: name or job title of the person who deals with privacy)*, at *(Employer to fill in: email)* or *(Employer to fill in: phone)*.
 
-_[EMPLOYER: If you have a data protection officer, add their name and contact details here. Most small hospitality businesses do not need one.]_
+*(Employer to fill in: If you have a data protection officer, add their name and contact details here. Most small hospitality businesses do not need one.)*
 
-**Who is Taventra?** Taventra Hub is run by Tanzfinity LTD ("Taventra"). Taventra stores and handles your information for us, only on our instructions, under a contract that requires it to keep your information safe. Taventra does not use your work information for its own purposes and does not sell it. Taventra has its own [privacy notice](/legal/privacy-notice) for the information it needs to run your sign-in and keep the app secure.
+**Who is Taventra?** Taventra Hub is provided by Tanzfinity LTD ("Taventra"). Taventra stores and handles your information for us, only on our instructions, under a contract that requires it to keep your information safe. Taventra does not use your work information for its own purposes and does not sell it. Taventra has its own [privacy notice](/legal/privacy-notice) for the information it needs to run your sign-in and keep the app secure.
 
 ## 2. What we record about you, and why
 
@@ -35,7 +36,7 @@ The law says we need a reason (a "lawful basis") for each thing we do with your 
 - **Legal obligation** — the law requires us to do it (for example, working time limits, tax, minimum wage, right to work, food safety).
 - **Legitimate interests** — we need it to run the business well and safely, and we have checked it is fair to you. You can object to these (see section 10).
 
-_Guidance for the employer: Check each row against how you actually work and against your own legal advice. The bases below are suggestions. For anything based on legitimate interests, write down a short legitimate interests assessment (why you need it, whether there is a less intrusive way, and why it is fair to staff)._
+*Guidance for the employer: Check each row against how you actually work and against your own legal advice. The bases below are suggestions. For anything based on legitimate interests, write down a short legitimate interests assessment (why you need it, whether there is a less intrusive way, and why it is fair to staff).*
 
 ### 2.1 Your account and profile
 
@@ -63,16 +64,16 @@ _Guidance for the employer: Check each row against how you actually work and aga
 
 ### 2.4 HR and pay
 
-_[EMPLOYER: Delete this section if you have not switched on HR & Pay.]_
+*(Employer to fill in: Delete this section if you have not switched on HR & Pay.)*
 
 | What we record | Why | Lawful basis |
 |---|---|---|
 | Your legal name, date of birth, home address, emergency contact (name, relationship, phone), National Insurance number and payroll ID | To employ you, pay you through our payroll, contact someone in an emergency, and apply age-related rules (for example, young worker limits and minimum wage age bands) | Contract; legal obligation (tax, minimum wage, working time for young workers); legitimate interests (emergency contact) |
 | Your pay rate and its history, and payroll exports | To pay you correctly and check pay against hours | Contract; legal obligation (minimum wage and tax records) |
 
-We do **not** keep your bank details in Taventra Hub. [EMPLOYER: Our payroll provider, [PAYROLL PROVIDER], holds them.]
+We do **not** keep your bank details in Taventra Hub. *(Employer to fill in: Our payroll provider, (payroll provider's name), holds them.)*
 
-_Guidance for the employer: Your emergency contact's details come from you, not from them. Ask staff to tell their emergency contact that you hold their details and why._
+*Guidance for the employer: Your emergency contact's details come from you, not from them. Ask staff to tell their emergency contact that you hold their details and why.*
 
 ### 2.5 Leave and sickness absence
 
@@ -82,11 +83,11 @@ _Guidance for the employer: Your emergency contact's details come from you, not 
 | **Sickness absence: only the dates and hours you were off sick.** Taventra Hub has no box for the reason, and we do not upload sick notes to it | To pay statutory sick pay correctly and keep absence records | Legal obligation; plus the special rules for health information in section 3 |
 | For some other types of absence (such as unpaid leave), a short reason you or your manager give | To decide and record the request | Contract; legitimate interests |
 
-Please do not put health details in any reason box. [EMPLOYER: If you need to give us information about your health, speak to [NAME OR ROLE] instead.]
+Please do not put health details in any reason box. *(Employer to fill in: If you need to give us information about your health, speak to (name or role) instead.)*
 
 ### 2.6 Birthdays (optional)
 
-_[EMPLOYER: Delete if not used.]_
+*(Employer to fill in: Delete if not used.)*
 
 You can choose to share your birthday (day and month only, not the year) so colleagues can see it. Only you can add or remove it, at any time. We rely on your **consent** for this, and you can withdraw it by removing your birthday.
 
@@ -98,7 +99,7 @@ You can choose to share your birthday (day and month only, not the year) so coll
 | **Photos** you take for these records (see section 5) | As evidence of the check or problem | Legitimate interests |
 | Reports showing patterns such as lateness or absence | To help managers notice when a conversation might be needed. They are **never** used to make decisions about you automatically | Legitimate interests |
 | A log of important changes (who changed what and when) and, for HR & Pay, a log of who looked at or changed someone's HR or pay details | To keep records accurate and protect your information | Legitimate interests; legal obligation (keeping personal data secure) |
-| Questions you ask the Taventra Hub assistant _[EMPLOYER: delete if the assistant is not switched on]_ | To answer them. Questions are deleted after 90 days | Legitimate interests |
+| Questions you ask the Taventra Hub assistant *(Employer to fill in: delete if the assistant is not switched on)* | To answer them. Questions are deleted after 90 days | Legitimate interests |
 
 ### 2.8 Notifications
 
@@ -115,34 +116,34 @@ We record only the dates and hours you were off sick, because the law requires u
 
 We have a written **appropriate policy document** that explains how we protect this information and how long we keep it. You can ask to see it.
 
-Only [EMPLOYER: who can see sickness records, e.g. "your manager and the owners"] can see your sickness records.
+Only *(Employer to fill in: who can see sickness records, e.g. "your manager and the owners")* can see your sickness records.
 
-_Guidance for the employer: Before you record any sickness absence in Taventra Hub, you must have an appropriate policy document (DPA 2018 Schedule 1 Part 4). It must explain how you follow the data protection principles for this information and how long you keep it, and you must keep it updated, keep it for 6 months after you stop the processing, and show it to the Information Commission if asked. You should also cover sickness records in a data protection impact assessment (DPIA). If you record guests' dietary needs or allergies for events, that may be health information about guests too — record a table or seat, not a name, where you can._
+*Guidance for the employer: Before you record any sickness absence in Taventra Hub, you must have an appropriate policy document (DPA 2018 Schedule 1 Part 4). It must explain how you follow the data protection principles for this information and how long you keep it, and you must keep it updated, keep it for 6 months after you stop the processing, and show it to the Information Commission if asked. You should also cover sickness records in a data protection impact assessment (DPIA). If you record guests' dietary needs or allergies for events, that may be health information about guests too — record a table or seat, not a name, where you can.*
 
 ## 4. Your location when you clock in or out
 
-_[EMPLOYER: Delete this section if you do not use clocking in by phone or the clock-in tablet.]_
+*(Employer to fill in: Delete this section if you do not use clocking in by phone or the clock-in tablet.)*
 
 - **When:** your location is recorded **only at the moment you press clock in or clock out**. Taventra Hub does **not** track where you are at any other time, before, during or after your shift, and it does not run in the background.
-- **What:** the position your phone (or the clock-in tablet) gives at that moment, how accurate it is, and whether it was within [EMPLOYER: distance, e.g. 150 metres] of the site. If you are further away, the clocking is still saved, but it is marked so a manager can check it. You will see this on screen.
+- **What:** the position your phone (or the clock-in tablet) gives at that moment, how accurate it is, and whether it was within *(Employer to fill in: distance, e.g. 150 metres)* of the site. If you are further away, the clocking is still saved, but it is marked so a manager can check it. You will see this on screen.
 - **Why:** to check that people clock in when they are actually at work, so that hours and pay are fair for everyone.
-- **On your own phone:** your phone will ask for permission. Taventra Hub only asks for your location when you press the button. You can switch location permission off for Taventra Hub at any time in your phone settings, but you will then need to [EMPLOYER: alternative, e.g. "clock in on the tablet with your PIN" or "ask your manager to record your time"].
+- **On your own phone:** your phone will ask for permission. Taventra Hub only asks for your location when you press the button. You can switch location permission off for Taventra Hub at any time in your phone settings, but you will then need to *(Employer to fill in: alternative, e.g. "clock in on the tablet with your PIN" or "ask your manager to record your time")*.
 - **Who can see it:** you, and the managers who look after time records at your site. It is not shown on a map service run by anyone else.
-- **How long:** [EMPLOYER: retention period for clock-in location — see section 9].
+- **How long:** *(Employer to fill in: retention period for clock-in location — see section 9)*.
 
-_Guidance for the employer: Recording location is a form of monitoring. The ICO says you must tell workers before monitoring starts, and must carry out a DPIA for high-risk monitoring (and should do one anyway). Write a legitimate interests assessment, offer an alternative for people who cannot or will not share their location from their own phone, and consider keeping location data for a shorter time than the rest of the time record. Taventra Hub stores the coordinates and accuracy for each clock event._
+*Guidance for the employer: Recording location is a form of monitoring. The ICO says you must tell workers before monitoring starts, and must carry out a DPIA for high-risk monitoring (and should do one anyway). Write a legitimate interests assessment, offer an alternative for people who cannot or will not share their location from their own phone, and consider keeping location data for a shorter time than the rest of the time record. Taventra Hub stores the coordinates and accuracy for each clock event.*
 
 ## 5. Photos
 
 Some records let you add a photo (for example, a temperature reading, a fault, or an audit finding). Photos are stored privately and can only be seen by people who can see the record they belong to.
 
-**Please do not take photos of people** (staff or guests). If a person is caught in a photo by accident, tell [EMPLOYER: name or role] and it can be removed.
+**Please do not take photos of people** (staff or guests). If a person is caught in a photo by accident, tell *(Employer to fill in: name or role)* and it can be removed.
 
 ## 6. How HR and pay information is protected
 
-- Only people with HR or pay permission (for us: [EMPLOYER: e.g. "the owners and the HR & payroll manager"]) can see other people's HR and pay details. Your line manager can see your rota and time records, but not your pay, date of birth or address, unless they have that permission.
+- Only people with HR or pay permission (for us: *(Employer to fill in: e.g. "the owners and the HR & payroll manager")*) can see other people's HR and pay details. Your line manager can see your rota and time records, but not your pay, date of birth or address, unless they have that permission.
 - Anyone looking at someone else's HR or pay details must use **two-step sign-in** (a code from an authenticator app as well as their password).
-- Every time someone looks at or changes another person's HR or pay details, it is written to an **access log** (who, what and when, but not the details themselves). [EMPLOYER: who reviews it, e.g. "The owners check this log regularly."]
+- Every time someone looks at or changes another person's HR or pay details, it is written to an **access log** (who, what and when, but not the details themselves). *(Employer to fill in: who reviews it, e.g. "The owners check this log regularly.")*
 - National Insurance numbers are encrypted.
 - **You can always see your own details and your own pay.**
 
@@ -153,11 +154,11 @@ Inside our business, people see only what they need for their job. For example, 
 We share your information outside the business only where we need to:
 
 - **Taventra** and the companies it uses to host Taventra Hub (its "sub-processors"), such as its database and web hosting providers. They are listed on Taventra's [sub-processors page](/legal/sub-processors). They act only on instructions and must keep your information safe.
-- [EMPLOYER: our payroll provider, [PAYROLL PROVIDER], to pay you.]
-- [EMPLOYER: our accountant, [ACCOUNTANT].]
+- *(Employer to fill in: our payroll provider, (payroll provider's name), to pay you.)*
+- *(Employer to fill in: our accountant, (accountant's name).)*
 - **HMRC** and other government bodies, where the law requires it.
 - **Environmental health officers and other inspectors**, who may look at food safety and other records during an inspection.
-- [EMPLOYER: our insurers and legal advisers, if needed.]
+- *(Employer to fill in: our insurers and legal advisers, if needed.)*
 - The **police or courts**, if the law requires it.
 
 ## 8. Is your information sent outside the UK?
@@ -166,20 +167,20 @@ Taventra Hub's main database and files are stored in **London**. Some of Taventr
 
 ## 9. How long we keep your information
 
-_Guidance for the employer: Fill in this table with **your** periods. Keep information only as long as you need it. Some laws set minimum periods; the examples below were found in Taventra's research and must be checked with your own adviser, payroll provider or accountant before you rely on them. Taventra Hub does not yet delete all of these automatically. When someone is deleted from your workspace, Taventra Hub currently keeps their records for 10 years before deleting them; tell Taventra if you need a different period._
+*Guidance for the employer: Fill in this table with **your** periods. Keep information only as long as you need it. Some laws set minimum periods; the examples below were found in Taventra's research and must be checked with your own adviser, payroll provider or accountant before you rely on them. Taventra Hub does not yet delete all of these automatically. When someone is deleted from your workspace, Taventra Hub currently keeps their records for 10 years before deleting them; tell Taventra if you need a different period.*
 
 | Information | How long we keep it |
 |---|---|
-| Account and profile | [EMPLOYER: e.g. while you work for us, then [PERIOD]] |
-| Rota and shifts | [EMPLOYER: PERIOD] |
-| Time records (clock in/out, breaks) | [EMPLOYER: PERIOD] _(working time records must be kept for at least 2 years; minimum wage records for 6 years)_ |
-| Location recorded at clock in/out | [EMPLOYER: PERIOD — consider a shorter period than other time records] |
-| HR details | [EMPLOYER: PERIOD] _(right to work check copies: length of employment plus 2 years)_ |
-| Pay rates and payroll exports | [EMPLOYER: PERIOD] _(PAYE records: at least 3 years from the end of the tax year; minimum wage records: 6 years)_ |
-| Holiday and leave records | [EMPLOYER: PERIOD] |
-| Sickness absence records | [EMPLOYER: PERIOD — must match your appropriate policy document] |
-| Food safety, checklist, audit and maintenance records (with your name and any photos) | [EMPLOYER: PERIOD] |
-| Activity log and HR access log | [EMPLOYER: PERIOD] |
+| Account and profile | *(Employer to fill in: e.g. while you work for us, then (period))* |
+| Rota and shifts | *(Employer to fill in: period)* |
+| Time records (clock in/out, breaks) | *(Employer to fill in: period)* *(working time records must be kept for at least 2 years; minimum wage records for 6 years)* |
+| Location recorded at clock in/out | *(Employer to fill in: period — consider a shorter period than other time records)* |
+| HR details | *(Employer to fill in: period)* *(right to work check copies: length of employment plus 2 years)* |
+| Pay rates and payroll exports | *(Employer to fill in: period)* *(PAYE records: at least 3 years from the end of the tax year; minimum wage records: 6 years)* |
+| Holiday and leave records | *(Employer to fill in: period)* |
+| Sickness absence records | *(Employer to fill in: period — must match your appropriate policy document)* |
+| Food safety, checklist, audit and maintenance records (with your name and any photos) | *(Employer to fill in: period)* |
+| Activity log and HR access log | *(Employer to fill in: period)* |
 | Assistant questions | 90 days |
 | Birthday | Until you remove it, or you leave |
 
@@ -201,19 +202,18 @@ You have the right to:
 - **get a copy in a format you can reuse**, for information you gave us under your contract;
 - **withdraw your consent** at any time where we rely on it (for example, your birthday).
 
-To use any of these rights, contact [EMPLOYER: name or role] at [EMPLOYER: email]. We will reply within one month. It is usually free.
+To use any of these rights, contact *(Employer to fill in: name or role)* at *(Employer to fill in: email)*. We will reply within one month. It is usually free.
 
 Please contact **us**, not Taventra. If you contact Taventra, it will pass your request to us.
 
 ## 12. Complaints
 
-If you are unhappy with how we use your information, please tell us first. You can [EMPLOYER: e.g. "fill in our complaint form at, email {{EMAIL}}, or speak to [NAME OR ROLE]"]. We will acknowledge your complaint within 30 days (counted from the day after we receive it), look into it, keep you updated and tell you the outcome.
+If you are unhappy with how we use your information, please tell us first. You can *(Employer to fill in: how to complain, e.g. "email (your email address) or speak to (name or role)")*. We will acknowledge your complaint within 30 days (counted from the day after we receive it), look into it, keep you updated and tell you the outcome.
 
 You can also complain to the UK regulator, the **Information Commission (ICO)**:
 
-- Website: [ico.org.uk](https://ico.org.uk)
+- Website, including other ways to contact the ICO: [https://ico.org.uk/make-a-complaint/](https://ico.org.uk/make-a-complaint/)
 - Post: Information Commission, 4th Floor, No.3 Circle Square, 5 Hawkshaw Street, Manchester M1 7BL
-- Telephone: [ICO TELEPHONE]
 
 ## 13. Changes to this notice
 
@@ -259,3 +259,11 @@ _These notes are for Taventra and its solicitor, not for the employer. Remove th
 9. **Food safety retention.** Food safety record retention is the business's own policy; no statutory period was researched. Do not suggest one without a primary source. [A]
 10. **ICO telephone** to be confirmed on ico.org.uk before filling [ICO TELEPHONE]. [A]
 11. **Vercel plan.** The transfer wording assumes Vercel Pro (processor terms). Do not supply the template to customers using real data while on Vercel Hobby. [V]
+
+### Decisions applied 05/12/2026 (owner)
+
+- 05/12/2026: Taventra Hub "is provided by Tanzfinity LTD" ("Taventra").
+- 05/12/2026: Because this page is a template for employers, its employer placeholders cannot be removed. They were changed from bracketed "[EMPLOYER: ...]" text to italic "*(Employer to fill in: ...)*" markers, so no square-bracket placeholders remain above these notes and the website can show the template as it is. The four website tokens are not used here: every gap is for the employer, not for us.
+- 05/12/2026: Fixed an employer example in section 12 that an earlier bulk replacement had turned into our {{EMAIL}} token: it is the employer's own complaint route.
+- 05/12/2026: ICO telephone removed (open point 10); section 12 now points to https://ico.org.uk/make-a-complaint/ for other ways to contact the ICO.
+- 05/12/2026: Underscore italics changed to asterisks for the site renderer; header changed to the website version line.

@@ -24,6 +24,11 @@ const nextConfig: NextConfig = {
   // served to another session. Revisit for marketing pages (see ARCHITECTURE.md).
   cacheComponents: false,
   poweredByHeader: false,
+  // The legal pages read docs/legal/drafts/*.md on the server (src/legal/documents.ts).
+  outputFileTracingIncludes: {
+    "/legal/*": ["./docs/legal/drafts/*.md"],
+    "/legal/\\[slug\\]": ["./docs/legal/drafts/*.md"],
+  },
   turbopack: {
     rules: {
       "*.css": {

@@ -4,6 +4,33 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Legal pages on the website — 05/12/2026 · Phase 8E follow-up (owner: "Yes, add these pages to the website in the footer and only on the landing page")
+- **New public pages:** `/legal` (index) and 13 pages at `/legal/<slug>`:
+  - company information;
+  - website terms;
+  - terms of service;
+  - pilot terms;
+  - acceptable use;
+  - privacy notice;
+  - staff privacy notice template;
+  - cookies;
+  - data processing agreement;
+  - sub-processors;
+  - AI assistant notice;
+  - accessibility statement;
+  - complaints.
+
+  They are rendered from `docs/legal/drafts/*.md`; the drafting notes are never shown.
+- **Landing page footer:** links to the legal pages, plus the company details. These are Tanzfinity LTD, registered in England and Wales, registered office Inglewood, Llanwddyn, SY10 0LX, United Kingdom; not registered for VAT. Email, telephone, company number and ICO registration show "to be added before launch" (LAUNCH_REMINDERS §1a).
+- **Liability caps** (owner asked for them to be set):
+  - Terms: the greater of £5,000 and 12 months' fees.
+  - Pilot: £2,500 in total.
+  - Website: £100.
+
+  Death or injury caused by negligence and fraud are never limited.
+- **Sign-in:** new "Keep me signed in" choice. The sign-in cookie now ends when the browser closes, or lasts 30 days (renewed while used) when ticked; it was 400 days. Closing the rota stats panel now deletes its stored setting.
+- **Checks:** a new test checks every page is ready to publish (no drafting notes, no unfilled placeholders, links to pages that exist); 249/249 unit tests pass. All 14 pages: 0 axe violations and no sideways scrolling on desktop and phone.
+
 ### Legal drafts — 05/12/2026 · Phase 8E (owner: "do a very deep research for the legal drafts … show me everything and after I approve it we will add it to the website")
 Drafts only: nothing is published or in force, and none of this is legal advice. Index: `docs/legal/README.md`.
 - **Research:**

@@ -2,7 +2,6 @@
 
 # Taventra Hub Data Processing Agreement
 
-
 This Data Processing Agreement (the **DPA**) forms part of the agreement between:
 
 - **Tanzfinity LTD**, a company registered in England and Wales under number {{COMPANY_NUMBER}}, whose registered office is at Inglewood, Llanwddyn, SY10 0LX, United Kingdom (**Taventra**, **we**, **us**); and

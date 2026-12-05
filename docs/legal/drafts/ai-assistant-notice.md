@@ -2,7 +2,6 @@
 
 # The Taventra Hub Assistant: how it works and how it uses data
 
-
 This notice is for everyone who uses the Assistant in Taventra Hub, and for the businesses that decide how it is set up. It explains in plain English what the Assistant does, what it does not do, and what happens to your data.
 
 ## In short

@@ -1,6 +1,6 @@
 # Legal drafts (Phase 8E)
 
-_Prepared 05/12/2026. **Nothing here is published or in force.** Every draft must be reviewed by a qualified UK solicitor before use, and the owner approves before anything is added to the website. This is not legal advice._
+_Prepared 05/12/2026. **Published on the website 05/12/2026 at the owner's request** (pilot version 1.0, linked from the landing page footer, at `/legal`). The site shows each file up to its "Drafting notes", which stay internal. A solicitor review is still recommended before launch. This is not legal advice._
 
 - **Research:** [`reports/UK legal pages for Taventra Hub.md`](reports/UK%20legal%20pages%20for%20Taventra%20Hub.md), built from the notes in `research_notes/UK legal pages for Taventra Hub/`. The two `verification_*.md` files were checked on primary sources (legislation.gov.uk, ico.org.uk, vendors' own pages). Where they differ from the earlier notes, the verification files win.
 - **Evidence tags** in each draft's closing "Drafting notes": [V] read on a primary source on 05/12/2026 · [S] secondary source · [A] assumption still to check.

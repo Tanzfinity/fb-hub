@@ -26,11 +26,27 @@ import {
 } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
+import { CompanyDetails } from "@/components/legal/company-details";
 import desktopShot from "../../public/marketing/app-desktop.png";
 import phoneShot from "../../public/marketing/app-mobile.png";
 import reportShot from "../../public/marketing/app-mobile-report.png";
 import temperaturesShot from "../../public/marketing/app-mobile-temperatures.png";
 import overviewShot from "../../public/marketing/app-overview.png";
+
+/** Legal pages linked from the landing page footer (Phase 8E). */
+const footerLinks: [string, string][] = [
+  ["terms", "/legal/terms-of-service"],
+  ["website", "/legal/website-terms-of-use"],
+  ["privacy", "/legal/privacy-notice"],
+  ["cookies", "/legal/cookie-notice"],
+  ["acceptableUse", "/legal/acceptable-use-policy"],
+  ["dpa", "/legal/data-processing-agreement"],
+  ["subProcessors", "/legal/sub-processors"],
+  ["ai", "/legal/ai-assistant-notice"],
+  ["accessibility", "/legal/accessibility-statement"],
+  ["complaints", "/legal/complaints"],
+  ["all", "/legal"],
+];
 
 /** A laptop outline around a real screenshot of the app. */
 function Laptop({ alt }: { alt: string }) {
@@ -78,6 +94,7 @@ function Phone({
 
 export default async function HomePage() {
   const t = await getTranslations("marketing");
+  const tl = await getTranslations("legal");
 
   const facts = [
     { icon: MonitorSmartphone, text: t("facts.devices") },
@@ -281,8 +298,23 @@ export default async function HomePage() {
       </main>
 
       <footer className="bg-ink text-ink-muted">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-8 text-sm sm:px-8">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-8 text-sm sm:px-8">
+          <nav aria-label={tl("footerNav")}>
+            <ul className="flex flex-wrap gap-x-5 gap-y-2">
+              {footerLinks.map(([key, href]) => (
+                <li key={key}>
+                  <Link
+                    href={href}
+                    className="hover:text-ink-foreground underline-offset-2 hover:underline"
+                  >
+                    {tl(`footerLinks.${key}`)}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
           <p>{t("disclaimer")}</p>
+          <CompanyDetails className="flex flex-col gap-1" />
           <p>{t("footer", { year: new Date().getFullYear() })}</p>
         </div>
       </footer>
