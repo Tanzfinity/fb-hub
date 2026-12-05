@@ -19,6 +19,25 @@ describe("buildCsp", () => {
   });
 });
 
+describe("upgrade-insecure-requests on a local production server", () => {
+  it("is left out for plain-http localhost, so the local build can be tested", () => {
+    expect(buildCsp("n", false, "http://localhost:3000")).not.toContain(
+      "upgrade-insecure-requests",
+    );
+    expect(buildCsp("n", false, "http://127.0.0.1:3000")).not.toContain(
+      "upgrade-insecure-requests",
+    );
+  });
+
+  it("stays for every other origin", () => {
+    expect(buildCsp("n", false, "https://fb-hub.vercel.app")).toContain(
+      "upgrade-insecure-requests",
+    );
+    expect(buildCsp("n", false, "http://example.com")).toContain("upgrade-insecure-requests");
+    expect(buildCsp("n", false, "https://localhost:3000")).toContain("upgrade-insecure-requests");
+  });
+});
+
 describe("newNonce", () => {
   it("is random and base64", () => {
     const a = newNonce();

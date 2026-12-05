@@ -5,7 +5,11 @@
  * without the nonce, so injected <script> tags and inline handlers are blocked.
  * Styles keep 'unsafe-inline': React style attributes need it, and CSS cannot run code.
  */
-export function buildCsp(nonce: string, isDev: boolean): string {
+export function buildCsp(nonce: string, isDev: boolean, requestOrigin?: string): string {
+  // A production build served over plain http on this machine (local checks and e2e tests)
+  // has no https to upgrade to; everywhere else, including Vercel, keeps the upgrade.
+  const localHttp =
+    !!requestOrigin && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(requestOrigin);
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
   const supabaseOrigin = supabaseUrl ? new URL(supabaseUrl).origin : "";
   const supabaseWs = supabaseOrigin.replace(/^https:/, "wss:");
@@ -23,7 +27,7 @@ export function buildCsp(nonce: string, isDev: boolean): string {
     "form-action 'self'",
     "object-src 'none'",
     // Production only: any stray http:// asset is fetched over https instead.
-    ...(isDev ? [] : ["upgrade-insecure-requests"]),
+    ...(isDev || localHttp ? [] : ["upgrade-insecure-requests"]),
   ].join("; ");
 }
 

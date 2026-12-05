@@ -6,7 +6,7 @@ export async function proxy(request: NextRequest) {
   // A fresh nonce for every page: Next.js reads it from the request's CSP header and
   // adds it to its scripts; the layout adds it to the theme script (x-nonce).
   const nonce = newNonce();
-  const csp = buildCsp(nonce, process.env.NODE_ENV !== "production");
+  const csp = buildCsp(nonce, process.env.NODE_ENV !== "production", request.nextUrl.origin);
   const response = await updateSession(request, {
     "x-nonce": nonce,
     "content-security-policy": csp,
