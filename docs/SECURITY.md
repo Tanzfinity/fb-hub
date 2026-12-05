@@ -250,6 +250,67 @@ _Last updated: 01/12/2026_
 - The AI key (`ANTHROPIC_API_KEY`) is server-only (`live.ts` imports `server-only`), not set anywhere today, never committed; the browser never calls the AI service. Without it the server refuses live mode.
 - Live use is capped per business by a monthly limit enforced in SQL; questions are capped at 500 characters; prompts tell the model to use only the given records and never make allergen-safety or compliance claims, and allergy-safety questions never reach it.
 
+## 1ab. Security and performance review (Phase 8B, 04–05/12/2026)
+An internal review, not a penetration test: it checks the rules in §2 across the whole product, and it is no substitute for an independent test before scale.
+
+**Database**
+- New automatic test `catalogue_test.sql` (8/8) inspects the database catalogue, so new tables and functions are covered without writing a test for each:
+  - K1: RLS is on for every table in `public` and `private`.
+  - K2: every `public` table has a policy (`clock_pins` deliberately has none: only kiosk functions read it).
+  - K3: no policy applies to `anon` or to every role. All 264 policies are for signed-in users.
+  - K4: every SECURITY DEFINER function has `search_path = ''`.
+  - K5: signed-out visitors can call only `get_invitation`, `request_access`, `kiosk_info` and `kiosk_clock`, and nothing in `private`.
+  - K6: every SECURITY DEFINER function in `public` that signed-in users can call checks who is calling.
+  - K7: every foreign key has an index.
+  - K8: no storage bucket is public.
+- Fixed: RLS turned on for six `private` tables that had it off: `platform_admins`, `demo_sessions`, `platform_audit_log`, `app_settings`, `showcase_demo` and `action_alerts`. They were already unreachable through the API (no grants, schema not exposed), so this is defence in depth. Migration `p8b_private_tables_rls`.
+- Fixed: 172 foreign keys had no index. This slowed deletes, cascades and joins, and the advisor flagged them. Migration `p8b_foreign_key_indexes` adds them.
+- Public functions:
+  - `request_access` checks lengths and allows 3 requests a day per email and 100 a day in total.
+  - `kiosk_clock` locks a kiosk for 15 minutes after 5 wrong PINs.
+  - `get_invitation` looks up a hashed token only.
+- Storage: all 6 buckets are private, with size and file-type limits. Paths start with the business and the person's folder. Reading a file is tied to being able to see its record, and files are served by short signed URLs.
+
+**App**
+- All 38 server action files checked: each one checks the sign-in, business, module and permission, then validates input with Zod. The public ones (sign-in, request access, invitations, kiosk) validate input too.
+- Route handlers:
+  - the notification link only redirects inside `/app/{business}/`;
+  - `auth/confirm` uses `safeNextPath`.
+- Headers, added:
+  - `upgrade-insecure-requests` in the production CSP;
+  - a tighter `Permissions-Policy`: camera and location for this site only; microphone, payment, USB, serial, Bluetooth and topics off;
+  - `Cross-Origin-Opener-Policy: same-origin`.
+- Secrets: a scan of the whole git history found no keys or passwords. Only `.env.example` is tracked.
+- Dependencies: `pnpm audit` finds 1 moderate advisory, in `glob` (GHSA-c6wh-w8c3-cv3g), reached only through `exceljs` → `archiver`. The advisory concerns the `glob` command-line tool, which the app never runs, so the risk is accepted until `exceljs` updates.
+
+**Performance**
+- Action Centre: about 70 assignee options were drawn into each of about 69 items, so the page was 773 KB of HTML. The owner and snooze controls now load only when opened, from one shared list. The page is now 404 KB, and its median time from the sandbox went from about 10 s to 3 s.
+- Every page sent the whole 262 KB message file to the browser. It now sends only the namespaces client components use (pages are 10–17% smaller). A unit test fails if a client namespace is missing from the list.
+- The 1,000-row limit: these reads now page past 1,000 rows (`fetchAll`, and the new `fetchInChunks` for long id lists):
+  - the Action Centre list;
+  - people and memberships;
+  - team assignments;
+  - availability;
+  - certificates and skills;
+  - rota tag members;
+  - allergen ingredients and dishes.
+  Open handover issues are now counted for the current property in the database instead of loading 300 rows for the whole business.
+- JavaScript per page is 160–246 KB compressed. Only food safety loads the Supabase browser client, for photo uploads.
+- Database time for the Action Centre is 0.3–0.5 s for the demo manager. Page times measured from the cloud sandbox include about 250 ms per round trip to London, so they overstate what users see. They were also taken while the database test suites were running, so the Reports and dashboard times (5–11 s) need re-measuring on the deployed site.
+
+**Accepted or left to the owner**
+- The CSP still uses `'unsafe-inline'` for scripts and styles. Nonces need dynamic rendering of every page; revisit before launch.
+- The overall cap of 100 access requests a day could be filled by a spammer, which would block genuine requests that day. Consider a CAPTCHA (a vendor decision) before public launch.
+- These Supabase settings are the owner's to change (LAUNCH_REMINDERS §1):
+  - leaked-password protection;
+  - the `pg_net` extension in the `public` schema.
+- Some reads still load one row per member and are fine until a business has 1,000 people (LAUNCH_REMINDERS §5):
+  - staff profiles, rota people, leave requests and shift claims on the rota;
+  - memberships on the staff reports;
+  - the stock item cap in the Assistant;
+  - maintenance asset lists.
+- An independent penetration test needs budget approval (LAUNCH_REMINDERS §2).
+
 ## 2. Rules (mandatory)
 
 1. **Never** commit secrets. Only `.env.example` with placeholder names is committed.

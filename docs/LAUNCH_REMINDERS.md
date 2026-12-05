@@ -6,8 +6,8 @@ _Created 04/12/2026 at the owner's request: "keep it for when we finish the proj
 
 - [ ] **Supabase sign-in email templates still say "F&B Hub".** Supabase dashboard → project "Taventra Hub app (London)" → Authentication → Emails: replace "F&B Hub" with "Taventra Hub" in every template (confirm sign-up, invite, magic link, change email, reset password, reauthentication). Claude has no tool for these settings.
 - [ ] **Email sender name** shows Supabase's default until our own email provider is connected (Authentication → SMTP settings). See §2, "Email sender".
-- [ ] **Leaked-password protection** in Supabase Auth (security advisor warning; COMPLIANCE_CHECKLIST 2.7).
-- [ ] **`pg_net` extension in the public schema**: security advisor warning, to review before launch.
+- [ ] **Leaked-password protection** in Supabase Auth (security advisor warning; COMPLIANCE_CHECKLIST 2.7). Still open after the Phase 8B review.
+- [ ] **`pg_net` extension in the public schema**: security advisor warning, to review before launch (Phase 8B left it: moving it is a Supabase setting).
 - [ ] **Deleting people:** use Settings → People → "Delete this person", not the Supabase dashboard. Since 04/12/2026 deleting an account in Authentication → Users is refused while the person still belongs to a business (this protects their records). Check the privacy notice explains the 10-year retention (COMPLIANCE_CHECKLIST 5.11).
 - [ ] **Old Ireland Supabase project** (paused 02/12/2026, restorable for 90 days): decide whether to delete it before about 02/03/2027.
 - [ ] **Vercel**: London region (`lhr1`) is set in `vercel.json`; check it in the dashboard after the next deployment.
@@ -20,7 +20,8 @@ From PROGRESS.md §8 and COMPLIANCE_CHECKLIST §7:
 - [ ] **Email sender** for invitations and password resets. Supabase's built-in sender is for testing only.
 - [ ] **Domain.**
 - [ ] **Legal review**: terms, privacy policy, DPA, cookie statement, allergen and food safety wording (7.3, 1.2, 1.4).
-- [ ] **Penetration test** before scale (2.9).
+- [ ] **Penetration test** before scale (2.9). Phase 8B was an internal review only (SECURITY.md §1ab).
+- [ ] **CAPTCHA on the request-access form** (a vendor choice): today a spammer could use up the 100-a-day overall limit and block genuine requests for that day.
 - [ ] **AI budget and switching on live answers** (Phase 8A built in practice mode). Steps: approve a monthly AI budget and record it in BUDGET.md; open an Anthropic API account and set a spend limit there; accept its commercial terms and DPA (add Anthropic as a sub-processor, COMPLIANCE 12.2); add `ANTHROPIC_API_KEY` in Vercel (server only, never committed); re-check model prices and the models in `src/modules/assistant/live.ts`; then a business manager chooses AI answers in Assistant → Settings. Test with the monthly limit set low first.
 - [ ] **AI answers when the main model is busy or declines:** today a declined or failed live answer is logged and the person is told to try again; consider a fallback model before launch.
 
@@ -64,6 +65,7 @@ Accessibility:
 - [ ] Customer interviews: 8–12 operator conversations (still open).
 
 - [ ] Phase 8A Assistant: approved 04/12/2026, owner will re-check it before launch. Live AI answers are off until the steps in §2 are done.
+- [ ] Phase 8B security and performance review (05/12/2026): awaiting the owner's review. Left open: the CSP still allows inline scripts (nonces need every page rendered per request); the `glob` advisory reached through `exceljs` (no fix yet, the vulnerable part is not used).
 
 ## 5. Deferred features (not started; each needs approval)
 
@@ -93,6 +95,12 @@ From PROGRESS.md §7:
   - HACCP plan builder;
   - supplier approval;
   - optionally, a dedicated cooking and reheating log. Today these are temperature questions in Daily Operations checklists.
+
+- **Large businesses (over 1,000 people):** a few reads still load one row per member and would need paging (SECURITY.md §1ab):
+  - staff profiles, rota people, leave requests and shift claims on the rota;
+  - memberships on the staff reports;
+  - the stock item cap in the Assistant;
+  - maintenance asset lists.
 
 ## 6. Housekeeping
 

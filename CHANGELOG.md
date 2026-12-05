@@ -4,6 +4,46 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Security and performance — 04–05/12/2026 · Phase 8B review (owner: "Yes go ahead with 8B") — awaiting the owner's review
+An internal review of the whole product, not a penetration test. Details, findings and accepted risks: SECURITY.md §1ab.
+- **Database:**
+  - New automatic test `catalogue_test.sql` (8/8) checks every table, policy, privileged function and storage bucket, so new ones are covered automatically. It checks:
+    - RLS is on;
+    - there are policies;
+    - nothing is open to signed-out visitors except the 4 intended functions;
+    - privileged functions have fixed search paths and check who is calling;
+    - foreign keys have indexes;
+    - no bucket is public.
+  - RLS turned on for six internal tables that had it off (`p8b_private_tables_rls`).
+  - Indexes added for 172 foreign keys that had none (`p8b_foreign_key_indexes`).
+- **Browser security headers:**
+  - production pages upgrade any plain-http request to https;
+  - the browser features a page may use are tightened: camera and location for this site only; microphone, payment, USB, serial and Bluetooth off;
+  - pages are isolated from windows opened by other sites.
+- **Speed:**
+  - The Action Centre loads the owner and snooze controls only when they are opened. Its page went from about 773 KB to 404 KB, and from about 10 s to 3 s measured from the sandbox.
+  - Every page sends only the text its interactive parts need, so pages are 10–17% smaller.
+  - Open handover issues are counted for the current property in the database.
+- **1,000-row limit:** these lists now read past 1,000 rows:
+  - the Action Centre;
+  - people and memberships, and team assignments;
+  - availability;
+  - certificates and skills;
+  - rota tags;
+  - allergen ingredients and dishes.
+- **Checked with no change needed:**
+  - every server action (sign-in, business, module, permission and input checks);
+  - public pages and functions, and their limits;
+  - redirects;
+  - storage rules;
+  - the full git history for secrets;
+  - library advisories: 1 moderate, in a part of `glob` the app never runs.
+- **Left to the owner** (LAUNCH_REMINDERS):
+  - leaked-password protection and the `pg_net` schema (Supabase settings);
+  - a CAPTCHA for the request-access form;
+  - nonces to replace inline scripts in the CSP;
+  - a paid penetration test.
+
 ### Added — 04/12/2026 · Phase 8A Assistant: AI Stages F–G without live AI (owner: "Start Phase 8 and lets do everything except the live AI calls") — approved by the owner 04/12/2026 ("I approve 8A but we will come back later to it")
 - New module **Assistant** (switch on in Settings → Modules), under Knowledge in the menu, with four tabs: Ask about SOPs, Manager Copilot, Log and Settings.
 - **Practice mode (the default, free):** answers are put together from the business's own records with no AI service, and nothing leaves Taventra Hub. Live AI answers are written and wired in but **switched off**: they need an AI account, a key the owner adds in Vercel, and the business switching to AI answers. Until then the AI choice in Settings is greyed out and the server refuses it.
