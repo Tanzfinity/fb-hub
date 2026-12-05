@@ -1,6 +1,7 @@
 -- Taventra Hub tests: events.sheets permission, field / template tables and their read rules.
 -- T01 isolation, T02 nothing for anon, T03 no direct writes, T04 what a sheet writer sees,
--- T05 extra fields, T06 field answers, T07 templates.
+-- T05 extra fields, T06 field answers, T07 templates, T08 priced lines locked for sheet writers,
+-- T09 stale line ids, T10 applying a template, T11 closed events, T12 extra fields on issued sheets.
 -- Self-rolling-back. success -> "EVENTS SHEETS TESTS PASSED (n/n)". Development database only.
 do $t$
 declare
@@ -9,7 +10,7 @@ declare
   -- organisation; uvo: view-only member (events.view without events.sheets) at site 1
   uo uuid := gen_random_uuid(); um uuid := gen_random_uuid(); uv uuid := gen_random_uuid();
   us uuid := gen_random_uuid(); us2 uuid := gen_random_uuid(); ub uuid := gen_random_uuid();
-  uvo uuid := gen_random_uuid(); mvo uuid; r_vo uuid; e1 uuid; e2 uuid; e3 uuid; e4 uuid; f1 uuid; tn text; sc_i int; f2 uuid; tp uuid; msg text; st text; sc timestamptz; txt text;
+  uvo uuid := gen_random_uuid(); e5 uuid; e6 uuid; f2v int; lo uuid; f3 uuid; tp2 uuid; lp uuid; lu uuid; mvo uuid; r_vo uuid; e1 uuid; e2 uuid; e3 uuid; e4 uuid; f1 uuid; tn text; sc_i int; f2 uuid; tp uuid; msg text; st text; sc timestamptz; txt text;
   sfx text := substr(md5(random()::text), 1, 8);
   org_a uuid; org_b uuid; loc uuid; loc2 uuid; mm uuid; mv uuid; ms uuid; ms2 uuid;
   hall uuid; garden uuid; far uuid; ev1 uuid; ev2 uuid; ev3 uuid; past uuid; t1 uuid; t2 uuid;
@@ -204,6 +205,16 @@ begin
   if msg is distinct from 'A business can have up to 50 extra fields.' or st <> 'P0001' then
     reset role; raise exception 'EVENTS SHEETS TEST FAILED: T05 51st field gave % / %', st, msg; end if;
   reset role;
+  -- restoring an archived field while 50 are active is refused too
+  insert into public.ev_fields (organisation_id, name, position, archived_at) values (org_a, 'Filler old', 99, now())
+  returning id into f3;
+  set local role authenticated;
+  msg := null; st := null;
+  begin perform public.ev_set_field_archived(org_a, f3, false);
+  exception when others then msg := sqlerrm; st := sqlstate; end;
+  reset role;
+  if msg is distinct from 'A business can have up to 50 extra fields.' or st is distinct from 'P0001' then
+    raise exception 'EVENTS SHEETS TEST FAILED: T05 restoring a 51st field gave % / %', st, msg; end if;
   delete from public.ev_fields where organisation_id = org_a and name like 'Filler %';
   -- a sheet writer cannot add fields
   perform set_config('request.jwt.claims', c_s, true);
@@ -213,6 +224,15 @@ begin
   exception when others then st := sqlstate; end;
   reset role;
   if st is distinct from '42501' then raise exception 'EVENTS SHEETS TEST FAILED: T05 writer added a field (%)', st; end if;
+  -- another business's owner cannot rename organisation A's field through their own business
+  perform set_config('request.jwt.claims', c_b, true);
+  set local role authenticated;
+  st := null;
+  begin perform public.ev_save_field(org_b, f1, 'Taken over');
+  exception when others then st := sqlstate; end;
+  reset role;
+  if st is distinct from '42501' or (select name from public.ev_fields where id = f1) <> 'Cake' then
+    raise exception 'EVENTS SHEETS TEST FAILED: T05 other business renamed a field (%)', st; end if;
   -- ordering: Cake 0, Parking 1; Parking up swaps; up again does nothing; down swaps back
   perform set_config('request.jwt.claims', c_m, true);
   set local role authenticated;
@@ -274,6 +294,14 @@ begin
   exception when others then st := sqlstate; end;
   reset role;
   if st is distinct from '42501' then raise exception 'EVENTS SHEETS TEST FAILED: T06 view-only saved answers (%)', st; end if;
+  -- a sheet writer at another property cannot answer for this event
+  perform set_config('request.jwt.claims', c_s2, true);
+  set local role authenticated;
+  st := null;
+  begin perform public.ev_save_field_values(org_a, e1, jsonb_build_array(jsonb_build_object('field_id', f2, 'value', 'Site 2')));
+  exception when others then st := sqlstate; end;
+  reset role;
+  if st is distinct from '42501' then raise exception 'EVENTS SHEETS TEST FAILED: T06 site 2 writer saved answers (%)', st; end if;
   npass := npass + 1;
 
   -- T07 Templates: managers save (unknown field keys dropped); writers choose without prices
@@ -292,6 +320,16 @@ begin
   exception when others then st := sqlstate; end;
   reset role;
   if st is distinct from 'P0001' then raise exception 'EVENTS SHEETS TEST FAILED: T07 bad section accepted (%)', st; end if;
+  -- an answer to a real field must be text of up to 500 characters (unknown keys are still dropped)
+  set local role authenticated;
+  foreach rep in array array[jsonb_build_object(f1::text, 5), jsonb_build_object(f1::text, repeat('x', 501))] loop
+    msg := null; st := null;
+    begin perform public.ev_save_template(org_a, null, 'Bad answer', null, rep, '[]'::jsonb);
+    exception when others then msg := sqlerrm; st := sqlstate; end;
+    if msg is distinct from 'An answer can be up to 500 characters.' or st is distinct from 'P0001' then
+      reset role; raise exception 'EVENTS SHEETS TEST FAILED: T07 bad answer % gave % / %', rep, st, msg; end if;
+  end loop;
+  reset role;
   select (select count(*) from jsonb_object_keys(field_values)), jsonb_array_length(lines), (lines -> 0 ->> 'unit_price_pence')::int,
          lines -> 0 ->> 'description'
     into n, v, sc_i, txt from public.ev_sheet_templates where id = tp;
@@ -323,8 +361,226 @@ begin
   reset role;
   if n <> 0 then raise exception 'EVENTS SHEETS TEST FAILED: T07 archived template offered'; end if;
   if st is distinct from '42501' then raise exception 'EVENTS SHEETS TEST FAILED: T07 view-only chose templates (%)', st; end if;
+  -- another business's owner cannot restore organisation A's template through their own business
+  perform set_config('request.jwt.claims', c_b, true);
+  set local role authenticated;
+  st := null;
+  begin perform public.ev_set_template_archived(org_b, tp, false);
+  exception when others then st := sqlstate; end;
+  reset role;
+  if st is distinct from '42501' or (select archived_at from public.ev_sheet_templates where id = tp) is null then
+    raise exception 'EVENTS SHEETS TEST FAILED: T07 other business restored a template (%)', st; end if;
   npass := npass + 1;
 
-  raise exception 'EVENTS SHEETS TESTS PASSED (%/7)', npass;
+  -- T08 Sheet writers keep prices: priced lines keep their price, quantity and place on the sheet
+  insert into public.ev_events (organisation_id, location_id, title, event_type, status, starts_at, ends_at, guests)
+  values (org_a, loc, 'EV sheet', 'party', 'provisional', d0 + interval '1 day', d0 + interval '1 day 4 hours', 40)
+  returning id into e5;
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  perform public.ev_save_sheet(org_a, e5,
+    '[{"section":"food","description":"Buffet","quantity":40,"unit_price_pence":1250},{"section":"timings","at_time":"18:00","description":"Arrival"}]',
+    '[]');
+  reset role;
+  select id into lp from public.ev_sheet_lines where event_id = e5 and position = 0;
+  select id into lu from public.ev_sheet_lines where event_id = e5 and position = 1;
+  -- the writer moves the priced line second, rewords it and sends a price of 1p
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  perform public.ev_save_sheet(org_a, e5, jsonb_build_array(
+    jsonb_build_object('id', lu, 'section', 'timings', 'at_time', '18:00', 'description', 'Arrival'),
+    jsonb_build_object('id', lp, 'section', 'food', 'description', 'Hot buffet', 'quantity', 40, 'unit_price_pence', 1)), '[]');
+  reset role;
+  select position, unit_price_pence, description into n, v, txt from public.ev_sheet_lines where id = lp;
+  if n is distinct from 1 or v is distinct from 1250 or txt is distinct from 'Hot buffet'
+     or (select position from public.ev_sheet_lines where id = lu) is distinct from 0 then
+    raise exception 'EVENTS SHEETS TEST FAILED: T08 writer save left position % / price % / %', n, v, txt; end if;
+  -- changing the quantity of a priced line, or leaving it out, is refused
+  set local role authenticated;
+  for rep in select unnest(array[
+      jsonb_build_array(jsonb_build_object('id', lu, 'section', 'timings', 'description', 'Arrival'),
+        jsonb_build_object('id', lp, 'section', 'food', 'description', 'Hot buffet', 'quantity', 41)),
+      jsonb_build_array(jsonb_build_object('id', lu, 'section', 'timings', 'description', 'Arrival'))]) loop
+    msg := null; st := null;
+    begin perform public.ev_save_sheet(org_a, e5, rep, '[]');
+    exception when others then msg := sqlerrm; st := sqlstate; end;
+    if msg is distinct from 'Only an events manager can remove a priced line or change its quantity.' or st is distinct from 'P0001' then
+      reset role; raise exception 'EVENTS SHEETS TEST FAILED: T08 locked line save gave % / %', st, msg; end if;
+  end loop;
+  -- deleting the unpriced line works; a new line from a writer has no price
+  perform public.ev_save_sheet(org_a, e5, jsonb_build_array(
+    jsonb_build_object('id', lp, 'section', 'food', 'description', 'Hot buffet', 'quantity', 40),
+    jsonb_build_object('section', 'drinks', 'description', 'Fizz', 'quantity', 40, 'unit_price_pence', 600)), '[]');
+  reset role;
+  select count(*) into n from public.ev_sheet_lines where event_id = e5;
+  select unit_price_pence, position into v, sc_i from public.ev_sheet_lines where event_id = e5 and description = 'Fizz';
+  if n <> 2 or exists (select 1 from public.ev_sheet_lines where id = lu) or v is not null or sc_i is distinct from 1
+     or (select unit_price_pence from public.ev_sheet_lines where id = lp) is distinct from 1250 then
+    raise exception 'EVENTS SHEETS TEST FAILED: T08 after delete % lines, Fizz price % position %', n, v, sc_i; end if;
+  -- a manager still sets prices, and the lines keep their ids
+  select id into lu from public.ev_sheet_lines where event_id = e5 and description = 'Fizz';
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  perform public.ev_save_sheet(org_a, e5, jsonb_build_array(
+    jsonb_build_object('id', lp, 'section', 'food', 'description', 'Hot buffet', 'quantity', 42, 'unit_price_pence', 1300),
+    jsonb_build_object('id', lu, 'section', 'drinks', 'description', 'Fizz', 'quantity', 40)), '[]');
+  reset role;
+  select unit_price_pence, quantity into v, n from public.ev_sheet_lines where id = lp;
+  if v is distinct from 1300 or n is distinct from 42 or (select position from public.ev_sheet_lines where id = lu) is distinct from 1 then
+    raise exception 'EVENTS SHEETS TEST FAILED: T08 manager price % / quantity %', v, n; end if;
+  npass := npass + 1;
+
+  -- T09 An id that is not a line of this event means the sheet changed: nothing is saved
+  select count(*) into v from public.ev_sheet_lines where event_id = e5;
+  select id into lo from public.ev_sheet_lines where event_id = e1 limit 1;
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  for rep in select unnest(array[
+      jsonb_build_array(jsonb_build_object('id', gen_random_uuid(), 'section', 'food', 'description', 'Ghost'),
+        jsonb_build_object('id', lp, 'section', 'food', 'description', 'Hot buffet', 'quantity', 42)),
+      jsonb_build_array(jsonb_build_object('id', lo,
+        'section', 'food', 'description', 'Other event'),
+        jsonb_build_object('id', lp, 'section', 'food', 'description', 'Hot buffet', 'quantity', 42))]) loop
+    msg := null; st := null;
+    begin perform public.ev_save_sheet(org_a, e5, rep, '[]');
+    exception when others then msg := sqlerrm; st := sqlstate; end;
+    if msg is distinct from 'This sheet changed while you were editing. Reload it and try again.' or st is distinct from 'P0001' then
+      reset role; raise exception 'EVENTS SHEETS TEST FAILED: T09 stale id gave % / %', st, msg; end if;
+  end loop;
+  reset role;
+  select count(*) into n from public.ev_sheet_lines where event_id = e5;
+  if n <> v then raise exception 'EVENTS SHEETS TEST FAILED: T09 line count moved from % to %', v, n; end if;
+  npass := npass + 1;
+
+  -- T10 Applying a template: lines appended with prices, only empty answers of active fields filled
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  perform public.ev_set_field_archived(org_a, f1, false);
+  perform public.ev_set_field_archived(org_a, f2, false);
+  f3 := public.ev_save_field(org_a, null, 'Old field');
+  tp2 := public.ev_save_template(org_a, null, 'Party pack', 'party',
+    jsonb_build_object(f1::text, 'Two tier', f2::text, '20 spaces', f3::text, 'Old answer'),
+    '[{"section":"food","description":"Cake service","quantity":40,"unit_price_pence":300},{"section":"room","description":"Balloons"}]'::jsonb);
+  perform public.ev_set_field_archived(org_a, f3, true);
+  perform set_config('request.jwt.claims', c_s, true);
+  perform public.ev_save_field_values(org_a, e5, jsonb_build_array(jsonb_build_object('field_id', f1, 'value', 'Three tier')));
+  reset role;
+  update public.ev_events set sheet_changed_at = null where id = e5;
+  set local role authenticated;
+  rep := public.ev_apply_template(org_a, e5, tp2);
+  -- an archived template is refused
+  msg := null; st := null;
+  begin perform public.ev_apply_template(org_a, e5, tp);
+  exception when others then msg := sqlerrm; st := sqlstate; end;
+  reset role;
+  if rep is distinct from '{"lines_added": 2, "answers_filled": 1}'::jsonb then
+    raise exception 'EVENTS SHEETS TEST FAILED: T10 apply returned %', rep; end if;
+  if msg is distinct from 'This template is no longer used.' or st is distinct from 'P0001' then
+    raise exception 'EVENTS SHEETS TEST FAILED: T10 archived template gave % / %', st, msg; end if;
+  if (select value from public.ev_event_field_values where event_id = e5 and field_id = f1) is distinct from 'Three tier'
+     or (select value from public.ev_event_field_values where event_id = e5 and field_id = f2) is distinct from '20 spaces'
+     or exists (select 1 from public.ev_event_field_values where event_id = e5 and field_id = f3) then
+    raise exception 'EVENTS SHEETS TEST FAILED: T10 answers after apply are wrong'; end if;
+  select position, unit_price_pence into n, v from public.ev_sheet_lines where event_id = e5 and description = 'Cake service';
+  if n is distinct from 2 or v is distinct from 300
+     or (select position from public.ev_sheet_lines where event_id = e5 and description = 'Balloons') is distinct from 3
+     or (select sheet_changed_at from public.ev_events where id = e5) is null then
+    raise exception 'EVENTS SHEETS TEST FAILED: T10 applied line position % / price %', n, v; end if;
+  -- no room: a sheet with 199 lines takes nothing
+  insert into public.ev_events (organisation_id, location_id, title, event_type, status, starts_at, ends_at, guests)
+  values (org_a, loc, 'EV full sheet', 'party', 'provisional', d0 + interval '2 days', d0 + interval '2 days 4 hours', 40)
+  returning id into e6;
+  insert into public.ev_sheet_lines (organisation_id, event_id, position, section, description)
+  select org_a, e6, g, 'other', 'Line ' || g from generate_series(0, 198) g;
+  set local role authenticated;
+  msg := null; st := null;
+  begin perform public.ev_apply_template(org_a, e6, tp2);
+  exception when others then msg := sqlerrm; st := sqlstate; end;
+  reset role;
+  if msg is distinct from 'This template has 2 lines; the sheet has room for 1.' or st is distinct from 'P0001' then
+    raise exception 'EVENTS SHEETS TEST FAILED: T10 full sheet gave % / %', st, msg; end if;
+  select count(*) into n from public.ev_sheet_lines where event_id = e6;
+  select count(*) into v from public.ev_event_field_values where event_id = e6;
+  if n <> 199 or v <> 0 then raise exception 'EVENTS SHEETS TEST FAILED: T10 full sheet now % lines / % answers', n, v; end if;
+  -- the editor's line reader: the writer sees that a line is priced, never the price
+  set local role authenticated;
+  select x.priced, x.unit_price_pence into ok, v from public.ev_sheet_lines_for_editor(org_a, e5) x where x.description = 'Cake service';
+  select count(*), min(x.position), max(x.position) into n, sc_i, f2v from public.ev_sheet_lines_for_editor(org_a, e5) x;
+  reset role;
+  if ok is distinct from true or v is not null or n <> 4 or sc_i <> 0 or f2v <> 3 then
+    raise exception 'EVENTS SHEETS TEST FAILED: T10 writer reads priced % / price % / % lines', ok, v, n; end if;
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  select x.unit_price_pence into v from public.ev_sheet_lines_for_editor(org_a, e5) x where x.description = 'Cake service';
+  reset role;
+  if v is distinct from 300 then raise exception 'EVENTS SHEETS TEST FAILED: T10 manager reads price %', v; end if;
+  foreach txt in array array[c_vo, c_s2, c_b] loop
+    perform set_config('request.jwt.claims', txt, true);
+    set local role authenticated;
+    st := null;
+    begin perform * from public.ev_sheet_lines_for_editor(org_a, e5);
+    exception when others then st := sqlstate; end;
+    reset role;
+    if st is distinct from '42501' then raise exception 'EVENTS SHEETS TEST FAILED: T10 % read the editor lines (%)', txt, st; end if;
+  end loop;
+  -- a writer at another property cannot apply a template here
+  perform set_config('request.jwt.claims', c_s2, true);
+  set local role authenticated;
+  st := null;
+  begin perform public.ev_apply_template(org_a, e5, tp2);
+  exception when others then st := sqlstate; end;
+  reset role;
+  if st is distinct from '42501' then raise exception 'EVENTS SHEETS TEST FAILED: T10 site 2 writer applied a template (%)', st; end if;
+  npass := npass + 1;
+
+  -- T11 A closed event refuses the writer's sheet, answers and template
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  perform public.ev_set_status(org_a, e6, 'cancelled', 'Client cancelled');
+  perform set_config('request.jwt.claims', c_s, true);
+  for n in 1..3 loop
+    msg := null; st := null;
+    begin
+      if n = 1 then
+        perform public.ev_save_sheet(org_a, e6, '[{"section":"food","description":"Late"}]', '[]');
+      elsif n = 2 then
+        perform public.ev_save_field_values(org_a, e6, jsonb_build_array(jsonb_build_object('field_id', f1, 'value', 'Late')));
+      else
+        perform public.ev_apply_template(org_a, e6, tp2);
+      end if;
+    exception when others then msg := sqlerrm; st := sqlstate; end;
+    if msg is distinct from 'This event is closed. Reopen it before changing it.' or st is distinct from 'P0001' then
+      reset role; raise exception 'EVENTS SHEETS TEST FAILED: T11 call % on a closed event gave % / %', n, st, msg; end if;
+  end loop;
+  reset role;
+  npass := npass + 1;
+
+  -- T12 Issued sheets carry the extra fields as they were at issue, archived ones included
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  perform public.ev_set_status(org_a, e5, 'confirmed', null);
+  v := public.ev_issue_sheet(org_a, e5, null);
+  reset role;
+  select snapshot into snap from public.ev_sheet_versions where event_id = e5 and version = v;
+  if not (snap -> 'fields' @> '[{"name":"Cake","value":"Three tier"}]'::jsonb)
+     or snap -> 'fields' is distinct from '[{"name":"Cake","value":"Three tier"},{"name":"Parking","value":"20 spaces"}]'::jsonb then
+    raise exception 'EVENTS SHEETS TEST FAILED: T12 first snapshot fields %', snap -> 'fields'; end if;
+  set local role authenticated;
+  perform public.ev_set_field_archived(org_a, f1, true);
+  v := public.ev_issue_sheet(org_a, e5, 'Cake field archived');
+  reset role;
+  select snapshot into snap from public.ev_sheet_versions where event_id = e5 and version = v;
+  if v <> 2 or not (snap -> 'fields' @> '[{"name":"Cake","value":"Three tier"}]'::jsonb) then
+    raise exception 'EVENTS SHEETS TEST FAILED: T12 second snapshot (v%) fields %', v, snap -> 'fields'; end if;
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  st := null;
+  begin perform public.ev_issue_sheet(org_a, e5, 'Writer issue');
+  exception when others then st := sqlstate; end;
+  reset role;
+  if st is distinct from '42501' then raise exception 'EVENTS SHEETS TEST FAILED: T12 writer issued a sheet (%)', st; end if;
+  npass := npass + 1;
+
+  raise exception 'EVENTS SHEETS TESTS PASSED (%/12)', npass;
 end
 $t$;
