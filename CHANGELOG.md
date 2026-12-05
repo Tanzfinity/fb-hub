@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Module plans — 05/12/2026 (owner: "Yes, go ahead with A")
+- **Modules by contract:** a module is usable only when the platform admin has granted it (a plan of modules or an extra module, with start and optional end dates and a note) and the business has switched it on. No online payments. Every existing business and demo kept all its modules (one launch grant per module); new businesses start with no modules until their plan is granted.
+- **Admin:** the business page has a "Plan and modules" section (grant or change the plan, add extra or trial modules, end grants, history); a new **Plans** page edits which modules each plan includes. The old per-business module switch is gone.
+- **Settings → Modules:** a "Your plan" card; modules not granted show "Not in your plan" with no switch. A new **Departments** tab chooses which modules each department uses (Staff Management, Rota, Time & Attendance and HR & Pay are never limited); people see the modules of any department they work in, and managers who see all departments see everything.
+- **Database:** migrations `20261205140000`–`20261205143000` (plans, `department_modules`, launch grants, the access rule in `module_enabled` / `module_member` / `rls_module_orgs`, grant functions). Notifications skip people who cannot open the module. `module_plans_test.sql` 15/15; the other SQL suites' fixtures now grant modules first.
+- **Tests:** e2e `module-plans.spec.ts`; specs that create a workspace grant modules through the admin page (`e2e/support/grant-modules.ts`, needs `E2E_PLATFORM_ADMIN=1`). Help guide "Set up your properties, departments and modules" updated.
+
 ### Engineering environment fixes — 05/12/2026 (owner: "Go ahead with all 5 fixes")
 - **CI on every push:** `.github/workflows/ci.yml` now also runs on pushes to `claude/fb-hub-product-spec-21oa66` (the default branch). Before, CI only ran on pull requests and `main`, so it had never run.
 - **Dependency advisory:** pnpm override `archiver-utils>glob` → 14.0.6 (patched for GHSA-c6wh-w8c3-cv3g). Excel export was checked after the change. The same advisory remains on `exceljs>unzipper>fstream>rimraf>glob`: rimraf 2 uses glob's old callback API, so it cannot be overridden safely, and the app never passes user input to it.

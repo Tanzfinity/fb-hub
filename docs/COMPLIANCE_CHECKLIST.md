@@ -126,6 +126,7 @@ _Owner decisions are marked **Decision**._
 | 7.4 | Budget: £100 total; every spend recorded in BUDGET.md with owner approval. | ☑ | BUDGET.md. |
 | 7.5 | Competitor features matched on function only: no copied screens, text, branding or data. | ☑ | Rota research from public pages only (CHANGELOG H1b, rota views). |
 | 7.6 | **Email provider** for app and sign-in emails (Phase 6): free plan terms must allow commercial use, with a DPA and UK/EU data location. | ☐ | Research only, unverified: `docs/EMAIL_PROVIDERS.md` ([S-off]/[S]/[A]). Owner decisions pending; nothing signed up for. |
+| 7.7 | **Contract records for module plans (05/12/2026):** the platform admin records each business's plan and extra modules (dates and an optional note such as the contract reference). Business data only, no new personal data beyond the admin who recorded it (`created_by`). Contracts and invoices are kept outside the product; the customer terms must describe plans, extras, ending and what happens to data when a module ends (kept, hidden). | ◐ | Implemented [V]: migrations `20261205140000`–`143000`, `module_plans_test.sql` 15/15. Terms wording for plans not yet drafted [A]. |
 
 ---
 

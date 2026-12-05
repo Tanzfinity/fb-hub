@@ -4848,8 +4848,8 @@
           },
           "modules": {
             "title": "Switch on the modules you need",
-            "body": "Open <b>Modules</b>. Switch on only what you need <m>1</m>: the core of Taventra Hub works on its own, and each module adds an area such as Rota, Food Safety or Stock. A module can be switched off again at any time <m>2</m>; its records are kept.",
-            "tip": "Some modules need another one first. The card says which.",
+            "body": "Open <b>Modules</b>. The modules in your plan, agreed in your contract with Taventra Hub, can be switched on <m>1</m>; others show <b>Not in your plan</b>. The core of Taventra Hub works on its own, and each module adds an area such as Rota, Food Safety or Stock. A module can be switched off again at any time <m>2</m>; its records are kept. Under <b>Modules</b>, <b>Departments</b> lets you choose which modules each department uses.",
+            "tip": "Some modules need another one first. The card says which. Staff Management, Rota, Time & Attendance and HR & Pay are always available to every department.",
             "alt": "The Modules page, with its heading and a Switch off button highlighted."
           }
         }

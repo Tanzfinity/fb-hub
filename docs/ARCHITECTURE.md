@@ -109,13 +109,14 @@ has_permission(org_id uuid, permission_key text, location_id uuid default null) 
 
 - `modules` — catalogue (key, name, dependencies, default visibility). Seeded by migration.
 - `organisation_modules` — which modules an org has enabled (and by whom, when).
-- `subscription_entitlements` — *why* an org is allowed a module or limit (source: `trial`, `manual`, `package`, future `stripe`), with validity dates and limits (e.g. `max_locations`).
-- `module_enabled(org_id, module_key)` used in:
+- `subscription_entitlements` — *why* an org is allowed a module (grants). Since 05/12/2026 (module plans) a module is usable only when it is **granted now** (a `module` grant, or a `package` grant whose plan in `public.plans` lists it; `valid_from <= now() < valid_to`, `valid_to` exclusive at 00:00 UK time after the last contract day) **and** switched on in `organisation_modules`. Grants are recorded by the platform admin from a signed contract (`admin_grant_plan`, `admin_grant_module`, `admin_end_grant`, `admin_save_plan`); there are no online payments. Demos get trial grants automatically.
+- `department_modules` — which department-scoped modules a department uses (no rows = not restricted), written by `set_department_modules()`. People modules (`staff`, `rota`, `time_attendance`, `hr_pay`; `modules.department_scoped = false`) are never limited. A person reaches a department-scoped module when their role sees all departments or locations, they have no current placement or a whole-property placement, or one of their departments allows it (`private.person_module_ok`).
+- `module_enabled(org_id, module_key)` (business level: granted and on), `module_member` / `rls_module_orgs` (adds the person rule) used in:
   - RLS policies of module tables (data for a disabled module is retained but not readable/writable through the API — avoids data loss on downgrade),
   - server-side route guards (`requireModule('sops')`),
   - navigation rendering.
 - Business templates (`business_type` → recommended modules, dashboard widgets, starter content) are data, not code.
-- Stripe later writes to `subscription_entitlements` via a webhook; nothing else in the app changes.
+- Payment is by signed contract, invoiced outside the product; nothing in the app takes payments.
 
 ## 7. Cross-cutting services
 
@@ -220,3 +221,4 @@ The PWA is the mobile strategy until there is evidence (push reliability on iOS,
 | 01/12/2026 | Taventra Hub will not run payroll (PAYE/NI/RTI/pensions); it exports approved hours and pay data to UK payroll software | Proposed |
 | 04/12/2026 | Workspace links prefetch on intent only (`@/components/ui/link`), not on entering the viewport: viewport prefetches of dynamic routes were most of the database load | Implemented |
 | 05/12/2026 | CI also runs on pushes to the feature branch (`claude/fb-hub-product-spec-21oa66`), which is the default branch, so every push is checked. Project `.claude/settings.json` pre-approves read-only commands and blocks deploying, Vercel setting changes, force pushes and reading `.env` files | Implemented (owner approved) |
+| 05/12/2026 | Module plans: modules are sold by signed contract (a monthly plan of core modules plus extra modules); the platform admin records plans and grants, businesses switch granted modules on and allocate operational modules to departments. No online payments; Stripe is not planned | Implemented |

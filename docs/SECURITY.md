@@ -250,6 +250,15 @@ _Last updated: 01/12/2026_
 - The AI key (`ANTHROPIC_API_KEY`) is server-only (`live.ts` imports `server-only`), not set anywhere today, never committed; the browser never calls the AI service. Without it the server refuses live mode.
 - Live use is capped per business by a monthly limit enforced in SQL; questions are capped at 500 characters; prompts tell the model to use only the given records and never make allergen-safety or compliance claims, and allergy-safety questions never reach it.
 
+## 1ac. Module plans and department allocation (05/12/2026)
+- Access to a module needs an active grant, the module switched on and, for department-scoped modules, the person rule; this is evaluated in SQL (`module_enabled`, `module_member`, `rls_module_orgs`), so the ~155 existing policies and the server guards follow it without edits. The grant check runs once per statement (set-based), not per row.
+- Switching on an ungranted module is refused by the `organisation_modules` trigger ("This module is not in your plan."); the Settings action checks first too. UI visibility is not the control.
+- Grants, plans and grant endings are written only by `admin_*` SECURITY DEFINER functions (`search_path = ''`) that check `private.platform_admins` and log to the platform audit log. Members with `modules.manage` can read their own business's grants; `anon` has nothing.
+- `department_modules` is read by members of the business and written only by `set_department_modules()` (needs `modules.manage`, refuses another business's department and people modules, writes an audit log row).
+- Notifications about a module are not created for people who cannot open it (`private.notification_kind_modules`).
+- Ending a grant hides the module's data but keeps it; granting again brings it back.
+- Tests: `module_plans_test.sql` 15/15 (grants, dates and the clock change, plan plus extra, archived departments, dependency refusals, person rule, cross-business and anon isolation); e2e `module-plans.spec.ts`.
+
 ## 1ab. Security and performance review (Phase 8B, 04–05/12/2026)
 An internal review, not a penetration test: it checks the rules in §2 across the whole product, and it is no substitute for an independent test before scale.
 

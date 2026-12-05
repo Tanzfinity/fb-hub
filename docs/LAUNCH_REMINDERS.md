@@ -103,6 +103,8 @@ Accessibility:
   - subscribing to Supabase and Vercel sub-processor notices.
 - [ ] Load test before the pilot. While 40-odd screenshots were taken quickly in a row, the free database briefly timed out on the Action Centre and approvals count, which normally take 0.2–1 s. Once, a report also showed "no earlier period" because one of its queries failed. Check behaviour with several managers at once, and decide whether the paid database tier is needed (needs approval, BUDGET.md).
 
+- [ ] Module plans (05/12/2026): set the base plan's modules and price (Admin → Plans; the base plan starts empty), then move each business's launch grants (one manual grant per module, note "Granted at launch of plans, 05/12/2026") onto its contract plan, ending the extras it does not pay for. New businesses get no modules until their plan is granted. Customer terms need wording for plans, extras and what happens when a module ends (COMPLIANCE 7.7). Running the e2e specs now needs the owner test account to be a platform admin for the whole run (`E2E_PLATFORM_ADMIN=1`).
+
 ## 5. Deferred features (not started; each needs approval)
 
 From PROGRESS.md §7:
