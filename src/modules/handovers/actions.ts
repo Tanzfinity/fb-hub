@@ -53,9 +53,9 @@ export async function createHandover(_: ActionResult, fd: FormData) {
       const { data: handoverId, error } = await supabase.rpc("create_handover", {
         p_org: ws.organisation.id,
         p_location: d.locationId,
-        p_department: d.departmentId ?? undefined,
+        p_department: d.departmentId ?? null,
         p_shift_label: d.shiftLabel,
-        p_notes: d.notes || undefined,
+        p_notes: d.notes || null,
         p_items: d.items.map((i) => ({ kind: i.kind, severity: i.severity, body: i.body })),
       });
       if (error) await throwDbError(error);

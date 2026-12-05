@@ -1291,9 +1291,9 @@ export type Database = {
         Args: {
           p_org: string;
           p_location: string;
-          p_department?: string;
+          p_department: string | null;
           p_shift_label: string;
-          p_notes?: string;
+          p_notes: string | null;
           p_items: Json;
         };
         Returns: string;
@@ -1303,7 +1303,7 @@ export type Database = {
           p_org: string;
           p_email: string;
           p_role: string;
-          p_location?: string;
+          p_location: string | null;
           p_token_hash: string;
         };
         Returns: string;

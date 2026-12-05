@@ -85,7 +85,7 @@ test("Phase 2: organisation setup, invitations, roles and access", async ({ brow
 
   await test.step("owner customises the dashboard", async () => {
     await page.goto(`/app/${slug}/settings`);
-    await page.getByText("Maintenance", { exact: true }).click();
+    await page.getByRole("main").getByText("Maintenance", { exact: true }).click();
     await page.getByText("Departments", { exact: true }).click();
     await page.getByRole("button", { name: "Save changes" }).last().click();
     await expect(page.getByText("Changes saved.").last()).toBeVisible();

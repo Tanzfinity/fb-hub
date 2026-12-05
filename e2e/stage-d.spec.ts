@@ -118,7 +118,7 @@ test("Stage D: overview, approvals and department-level access", async ({ browse
     await addTask(page, slug, "Descale the combi oven", "Main site · Kitchen");
     await addTask(page, slug, "Deep clean the bar fridges", "Main site · Bar");
     await page.goto(`/app/${slug}/issues/new`);
-    await page.getByText("Maintenance", { exact: true }).click();
+    await page.getByRole("main").getByText("Maintenance", { exact: true }).click();
     await page.getByLabel("What's wrong?").fill("Lift out of order");
     await page.getByRole("button", { name: "Send report" }).click();
     await page.waitForURL(/\/issues\/[0-9a-f-]{36}/);

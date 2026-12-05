@@ -115,7 +115,7 @@ test("Stage C: staff home, briefings and issue reporting", async ({ browser }) =
   await test.step("the team member reports an issue with a photo", async () => {
     await phone.getByRole("link", { name: "Report an issue" }).click();
     await phone.waitForURL("**/issues/new");
-    await phone.getByText("Maintenance", { exact: true }).click();
+    await phone.getByRole("main").getByText("Maintenance", { exact: true }).click();
     await phone.getByLabel("What's wrong?").fill("Dishwasher leaking");
     await phone.getByLabel(/Details/).fill("Water pooling under the pass.");
     await phone.getByText("High", { exact: true }).click();

@@ -295,7 +295,7 @@ export async function inviteMember(_: ActionResult, fd: FormData) {
       p_org: ws.organisation.id,
       p_email: email,
       p_role: roleId,
-      p_location: locationId ?? undefined,
+      p_location: locationId ?? null,
       p_token_hash: tokenHash,
     });
     if (error) dbError(t, error);
