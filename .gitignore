@@ -37,3 +37,6 @@ test-results/
 
 # Push keys must never be committed
 VAPID_PRIVATE_KEY*
+
+# Playwright MCP plugin output
+/.playwright-mcp/

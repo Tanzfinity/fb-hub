@@ -51,3 +51,32 @@ Taventra Hub is a commercial, modular hospitality operations SaaS for the UK mar
 - SQL migrations in `supabase/migrations`, timestamped, one concern per file, never edit a migration after it has been applied anywhere — write a new one.
 - Accessibility target WCAG 2.2 AA. Follow docs/DESIGN_SYSTEM.md tokens; no ad-hoc colours or one-off styles.
 - Commit to the designated feature branch; never push to `main` directly.
+
+## Commands
+```bash
+pnpm install --frozen-lockfile
+pnpm format:check && pnpm lint && pnpm typecheck && pnpm test   # all four must pass before every commit
+rm -rf .next && pnpm build                                      # must pass before pushing UI or config changes
+NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt pnpm start   # local server (cloud sessions)
+pnpm e2e -- --trace off   # Playwright specs; need E2E_OWNER_* / E2E_STAFF_* test accounts in a development project
+```
+SQL suites (`supabase/tests/*.sql`) are self-rolling-back `do` blocks: run them through the Supabase MCP `execute_sql` and expect `… TESTS PASSED (n/n)` as the raised message.
+
+## Engineering workflow (owner, 05/12/2026)
+Use the installed plugins where they fit; skill names are in brackets.
+- **Plan before complex work.** For a new feature, schema change or anything touching several modules: brainstorm the design, then write a step-by-step plan and present it for approval before coding (`superpowers:brainstorming`, `superpowers:writing-plans`). Small fixes do not need a written plan.
+- **Test-driven for critical paths.** Write the failing test first for: permissions and RLS, authentication and sessions, money/pay/time calculations, allergen and food-safety records, legal acceptance, data export and deletion (`superpowers:test-driven-development`). New tables get a SQL suite (cross-tenant isolation, role limits, anon has nothing, no direct writes where functions own them); pure logic gets Vitest tests next to the file.
+- **Debug systematically.** Reproduce, find the root cause with evidence, then fix; no guess-and-retry (`superpowers:systematic-debugging`). Check whether an old server is still holding port 3000 before trusting a browser result.
+- **Auth and authorisation.** Follow the security rules above: server-side checks in every action, `has_permission()` keys, RLS as the real boundary, `aal2` for HR and pay. The `security-guidance` plugin hooks review edits and commits; address or explain every finding it raises.
+- **RLS checks after every migration.** Run the new suite, `catalogue_test.sql` and `table_grants_test.sql`, and read `get_advisors` (security). Known, accepted advisor warnings: the deliberate anon functions, signed-in definer functions (all check the caller), private tables with no policy, `pg_net` in `public`, leaked-password protection (owner settings; LAUNCH_REMINDERS §1).
+- **Frontend.** Use the design tokens and existing components; check new screens at 360 px and desktop in light and dark, with no sideways scrolling and 0 axe violations (WCAG 2.2 AA). Use `frontend-design` only for new screens or redesigns, within DESIGN_SYSTEM.md.
+- **Browser testing.** Verify user-facing changes in a real browser: the Playwright plugin MCP for quick checks, or a Node script using the pre-installed Chromium. Keep e2e specs in `e2e/` updated when a flow changes. The Playwright MCP writes `.playwright-mcp/`, which must not be committed.
+- **Verify before claiming done.** Run the commands above and quote the results; say plainly what was not run (`superpowers:verification-before-completion`).
+- **Review significant changes.** Before committing a migration, a security-relevant change or a change of more than a few files, run a code review (`code-review` or `superpowers:requesting-code-review`) and handle the findings (`superpowers:receiving-code-review`).
+- **Library facts come from Context7.** Look up current docs before using a Next.js 16, Supabase, next-intl, Tailwind 4 or Playwright API you have not already used here.
+- **Record decisions.** Architecture or product decisions go in the decisions table in docs/ARCHITECTURE.md, with a CHANGELOG entry; new duties go in COMPLIANCE_CHECKLIST.md.
+
+## Integrations (read-only unless the owner approves a change)
+- **GitHub:** `tanzfinity/fb-hub` (private). The default branch is `claude/fb-hub-product-spec-21oa66`. CI (`.github/workflows/ci.yml`) runs only on pull requests and pushes to `main`, so pushes to the feature branch are not checked by CI: run the checks locally.
+- **Supabase:** project `ydqcnuypokrdcpplzaie` (London, Postgres 17), through the Supabase MCP. Never touch the other project ("ai-act-ready").
+- **Vercel:** team `tanzfinity-fb-hub`, project `fb-hub`. Every push to the feature branch makes a production deployment (`lhr1`). Check builds with the Vercel MCP; never deploy, promote or change settings yourself.
