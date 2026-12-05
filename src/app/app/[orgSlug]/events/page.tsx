@@ -13,8 +13,9 @@ import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatClock, formatDate, nowMs } from "@/core/time";
 import { cn } from "@/lib/utils";
+import { eventHref, isReader } from "@/modules/events/reader-view";
 import { STATUS_TONE, guestsToCater } from "@/modules/events/constants";
-import { EVENT_COLUMNS, loadSpaces, type EventRow } from "@/modules/events/data";
+import { EVENT_COLUMNS, loadSpaces, type EventRow, type Space } from "@/modules/events/data";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("events");
@@ -38,7 +39,11 @@ export default async function EventsPage({
   // Sheet writers see every status (but no organiser details, prices or status controls).
   const writer = manager || can(ws, "events.sheets");
   // No events permission at all: only function sheets shared with this person (RLS filters the rows).
-  const reader = !writer && !can(ws, "events.view");
+  const reader = isReader({
+    manager,
+    sheets: can(ws, "events.sheets"),
+    view: can(ws, "events.view"),
+  });
   const views: View[] = writer ? [...VIEWS] : ["upcoming", "past"];
   const view: View = views.includes(sp.view as View) ? (sp.view as View) : "upcoming";
 
@@ -69,7 +74,10 @@ export default async function EventsPage({
         .order("id")
         .range(from, to) as unknown as PromiseLike<{ data: EventRow[] | null; error: null }>;
     }),
-    loadSpaces(supabase, ws.organisation.id, current?.id ?? null),
+    // Readers cannot read rooms: skip the query and show no room.
+    reader
+      ? Promise.resolve({ spaces: [] as Space[], failed: false })
+      : loadSpaces(supabase, ws.organisation.id, current?.id ?? null),
   ]);
   const events = data ?? [];
   const roomName = new Map(spaces.map((s) => [s.id, s.name]));
@@ -152,7 +160,7 @@ export default async function EventsPage({
                     {g.events.map((e) => (
                       <li key={e.id}>
                         <Link
-                          href={`${base}/${e.id}`}
+                          href={eventHref(base, e.id, reader)}
                           className="hover:bg-surface-muted flex items-center gap-3 px-4 py-3 sm:px-6"
                         >
                           <span className="w-12 shrink-0 font-semibold tabular-nums">

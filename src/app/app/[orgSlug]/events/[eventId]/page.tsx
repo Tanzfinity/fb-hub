@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { FileText, Pencil } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
@@ -39,6 +39,7 @@ import {
   type EventRow,
 } from "@/modules/events/data";
 import { ReadersPicker } from "@/modules/events/components/readers-picker";
+import { isReader } from "@/modules/events/reader-view";
 import { isSaveWarning } from "@/modules/events/save-warnings";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -82,6 +83,11 @@ export default async function EventPage({
   // Sheet writers edit the working sheet but never see prices or organiser details.
   const writer = manager || can(ws, "events.sheets");
   const org = ws.organisation.id;
+  // Readers (no events permission) only ever see the issued sheet: send them there before any
+  // query for tasks, rooms or working data.
+  if (isReader({ manager, sheets: can(ws, "events.sheets"), view: can(ws, "events.view") })) {
+    redirect(`${base}/${eventId}/sheet`);
+  }
 
   const supabase = await createClient();
   const [

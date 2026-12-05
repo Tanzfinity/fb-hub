@@ -11,8 +11,8 @@ import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { FileText } from "lucide-react";
 import { IssuedSheet } from "@/modules/events/components/issued-sheet";
-import { PrintButton } from "@/modules/events/components/print-button";
-import { ShareSheetButtons } from "@/modules/events/components/share-sheet-buttons";
+import { SheetHeaderActions } from "@/modules/events/components/sheet-header-actions";
+import { sheetViewState } from "@/modules/events/reader-view";
 import { guestsToCater, type SheetSnapshot } from "@/modules/events/constants";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -69,26 +69,26 @@ export default async function EventSheetPage({
         title={t("sheet.title")}
         actions={
           chosen && snap ? (
-            writer ? (
-              <ShareSheetButtons
-                orgSlug={ws.organisation.slug}
-                eventId={event.id}
-                version={chosen.version}
-                sheetPath={sheetPath}
-                title={snap.title}
-                startsAt={snap.starts_at}
-                endsAt={snap.ends_at}
-                room={snap.space}
-                guests={guestsToCater(snap)}
-                labels={{
+            <SheetHeaderActions
+              writer={writer}
+              printLabel={t("print")}
+              share={{
+                orgSlug: ws.organisation.slug,
+                eventId: event.id,
+                version: chosen.version,
+                sheetPath,
+                title: snap.title,
+                startsAt: snap.starts_at,
+                endsAt: snap.ends_at,
+                room: snap.space,
+                guests: guestsToCater(snap),
+                labels: {
                   email: t("share.email"),
                   pdf: t("share.pdf"),
                   pdfHint: t("share.pdfHint"),
-                }}
-              />
-            ) : (
-              <PrintButton label={t("print")} />
-            )
+                },
+              }}
+            />
           ) : undefined
         }
       />
@@ -105,7 +105,7 @@ export default async function EventSheetPage({
           </Link>
         </Alert>
       ) : null}
-      {chosen ? (
+      {sheetViewState(chosen) === "sheet" && chosen ? (
         <Card className="print:border-0 print:shadow-none">
           <CardContent className="pt-6 print:p-0">
             <IssuedSheet
