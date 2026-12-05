@@ -2,8 +2,8 @@
 -- T01 isolation, T02 nothing for anon, T03 no direct writes, T04 what a sheet writer sees,
 -- T05 extra fields, T06 field answers, T07 templates, T08 priced lines locked for sheet writers,
 -- T09 stale line ids, T10 applying a template, T11 closed events, T12 extra fields on issued sheets,
--- T13 named readers, T14 department readers, T15 who assigns readers, T16 reader notifications
--- and removal, T17 share audit.
+-- T13 named readers, T14 department readers, T15 who assigns readers and who reads the reader rows,
+-- T16 reader notifications and removal, T17 share audit.
 -- Self-rolling-back. success -> "EVENTS SHEETS TESTS PASSED (n/n)". Development database only.
 do $t$
 declare
@@ -129,7 +129,7 @@ begin
   npass := npass + 1;
 
   -- T02 Nothing for anon
-  for tn in select unnest(array['ev_fields', 'ev_event_field_values', 'ev_sheet_templates']) loop
+  for tn in select unnest(array['ev_fields', 'ev_event_field_values', 'ev_sheet_templates', 'ev_sheet_readers']) loop
     if has_table_privilege('anon', 'public.' || tn, 'select') or has_table_privilege('anon', 'public.' || tn, 'insert') then
       raise exception 'EVENTS SHEETS TEST FAILED: T02 anon has access to %', tn;
     end if;
@@ -139,10 +139,12 @@ begin
   -- T03 No direct writes, even for the owner and a manager
   perform set_config('request.jwt.claims', c_m, true);
   set local role authenticated;
-  for tn in select unnest(array['ev_fields', 'ev_event_field_values', 'ev_sheet_templates']) loop
+  for tn in select unnest(array['ev_fields', 'ev_event_field_values', 'ev_sheet_templates', 'ev_sheet_readers']) loop
     ok := false;
     begin
-      if tn = 'ev_fields' then
+      if tn = 'ev_sheet_readers' then
+        insert into public.ev_sheet_readers (organisation_id, event_id, user_id) values (org_a, e2, um);
+      elsif tn = 'ev_fields' then
         insert into public.ev_fields (organisation_id, name, position) values (org_a, 'Direct', 1);
       elsif tn = 'ev_event_field_values' then
         insert into public.ev_event_field_values (event_id, field_id, organisation_id, value) values (e2, f1, org_a, 'Direct');
@@ -698,7 +700,30 @@ begin
   set local role authenticated;
   perform public.ev_set_sheet_readers(org_a, e7, array[dk], array[upo]);
   rep := public.ev_reader_options(org_a, e7);
+  -- the reader rows through their own policy: the writer sees both, cannot write them directly
+  select count(*) into n from public.ev_sheet_readers where event_id = e7;
+  if n <> 2 then reset role; raise exception 'EVENTS SHEETS TEST FAILED: T15 writer reads % reader rows', n; end if;
+  st := null;
+  begin delete from public.ev_sheet_readers where event_id = e7;
+  exception when others then st := sqlstate; end;
+  if st is distinct from '42501' then reset role; raise exception 'EVENTS SHEETS TEST FAILED: T15 writer deleted reader rows directly (%)', st; end if;
+  st := null;
+  begin insert into public.ev_sheet_readers (organisation_id, event_id, department_id) values (org_a, e7, dbar);
+  exception when others then st := sqlstate; end;
+  if st is distinct from '42501' then reset role; raise exception 'EVENTS SHEETS TEST FAILED: T15 writer inserted a reader row directly (%)', st; end if;
+  -- the view-only member and the other business's owner see none; anon cannot read the table
+  perform set_config('request.jwt.claims', c_vo, true);
+  select count(*) into n from public.ev_sheet_readers;
+  perform set_config('request.jwt.claims', c_b, true);
+  select count(*) into v from public.ev_sheet_readers;
   reset role;
+  if n <> 0 or v <> 0 then raise exception 'EVENTS SHEETS TEST FAILED: T15 view-only reads % / other business reads % reader rows', n, v; end if;
+  set local role anon;
+  st := null;
+  begin perform 1 from public.ev_sheet_readers limit 1;
+  exception when others then st := sqlstate; end;
+  reset role;
+  if st is distinct from '42501' then raise exception 'EVENTS SHEETS TEST FAILED: T15 anon read reader rows (%)', st; end if;
   if (select count(*) from public.ev_sheet_readers where event_id = e7) <> 2 then
     raise exception 'EVENTS SHEETS TEST FAILED: T15 writer save left % readers', (select count(*) from public.ev_sheet_readers where event_id = e7); end if;
   if not (rep -> 'departments' @> jsonb_build_array(jsonb_build_object('id', dk, 'name', 'Kitchen', 'events_open', false),
