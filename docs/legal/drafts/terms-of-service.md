@@ -96,7 +96,7 @@ Taventra Hub is for **business customers only**. It is not offered to consumers.
 
 6.6 **Price changes.** We may change the Fees by giving you at least [PRICE CHANGE NOTICE: e.g. 30 DAYS] written notice. A change will take effect from the start of your next Subscription Term (or next billing period for monthly plans). If you do not agree, you may end the Agreement with effect from the end of the current Subscription Term by telling us before the change takes effect.
 
-6.7 Except as stated in clauses 14.4, 16.6 and 23.3, Fees are not refundable.
+6.7 Fees are not refundable, except where the Agreement expressly provides for a refund (for example clauses 14.4, 16.6, 18.2, 21.2, 23.3, 24.3 and 25.2).
 
 ## 7. Acceptable use
 
@@ -353,7 +353,7 @@ in each case arising out of or in connection with the Agreement, even if the los
 
 25.1 You may not assign or transfer the Agreement without our prior written consent, which we will not unreasonably withhold.
 
-25.2 We may assign or transfer the Agreement to a company in our group or to a buyer of all or a substantial part of our business, provided we give you written notice and the receiving party agrees to be bound by the Agreement. If you reasonably object, you may end the Agreement within 30 days of our notice.
+25.2 We may assign or transfer the Agreement to a company in our group or to a buyer of all or a substantial part of our business, provided we give you written notice and the receiving party agrees to be bound by the Agreement. If you reasonably object, you may end the Agreement within 30 days of our notice, and we will refund Fees paid in advance for the period after termination.
 
 25.3 We may use subcontractors to provide the Service. Subcontractors who process personal data are sub-processors and are dealt with under the DPA. We remain responsible for the acts and omissions of our subcontractors as if they were our own.
 
@@ -428,7 +428,7 @@ Evidence tags: **[V]** verified on a primary source in the research notes; **[S]
 ### Open points for the solicitor
 
 1. **Cap amounts.** Set [LIABILITY CAP £] and the pilot cap in pilot-terms.md, having regard to our resources and any insurance (UCTA s.11(4)). Confirm the "greater of £X or 12 months' fees before the first claim in the Contract Year" formula, whether data protection liability should have a separate (higher) super-cap, and whether indemnities should sit inside the cap (as drafted) or under a separate super-cap.
-2. **Insurance.** We hold no professional indemnity or cyber insurance at present as far as this draft knows [CONFIRM]. Whether to obtain it before paid launch affects reasonableness of the cap. Only mention insurance on the website if a policy is actually held (PSR 2009 reg 8).
+2. **Insurance.** [CONFIRM WHETHER ANY PROFESSIONAL INDEMNITY OR CYBER INSURANCE IS HELD]; this draft assumes none. Whether to obtain it before paid launch affects reasonableness of the cap. Only mention insurance on the website if a policy is actually held (PSR 2009 reg 8).
 3. **Scottish and Northern Irish customers.** Whether exclusive English jurisdiction is appropriate, or a non-exclusive clause / home-court option (bracketed alternative in clause 29.2). Food law differs in Scotland (Food Standards Scotland); PPDS rules cited are for England — check equivalent wording for Wales, Scotland and Northern Ireland in clause 19.3(d).
 4. **Online Safety Act 2023.** Staff can post content seen by other users (handovers, issues, comments, photos), so the Service may be a user-to-user service. The internal business services exemption (Sch 1 para 7) needs the business itself to be "the provider"; s.226(2) treats the provider as the entity controlling who can use the user-to-user part. Customers' admins control membership, which supports the exemption, but there is a credible argument either way **[V]** for the statute — https://www.legislation.gov.uk/ukpga/2023/50/schedule/1, https://www.legislation.gov.uk/ukpga/2023/50/section/226; application **[A]**. Clause 7.3 adds a light reporting route regardless. Advise whether OSA terms-of-service provisions are needed and keep a written scope assessment on file.
 5. **DMCC Act subscription rules.** The DMCC Act 2024 subscription regime is consumer-only and not yet in force at 05/12/2026; reported start 01/01/2027 under draft regulations (Lexology, 10/2026) vs Spring 2027 (Taylor Wessing, 04/2026) — conflicting **[S]** — https://www.lexology.com/library/detail.aspx?g=6c4dab05-31df-4479-b713-f66f47c95be0, https://www.taylorwessing.com/en/insights-and-events/insights/2026/04/subscription-contracts. It should not apply to genuine B2B customers, but confirm, and re-check legislation.gov.uk in January 2027. The renewal reminder in clause 16.2 is good practice, not a legal requirement for B2B.
