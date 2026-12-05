@@ -1459,8 +1459,11 @@
       "errors": {
         "invalid": "Please fill in your business name, your name and a valid email address.",
         "limit": "We've already received a request from this email. We'll be in touch.",
-        "generic": "Something went wrong. Please try again."
-      }
+        "generic": "Something went wrong. Please try again.",
+        "check": "We couldn't confirm the form was sent from this page. Please try again."
+      },
+      "checking": "Getting the form ready…",
+      "checkFailed": "This form needs JavaScript and an up-to-date browser. Please reload the page and try again."
     },
     "pending": {
       "title": "Your access isn't set up yet",

@@ -1,18 +1,38 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Send } from "lucide-react";
+import { Loader2, Send } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, Input, Textarea } from "@/components/ui/form-controls";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { SubmitButton } from "@/components/forms/submit-button";
+import { solveChallenge, type AccessChallenge } from "@/lib/proof-of-work";
 import { requestAccess, type RequestAccessState } from "./actions";
 
-export function RequestAccessForm() {
+export function RequestAccessForm({ challenge: first }: { challenge: AccessChallenge | null }) {
   const t = useTranslations("access.request");
   const [state, action] = useActionState<RequestAccessState, FormData>(requestAccess, {});
+  // The server sends a new challenge when the last one expired or was refused.
+  const challenge = state.challenge ?? first;
+  const [solved, setSolved] = useState<{ challenge: string; solution: string } | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (!challenge) return;
+    const ctrl = new AbortController();
+    solveChallenge(challenge, ctrl.signal)
+      .then((solution) => {
+        if (solution) setSolved({ challenge: challenge.challenge, solution });
+        else if (!ctrl.signal.aborted) setFailed(true);
+      })
+      .catch(() => setFailed(true));
+    return () => ctrl.abort();
+  }, [challenge]);
+
+  const ready = !!challenge && solved?.challenge === challenge.challenge;
 
   if (state.status === "sent") {
     return (
@@ -92,7 +112,24 @@ export function RequestAccessForm() {
             <label htmlFor="ra-website">Website</label>
             <input id="ra-website" name="website" tabIndex={-1} autoComplete="off" />
           </div>
-          <SubmitButton className="w-full">{t("submit")}</SubmitButton>
+          {challenge ? (
+            <>
+              <input type="hidden" name="challenge" value={challenge.challenge} />
+              <input type="hidden" name="signature" value={challenge.signature} />
+              <input type="hidden" name="solution" value={ready ? solved.solution : ""} />
+            </>
+          ) : null}
+          {ready ? (
+            <SubmitButton className="w-full">{t("submit")}</SubmitButton>
+          ) : (
+            <Button type="button" size="lg" className="w-full" disabled>
+              {failed || !challenge ? null : <Loader2 className="animate-spin" aria-hidden />}
+              {t("submit")}
+            </Button>
+          )}
+          <p role="status" className="text-muted-foreground text-center text-sm">
+            {ready ? null : failed || !challenge ? t("checkFailed") : t("checking")}
+          </p>
           <p className="text-muted-foreground text-center text-sm">
             {t("haveAccount")}{" "}
             <Link href="/sign-in" className="text-primary font-semibold hover:underline">

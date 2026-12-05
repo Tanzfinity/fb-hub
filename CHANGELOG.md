@@ -40,10 +40,11 @@ An internal review of the whole product, not a penetration test. Details, findin
   - storage rules;
   - the full git history for secrets;
   - library advisories: 1 moderate, in a part of `glob` the app never runs.
+- **Done at the owner's request (05/12/2026: "You can do this for me"):**
+  - **Spam check on Request access, with no outside service.** While the person types, the page quietly does about a second of work that the database verifies. A request is refused if the check is missing, wrong, too fast (under 3 seconds), over 2 hours old or used twice. There is no puzzle to solve. The form needs JavaScript and says so if the check cannot run. Migration `p8b_request_access_challenge`; test `access_challenge_test.sql` 9/9.
+  - **Scripts need a fresh random nonce on every page**, so injected scripts are blocked. Every page is now rendered per request.
 - **Left to the owner** (LAUNCH_REMINDERS):
   - leaked-password protection and the `pg_net` schema (Supabase settings);
-  - a CAPTCHA for the request-access form;
-  - nonces to replace inline scripts in the CSP;
   - a paid penetration test.
 
 ### Added — 04/12/2026 · Phase 8A Assistant: AI Stages F–G without live AI (owner: "Start Phase 8 and lets do everything except the live AI calls") — approved by the owner 04/12/2026 ("I approve 8A but we will come back later to it")

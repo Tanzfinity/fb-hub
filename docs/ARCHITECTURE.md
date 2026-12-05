@@ -63,7 +63,7 @@ A monorepo (Turborepo) is **not** needed yet; split only if native apps arrive.
 
 ## 3a. Server request flow (implemented)
 
-1. `src/proxy.ts` → refreshes the session cookie; signed-out users hitting `/app/*` or `/onboarding` are redirected to `/sign-in?next=…` (open-redirect safe).
+1. `src/proxy.ts` → sets a fresh CSP script nonce for the request (`src/lib/csp.ts`), refreshes the session cookie; signed-out users hitting `/app/*` or `/onboarding` are redirected to `/sign-in?next=…` (open-redirect safe).
 2. `src/core/tenancy.ts#getWorkspace(slug)` → verifies the user with the Auth server, loads the organisation **through RLS** (a non-member gets a 404, indistinguishable from "does not exist"), the membership, role permissions and enabled modules. Deduplicated per request with React `cache`.
 3. Pages/actions use `can()` / `requirePermission()` / `requireModule()` from the same workspace object. Navigation is built from these, so employees only see what applies to them.
 4. Every Server Action validates input with Zod schemas from `src/core/schemas.ts`.
@@ -161,7 +161,7 @@ Scope for MVP: **checklist completion, temperature entries, handover notes**. No
 
 ## 10. Public website vs app
 
-Same Next.js app. Marketing pages are static (SSG) for performance and zero runtime cost. App routes are dynamic and authenticated via middleware that refreshes the Supabase session.
+Same Next.js app. Marketing pages were static (SSG); since 05/12/2026 every page is rendered per request so it can carry the CSP script nonce (a small cost on the landing and help pages, accepted for security). App routes are dynamic and authenticated via middleware that refreshes the Supabase session.
 
 ## 11. Future native apps
 
@@ -196,6 +196,7 @@ The PWA is the mobile strategy until there is evidence (push reliability on iOS,
 | 01/12/2026 | Modules talk through the database (e.g. SOP publish → training assignment trigger), not through imports; shared helpers live in `src/core` or `src/components` | Implemented |
 | 01/12/2026 | Writes to tables with non-updatable key columns use update-then-insert, not PostgREST upsert (which also updates key columns) | Implemented |
 | 01/12/2026 | Theme preference is stored on the device and applied by an inline pre-paint script, so pages stay statically renderable; saving it to the profile comes later | Implemented |
+| 05/12/2026 | Content Security Policy built per request in `src/proxy.ts` with a random nonce (`script-src 'self' 'nonce-…' 'strict-dynamic'`, no inline scripts without it); every page is rendered dynamically as a result. Styles keep `'unsafe-inline'` for React style attributes | Implemented |
 | 01/12/2026 | "Properties" is an interface name for the existing `locations` table; no schema rename | Implemented |
 | 02/12/2026 | Current property is an httpOnly cookie per organisation (`src/core/properties.ts`), validated against the properties the user may use; it filters lists, while RLS remains the access control | Implemented |
 | 02/12/2026 | Workspaces are created only with approval (access grants or platform admin), enforced by a trigger on `organisations`; no online payment or self-service subscription | Implemented |

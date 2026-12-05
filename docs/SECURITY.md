@@ -301,8 +301,27 @@ An internal review, not a penetration test: it checks the rules in §2 across th
 - Database time for the Action Centre is 0.3–0.5 s for the demo manager. Page times measured from the cloud sandbox include about 250 ms per round trip to London, so they overstate what users see. They were also taken while the database test suites were running, so the Reports and dashboard times (5–11 s) need re-measuring on the deployed site.
 
 **Accepted or left to the owner**
-- The CSP still uses `'unsafe-inline'` for scripts and styles. Nonces need dynamic rendering of every page; revisit before launch.
-- The overall cap of 100 access requests a day could be filled by a spammer, which would block genuine requests that day. Consider a CAPTCHA (a vendor decision) before public launch.
+- Styles keep `'unsafe-inline'`: React `style` attributes need it, and CSS cannot run code. Scripts no longer do (see "Owner follow-up" below).
+- The request-access check (below) stops scripted posts and makes each request cost work, but a determined sender running a real browser can still fill the 100-a-day cap. If that happens, add a third-party CAPTCHA such as Cloudflare Turnstile. That is a new sub-processor, so it would need a privacy notice change.
+
+**Owner follow-up (05/12/2026: "You can do this for me")**
+- **Scripts need a nonce.** `src/proxy.ts` makes a fresh random nonce for every request and sets the CSP (`src/lib/csp.ts`):
+  - `script-src 'self' 'nonce-…' 'strict-dynamic'`, with no `'unsafe-inline'`;
+  - Next.js adds the nonce to its own scripts, and the root layout adds it to the theme script;
+  - an injected `<script>` tag or inline event handler is blocked.
+
+  As a result, every page is now rendered per request; only the icon and manifest stay static. The CSP moved from `next.config.ts` to the proxy. The other headers are unchanged. Unit tests are in `csp.test.ts`.
+- **A check on the request-access form, with no outside service** (migration `p8b_request_access_challenge`):
+  - The page gets a challenge signed with a key that only the database can read.
+  - While the person types, the browser finds a number whose SHA-256 with the challenge starts with 17 zero bits. This takes about 1–3 seconds, done in batches so the page stays responsive.
+  - `request_access()` refuses the request unless:
+    - the signature is right;
+    - the answer is right;
+    - the page was loaded at least 3 seconds and at most 2 hours earlier;
+    - the challenge has not been used before (used challenges are kept 3 hours).
+  - The old five-argument function without the check was dropped, so the check cannot be skipped.
+  - The challenge contains no personal data. There is no puzzle to solve, which helps accessibility. The form now needs JavaScript and says so if the check cannot run.
+  - Tests: `access_challenge_test.sql` 9/9 (signature, answer, too fast, expired, replay, the old function gone, private helpers closed to signed-out visitors), `proof-of-work.test.ts`, and `access_demo_test.sql` updated.
 - These Supabase settings are the owner's to change (LAUNCH_REMINDERS §1):
   - leaked-password protection;
   - the `pg_net` extension in the `public` schema.
@@ -325,7 +344,7 @@ An internal review, not a penetration test: it checks the rules in §2 across th
 8. **Storage**: private buckets only, org-prefixed paths, storage RLS, signed URLs with short expiry, MIME/size validation.
 9. **Audit trail** for auth events, role/permission changes, module changes, publish/approve actions, and edits to regulated records.
 10. **Dependencies**: lockfile committed, Dependabot/`npm audit` in CI, minimal dependencies.
-11. **Headers**: CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` (camera allowed for evidence capture only on app origin).
+11. **Headers**: CSP with a per-request script nonce (`src/proxy.ts`, no `'unsafe-inline'` for scripts), HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` (camera allowed for evidence capture only on app origin).
 12. **Auth**: email confirmation on, password minimum 10 characters + breached-password check where available, rate limits on auth endpoints, MFA offered to Owner/Admin roles (Phase 6+), session refresh in middleware.
 13. **Tests**: every tenant table gets RLS tests proving user A cannot read/write org B, and lower roles cannot perform higher-role actions.
 

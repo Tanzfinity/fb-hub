@@ -4,6 +4,7 @@ do $t$
 declare
   anon_u uuid := gen_random_uuid(); plain uuid := gen_random_uuid(); granted uuid := gen_random_uuid();
   sfx text := substr(md5(random()::text),1,8); v_slug text; v_slug2 text; v_demo text; n int; ok boolean; r record; res text := '';
+  v_ch text; v_sig text; v_sol bigint;
 begin
   insert into auth.users (id, instance_id, aud, role, email, is_anonymous, created_at, updated_at) values
    (anon_u, '00000000-0000-0000-0000-000000000000','authenticated','authenticated', null, true, now(), now()),
@@ -19,7 +20,15 @@ begin
   if not ok then raise exception 'TEST FAILED: D1 ungated org creation'; end if;
   select count(*) into n from public.access_requests;
   if n <> 0 then raise exception 'TEST FAILED: D1 non-admin reads requests'; end if;
-  perform public.request_access('The Test Inn', 'Pat Tester', 'pat-'||sfx||'@example.test', null, 'Hello');
+  reset role;
+  -- A solved challenge from 10 seconds ago (see access_challenge_test.sql)
+  v_ch := 'v1.' || (floor(extract(epoch from now())) - 10)::bigint || '.' || encode(extensions.gen_random_bytes(16), 'hex');
+  v_sig := private.access_challenge_sign(v_ch);
+  v_sol := 0;
+  while not private.access_challenge_solved(v_ch, v_sol::text, private.access_challenge_bits()) loop v_sol := v_sol + 1; end loop;
+  perform set_config('request.jwt.claims', json_build_object('sub', plain, 'role','authenticated')::text, true);
+  set local role authenticated;
+  perform public.request_access('The Test Inn', 'Pat Tester', 'pat-'||sfx||'@example.test', null, 'Hello', v_ch, v_sig, v_sol::text);
   reset role;
   res := res || 'D1 ok; ';
 

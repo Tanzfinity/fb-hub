@@ -1,8 +1,18 @@
 import type { NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/proxy";
+import { buildCsp, newNonce } from "@/lib/csp";
 
 export async function proxy(request: NextRequest) {
-  return updateSession(request);
+  // A fresh nonce for every page: Next.js reads it from the request's CSP header and
+  // adds it to its scripts; the layout adds it to the theme script (x-nonce).
+  const nonce = newNonce();
+  const csp = buildCsp(nonce, process.env.NODE_ENV !== "production");
+  const response = await updateSession(request, {
+    "x-nonce": nonce,
+    "content-security-policy": csp,
+  });
+  response.headers.set("Content-Security-Policy", csp);
+  return response;
 }
 
 export const config = {

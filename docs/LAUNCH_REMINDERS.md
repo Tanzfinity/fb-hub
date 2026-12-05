@@ -21,7 +21,7 @@ From PROGRESS.md §8 and COMPLIANCE_CHECKLIST §7:
 - [ ] **Domain.**
 - [ ] **Legal review**: terms, privacy policy, DPA, cookie statement, allergen and food safety wording (7.3, 1.2, 1.4).
 - [ ] **Penetration test** before scale (2.9). Phase 8B was an internal review only (SECURITY.md §1ab).
-- [ ] **CAPTCHA on the request-access form** (a vendor choice): today a spammer could use up the 100-a-day overall limit and block genuine requests for that day.
+- [x] **Spam check on the request-access form**: done 05/12/2026 without an outside service (a browser proof-of-work check, SECURITY.md §1ab). If spam still fills the 100-a-day limit, consider a third-party CAPTCHA such as Turnstile (new sub-processor and privacy notice change).
 - [ ] **AI budget and switching on live answers** (Phase 8A built in practice mode). Steps: approve a monthly AI budget and record it in BUDGET.md; open an Anthropic API account and set a spend limit there; accept its commercial terms and DPA (add Anthropic as a sub-processor, COMPLIANCE 12.2); add `ANTHROPIC_API_KEY` in Vercel (server only, never committed); re-check model prices and the models in `src/modules/assistant/live.ts`; then a business manager chooses AI answers in Assistant → Settings. Test with the monthly limit set low first.
 - [ ] **AI answers when the main model is busy or declines:** today a declined or failed live answer is logged and the person is told to try again; consider a fallback model before launch.
 
@@ -65,7 +65,7 @@ Accessibility:
 - [ ] Customer interviews: 8–12 operator conversations (still open).
 
 - [ ] Phase 8A Assistant: approved 04/12/2026, owner will re-check it before launch. Live AI answers are off until the steps in §2 are done.
-- [ ] Phase 8B security and performance review (05/12/2026): awaiting the owner's review. Left open: the CSP still allows inline scripts (nonces need every page rendered per request); the `glob` advisory reached through `exceljs` (no fix yet, the vulnerable part is not used).
+- [ ] Phase 8B security and performance review (05/12/2026): awaiting the owner's review. Inline scripts are now blocked by a per-request nonce (05/12/2026). Left open: the `glob` advisory reached through `exceljs` (no fix yet, the vulnerable part is not used).
 
 ## 5. Deferred features (not started; each needs approval)
 

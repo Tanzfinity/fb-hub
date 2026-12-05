@@ -1827,9 +1827,19 @@ export type Database = {
         Returns: undefined;
       };
       request_access: {
-        Args: { p_business_name: string; p_contact_name: string; p_email: string; p_phone?: string | null; p_message?: string | null };
+        Args: {
+          p_business_name: string;
+          p_contact_name: string;
+          p_email: string;
+          p_phone: string | null;
+          p_message: string | null;
+          p_challenge: string;
+          p_signature: string;
+          p_solution: string;
+        };
         Returns: undefined;
       };
+      access_challenge: { Args: Record<string, never>; Returns: Json };
       sop_acknowledgement_status: {
         Args: { p_version_id: string };
         Returns: { user_id: string; full_name: string | null; email: string | null; acknowledged_at: string | null }[];

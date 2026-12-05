@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
+import { headers } from "next/headers";
 import { getMessages, getTranslations } from "next-intl/server";
 import { pickClientMessages } from "@/i18n/client-namespaces";
 import "./globals.css";
@@ -34,7 +35,9 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const [t, messages] = await Promise.all([getTranslations("common"), getMessages()]);
+  const [t, messages, h] = await Promise.all([getTranslations("common"), getMessages(), headers()]);
+  // Set per request by src/proxy.ts; the CSP only lets scripts with it run.
+  const nonce = h.get("x-nonce") ?? undefined;
   // Only the sections browser code uses (see client-namespaces.ts), not the whole file.
   const clientMessages = pickClientMessages(messages);
   return (
@@ -45,7 +48,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="flex min-h-full flex-col">
         <a

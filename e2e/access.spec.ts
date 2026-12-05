@@ -27,6 +27,11 @@ test("Access: request form, waiting screen and admin protection", async ({ page 
     await page.getByLabel("Business name").fill("E2E Test Inn");
     await page.getByLabel("Your name").fill("Pat Tester");
     await page.getByLabel("Work email").fill(`e2e-request-${Date.now()}@fbhub.test`);
+    // The page's spam check runs while the form is filled in; it is refused under 3 seconds.
+    await expect(page.locator("button[type=submit]", { hasText: "Send request" })).toBeEnabled({
+      timeout: 30_000,
+    });
+    await page.waitForTimeout(3_000);
     await page.getByRole("button", { name: "Send request" }).click();
     await expect(page.getByText("Thank you, we've got your request")).toBeVisible();
   });

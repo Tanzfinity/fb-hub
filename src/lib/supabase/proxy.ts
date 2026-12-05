@@ -19,8 +19,17 @@ const AUTH_PAGES = ["/sign-in", "/sign-up", "/forgot-password"];
  * coarse route protection. This is a convenience redirect only — real
  * authorisation happens in server code and in Row Level Security.
  */
-export async function updateSession(request: NextRequest) {
-  let response = NextResponse.next({ request });
+export async function updateSession(
+  request: NextRequest,
+  extraHeaders: Record<string, string> = {},
+) {
+  // Passes the (possibly refreshed) cookies and the extra headers on to the page.
+  const next = () => {
+    const headers = new Headers(request.headers);
+    for (const [k, v] of Object.entries(extraHeaders)) headers.set(k, v);
+    return NextResponse.next({ request: { headers } });
+  };
+  let response = next();
 
   const supabase = createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -32,7 +41,7 @@ export async function updateSession(request: NextRequest) {
         },
         setAll(cookiesToSet, headers) {
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-          response = NextResponse.next({ request });
+          response = next();
           cookiesToSet.forEach(({ name, value, options }) =>
             response.cookies.set(name, value, options),
           );
