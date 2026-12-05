@@ -53,6 +53,7 @@ export const PERMISSIONS = [
   "events.view",
   "events.manage",
   "events.sheets",
+  "events.menu",
   "assistant.ask",
   "assistant.copilot",
   "assistant.manage",

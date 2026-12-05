@@ -3,7 +3,8 @@
 -- T05 extra fields, T06 field answers, T07 templates, T08 priced lines locked for sheet writers,
 -- T09 stale line ids, T10 applying a template, T11 closed events, T12 extra fields on issued sheets,
 -- T13 named readers, T14 department readers, T15 who assigns readers and who reads the reader rows,
--- T16 reader notifications and removal, T17 share audit.
+-- T16 reader notifications and removal, T17 share audit, T18 events.menu permission, T19 adding
+-- menu versions, T20 who sees menus and their files, T21 menus on issued sheets and withdrawal.
 -- Self-rolling-back. success -> "EVENTS SHEETS TESTS PASSED (n/n)". Development database only.
 do $t$
 declare
@@ -16,7 +17,10 @@ declare
   -- readers (a role with no events permission): uk1 kitchen at site 1, uk2 kitchen at site 2,
   -- ubar bar at site 1, upo porter at site 1 with no department
   uk1 uuid := gen_random_uuid(); uk2 uuid := gen_random_uuid(); ubar uuid := gen_random_uuid();
-  upo uuid := gen_random_uuid(); r_none uuid; dk uuid; dbar uuid; dfar uuid; e7 uuid; ids uuid[];
+  upo uuid := gen_random_uuid();
+  -- menus: uhc head chef at site 1; e8 provisional event at site 1, e9 for the version cap
+  uhc uuid := gen_random_uuid(); e8 uuid; e9 uuid; mid uuid; p1 text; p2 text; p3 text; px text; lo_n int;
+  r_none uuid; dk uuid; dbar uuid; dfar uuid; e7 uuid; ids uuid[];
   e5 uuid; e6 uuid; f2v int; lo uuid; tpx uuid; f3 uuid; tp2 uuid; lp uuid; lu uuid; mvo uuid; r_vo uuid; e1 uuid; e2 uuid; e3 uuid; e4 uuid; f1 uuid; tn text; sc_i int; f2 uuid; tp uuid; msg text; st text; sc timestamptz; txt text;
   sfx text := substr(md5(random()::text), 1, 8);
   org_a uuid; org_b uuid; loc uuid; loc2 uuid; mm uuid; mv uuid; ms uuid; ms2 uuid;
@@ -34,11 +38,12 @@ declare
   c_k2 text := json_build_object('sub', uk2, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_bar text := json_build_object('sub', ubar, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_po text := json_build_object('sub', upo, 'role', 'authenticated', 'aal', 'aal1')::text;
+  c_hc text := json_build_object('sub', uhc, 'role', 'authenticated', 'aal', 'aal1')::text;
 begin
   insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
   select x, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
          'ev-' || substr(x::text, 1, 8) || '-' || sfx || '@example.test', now(), now(), now()
-  from unnest(array[uo, um, uv, us, us2, ub, uvo, uk1, uk2, ubar, upo]) as x;
+  from unnest(array[uo, um, uv, us, us2, ub, uvo, uk1, uk2, ubar, upo, uhc]) as x;
   insert into public.access_grants (email) select email from auth.users where email like '%' || sfx || '%' on conflict do nothing;
 
   perform set_config('request.jwt.claims', c_o, true);
@@ -118,18 +123,20 @@ begin
   -- the other business has rows too
   insert into public.ev_fields (organisation_id, name, position) values (org_b, 'Cake', 0);
 
-  -- T01 The other business's owner sees nothing of organisation A in the three new tables
+  -- T01 The other business's owner sees nothing of organisation A in the new tables (ev_menus
+  -- again in T20, once menus exist)
   perform set_config('request.jwt.claims', c_b, true);
   set local role authenticated;
   select (select count(*) from public.ev_fields where organisation_id = org_a)
        + (select count(*) from public.ev_event_field_values)
-       + (select count(*) from public.ev_sheet_templates) into n;
+       + (select count(*) from public.ev_sheet_templates)
+       + (select count(*) from public.ev_menus) into n;
   reset role;
   if n <> 0 then raise exception 'EVENTS SHEETS TEST FAILED: T01 other business sees % rows', n; end if;
   npass := npass + 1;
 
   -- T02 Nothing for anon
-  for tn in select unnest(array['ev_fields', 'ev_event_field_values', 'ev_sheet_templates', 'ev_sheet_readers']) loop
+  for tn in select unnest(array['ev_fields', 'ev_event_field_values', 'ev_sheet_templates', 'ev_sheet_readers', 'ev_menus']) loop
     if has_table_privilege('anon', 'public.' || tn, 'select') or has_table_privilege('anon', 'public.' || tn, 'insert') then
       raise exception 'EVENTS SHEETS TEST FAILED: T02 anon has access to %', tn;
     end if;
@@ -139,11 +146,14 @@ begin
   -- T03 No direct writes, even for the owner and a manager
   perform set_config('request.jwt.claims', c_m, true);
   set local role authenticated;
-  for tn in select unnest(array['ev_fields', 'ev_event_field_values', 'ev_sheet_templates', 'ev_sheet_readers']) loop
+  for tn in select unnest(array['ev_fields', 'ev_event_field_values', 'ev_sheet_templates', 'ev_sheet_readers', 'ev_menus']) loop
     ok := false;
     begin
       if tn = 'ev_sheet_readers' then
         insert into public.ev_sheet_readers (organisation_id, event_id, user_id) values (org_a, e2, um);
+      elsif tn = 'ev_menus' then
+        insert into public.ev_menus (organisation_id, event_id, version, file_path, file_name, mime_type, size_bytes)
+        values (org_a, e2, 1, org_a || '/' || e2 || '/' || um || '/direct.pdf', 'Direct', 'application/pdf', 100);
       elsif tn = 'ev_fields' then
         insert into public.ev_fields (organisation_id, name, position) values (org_a, 'Direct', 1);
       elsif tn = 'ev_event_field_values' then
@@ -822,6 +832,241 @@ begin
     raise exception 'EVENTS SHEETS TEST FAILED: T17 refused shares were audited'; end if;
   npass := npass + 1;
 
-  raise exception 'EVENTS SHEETS TESTS PASSED (%/17)', npass;
+  -- T18 events.menu: on the Head Chef template and its system roles; a team member without it
+  -- cannot add a menu; anon has nothing
+  if not exists (select 1 from public.role_template_permissions where role_key = 'head_chef' and permission_key = 'events.menu')
+     or not exists (select 1 from public.role_permissions rp join public.roles r on r.id = rp.role_id
+                    where r.organisation_id = org_a and r.key = 'head_chef' and rp.permission_key = 'events.menu') then
+    raise exception 'EVENTS SHEETS TEST FAILED: T18 head chef template or role lacks events.menu'; end if;
+  if exists (select 1 from public.role_template_permissions where role_key = 'team_member' and permission_key = 'events.menu') then
+    raise exception 'EVENTS SHEETS TEST FAILED: T18 team member template holds events.menu'; end if;
+  insert into public.memberships (organisation_id, user_id, role_id)
+  select org_a, uhc, r.id from public.roles r where r.organisation_id = org_a and r.key = 'head_chef';
+  insert into public.employee_assignments (organisation_id, membership_id, location_id)
+  select org_a, m.id, loc from public.memberships m where m.organisation_id = org_a and m.user_id = uhc;
+  insert into public.ev_events (organisation_id, location_id, title, event_type, status, starts_at, ends_at, guests)
+  values (org_a, loc, 'EV menu', 'party', 'provisional', d0 + interval '4 days', d0 + interval '4 days 4 hours', 50)
+  returning id into e8;
+  p1 := org_a || '/' || e8 || '/' || uhc || '/menu-v1.pdf';
+  p2 := org_a || '/' || e8 || '/' || uhc || '/menu-v2.png';
+  -- the team member (a sheet writer without events.menu) cannot upload or add a menu
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  st := null;
+  begin insert into storage.objects (bucket_id, name, owner_id, metadata)
+        values ('event-menus', org_a || '/' || e8 || '/' || us || '/mine.pdf', us::text, '{"mimetype":"application/pdf","size":100}');
+  exception when others then st := sqlstate; end;
+  if st is distinct from '42501' then reset role; raise exception 'EVENTS SHEETS TEST FAILED: T18 team member uploaded a menu file (%)', st; end if;
+  st := null;
+  begin perform public.ev_add_menu(org_a, e8, org_a || '/' || e8 || '/' || us || '/mine.pdf', 'Menu');
+  exception when others then st := sqlstate; end;
+  reset role;
+  if st is distinct from '42501' then raise exception 'EVENTS SHEETS TEST FAILED: T18 team member added a menu (%)', st; end if;
+  if has_table_privilege('anon', 'public.ev_menus', 'select') or has_table_privilege('anon', 'public.ev_menus', 'insert') then
+    raise exception 'EVENTS SHEETS TEST FAILED: T18 anon has access to ev_menus'; end if;
+  set local role anon;
+  st := null;
+  begin perform 1 from public.ev_menus limit 1;
+  exception when others then st := sqlstate; end;
+  reset role;
+  if st is distinct from '42501' then raise exception 'EVENTS SHEETS TEST FAILED: T18 anon read ev_menus (%)', st; end if;
+  npass := npass + 1;
+
+  -- T19 Adding menus: the head chef uploads into their own folder and adds versions 1 and 2;
+  -- other folders, other events, wrong types or sizes, reused files, a 21st version and closed
+  -- events are refused
+  perform set_config('request.jwt.claims', c_hc, true);
+  set local role authenticated;
+  insert into storage.objects (bucket_id, name, owner_id, metadata)
+  values ('event-menus', p1, uhc::text, '{"mimetype":"application/pdf","size":204800}'),
+         ('event-menus', p2, uhc::text, '{"mimetype":"image/png","size":10485760}');
+  v := public.ev_add_menu(org_a, e8, p1, ' Summer menu.pdf ');
+  n := public.ev_add_menu(org_a, e8, p2, 'Summer menu (final).png');
+  if v <> 1 or n <> 2 then reset role; raise exception 'EVENTS SHEETS TEST FAILED: T19 versions % / %', v, n; end if;
+  -- uploading into someone else's folder is refused by the bucket
+  st := null;
+  begin insert into storage.objects (bucket_id, name, owner_id, metadata)
+        values ('event-menus', org_a || '/' || e8 || '/' || us || '/x.pdf', uhc::text, '{"mimetype":"application/pdf","size":100}');
+  exception when others then st := sqlstate; end;
+  if st is distinct from '42501' then reset role; raise exception 'EVENTS SHEETS TEST FAILED: T19 uploaded into another folder (%)', st; end if;
+  -- the other event's folder (e3 is a confirmed event at site 1) is fine to upload to, but not to add to e8
+  px := org_a || '/' || e3 || '/' || uhc || '/other-event.pdf';
+  insert into storage.objects (bucket_id, name, owner_id, metadata)
+  values ('event-menus', px, uhc::text, '{"mimetype":"application/pdf","size":100}');
+  reset role;
+  select sheet_changed_at into sc from public.ev_events where id = e8;
+  if sc is null then raise exception 'EVENTS SHEETS TEST FAILED: T19 adding a menu did not mark the sheet changed'; end if;
+  select file_name, mime_type, size_bytes, uploaded_by into txt, st, n, mid from public.ev_menus where event_id = e8 and version = 1;
+  if txt is distinct from 'Summer menu.pdf' or st is distinct from 'application/pdf' or n is distinct from 204800 or mid is distinct from uhc then
+    raise exception 'EVENTS SHEETS TEST FAILED: T19 stored % / % / % / %', txt, st, n, mid; end if;
+  -- fixture objects that the bucket rules would not let the head chef create (test setup only)
+  insert into storage.objects (bucket_id, name, owner_id, metadata) values
+    ('event-menus', org_a || '/' || e8 || '/' || us || '/someone-else.pdf', us::text, '{"mimetype":"application/pdf","size":100}'),
+    ('event-menus', org_a || '/' || e8 || '/' || uhc || '/notes.txt', uhc::text, '{"mimetype":"text/plain","size":100}'),
+    ('event-menus', org_a || '/' || e8 || '/' || uhc || '/huge.pdf', uhc::text, '{"mimetype":"application/pdf","size":10485761}'),
+    ('event-menus', org_a || '/' || e6 || '/' || uhc || '/cancelled.pdf', uhc::text, '{"mimetype":"application/pdf","size":100}');
+  perform set_config('request.jwt.claims', c_hc, true);
+  set local role authenticated;
+  for n in 1..7 loop
+    msg := null; st := null; txt := null;
+    begin
+      if n = 1 then perform public.ev_add_menu(org_a, e8, org_a || '/' || e8 || '/' || us || '/someone-else.pdf', 'Menu');
+      elsif n = 2 then perform public.ev_add_menu(org_a, e8, px, 'Menu');
+      elsif n = 3 then perform public.ev_add_menu(org_a, e8, org_a || '/' || e8 || '/' || uhc || '/never-uploaded.pdf', 'Menu');
+      elsif n = 4 then perform public.ev_add_menu(org_a, e8, org_a || '/' || e8 || '/' || uhc || '/notes.txt', 'Menu');
+      elsif n = 5 then perform public.ev_add_menu(org_a, e8, org_a || '/' || e8 || '/' || uhc || '/huge.pdf', 'Menu');
+      elsif n = 6 then perform public.ev_add_menu(org_a, e8, p1, 'Menu again');
+      else perform public.ev_add_menu(org_a, e6, org_a || '/' || e6 || '/' || uhc || '/cancelled.pdf', 'Menu');
+      end if;
+    exception when others then get stacked diagnostics msg = message_text, st = returned_sqlstate, txt = pg_exception_detail; end;
+    if st is distinct from 'P0001' or coalesce(txt, '') <> ''
+       or (n in (1, 2, 3) and msg is distinct from 'This file was not uploaded for this event. Upload it again.')
+       or (n in (4, 5) and msg is distinct from 'Attach a PDF, JPEG, PNG or WebP file of up to 10 MB.')
+       or (n = 6 and msg is distinct from 'This file has already been added.')
+       or (n = 7 and msg is distinct from 'This event is closed. Reopen it before changing it.') then
+      reset role; raise exception 'EVENTS SHEETS TEST FAILED: T19 refusal % gave % / % / %', n, st, msg, txt; end if;
+  end loop;
+  -- the other business's owner cannot add a menu to organisation A's event through their own business
+  perform set_config('request.jwt.claims', c_b, true);
+  st := null;
+  begin perform public.ev_add_menu(org_b, e8, p1, 'Menu');
+  exception when others then st := sqlstate; end;
+  reset role;
+  if st is distinct from '42501' then raise exception 'EVENTS SHEETS TEST FAILED: T19 other business added a menu (%)', st; end if;
+  if (select count(*) from public.ev_menus where event_id = e8) <> 2 then
+    raise exception 'EVENTS SHEETS TEST FAILED: T19 refused adds left % menus', (select count(*) from public.ev_menus where event_id = e8); end if;
+  -- a 21st version is refused (20 versions stored directly as fixture rows)
+  insert into public.ev_events (organisation_id, location_id, title, event_type, status, starts_at, ends_at, guests)
+  values (org_a, loc, 'EV menu cap', 'party', 'provisional', d0 + interval '5 days', d0 + interval '5 days 4 hours', 50)
+  returning id into e9;
+  insert into public.ev_menus (organisation_id, event_id, version, file_path, file_name, mime_type, size_bytes, uploaded_by)
+  select org_a, e9, g, org_a || '/' || e9 || '/' || uhc || '/v' || g || '.pdf', 'v' || g, 'application/pdf', 100, uhc
+  from generate_series(1, 20) g;
+  insert into storage.objects (bucket_id, name, owner_id, metadata)
+  values ('event-menus', org_a || '/' || e9 || '/' || uhc || '/v21.pdf', uhc::text, '{"mimetype":"application/pdf","size":100}');
+  perform set_config('request.jwt.claims', c_hc, true);
+  set local role authenticated;
+  msg := null; st := null;
+  begin perform public.ev_add_menu(org_a, e9, org_a || '/' || e9 || '/' || uhc || '/v21.pdf', 'v21');
+  exception when others then msg := sqlerrm; st := sqlstate; end;
+  reset role;
+  if msg is distinct from 'An event can have up to 20 menu versions.' or st is distinct from 'P0001' then
+    raise exception 'EVENTS SHEETS TEST FAILED: T19 21st version gave % / %', st, msg; end if;
+  npass := npass + 1;
+
+  -- T20 Who sees menus: sheet writers and menu holders see every version; view-only members and
+  -- readers see current versions once the event is confirmed; other businesses see nothing.
+  -- The files follow the same rule.
+  perform set_config('request.jwt.claims', c_vo, true);
+  set local role authenticated;
+  select count(*) into n from public.ev_menus where event_id = e8;
+  select count(*) into v from storage.objects where bucket_id = 'event-menus' and name in (p1, p2);
+  reset role;
+  if n <> 0 or v <> 0 then raise exception 'EVENTS SHEETS TEST FAILED: T20 view-only sees % menus / % files while provisional', n, v; end if;
+  -- the team member is given events.menu: uploads version 3 after confirmation, then withdraws it
+  insert into public.role_permissions (organisation_id, role_id, permission_key)
+  select org_a, r.id, 'events.menu' from public.roles r where r.organisation_id = org_a and r.key = 'team_member'
+  on conflict do nothing;
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  perform public.ev_save_sheet(org_a, e8, '[{"section":"food","description":"Three courses","quantity":50}]', '[]');
+  perform public.ev_set_status(org_a, e8, 'confirmed', null);
+  perform public.ev_set_sheet_readers(org_a, e8, array[]::uuid[], array[upo]);
+  p3 := org_a || '/' || e8 || '/' || us || '/menu-v3.webp';
+  perform set_config('request.jwt.claims', c_s, true);
+  insert into storage.objects (bucket_id, name, owner_id, metadata)
+  values ('event-menus', p3, us::text, '{"mimetype":"image/webp","size":5000}');
+  v := public.ev_add_menu(org_a, e8, p3, 'Draft menu.webp');
+  select id into mid from public.ev_menus where event_id = e8 and version = 3;
+  perform public.ev_withdraw_menu(org_a, mid);
+  select count(*) into n from public.ev_menus where event_id = e8;
+  select count(*) into sc_i from storage.objects where bucket_id = 'event-menus' and name in (p1, p2, p3);
+  reset role;
+  if v <> 3 or n <> 3 or sc_i <> 3 then raise exception 'EVENTS SHEETS TEST FAILED: T20 writer version % sees % menus / % files', v, n, sc_i; end if;
+  if (select withdrawn_by from public.ev_menus where id = mid) is distinct from us then
+    raise exception 'EVENTS SHEETS TEST FAILED: T20 withdrawal not recorded'; end if;
+  foreach txt in array array[c_vo, c_po] loop
+    perform set_config('request.jwt.claims', txt, true);
+    set local role authenticated;
+    select count(*), min(version), max(version) into n, v, sc_i from public.ev_menus where event_id = e8;
+    select count(*) into f2v from storage.objects where bucket_id = 'event-menus' and name in (p1, p2, p3);
+    select count(*) into lo_n from storage.objects where bucket_id = 'event-menus' and name = p3;
+    reset role;
+    if n <> 2 or v <> 1 or sc_i <> 2 or f2v <> 2 or lo_n <> 0 then
+      raise exception 'EVENTS SHEETS TEST FAILED: T20 % sees % menus (v% to v%) / % files / withdrawn file %', txt, n, v, sc_i, f2v, lo_n; end if;
+  end loop;
+  -- people with no route to the event: the bar reader (not on e8), the site 2 writer, the other business
+  foreach txt in array array[c_bar, c_s2, c_b] loop
+    perform set_config('request.jwt.claims', txt, true);
+    set local role authenticated;
+    select count(*) into n from public.ev_menus;
+    select count(*) into v from storage.objects where bucket_id = 'event-menus';
+    reset role;
+    if n <> 0 or v <> 0 then raise exception 'EVENTS SHEETS TEST FAILED: T20 % sees % menus / % files', txt, n, v; end if;
+  end loop;
+  npass := npass + 1;
+
+  -- T21 The issued sheet records the current menu; withdrawing it changes what the next issue
+  -- records; only the uploader or an events manager can withdraw
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  v := public.ev_issue_sheet(org_a, e8, null);
+  reset role;
+  select snapshot into snap from public.ev_sheet_versions where event_id = e8 and version = v;
+  if snap -> 'menu' ->> 'version' is distinct from '2' or snap -> 'menu' ->> 'file_name' is distinct from 'Summer menu (final).png'
+     or snap -> 'menu' ->> 'id' is distinct from (select id::text from public.ev_menus where event_id = e8 and version = 2)
+     or snap -> 'fields' is null or snap -> 'lines' -> 0 ->> 'description' is distinct from 'Three courses' then
+    raise exception 'EVENTS SHEETS TEST FAILED: T21 first snapshot menu % / lines %', snap -> 'menu', snap -> 'lines'; end if;
+  -- the readers fixture: the named reader was told about the issue (Task 8 behaviour kept)
+  if (select count(*) from public.notifications where recipient_id = upo and kind = 'events.sheet_issued' and link like '%' || e8 || '%') <> 1 then
+    raise exception 'EVENTS SHEETS TEST FAILED: T21 reader not notified of the issue'; end if;
+  select id into mid from public.ev_menus where event_id = e8 and version = 2;
+  -- the team member (events.menu, not the uploader, no events.manage) cannot withdraw version 2
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  st := null;
+  begin perform public.ev_withdraw_menu(org_a, mid);
+  exception when others then st := sqlstate; end;
+  if st is distinct from '42501' then reset role; raise exception 'EVENTS SHEETS TEST FAILED: T21 non-uploader withdrew a menu (%)', st; end if;
+  -- the other business's owner cannot either
+  perform set_config('request.jwt.claims', c_b, true);
+  st := null;
+  begin perform public.ev_withdraw_menu(org_b, mid);
+  exception when others then st := sqlstate; end;
+  reset role;
+  if st is distinct from '42501' then raise exception 'EVENTS SHEETS TEST FAILED: T21 other business withdrew a menu (%)', st; end if;
+  update public.ev_events set sheet_changed_at = null where id = e8;
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  perform public.ev_withdraw_menu(org_a, mid);
+  msg := null; st := null;
+  begin perform public.ev_withdraw_menu(org_a, mid);
+  exception when others then msg := sqlerrm; st := sqlstate; end;
+  if msg is distinct from 'This menu version is already withdrawn.' or st is distinct from 'P0001' then
+    reset role; raise exception 'EVENTS SHEETS TEST FAILED: T21 second withdrawal gave % / %', st, msg; end if;
+  if (select sheet_changed_at from public.ev_events where id = e8) is null then
+    reset role; raise exception 'EVENTS SHEETS TEST FAILED: T21 withdrawal did not mark the sheet changed'; end if;
+  v := public.ev_issue_sheet(org_a, e8, 'Menu version 2 withdrawn');
+  reset role;
+  select snapshot into snap from public.ev_sheet_versions where event_id = e8 and version = v;
+  if v <> 2 or snap -> 'menu' ->> 'version' is distinct from '1' then
+    raise exception 'EVENTS SHEETS TEST FAILED: T21 second snapshot (v%) menu %', v, snap -> 'menu'; end if;
+  -- the first issued version is unchanged, and a sheet with no current menu records null
+  if (select snapshot -> 'menu' ->> 'version' from public.ev_sheet_versions where event_id = e8 and version = 1) is distinct from '2' then
+    raise exception 'EVENTS SHEETS TEST FAILED: T21 the first issued version changed'; end if;
+  if (select snapshot -> 'menu' from public.ev_sheet_versions where event_id = e7 and version = 1) is distinct from 'null'::jsonb then
+    raise exception 'EVENTS SHEETS TEST FAILED: T21 a sheet without a menu recorded %',
+      (select snapshot -> 'menu' from public.ev_sheet_versions where event_id = e7 and version = 1); end if;
+  -- menu rows cannot be rewritten, even by their owner (only withdrawal, through the function)
+  perform set_config('request.jwt.claims', c_hc, true);
+  set local role authenticated;
+  st := null;
+  begin update public.ev_menus set file_name = 'Changed' where event_id = e8;
+  exception when others then st := sqlstate; end;
+  reset role;
+  if st is distinct from '42501' then raise exception 'EVENTS SHEETS TEST FAILED: T21 direct update allowed (%)', st; end if;
+  npass := npass + 1;
+
+  raise exception 'EVENTS SHEETS TESTS PASSED (%/21)', npass;
 end
 $t$;

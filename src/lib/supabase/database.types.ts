@@ -1109,6 +1109,12 @@ export type Database = {
         id: string; organisation_id: string; event_id: string; department_id: string | null; user_id: string | null;
         added_by: string | null; created_at: string;
       }>;
+      /** Menu files attached to an event, one row per version; withdrawn versions are kept. */
+      ev_menus: Tbl<{
+        id: string; organisation_id: string; event_id: string; version: number; file_path: string;
+        file_name: string; mime_type: string; size_bytes: number; uploaded_by: string | null;
+        uploaded_at: string; withdrawn_at: string | null; withdrawn_by: string | null;
+      }>;
       incident_reports: Tbl<{
         id: string; organisation_id: string; location_id: string; department_id: string | null;
         kind: string; severity: string; title: string; description: string | null;
@@ -1588,6 +1594,14 @@ export type Database = {
       ev_reader_options: {
         Args: { p_organisation_id: string; p_event_id: string };
         Returns: Json;
+      };
+      ev_add_menu: {
+        Args: { p_organisation_id: string; p_event_id: string; p_file_path: string; p_file_name: string };
+        Returns: number;
+      };
+      ev_withdraw_menu: {
+        Args: { p_organisation_id: string; p_menu_id: string };
+        Returns: undefined;
       };
       report_events: {
         Args: { p_org: string; p_from: string; p_to: string; p_location?: string | null };

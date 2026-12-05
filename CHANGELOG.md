@@ -4,6 +4,9 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Events sheet fields and templates, step 10 — 05/12/2026 (owner: "the Head chef can attach the menu for that event and save it in the event page with the function sheet")
+- Database and storage for event menus: new permission `events.menu` ("Attach event menus") for the Head Chef role (anyone with `events.manage` can attach menus too). A menu is a PDF, JPEG, PNG or WebP file of up to 10 MB in a new private bucket, `event-menus`, under the business's and event's folder; files open only through signed links. Each upload adds a new version (up to 20 per event); versions are never changed and can be withdrawn by the person who uploaded them or an events manager (hidden from the team, kept for the record). Uploading or withdrawing marks the sheet "changed since issued". Sheet writers and managers see every version; the team and sheet readers see current versions once the event is confirmed. The issued sheet records which menu version was current. Uploads and withdrawals go in the audit log. The screens arrive in the next step. Migrations `20261205210000`, `20261205210100`; `events_sheets_test.sql` 21/21.
+
 ### Events sheet fields and templates, step 9 — 05/12/2026
 - Sheet writers and managers get "Email sheet" (opens their email app with a short note and a link: no dietary details, prices or extra answers, no recipient) and "Print or save as PDF" on the issued sheet; each press is recorded first and never blocked if recording fails. The event page has a "Who can read the sheet" card (department tick list, people search by department, up to 20 departments and 50 people). Events shows in the menu for every member where the module is on; people with no events permission see "Function sheets shared with you", read-only, from the issued version only.
 
