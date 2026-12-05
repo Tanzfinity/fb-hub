@@ -67,7 +67,7 @@ Accessibility:
 - [ ] Phase 8A Assistant: approved 04/12/2026, owner will re-check it before launch. Live AI answers are off until the steps in §2 are done.
 - [ ] Phase 8B security and performance review: approved 05/12/2026, owner will re-check it before launch. Inline scripts are now blocked by a per-request nonce (05/12/2026). Left open: the `glob` advisory reached through `exceljs` (no fix yet, the vulnerable part is not used).
 - [ ] Phase 8C mobile and accessibility: approved 05/12/2026. Manual screen reader testing still open (§3, 6.1).
-- [ ] Phase 8D help guides and test scripts: done 05/12/2026, awaiting the owner's review. Before the pilot:
+- [ ] Phase 8D help guides and test scripts: approved 05/12/2026; the owner will come back to it. Before the pilot:
   - Run docs/UAT_TEST_SCRIPTS.md with real testers in a test business.
   - Retake the Help Centre screenshots after the next demo rebuild (`node scripts/help-screenshots.mjs`). The current ones show demo data from 04/12/2026, and the "Your shifts" screenshot shows the demo owner, who has no shifts.
   - Write guides still missing: checklist templates, SOP library, daily briefings, HR and pay with the payroll export, rota planning and budgets.

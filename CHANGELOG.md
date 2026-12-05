@@ -4,7 +4,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
-### Help guides and test scripts — 05/12/2026 · Phase 8D (owner: "I approve 8C, go ahead with 8D")
+### Help guides and test scripts — 05/12/2026 · Phase 8D (owner: "I approve 8C, go ahead with 8D") — approved by the owner 05/12/2026 ("I approve 8D but we will definitely come back to this one")
 - **Help Centre (`/help`):** 19 new step-by-step guides, 22 in all, with 42 new screenshots from the demo business (fictional people; nothing saved to the demo while taking them).
   - **Getting started:** turn on two-step sign-in.
   - **Setting up your business:** set up properties, departments and modules; invite your team.
