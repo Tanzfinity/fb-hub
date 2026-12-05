@@ -4,12 +4,18 @@ import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, Badge } from "@/components/ui/feedback";
-import { Input, Label } from "@/components/ui/form-controls";
+import { Input, Label, Select } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { uuidSchema } from "@/core/schemas";
-import { formatDateTime } from "@/core/time";
-import { setBusinessDemo, setBusinessModule, setBusinessSuspension } from "../../actions";
+import { contractEndDate, formatDate, formatDateTime, londonToday } from "@/core/time";
+import {
+  endGrant,
+  grantModule,
+  grantPlan,
+  setBusinessDemo,
+  setBusinessSuspension,
+} from "../../actions";
 import { requireAdmin } from "../../guard";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -31,14 +37,34 @@ type Business = {
   properties: { name: string; departments: number }[];
   roles: { role: string; people: number }[];
   owners: string[];
-  modules: { key: string; name: string; on: boolean; depends_on: string[] }[];
+  modules: { key: string; name: string; on: boolean; granted: boolean; depends_on: string[] }[];
+  grants: Grant[];
+  plan: {
+    grant_id: string;
+    key: string;
+    name: string;
+    valid_from: string;
+    valid_to: string | null;
+  } | null;
   last_activity: string | null;
   history: {
     action: string;
-    detail: { reason?: string; module?: string };
+    detail: { reason?: string; module?: string; plan?: string };
     at: string;
     by: string | null;
   }[];
+};
+
+type Grant = {
+  id: string;
+  kind: "module" | "package";
+  module_key: string | null;
+  package_key: string | null;
+  source: string;
+  valid_from: string;
+  valid_to: string | null;
+  note: string | null;
+  active: boolean;
 };
 
 /** One business: facts, plan controls and the history of admin actions. No operational data. */
@@ -48,9 +74,20 @@ export default async function AdminBusinessPage({ params }: PageProps<"/admin/bu
   const supabase = await requireAdmin(`/admin/businesses/${id}`);
   const t = await getTranslations("platformAdmin");
   const tb = await getTranslations("businessTypes");
-  const { data } = await supabase.rpc("admin_business", { p_org: id });
+  const [{ data }, { data: plans }] = await Promise.all([
+    supabase.rpc("admin_business", { p_org: id }),
+    supabase.from("plans").select("key, name, module_keys").is("archived_at", null).order("name"),
+  ]);
   const b = data as Business | null;
   if (!b) notFound();
+  const planModules = new Set(plans?.find((p) => p.key === b.plan?.key)?.module_keys ?? []);
+  const activeExtras = b.grants.filter((g) => g.active && g.kind === "module");
+  const ungranted = b.modules.filter((m) => !m.granted);
+  const today = londonToday();
+  const dates = (from: string, to: string | null) =>
+    to
+      ? t("business.datesUntil", { from: formatDate(from), to: contractEndDate(to) })
+      : t("business.dates", { from: formatDate(from) });
   const people = b.roles.reduce((s, r) => s + r.people, 0);
   const moduleName = new Map(b.modules.map((m) => [m.key, m.name]));
 
@@ -128,43 +165,171 @@ export default async function AdminBusinessPage({ params }: PageProps<"/admin/bu
 
       <Card>
         <CardHeader>
-          <CardTitle>{t("business.modules")}</CardTitle>
-          <CardDescription>{t("business.modulesHint")}</CardDescription>
+          <CardTitle>{t("business.plan")}</CardTitle>
+          <CardDescription>{t("business.planHint")}</CardDescription>
         </CardHeader>
-        <CardContent>
-          <ul className="divide-border flex flex-col divide-y">
-            {b.modules.map((m) => (
-              <li
-                key={m.key}
-                className="flex flex-wrap items-center justify-between gap-3 py-2 text-sm"
-              >
+        <CardContent className="flex flex-col gap-6">
+          <section className="flex flex-col gap-3" aria-labelledby="plan-heading">
+            <h3 id="plan-heading" className="eyebrow">
+              {t("business.currentPlan")}
+            </h3>
+            {b.plan ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
                 <span>
-                  <span className="font-medium">{m.name}</span>
-                  {m.depends_on.length ? (
-                    <span className="text-muted-foreground text-xs">
-                      {" "}
-                      · {t("business.needs", { modules: m.depends_on.join(", ") })}
-                    </span>
+                  <span className="font-medium">{b.plan.name}</span>
+                  <span className="text-muted-foreground">
+                    {" "}
+                    · {dates(b.plan.valid_from, b.plan.valid_to)}
+                  </span>
+                </span>
+                <ActionForm action={endGrant}>
+                  <input type="hidden" name="grantId" value={b.plan.grant_id} />
+                  <SubmitButton size="sm" variant="secondary">
+                    {t("business.endPlan")}
+                  </SubmitButton>
+                </ActionForm>
+              </div>
+            ) : (
+              <p className="text-muted-foreground text-sm">{t("business.noPlan")}</p>
+            )}
+            {plans?.length ? (
+              <details className="rounded-sm border p-3">
+                <summary className="cursor-pointer text-sm font-semibold">
+                  {b.plan ? t("business.changePlan") : t("business.grantPlan")}
+                </summary>
+                <ActionForm action={grantPlan} className="mt-3 gap-3">
+                  <input type="hidden" name="organisationId" value={b.id} />
+                  <GrantFields
+                    idPrefix="plan"
+                    today={today}
+                    labels={{
+                      from: t("business.from"),
+                      to: t("business.to"),
+                      toHint: t("business.toHint"),
+                      note: t("business.note"),
+                      noteHint: t("business.noteHint"),
+                    }}
+                  >
+                    <div className="flex flex-col gap-1">
+                      <Label htmlFor="plan-key">{t("business.planLabel")}</Label>
+                      <Select id="plan-key" name="plan" required defaultValue={b.plan?.key}>
+                        {plans.map((p) => (
+                          <option key={p.key} value={p.key}>
+                            {p.name}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
+                  </GrantFields>
+                  <SubmitButton size="sm" className="self-start">
+                    {t("business.grantPlan")}
+                  </SubmitButton>
+                </ActionForm>
+              </details>
+            ) : (
+              <p className="text-muted-foreground text-sm">{t("business.noPlans")}</p>
+            )}
+          </section>
+
+          <section className="flex flex-col gap-2" aria-labelledby="modules-heading">
+            <h3 id="modules-heading" className="eyebrow">
+              {t("business.moduleList")}
+            </h3>
+            <ul className="divide-border flex flex-col divide-y">
+              {b.modules.map((m) => {
+                const extras = activeExtras.filter((g) => g.module_key === m.key);
+                return (
+                  <li key={m.key} className="flex flex-col gap-1 py-2 text-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span>
+                        <span className="font-medium">{m.name}</span>
+                        {m.depends_on.length ? (
+                          <span className="text-muted-foreground text-xs">
+                            {" "}
+                            ·{" "}
+                            {t("business.needs", {
+                              modules: m.depends_on.map((d) => moduleName.get(d) ?? d).join(", "),
+                            })}
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="flex flex-wrap items-center gap-1">
+                        {planModules.has(m.key) ? (
+                          <Badge tone="info">{t("business.inPlan")}</Badge>
+                        ) : null}
+                        {m.granted ? (
+                          <Badge tone={m.on ? "success" : "neutral"}>
+                            {m.on ? t("business.on") : t("business.off")}
+                          </Badge>
+                        ) : (
+                          <Badge>{t("business.notGranted")}</Badge>
+                        )}
+                      </span>
+                    </div>
+                    {extras.map((g) => (
+                      <div
+                        key={g.id}
+                        className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 text-xs"
+                      >
+                        <span>
+                          {g.source === "trial" ? t("business.trial") : t("business.extra")} ·{" "}
+                          {dates(g.valid_from, g.valid_to)}
+                          {g.note ? ` · ${g.note}` : ""}
+                        </span>
+                        <ActionForm action={endGrant}>
+                          <input type="hidden" name="grantId" value={g.id} />
+                          <SubmitButton
+                            size="sm"
+                            variant="secondary"
+                            aria-label={t("business.endGrantLabel", { name: m.name })}
+                          >
+                            {t("business.endGrant")}
+                          </SubmitButton>
+                        </ActionForm>
+                      </div>
+                    ))}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+
+          <section className="flex flex-col gap-3" aria-labelledby="add-module-heading">
+            <h3 id="add-module-heading" className="eyebrow">
+              {t("business.addModule")}
+            </h3>
+            <ActionForm action={grantModule} className="gap-3">
+              <input type="hidden" name="organisationId" value={b.id} />
+              <GrantFields
+                idPrefix="module"
+                today={today}
+                labels={{
+                  from: t("business.from"),
+                  to: t("business.to"),
+                  toHint: t("business.toHint"),
+                  note: t("business.note"),
+                  noteHint: t("business.noteHint"),
+                }}
+              >
+                <div className="flex flex-col gap-1">
+                  <Label htmlFor="module-key">{t("business.moduleLabel")}</Label>
+                  <Select id="module-key" name="module" required>
+                    {(ungranted.length ? ungranted : b.modules).map((m) => (
+                      <option key={m.key} value={m.key}>
+                        {m.name}
+                      </option>
+                    ))}
+                  </Select>
+                  {ungranted.length === 0 ? (
+                    <p className="text-muted-foreground text-xs">{t("business.allGranted")}</p>
                   ) : null}
-                </span>
-                <span className="flex items-center gap-2">
-                  <Badge tone={m.on ? "success" : "neutral"}>
-                    {m.on ? t("business.on") : t("business.off")}
-                  </Badge>
-                  <ActionForm action={setBusinessModule}>
-                    <input type="hidden" name="organisationId" value={b.id} />
-                    <input type="hidden" name="module" value={m.key} />
-                    <input type="hidden" name="on" value={m.on ? "0" : "1"} />
-                    <SubmitButton size="sm" variant="secondary">
-                      {m.on
-                        ? t("business.switchOff", { name: m.name })
-                        : t("business.switchOn", { name: m.name })}
-                    </SubmitButton>
-                  </ActionForm>
-                </span>
-              </li>
-            ))}
-          </ul>
+                </div>
+              </GrantFields>
+              <SubmitButton size="sm" className="self-start">
+                {t("business.grantModule")}
+              </SubmitButton>
+            </ActionForm>
+          </section>
         </CardContent>
       </Card>
 
@@ -240,6 +405,9 @@ export default async function AdminBusinessPage({ params }: PageProps<"/admin/bu
                   <span>
                     {[
                       h.detail.module ? (moduleName.get(h.detail.module) ?? h.detail.module) : null,
+                      h.detail.plan
+                        ? (plans?.find((p) => p.key === h.detail.plan)?.name ?? h.detail.plan)
+                        : null,
                       h.detail.reason,
                     ]
                       .filter(Boolean)
@@ -256,5 +424,52 @@ export default async function AdminBusinessPage({ params }: PageProps<"/admin/bu
         </CardContent>
       </Card>
     </>
+  );
+}
+
+/** Start date, optional end date (inclusive, UK time) and note for a grant form. */
+function GrantFields({
+  idPrefix,
+  today,
+  labels,
+  children,
+}: {
+  idPrefix: string;
+  today: string;
+  labels: { from: string; to: string; toHint: string; note: string; noteHint: string };
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      {children}
+      <div className="flex flex-col gap-1">
+        <Label htmlFor={`${idPrefix}-from`}>{labels.from}</Label>
+        <Input id={`${idPrefix}-from`} name="from" type="date" required defaultValue={today} />
+      </div>
+      <div className="flex flex-col gap-1">
+        <Label htmlFor={`${idPrefix}-to`}>{labels.to}</Label>
+        <Input
+          id={`${idPrefix}-to`}
+          name="to"
+          type="date"
+          aria-describedby={`${idPrefix}-to-hint`}
+        />
+        <p id={`${idPrefix}-to-hint`} className="text-muted-foreground text-xs">
+          {labels.toHint}
+        </p>
+      </div>
+      <div className="flex flex-col gap-1">
+        <Label htmlFor={`${idPrefix}-note`}>{labels.note}</Label>
+        <Input
+          id={`${idPrefix}-note`}
+          name="note"
+          maxLength={200}
+          aria-describedby={`${idPrefix}-note-hint`}
+        />
+        <p id={`${idPrefix}-note-hint`} className="text-muted-foreground text-xs">
+          {labels.noteHint}
+        </p>
+      </div>
+    </div>
   );
 }

@@ -3530,7 +3530,8 @@
     "tabs": {
       "overview": "Overview",
       "businesses": "Businesses",
-      "access": "Access"
+      "access": "Access",
+      "plans": "Plans"
     },
     "overview": {
       "title": "Overview",
@@ -3598,13 +3599,9 @@
       },
       "propertyLine": "{name} ({departments, plural, =0 {no departments} one {# department} other {# departments}})",
       "privacy": "For privacy, Taventra Hub staff never see a business's operational records here. Last active is the latest change or sign-in.",
-      "modules": "Modules",
-      "modulesHint": "Switch modules on or off for this business. Modules that others depend on must stay on. Every change is logged.",
       "needs": "needs {modules}",
       "on": "On",
       "off": "Off",
-      "switchOn": "Switch on {name}",
-      "switchOff": "Switch off {name}",
       "demo": "Demo workspace",
       "demoActions": {
         "extend": "Extend by 7 days",
@@ -3619,7 +3616,34 @@
       "reactivateHint": "Everyone gets access again straight away.",
       "reactivate": "Reactivate business",
       "history": "Admin history",
-      "noHistory": "No admin actions for this business yet."
+      "noHistory": "No admin actions for this business yet.",
+      "plan": "Plan and modules",
+      "planHint": "Record what the business agreed in its signed contract. The business can switch granted modules on and off. Ending a grant hides the module but keeps its records.",
+      "currentPlan": "Plan",
+      "noPlan": "No plan",
+      "dates": "From {from}",
+      "datesUntil": "From {from} until {to}",
+      "endPlan": "End plan",
+      "changePlan": "Change plan",
+      "grantPlan": "Grant plan",
+      "planLabel": "Plan",
+      "from": "Start date",
+      "to": "End date (optional)",
+      "toHint": "Access lasts until the end of this day, UK time.",
+      "note": "Note (optional)",
+      "noteHint": "For example, the contract reference.",
+      "moduleList": "Modules",
+      "inPlan": "In plan",
+      "extra": "Extra",
+      "trial": "Trial",
+      "notGranted": "Not granted",
+      "endGrant": "End",
+      "endGrantLabel": "End the {name} grant",
+      "addModule": "Add a module",
+      "moduleLabel": "Module",
+      "grantModule": "Grant module",
+      "allGranted": "Every available module is granted.",
+      "noPlans": "No plans yet. Add one under Plans."
     },
     "actions": {
       "business_suspended": "Suspended",
@@ -3630,7 +3654,10 @@
       "demo_end": "Demo ended",
       "access_granted": "Access approved",
       "access_declined": "Request declined",
-      "access_revoked": "Access removed"
+      "access_revoked": "Access removed",
+      "grant_add": "Grant added",
+      "grant_end": "Grant ended",
+      "plan_save": "Plan saved"
     },
     "messages": {
       "granted": "Access approved.",
@@ -3644,7 +3671,28 @@
       "moduleOn": "Module switched on.",
       "moduleOff": "Module switched off.",
       "demoExtended": "Demo extended by 7 days.",
-      "demoEnded": "Demo ended. It will be deleted at the next clean-up."
+      "demoEnded": "Demo ended. It will be deleted at the next clean-up.",
+      "planGranted": "Plan granted.",
+      "moduleGranted": "Module granted.",
+      "grantEnded": "Grant ended. The module's records are kept and come back if it is granted again.",
+      "planSaved": "{count, plural, =0 {Plan saved.} one {Plan saved. # business on this plan was updated.} other {Plan saved. # businesses on this plan were updated.}}",
+      "invalidDates": "Check the dates and try again.",
+      "invalidPlan": "Give the plan a code (lower-case letters, numbers and underscores) and a name.",
+      "planExists": "That plan code is already used. Choose another code."
+    },
+    "plans": {
+      "title": "Plans",
+      "description": "Plans are bundles of modules sold by signed contract. Prices are agreed outside the app.",
+      "name": "Plan name",
+      "modules": "Modules in this plan",
+      "save": "Save plan",
+      "warning": "Saving changes the modules of every business on this plan straight away. Removing a module hides it from those businesses unless they have it as an extra.",
+      "empty": "No modules yet",
+      "newTitle": "Add a plan",
+      "key": "Plan code",
+      "keyHint": "Lower-case letters, numbers and underscores, for example base or premium.",
+      "create": "Add plan",
+      "legend": "Modules in {name}"
     }
   },
   "mfa": {

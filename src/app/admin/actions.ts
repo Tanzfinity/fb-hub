@@ -123,19 +123,114 @@ export async function setBusinessSuspension(_: ActionResult, fd: FormData) {
   });
 }
 
-export async function setBusinessModule(_: ActionResult, fd: FormData) {
+// Plans and grants (contracts are signed outside the app; no payments here) -------------
+
+const dateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .refine((v) => !Number.isNaN(Date.parse(`${v}T00:00:00Z`)));
+const optionalDate = z.union([dateSchema, z.literal("")]).transform((v) => v || null);
+const noteSchema = z
+  .string()
+  .max(200)
+  .transform((v) => v.trim() || null);
+const PLAN_KEY = /^[a-z][a-z0-9_]{1,40}$/;
+
+const grantSchema = z.object({
+  organisationId: uuidSchema,
+  from: optionalDate,
+  to: optionalDate,
+  note: noteSchema,
+});
+
+function readGrant(fd: FormData) {
+  return grantSchema.safeParse({
+    organisationId: fd.get("organisationId"),
+    from: String(fd.get("from") ?? ""),
+    to: String(fd.get("to") ?? ""),
+    note: String(fd.get("note") ?? ""),
+  });
+}
+
+export async function grantPlan(_: ActionResult, fd: FormData) {
   return asAdmin(async (supabase, t) => {
-    const org = uuidSchema.safeParse(fd.get("organisationId"));
-    const moduleKey = String(fd.get("module") ?? "");
-    if (!org.success || !MODULE_KEY.test(moduleKey)) throw new Error(t("generic"));
-    const on = fd.get("on") === "1";
-    const { error } = await supabase.rpc("admin_set_module", {
-      p_org: org.data,
-      p_module: moduleKey,
-      p_on: on,
+    const grant = readGrant(fd);
+    const plan = String(fd.get("plan") ?? "");
+    if (!grant.success) throw new Error(t("invalidDates"));
+    if (!PLAN_KEY.test(plan)) throw new Error(t("generic"));
+    const { error } = await supabase.rpc("admin_grant_plan", {
+      p_org: grant.data.organisationId,
+      p_plan: plan,
+      p_valid_from_date: grant.data.from,
+      p_valid_to_date: grant.data.to,
+      p_note: grant.data.note,
     });
     if (error) throw new Error(dbMessage(error, t("generic")));
-    return on ? t("moduleOn") : t("moduleOff");
+    return t("planGranted");
+  });
+}
+
+export async function grantModule(_: ActionResult, fd: FormData) {
+  return asAdmin(async (supabase, t) => {
+    const grant = readGrant(fd);
+    const moduleKey = String(fd.get("module") ?? "");
+    if (!grant.success) throw new Error(t("invalidDates"));
+    if (!MODULE_KEY.test(moduleKey)) throw new Error(t("generic"));
+    const { error } = await supabase.rpc("admin_grant_module", {
+      p_org: grant.data.organisationId,
+      p_module: moduleKey,
+      p_valid_from_date: grant.data.from,
+      p_valid_to_date: grant.data.to,
+      p_note: grant.data.note,
+    });
+    if (error) throw new Error(dbMessage(error, t("generic")));
+    return t("moduleGranted");
+  });
+}
+
+export async function endGrant(_: ActionResult, fd: FormData) {
+  return asAdmin(async (supabase, t) => {
+    const id = uuidSchema.safeParse(fd.get("grantId"));
+    if (!id.success) throw new Error(t("generic"));
+    const { error } = await supabase.rpc("admin_end_grant", { p_grant: id.data });
+    if (error) throw new Error(dbMessage(error, t("generic")));
+    return t("grantEnded");
+  });
+}
+
+const planSchema = z.object({
+  key: z.string().regex(PLAN_KEY),
+  name: z.string().trim().min(1).max(80),
+  modules: z.array(z.string().regex(MODULE_KEY)).max(40),
+});
+
+export async function savePlan(_: ActionResult, fd: FormData) {
+  const tm = await getTranslations("platformAdmin.messages");
+  return asAdmin(async (supabase, t) => {
+    const plan = planSchema.safeParse({
+      key: String(fd.get("key") ?? "")
+        .trim()
+        .toLowerCase(),
+      name: String(fd.get("name") ?? ""),
+      modules: fd.getAll("modules").filter((v): v is string => typeof v === "string"),
+    });
+    if (!plan.success) throw new Error(t("invalidPlan"));
+    if (fd.get("create") === "1") {
+      // Adding a plan must never overwrite an existing one (that would empty its modules).
+      const { data: existing } = await supabase
+        .from("plans")
+        .select("key")
+        .eq("key", plan.data.key)
+        .maybeSingle();
+      if (existing) throw new Error(t("planExists"));
+    }
+    const { data, error } = await supabase.rpc("admin_save_plan", {
+      p_plan: plan.data.key,
+      p_name: plan.data.name,
+      p_modules: plan.data.modules,
+    });
+    if (error) throw new Error(dbMessage(error, t("generic")));
+    return tm("planSaved", { count: data ?? 0 });
   });
 }
 

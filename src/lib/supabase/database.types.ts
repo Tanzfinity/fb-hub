@@ -1648,7 +1648,6 @@ export type Database = {
         }[];
       };
       admin_set_suspension: { Args: { p_org: string; p_suspend: boolean; p_reason: string | null }; Returns: undefined };
-      admin_set_module: { Args: { p_org: string; p_module: string; p_on: boolean }; Returns: undefined };
       admin_grant_module: {
         Args: { p_org: string; p_module: string; p_valid_from_date: string | null; p_valid_to_date: string | null; p_note: string | null };
         Returns: string;
