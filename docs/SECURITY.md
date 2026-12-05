@@ -264,6 +264,7 @@ An internal review, not a penetration test: it checks the rules in §2 across th
   - K7: every foreign key has an index.
   - K8: no storage bucket is public.
 - Fixed: RLS turned on for six `private` tables that had it off: `platform_admins`, `demo_sessions`, `platform_audit_log`, `app_settings`, `showcase_demo` and `action_alerts`. They were already unreachable through the API (no grants, schema not exposed), so this is defence in depth. Migration `p8b_private_tables_rls`.
+- All 43 database test suites were run on 05/12/2026 against the live development database, and all pass.
 - Fixed a stale test: `food_safety_test.sql` F9 still looked up missed cleaning in the Action Centre by the task's id. Since the 04/12 bug fix (`bugfix_action_centre_items`), each missed period has its own line and its own id. The product was right; the test now checks the per-period ids (12/12 again).
 - Fixed: 172 foreign keys had no index. This slowed deletes, cascades and joins, and the advisor flagged them. Migration `p8b_foreign_key_indexes` adds them.
 - Public functions:

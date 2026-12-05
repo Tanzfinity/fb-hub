@@ -17,6 +17,7 @@ An internal review of the whole product, not a penetration test. Details, findin
   - RLS turned on for six internal tables that had it off (`p8b_private_tables_rls`).
   - Indexes added for 172 foreign keys that had none (`p8b_foreign_key_indexes`).
   - `food_safety_test.sql` updated for the per-period Action Centre lines added on 04/12. The product was right and the test was out of date; it passes 12/12 again.
+  - All 43 database test suites pass (05/12/2026).
 - **Browser security headers:**
   - production pages upgrade any plain-http request to https;
   - the browser features a page may use are tightened: camera and location for this site only; microphone, payment, USB, serial and Bluetooth off;
