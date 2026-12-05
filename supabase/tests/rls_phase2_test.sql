@@ -49,6 +49,18 @@ begin
   -- Module plans: grant every available module (fixture only)
   insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
   select org_a, 'module', key, 'manual' from public.modules where status = 'available';
+  -- Switch on the recommended modules that create_organisation used to switch on
+  insert into public.organisation_modules (organisation_id, module_key)
+  select org_a, m.key from public.modules m
+  where m.status = 'available' and m.key in (
+    select unnest(bt.recommended_modules) from public.business_templates bt
+    join public.organisations o on o.id = org_a
+    where bt.business_type = any (case when cardinality(o.business_types) = 0 then array['other'] else o.business_types end))
+  order by m.sort_order
+  on conflict do nothing;
+  -- Module plans: grant every available module (fixture only)
+  insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
+  select org_a, 'module', key, 'manual' from public.modules where status = 'available';
   set local role authenticated;
   if w[1] <> 'action_centre' or w[2] <> 'getting_started' or not ('maintenance' = any (w)) or not ('handovers' = any (w)) then
     raise exception 'PHASE 2 TEST FAILED: P1 widgets %', w;
@@ -118,6 +130,18 @@ begin
   set local role authenticated;
   select id into org_b from public.create_organisation('P2 Org B', 'p2-b-' || sfx);
   reset role;
+  -- Module plans: grant every available module (fixture only)
+  insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
+  select org_b, 'module', key, 'manual' from public.modules where status = 'available';
+  -- Switch on the recommended modules that create_organisation used to switch on
+  insert into public.organisation_modules (organisation_id, module_key)
+  select org_b, m.key from public.modules m
+  where m.status = 'available' and m.key in (
+    select unnest(bt.recommended_modules) from public.business_templates bt
+    join public.organisations o on o.id = org_b
+    where bt.business_type = any (case when cardinality(o.business_types) = 0 then array['other'] else o.business_types end))
+  order by m.sort_order
+  on conflict do nothing;
   -- Module plans: grant every available module (fixture only)
   insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
   select org_b, 'module', key, 'manual' from public.modules where status = 'available';

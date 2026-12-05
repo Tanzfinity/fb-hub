@@ -23,6 +23,18 @@ begin
   -- Module plans: grant every available module (fixture only)
   insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
   select org_a, 'module', key, 'manual' from public.modules where status = 'available';
+  -- Switch on the recommended modules that create_organisation used to switch on
+  insert into public.organisation_modules (organisation_id, module_key)
+  select org_a, m.key from public.modules m
+  where m.status = 'available' and m.key in (
+    select unnest(bt.recommended_modules) from public.business_templates bt
+    join public.organisations o on o.id = org_a
+    where bt.business_type = any (case when cardinality(o.business_types) = 0 then array['other'] else o.business_types end))
+  order by m.sort_order
+  on conflict do nothing;
+  -- Module plans: grant every available module (fixture only)
+  insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
+  select org_a, 'module', key, 'manual' from public.modules where status = 'available';
   update public.organisation_modules set disabled_at = null where organisation_id = org_a and module_key = 'rota';
   insert into public.organisation_modules (organisation_id, module_key)
   select org_a, 'rota' where not exists
