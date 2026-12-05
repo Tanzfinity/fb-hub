@@ -11,7 +11,9 @@ const read = (slug: string) =>
 
 describe("published legal pages", () => {
   it("never publish the drafting notes", () => {
-    const text = publishedText("# Title\n\nBody\n\n---\n\n## Drafting notes (remove before publishing)\n\nSecret");
+    const text = publishedText(
+      "# Title\n\nBody\n\n---\n\n## Drafting notes (remove before publishing)\n\nSecret",
+    );
     expect(text).toBe("# Title\n\nBody");
   });
 
@@ -23,10 +25,24 @@ describe("published legal pages", () => {
       expect(text).not.toMatch(/\bTO BUILD\b|\bDRAFT\b/);
       // No unfilled placeholders such as [COMPANY NUMBER]; only the known {{TOKENS}}.
       expect(text.match(/\[[A-Z][A-Z0-9 £:,./'&—-]{2,}\]/g) ?? [], slug).toEqual([]);
-      for (const m of text.matchAll(/\{\{([A-Z_]+)\}\}/g)) expect(legalTokens, slug).toHaveProperty(m[1]);
+      for (const m of text.matchAll(/\{\{([A-Z_]+)\}\}/g))
+        expect(legalTokens, slug).toHaveProperty(m[1]);
       // Links to other legal pages point at pages that exist.
       for (const m of text.matchAll(/\]\((\/legal\/[a-z-]+)\)/g))
-        expect(legalSlugs.map((s) => `/legal/${s}`), `${slug} → ${m[1]}`).toContain(m[1]);
+        expect(
+          legalSlugs.map((s) => `/legal/${s}`),
+          `${slug} → ${m[1]}`,
+        ).toContain(m[1]);
     });
   }
+});
+
+describe("legal links used in the app", () => {
+  it("point to published pages", async () => {
+    const { legalPaths } = await import("./links");
+    for (const href of Object.values(legalPaths)) {
+      if (href === "/legal") continue;
+      expect(legalSlugs as readonly string[]).toContain(href.replace("/legal/", ""));
+    }
+  });
 });

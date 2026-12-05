@@ -105,6 +105,7 @@ test("Phase 5a: Head Chef keeps allergens; everyone else reads, confirms and pri
     await page.getByLabel("Workspace web address").fill(slug);
     await page.getByText("Restaurant", { exact: true }).click();
     await page.getByLabel(/First property name/).fill("Main site");
+    await page.getByLabel(/I agree to the terms of service/).check();
     await page.getByRole("button", { name: "Create workspace" }).click();
     await page.waitForURL(`**/app/${slug}`);
     // Recommended for restaurants, so it is switched on with the workspace.
@@ -128,6 +129,12 @@ test("Phase 5a: Head Chef keeps allergens; everyone else reads, confirms and pri
     await signIn(chef, staff, `/sign-in?next=${encodeURIComponent(new URL(invite).pathname)}`);
     await chef.waitForURL("**/invite/**");
     await chef.getByRole("button", { name: "Accept invitation" }).click();
+    // First visit only: accept the acceptable use policy (one-time notice).
+    await chef.waitForURL(/\/(account\/terms|app\/)/);
+    if (chef.url().includes("/account/terms")) {
+      await chef.getByLabel(/I have read and agree/).check();
+      await chef.getByRole("button", { name: "Accept and continue" }).click();
+    }
     await chef.waitForURL(`**/app/${slug}`);
   });
 

@@ -729,6 +729,12 @@ export type Database = {
         };
         Relationships: [];
       };
+      // ---- Phase 8E follow-up: acceptance of the legal pages ----
+      legal_acceptances: Tbl<{
+        id: string; user_id: string | null; organisation_id: string | null;
+        document: "terms-of-service" | "data-processing-agreement" | "acceptable-use-policy";
+        version: string; accepted_at: string;
+      }>;
       // ---- Phase 3 (rows typed exactly; inserts/updates are partial — the database validates) ----
       checklist_templates: Tbl<{
         id: string; organisation_id: string; location_id: string | null; name: string;
@@ -1821,6 +1827,10 @@ export type Database = {
       apply_rota_changes: {
         Args: { p_org: string; p_ops: Json };
         Returns: Json;
+      };
+      accept_legal_documents: {
+        Args: { p_documents: string[]; p_version: string; p_organisation_id?: string | null };
+        Returns: undefined;
       };
       save_push_subscription: {
         Args: { p_endpoint: string; p_p256dh: string; p_auth: string; p_user_agent?: string | null };

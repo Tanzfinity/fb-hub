@@ -91,6 +91,7 @@ test("Stage H4: department rota, training shifts and naming someone on an open s
     await page.getByLabel("Workspace web address").fill(slug);
     await page.getByText("Restaurant", { exact: true }).click();
     await page.getByLabel(/First property name/).fill("Main site");
+    await page.getByLabel(/I agree to the terms of service/).check();
     await page.getByRole("button", { name: "Create workspace" }).click();
     await page.waitForURL(`**/app/${slug}`);
 
@@ -116,6 +117,12 @@ test("Stage H4: department rota, training shifts and naming someone on an open s
     await signIn(sam, staff, `/sign-in?next=${encodeURIComponent(new URL(invite).pathname)}`);
     await sam.waitForURL("**/invite/**");
     await sam.getByRole("button", { name: "Accept invitation" }).click();
+    // First visit only: accept the acceptable use policy (one-time notice).
+    await sam.waitForURL(/\/(account\/terms|app\/)/);
+    if (sam.url().includes("/account/terms")) {
+      await sam.getByLabel(/I have read and agree/).check();
+      await sam.getByRole("button", { name: "Accept and continue" }).click();
+    }
     await sam.waitForURL(`**/app/${slug}`);
 
     await page.goto(`/app/${slug}/settings/people`);

@@ -63,6 +63,7 @@ test("Stage H3a: types of leave, bank holidays and recorded absences", async ({ 
     await page.getByLabel("Workspace web address").fill(slug);
     await page.getByText("Restaurant", { exact: true }).click();
     await page.getByLabel(/First property name/).fill("Main site");
+    await page.getByLabel(/I agree to the terms of service/).check();
     await page.getByRole("button", { name: "Create workspace" }).click();
     await page.waitForURL(`**/app/${slug}`);
 
@@ -75,6 +76,12 @@ test("Stage H3a: types of leave, bank holidays and recorded absences", async ({ 
     await signIn(phone, staff, `/sign-in?next=${encodeURIComponent(new URL(invite).pathname)}`);
     await phone.waitForURL("**/invite/**");
     await phone.getByRole("button", { name: "Accept invitation" }).click();
+    // First visit only: accept the acceptable use policy (one-time notice).
+    await phone.waitForURL(/\/(account\/terms|app\/)/);
+    if (phone.url().includes("/account/terms")) {
+      await phone.getByLabel(/I have read and agree/).check();
+      await phone.getByRole("button", { name: "Accept and continue" }).click();
+    }
     await phone.waitForURL(`**/app/${slug}`);
   });
 

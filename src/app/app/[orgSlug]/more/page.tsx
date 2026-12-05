@@ -8,6 +8,7 @@ import { ThemeSwitch } from "@/components/app-shell/theme-switch";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { PushToggle } from "@/components/push/push-toggle";
 import { SignOutForm } from "@/components/push/sign-out-form";
+import { LegalLinksCard } from "@/components/legal/legal-links-card";
 import { getWorkspace } from "@/core/tenancy";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -53,6 +54,7 @@ export default async function MorePage({ params }: PageProps<"/app/[orgSlug]/mor
           </button>
         </SignOutForm>
       </nav>
+      <LegalLinksCard />
     </div>
   );
 }

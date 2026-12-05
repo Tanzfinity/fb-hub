@@ -61,7 +61,10 @@ export function SignInForm({ next, linkError }: { next: string; linkError: boole
               <p id="remember-hint" className="text-muted-foreground">
                 {t.rich("signIn.rememberHint", {
                   link: (chunks) => (
-                    <Link href="/legal/cookie-notice" className="text-primary hover:underline">
+                    <Link
+                      href="/legal/cookie-notice"
+                      className="text-primary underline underline-offset-2"
+                    >
                       {chunks}
                     </Link>
                   ),

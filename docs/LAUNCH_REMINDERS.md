@@ -21,7 +21,8 @@ Shown in the landing page footer and on every legal page from `src/legal/company
 - [ ] **Telephone number**: required by the Provision of Services Regulations 2009. Set `telephone` in the same file.
 - [ ] **Company number**: once the company is incorporated, set `companyNumber`. Until then the site shows "Tanzfinity LTD" without a number. Showing "LTD" before incorporation should be checked with the solicitor.
 - [ ] **ICO registration number**: after paying the fee (§2), set `icoNumber`.
-- [ ] Company details on **every public page**, not only the landing page and legal pages. The law asks for them on every page of the company's websites: sign-in, request access, demo and Help Centre. The owner chose the landing page footer for now (05/12/2026).
+- [x] Company details on **every public page**: done 05/12/2026 (owner: "build points 1–5"). The shared footer is on sign-in, request access, the demo, the Help Centre and invitation pages, and the landing and legal pages keep theirs. Once the details above are filled in, they show everywhere.
+- [ ] **When a legal page changes:** update its "Pilot version" line. If the terms of service, DPA or acceptable use policy change in a way people must accept again, raise `LEGAL_VERSION` in `src/legal/version.ts`. Everyone is then asked to accept the acceptable use policy again. Businesses do not yet re-accept the terms of service and DPA in the app, so send the change notice the terms describe.
 
 ## 2. Paid decisions (each needs approval and an entry in BUDGET.md)
 

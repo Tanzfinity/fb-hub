@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Logo } from "@/components/brand/logo";
+import { PublicFooter } from "@/components/legal/public-footer";
 // Photos: Unsplash (unsplash.com/license — free for commercial use). See public/auth/CREDITS.md.
 import chefPlating from "../../../public/auth/chef-plating.jpg";
 import chefPass from "../../../public/auth/chef-pass.jpg";
@@ -71,6 +72,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
         <main id="main" className="w-full max-w-md">
           {children}
         </main>
+        <PublicFooter className="mt-10 w-full max-w-md" />
       </div>
     </div>
   );

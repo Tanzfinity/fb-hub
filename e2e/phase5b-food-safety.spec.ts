@@ -43,6 +43,7 @@ test("Phase 5b: temperatures, deliveries, cleaning, issues and inspection record
     await page.getByLabel("Workspace web address").fill(slug);
     await page.getByText("Restaurant", { exact: true }).click();
     await page.getByLabel(/First property name/).fill("Main site");
+    await page.getByLabel(/I agree to the terms of service/).check();
     await page.getByRole("button", { name: "Create workspace" }).click();
     await page.waitForURL(`**/app/${slug}`);
     await expect(page.getByRole("link", { name: "Food safety" }).first()).toBeVisible();

@@ -13,6 +13,7 @@ import { createClient } from "@/lib/supabase/server";
 import { removeBirthday, shareBirthday } from "./actions";
 import { PushToggle } from "@/components/push/push-toggle";
 import { SignOutForm } from "@/components/push/sign-out-form";
+import { LegalLinksCard } from "@/components/legal/legal-links-card";
 import { getWorkspace } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
 
@@ -181,6 +182,7 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
           </button>
         </SignOutForm>
       </nav>
+      <LegalLinksCard />
     </div>
   );
 }

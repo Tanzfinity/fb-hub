@@ -7,6 +7,7 @@ import {
   LogOut,
   MapPin,
   Plus,
+  Scale,
   Search,
   ShieldCheck,
 } from "lucide-react";
@@ -43,6 +44,7 @@ export async function AppShell({
   const t = await getTranslations("app");
   const tc = await getTranslations("common");
   const th = await getTranslations("help");
+  const tl = await getTranslations("legal");
   const base = `/app/${workspace.organisation.slug}`;
 
   const sections = await buildNavSections(workspace);
@@ -116,6 +118,15 @@ export async function AppShell({
             >
               <LifeBuoy className="size-5" aria-hidden />
               <span className="collapsed:sr-only">{th("appLink")}</span>
+            </Link>
+            <Link
+              href="/legal"
+              target="_blank"
+              title={tl("appCard.sidebar")}
+              className="text-muted-foreground hover:bg-surface-muted hover:text-foreground collapsed:justify-center flex h-10 w-full items-center gap-3 rounded-md px-3 text-sm"
+            >
+              <Scale className="size-5" aria-hidden />
+              <span className="collapsed:sr-only">{tl("appCard.sidebar")}</span>
             </Link>
             <SignOutForm>
               <button

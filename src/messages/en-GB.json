@@ -215,6 +215,24 @@
       "titleAccent": "every",
       "titleEnd": "day.",
       "body": "One workspace for your team's checks, briefings, issues, procedures and handovers."
+    },
+    "acceptTerms": {
+      "title": "Before you start",
+      "intro": "Please read and accept our acceptable use policy. We ask once, and again only if it changes.",
+      "points": {
+        "work": "Use Taventra Hub only for your work for the business that invited you.",
+        "accounts": "Keep your sign-in details to yourself and don't use anyone else's account.",
+        "data": "Only add personal information about other people when work needs it, and keep any downloads secure.",
+        "records": "Keep records honest: never back-date or make up temperature logs, checklist answers, allergen records or time records."
+      },
+      "privacy": "Our <privacy>privacy notice</privacy> explains how we handle your sign-in and security details. Your employer's staff privacy notice explains how they use the information they keep about you here.",
+      "checkbox": "I have read and agree to the <aup>acceptable use policy</aup>.",
+      "submit": "Accept and continue",
+      "signOut": "Sign out",
+      "errors": {
+        "termsRequired": "Tick the box to accept the acceptable use policy.",
+        "generic": "We couldn't save that. Please try again."
+      }
     }
   },
   "validation": {
@@ -241,8 +259,11 @@
       "slugTaken": "That web address is already taken. Please choose another.",
       "slugReserved": "That web address is reserved. Please choose another.",
       "limitReached": "You already own the maximum number of organisations.",
-      "generic": "We couldn't create your organisation. Please try again."
-    }
+      "generic": "We couldn't create your organisation. Please try again.",
+      "termsRequired": "Tick the box to agree to the terms before creating the workspace."
+    },
+    "acceptTerms": "I agree to the <terms>terms of service</terms>, the <dpa>data processing agreement</dpa> and the <aup>acceptable use policy</aup> on behalf of the business.",
+    "acceptTermsHint": "We record the date and the version you agreed to. Our <privacy>privacy notice</privacy> explains how we use your details."
   },
   "app": {
     "nav": {
@@ -638,7 +659,12 @@
       "reactivateTitle": "Reactivate",
       "reactivateLeftDescription": "Give them access again, for example when they come back for a new season. Their end date is cleared.",
       "newStartDate": "New start date",
-      "newStartDateHint": "Optional. Leave empty to keep their original start date."
+      "newStartDateHint": "Optional. Leave empty to keep their original start date.",
+      "staffNotice": {
+        "title": "Tell your team how you use their information",
+        "description": "As the employer, you decide how staff information is used in Taventra Hub, so the privacy notice for your team comes from you. Start from our template: fill in the highlighted parts (for example how long you keep clock-in locations), then give it to your staff before they start using the app. It is a starting point, not legal advice.",
+        "link": "Open the staff privacy notice template (new tab)"
+      }
     },
     "roles": {
       "createTitle": "Create a custom role",
@@ -1466,7 +1492,8 @@
         "check": "We couldn't confirm the form was sent from this page. Please try again."
       },
       "checking": "Getting the form ready…",
-      "checkFailed": "This form needs JavaScript and an up-to-date browser. Please reload the page and try again."
+      "checkFailed": "This form needs JavaScript and an up-to-date browser. Please reload the page and try again.",
+      "privacy": "We use these details to reply, decide on access and set up your workspace. See our <link>privacy notice</link>."
     },
     "pending": {
       "title": "Your access isn't set up yet",
@@ -3251,7 +3278,7 @@
       "locationUnavailable": "Your location couldn't be found. Move near a window or turn on location, then try again.",
       "failed": "That didn't work. Please try again.",
       "locating": "Finding your location…",
-      "locationNote": "Your location is recorded only when you press a button here, so your manager can see you were at work. It is never tracked in between."
+      "locationNote": "Your location is recorded only when you press a button here, so your manager can see you were at work. It is never tracked in between. Your employer's staff privacy notice says how long it is kept and what to do if you can't share your location."
     },
     "kiosk": {
       "title": "Clock in",
@@ -6074,7 +6101,8 @@
       "practice": "Answers are put together from your own records without any AI service. Nothing you ask leaves Taventra Hub.",
       "liveTitle": "AI answers are on",
       "live": "Your question and the records needed to answer it are sent to the AI service. Personal HR and pay details are never sent.",
-      "settingsLink": "Assistant settings"
+      "settingsLink": "Assistant settings",
+      "noticeLink": "How the assistant uses your information (opens in a new tab)"
     },
     "safety": {
       "title": "Allergy questions are not answered here",
@@ -6258,6 +6286,11 @@
       "accessibility": "Accessibility",
       "complaints": "Complaints",
       "all": "All legal information"
+    },
+    "appCard": {
+      "title": "Legal and privacy",
+      "newTab": "(opens in a new tab)",
+      "sidebar": "Legal and privacy"
     }
   }
 }

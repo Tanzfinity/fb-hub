@@ -130,6 +130,18 @@ export function RequestAccessForm({ challenge: first }: { challenge: AccessChall
           <p role="status" className="text-muted-foreground text-center text-sm">
             {ready ? null : failed || !challenge ? t("checkFailed") : t("checking")}
           </p>
+          <p className="text-muted-foreground text-center text-xs">
+            {t.rich("privacy", {
+              link: (chunks) => (
+                <Link
+                  href="/legal/privacy-notice"
+                  className="text-primary underline underline-offset-2"
+                >
+                  {chunks}
+                </Link>
+              ),
+            })}
+          </p>
           <p className="text-muted-foreground text-center text-sm">
             {t("haveAccount")}{" "}
             <Link href="/sign-in" className="text-primary font-semibold hover:underline">

@@ -42,6 +42,11 @@ export const createOrganisationSchema = z.object({
   firstLocationName: z.string().trim().max(120, "nameLength").optional().default(""),
 });
 
+/** The "I agree to the terms" box when creating a workspace, or accepting the AUP. */
+export const acceptTermsSchema = z.object({
+  acceptTerms: z.literal("on", "termsRequired"),
+});
+
 export type FieldErrors = Partial<Record<string, string>>;
 
 /** Flattens a Zod error into { field: firstMessageKey }. */

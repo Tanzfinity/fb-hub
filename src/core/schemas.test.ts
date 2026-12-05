@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { createOrganisationSchema, signUpSchema, toFieldErrors } from "./schemas";
+import {
+  acceptTermsSchema,
+  createOrganisationSchema,
+  signUpSchema,
+  toFieldErrors,
+} from "./schemas";
 
 describe("signUpSchema", () => {
   it("accepts a valid sign-up", () => {
@@ -58,5 +63,16 @@ describe("createOrganisationSchema", () => {
       businessTypes: ["nightclub"],
     });
     expect(result.success).toBe(false);
+  });
+});
+
+describe("acceptTermsSchema", () => {
+  it("needs the box ticked", () => {
+    expect(acceptTermsSchema.safeParse({ acceptTerms: "on" }).success).toBe(true);
+    const missing = acceptTermsSchema.safeParse({ acceptTerms: null });
+    expect(missing.success).toBe(false);
+    if (!missing.success)
+      expect(toFieldErrors(missing.error)).toEqual({ acceptTerms: "termsRequired" });
+    expect(acceptTermsSchema.safeParse({ acceptTerms: "yes" }).success).toBe(false);
   });
 });

@@ -57,6 +57,7 @@ test("Phase 4: team records — profiles, onboarding, certificates and skills", 
     await page.getByLabel("Workspace web address").fill(slug);
     await page.getByText("Restaurant", { exact: true }).click();
     await page.getByLabel(/First property name/).fill("Main site");
+    await page.getByLabel(/I agree to the terms of service/).check();
     await page.getByRole("button", { name: "Create workspace" }).click();
     await page.waitForURL(`**/app/${slug}`);
 
@@ -78,6 +79,12 @@ test("Phase 4: team records — profiles, onboarding, certificates and skills", 
     await signIn(staffPage, staff, `/sign-in?next=${encodeURIComponent(new URL(invite).pathname)}`);
     await staffPage.waitForURL("**/invite/**");
     await staffPage.getByRole("button", { name: "Accept invitation" }).click();
+    // First visit only: accept the acceptable use policy (one-time notice).
+    await staffPage.waitForURL(/\/(account\/terms|app\/)/);
+    if (staffPage.url().includes("/account/terms")) {
+      await staffPage.getByLabel(/I have read and agree/).check();
+      await staffPage.getByRole("button", { name: "Accept and continue" }).click();
+    }
     await staffPage.waitForURL(`**/app/${slug}`);
   });
 

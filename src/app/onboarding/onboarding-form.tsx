@@ -7,6 +7,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Field, Input, Label } from "@/components/ui/form-controls";
 import { Alert } from "@/components/ui/feedback";
 import { SubmitButton } from "@/components/forms/submit-button";
+import Link from "@/components/ui/link";
+import { legalPaths } from "@/legal/links";
 import { BUSINESS_TYPES } from "@/core/modules";
 import { slugify } from "@/lib/utils";
 import { createOrganisation, type OnboardingState } from "./actions";
@@ -114,6 +116,75 @@ export function OnboardingForm() {
             <p id="firstLocationName-hint" className="text-muted-foreground text-sm">
               {t("firstLocationHelp")}
             </p>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-start gap-3">
+              <input
+                id="acceptTerms"
+                name="acceptTerms"
+                type="checkbox"
+                required
+                className="accent-primary mt-0.5 size-5 shrink-0"
+                aria-invalid={state.fieldErrors?.acceptTerms ? true : undefined}
+                aria-describedby={
+                  state.fieldErrors?.acceptTerms
+                    ? "acceptTerms-hint acceptTerms-error"
+                    : "acceptTerms-hint"
+                }
+              />
+              <div className="flex flex-col gap-0.5 text-sm">
+                <label htmlFor="acceptTerms" className="font-medium">
+                  {t.rich("acceptTerms", {
+                    terms: (chunks) => (
+                      <Link
+                        href={legalPaths.terms}
+                        target="_blank"
+                        className="text-primary underline underline-offset-2"
+                      >
+                        {chunks}
+                      </Link>
+                    ),
+                    dpa: (chunks) => (
+                      <Link
+                        href={legalPaths.dpa}
+                        target="_blank"
+                        className="text-primary underline underline-offset-2"
+                      >
+                        {chunks}
+                      </Link>
+                    ),
+                    aup: (chunks) => (
+                      <Link
+                        href={legalPaths.acceptableUse}
+                        target="_blank"
+                        className="text-primary underline underline-offset-2"
+                      >
+                        {chunks}
+                      </Link>
+                    ),
+                  })}
+                </label>
+                <p id="acceptTerms-hint" className="text-muted-foreground">
+                  {t.rich("acceptTermsHint", {
+                    privacy: (chunks) => (
+                      <Link
+                        href={legalPaths.privacy}
+                        target="_blank"
+                        className="text-primary underline underline-offset-2"
+                      >
+                        {chunks}
+                      </Link>
+                    ),
+                  })}
+                </p>
+              </div>
+            </div>
+            {state.fieldErrors?.acceptTerms ? (
+              <p id="acceptTerms-error" className="text-danger text-sm" role="alert">
+                {t("errors.termsRequired")}
+              </p>
+            ) : null}
           </div>
 
           <SubmitButton>{t("submit")}</SubmitButton>

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { MailWarning, UserPlus } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
+import { PublicFooter } from "@/components/legal/public-footer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, EmptyState } from "@/components/ui/feedback";
@@ -102,6 +103,7 @@ export default async function InvitePage({ params }: PageProps<"/invite/[token]"
       <main id="main" className="w-full max-w-md">
         <Card>{body}</Card>
       </main>
+      <PublicFooter className="mt-10 w-full max-w-md" />
     </div>
   );
 }

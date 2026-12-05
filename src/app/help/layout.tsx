@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { LifeBuoy } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
+import { PublicFooter } from "@/components/legal/public-footer";
 
 export default async function HelpLayout({ children }: LayoutProps<"/help">) {
   const t = await getTranslations("help");
@@ -33,11 +34,12 @@ export default async function HelpLayout({ children }: LayoutProps<"/help">) {
         </div>
       </header>
       <div className="flex-1">{children}</div>
-      <footer className="border-border bg-surface border-t">
-        <div className="text-muted-foreground mx-auto w-full max-w-6xl px-4 py-6 text-xs sm:px-8">
-          {t("disclaimer")}
+      <div className="border-border bg-surface border-t">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-6 sm:px-8">
+          <p className="text-muted-foreground text-xs">{t("disclaimer")}</p>
+          <PublicFooter />
         </div>
-      </footer>
+      </div>
     </div>
   );
 }

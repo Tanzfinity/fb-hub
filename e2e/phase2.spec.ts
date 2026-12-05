@@ -41,6 +41,7 @@ test("Phase 2: organisation setup, invitations, roles and access", async ({ brow
     await page.getByText("Pub", { exact: true }).click();
     await page.getByText("Restaurant", { exact: true }).click();
     await page.getByLabel(/First property name/).fill("Main site");
+    await page.getByLabel(/I agree to the terms of service/).check();
     await page.getByRole("button", { name: "Create workspace" }).click();
     await page.waitForURL(`**/app/${slug}`);
     await expect(page.getByRole("heading", { name: "Getting started" })).toBeVisible();
@@ -129,6 +130,12 @@ test("Phase 2: organisation setup, invitations, roles and access", async ({ brow
     await staffPage.getByRole("button", { name: "Sign in" }).click();
     await staffPage.waitForURL("**/invite/**");
     await staffPage.getByRole("button", { name: "Accept invitation" }).click();
+    // First visit only: accept the acceptable use policy (one-time notice).
+    await staffPage.waitForURL(/\/(account\/terms|app\/)/);
+    if (staffPage.url().includes("/account/terms")) {
+      await staffPage.getByLabel(/I have read and agree/).check();
+      await staffPage.getByRole("button", { name: "Accept and continue" }).click();
+    }
     await staffPage.waitForURL(`**/app/${slug}`);
     // Team members have no management permissions, so Settings is hidden.
     await expect(staffPage.getByRole("link", { name: "Settings" })).toHaveCount(0);

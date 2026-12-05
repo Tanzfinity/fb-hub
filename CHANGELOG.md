@@ -4,6 +4,26 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Legal pages inside the product — 05/12/2026 · Phase 8E follow-up (owner: "Yes, build points 1–5 now")
+- **Company details on every public page:** a shared footer (`src/components/legal/public-footer.tsx`) with the company details and the main legal links. It appears on sign-in, sign-up, forgotten and reset password, request access, the demo page, the Help Centre and invitation pages.
+- **Terms when creating a workspace:** a required box: "I agree to the terms of service, the data processing agreement and the acceptable use policy on behalf of the business". Each document is linked. The date and version (1.0) are recorded for the business.
+- **First visit for everyone else:** a one-time page, `/account/terms`, asks people to accept the acceptable use policy before they use a workspace. It links to the privacy notice and gives a short summary. Demo visitors are not asked. Raising `LEGAL_VERSION` (`src/legal/version.ts`) asks everyone again.
+- **Database:** new `legal_acceptances` table and `accept_legal_documents()` (migration `20261205101815_p8e_legal_acceptances`):
+  - People see only their own acceptances; business managers (`org.manage`) see the business's.
+  - Only managers can accept for a business.
+  - Nobody can change or delete a row.
+  - `legal_acceptances_test.sql` 8/8; catalogue 8/8; table grants 3/3.
+- **Request access:** a line under the button says what the details are used for and links to the privacy notice.
+- **Inside the app:**
+  - "Legal and privacy" links on the More and My profile pages, and in the desktop account menu.
+  - A link to the AI assistant notice on the Assistant pages.
+  - The clock-in location note now points to the employer's staff privacy notice.
+  - A card in Settings → People offers the staff privacy notice template.
+- **Checks:**
+  - 252/252 unit tests pass; typecheck, lint and build are clean.
+  - In a browser: every new screen shows, the acceptance page works (error if the box is not ticked, then back to the workspace), and 0 axe violations on desktop and phone (dark).
+  - The end-to-end specs now tick the terms box and accept the acceptable use policy on a first visit. They were not run here, because the test accounts are not available in this session.
+
 ### Legal pages on the website — 05/12/2026 · Phase 8E follow-up (owner: "Yes, add these pages to the website in the footer and only on the landing page")
 - **New public pages:** `/legal` (index) and 13 pages at `/legal/<slug>`:
   - company information;

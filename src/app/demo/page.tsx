@@ -5,6 +5,7 @@ import { CheckCircle2 } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getCurrentUser } from "@/core/auth";
+import { PublicFooter } from "@/components/legal/public-footer";
 import { DemoStarter } from "./demo-starter";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -56,6 +57,7 @@ export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
           </CardContent>
         </Card>
       </main>
+      <PublicFooter className="mt-10 w-full max-w-xl" />
     </div>
   );
 }

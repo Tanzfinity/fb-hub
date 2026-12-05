@@ -34,6 +34,12 @@ _Prepared 05/12/2026. **Published on the website 05/12/2026 at the owner's reque
 6. **Online Safety Act**: get a written assessment of whether Taventra or each customer counts as the "provider" of the staff features.
 7. **Solicitor review** (paid, needs approval).
 
+## Built into the product (05/12/2026, owner: "build points 1–5")
+
+- Company details and legal links in the footer of every public page.
+- Terms of service, DPA and acceptable use policy accepted when creating a workspace; acceptable use policy accepted once by everyone else (`/account/terms`). Date and version recorded (`LEGAL_VERSION`, `src/legal/version.ts`).
+- Privacy notice line on the request-access form; "Legal and privacy" links in the app; AI notice linked from the Assistant; staff privacy notice template offered in Settings → People.
+
 ## Things the drafts show still need building (not done in 8E)
 
 - **Choices for preferences:** a way to object for the rota stats panel preference (`rota.statsOpen`) and the property cookie, and a "don't remember my display settings" switch.

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { ChevronRight, Clock, Users } from "lucide-react";
+import { ChevronRight, Clock, ExternalLink, FileText, Users } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge, EmptyState } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
@@ -11,6 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 import { fetchAll, fetchInChunks } from "@/lib/supabase/fetch-all";
 import { can, getAssignableRoles, getWorkspace } from "@/core/tenancy";
 import { formatDate } from "@/core/time";
+import { legalPaths } from "@/legal/links";
 import { revokeInvitation } from "../actions";
 import { InviteForm } from "./invite-form";
 
@@ -232,6 +233,28 @@ export default async function PeoplePage({ params }: PageProps<"/app/[orgSlug]/s
               </ul>
             )}
             <p className="text-muted-foreground mt-4 text-xs">{t("newLinkHint")}</p>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {canManage ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <FileText className="text-accent-text size-5" aria-hidden />
+              {t("staffNotice.title")}
+            </CardTitle>
+            <CardDescription>{t("staffNotice.description")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Link
+              href={legalPaths.staffPrivacy}
+              target="_blank"
+              className="text-primary inline-flex items-center gap-1.5 text-sm font-semibold hover:underline"
+            >
+              {t("staffNotice.link")}
+              <ExternalLink className="size-4" aria-hidden />
+            </Link>
           </CardContent>
         </Card>
       ) : null}
