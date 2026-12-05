@@ -81,9 +81,9 @@ Taventra Hub is a trading name of [COMPANY LEGAL NAME], registered in England an
 
 ## 10. Your data at the end of the Pilot
 
-10.1 For [PILOT EXPORT WINDOW: e.g. 30 DAYS] after the Pilot ends (the **Pilot Export Window**), your Admins will have read-only access to export Customer Data using the export features in the Service.
+10.1 For [PILOT EXPORT WINDOW: e.g. 30 DAYS] after the Pilot ends (the **Pilot Export Window**), we will, on request, provide an export of your Customer Data in a common machine-readable format (such as CSV). You can also use the export features in the Service at any time before the Pilot ends.
 
-10.2 After the Pilot Export Window, we will delete Customer Data from the live Service within [PILOT DELETION PERIOD: e.g. 30 DAYS], and from our backups within [BACKUP DELETION PERIOD: e.g. 90 DAYS] as backups expire in the normal cycle. We will confirm deletion in writing on request.
+10.2 After the Pilot Export Window, we will delete Customer Data from the live Service within [PILOT DELETION PERIOD: e.g. 30 DAYS], and copies in our hosting providers' backups and system logs will be deleted as they expire, and in any event within [BACKUP DELETION PERIOD: 12 MONTHS, TO MATCH DPA CLAUSE 10.3]. We will confirm deletion in writing on request.
 
 10.3 If you accept an Order Form for a paid Plan before the Pilot Export Window ends, your Workspace and Customer Data will carry over and will not be deleted.
 

@@ -114,7 +114,7 @@ Taventra Hub is for **business customers only**. It is not offered to consumers.
 
 8.3 **Usage Data.** We may collect and use Usage Data to run, secure and improve the Service. Usage Data does not include Customer Data and does not identify you, your Authorised Users or any other individual. We will not sell Customer Data or use it to train AI models.
 
-8.4 **Backups.** We take regular backups of the Service, but the Service is not a substitute for keeping your own copies of records you are legally required to keep. You should export records you need to keep regularly (see clause 17).
+8.4 **Your own copies.** [ONLY IF BACKUPS ARE IN PLACE: We take regular backups of the Service, but] The Service is not a substitute for keeping your own copies of records you are legally required to keep. You should export records you need to keep regularly (see clause 17).
 
 ## 9. Our intellectual property and feedback
 
@@ -214,9 +214,9 @@ Taventra Hub is for **business customers only**. It is not offered to consumers.
 
 17.1 **Export during the Agreement.** You can export Customer Data at any time using the export features in the Service (for example CSV or spreadsheet exports of rota, timesheets, payroll exports, food safety records and reports).
 
-17.2 **Export window.** For [EXPORT WINDOW: e.g. 30 DAYS] after the Agreement ends (the **Export Window**), your Admins will have read-only access to export Customer Data. If you need help exporting data in a format the Service does not provide, we will give reasonable help [at our then-current rates].
+17.2 **Export window.** For [EXPORT WINDOW: e.g. 30 DAYS] after the Agreement ends (the **Export Window**), we will, on request, provide an export of your Customer Data in a common machine-readable format (such as CSV) [and your Admins will keep read-only access to the Service's export features — CONFIRM THIS IS BUILT]. This matches clause 10 of the DPA.
 
-17.3 **Deletion.** After the Export Window, we will delete Customer Data from the live Service within [DELETION PERIOD: e.g. 30 DAYS], and it will be deleted from our backups within [BACKUP DELETION PERIOD: e.g. 90 DAYS] as backups expire in the normal cycle. We will confirm deletion in writing on request. We may keep Customer Data only where the law requires us to, and then only for as long as required, keeping it confidential and secure.
+17.3 **Deletion.** After the Export Window, we will delete Customer Data from the live Service within [DELETION PERIOD: e.g. 30 DAYS], and copies in our hosting providers' backups and system logs will be deleted as those copies expire under the providers' own schedules, and in any event within [BACKUP DELETION PERIOD: 12 MONTHS, TO MATCH DPA CLAUSE 10.3]. We will confirm deletion in writing on request. We may keep Customer Data only where the law requires us to, and then only for as long as required, keeping it confidential and secure.
 
 17.4 **Your record-keeping duties.** You are responsible for keeping any records you are legally required to keep, for the periods the law requires, including working time records, payroll and pay records, holiday records, right-to-work records, HR records and food safety records. **Our deletion of Customer Data after the Agreement ends does not relieve you of those duties.** You must export and keep those records before the Export Window ends.
 
@@ -306,7 +306,7 @@ Clause 22.1 applies despite anything else in the Agreement.
 (d) loss of goodwill or reputation;
 (e) loss of anticipated savings;
 (f) fines, penalties or regulatory sanctions imposed on the other party, except to the extent the law allows them to be recovered;
-(g) loss or corruption of data, except that we will use reasonable efforts to restore lost or corrupted Customer Data from our latest backup; or
+(g) loss or corruption of data, except that we will use reasonable efforts to restore lost or corrupted Customer Data [from our latest backup, IF BACKUPS ARE IN PLACE]; or
 (h) indirect or consequential loss,
 
 in each case arising out of or in connection with the Agreement, even if the loss was foreseeable.
@@ -436,7 +436,7 @@ Evidence tags: **[V]** verified on a primary source in the research notes; **[S]
 7. **Pricing basis.** Per business vs per property vs per Workspace, billing frequency, payment provider, and whether upgrades are pro rata — all owner decisions, left as placeholders. No prices are stated.
 8. **Live AI mode.** Before switching on: update the DPA and sub-processor list (Anthropic, PBC), transfer mechanism, retention (none by default for non-Covered Models; flagged content up to 2 years; ZDR only if obtained), inference location ("global" or "us"), DPIA, and an AUP section mirroring Anthropic's Usage Policy **[V]** (ai_assistant_legal.md §3). Confirm whether a further notice period is needed to bring in live-AI terms.
 9. **Employment Rights Act 2025.** Reforms are being phased in; commencement status was not verified **[A]**. Clause 19.4 is drafted generally so it does not need to name specific reforms.
-10. **Retention and deletion periods.** Fill [EXPORT WINDOW], [DELETION PERIOD] and [BACKUP DELETION PERIOD] to match what Supabase backups actually allow (backup expiry is set by the hosting plan) and what the DPA says. Keep the two documents consistent.
-11. **Consistency with other drafts.** Placeholders and links should match company-information.md, the DPA, the Acceptable Use Policy and the staff privacy notice template once those are final. The staff privacy notice template and acceptable-use-policy.md do not yet exist in docs/legal/drafts as at 05/12/2026.
+10. **Retention, backups and deletion periods.** The DPA draft (data-processing-agreement.md clause 10) uses a [30]-day export period, deletion from live systems within [30] days, and backups/logs within [12] months, because Supabase keeps backups and logs for up to 365 days after deletion; it also records that Supabase-managed backups are only "Planned" on the current Free plan. Clauses 8.4, 17.2–17.3 and 22.3(g) are aligned to that and bracket any backup promise. Do not promise backups until they exist, and keep both documents consistent.
+11. **Consistency with other drafts.** Placeholders, clause references and links should match company-information.md, complaints.md, acceptable-use-policy.md and data-processing-agreement.md (whose clause 14.1 refers to the Terms' liability clause — that is clause 22 here; its objection remedy in clause 6.4 is a pro-rata refund on termination, consistent with clause 6.7 here). A staff privacy notice template does not yet exist in docs/legal/drafts as at 05/12/2026; clause 11.3 promises one, so it must be written before these Terms are used.
 12. **Claims time limit (clause 22.7).** Optional; decide whether to include.
 13. **Electronic acceptance.** Confirm the sign-up flow records the accepted version, date and the business confirmation in clause 2.2 (supports incorporation and the CRA s.2(4) burden).
