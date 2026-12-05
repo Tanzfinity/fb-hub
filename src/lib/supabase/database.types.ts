@@ -338,6 +338,7 @@ export type Database = {
         Row: {
           category: string;
           created_at: string;
+          department_scoped: boolean;
           depends_on: string[];
           description: string;
           key: string;
@@ -348,6 +349,7 @@ export type Database = {
         Insert: {
           category: string;
           created_at?: string;
+          department_scoped?: boolean;
           depends_on?: string[];
           description: string;
           key: string;
@@ -358,6 +360,7 @@ export type Database = {
         Update: {
           category?: string;
           created_at?: string;
+          department_scoped?: boolean;
           depends_on?: string[];
           description?: string;
           key?: string;
@@ -684,12 +687,14 @@ export type Database = {
       subscription_entitlements: {
         Row: {
           created_at: string;
+          created_by: string | null;
           external_ref: string | null;
           id: string;
           kind: string;
           limit_key: string | null;
           limit_value: number | null;
           module_key: string | null;
+          note: string | null;
           organisation_id: string;
           package_key: string | null;
           source: string;
@@ -699,12 +704,14 @@ export type Database = {
         };
         Insert: {
           created_at?: string;
+          created_by?: string | null;
           external_ref?: string | null;
           id?: string;
           kind: string;
           limit_key?: string | null;
           limit_value?: number | null;
           module_key?: string | null;
+          note?: string | null;
           organisation_id: string;
           package_key?: string | null;
           source: string;
@@ -714,12 +721,14 @@ export type Database = {
         };
         Update: {
           created_at?: string;
+          created_by?: string | null;
           external_ref?: string | null;
           id?: string;
           kind?: string;
           limit_key?: string | null;
           limit_value?: number | null;
           module_key?: string | null;
+          note?: string | null;
           organisation_id?: string;
           package_key?: string | null;
           source?: string;
@@ -730,6 +739,15 @@ export type Database = {
         Relationships: [];
       };
       // ---- Phase 8E follow-up: acceptance of the legal pages ----
+      plans: Tbl<{
+        key: string;
+        name: string;
+        module_keys: string[];
+        archived_at: string | null;
+        created_at: string;
+        updated_at: string;
+      }>;
+      department_modules: Tbl<{ organisation_id: string; department_id: string; module_key: string; created_at: string }>;
       legal_acceptances: Tbl<{
         id: string; user_id: string | null; organisation_id: string | null;
         document: "terms-of-service" | "data-processing-agreement" | "acceptable-use-policy";
