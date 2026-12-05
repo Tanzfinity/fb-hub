@@ -1,6 +1,6 @@
 # Module plans, grants and department access — design
 
-_05/12/2026. Owner-approved direction (approach A). Status: draft for owner approval._
+_05/12/2026. Approach A chosen by the owner; open questions answered by the owner on 05/12/2026. Status: approved direction, implementation plan to follow._
 
 ## 1. Intent
 
@@ -67,7 +67,9 @@ The owner (platform admin) must control which modules each business has. The bus
 
 A module is **available to the business** when it is granted now **and** switched on in `organisation_modules`.
 
-A module is **available to a person** when it is available to the business **and** one of these is true:
+**People modules are never limited by department** (owner, 05/12/2026). Staff Management, Rota, Time & Attendance and HR & Pay stay reachable for everyone in the business, so each person can always see their own shifts, clock in and out, request leave and see their own pay details. What they see beyond their own records is decided by their role's permissions, as today. Recorded as data: a new column `modules.department_scoped boolean` (false for `staff`, `rota`, `time_attendance`, `hr_pay`; true for the rest), so no module keys are hardcoded in functions.
+
+A department-scoped module is **available to a person** when it is available to the business **and** one of these is true:
 - their role has `departments.access_all`;
 - they have no assignment, or an assignment with no department (whole location);
 - one of their assignment departments has no `department_modules` rows;
@@ -104,7 +106,7 @@ Implementation:
   - Granted modules: switch on/off as today.
   - Not granted: listed with the label "Not in your plan" and no switch, plus a line telling them to contact Taventra Hub to add it.
   - A plan summary at the top: plan name and contract end date if set.
-- **Settings → Modules → Departments** (business, `modules.manage`): a grid of departments (grouped by property) against switched-on modules, with tick boxes. Default for a department with nothing set: everything ticked. A "Same for all properties' [department name]" option applies one department's ticks to departments with the same name at other properties.
+- **Settings → Modules → Departments** (business, `modules.manage`): a grid of departments (grouped by property) against switched-on department-scoped modules (people modules are not listed; a line explains they are always available), with tick boxes. Default for a department with nothing set: everything ticked. A "Same for all properties' [department name]" option applies one department's ticks to departments with the same name at other properties.
 - Follow DESIGN_SYSTEM.md tokens and existing components; check 360 px and desktop, light and dark, 0 axe violations.
 
 ### 7.5 Sign-up, demos and existing businesses
@@ -152,6 +154,8 @@ Update:
 - The existing showcase demo is covered by the migration (grants for every module switched on today); it is not rebuilt automatically (owner's standing rule: rebuild the showcase only when asked). Visitor demos get `trial` grants in code.
 - Performance: keep the new checks set-based (`rls_*` style, cached per statement); confirm with `EXPLAIN` on the heaviest pages (Action Centre, Today) given the earlier statement timeouts.
 
-## 9. Open questions for the owner
+## 9. Owner decisions (05/12/2026)
 
-1. **Base plan contents:** which modules are in the base plan? (Editable later in Admin → Plans.)
+1. **People modules** are not limited by department (see §7.2).
+2. **Base plan contents** are decided later: the `base` plan is seeded **empty** and the owner fills it in Admin → Plans.
+3. Modules not granted are shown as **"Not in your plan"** in Settings → Modules.
