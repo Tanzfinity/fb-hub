@@ -6,7 +6,7 @@ _Created 04/12/2026 at the owner's request: "keep it for when we finish the proj
 
 - [ ] **Supabase sign-in email templates still say "F&B Hub".** Supabase dashboard → project "Taventra Hub app (London)" → Authentication → Emails: replace "F&B Hub" with "Taventra Hub" in every template (confirm sign-up, invite, magic link, change email, reset password, reauthentication). Claude has no tool for these settings.
 - [ ] **Email sender name** shows Supabase's default until our own email provider is connected (Authentication → SMTP settings). See §2, "Email sender".
-- [ ] **Leaked-password protection** in Supabase Auth (security advisor warning; COMPLIANCE_CHECKLIST 2.7). Still open after the Phase 8B review.
+- [ ] **Leaked-password protection** in Supabase Auth (security advisor warning; COMPLIANCE_CHECKLIST 2.7). Still open after the Phase 8B review. Supabase offers it on the Pro plan and above only; the organisation is on the Free plan (checked 05/12/2026). Either enable it after upgrading (Authentication → password settings → prevent leaked passwords) or approve the free in-app check described in DEPLOYMENT_VERIFICATION.md (issue 7).
 - [ ] **`pg_net` extension in the public schema**: security advisor warning, to review before launch (Phase 8B left it: moving it is a Supabase setting).
 - [ ] **Deleting people:** use Settings → People → "Delete this person", not the Supabase dashboard. Since 04/12/2026 deleting an account in Authentication → Users is refused while the person still belongs to a business (this protects their records). Check the privacy notice explains the 10-year retention (COMPLIANCE_CHECKLIST 5.11).
 - [ ] **Old Ireland Supabase project** (paused 02/12/2026, restorable for 90 days): decide whether to delete it before about 02/03/2027.
