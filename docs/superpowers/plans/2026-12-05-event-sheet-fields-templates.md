@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Managers set up extra fields and ready-made function sheet templates once; bookings and sheets show the fields; people with the new `events.sheets` permission edit working sheets without ever seeing prices or organiser details.
+**Goal:** Managers set up extra fields and ready-made function sheet templates once; bookings and sheets show the fields; people with the new `events.sheets` permission edit working sheets without ever seeing prices or organiser details; issued sheets can be emailed from the sender's own email app and shared read-only with chosen departments or people.
 
 **Architecture:** Three new tenant tables (`ev_fields`, `ev_event_field_values`, `ev_sheet_templates`), written only through `SECURITY DEFINER` functions. `ev_save_sheet` keeps line ids stable and enforces the priced-line lock for non-managers; sheet writers read lines through a function that drops prices. UI changes stay inside `src/modules/events` and the `/events` routes; a new `/events/settings` page holds fields and templates.
 
@@ -357,14 +357,63 @@
   Repeat as a manager: prices are visible and nothing is locked. Check 360 px and desktop, light and dark, with 0 axe violations.
 - [ ] **Step 3: Run the four checks, then commit.** Message: `feat(events): sheet writers edit function sheets without prices`.
 
-### Task 8: Issued sheet, e2e, help guide, docs, final checks
+### Task 8: Sheet readers and share audit (database)
+
+**Files:**
+- Create: `supabase/migrations/<ts>_ev_sheet_readers_table.sql` (table, audit triggers, RLS, grants, `private.rls_reader_events()`, replaced `ev_events` policy)
+- Create: `supabase/migrations/<ts>_ev_sheet_readers_functions.sql` (`ev_set_sheet_readers`, `ev_reader_options`, `create or replace` of `ev_issue_sheet` to notify readers, `create or replace` of `public.log_export` with kind `event_sheet`)
+- Modify: `supabase/tests/events_sheets_test.sql`
+
+**Interfaces:**
+- Consumes: `ev_can_write_sheet` (Task 1); `ev_issue_sheet` with fields (Task 3) — keep its snapshot exactly.
+- Produces:
+  - Table `public.ev_sheet_readers (id, organisation_id, event_id, department_id null, user_id null, added_by, created_at)`; `check (num_nonnulls(department_id, user_id) = 1)`; unique `(event_id, department_id)` and `(event_id, user_id)`; composite FKs to `ev_events`, `departments`, with `on delete cascade`. Select-only grant; policy: `events.manage` or `events.sheets` and event visible.
+  - `private.rls_reader_events() returns setof uuid` (plpgsql, stable, definer): event ids where the caller is a named reader, or has an active membership with an `employee_assignments` row at the event's location whose `department_id` is a reader department.
+  - `ev_events` select policy gains the branch `status in ('confirmed','completed') and id in (select private.rls_reader_events())`, still inside the existing module and location conditions. `ev_sheet_versions` needs no change (it follows `ev_events`).
+  - `ev_set_sheet_readers(p_organisation_id uuid, p_event_id uuid, p_department_ids uuid[], p_user_ids uuid[]) returns void` (`ev_can_write_sheet`): replaces the event's readers; departments must be active and at the event's location or business-wide; people must pass `private.can_own_incident(org, location, person)`; at most 20 departments and 50 people ("Choose up to 20 departments and 50 people."); refuses cancelled events; when `sheet_version > 0`, notifies newly added people (named and department members, not the caller) with `events.sheet_issued` and link `/events/<id>/sheet`.
+  - `ev_reader_options(p_organisation_id uuid, p_event_id uuid) returns jsonb` (`ev_can_write_sheet`): `{"departments":[{id,name,events_open}], "people":[{id,name,departments:[name]}]}` for the event's property; `events_open` uses the same department rule as `private.person_module_ok`.
+  - `ev_issue_sheet` also notifies readers (deduplicated with coordinator and task owners).
+  - `log_export(p_org, 'event_sheet', {event_id, version, via})` allowed when `ev_can_write_sheet(org, event's location)`; `via` is `email` or `pdf`; existing kinds unchanged.
+
+- [ ] **Step 1: Add tests `T13`–`T17`** (new users: kitchen member site 1, kitchen member site 2, bar member site 1, a porter with no events permission).
+  - **T13 named reader**: porter named on a provisional event sees 0 events; after confirming and issuing, sees that event and its issued versions, 0 other events, 0 `ev_sheet_lines`, 0 `ev_dietary`, 0 `ev_event_details`, 0 `ev_event_field_values`.
+  - **T14 department reader**: Kitchen as reader → kitchen site 1 sees it; kitchen site 2 and bar site 1 do not; after a department module limit closes Events for Kitchen, kitchen site 1 sees 0.
+  - **T15 who assigns**: writer succeeds; view-only and the other business get `42501`; a person who does not work at the property, a department at another property, or 21 departments are refused.
+  - **T16 notifications and removal**: issuing notifies porter and kitchen site 1 once each, not bar; adding the bar department after issue notifies bar; removing the porter removes his access.
+  - **T17 share audit**: writer's `log_export('event_sheet', …, via 'email')` writes one audit row with only `kind, event_id, version, via`; the porter gets `42501`; `via 'fax'` is refused.
+- [ ] **Step 2: Run the suite.** Expected: fails on `T13` (`ev_sheet_readers` does not exist).
+- [ ] **Step 3: Write and apply the two migrations.**
+- [ ] **Step 4: Run the suite** (expected 17/17; update the success count) **plus the regression set (including `export_audit_test.sql` 6/6) and advisors.**
+- [ ] **Step 5: Code review** of both migrations; handle findings.
+- [ ] **Step 6: Commit.** Message: `feat(events): read-only sheet readers by department or person, share audit`; DATABASE_SCHEMA rows; CLAUDE.md count `events_sheets_test.sql (17/17)`.
+
+### Task 9: Email the sheet, PDF, and the readers picker (app)
+
+**Files:**
+- Create: `src/modules/events/share.ts`, `src/modules/events/share.test.ts`
+- Create: `src/modules/events/components/share-sheet-buttons.tsx`, `src/modules/events/components/readers-picker.tsx`
+- Modify: `src/modules/events/actions.ts` (`setSheetReaders`, `logSheetShared`, both manage-or-sheets), `src/modules/events/data.ts` (`loadReaders`, `loadReaderOptions`)
+- Modify: `src/app/app/[orgSlug]/events/[eventId]/sheet/page.tsx` (share buttons for writers; readers see the sheet), `src/app/app/[orgSlug]/events/[eventId]/page.tsx` ("Who can read the sheet" card for writers), `src/components/app-shell/nav-items.ts` (Events shows for every module member; the list is already filtered by RLS), `src/app/app/[orgSlug]/events/page.tsx` (people with no events permission see "Function sheets shared with you" and its empty state)
+- Modify: `src/messages/en-GB.json`
+
+**Interfaces:**
+- Consumes: Task 8 functions.
+- Produces: `sheetMailto(input: { title: string; startsAt: string; endsAt: string; room: string | null; guests: number; version: number; url: string }): string` returning `mailto:?subject=…&body=…` (no recipient), dates formatted DD/MM/YYYY 24-hour Europe/London, body ending "Attach the PDF from Taventra Hub if needed."
+
+- [ ] **Step 1: Vitest for `sheetMailto`**: subject is `Function sheet: <title>, <DD/MM/YYYY>, version <n>` URL-encoded; body contains the link and the room; `&` and newlines in the title are encoded; the whole string stays under 1,800 characters with a 120-character title.
+- [ ] **Step 2: Run it.** Expected: fails (module not found). **Step 3: Implement; run.** Expected: passes.
+- [ ] **Step 4: Build the share buttons** ("Email sheet" opens `sheetMailto(...)`; "Print or save as PDF" replaces the existing print button's label), each calling `logSheetShared` first without blocking the action on failure; and the readers picker (department tick list with unavailable ones disabled and explained; people search filtered by department; save with `setSheetReaders`).
+- [ ] **Step 5: Browser check**: as a writer, email link opens with the right subject (inspect the `href`), PDF prints; as a named reader without events permissions, Events in the menu shows only the shared sheet, read-only, no Edit button; 360 px and desktop, light and dark, 0 axe violations.
+- [ ] **Step 6: Four checks, commit.** Message: `feat(events): email the function sheet and choose who can read it`.
+
+### Task 10: Issued sheet, e2e, help guide, docs, final checks
 
 **Files:**
 - Modify: `src/modules/events/components/issued-sheet.tsx`. Add an "Extra details" block when `snapshot.fields?.length`; older snapshots show as today. The print layout follows it.
 - Create: `e2e/events-sheets.spec.ts`
 - Modify: `src/help/guides.ts` (Events guide: fields, templates, sheet writers)
 - Modify: `CHANGELOG.md`, `docs/ARCHITECTURE.md` (decisions table), `docs/COMPLIANCE_CHECKLIST.md`
-  - In the compliance checklist, note that extra-field answers are free text and may hold personal data. They are covered by the existing events retention and audit, so no new vendor is involved.
+  - In the compliance checklist, note that extra-field answers are free text and may hold personal data, and that emailed or saved PDFs leave Taventra Hub (the sender chooses where; shares are audited; privacy notice to cover this). They are covered by the existing events retention and audit, so no new vendor is involved.
 - Modify: `docs/DATABASE_SCHEMA.md` (table descriptions)
 
 - [ ] **Step 1: Write `e2e/events-sheets.spec.ts`.**
@@ -374,6 +423,7 @@
   4. The owner books a wedding. The template is pre-selected. The owner types Cake = "Three tier".
   5. Staff open the sheet: no "£" text, the priced line's quantity is disabled. Staff add a line and save.
   6. The owner confirms and issues. The issued sheet shows "Cake: Three tier" and staff's line.
+  7. Staff add the Kitchen department as readers. The "Email sheet" link's `href` starts with `mailto:?subject=Function%20sheet`.
 - [ ] **Step 2: Run only this spec** with `pnpm e2e -- e2e/events-sheets.spec.ts --trace off`, then the cleanup SQL. Expected: it passes. Run only this spec, to spare the database CPU.
 - [ ] **Step 3: Run the final checks.**
   - `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test`

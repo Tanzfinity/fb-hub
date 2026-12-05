@@ -151,6 +151,31 @@ browser.
   line editor (with prices) plus the extra fields.
 - Linked from the Events page next to "Rooms".
 
+### Sharing the issued sheet (owner, 05/12/2026)
+
+Added by the owner after approving the plan: "Events and Duty manager should be able to send the
+function sheet by email and also assign people from relevant departments to read-only function
+sheet". Owner choices: email through the sender's own email app; assigned readers are added to
+today's rule (not instead of it); readers are picked as departments or named people.
+
+- **Email** (people with `events.manage` or `events.sheets`; Duty Managers get `events.sheets`):
+  the issued sheet page gains **Email sheet**, which opens the sender's own email app with the
+  subject ("Function sheet: title, date, version N") and a short body (title, date and times,
+  room, guests, version, link to the sheet in Taventra Hub) filled in, and no recipient. The body
+  carries no dietary needs or allergens; the sender attaches the PDF from **Print or save as
+  PDF** if they choose. No email provider is used and nothing is sent by Taventra Hub. Pressing
+  either button writes an audit entry (who, which event and version, email or PDF), never the
+  contents.
+- **Readers**: on an event, a sheet writer or manager picks departments (for example Kitchen,
+  Bar) and/or named people who work at that property. Readers see only that event's **issued**
+  sheet, read-only, once the event is confirmed, and are notified when it is issued or updated
+  (and when they are added to an already-issued sheet). A department reader means everyone with
+  an assignment to that department at the event's property, including people who join later.
+  Readers never see the working sheet, prices, organiser details or other events. Everyone who
+  can see confirmed events today still can. A reader still needs the Events module to be open to
+  them (module plan and department limits); the picker shows departments where Events is closed
+  as unavailable. Up to 20 departments and 50 named people per event.
+
 ### Records and audit
 
 - Field, template and answer changes go to the existing audit log (`private.audit_row_change`).
