@@ -6,6 +6,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ### Events sheet fields and templates, step 3 — 05/12/2026
 - Sheet writers can now save function sheets: lines keep their ids, writers never see or change prices (new lines from them have none), and lines with a price are locked for them (no removing, no quantity change). A stale save is refused with "Reload it and try again." New database functions to read the sheet lines without prices for writers, and to apply a template to an event (lines with their prices, plus any empty answers). Issued sheets now carry the extra fields as they were at issue. Template answers to real fields over 500 characters are refused instead of dropped. Migrations `20261205203000`–`20261205203400`; `events_sheets_test.sql` 12/12.
+- Review fix: an invalid line (or a broken template line) is now refused with a plain message before it reaches the database, and database check errors on sheet lines no longer include the row, so a sheet writer can never see a price in an error. Migration `20261205203500`.
 
 ### Events sheet fields and templates, step 2 — 05/12/2026
 - Database functions to add, rename, reorder and retire extra sheet fields (up to 50), save answers to them (sheet writers included; only real changes mark the sheet as changed), and save and list sheet templates (up to 50; writers see names and line counts only, never prices). Migration `20261205202000`; `events_sheets_test.sql` 7/7.

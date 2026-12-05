@@ -10,7 +10,7 @@ declare
   -- organisation; uvo: view-only member (events.view without events.sheets) at site 1
   uo uuid := gen_random_uuid(); um uuid := gen_random_uuid(); uv uuid := gen_random_uuid();
   us uuid := gen_random_uuid(); us2 uuid := gen_random_uuid(); ub uuid := gen_random_uuid();
-  uvo uuid := gen_random_uuid(); e5 uuid; e6 uuid; f2v int; lo uuid; f3 uuid; tp2 uuid; lp uuid; lu uuid; mvo uuid; r_vo uuid; e1 uuid; e2 uuid; e3 uuid; e4 uuid; f1 uuid; tn text; sc_i int; f2 uuid; tp uuid; msg text; st text; sc timestamptz; txt text;
+  uvo uuid := gen_random_uuid(); e5 uuid; e6 uuid; f2v int; lo uuid; tpx uuid; f3 uuid; tp2 uuid; lp uuid; lu uuid; mvo uuid; r_vo uuid; e1 uuid; e2 uuid; e3 uuid; e4 uuid; f1 uuid; tn text; sc_i int; f2 uuid; tp uuid; msg text; st text; sc timestamptz; txt text;
   sfx text := substr(md5(random()::text), 1, 8);
   org_a uuid; org_b uuid; loc uuid; loc2 uuid; mm uuid; mv uuid; ms uuid; ms2 uuid;
   hall uuid; garden uuid; far uuid; ev1 uuid; ev2 uuid; ev3 uuid; past uuid; t1 uuid; t2 uuid;
@@ -407,6 +407,18 @@ begin
     if msg is distinct from 'Only an events manager can remove a priced line or change its quantity.' or st is distinct from 'P0001' then
       reset role; raise exception 'EVENTS SHEETS TEST FAILED: T08 locked line save gave % / %', st, msg; end if;
   end loop;
+  -- an invalid edit to a priced line is refused before writing, and the error never shows the price
+  for rep in select unnest(array[
+      jsonb_build_object('id', lp, 'section', 'nope', 'description', 'Hot buffet', 'quantity', 40),
+      jsonb_build_object('id', lp, 'section', 'food', 'description', '  ', 'quantity', 40),
+      jsonb_build_object('id', lp, 'section', 'food', 'description', 'Hot buffet', 'quantity', 40, 'notes', repeat('n', 501))]) loop
+    msg := null; st := null; txt := null;
+    begin perform public.ev_save_sheet(org_a, e5,
+      jsonb_build_array(jsonb_build_object('id', lu, 'section', 'timings', 'description', 'Arrival'), rep), '[]');
+    exception when others then get stacked diagnostics msg = message_text, st = returned_sqlstate, txt = pg_exception_detail; end;
+    if st is distinct from 'P0001' or msg not like 'Line 2 is not valid%' or msg like '%1250%' or coalesce(txt, '') like '%1250%' then
+      reset role; raise exception 'EVENTS SHEETS TEST FAILED: T08 invalid priced line gave % / % / detail %', st, msg, txt; end if;
+  end loop;
   -- deleting the unpriced line works; a new line from a writer has no price
   perform public.ev_save_sheet(org_a, e5, jsonb_build_array(
     jsonb_build_object('id', lp, 'section', 'food', 'description', 'Hot buffet', 'quantity', 40),
@@ -502,6 +514,18 @@ begin
   select count(*) into n from public.ev_sheet_lines where event_id = e6;
   select count(*) into v from public.ev_event_field_values where event_id = e6;
   if n <> 199 or v <> 0 then raise exception 'EVENTS SHEETS TEST FAILED: T10 full sheet now % lines / % answers', n, v; end if;
+  -- a template line that breaks the sheet rules (stored directly) is refused without showing its price
+  insert into public.ev_sheet_templates (organisation_id, name, field_values, lines)
+  values (org_a, 'Broken', '{}'::jsonb, '[{"section":"nope","description":"Bad","quantity":1,"unit_price_pence":777}]'::jsonb)
+  returning id into tpx;
+  set local role authenticated;
+  msg := null; st := null; txt := null;
+  begin perform public.ev_apply_template(org_a, e5, tpx);
+  exception when others then get stacked diagnostics msg = message_text, st = returned_sqlstate, txt = pg_exception_detail; end;
+  reset role;
+  if st is distinct from 'P0001' or msg is distinct from 'This template has a line that is not valid. Ask an events manager to check it.'
+     or coalesce(txt, '') like '%777%' or (select count(*) from public.ev_sheet_lines where event_id = e5) <> 4 then
+    raise exception 'EVENTS SHEETS TEST FAILED: T10 broken template gave % / % / detail %', st, msg, txt; end if;
   -- the editor's line reader: the writer sees that a line is priced, never the price
   set local role authenticated;
   select x.priced, x.unit_price_pence into ok, v from public.ev_sheet_lines_for_editor(org_a, e5) x where x.description = 'Cake service';
