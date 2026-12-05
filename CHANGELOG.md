@@ -4,6 +4,9 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Events sheet fields and templates, step 2 — 05/12/2026
+- Database functions to add, rename, reorder and retire extra sheet fields (up to 50), save answers to them (sheet writers included; only real changes mark the sheet as changed), and save and list sheet templates (up to 50; writers see names and line counts only, never prices). Migration `20261205202000`; `events_sheets_test.sql` 7/7.
+
 ### Events sheet fields and templates, step 1 — 05/12/2026
 - New permission `events.sheets` ("Write function sheets") for team leads who write function sheets without being events managers. Given to every role that holds `events.manage`, plus Duty Manager and Supervisor; owners can change it in Roles. Events now also shows in the menu for it.
 - New tables `ev_fields`, `ev_event_field_values` and `ev_sheet_templates` (read-only for signed-in users; writes come with the next steps) and read rules: sheet writers see every event at their properties, with its tasks and dietary needs, but not organiser details or prices; templates are for managers only. Migrations `20261205201000`–`20261205201300`; `events_sheets_test.sql` 4/4.
