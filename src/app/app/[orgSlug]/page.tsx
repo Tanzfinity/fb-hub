@@ -21,6 +21,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge, Skeleton } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, isFrontline, type Workspace } from "@/core/tenancy";
+import { modulesSetupStep } from "@/core/setup-steps";
 import { StaffHome } from "@/components/staff-home/staff-home";
 import { OverviewStats } from "@/components/overview/overview-stats";
 import { DepartmentsToday } from "@/components/overview/departments-today";
@@ -328,6 +329,13 @@ async function GettingStartedWidget({ workspace }: { workspace: Workspace }) {
         : Promise.resolve({ count: 0 }),
     ]);
 
+  // Only module managers see the granted list; for anyone else, the switched-on modules stand in.
+  const modulesStep = modulesSetupStep({
+    granted: can(workspace, "modules.manage")
+      ? workspace.grantedModules.size
+      : workspace.enabledModules.size,
+    enabled: workspace.enabledModules.size,
+  });
   const steps = [
     { label: t("setupOrg"), done: true },
     {
@@ -341,8 +349,8 @@ async function GettingStartedWidget({ workspace }: { workspace: Workspace }) {
       href: can(workspace, "people.manage") ? `${base}/people` : undefined,
     },
     {
-      label: t("setupModules"),
-      done: workspace.enabledModules.size > 0,
+      label: t(modulesStep.label),
+      done: modulesStep.done,
       href: can(workspace, "modules.manage") ? `${base}/modules` : undefined,
     },
   ];

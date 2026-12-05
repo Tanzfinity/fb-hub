@@ -1,6 +1,7 @@
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
 import { Logo } from "@/components/brand/logo";
+import { NoticeProvider } from "@/components/forms/notices";
 import { AdminTabs } from "./admin-tabs";
 import { requireAdmin } from "./guard";
 
@@ -26,9 +27,12 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
             { href: "/admin/access", label: t("tabs.access") },
           ]}
         />
-        <main id="main" className="flex flex-col gap-6">
-          {children}
-        </main>
+        {/* Success messages stay visible when their form goes, e.g. after ending a grant. */}
+        <NoticeProvider>
+          <main id="main" className="flex flex-col gap-6">
+            {children}
+          </main>
+        </NoticeProvider>
       </div>
     </div>
   );

@@ -64,24 +64,27 @@ export default async function ModulesPage({
   return (
     <div className="flex flex-col gap-6">
       {canManage ? <ModulesTabs orgSlug={workspace.organisation.slug} /> : null}
-      <Card>
-        <CardHeader className="flex-row items-start gap-4">
-          <span className="bg-muted flex size-11 shrink-0 items-center justify-center rounded-full">
-            <FileSignature className="size-5" aria-hidden />
-          </span>
-          <div>
-            <p className="eyebrow">{t("planTitle")}</p>
-            <CardTitle>
-              {plan
-                ? planEnd
-                  ? t("planUntil", { name: plan.name, date: planEnd })
-                  : t("planName", { name: plan.name })
-                : t("noPlan")}
-            </CardTitle>
-            <CardDescription>{plan ? t("extrasHelp") : t("noPlanHelp")}</CardDescription>
-          </div>
-        </CardHeader>
-      </Card>
+      {/* The plan is shown to people who manage modules only (it is not sent to anyone else). */}
+      {canManage ? (
+        <Card>
+          <CardHeader className="flex-row items-start gap-4">
+            <span className="bg-muted flex size-11 shrink-0 items-center justify-center rounded-full">
+              <FileSignature className="size-5" aria-hidden />
+            </span>
+            <div>
+              <p className="eyebrow">{t("planTitle")}</p>
+              <CardTitle>
+                {plan
+                  ? planEnd
+                    ? t("planUntil", { name: plan.name, date: planEnd })
+                    : t("planName", { name: plan.name })
+                  : t("noPlan")}
+              </CardTitle>
+              <CardDescription>{plan ? t("extrasHelp") : t("noPlanHelp")}</CardDescription>
+            </div>
+          </CardHeader>
+        </Card>
+      ) : null}
 
       <Card>
         <CardHeader className="flex-row items-start gap-4">
@@ -119,7 +122,7 @@ export default async function ModulesPage({
                           <Badge tone="success">{t("on")}</Badge>
                         ) : !available ? (
                           <Badge>{t("comingSoon")}</Badge>
-                        ) : !granted ? (
+                        ) : canManage && !granted ? (
                           <Badge>{t("notInPlan")}</Badge>
                         ) : null}
                         {recommended ? <Badge tone="accent">{t("recommended")}</Badge> : null}

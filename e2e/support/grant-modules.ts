@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 /**
  * Module plans (05/12/2026): a new workspace starts with no modules until the platform admin
@@ -10,10 +10,12 @@ import { expect, test, type Page } from "@playwright/test";
  * with every available module granted and on.
  */
 export async function grantAllModules(page: Page, slug: string, modules?: string[]) {
-  test.skip(
-    !process.env.E2E_PLATFORM_ADMIN,
-    "Set E2E_PLATFORM_ADMIN=1 (owner temporarily a platform admin) to run.",
-  );
+  // Fail loudly: a skipped spec would look like a pass in a run that forgot the flag.
+  if (!process.env.E2E_PLATFORM_ADMIN) {
+    throw new Error(
+      "This spec needs E2E_PLATFORM_ADMIN=1 (the owner test account temporarily a platform admin) to grant modules.",
+    );
+  }
   await openBusiness(page, slug);
   const select = page.getByLabel("Module", { exact: true });
   // Some modules need another granted first ("Grant Staff Management first."), so keep going
@@ -30,13 +32,12 @@ export async function grantAllModules(page: Page, slug: string, modules?: string
       const done = page.getByText("Module granted.");
       const refused = page.getByText(/^Grant .+ first\.$/);
       await expect(done.or(refused).first()).toBeVisible();
-      if (await done.count()) {
-        granted = true;
-        break;
-      }
+      granted = (await done.count()) > 0;
+      // Start each attempt from a fresh page, so an earlier refusal cannot be read as this one's.
+      await page.reload();
+      if (granted) break;
     }
     if (!granted) throw new Error("No module could be granted.");
-    await page.reload();
   }
 }
 

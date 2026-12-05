@@ -736,14 +736,13 @@ export async function saveDepartmentModules(_: ActionResult, fd: FormData) {
       ? (departments ?? []).filter((d) => d.name.trim().toLowerCase() === name).map((d) => d.id)
       : [departmentId];
 
-    for (const id of targets) {
-      const { error } = await supabase.rpc("set_department_modules", {
-        p_org: ws.organisation.id,
-        p_department: id,
-        p_modules: toSave,
-      });
-      if (error) dbError(t, error);
-    }
+    // One call: every department changes, or none does.
+    const { error } = await supabase.rpc("set_departments_modules", {
+      p_org: ws.organisation.id,
+      p_departments: targets,
+      p_modules: toSave,
+    });
+    if (error) dbError(t, error);
     return { message: t("moduleDepartments.saved", { count: targets.length }) };
   });
 }

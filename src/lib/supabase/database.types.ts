@@ -698,6 +698,7 @@ export type Database = {
           organisation_id: string;
           package_key: string | null;
           source: string;
+          start_applied_at: string | null;
           updated_at: string;
           valid_from: string;
           valid_to: string | null;
@@ -715,6 +716,7 @@ export type Database = {
           organisation_id: string;
           package_key?: string | null;
           source: string;
+          start_applied_at?: string | null;
           updated_at?: string;
           valid_from?: string;
           valid_to?: string | null;
@@ -732,6 +734,7 @@ export type Database = {
           organisation_id?: string;
           package_key?: string | null;
           source?: string;
+          start_applied_at?: string | null;
           updated_at?: string;
           valid_from?: string;
           valid_to?: string | null;
@@ -1659,6 +1662,10 @@ export type Database = {
       admin_end_grant: { Args: { p_grant: string }; Returns: undefined };
       admin_save_plan: { Args: { p_plan: string; p_name: string; p_modules: string[] }; Returns: number };
       set_department_modules: { Args: { p_org: string; p_department: string; p_modules: string[] }; Returns: undefined };
+      set_departments_modules: {
+        Args: { p_org: string; p_departments: string[]; p_modules: string[] };
+        Returns: number;
+      };
       admin_set_demo: { Args: { p_org: string; p_action: string }; Returns: undefined };
       admin_activity: {
         Args: { p_limit: number };
