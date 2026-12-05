@@ -17,6 +17,7 @@ import {
   parseWhole,
 } from "./constants";
 import { changedAnswers } from "./fields";
+import { pickSaveWarning, savedDestination } from "./save-warnings";
 
 const NS = "events";
 
@@ -218,16 +219,22 @@ export async function saveEvent(_: ActionResult, fd: FormData) {
       if (error) await throwDbError(error);
       const eventId = String(data);
       const answerChanges = changedAnswers(d.answersInitial, d.answers);
+      let answersFailed = false;
+      let templateFailed = false;
+      // The booking is already saved: a failure below must not stop the redirect, or a retry
+      // from the still-empty create form would book it twice.
       if (answerChanges.length > 0) {
         const { error: answersError } = await supabase.rpc("ev_save_field_values", {
           p_organisation_id: ws.organisation.id,
           p_event_id: eventId,
           p_values: answerChanges,
         });
-        if (answersError) await throwDbError(answersError);
+        if (answersError) {
+          answersFailed = true;
+          console.error("[action] saveEvent answers failed", { code: answersError.code });
+        }
       }
-      let warning = "";
-      // A template is only applied when creating; the booking is already saved by now.
+      // A template is only applied when creating.
       if (!d.eventId && d.templateId) {
         const { error: templateError } = await supabase.rpc("ev_apply_template", {
           p_organisation_id: ws.organisation.id,
@@ -235,17 +242,15 @@ export async function saveEvent(_: ActionResult, fd: FormData) {
           p_template_id: d.templateId,
         });
         if (templateError) {
-          const reason =
-            templateError.code === "P0001"
-              ? templateError.message.replace(/\.$/, "")
-              : t("templateUnknownReason");
-          warning = t("savedTemplateFailed", { reason });
+          templateFailed = true;
+          console.error("[action] saveEvent template failed", { code: templateError.code });
         }
       }
-      destination = `${base}/events/${eventId}?saved=1${
-        warning ? `&templateWarning=${encodeURIComponent(warning)}` : ""
-      }`;
-      return { status: "success", message: warning ? warning : t("saved") };
+      destination = savedDestination(
+        base,
+        eventId,
+        pickSaveWarning({ answersFailed, templateFailed }),
+      );
     },
   );
   if (destination && result.status === "success") redirect(destination);

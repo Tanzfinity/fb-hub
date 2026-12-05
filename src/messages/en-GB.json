@@ -5926,8 +5926,10 @@
     "chooseProperty": "Choose a property at the top of the page first.",
     "edit": "Edit booking",
     "saved": "Booking saved.",
-    "savedTemplateFailed": "Booking saved, but the template was not added: {reason}.",
-    "templateUnknownReason": "something went wrong",
+    "warnings": {
+      "templateNotApplied": "Booking saved, but the template was not added. Open the function sheet to add it.",
+      "answersNotSaved": "Booking saved, but the extra details were not saved. Open the booking to add them again."
+    },
     "templateApplied": "Added {lines, plural, one {# line} other {# lines}} and filled {answers, plural, one {# detail} other {# details}}.",
     "loadError": "Some events could not be loaded. Refresh the page to try again.",
     "optional": "optional",
