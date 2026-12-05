@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Managers set up extra fields and ready-made function sheet templates once; bookings and sheets show the fields; people with the new `events.sheets` permission edit working sheets without ever seeing prices or organiser details; issued sheets can be emailed from the sender's own email app and shared read-only with chosen departments or people.
+**Goal:** Managers set up extra fields and ready-made function sheet templates once; bookings and sheets show the fields; people with the new `events.sheets` permission edit working sheets without ever seeing prices or organiser details; issued sheets can be emailed from the sender's own email app and shared read-only with chosen departments or people; the head chef attaches the event's menu.
 
 **Architecture:** Three new tenant tables (`ev_fields`, `ev_event_field_values`, `ev_sheet_templates`), written only through `SECURITY DEFINER` functions. `ev_save_sheet` keeps line ids stable and enforces the priced-line lock for non-managers; sheet writers read lines through a function that drops prices. UI changes stay inside `src/modules/events` and the `/events` routes; a new `/events/settings` page holds fields and templates.
 
@@ -406,7 +406,51 @@
 - [ ] **Step 5: Browser check**: as a writer, email link opens with the right subject (inspect the `href`), PDF prints; as a named reader without events permissions, Events in the menu shows only the shared sheet, read-only, no Edit button; 360 px and desktop, light and dark, 0 axe violations.
 - [ ] **Step 6: Four checks, commit.** Message: `feat(events): email the function sheet and choose who can read it`.
 
-### Task 10: Issued sheet, e2e, help guide, docs, final checks
+### Task 10: Event menu (database and storage)
+
+**Files:**
+- Create: `supabase/migrations/<ts>_ev_menu_permission.sql` (`events.menu` permission; Head Chef template plus back-fill for system roles, as in Task 1)
+- Create: `supabase/migrations/<ts>_ev_menus.sql` (table, bucket, storage policies, functions, `create or replace` of `ev_issue_sheet` adding `menu` to the snapshot)
+- Modify: `supabase/tests/events_sheets_test.sql`, `src/core/permissions.ts`, `src/messages/en-GB.json`
+
+**Interfaces:**
+- Consumes: `ev_issue_sheet` from Task 8 (keep fields and reader notifications); storage pattern of `20261204172852_p7b_audit_tables.sql` lines 279–310 (bucket insert, `storage.foldername`, `private.try_uuid`).
+- Produces:
+  - `private.ev_can_attach_menu(p_org uuid, p_location uuid) returns boolean`: `ev_can(…,'events.manage') or ev_can(…,'events.menu')`.
+  - Table `public.ev_menus (id, organisation_id, event_id, version int, file_path text unique, file_name text 1–200, mime_type text, size_bytes int, uploaded_by, uploaded_at, withdrawn_at, withdrawn_by)`; unique `(event_id, version)`; select-only grant; policy: event visible and (`events.manage` or `events.sheets` or `events.menu`, or `withdrawn_at is null` and the event is confirmed/completed). Audit trigger.
+  - Bucket `event-menus`: private, `file_size_limit` 10485760, `allowed_mime_types` `{application/pdf,image/jpeg,image/png,image/webp}`. Insert policy: path `<org>/<event>/<uid>/<file>` where `<uid>` is the caller and `ev_can_attach_menu` holds for the event's location. Select policy: the path is the `file_path` of an `ev_menus` row the caller can see. No update or delete policies.
+  - `ev_add_menu(p_organisation_id uuid, p_event_id uuid, p_file_path text, p_file_name text) returns integer` (new version): checks permission, closed events, that the object exists in `storage.objects` under the caller's folder for this event, reads `mime_type` and size from its metadata, at most 20 versions ("An event can have up to 20 menu versions."); sets `sheet_changed_at`.
+  - `ev_withdraw_menu(p_organisation_id uuid, p_menu_id uuid) returns void`: uploader or `events.manage`; sets `sheet_changed_at`.
+  - Issued snapshot gains `menu: {id, version, file_name} | null` (newest non-withdrawn version at issue).
+
+- [ ] **Step 1: Add tests `T18`–`T21`.**
+  - **T18 permission**: the Head Chef template holds `events.menu`; a team member without it gets `42501` from `ev_add_menu`; `anon` has no access to `ev_menus`.
+  - **T19 add**: head chef uploads (insert a `storage.objects` row in the fixture), `ev_add_menu` returns 1, then 2; a path in someone else's folder or another event is refused; a 21st version is refused; a cancelled event is refused.
+  - **T20 who sees**: view-only team member sees 0 menus while provisional; after confirming sees only non-withdrawn versions; a named reader (Task 8) sees them; other business sees 0; `storage.objects` select follows the same rule.
+  - **T21 issue**: issuing records `menu.version = 2`; withdrawing v2 then issuing records v1; withdrawal by a non-uploader without `events.manage` gets `42501`.
+- [ ] **Step 2: Run the suite.** Expected: fails on `T18`.
+- [ ] **Step 3: Write and apply both migrations;** add `events.menu` to `permissions.ts` and its label.
+- [ ] **Step 4: Run the suite** (expected 21/21) **and the regression set and advisors.**
+- [ ] **Step 5: Code review; commit** `feat(events): event menu attachments with versions`; DATABASE_SCHEMA rows; CLAUDE.md count 21/21.
+
+### Task 11: Event menu (app)
+
+**Files:**
+- Create: `src/modules/events/components/menu-card.tsx` (current menu, older versions, upload, withdraw), `src/modules/events/menu.ts` + `menu.test.ts`
+- Modify: `src/modules/events/actions.ts` (`addMenu`, `withdrawMenu`, `menuLink` returning a 300-second signed URL), `src/modules/events/data.ts` (`loadMenus`)
+- Modify: `src/app/app/[orgSlug]/events/[eventId]/page.tsx` (menu card beside the function sheet card), `src/modules/events/components/issued-sheet.tsx` (link to the snapshot's menu version), `src/messages/en-GB.json`
+
+**Interfaces:**
+- Consumes: Task 10 functions and bucket.
+- Produces: `menuUploadPath(org: string, eventId: string, userId: string, fileName: string): string` → `<org>/<event>/<user>/<uuid>.<ext>` with the extension from the MIME type; `checkMenuFile(file: { type: string; size: number }): "ok" | "type" | "size"`.
+
+- [ ] **Step 1: Vitest**: `checkMenuFile` accepts PDF/JPEG/PNG/WebP up to 10,485,760 bytes and rejects `image/gif` ("type") and 10,485,761 bytes ("size"); `menuUploadPath` never contains the original file name and ends in `.pdf` for `application/pdf`.
+- [ ] **Step 2: Run** (fails), **implement, run** (passes).
+- [ ] **Step 3: Build the menu card**: upload (client upload to the bucket, then `addMenu`; on failure the person is told nothing was saved), open (signed link in a new tab), "Older versions", withdraw with confirmation, and the fixed note "This menu is for information. Allergen information comes from the kitchen's allergen records." Upload shows only for `events.manage` or `events.menu`.
+- [ ] **Step 4: Browser check**: as a head chef upload a PDF, replace it, withdraw the new one; as a team member on the confirmed event open the current menu; as a reader too; 360 px and desktop, light and dark, 0 axe violations.
+- [ ] **Step 5: Four checks; commit** `feat(events): attach the menu to an event`.
+
+### Task 12: Issued sheet, e2e, help guide, docs, final checks
 
 **Files:**
 - Modify: `src/modules/events/components/issued-sheet.tsx`. Add an "Extra details" block when `snapshot.fields?.length`; older snapshots show as today. The print layout follows it.
@@ -423,7 +467,8 @@
   4. The owner books a wedding. The template is pre-selected. The owner types Cake = "Three tier".
   5. Staff open the sheet: no "£" text, the priced line's quantity is disabled. Staff add a line and save.
   6. The owner confirms and issues. The issued sheet shows "Cake: Three tier" and staff's line.
-  7. Staff add the Kitchen department as readers. The "Email sheet" link's `href` starts with `mailto:?subject=Function%20sheet`.
+  7. A head chef account uploads a small PDF menu; after issuing, the issued sheet links "Menu (version 1)".
+  8. Staff add the Kitchen department as readers. The "Email sheet" link's `href` starts with `mailto:?subject=Function%20sheet`.
 - [ ] **Step 2: Run only this spec** with `pnpm e2e -- e2e/events-sheets.spec.ts --trace off`, then the cleanup SQL. Expected: it passes. Run only this spec, to spare the database CPU.
 - [ ] **Step 3: Run the final checks.**
   - `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test`

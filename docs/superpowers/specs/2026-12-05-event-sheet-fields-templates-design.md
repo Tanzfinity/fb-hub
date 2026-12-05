@@ -176,6 +176,28 @@ today's rule (not instead of it); readers are picked as departments or named peo
   them (module plan and department limits); the picker shows departments where Events is closed
   as unavailable. Up to 20 departments and 50 named people per event.
 
+### Event menu (owner, 05/12/2026)
+
+Added by the owner: "add a function where the Head chef can attach the menu for that event and
+save it in the event page with the function sheet". My calls, for the owner to correct:
+
+- New permission `events.menu`, "Attach event menus", given to the Head Chef role template (and
+  allowed for anyone with `events.manage`). Permissions are keys, so another role can be given it
+  in Roles.
+- One file per upload: PDF, JPEG, PNG or WebP, up to 10 MB, stored in a new private bucket
+  `event-menus` under the business's folder; opened only through short-lived signed links.
+- Uploading again adds a new version; earlier versions stay listed and are never changed. A
+  version can be withdrawn (hidden from the team, file kept for the record) by the person who
+  uploaded it or a manager. Uploading or withdrawing marks the sheet "changed since issued".
+- The event page shows the current menu next to the function sheet. Everyone who can see the
+  event's issued sheet (team, readers) can open the current menu once the event is confirmed;
+  sheet writers and managers see all versions. The issued sheet records which menu version was
+  current when it was issued and links to that exact file.
+- The page states that the menu is for information and that allergen information comes from the
+  kitchen's allergen records; attaching a menu never marks a dish as safe for anyone.
+- Uploads go in the audit log. Up to 20 versions per event. Supabase free plan storage (1 GB) is
+  used; no new cost.
+
 ### Records and audit
 
 - Field, template and answer changes go to the existing audit log (`private.audit_row_change`).
