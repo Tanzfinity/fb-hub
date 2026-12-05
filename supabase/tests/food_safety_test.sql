@@ -205,7 +205,10 @@ begin
   if not ok then reset role; raise exception 'FOOD SAFETY TEST FAILED: F9 signed off 9 days late'; end if;
   select status into rec from public.fs_cleaning_schedule(org_a, today - 2, today - 2) where task_id = task_old;
   if rec.status <> 'late' then reset role; raise exception 'FOOD SAFETY TEST FAILED: F9 late sign-off shows %', rec.status; end if;
-  select count(*) into n from public.action_items(org_a) where kind = 'cleaning_missed' and ref_id = task_old;
+  -- One line per missed period (ref_id = md5 of task and period since bugfix_action_centre_items).
+  select count(*) into n from public.action_items(org_a) where kind = 'cleaning_missed'
+    and ref_id in (select md5('cleaning_missed:' || task_old || ':' || d::date)::uuid
+                   from generate_series(today - 7, today, interval '1 day') d);
   reset role;
   if n < 1 then raise exception 'FOOD SAFETY TEST FAILED: F9 missed cleaning not in the Action Centre'; end if;
   -- Weekly and monthly periods
