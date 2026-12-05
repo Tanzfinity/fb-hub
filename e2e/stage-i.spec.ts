@@ -1,4 +1,5 @@
 import { createHmac } from "node:crypto";
+import { grantAllModules } from "./support/grant-modules";
 import { expect, test, type Page } from "@playwright/test";
 
 /**
@@ -103,15 +104,18 @@ test("Stage I: personal details, two-step sign-in, pay and the access log", asyn
     await page.getByLabel(/I agree to the terms of service/).check();
     await page.getByRole("button", { name: "Create workspace" }).click();
     await page.waitForURL(`**/app/${slug}`);
+    await grantAllModules(page, slug);
+    await page.goto(`/app/${slug}`);
 
     await page.goto(`/app/${slug}/settings/modules`);
     for (const name of [/^Staff Management/, /^HR & Pay/]) {
-      await page
-        .getByRole("listitem")
-        .filter({ hasText: name })
-        .getByRole("button", { name: "Switch on" })
-        .click();
-      await expect(page.getByText("Module switched on.").first()).toBeVisible();
+      // Granting switched it on.
+      await expect(
+        page
+          .getByRole("listitem")
+          .filter({ hasText: name })
+          .getByRole("button", { name: "Switch off" }),
+      ).toBeVisible();
     }
 
     await page.goto(`/app/${slug}/settings/people`);

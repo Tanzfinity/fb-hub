@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { grantAllModules } from "./support/grant-modules";
 
 /**
  * Phase 4: team profiles, onboarding, certificates and skills.
@@ -60,14 +61,17 @@ test("Phase 4: team records — profiles, onboarding, certificates and skills", 
     await page.getByLabel(/I agree to the terms of service/).check();
     await page.getByRole("button", { name: "Create workspace" }).click();
     await page.waitForURL(`**/app/${slug}`);
+    await grantAllModules(page, slug);
+    await page.goto(`/app/${slug}`);
 
     await page.goto(`/app/${slug}/settings/modules`);
-    await page
-      .getByRole("listitem")
-      .filter({ hasText: /^Staff Management/ })
-      .getByRole("button", { name: "Switch on" })
-      .click();
-    await expect(page.getByText("Module switched on.")).toBeVisible();
+    // Granting switched it on.
+    await expect(
+      page
+        .getByRole("listitem")
+        .filter({ hasText: /^Staff Management/ })
+        .getByRole("button", { name: "Switch off" }),
+    ).toBeVisible();
 
     await page.goto(`/app/${slug}/settings/people`);
     await page.getByLabel("Their email address").fill(staff.email);

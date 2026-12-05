@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { grantAllModules } from "./support/grant-modules";
 
 /**
  * Stage H3c: availability approval with dates, the staffing chart, totals and
@@ -88,6 +89,8 @@ test("Stage H3c: availability approval, rota views, workforce reports and birthd
     await page.getByLabel(/I agree to the terms of service/).check();
     await page.getByRole("button", { name: "Create workspace" }).click();
     await page.waitForURL(`**/app/${slug}`);
+    await grantAllModules(page, slug);
+    await page.goto(`/app/${slug}`);
 
     await page.goto(`/app/${slug}/settings/modules`);
     for (const name of [/^Staff Management/, /^Time & Attendance/]) {

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { grantAllModules } from "./support/grant-modules";
 
 const owner = {
   email: process.env.E2E_OWNER_EMAIL ?? "",
@@ -44,6 +45,8 @@ test("Phase 2: organisation setup, invitations, roles and access", async ({ brow
     await page.getByLabel(/I agree to the terms of service/).check();
     await page.getByRole("button", { name: "Create workspace" }).click();
     await page.waitForURL(`**/app/${slug}`);
+    await grantAllModules(page, slug);
+    await page.goto(`/app/${slug}`);
     await expect(page.getByRole("heading", { name: "Getting started" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Maintenance" })).toBeVisible();
   });

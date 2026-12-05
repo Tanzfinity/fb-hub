@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { grantAllModules } from "./support/grant-modules";
 
 /**
  * Stage H2: time and attendance. QR clocking on a phone with location
@@ -60,6 +61,8 @@ test("Stage H2: clocking by QR and tablet, timesheets and approval", async ({ br
     await page.getByLabel(/I agree to the terms of service/).check();
     await page.getByRole("button", { name: "Create workspace" }).click();
     await page.waitForURL(`**/app/${slug}`);
+    await grantAllModules(page, slug);
+    await page.goto(`/app/${slug}`);
 
     await page.goto(`/app/${slug}/settings/people`);
     await page.getByLabel("Their email address").fill(staff.email);

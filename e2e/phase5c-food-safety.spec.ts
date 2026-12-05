@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { grantAllModules } from "./support/grant-modules";
 
 /**
  * Phase 5c: food safety hardening. The owner creates a restaurant workspace,
@@ -54,6 +55,8 @@ test("Phase 5c: offline records, photo evidence and record keeping", async ({ pa
     await page.getByLabel(/I agree to the terms of service/).check();
     await page.getByRole("button", { name: "Create workspace" }).click();
     await page.waitForURL(`**/app/${slug}`);
+    await grantAllModules(page, slug);
+    await page.goto(`/app/${slug}`);
 
     await page.goto(`${base}/equipment`);
     await page.getByLabel("Name").last().fill("Walk-in fridge");

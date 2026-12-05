@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { grantAllModules } from "./support/grant-modules";
 
 /**
  * Redesign Stage D: manager overview, approvals inbox, the Department Manager
@@ -64,6 +65,8 @@ test("Stage D: overview, approvals and department-level access", async ({ browse
     await page.getByLabel(/I agree to the terms of service/).check();
     await page.getByRole("button", { name: "Create workspace" }).click();
     await page.waitForURL(`**/app/${slug}`);
+    await grantAllModules(page, slug);
+    await page.goto(`/app/${slug}`);
 
     await page.goto(`/app/${slug}/settings/modules`);
     const tasks = page.getByRole("listitem").filter({ hasText: /^Task Management/ });

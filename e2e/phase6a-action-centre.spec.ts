@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { grantAllModules } from "./support/grant-modules";
 
 /**
  * Phase 6A: the Action Centre. A team member submits a handover; the owner
@@ -49,6 +50,8 @@ test("Phase 6A/6B: Action Centre owners, snooze, settings and the Today screen",
     await page.getByLabel(/I agree to the terms of service/).check();
     await page.getByRole("button", { name: "Create workspace" }).click();
     await page.waitForURL(`**/app/${slug}`);
+    await grantAllModules(page, slug);
+    await page.goto(`/app/${slug}`);
 
     await page.goto(`/app/${slug}/settings/people`);
     await page.getByLabel("Their email address").fill(staff.email);

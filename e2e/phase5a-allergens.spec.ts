@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { grantAllModules } from "./support/grant-modules";
 
 /**
  * Phase 5a: only the Head Chef changes allergen information. The owner appoints
@@ -108,6 +109,8 @@ test("Phase 5a: Head Chef keeps allergens; everyone else reads, confirms and pri
     await page.getByLabel(/I agree to the terms of service/).check();
     await page.getByRole("button", { name: "Create workspace" }).click();
     await page.waitForURL(`**/app/${slug}`);
+    await grantAllModules(page, slug);
+    await page.goto(`/app/${slug}`);
     // Recommended for restaurants, so it is switched on with the workspace.
     await expect(page.getByRole("link", { name: "Allergens" }).first()).toBeVisible();
 

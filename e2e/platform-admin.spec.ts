@@ -1,8 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
+import { grantAllModules } from "./support/grant-modules";
 
 /**
  * Platform admin: Businesses list and detail, suspending and reactivating a
- * business (members lose access and see why), switching modules, and the
+ * business (members lose access and see why), module grants, and the
  * activity log. The owner test account must be a platform admin while this
  * runs (granted and removed by the test runner, never left in place).
  */
@@ -32,7 +33,7 @@ async function shot(page: Page, name: string) {
   if (shots) await page.screenshot({ path: `${shots}/${name}.png`, fullPage: true });
 }
 
-test("Platform admin: businesses, suspension and modules", async ({ browser }) => {
+test("Platform admin: businesses, suspension and module grants", async ({ browser }) => {
   const slug = `e2e-${Date.now().toString(36)}`;
   const page = await (await browser.newContext()).newPage();
   const phone = await (
@@ -56,6 +57,8 @@ test("Platform admin: businesses, suspension and modules", async ({ browser }) =
     await page.getByLabel(/I agree to the terms of service/).check();
     await page.getByRole("button", { name: "Create workspace" }).click();
     await page.waitForURL(`**/app/${slug}`);
+    await grantAllModules(page, slug);
+    await page.goto(`/app/${slug}`);
     await page.goto(`/app/${slug}/settings/people`);
     await page.getByLabel("Their email address").fill(staff.email);
     await page.getByLabel("Role").selectOption({ label: "Team member" });
@@ -96,12 +99,21 @@ test("Platform admin: businesses, suspension and modules", async ({ browser }) =
     await expect(page.getByText(/Team member 1/)).toBeVisible();
   });
 
-  await test.step("switching a module off and on is logged", async () => {
-    await page.getByRole("button", { name: "Switch off Time & Attendance" }).click();
-    await expect(page.getByText("Module switched off.")).toBeVisible();
-    await page.getByRole("button", { name: "Switch on Time & Attendance" }).click();
-    await expect(page.getByText("Module switched on.")).toBeVisible();
-    await expect(page.getByText("Module switched off", { exact: true })).toBeVisible();
+  await test.step("ending a module grant and granting it again is logged", async () => {
+    await page.getByRole("button", { name: "End the Events and Banqueting grant" }).click();
+    // The grant's row (and its message) goes; the module shows as not granted.
+    await expect(
+      page
+        .getByRole("listitem")
+        .filter({ hasText: /^Events and Banqueting/ })
+        .getByText("Not granted"),
+    ).toBeVisible();
+    await page
+      .getByLabel("Module", { exact: true })
+      .selectOption({ label: "Events and Banqueting" });
+    await page.getByRole("button", { name: "Grant module" }).click();
+    await expect(page.getByText("Module granted.")).toBeVisible();
+    await expect(page.getByText("Grant ended", { exact: true })).toBeVisible();
   });
 
   await test.step("suspending locks members out and tells them why; reactivating restores access", async () => {

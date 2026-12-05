@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { grantAllModules } from "./support/grant-modules";
 
 /**
  * Phase 3: Daily Operations (incl. offline), corrective actions, SOP approval
@@ -58,16 +59,19 @@ test("Phase 3: daily operations, procedures, handovers, tasks and the Action Cen
     await page.getByLabel(/I agree to the terms of service/).check();
     await page.getByRole("button", { name: "Create workspace" }).click();
     await page.waitForURL(`**/app/${slug}`);
+    await grantAllModules(page, slug);
+    await page.goto(`/app/${slug}`);
     await expect(page.getByRole("heading", { name: "Action Centre" })).toBeVisible();
 
-    // Restaurants get Checklists, Handovers and Procedures by default; switch on Tasks.
+    // The platform admin granted every module, so Tasks is on.
     await page.goto(`/app/${slug}/settings/modules`);
-    await page
-      .getByRole("listitem")
-      .filter({ hasText: /^Task/ })
-      .getByRole("button", { name: "Switch on" })
-      .click();
-    await expect(page.getByText("Module switched on.")).toBeVisible();
+    // Granting switched it on.
+    await expect(
+      page
+        .getByRole("listitem")
+        .filter({ hasText: /^Task/ })
+        .getByRole("button", { name: "Switch off" }),
+    ).toBeVisible();
 
     await page.goto(`/app/${slug}/settings/people`);
     await page.getByLabel("Their email address").fill(staff.email);

@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { grantAllModules } from "./support/grant-modules";
 
 /**
  * Timesheets from the published rota: a manager adds last week's shift (moving
@@ -94,6 +95,8 @@ test("Timesheets from the published rota", async ({ browser }) => {
     await page.getByLabel(/I agree to the terms of service/).check();
     await page.getByRole("button", { name: "Create workspace" }).click();
     await page.waitForURL(`**/app/${slug}`);
+    await grantAllModules(page, slug);
+    await page.goto(`/app/${slug}`);
 
     // Staff Management carries the Reports page where downloads are listed.
     await page.goto(`/app/${slug}/settings/modules`);
