@@ -7,51 +7,66 @@ import { Alert } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/core/schemas";
-import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
+import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { ForbiddenError } from "@/core/permissions";
 import { formatTime } from "@/core/time";
 import { SheetEditor } from "@/modules/events/components/sheet-editor";
-import { isClosed, type DietaryNeed, type SheetLine } from "@/modules/events/constants";
+import { isClosed, type DietaryNeed } from "@/modules/events/constants";
+import {
+  loadAnswers,
+  loadEditorLines,
+  loadFields,
+  loadTemplateChoices,
+} from "@/modules/events/data";
+import { fieldsToShow } from "@/modules/events/fields";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("events");
   return { title: t("sheet.editTitle") };
 }
 
-/** The working function sheet (events managers). */
+/** The working function sheet (events managers and sheet writers; only managers see prices). */
 export default async function EditSheetPage({
   params,
 }: PageProps<"/app/[orgSlug]/events/[eventId]/sheet/edit">) {
   const { orgSlug, eventId } = await params;
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "events");
-  requirePermission(ws, "events.manage");
+  const manager = can(ws, "events.manage");
+  if (!manager && !can(ws, "events.sheets")) throw new ForbiddenError("events.sheets");
   if (!uuidSchema.safeParse(eventId).success) notFound();
   const t = await getTranslations("events");
   const base = `/app/${ws.organisation.slug}/events`;
   const org = ws.organisation.id;
   const supabase = await createClient();
-  const [{ data: event }, { data: lines }, { data: dietary }, { data: allergens }] =
-    await Promise.all([
-      supabase
-        .from("ev_events")
-        .select("id, title, status, sheet_version")
-        .eq("id", eventId)
-        .eq("organisation_id", org)
-        .maybeSingle(),
-      supabase
-        .from("ev_sheet_lines")
-        .select("section, at_time, description, quantity, unit_price_pence, notes")
-        .eq("event_id", eventId)
-        .eq("organisation_id", org)
-        .order("position"),
-      supabase
-        .from("ev_dietary")
-        .select("guest_label, guests, requirement, allergens")
-        .eq("event_id", eventId)
-        .eq("organisation_id", org)
-        .order("position"),
-      supabase.from("allergens").select("key").order("sort_order"),
-    ]);
+  const [
+    { data: event },
+    { lines },
+    { data: dietary },
+    { data: allergens },
+    { fields },
+    answers,
+    { choices },
+  ] = await Promise.all([
+    supabase
+      .from("ev_events")
+      .select("id, title, status, sheet_version, sheet_changed_at")
+      .eq("id", eventId)
+      .eq("organisation_id", org)
+      .maybeSingle(),
+    // Prices come back only for events managers; writers get a "priced" flag instead.
+    loadEditorLines(supabase, org, eventId),
+    supabase
+      .from("ev_dietary")
+      .select("guest_label, guests, requirement, allergens")
+      .eq("event_id", eventId)
+      .eq("organisation_id", org)
+      .order("position"),
+    supabase.from("allergens").select("key").order("sort_order"),
+    loadFields(supabase, org),
+    loadAnswers(supabase, org, eventId),
+    loadTemplateChoices(supabase, org),
+  ]);
   if (!event) notFound();
 
   return (
@@ -65,19 +80,29 @@ export default async function EditSheetPage({
         <Alert tone="info">{t("closedHint")}</Alert>
       ) : (
         <>
-          <Alert tone="info">
-            {event.status === "confirmed" ? t("sheet.issueFromEvent") : t("sheet.confirmFirst")}{" "}
-            <Link className="font-medium underline" href={`${base}/${event.id}`}>
-              {t("sheet.backToEvent")}
-            </Link>
-          </Alert>
+          {manager ? (
+            <Alert tone="info">
+              {event.status === "confirmed" ? t("sheet.issueFromEvent") : t("sheet.confirmFirst")}{" "}
+              <Link className="font-medium underline" href={`${base}/${event.id}`}>
+                {t("sheet.backToEvent")}
+              </Link>
+            </Alert>
+          ) : null}
           <Card>
             <CardContent className="pt-6">
               <SheetEditor
+                // Remounts with fresh drafts and line ids after a save or a template is applied.
+                key={`${event.sheet_changed_at}|${lines.map((l) => l.id).join(",")}|${JSON.stringify(answers)}`}
                 orgSlug={ws.organisation.slug}
                 eventId={event.id}
-                lines={((lines ?? []) as SheetLine[]).map((l) => ({
+                manager={manager}
+                fields={fieldsToShow(fields, answers)}
+                answers={answers}
+                templates={choices}
+                lines={lines.map((l) => ({
                   ...l,
+                  // Defence in depth: a sheet writer's browser never gets a price.
+                  unit_price_pence: manager ? l.unit_price_pence : null,
                   at_time: l.at_time ? formatTime(l.at_time) : null,
                 }))}
                 dietary={(dietary ?? []) as DietaryNeed[]}

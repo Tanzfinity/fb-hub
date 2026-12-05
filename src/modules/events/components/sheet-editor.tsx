@@ -7,10 +7,14 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
-import { Input, Label } from "@/components/ui/form-controls";
+import { Input, Label, Select } from "@/components/ui/form-controls";
+import type { ActionResult } from "@/core/action-result";
+import { ExtraDetails } from "./extra-details";
 import { SheetLinesEditor } from "./sheet-lines-editor";
-import { saveSheet } from "../actions";
+import { applyTemplate, saveFieldValues, saveSheet } from "../actions";
 import { MAX_SHEET_ROWS, type DietaryNeed, type SheetLine } from "../constants";
+import type { EventField } from "../fields";
+import type { TemplateChoice } from "../data";
 import { draftsToPayload, linesToDrafts, toWhole, type LineDraft } from "../sheet-lines";
 
 type DietaryDraft = {
@@ -21,24 +25,43 @@ type DietaryDraft = {
   allergens: string[];
 };
 
+/** Saves the lines and dietary needs, then the changed extra-detail answers. */
+async function saveWorkingSheet(prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const sheet = await saveSheet(prev, fd);
+  if (sheet.status === "error") return sheet;
+  const details = await saveFieldValues(prev, fd);
+  return details.status === "error" ? details : sheet;
+}
+
 /**
- * The working function sheet: timings, food, drinks, room, equipment and staffing
- * lines (with prices only managers see) and the guests' dietary needs. Saving keeps
- * a draft; the team only sees a version once it is issued.
+ * The working function sheet: extra details, timings, food, drinks, room, equipment and
+ * staffing lines and the guests' dietary needs. Prices are shown (and edited) only for events
+ * managers; sheet writers get no prices, and priced lines are locked for them. Saving keeps
+ * a draft; the team only sees a version once an events manager issues it.
  */
 export function SheetEditor({
   orgSlug,
   eventId,
+  manager,
   lines: initialLines,
   dietary: initialDietary,
   allergenKeys,
+  fields,
+  answers,
+  templates,
 }: {
   orgSlug: string;
   eventId: string;
+  manager: boolean;
   lines: SheetLine[];
   dietary: DietaryNeed[];
   allergenKeys: string[];
+  fields: (EventField & { retired: boolean })[];
+  answers: Record<string, string>;
+  templates: TemplateChoice[];
 }) {
+  const [templateId, setTemplateId] = useState("");
+  const [saveFirst, setSaveFirst] = useState(false);
   const t = useTranslations("events.sheet");
   const ta = useTranslations("allergens.names");
   const [nextKey, setNextKey] = useState(initialDietary.length + 1);
@@ -92,145 +115,209 @@ export function SheetEditor({
   }, [lines, dietary, t]);
 
   return (
-    <ActionForm action={saveSheet} onSuccess={() => setDirty(false)} className="gap-6">
-      <input type="hidden" name="orgSlug" value={orgSlug} />
-      <input type="hidden" name="eventId" value={eventId} />
-      <input type="hidden" name="lines" value={JSON.stringify(payloadLines)} />
-      <input type="hidden" name="dietary" value={JSON.stringify(payloadDietary)} />
-
-      <section aria-labelledby="sheet-lines" className="flex flex-col gap-3">
-        <h2 id="sheet-lines" className="text-lg font-semibold">
-          {t("linesTitle")}
-        </h2>
-        <p className="text-muted-foreground text-sm">{t("linesHint")}</p>
-        <SheetLinesEditor
-          lines={lines}
-          showPrices
-          lockPriced={false}
-          onChange={(next) => {
-            setLines(next);
-            setDirty(true);
-          }}
-        />
-      </section>
-
-      <section aria-labelledby="sheet-dietary" className="flex flex-col gap-3">
-        <h2 id="sheet-dietary" className="text-lg font-semibold">
-          {t("dietaryTitle")}
-        </h2>
-        <Alert tone="warning">{t("dietaryWarning")}</Alert>
-        <p className="text-muted-foreground text-sm">{t("dietaryHint")}</p>
-        {dietary.length === 0 ? (
-          <p className="text-muted-foreground text-sm">{t("noDietary")}</p>
-        ) : (
-          <ol className="flex flex-col gap-3">
-            {dietary.map((d, i) => (
-              <li key={d.key} className="border-border rounded-lg border p-3">
-                <fieldset className="grid gap-3 sm:grid-cols-12">
-                  <legend className="sr-only">{t("dietaryLegend", { n: i + 1 })}</legend>
-                  <div className="flex flex-col gap-1 sm:col-span-4">
-                    <Label htmlFor={`d-label-${d.key}`}>{t("guestLabel")}</Label>
-                    <Input
-                      id={`d-label-${d.key}`}
-                      value={d.guest_label}
-                      maxLength={80}
-                      placeholder={t("guestLabelPlaceholder")}
-                      onChange={(e) => changeDiet(d.key, { guest_label: e.target.value })}
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1 sm:col-span-2">
-                    <Label htmlFor={`d-guests-${d.key}`}>{t("dietGuests")}</Label>
-                    <Input
-                      id={`d-guests-${d.key}`}
-                      inputMode="numeric"
-                      value={d.guests}
-                      onChange={(e) => changeDiet(d.key, { guests: e.target.value })}
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1 sm:col-span-6">
-                    <Label htmlFor={`d-req-${d.key}`}>{t("requirement")}</Label>
-                    <Input
-                      id={`d-req-${d.key}`}
-                      value={d.requirement}
-                      maxLength={300}
-                      onChange={(e) => changeDiet(d.key, { requirement: e.target.value })}
-                    />
-                  </div>
-                  <fieldset className="sm:col-span-12">
-                    <legend className="mb-1 text-sm font-medium">{t("allergens")}</legend>
-                    <div className="flex flex-wrap gap-x-4 gap-y-1">
-                      {allergenKeys.map((a) => (
-                        <label key={a} className="flex items-center gap-1.5 text-sm">
-                          <input
-                            type="checkbox"
-                            checked={d.allergens.includes(a)}
-                            onChange={(e) =>
-                              changeDiet(d.key, {
-                                allergens: e.target.checked
-                                  ? [...d.allergens, a]
-                                  : d.allergens.filter((x) => x !== a),
-                              })
-                            }
-                          />
-                          {ta(a)}
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
-                </fieldset>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className="mt-2"
-                  onClick={() => {
-                    setDietary((ds) => ds.filter((x) => x.key !== d.key));
-                    setDirty(true);
-                  }}
-                >
-                  <Trash2 aria-hidden />
-                  {t("removeDietary")}
-                </Button>
-              </li>
-            ))}
-          </ol>
-        )}
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          className="self-start"
-          disabled={dietary.length >= MAX_SHEET_ROWS}
-          onClick={() => {
-            setDietary((ds) => [
-              ...ds,
-              { key: take(), guest_label: "", guests: "1", requirement: "", allergens: [] },
-            ]);
-            setDirty(true);
-          }}
-        >
-          <Plus aria-hidden />
-          {t("addDietary")}
-        </Button>
-      </section>
-
-      {problems.length ? (
-        <Alert tone="danger">
-          <ul className="list-disc pl-4">
-            {problems.map((p) => (
-              <li key={p}>{p}</li>
-            ))}
-          </ul>
-        </Alert>
+    <div className="flex flex-col gap-6">
+      {!manager ? <Alert tone="info">{t("writerNote")}</Alert> : null}
+      {templates.length > 0 ? (
+        <section aria-labelledby="sheet-template" className="flex flex-col gap-3">
+          <h2 id="sheet-template" className="text-lg font-semibold">
+            {t("templateTitle")}
+          </h2>
+          <p className="text-muted-foreground text-sm">{t("templateHint")}</p>
+          <ActionForm
+            action={applyTemplate}
+            onSuccess={() => setTemplateId("")}
+            className="items-start gap-3"
+          >
+            <input type="hidden" name="orgSlug" value={orgSlug} />
+            <input type="hidden" name="eventId" value={eventId} />
+            <div className="flex w-full max-w-md flex-col gap-1">
+              <Label htmlFor="apply-template">{t("templateChoose")}</Label>
+              <Select
+                id="apply-template"
+                name="templateId"
+                required
+                value={templateId}
+                onChange={(e) => {
+                  setTemplateId(e.target.value);
+                  setSaveFirst(false);
+                }}
+              >
+                <option value="" disabled>
+                  —
+                </option>
+                {templates.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {t("templateOption", { name: c.name, count: c.line_count })}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            {saveFirst && dirty ? <Alert tone="warning">{t("templateSaveFirst")}</Alert> : null}
+            <SubmitButton
+              variant="secondary"
+              onClick={(e) => {
+                if (dirty) {
+                  e.preventDefault();
+                  setSaveFirst(true);
+                }
+              }}
+            >
+              {t("templateApply")}
+            </SubmitButton>
+          </ActionForm>
+        </section>
       ) : null}
-      <div className="flex flex-wrap items-center gap-3">
-        <SubmitButton disabled={problems.length > 0}>{t("saveDraft")}</SubmitButton>
-        {dirty ? (
-          <span className="text-muted-foreground text-sm" role="status">
-            {t("unsaved")}
-          </span>
+      <ActionForm
+        action={saveWorkingSheet}
+        onSuccess={() => {
+          setDirty(false);
+          setSaveFirst(false);
+        }}
+        className="gap-6"
+      >
+        <input type="hidden" name="orgSlug" value={orgSlug} />
+        <input type="hidden" name="eventId" value={eventId} />
+        <input type="hidden" name="lines" value={JSON.stringify(payloadLines)} />
+        <input type="hidden" name="dietary" value={JSON.stringify(payloadDietary)} />
+
+        {fields.length > 0 ? (
+          <ExtraDetails fields={fields} initial={answers} onChange={() => setDirty(true)} />
         ) : null}
-      </div>
-    </ActionForm>
+
+        <section aria-labelledby="sheet-lines" className="flex flex-col gap-3">
+          <h2 id="sheet-lines" className="text-lg font-semibold">
+            {t("linesTitle")}
+          </h2>
+          <p className="text-muted-foreground text-sm">{t("linesHint")}</p>
+          <SheetLinesEditor
+            lines={lines}
+            showPrices={manager}
+            lockPriced={!manager}
+            onChange={(next) => {
+              setLines(next);
+              setDirty(true);
+            }}
+          />
+        </section>
+
+        <section aria-labelledby="sheet-dietary" className="flex flex-col gap-3">
+          <h2 id="sheet-dietary" className="text-lg font-semibold">
+            {t("dietaryTitle")}
+          </h2>
+          <Alert tone="warning">{t("dietaryWarning")}</Alert>
+          <p className="text-muted-foreground text-sm">{t("dietaryHint")}</p>
+          {dietary.length === 0 ? (
+            <p className="text-muted-foreground text-sm">{t("noDietary")}</p>
+          ) : (
+            <ol className="flex flex-col gap-3">
+              {dietary.map((d, i) => (
+                <li key={d.key} className="border-border rounded-lg border p-3">
+                  <fieldset className="grid gap-3 sm:grid-cols-12">
+                    <legend className="sr-only">{t("dietaryLegend", { n: i + 1 })}</legend>
+                    <div className="flex flex-col gap-1 sm:col-span-4">
+                      <Label htmlFor={`d-label-${d.key}`}>{t("guestLabel")}</Label>
+                      <Input
+                        id={`d-label-${d.key}`}
+                        value={d.guest_label}
+                        maxLength={80}
+                        placeholder={t("guestLabelPlaceholder")}
+                        onChange={(e) => changeDiet(d.key, { guest_label: e.target.value })}
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1 sm:col-span-2">
+                      <Label htmlFor={`d-guests-${d.key}`}>{t("dietGuests")}</Label>
+                      <Input
+                        id={`d-guests-${d.key}`}
+                        inputMode="numeric"
+                        value={d.guests}
+                        onChange={(e) => changeDiet(d.key, { guests: e.target.value })}
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1 sm:col-span-6">
+                      <Label htmlFor={`d-req-${d.key}`}>{t("requirement")}</Label>
+                      <Input
+                        id={`d-req-${d.key}`}
+                        value={d.requirement}
+                        maxLength={300}
+                        onChange={(e) => changeDiet(d.key, { requirement: e.target.value })}
+                      />
+                    </div>
+                    <fieldset className="sm:col-span-12">
+                      <legend className="mb-1 text-sm font-medium">{t("allergens")}</legend>
+                      <div className="flex flex-wrap gap-x-4 gap-y-1">
+                        {allergenKeys.map((a) => (
+                          <label key={a} className="flex items-center gap-1.5 text-sm">
+                            <input
+                              type="checkbox"
+                              checked={d.allergens.includes(a)}
+                              onChange={(e) =>
+                                changeDiet(d.key, {
+                                  allergens: e.target.checked
+                                    ? [...d.allergens, a]
+                                    : d.allergens.filter((x) => x !== a),
+                                })
+                              }
+                            />
+                            {ta(a)}
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
+                  </fieldset>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    className="mt-2"
+                    onClick={() => {
+                      setDietary((ds) => ds.filter((x) => x.key !== d.key));
+                      setDirty(true);
+                    }}
+                  >
+                    <Trash2 aria-hidden />
+                    {t("removeDietary")}
+                  </Button>
+                </li>
+              ))}
+            </ol>
+          )}
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            className="self-start"
+            disabled={dietary.length >= MAX_SHEET_ROWS}
+            onClick={() => {
+              setDietary((ds) => [
+                ...ds,
+                { key: take(), guest_label: "", guests: "1", requirement: "", allergens: [] },
+              ]);
+              setDirty(true);
+            }}
+          >
+            <Plus aria-hidden />
+            {t("addDietary")}
+          </Button>
+        </section>
+
+        {problems.length ? (
+          <Alert tone="danger">
+            <ul className="list-disc pl-4">
+              {problems.map((p) => (
+                <li key={p}>{p}</li>
+              ))}
+            </ul>
+          </Alert>
+        ) : null}
+        <div className="flex flex-wrap items-center gap-3">
+          <SubmitButton disabled={problems.length > 0}>{t("saveDraft")}</SubmitButton>
+          {dirty ? (
+            <span className="text-muted-foreground text-sm" role="status">
+              {t("unsaved")}
+            </span>
+          ) : null}
+        </div>
+      </ActionForm>
+    </div>
   );
 }

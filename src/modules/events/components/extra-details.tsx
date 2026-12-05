@@ -12,9 +12,12 @@ import type { EventField } from "../fields";
 export function ExtraDetails({
   fields,
   initial,
+  onChange,
 }: {
   fields: (EventField & { retired: boolean })[];
   initial: Record<string, string>;
+  /** Called when the person edits an answer (lets a parent track unsaved changes). */
+  onChange?: () => void;
 }) {
   const t = useTranslations("events.form");
   const [answers, setAnswers] = useState<Record<string, string>>(() =>
@@ -35,7 +38,10 @@ export function ExtraDetails({
               maxLength={500}
               value={answers[f.id] ?? ""}
               aria-describedby={f.retired ? `ev-field-${f.id}-hint` : undefined}
-              onChange={(e) => setAnswers((a) => ({ ...a, [f.id]: e.target.value }))}
+              onChange={(e) => {
+                setAnswers((a) => ({ ...a, [f.id]: e.target.value }));
+                onChange?.();
+              }}
             />
             {f.retired ? (
               <p id={`ev-field-${f.id}-hint`} className="text-muted-foreground text-xs">

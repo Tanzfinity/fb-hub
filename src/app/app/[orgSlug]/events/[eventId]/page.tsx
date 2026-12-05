@@ -31,7 +31,7 @@ import {
   sheetTotalPence,
   type SheetLine,
 } from "@/modules/events/constants";
-import { EVENT_COLUMNS, type EventRow } from "@/modules/events/data";
+import { EVENT_COLUMNS, loadEditorLines, type EventRow } from "@/modules/events/data";
 import { isSaveWarning } from "@/modules/events/save-warnings";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -72,50 +72,65 @@ export default async function EventPage({
   const slug = ws.organisation.slug;
   const base = `/app/${slug}/events`;
   const manager = can(ws, "events.manage");
+  // Sheet writers edit the working sheet but never see prices or organiser details.
+  const writer = manager || can(ws, "events.sheets");
   const org = ws.organisation.id;
 
   const supabase = await createClient();
-  const [{ data: row }, { data: taskRows }, { data: versions }, details, lines, people] =
-    await Promise.all([
-      supabase
-        .from("ev_events")
-        .select(EVENT_COLUMNS)
-        .eq("id", eventId)
-        .eq("organisation_id", org)
-        .maybeSingle(),
-      supabase
-        .from("ev_tasks")
-        .select("id, title, due_on, assignee_id, done_at, done_by")
-        .eq("event_id", eventId)
-        .eq("organisation_id", org)
-        .order("due_on")
-        .order("id"),
-      supabase
-        .from("ev_sheet_versions")
-        .select("version, change_note, issued_by, issued_at")
-        .eq("event_id", eventId)
-        .eq("organisation_id", org)
-        .order("version", { ascending: false }),
-      manager
-        ? supabase
-            .from("ev_event_details")
-            .select(
-              "contact_name, company, phone, email, quoted_total_pence, deposit_pence, deposit_due_on, deposit_paid_on, sales_notes",
-            )
-            .eq("event_id", eventId)
-            .eq("organisation_id", org)
-            .maybeSingle()
-        : Promise.resolve({ data: null }),
-      manager
-        ? supabase
-            .from("ev_sheet_lines")
-            .select("section, at_time, description, quantity, unit_price_pence, notes")
-            .eq("event_id", eventId)
-            .eq("organisation_id", org)
-            .order("position")
-        : Promise.resolve({ data: null }),
-      listPeople(ws),
-    ]);
+  const [
+    { data: row },
+    { data: taskRows },
+    { data: versions },
+    details,
+    lines,
+    writerLines,
+    people,
+  ] = await Promise.all([
+    supabase
+      .from("ev_events")
+      .select(EVENT_COLUMNS)
+      .eq("id", eventId)
+      .eq("organisation_id", org)
+      .maybeSingle(),
+    supabase
+      .from("ev_tasks")
+      .select("id, title, due_on, assignee_id, done_at, done_by")
+      .eq("event_id", eventId)
+      .eq("organisation_id", org)
+      .order("due_on")
+      .order("id"),
+    supabase
+      .from("ev_sheet_versions")
+      .select("version, change_note, issued_by, issued_at")
+      .eq("event_id", eventId)
+      .eq("organisation_id", org)
+      .order("version", { ascending: false }),
+    manager
+      ? supabase
+          .from("ev_event_details")
+          .select(
+            "contact_name, company, phone, email, quoted_total_pence, deposit_pence, deposit_due_on, deposit_paid_on, sales_notes",
+          )
+          .eq("event_id", eventId)
+          .eq("organisation_id", org)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    manager
+      ? supabase
+          .from("ev_sheet_lines")
+          .select("section, at_time, description, quantity, unit_price_pence, notes")
+          .eq("event_id", eventId)
+          .eq("organisation_id", org)
+          .order("position")
+      : Promise.resolve({ data: null }),
+    // A writer only needs the number of lines: the loader leaves prices out for them.
+    !manager && writer
+      ? loadEditorLines(supabase, org, eventId).then(({ lines: l }) => ({
+          data: l.map((x) => ({ ...x, unit_price_pence: null })),
+        }))
+      : Promise.resolve({ data: null }),
+    listPeople(ws),
+  ]);
   if (!row) notFound();
   const e = row as EventRow;
   const [{ data: location }, { data: space }] = await Promise.all([
@@ -126,6 +141,7 @@ export default async function EventPage({
   ]);
   const d = (details.data ?? null) as Details | null;
   const draft = (lines.data ?? []) as SheetLine[];
+  const draftCount = manager ? draft.length : (writerLines.data ?? []).length;
   const tasks = (taskRows ?? []) as Task[];
   const closed = isClosed(e.status);
   const today = londonToday();
@@ -185,6 +201,14 @@ export default async function EventPage({
                 <Link href={`${base}/${e.id}/sheet`}>
                   <FileText aria-hidden />
                   {t("viewSheet")}
+                </Link>
+              </Button>
+            ) : null}
+            {writer && !closed ? (
+              <Button asChild variant="secondary">
+                <Link href={`${base}/${e.id}/sheet/edit`}>
+                  <Pencil aria-hidden />
+                  {t("sheet.editLink")}
                 </Link>
               </Button>
             ) : null}
@@ -354,9 +378,9 @@ export default async function EventPage({
           {manager && e.sheet_changed_at && e.sheet_version > 0 ? (
             <Alert tone="warning">{t("sheet.changedSince")}</Alert>
           ) : null}
-          {manager ? (
+          {writer ? (
             <p className="text-sm">
-              {t("sheet.draftCount", { count: draft.length })}{" "}
+              {t("sheet.draftCount", { count: draftCount })}{" "}
               {!closed ? (
                 <Link className="font-medium underline" href={`${base}/${e.id}/sheet/edit`}>
                   {t("sheet.edit")}

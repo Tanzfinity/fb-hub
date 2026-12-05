@@ -18,6 +18,8 @@ export type LineDraft = {
 export type LineProblem = { code: "quantity" | "price"; line: string };
 
 export type LinePayload = {
+  /** Sent for saved lines: the database recognises them (and keeps a priced line's price). */
+  id?: string;
   section: SheetSection;
   at_time: string | null;
   description: string;
@@ -83,6 +85,7 @@ export function draftsToPayload(drafts: LineDraft[]): {
       if (Number.isNaN(quantity)) problems.push({ code: "quantity", line: l.description });
       if (Number.isNaN(price)) problems.push({ code: "price", line: l.description });
       return {
+        ...(l.id ? { id: l.id } : {}),
         section: l.section,
         at_time: l.at_time || null,
         description: l.description.trim(),

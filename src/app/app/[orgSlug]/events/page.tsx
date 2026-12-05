@@ -35,7 +35,9 @@ export default async function EventsPage({
   const t = await getTranslations("events");
   const base = `/app/${ws.organisation.slug}/events`;
   const manager = can(ws, "events.manage");
-  const views: View[] = manager ? [...VIEWS] : ["upcoming", "past"];
+  // Sheet writers see every status (but no organiser details, prices or status controls).
+  const writer = manager || can(ws, "events.sheets");
+  const views: View[] = writer ? [...VIEWS] : ["upcoming", "past"];
   const view: View = views.includes(sp.view as View) ? (sp.view as View) : "upcoming";
 
   const supabase = await createClient();
@@ -54,7 +56,7 @@ export default async function EventsPage({
       if (view === "upcoming")
         q = q
           .gte("ends_at", nowIso)
-          .in("status", manager ? ["provisional", "confirmed"] : ["confirmed"]);
+          .in("status", writer ? ["provisional", "confirmed"] : ["confirmed"]);
       if (view === "enquiries") q = q.gte("ends_at", nowIso).eq("status", "enquiry");
       if (view === "past")
         q = q.lt("ends_at", nowIso).gte("ends_at", since).in("status", ["confirmed", "completed"]);
@@ -155,7 +157,7 @@ export default async function EventsPage({
                             </span>
                           </span>
                           <span className="flex shrink-0 flex-col items-end gap-1">
-                            {manager || e.status !== "confirmed" ? (
+                            {writer || e.status !== "confirmed" ? (
                               <Badge tone={STATUS_TONE[e.status]}>
                                 {t(`statuses.${e.status}`)}
                               </Badge>

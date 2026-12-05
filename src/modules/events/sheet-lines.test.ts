@@ -62,6 +62,35 @@ describe("draftsToPayload", () => {
       },
     ]);
   });
+  it("sends the id of a saved line so the database keeps it and its price", () => {
+    const { lines } = draftsToPayload([
+      draft({ id: "7d9e5f40-1b2c-4d3e-8f90-a1b2c3d4e5f6", quantity: "2" }),
+      draft({ key: 2, description: "New" }),
+    ]);
+    expect(lines[0]).toMatchObject({ id: "7d9e5f40-1b2c-4d3e-8f90-a1b2c3d4e5f6", quantity: 2 });
+    expect("id" in lines[1]).toBe(false);
+  });
+  it("a writer's draft of a priced line has no price to send and is locked", () => {
+    const drafts = linesToDrafts([
+      {
+        id: "7d9e5f40-1b2c-4d3e-8f90-a1b2c3d4e5f6",
+        priced: true,
+        section: "food",
+        at_time: null,
+        description: "Canapés",
+        quantity: 40,
+        unit_price_pence: null,
+        notes: null,
+      },
+    ]);
+    expect(drafts[0].price).toBe("");
+    // The component disables the quantity input and the delete button from this helper.
+    expect(isLineLocked(drafts[0], true)).toBe(true);
+    expect(isLineLocked(drafts[0], false)).toBe(false);
+    const { lines } = draftsToPayload(drafts);
+    expect(lines[0].id).toBe("7d9e5f40-1b2c-4d3e-8f90-a1b2c3d4e5f6");
+    expect(lines[0].quantity).toBe(40);
+  });
   it("reports invalid quantities and prices", () => {
     const { problems } = draftsToPayload([draft({ quantity: "a", price: "b" })]);
     expect(problems).toEqual([
