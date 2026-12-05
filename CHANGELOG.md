@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Speed and sign-in warning — 05/12/2026 (owner: "fix the speed as the pages are loading very slow (all of them)")
+- **Cause:** the module plans access rule (earlier today) made the module check inside almost every table's security rule about five times slower, because those helper functions were planned again on every call. The Action Centre runs it about 40 times a load, so the dashboard, Today, SOPs and approvals waited on it, and under heavy testing the small database hit its 8-second limit.
+- **Fix:** the five module-check functions are now PL/pgSQL with the same rules word for word, so their plans are reused: 2.7 ms → 0.3 ms a call; the Action Centre for the demo manager about 400 ms → 150 ms. Migration `20261205170000_module_checks_plpgsql`; `module_check_speed_test.sql` 6/6 (the rules were checked before and after the change).
+- **Sign-in warning:** the server log warned "Using the user object as returned from supabase.auth.getSession() … could be insecure". It came from the two-step sign-in check (`getMfaLevel`), which read "has an authenticator app" from the cookie's copy of the user. It now uses the verified session claim for the current level and asks the Auth server (`getUser`) for authenticator apps; this one call is made only where the "two-step sign-in needed" card shows (HR and pay pages before verifying). The Security page reads the level from the verified token and no longer asks twice. Vitest `src/core/mfa-level.test.ts`.
+
 ### Module plans — 05/12/2026 (owner: "Yes, go ahead with A")
 - **Modules by contract:** a module is usable only when the platform admin has granted it (a plan of modules or an extra module, with start and optional end dates and a note) and the business has switched it on. No online payments. Every existing business and demo kept all its modules (one launch grant per module); new businesses start with no modules until their plan is granted.
 - **Admin:** the business page has a "Plan and modules" section (grant or change the plan, add extra or trial modules, end grants, history); a new **Plans** page edits which modules each plan includes. The old per-business module switch is gone.

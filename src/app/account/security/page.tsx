@@ -6,7 +6,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Alert } from "@/components/ui/feedback";
 import { MfaManager } from "@/components/mfa/mfa-manager";
 import { requireUser } from "@/core/auth";
-import { getMfaLevel } from "@/core/mfa";
 import { createClient } from "@/lib/supabase/server";
 import { safeNextPath } from "@/lib/utils";
 
@@ -19,14 +18,15 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function SecurityPage({ searchParams }: PageProps<"/account/security">) {
   const sp = await searchParams;
   const next = typeof sp.next === "string" ? safeNextPath(sp.next, "") || null : null;
-  await requireUser("/account/security");
+  const user = await requireUser("/account/security");
   const t = await getTranslations("mfa.manage");
   const supabase = await createClient();
-  const [{ data }, level] = await Promise.all([supabase.auth.mfa.listFactors(), getMfaLevel()]);
+  const { data } = await supabase.auth.mfa.listFactors();
   const factors = (data?.totp ?? [])
     .filter((f) => f.status === "verified")
     .map((f) => ({ id: f.id, name: f.friendly_name ?? "", createdAt: f.created_at }));
-  const verified = level.current === "aal2";
+  // This session's level, from its verified token.
+  const verified = user.aal === "aal2";
 
   return (
     <div className="flex min-h-full flex-1 flex-col items-center px-4 py-12">
