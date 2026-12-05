@@ -9,6 +9,7 @@ import { MfaRequired } from "@/components/mfa/mfa-required";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("hr.log");
@@ -61,27 +62,31 @@ export default async function HrLogPage({ params }: PageProps<"/app/[orgSlug]/st
       {header}
       {rows.length ? (
         <Card>
-          <CardContent className="overflow-x-auto pt-6">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-muted-foreground text-left">
-                  <th className="py-1 pr-3 font-medium">{t("when")}</th>
-                  <th className="py-1 pr-3 font-medium">{t("who")}</th>
-                  <th className="py-1 pr-3 font-medium">{t("what")}</th>
-                  <th className="py-1 font-medium">{t("whose")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r, i) => (
-                  <tr key={i} className="border-border border-t">
-                    <td className="py-2 pr-3 whitespace-nowrap">{formatDateTime(r.created_at)}</td>
-                    <td className="py-2 pr-3">{r.actor_name || "—"}</td>
-                    <td className="py-2 pr-3">{label(r.action)}</td>
-                    <td className="py-2">{r.member_name || "—"}</td>
+          <CardContent className="pt-6">
+            <TableScroll>
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-muted-foreground text-left">
+                    <th className="py-1 pr-3 font-medium">{t("when")}</th>
+                    <th className="py-1 pr-3 font-medium">{t("who")}</th>
+                    <th className="py-1 pr-3 font-medium">{t("what")}</th>
+                    <th className="py-1 font-medium">{t("whose")}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {rows.map((r, i) => (
+                    <tr key={i} className="border-border border-t">
+                      <td className="py-2 pr-3 whitespace-nowrap">
+                        {formatDateTime(r.created_at)}
+                      </td>
+                      <td className="py-2 pr-3">{r.actor_name || "—"}</td>
+                      <td className="py-2 pr-3">{label(r.action)}</td>
+                      <td className="py-2">{r.member_name || "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableScroll>
           </CardContent>
         </Card>
       ) : (

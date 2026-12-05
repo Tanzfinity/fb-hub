@@ -26,6 +26,7 @@ import {
 import { leaveBalance, leaveYear } from "@/modules/rota/planning";
 import { attendancePatterns, expiringCertificates, overtimeWeeks } from "@/modules/rota/reports";
 import { fetchAll } from "@/lib/supabase/fetch-all";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("workforceReports");
@@ -328,7 +329,7 @@ export default async function WorkforceReportsPage({
               </ul>
             ) : null}
             {attendanceRows.length ? (
-              <div className="overflow-x-auto">
+              <TableScroll>
                 <table className="w-full min-w-[560px] text-left text-sm">
                   <caption className="sr-only">{t("attendance.title")}</caption>
                   <thead className="text-muted-foreground">
@@ -356,7 +357,7 @@ export default async function WorkforceReportsPage({
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             ) : (
               <p className="text-muted-foreground text-sm">{t("attendance.empty")}</p>
             )}
@@ -670,32 +671,34 @@ export default async function WorkforceReportsPage({
               {t("leave.description", { from: formatDate(year.from), to: formatDate(year.to) })}
             </CardDescription>
           </CardHeader>
-          <CardContent className="overflow-x-auto">
-            <table className="w-full min-w-[480px] text-left text-sm">
-              <caption className="sr-only">{t("leave.title")}</caption>
-              <thead className="text-muted-foreground">
-                <tr>
-                  <th className="py-2 font-medium">{t("person")}</th>
-                  <th className="py-2 text-right font-medium">{t("leave.entitlement")}</th>
-                  <th className="py-2 text-right font-medium">{t("leave.booked")}</th>
-                  <th className="py-2 text-right font-medium">{t("leave.pending")}</th>
-                  <th className="py-2 text-right font-medium">{t("leave.left")}</th>
-                </tr>
-              </thead>
-              <tbody className="tabular-nums">
-                {balances.map((b) => (
-                  <tr key={b.name} className="border-border border-t">
-                    <td className="py-2">{b.name}</td>
-                    <td className="py-2 text-right">{b.entitlement}</td>
-                    <td className="py-2 text-right">{b.booked}</td>
-                    <td className="py-2 text-right">{b.pending}</td>
-                    <td className="py-2 text-right font-semibold">
-                      {b.left < 0 ? <Badge tone="warning">{b.left}</Badge> : b.left}
-                    </td>
+          <CardContent>
+            <TableScroll>
+              <table className="w-full min-w-[480px] text-left text-sm">
+                <caption className="sr-only">{t("leave.title")}</caption>
+                <thead className="text-muted-foreground">
+                  <tr>
+                    <th className="py-2 font-medium">{t("person")}</th>
+                    <th className="py-2 text-right font-medium">{t("leave.entitlement")}</th>
+                    <th className="py-2 text-right font-medium">{t("leave.booked")}</th>
+                    <th className="py-2 text-right font-medium">{t("leave.pending")}</th>
+                    <th className="py-2 text-right font-medium">{t("leave.left")}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="tabular-nums">
+                  {balances.map((b) => (
+                    <tr key={b.name} className="border-border border-t">
+                      <td className="py-2">{b.name}</td>
+                      <td className="py-2 text-right">{b.entitlement}</td>
+                      <td className="py-2 text-right">{b.booked}</td>
+                      <td className="py-2 text-right">{b.pending}</td>
+                      <td className="py-2 text-right font-semibold">
+                        {b.left < 0 ? <Badge tone="warning">{b.left}</Badge> : b.left}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableScroll>
           </CardContent>
         </Card>
       ) : null}

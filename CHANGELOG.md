@@ -4,7 +4,18 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
-### Security and performance — 04–05/12/2026 · Phase 8B review (owner: "Yes go ahead with 8B") — awaiting the owner's review
+### Mobile and accessibility — 05/12/2026 · Phase 8C (owner: "Go ahead with 8C now")
+An automated accessibility review, not a full WCAG audit. Details and limits: DESIGN_SYSTEM.md §8.1.
+- **Scanned** with axe-core (WCAG 2.2 AA rules): 65 pages × desktop and phone × light and dark, about 20 detail pages and open states, and every app page at 320 px. Keyboard checks for the skip link, visible focus, rota dialogs and the rota cell menu.
+- **Fixed:**
+  - colour contrast on 25 pages: warning, info and accent tokens in light mode, primary in dark mode, and a new `danger-foreground` for the destructive button;
+  - wide tables can be scrolled by keyboard: new `TableScroll` component, used for 23 tables;
+  - rota tool links at least 24 px tall;
+  - the rota "Show" switch fits a 320 px screen.
+- **Result:** 0 automated violations, no sideways scrolling. Manual screen reader testing is still needed (LAUNCH_REMINDERS.md).
+- Dev dependency: `axe-core` 4.10.3 (free, MPL-2.0), used only for the scan.
+
+### Security and performance — 04–05/12/2026 · Phase 8B review (owner: "Yes go ahead with 8B") — approved by the owner 05/12/2026 ("Yes I approve it for now but we will come back later to 8B")
 An internal review of the whole product, not a penetration test. Details, findings and accepted risks: SECURITY.md §1ab.
 - **Database:**
   - New automatic test `catalogue_test.sql` (8/8) checks every table, policy, privileged function and storage bucket, so new ones are covered automatically. It checks:

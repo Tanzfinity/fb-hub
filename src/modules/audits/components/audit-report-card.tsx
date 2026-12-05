@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 export type AuditReport = {
   properties: {
@@ -56,7 +57,7 @@ export async function AuditReportCard({
         {props.length === 0 ? (
           <p className="text-muted-foreground text-sm">{t("none")}</p>
         ) : (
-          <div className="overflow-x-auto">
+          <TableScroll>
             <table className="w-full min-w-[36rem] text-sm">
               <caption className="sr-only">{t("byProperty")}</caption>
               <thead>
@@ -105,13 +106,13 @@ export async function AuditReportCard({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
 
         {months.length > 0 ? (
           <div className="flex flex-col gap-2">
             <h3 className="font-semibold">{t("trendTitle")}</h3>
-            <div className="overflow-x-auto">
+            <TableScroll>
               <table className="w-full text-sm">
                 <caption className="sr-only">{t("trendTitle")}</caption>
                 <thead>
@@ -155,7 +156,7 @@ export async function AuditReportCard({
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
             <p className="text-muted-foreground text-xs">{t("trendNote")}</p>
           </div>
         ) : null}

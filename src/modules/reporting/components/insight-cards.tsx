@@ -13,6 +13,7 @@ import {
 } from "@/modules/reporting/insights";
 import { percent, type Report } from "@/modules/reporting/report";
 import { Stat } from "./stat";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 type Unit = "pct" | "count" | "hours" | "money";
 
@@ -69,7 +70,7 @@ export async function TrendsCard({
       {previous ? (
         <CardContent className="flex flex-col gap-3">
           {partial ? <p className="text-muted-foreground text-xs">{t("trends.partial")}</p> : null}
-          <div className="overflow-x-auto">
+          <TableScroll>
             <table className="w-full min-w-[32rem] text-sm">
               <caption className="sr-only">{t("trends.title")}</caption>
               <thead>
@@ -123,7 +124,7 @@ export async function TrendsCard({
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </CardContent>
       ) : null}
     </Card>
@@ -320,7 +321,7 @@ export async function ComparisonCard({
         <CardDescription>{t("compare.hint")}</CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="overflow-x-auto">
+        <TableScroll>
           <table className="w-full min-w-[40rem] text-sm">
             <caption className="sr-only">{t("compare.title")}</caption>
             <thead>
@@ -408,7 +409,7 @@ export async function ComparisonCard({
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </CardContent>
     </Card>
   );

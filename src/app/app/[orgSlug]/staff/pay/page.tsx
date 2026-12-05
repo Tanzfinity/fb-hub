@@ -16,6 +16,7 @@ import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
+import { TableScroll } from "@/components/ui/table-scroll";
 import {
   DATE_RE,
   defaultPeriod,
@@ -99,43 +100,45 @@ export default async function PayPage({
           <CardTitle>{t("payPage.ratesTitle")}</CardTitle>
           <CardDescription>{t("payPage.ratesHint")}</CardDescription>
         </CardHeader>
-        <CardContent className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-muted-foreground text-left">
-                <th className="py-1 pr-3 font-medium">{t("payPage.person")}</th>
-                <th className="py-1 pr-3 font-medium">{t("pay.amount")}</th>
-                <th className="py-1 font-medium">{t("pay.from")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {team.map((m) => {
-                const r = rate.get(m.membershipId);
-                return (
-                  <tr key={m.membershipId} className="border-border border-t">
-                    <td className="py-2 pr-3">
-                      <Link
-                        href={`${base}/${m.membershipId}`}
-                        className="text-primary font-medium hover:underline"
-                      >
-                        {m.name}
-                      </Link>
-                    </td>
-                    <td className="py-2 pr-3">
-                      {r ? (
-                        t(r.pay_type === "salary" ? "pay.perYear" : "pay.perHour", {
-                          amount: formatPence(r.amount_pence),
-                        })
-                      ) : (
-                        <span className="text-muted-foreground">{t("payPage.noRate")}</span>
-                      )}
-                    </td>
-                    <td className="py-2">{r ? formatDate(r.effective_from) : ""}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+        <CardContent>
+          <TableScroll>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-muted-foreground text-left">
+                  <th className="py-1 pr-3 font-medium">{t("payPage.person")}</th>
+                  <th className="py-1 pr-3 font-medium">{t("pay.amount")}</th>
+                  <th className="py-1 font-medium">{t("pay.from")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {team.map((m) => {
+                  const r = rate.get(m.membershipId);
+                  return (
+                    <tr key={m.membershipId} className="border-border border-t">
+                      <td className="py-2 pr-3">
+                        <Link
+                          href={`${base}/${m.membershipId}`}
+                          className="text-primary font-medium hover:underline"
+                        >
+                          {m.name}
+                        </Link>
+                      </td>
+                      <td className="py-2 pr-3">
+                        {r ? (
+                          t(r.pay_type === "salary" ? "pay.perYear" : "pay.perHour", {
+                            amount: formatPence(r.amount_pence),
+                          })
+                        ) : (
+                          <span className="text-muted-foreground">{t("payPage.noRate")}</span>
+                        )}
+                      </td>
+                      <td className="py-2">{r ? formatDate(r.effective_from) : ""}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </TableScroll>
         </CardContent>
       </Card>
 
@@ -221,7 +224,7 @@ export default async function PayPage({
             {payroll && !payroll.error ? (
               payroll.rows.length ? (
                 <>
-                  <div className="overflow-x-auto">
+                  <TableScroll>
                     <table className="w-full text-sm">
                       <thead>
                         <tr className="text-muted-foreground text-left">
@@ -268,7 +271,7 @@ export default async function PayPage({
                         ))}
                       </tbody>
                     </table>
-                  </div>
+                  </TableScroll>
                   {blocking.length || checks?.error ? (
                     <p className="flex flex-wrap items-center gap-2 text-sm">
                       <Badge tone="danger">{t("checks.blocked")}</Badge>

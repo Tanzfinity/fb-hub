@@ -111,7 +111,7 @@ _Owner decisions are marked **Decision**._
 
 | # | Item | Status | Evidence / notes |
 |---|---|---|---|
-| 6.1 | WCAG 2.2 AA: contrast tokens, keyboard access (drag and drop has a keyboard alternative: the shift page), labels on every field, colour never the only signal (department colours also show the name). | ◐ | DESIGN_SYSTEM.md. A full audit is needed before launch. |
+| 6.1 | WCAG 2.2 AA: contrast tokens, keyboard access (drag and drop has a keyboard alternative: the shift page), labels on every field, colour never the only signal (department colours also show the name). | ◐ | DESIGN_SYSTEM.md §8.1: automated axe-core scan and keyboard checks on 05/12/2026 (Phase 8C), 0 violations after fixes [V: scan output]. A full manual audit with screen readers is still needed before launch. |
 | 6.2 | British English, GBP, DD/MM/YYYY, 24-hour time, Europe/London everywhere. | ☑ | CLAUDE.md; reviewed each stage. |
 | 6.3 | Lint, typecheck, unit, SQL and end-to-end tests pass on every change. | ☑ | CHANGELOG. |
 

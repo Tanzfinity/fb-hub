@@ -28,6 +28,7 @@ import { loadNames, signPhotos } from "@/modules/food-safety/data";
 import { daysBetween, describeLimits, formatCelsius } from "@/modules/food-safety/format";
 import { PrintButton } from "@/modules/time/components/print-button";
 import { fetchAll } from "@/lib/supabase/fetch-all";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("foodSafety");
@@ -280,7 +281,7 @@ export default async function FoodSafetyRecordsPage({
       <section className="flex break-inside-avoid-page flex-col gap-2">
         <h2 className="text-lg font-semibold">{t("records.sections.temperatures")}</h2>
         {(logs ?? []).length ? (
-          <div className="overflow-x-auto">
+          <TableScroll>
             <table className="w-full text-sm">
               <thead className="text-muted-foreground">
                 <tr>
@@ -318,7 +319,7 @@ export default async function FoodSafetyRecordsPage({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : (
           <p className="text-muted-foreground text-sm">{t("records.none")}</p>
         )}
@@ -327,7 +328,7 @@ export default async function FoodSafetyRecordsPage({
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">{t("records.sections.cleaning")}</h2>
         {cleaning.length ? (
-          <div className="overflow-x-auto">
+          <TableScroll>
             <table className="w-full text-sm">
               <thead className="text-muted-foreground">
                 <tr>
@@ -364,7 +365,7 @@ export default async function FoodSafetyRecordsPage({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : (
           <p className="text-muted-foreground text-sm">{t("records.none")}</p>
         )}
@@ -373,7 +374,7 @@ export default async function FoodSafetyRecordsPage({
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">{t("records.sections.deliveries")}</h2>
         {(deliveries ?? []).length ? (
-          <div className="overflow-x-auto">
+          <TableScroll>
             <table className="w-full text-sm">
               <thead className="text-muted-foreground">
                 <tr>
@@ -419,7 +420,7 @@ export default async function FoodSafetyRecordsPage({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : (
           <p className="text-muted-foreground text-sm">{t("records.none")}</p>
         )}

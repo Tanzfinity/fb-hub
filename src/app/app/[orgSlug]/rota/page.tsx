@@ -345,7 +345,9 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
         ]),
       )
     : undefined;
-  const toolLink = "text-primary flex items-center gap-2 text-xs font-semibold hover:underline";
+  // min-h-6: at least 24px tall to tap (WCAG 2.5.8).
+  const toolLink =
+    "text-primary flex min-h-6 items-center gap-2 text-xs font-semibold hover:underline";
   const boardPerson = (p: { membershipId: string; name: string }): BoardPerson => {
     const profile = data.profiles.get(p.membershipId);
     const self = p.membershipId === ws.membershipId;

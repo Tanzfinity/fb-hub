@@ -33,6 +33,7 @@ import {
   parseApprovedComponents,
 } from "@/modules/allergens/format";
 import { ApprovedSummary } from "@/modules/allergens/components/approved-summary";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("allergens");
@@ -472,7 +473,7 @@ export default async function AllergenDishPage({
               <CardDescription>{t("dish.suggestionDescription")}</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="overflow-x-auto">
+              <TableScroll>
                 <table className="w-full text-left text-sm">
                   <thead>
                     <tr className="border-border border-b">
@@ -509,7 +510,7 @@ export default async function AllergenDishPage({
                     })}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             </CardContent>
           </Card>
 

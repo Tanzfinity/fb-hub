@@ -33,6 +33,7 @@ import {
   createTimesheetsFromRota,
 } from "@/modules/time/actions";
 import { loadTimesheetWeek } from "@/modules/time/data";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("time.sheets");
@@ -211,46 +212,48 @@ export default async function TimesheetsPage({
             <CardTitle className="text-base">{t("cost.title")}</CardTitle>
             <CardDescription>{t("cost.hint")}</CardDescription>
           </CardHeader>
-          <CardContent className="overflow-x-auto">
-            <table className="w-full min-w-[520px] text-sm">
-              <thead>
-                <tr className="text-muted-foreground text-left">
-                  <th className="py-1 pr-3 font-medium">{t("cost.day")}</th>
-                  <th className="py-1 pr-3 text-right font-medium">{t("cost.rota")}</th>
-                  <th className="py-1 pr-3 text-right font-medium">{t("cost.clocked")}</th>
-                  <th className="py-1 text-right font-medium">{t("cost.difference")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {costDays.map((c) => (
-                  <tr key={c.day} className="border-border border-t">
-                    <td className="py-1.5 pr-3">{formatDate(c.day).slice(0, 5)}</td>
-                    <td className="py-1.5 pr-3 text-right tabular-nums">{formatPence(c.rota)}</td>
-                    <td className="py-1.5 pr-3 text-right tabular-nums">
-                      {formatPence(c.clocked)}
-                    </td>
-                    <td className="py-1.5 text-right tabular-nums">
-                      {c.clocked - c.rota === 0
-                        ? "—"
-                        : `${c.clocked > c.rota ? "+" : "−"}${formatPence(Math.abs(c.clocked - c.rota))}`}
-                    </td>
+          <CardContent>
+            <TableScroll>
+              <table className="w-full min-w-[520px] text-sm">
+                <thead>
+                  <tr className="text-muted-foreground text-left">
+                    <th className="py-1 pr-3 font-medium">{t("cost.day")}</th>
+                    <th className="py-1 pr-3 text-right font-medium">{t("cost.rota")}</th>
+                    <th className="py-1 pr-3 text-right font-medium">{t("cost.clocked")}</th>
+                    <th className="py-1 text-right font-medium">{t("cost.difference")}</th>
                   </tr>
-                ))}
-                <tr className="border-border border-t font-semibold">
-                  <td className="py-1.5 pr-3">{t("cost.total")}</td>
-                  <td className="py-1.5 pr-3 text-right tabular-nums">
-                    {formatPence(costDays.reduce((a, c) => a + c.rota, 0))}
-                  </td>
-                  <td className="py-1.5 pr-3 text-right tabular-nums">
-                    {formatPence(costDays.reduce((a, c) => a + c.clocked, 0))}
-                  </td>
-                  <td />
-                </tr>
-              </tbody>
-            </table>
-            {costDays.some((c) => c.uncosted) ? (
-              <p className="text-muted-foreground mt-2 text-xs">{t("cost.uncosted")}</p>
-            ) : null}
+                </thead>
+                <tbody>
+                  {costDays.map((c) => (
+                    <tr key={c.day} className="border-border border-t">
+                      <td className="py-1.5 pr-3">{formatDate(c.day).slice(0, 5)}</td>
+                      <td className="py-1.5 pr-3 text-right tabular-nums">{formatPence(c.rota)}</td>
+                      <td className="py-1.5 pr-3 text-right tabular-nums">
+                        {formatPence(c.clocked)}
+                      </td>
+                      <td className="py-1.5 text-right tabular-nums">
+                        {c.clocked - c.rota === 0
+                          ? "—"
+                          : `${c.clocked > c.rota ? "+" : "−"}${formatPence(Math.abs(c.clocked - c.rota))}`}
+                      </td>
+                    </tr>
+                  ))}
+                  <tr className="border-border border-t font-semibold">
+                    <td className="py-1.5 pr-3">{t("cost.total")}</td>
+                    <td className="py-1.5 pr-3 text-right tabular-nums">
+                      {formatPence(costDays.reduce((a, c) => a + c.rota, 0))}
+                    </td>
+                    <td className="py-1.5 pr-3 text-right tabular-nums">
+                      {formatPence(costDays.reduce((a, c) => a + c.clocked, 0))}
+                    </td>
+                    <td />
+                  </tr>
+                </tbody>
+              </table>
+              {costDays.some((c) => c.uncosted) ? (
+                <p className="text-muted-foreground mt-2 text-xs">{t("cost.uncosted")}</p>
+              ) : null}
+            </TableScroll>
           </CardContent>
         </Card>
       ) : null}

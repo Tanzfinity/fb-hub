@@ -19,6 +19,7 @@ import { formatPence } from "@/core/money";
 import { parseWeek } from "@/modules/rota/week";
 import { addRotaComment, deleteRotaComment, saveWeekPlan } from "@/modules/rota/calendar-actions";
 import { suggestedHours } from "@/modules/rota/forecast";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("rota.weekPlan");
@@ -173,7 +174,7 @@ export default async function WeekPlanPage({
                 />
               </div>
             </div>
-            <div className="overflow-x-auto">
+            <TableScroll>
               <table className="w-full min-w-[560px] text-sm">
                 <caption className="sr-only">{t("forecastTitle")}</caption>
                 <thead>
@@ -239,7 +240,7 @@ export default async function WeekPlanPage({
                   })}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
             <p className="text-muted-foreground text-xs">
               {ratio ? t("ratioUsed", { n: ratio }) : t("noRatio")}
             </p>

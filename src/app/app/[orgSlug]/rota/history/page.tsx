@@ -13,6 +13,7 @@ import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { addDays, formatDate, formatDateTime, isoToLondonLocal, londonToday } from "@/core/time";
 import { parseWeek, weekBounds } from "@/modules/rota/week";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("rota.history");
@@ -174,7 +175,7 @@ export default async function RotaHistoryPage({
           {(history.data ?? []).length === 0 ? (
             <p className="text-muted-foreground text-sm">{t("noEdits")}</p>
           ) : (
-            <div className="overflow-x-auto">
+            <TableScroll>
               <table className="w-full min-w-[640px] text-sm">
                 <caption className="sr-only">{t("edits")}</caption>
                 <thead>
@@ -225,7 +226,7 @@ export default async function RotaHistoryPage({
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           )}
         </CardContent>
       </Card>

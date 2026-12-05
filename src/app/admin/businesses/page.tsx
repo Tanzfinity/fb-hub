@@ -8,6 +8,7 @@ import { Input, Label, Select } from "@/components/ui/form-controls";
 import { Button } from "@/components/ui/button";
 import { formatDate, formatDateTime } from "@/core/time";
 import { requireAdmin } from "../guard";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("platformAdmin");
@@ -62,51 +63,59 @@ export default async function AdminBusinessesPage({
         {t("businesses.count", { count: rows.length })}
       </p>
       <Card>
-        <CardContent className="overflow-x-auto p-0">
-          <table className="w-full min-w-[760px] text-sm">
-            <caption className="sr-only">{t("businesses.title")}</caption>
-            <thead>
-              <tr className="border-border border-b text-left">
-                <th className="p-3 font-semibold">{t("businesses.cols.business")}</th>
-                <th className="p-3 font-semibold">{t("businesses.cols.owner")}</th>
-                <th className="p-3 text-right font-semibold">{t("businesses.cols.properties")}</th>
-                <th className="p-3 text-right font-semibold">{t("businesses.cols.people")}</th>
-                <th className="p-3 text-right font-semibold">{t("businesses.cols.modules")}</th>
-                <th className="p-3 font-semibold">{t("businesses.cols.joined")}</th>
-                <th className="p-3 font-semibold">{t("businesses.cols.lastActive")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((b) => (
-                <tr key={b.id} className="border-border border-b align-top">
-                  <th scope="row" className="p-3 text-left font-normal">
-                    <Link
-                      href={`/admin/businesses/${b.id}`}
-                      className="font-semibold hover:underline"
-                    >
-                      {b.name}
-                    </Link>
-                    <span className="mt-1 flex flex-wrap gap-1">
-                      {b.suspended_at ? <Badge tone="danger">{t("badges.suspended")}</Badge> : null}
-                      {b.is_demo ? <Badge tone="info">{t("badges.demo")}</Badge> : null}
-                      {b.archived_at ? <Badge tone="neutral">{t("badges.archived")}</Badge> : null}
-                    </span>
+        <CardContent className="p-0">
+          <TableScroll>
+            <table className="w-full min-w-[760px] text-sm">
+              <caption className="sr-only">{t("businesses.title")}</caption>
+              <thead>
+                <tr className="border-border border-b text-left">
+                  <th className="p-3 font-semibold">{t("businesses.cols.business")}</th>
+                  <th className="p-3 font-semibold">{t("businesses.cols.owner")}</th>
+                  <th className="p-3 text-right font-semibold">
+                    {t("businesses.cols.properties")}
                   </th>
-                  <td className="p-3">{b.owner_email ?? "—"}</td>
-                  <td className="p-3 text-right tabular-nums">{b.properties}</td>
-                  <td className="p-3 text-right tabular-nums">{b.members}</td>
-                  <td className="p-3 text-right tabular-nums">{b.modules.length}</td>
-                  <td className="p-3 whitespace-nowrap">{formatDate(b.created_at)}</td>
-                  <td className="p-3 whitespace-nowrap">
-                    {b.last_activity ? formatDateTime(b.last_activity) : "—"}
-                  </td>
+                  <th className="p-3 text-right font-semibold">{t("businesses.cols.people")}</th>
+                  <th className="p-3 text-right font-semibold">{t("businesses.cols.modules")}</th>
+                  <th className="p-3 font-semibold">{t("businesses.cols.joined")}</th>
+                  <th className="p-3 font-semibold">{t("businesses.cols.lastActive")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          {rows.length === 0 ? (
-            <p className="text-muted-foreground p-4 text-sm">{t("businesses.none")}</p>
-          ) : null}
+              </thead>
+              <tbody>
+                {rows.map((b) => (
+                  <tr key={b.id} className="border-border border-b align-top">
+                    <th scope="row" className="p-3 text-left font-normal">
+                      <Link
+                        href={`/admin/businesses/${b.id}`}
+                        className="font-semibold hover:underline"
+                      >
+                        {b.name}
+                      </Link>
+                      <span className="mt-1 flex flex-wrap gap-1">
+                        {b.suspended_at ? (
+                          <Badge tone="danger">{t("badges.suspended")}</Badge>
+                        ) : null}
+                        {b.is_demo ? <Badge tone="info">{t("badges.demo")}</Badge> : null}
+                        {b.archived_at ? (
+                          <Badge tone="neutral">{t("badges.archived")}</Badge>
+                        ) : null}
+                      </span>
+                    </th>
+                    <td className="p-3">{b.owner_email ?? "—"}</td>
+                    <td className="p-3 text-right tabular-nums">{b.properties}</td>
+                    <td className="p-3 text-right tabular-nums">{b.members}</td>
+                    <td className="p-3 text-right tabular-nums">{b.modules.length}</td>
+                    <td className="p-3 whitespace-nowrap">{formatDate(b.created_at)}</td>
+                    <td className="p-3 whitespace-nowrap">
+                      {b.last_activity ? formatDateTime(b.last_activity) : "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {rows.length === 0 ? (
+              <p className="text-muted-foreground p-4 text-sm">{t("businesses.none")}</p>
+            ) : null}
+          </TableScroll>
         </CardContent>
       </Card>
     </>

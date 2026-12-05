@@ -12,6 +12,7 @@ import { ALLERGEN_KEYS } from "@/modules/allergens/constants";
 import { loadApprovedChart } from "@/modules/allergens/data";
 import { matrixCell } from "@/modules/allergens/format";
 import { PrintButton } from "@/modules/time/components/print-button";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("allergens");
@@ -59,71 +60,73 @@ export default async function AllergenChartPage({
 
       {rows.length ? (
         <Card>
-          <CardContent className="overflow-x-auto pt-4 sm:pt-4">
-            <table className="w-full border-collapse text-left text-xs">
-              <caption className="text-muted-foreground pb-3 text-left text-sm">
-                {t("chart.legend")}{" "}
-                {t("chart.printedAt", { date: formatDateTime(new Date().toISOString()) })}
-              </caption>
-              <thead>
-                <tr className="border-border border-b">
-                  <th scope="col" className="py-2 pr-3 align-bottom text-sm font-semibold">
-                    {t("chart.dish")}
-                  </th>
-                  {ALLERGEN_KEYS.map((k) => (
-                    <th
-                      key={k}
-                      scope="col"
-                      className="min-w-14 px-1 py-2 align-bottom font-semibold"
-                    >
-                      {t(`columnNames.${k}`)}
+          <CardContent className="pt-4 sm:pt-4">
+            <TableScroll>
+              <table className="w-full border-collapse text-left text-xs">
+                <caption className="text-muted-foreground pb-3 text-left text-sm">
+                  {t("chart.legend")}{" "}
+                  {t("chart.printedAt", { date: formatDateTime(new Date().toISOString()) })}
+                </caption>
+                <thead>
+                  <tr className="border-border border-b">
+                    <th scope="col" className="py-2 pr-3 align-bottom text-sm font-semibold">
+                      {t("chart.dish")}
                     </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.id} className="border-border border-b align-top last:border-0">
-                    <th scope="row" className="py-2 pr-3 text-sm font-medium">
-                      <span className="block">{r.name}</span>
-                      <span className="text-muted-foreground block text-xs font-normal">
-                        {[
-                          r.category,
-                          t("chart.version", {
-                            number: r.versionNo,
-                            date: formatDate(r.approvedAt),
-                          }),
-                          r.needsReview ? t("status.needsReview") : null,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </span>
-                    </th>
-                    {ALLERGEN_KEYS.map((k) => {
-                      const cell = matrixCell(r.allergens, k);
-                      return (
-                        <td
-                          key={k}
-                          className={
-                            cell?.status === "contains"
-                              ? "bg-danger/10 px-1 py-2 font-semibold"
-                              : cell
-                                ? "bg-warning/10 px-1 py-2"
-                                : "text-muted-foreground px-1 py-2"
-                          }
-                        >
-                          {cell
-                            ? `${cell.status === "contains" ? t("chart.yes") : t("chart.may")}${
-                                cell.kinds.length ? ` (${cell.kinds.map(kind).join(", ")})` : ""
-                              }`
-                            : t("chart.none")}
-                        </td>
-                      );
-                    })}
+                    {ALLERGEN_KEYS.map((k) => (
+                      <th
+                        key={k}
+                        scope="col"
+                        className="min-w-14 px-1 py-2 align-bottom font-semibold"
+                      >
+                        {t(`columnNames.${k}`)}
+                      </th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {rows.map((r) => (
+                    <tr key={r.id} className="border-border border-b align-top last:border-0">
+                      <th scope="row" className="py-2 pr-3 text-sm font-medium">
+                        <span className="block">{r.name}</span>
+                        <span className="text-muted-foreground block text-xs font-normal">
+                          {[
+                            r.category,
+                            t("chart.version", {
+                              number: r.versionNo,
+                              date: formatDate(r.approvedAt),
+                            }),
+                            r.needsReview ? t("status.needsReview") : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </span>
+                      </th>
+                      {ALLERGEN_KEYS.map((k) => {
+                        const cell = matrixCell(r.allergens, k);
+                        return (
+                          <td
+                            key={k}
+                            className={
+                              cell?.status === "contains"
+                                ? "bg-danger/10 px-1 py-2 font-semibold"
+                                : cell
+                                  ? "bg-warning/10 px-1 py-2"
+                                  : "text-muted-foreground px-1 py-2"
+                            }
+                          >
+                            {cell
+                              ? `${cell.status === "contains" ? t("chart.yes") : t("chart.may")}${
+                                  cell.kinds.length ? ` (${cell.kinds.map(kind).join(", ")})` : ""
+                                }`
+                              : t("chart.none")}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableScroll>
           </CardContent>
         </Card>
       ) : (

@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { addSkill } from "@/modules/staff/actions";
 import { WorkforceTabs } from "@/components/app-shell/section-tabs";
 import { listTeam } from "@/core/people";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("staff");
@@ -74,7 +75,7 @@ export default async function SkillsMatrixPage({
           {!skills?.length ? (
             <EmptyState icon={Grid3x3} title={t("skills.none")} body={t("skills.noneHint")} />
           ) : (
-            <div className="overflow-x-auto">
+            <TableScroll>
               <table className="w-full border-separate border-spacing-1 text-sm">
                 <caption className="sr-only">{t("skills.matrixTitle")}</caption>
                 <thead>
@@ -118,7 +119,7 @@ export default async function SkillsMatrixPage({
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           )}
         </CardContent>
       </Card>

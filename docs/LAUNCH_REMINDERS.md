@@ -52,7 +52,7 @@ Food:
 - [ ] Final wording review: the product never claims to guarantee safety or compliance (4.1).
 
 Accessibility:
-- [ ] Full WCAG 2.2 AA audit (6.1).
+- [ ] Full WCAG 2.2 AA audit (6.1). The automated scan and keyboard checks were done in Phase 8C (DESIGN_SYSTEM.md §8.1). Still needed: manual testing with NVDA, VoiceOver and TalkBack; a manual keyboard review of rota drag and drop; charts with a screen reader; PDF and Excel exports; testing with disabled users if possible.
 
 ## 4. Owner reviews still pending
 
@@ -65,7 +65,8 @@ Accessibility:
 - [ ] Customer interviews: 8–12 operator conversations (still open).
 
 - [ ] Phase 8A Assistant: approved 04/12/2026, owner will re-check it before launch. Live AI answers are off until the steps in §2 are done.
-- [ ] Phase 8B security and performance review (05/12/2026): awaiting the owner's review. Inline scripts are now blocked by a per-request nonce (05/12/2026). Left open: the `glob` advisory reached through `exceljs` (no fix yet, the vulnerable part is not used).
+- [ ] Phase 8B security and performance review: approved 05/12/2026, owner will re-check it before launch. Inline scripts are now blocked by a per-request nonce (05/12/2026). Left open: the `glob` advisory reached through `exceljs` (no fix yet, the vulnerable part is not used).
+- [ ] Phase 8C mobile and accessibility: done 05/12/2026, awaiting the owner's review.
 
 ## 5. Deferred features (not started; each needs approval)
 

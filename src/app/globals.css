@@ -29,7 +29,7 @@
   --primary: #14263d; /* deep navy */
   --primary-hover: #1e3653;
   --primary-foreground: #ffffff;
-  --accent: #1c9b91; /* intelligence teal — AI, active states, highlights */
+  --accent: #21a397; /* intelligence teal (4.9:1 as text on the navy band, 8C) — AI, active states, highlights */
   --accent-foreground: #101a29;
   --accent-text: #137a71; /* teal for text and small icons (5.2:1) */
   --highlight: #1c9b91;
@@ -39,9 +39,10 @@
 
   /* Status text tones (always paired with icon + text) */
   --success: #127250;
-  --warning: #8f5e12;
+  --warning: #865810; /* 4.8:1 on its own tinted badge (8C) */
   --danger: #b23b3b;
-  --info: #2e69a3;
+  --danger-foreground: #ffffff; /* text on danger fills */
+  --info: #2b6399; /* 4.9:1 on its own tinted badge (8C) */
   --leave: #6b3fa8; /* people on leave (rota, dashboard) */
 
   --ring: #1c9b91;
@@ -73,8 +74,8 @@
     --input: #6b7c93;
     --foreground: #f1f5f9;
     --muted-foreground: #a8b6c7;
-    --primary: #1c9b91;
-    --primary-hover: #2bb5a9;
+    --primary: #2bb5a9; /* lighter teal: text on dark cards passes AA (8C) */
+    --primary-hover: #3cc2b6;
     --primary-foreground: #101a29;
     --accent: #1c9b91;
     --accent-foreground: #101a29;
@@ -86,6 +87,7 @@
     --success: #4cc895;
     --warning: #e8b45c;
     --danger: #f08585;
+    --danger-foreground: #101a29; /* white on this red is 2.5:1 (8C) */
     --info: #79aee3;
     --leave: #b79af0;
     --ring: #1c9b91;
@@ -114,8 +116,8 @@
   --input: #6b7c93;
   --foreground: #f1f5f9;
   --muted-foreground: #a8b6c7;
-  --primary: #1c9b91;
-  --primary-hover: #2bb5a9;
+  --primary: #2bb5a9; /* lighter teal: text on dark cards passes AA (8C) */
+  --primary-hover: #3cc2b6;
   --primary-foreground: #101a29;
   --accent: #1c9b91;
   --accent-foreground: #101a29;
@@ -127,6 +129,7 @@
   --success: #4cc895;
   --warning: #e8b45c;
   --danger: #f08585;
+  --danger-foreground: #101a29; /* white on this red is 2.5:1 (8C) */
   --info: #79aee3;
   --leave: #b79af0;
   --ring: #1c9b91;
@@ -166,6 +169,7 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
+  --color-danger-foreground: var(--danger-foreground);
   --color-info: var(--info);
   --color-leave: var(--leave);
   --color-ring: var(--ring);

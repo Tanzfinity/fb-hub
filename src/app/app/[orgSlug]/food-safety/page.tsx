@@ -22,6 +22,7 @@ import { OfflineSync } from "@/modules/food-safety/components/offline-sync";
 import { PhotoLink } from "@/modules/food-safety/components/photo-link";
 import { loadNames, signPhotos } from "@/modules/food-safety/data";
 import { describeLimits, formatCelsius } from "@/modules/food-safety/format";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("foodSafety");
@@ -177,7 +178,7 @@ export default async function TemperaturesPage({
         </CardHeader>
         <CardContent>
           {(logs ?? []).length ? (
-            <div className="overflow-x-auto">
+            <TableScroll>
               <table className="w-full text-sm">
                 <thead className="text-muted-foreground text-left">
                   <tr>
@@ -217,7 +218,7 @@ export default async function TemperaturesPage({
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           ) : (
             <p className="text-muted-foreground text-sm">{t("temperatures.noRecent")}</p>
           )}

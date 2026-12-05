@@ -4,6 +4,7 @@
     "tagline": "One intelligent operational workspace for hospitality teams."
   },
   "common": {
+    "scrollTable": "Table (scroll sideways to see all columns)",
     "continue": "Continue",
     "cancel": "Cancel",
     "save": "Save",

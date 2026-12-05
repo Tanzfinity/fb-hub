@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { mondayOf, rangeDays } from "@/modules/rota/week";
 import { workedHours } from "@/modules/rota/working-time";
 import { fetchAll } from "@/lib/supabase/fetch-all";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("rota.range");
@@ -155,127 +156,134 @@ export default async function RotaRangePage({
         <p className="text-muted-foreground text-sm">{t("publishedOnly")}</p>
       )}
       <Card>
-        <CardContent className="overflow-x-auto p-0">
-          <table className="w-full text-xs" style={{ minWidth: `${160 + days.length * 52}px` }}>
-            <caption className="sr-only">{t("caption")}</caption>
-            <thead>
-              <tr className="border-border border-b">
-                <th
-                  scope="col"
-                  className="bg-surface sticky left-0 w-40 p-2 text-left font-semibold"
-                >
-                  {t("person")}
-                </th>
-                {days.map((d) => (
+        <CardContent className="p-0">
+          <TableScroll>
+            <table className="w-full text-xs" style={{ minWidth: `${160 + days.length * 52}px` }}>
+              <caption className="sr-only">{t("caption")}</caption>
+              <thead>
+                <tr className="border-border border-b">
                   <th
-                    key={d}
                     scope="col"
-                    className={cn(
-                      "p-1 text-center font-semibold",
-                      d === today && "bg-accent/10",
-                      dow(d) >= 6 && "bg-surface-muted",
-                    )}
+                    className="bg-surface sticky left-0 w-40 p-2 text-left font-semibold"
                   >
-                    <Link
-                      href={`${base}?week=${mondayOf(d)}&view=day&day=${d}`}
-                      className="hover:underline"
-                    >
-                      <span className="block">{tw(String(dow(d))).slice(0, 3)}</span>
-                      <span className="text-muted-foreground block font-normal">
-                        {d.slice(8, 10)}
-                      </span>
-                    </Link>
+                    {t("person")}
                   </th>
-                ))}
-                <th scope="col" className="p-2 text-right font-semibold">
-                  {t("hours")}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {people.map((p) => {
-                const mine = shifts.filter((s) => s.membership_id === p.membershipId);
-                return (
-                  <tr key={p.membershipId} className="border-border border-b">
+                  {days.map((d) => (
                     <th
-                      scope="row"
-                      className="bg-surface sticky left-0 truncate p-2 text-left font-semibold"
+                      key={d}
+                      scope="col"
+                      className={cn(
+                        "p-1 text-center font-semibold",
+                        d === today && "bg-accent/10",
+                        dow(d) >= 6 && "bg-surface-muted",
+                      )}
                     >
-                      {p.name}
+                      <Link
+                        href={`${base}?week=${mondayOf(d)}&view=day&day=${d}`}
+                        className="hover:underline"
+                      >
+                        <span className="block">{tw(String(dow(d))).slice(0, 3)}</span>
+                        <span className="text-muted-foreground block font-normal">
+                          {d.slice(8, 10)}
+                        </span>
+                      </Link>
                     </th>
-                    {days.map((d) => {
-                      const onDay = mine.filter((s) => dayOf(s.starts_at) === d);
-                      const off = leave.some(
-                        (l) =>
-                          l.membership_id === p.membershipId && l.starts_on <= d && d <= l.ends_on,
-                      );
-                      return (
-                        <td
-                          key={d}
-                          className={cn("p-0.5 align-top", dow(d) >= 6 && "bg-surface-muted/50")}
-                        >
-                          {onDay.map((s) => (
-                            <span
-                              key={s.id}
-                              className={cn(
-                                s.department_id
-                                  ? deptClass(colour.get(s.department_id) ?? "slate")
-                                  : "",
-                                "dept-tint block rounded px-0.5 py-0.5 text-center tabular-nums",
-                                s.status === "draft" && "border-border border border-dashed",
-                              )}
-                            >
-                              {hh(s.starts_at)}
-                              <span className="block">{hh(s.ends_at)}</span>
-                            </span>
-                          ))}
-                          {off ? (
-                            <Badge tone="info" className="w-full justify-center px-0.5 text-[10px]">
-                              {t("leave")}
-                            </Badge>
-                          ) : null}
-                        </td>
-                      );
-                    })}
-                    <td className="p-2 text-right font-semibold tabular-nums">
-                      {round(mine.reduce((n, s) => n + hours(s), 0))}
-                    </td>
-                  </tr>
-                );
-              })}
-              <tr className="border-border border-b">
-                <th scope="row" className="bg-surface sticky left-0 p-2 text-left font-semibold">
-                  {t("open")}
-                </th>
-                {days.map((d) => {
-                  const n = open.filter((s) => dayOf(s.starts_at) === d).length;
+                  ))}
+                  <th scope="col" className="p-2 text-right font-semibold">
+                    {t("hours")}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {people.map((p) => {
+                  const mine = shifts.filter((s) => s.membership_id === p.membershipId);
                   return (
-                    <td key={d} className="p-1 text-center tabular-nums">
-                      {n || ""}
-                    </td>
+                    <tr key={p.membershipId} className="border-border border-b">
+                      <th
+                        scope="row"
+                        className="bg-surface sticky left-0 truncate p-2 text-left font-semibold"
+                      >
+                        {p.name}
+                      </th>
+                      {days.map((d) => {
+                        const onDay = mine.filter((s) => dayOf(s.starts_at) === d);
+                        const off = leave.some(
+                          (l) =>
+                            l.membership_id === p.membershipId &&
+                            l.starts_on <= d &&
+                            d <= l.ends_on,
+                        );
+                        return (
+                          <td
+                            key={d}
+                            className={cn("p-0.5 align-top", dow(d) >= 6 && "bg-surface-muted/50")}
+                          >
+                            {onDay.map((s) => (
+                              <span
+                                key={s.id}
+                                className={cn(
+                                  s.department_id
+                                    ? deptClass(colour.get(s.department_id) ?? "slate")
+                                    : "",
+                                  "dept-tint block rounded px-0.5 py-0.5 text-center tabular-nums",
+                                  s.status === "draft" && "border-border border border-dashed",
+                                )}
+                              >
+                                {hh(s.starts_at)}
+                                <span className="block">{hh(s.ends_at)}</span>
+                              </span>
+                            ))}
+                            {off ? (
+                              <Badge
+                                tone="info"
+                                className="w-full justify-center px-0.5 text-[10px]"
+                              >
+                                {t("leave")}
+                              </Badge>
+                            ) : null}
+                          </td>
+                        );
+                      })}
+                      <td className="p-2 text-right font-semibold tabular-nums">
+                        {round(mine.reduce((n, s) => n + hours(s), 0))}
+                      </td>
+                    </tr>
                   );
                 })}
-                <td />
-              </tr>
-            </tbody>
-            <tfoot>
-              <tr>
-                <th scope="row" className="bg-surface sticky left-0 p-2 text-left font-semibold">
-                  {t("dayHours")}
-                </th>
-                {days.map((d) => (
-                  <td key={d} className="p-1 text-center font-semibold tabular-nums">
-                    {round(
-                      shifts
-                        .filter((s) => dayOf(s.starts_at) === d)
-                        .reduce((n, s) => n + hours(s), 0),
-                    ) || ""}
-                  </td>
-                ))}
-                <td className="p-2 text-right font-semibold tabular-nums">{round(total)}</td>
-              </tr>
-            </tfoot>
-          </table>
+                <tr className="border-border border-b">
+                  <th scope="row" className="bg-surface sticky left-0 p-2 text-left font-semibold">
+                    {t("open")}
+                  </th>
+                  {days.map((d) => {
+                    const n = open.filter((s) => dayOf(s.starts_at) === d).length;
+                    return (
+                      <td key={d} className="p-1 text-center tabular-nums">
+                        {n || ""}
+                      </td>
+                    );
+                  })}
+                  <td />
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row" className="bg-surface sticky left-0 p-2 text-left font-semibold">
+                    {t("dayHours")}
+                  </th>
+                  {days.map((d) => (
+                    <td key={d} className="p-1 text-center font-semibold tabular-nums">
+                      {round(
+                        shifts
+                          .filter((s) => dayOf(s.starts_at) === d)
+                          .reduce((n, s) => n + hours(s), 0),
+                      ) || ""}
+                    </td>
+                  ))}
+                  <td className="p-2 text-right font-semibold tabular-nums">{round(total)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </TableScroll>
         </CardContent>
       </Card>
     </div>

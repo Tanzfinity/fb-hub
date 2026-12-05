@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatPence } from "@/core/money";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 export type StockReport = {
   properties: {
@@ -42,7 +43,7 @@ export async function StockReportCard({ report }: { report: StockReport }) {
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
         {props.length > 0 ? (
-          <div className="overflow-x-auto">
+          <TableScroll>
             <table className="w-full min-w-[40rem] text-sm">
               <caption className="sr-only">{t("byProperty")}</caption>
               <thead>
@@ -101,7 +102,7 @@ export async function StockReportCard({ report }: { report: StockReport }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : null}
         {!active ? <p className="text-muted-foreground text-sm">{t("none")}</p> : null}
 

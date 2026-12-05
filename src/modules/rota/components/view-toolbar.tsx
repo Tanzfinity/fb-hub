@@ -73,11 +73,11 @@ export async function ViewToolbar({
                 href={href({ view: v })}
                 aria-current={view === v ? "true" : undefined}
                 className={cn(
-                  "flex h-9 items-center gap-1.5 px-3 text-sm font-semibold",
+                  "flex h-9 items-center gap-1.5 px-2 text-sm font-semibold sm:px-3",
                   view === v ? "bg-primary text-primary-foreground" : "hover:bg-surface-muted",
                 )}
               >
-                <Icon className="size-4" aria-hidden />
+                <Icon className="hidden size-4 sm:block" aria-hidden />
                 {t(v)}
               </Link>
             ))}
@@ -85,9 +85,9 @@ export async function ViewToolbar({
               <Link
                 key={span}
                 href={`${base}/range?${new URLSearchParams({ start: week, span, dept }).toString()}`}
-                className="hover:bg-surface-muted border-border flex h-9 items-center gap-1.5 border-l px-3 text-sm font-semibold"
+                className="hover:bg-surface-muted border-border flex h-9 items-center gap-1.5 border-l px-2 text-sm font-semibold sm:px-3"
               >
-                <Calendar className="size-4" aria-hidden />
+                <Calendar className="hidden size-4 sm:block" aria-hidden />
                 {t(span)}
               </Link>
             ))}

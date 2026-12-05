@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatPence } from "@/core/money";
 import type { EventType } from "../constants";
+import { TableScroll } from "@/components/ui/table-scroll";
 
 export type EventsReport = {
   properties: {
@@ -30,7 +31,7 @@ export async function EventsReportCard({ report }: { report: EventsReport }) {
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
         {report.properties.length ? (
-          <div className="overflow-x-auto">
+          <TableScroll>
             <table className="w-full min-w-[36rem] text-sm">
               <caption className="sr-only">{t("byProperty")}</caption>
               <thead>
@@ -72,7 +73,7 @@ export async function EventsReportCard({ report }: { report: EventsReport }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : (
           <p className="text-muted-foreground text-sm">{t("none")}</p>
         )}

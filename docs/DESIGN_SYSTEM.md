@@ -15,11 +15,11 @@ Full proposal with mock-ups: `docs/design/experience-proposal-2026-12.html`. The
 | input | #7D8CA3 | #6B7C93 | Form control edges (≥3:1, WCAG 1.4.11) |
 | foreground | #172435 | #F1F5F9 | Text |
 | muted-foreground | #5A6A7E | #A8B6C7 | Secondary text (#64748B fails 4.5:1 on #F4F6F8) |
-| primary | #14263D navy, white text | #1C9B91 teal, #101A29 text | Primary buttons, links |
-| accent | #1C9B91 | #1C9B91 | AI, active nav, focus ring, progress, highlights |
+| primary | #14263D navy, white text | #2BB5A9 teal, #101A29 text (lightened from #1C9B91 on 05/12/2026 so teal text passes AA on dark cards) | Primary buttons, links |
+| accent | #21A397 (from #1C9B91, 05/12/2026: 4.9:1 as text on the navy band) | #1C9B91 | AI, active nav, focus ring, progress, highlights |
 | accent-text | #137A71 | #3CC2B6 | Teal used as text or small icons |
 | ink (navigation) | #14263D | #0D1725 | Landing-page hero and dark bands (the app sidebar is white since 02/12/2026) |
-| success / warning / danger / info (text tones) | #127250 / #8F5E12 / #B23B3B / #2E69A3 | #4CC895 / #E8B45C / #F08585 / #79AEE3 | Status text, always with an icon and words |
+| success / warning / danger / info (text tones) | #127250 / #865810 / #B23B3B / #2B6399 (warning and info darkened 05/12/2026 to pass AA on their own tinted badges) | #4CC895 / #E8B45C / #F08585 / #79AEE3 | Status text, always with an icon and words |
 | leave (text tone) | #6B3FA8 | #B79AF0 | People on leave (rota, dashboard); badge tone `leave`, always with words. 6.0:1 on its 12% tint |
 
 The approved semantic fills (#16845B, #D99A32, #D65353, #4285C5) are too light for small text on white (2.4–4.0:1), so text uses the darker tones above. White text on teal is 3.4:1, so light-mode primary buttons are navy.
@@ -132,8 +132,29 @@ British English (organisation, colour, licence). DD/MM/YYYY, 24-hour times, °C,
 
 WCAG 2.2 AA: keyboard navigation, 2 px focus ring in primary, semantic HTML, labelled controls, live regions for status, 200% zoom without horizontal scrolling (verified: no horizontal overflow at 390 px on landing and auth pages), no information by colour alone.
 
+### 8.1 Accessibility review (Phase 8C, 05/12/2026)
+
+An automated review with axe-core 4.10.3 plus scripted keyboard checks in Chromium. **This is not a full WCAG audit.** Automated tools find only part of the problems. Manual testing with screen readers (NVDA, VoiceOver, TalkBack) and with disabled users is still needed before launch (LAUNCH_REMINDERS.md).
+
+**What was checked**
+- 65 pages (public, auth and every module) in four modes: desktop light, desktop dark, phone (360 px) light, phone dark. Rules: WCAG 2.0/2.1 A and AA, plus WCAG 2.2 AA.
+- About 20 detail pages and states: checklist run, task, handover, maintenance job, audit, stocktake, event, staff profile, dish; the sign-in error, open Action Centre panels and open rota panels.
+- 59 app pages and 4 public pages at 320 px (WCAG 1.4.10 reflow).
+- Keyboard: the first Tab reaches "Skip to main content", which moves to `#main`. Tabbing through five main pages found no focused element without a visible focus ring. Rota "Record leave" and "Build week" are native modal dialogs: focus stays inside and Escape closes them, returning focus to the button. The rota cell menu opens from the keyboard, Tab moves into it, and Escape closes it and returns focus.
+- Forms already link errors to fields (`aria-invalid`, `aria-describedby`); error messages use `role="alert"`, other messages `role="status"`.
+
+**What was fixed**
+- Contrast (WCAG 1.4.3), 234 elements on 25 pages: light `--warning` #865810, `--info` #2b6399, `--accent` #21a397; dark `--primary` #2bb5a9 (hover #3cc2b6); new `--danger-foreground` so the destructive button meets 4.5:1 in dark mode (white on light red was 2.5:1).
+- Wide tables can now be scrolled by keyboard (WCAG 2.1.1): new `TableScroll` component (a labelled, focusable region) used for 23 tables in 17 files.
+- Target size (WCAG 2.5.8): rota tool links are at least 24 px tall.
+- Reflow at 320 px: the rota "Show" switch no longer overflows (smaller padding, icons hidden on phones).
+
+**Result:** 0 axe violations and no sideways scrolling on every page and mode above.
+
+**Known limits:** drag and drop on the rota board has keyboard alternatives (cell menu, shift page) but needs a manual review. Charts give their numbers in text or tables, but a screen reader check is still needed. PDF and Excel exports were not checked.
+
 ## 9. Open items
 
-- Run an automated contrast check across all token pairs in CI (Phase 2).
+- Run the axe page scan (§8.1) in CI rather than by hand.
 - Validate employee mobile flows with real staff in Phase 3.
 - Trademark check of the "Taventra Hub" name and mark before launch.
