@@ -6168,6 +6168,36 @@
       "templateApply": "Apply template",
       "templateSaveFirst": "Save your changes first, then apply the template."
     },
+    "menu": {
+      "title": "Menu",
+      "description": "The menu for this event, kept with the function sheet. Each upload becomes a new version.",
+      "note": "This menu is for information. Allergen information comes from the kitchen's allergen records.",
+      "current": "Current menu",
+      "none": "No menu attached yet.",
+      "older": "Older versions ({count})",
+      "upload": "Upload menu",
+      "replace": "Upload a new version",
+      "uploading": "Uploading…",
+      "uploadHint": "PDF, JPEG, PNG or WebP, up to 10 MB.",
+      "added": "Menu added.",
+      "notSaved": "The menu was not saved. Try again.",
+      "withdrawn": "Menu version withdrawn.",
+      "withdrawFailed": "The menu version could not be withdrawn.",
+      "withdraw": "Withdraw",
+      "withdrawConfirm": "Withdraw version {version}? The team will no longer see it. It is kept for the record.",
+      "withdrawnBadge": "Withdrawn",
+      "withdrawnShort": "Menu withdrawn",
+      "open": "Open menu",
+      "openError": "The menu could not be opened. Try again.",
+      "unavailable": "This menu is not available.",
+      "loadError": "The menu could not be loaded. Refresh the page to try again.",
+      "versionLine": "Version {version} · {size} · uploaded by {who}",
+      "sheetVersion": "version {version}",
+      "errors": {
+        "type": "Choose a PDF, JPEG, PNG or WebP file.",
+        "size": "That file is too big. Choose one of up to 10 MB."
+      }
+    },
     "issued": {
       "when": "When",
       "whenSameDay": "{date}, {from} to {to}",

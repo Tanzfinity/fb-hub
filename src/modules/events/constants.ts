@@ -119,6 +119,8 @@ export type SheetSnapshot = {
   dietary: DietaryNeed[];
   /** Extra booking details, frozen when issued (older snapshots have none). */
   fields?: { name: string; value: string }[];
+  /** The newest current menu when issued (older snapshots have none). */
+  menu?: { id: string; version: number; file_name: string } | null;
 };
 
 /** Sum of quantity × unit price for priced lines, in pence. */

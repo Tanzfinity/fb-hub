@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { formatClock, formatDate, formatDateTime } from "@/core/time";
 import { groupBySection, guestsToCater, type SheetSnapshot } from "../constants";
+import { MenuSection, type SheetMenuState } from "./menu-section";
 
 /**
  * An issued function sheet, as frozen when it was issued (no prices). Laid out for
@@ -12,16 +13,22 @@ export async function IssuedSheet({
   issuedAt,
   issuedBy,
   changeNote,
+  orgSlug,
+  menu,
 }: {
   snapshot: SheetSnapshot;
   version: number;
   issuedAt: string;
   issuedBy: string | null;
   changeNote: string | null;
+  orgSlug: string;
+  /** What the viewer may do with the menu version recorded on this sheet. */
+  menu: SheetMenuState;
 }) {
   const t = await getTranslations("events.issued");
   const te = await getTranslations("events");
   const ta = await getTranslations("allergens.names");
+  const tm = await getTranslations("events.menu");
   const sameDay = formatDate(snapshot.starts_at) === formatDate(snapshot.ends_at);
   const facts: [string, string | null][] = [
     [
@@ -85,6 +92,19 @@ export async function IssuedSheet({
           <p className="text-sm whitespace-pre-line">{snapshot.team_notes}</p>
         </section>
       ) : null}
+
+      <MenuSection
+        orgSlug={orgSlug}
+        state={menu}
+        labels={{
+          title: tm("title"),
+          open: tm("open"),
+          openError: tm("openError"),
+          version: menu.kind === "none" ? "" : tm("sheetVersion", { version: menu.version }),
+          withdrawn: tm("withdrawnShort"),
+          note: tm("note"),
+        }}
+      />
 
       {groups.map((g) => (
         <section

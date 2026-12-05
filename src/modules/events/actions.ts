@@ -708,3 +708,105 @@ export async function logSheetShared(input: {
   );
   return { ok: result.status === "success" };
 }
+
+// Menus ----------------------------------------------------------------------------------
+
+/** Managers and menu holders may attach and withdraw menus (the database checks the property). */
+function requireMenuWriter(ws: Workspace) {
+  if (!can(ws, "events.manage") && !can(ws, "events.menu")) {
+    throw new ForbiddenError("events.menu");
+  }
+}
+
+/**
+ * Records a file the browser has already uploaded to the event-menus bucket as the next menu
+ * version. The path is checked again by the database (own folder, this business and event).
+ */
+export async function addMenu(input: {
+  orgSlug: string;
+  eventId: string;
+  filePath: string;
+  fileName: string;
+}): Promise<ActionResult> {
+  const parsed = z
+    .object({
+      orgSlug: z.string().min(1).max(100),
+      eventId: z.uuid(),
+      filePath: z.string().min(1).max(400),
+      fileName: z.string().trim().min(1).max(200),
+    })
+    .safeParse(input);
+  return runAction(
+    { orgSlug: String(input?.orgSlug ?? "") },
+    { namespace: NS, module: "events" },
+    async ({ ws, supabase, t }) => {
+      requireMenuWriter(ws);
+      if (!parsed.success) return invalidInput();
+      const d = parsed.data;
+      const { error } = await supabase.rpc("ev_add_menu", {
+        p_organisation_id: ws.organisation.id,
+        p_event_id: d.eventId,
+        p_file_path: d.filePath,
+        p_file_name: d.fileName,
+      });
+      if (error) await throwDbError(error);
+      return { status: "success", message: t("menu.added") };
+    },
+  );
+}
+
+/** Withdraws a menu version (hidden from the team; the file and record are kept). */
+export async function withdrawMenu(input: {
+  orgSlug: string;
+  menuId: string;
+}): Promise<ActionResult> {
+  const parsed = z
+    .object({ orgSlug: z.string().min(1).max(100), menuId: z.uuid() })
+    .safeParse(input);
+  return runAction(
+    { orgSlug: String(input?.orgSlug ?? "") },
+    { namespace: NS, module: "events" },
+    async ({ ws, supabase, t }) => {
+      requireMenuWriter(ws);
+      if (!parsed.success) return invalidInput();
+      const d = parsed.data;
+      const { error } = await supabase.rpc("ev_withdraw_menu", {
+        p_organisation_id: ws.organisation.id,
+        p_menu_id: d.menuId,
+      });
+      if (error) await throwDbError(error);
+      return { status: "success", message: t("menu.withdrawn") };
+    },
+  );
+}
+
+/**
+ * A 300-second signed link to one menu version. The row is read through RLS as the signed-in
+ * person (so withdrawn versions and unconfirmed events stay hidden from people who may not see
+ * them) and only that row's own file path is ever signed.
+ */
+export async function menuLink(input: { orgSlug: string; menuId: string }): Promise<ActionResult> {
+  const parsed = z
+    .object({ orgSlug: z.string().min(1).max(100), menuId: z.uuid() })
+    .safeParse(input);
+  return runAction(
+    { orgSlug: String(input?.orgSlug ?? "") },
+    { namespace: NS, module: "events", revalidate: false },
+    async ({ ws, supabase, t }) => {
+      if (!parsed.success) return invalidInput();
+      const d = parsed.data;
+      const { data: menu } = await supabase
+        .from("ev_menus")
+        .select("file_path")
+        .eq("id", d.menuId)
+        .eq("organisation_id", ws.organisation.id)
+        .maybeSingle();
+      if (!menu) throw new ActionError(t("menu.unavailable"));
+      const { data, error } = await supabase.storage
+        .from("event-menus")
+        .createSignedUrl(menu.file_path, 300);
+      if (error || !data) throw new ActionError(t("menu.unavailable"));
+      return { status: "success", message: "", data: { url: data.signedUrl } };
+    },
+  );
+}

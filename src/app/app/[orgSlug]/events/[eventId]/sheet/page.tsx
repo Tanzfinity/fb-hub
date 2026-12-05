@@ -11,6 +11,7 @@ import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { FileText } from "lucide-react";
 import { IssuedSheet } from "@/modules/events/components/issued-sheet";
+import { sheetMenuState } from "@/modules/events/components/menu-section";
 import { SheetHeaderActions } from "@/modules/events/components/sheet-header-actions";
 import { sheetViewState } from "@/modules/events/reader-view";
 import { guestsToCater, type SheetSnapshot } from "@/modules/events/constants";
@@ -60,6 +61,18 @@ export default async function EventSheetPage({
     null;
   const latest = versions?.[0]?.version ?? 0;
   const snap = chosen ? (chosen.snapshot as unknown as SheetSnapshot) : null;
+  // The menu version recorded on this sheet, as this person may see it (RLS hides withdrawn
+  // versions from people without a sheet or menu role).
+  const menuRef = snap?.menu ?? null;
+  const { data: menuRow } = menuRef
+    ? await supabase
+        .from("ev_menus")
+        .select("id, withdrawn_at")
+        .eq("id", menuRef.id)
+        .eq("event_id", event.id)
+        .eq("organisation_id", org)
+        .maybeSingle()
+    : { data: null };
   const sheetPath = `${base}/${event.id}/sheet${chosen && chosen.version !== latest ? `?v=${chosen.version}` : ""}`;
 
   return (
@@ -114,6 +127,8 @@ export default async function EventSheetPage({
               issuedAt={chosen.issued_at}
               issuedBy={displayName(people, chosen.issued_by) || null}
               changeNote={chosen.change_note}
+              orgSlug={ws.organisation.slug}
+              menu={sheetMenuState(menuRef, menuRow)}
             />
           </CardContent>
         </Card>

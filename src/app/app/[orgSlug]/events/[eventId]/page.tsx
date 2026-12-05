@@ -34,10 +34,12 @@ import {
 import {
   EVENT_COLUMNS,
   loadEditorLines,
+  loadMenus,
   loadReaderOptions,
   loadReaders,
   type EventRow,
 } from "@/modules/events/data";
+import { MenuCard } from "@/modules/events/components/menu-card";
 import { ReadersPicker } from "@/modules/events/components/readers-picker";
 import { isReader } from "@/modules/events/reader-view";
 import { isSaveWarning } from "@/modules/events/save-warnings";
@@ -83,6 +85,7 @@ export default async function EventPage({
   // Sheet writers edit the working sheet but never see prices or organiser details.
   const writer = manager || can(ws, "events.sheets");
   const org = ws.organisation.id;
+  const canAttachMenu = manager || can(ws, "events.menu");
   // Readers (no events permission) only ever see the issued sheet: send them there before any
   // query for tasks, rooms or working data.
   if (isReader({ manager, sheets: can(ws, "events.sheets"), view: can(ws, "events.view") })) {
@@ -100,6 +103,7 @@ export default async function EventPage({
     people,
     readers,
     readerOptions,
+    menuList,
   ] = await Promise.all([
     supabase
       .from("ev_events")
@@ -148,6 +152,7 @@ export default async function EventPage({
     listPeople(ws),
     writer ? loadReaders(supabase, org, eventId) : Promise.resolve(null),
     writer ? loadReaderOptions(supabase, org, eventId) : Promise.resolve(null),
+    loadMenus(supabase, org, eventId),
   ]);
   if (!row) notFound();
   const e = row as EventRow;
@@ -449,6 +454,36 @@ export default async function EventPage({
           ) : null}
         </CardContent>
       </Card>
+
+      {menuList.menus.length > 0 || menuList.failed || canAttachMenu ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("menu.title")}</CardTitle>
+            <CardDescription>{t("menu.description")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <MenuCard
+              orgSlug={slug}
+              orgId={org}
+              eventId={e.id}
+              userId={me}
+              menus={menuList.menus.map((m) => ({
+                id: m.id,
+                version: m.version,
+                file_name: m.file_name,
+                size_bytes: m.size_bytes,
+                uploaded_by: m.uploaded_by,
+                uploaded_label: displayName(people, m.uploaded_by),
+                withdrawn_at: m.withdrawn_at,
+              }))}
+              canAttach={canAttachMenu}
+              canWithdrawAny={manager}
+              closed={closed}
+              failed={menuList.failed}
+            />
+          </CardContent>
+        </Card>
+      ) : null}
 
       {writer && readers && readerOptions ? (
         <Card>

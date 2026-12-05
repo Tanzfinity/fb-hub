@@ -192,3 +192,29 @@ export async function loadReaderOptions(
     failed: Boolean(error),
   };
 }
+
+export type MenuRow = {
+  id: string;
+  version: number;
+  file_name: string;
+  size_bytes: number;
+  uploaded_by: string | null;
+  uploaded_at: string;
+  withdrawn_at: string | null;
+};
+
+/** Menu versions of one event, newest first. RLS decides which (withdrawn ones: managers, sheet and menu holders). */
+export async function loadMenus(
+  supabase: Supabase,
+  organisationId: string,
+  eventId: string,
+): Promise<{ menus: MenuRow[]; failed: boolean }> {
+  const { data, error } = await supabase
+    .from("ev_menus")
+    .select("id, version, file_name, size_bytes, uploaded_by, uploaded_at, withdrawn_at")
+    .eq("organisation_id", organisationId)
+    .eq("event_id", eventId)
+    .order("version", { ascending: false })
+    .limit(20);
+  return { menus: (data ?? []) as MenuRow[], failed: Boolean(error) };
+}
