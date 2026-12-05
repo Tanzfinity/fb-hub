@@ -19,6 +19,7 @@ import {
   loadTemplateChoices,
 } from "@/modules/events/data";
 import { fieldsToShow } from "@/modules/events/fields";
+import { editorView } from "@/modules/events/sheet-lines";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("events");
@@ -41,7 +42,7 @@ export default async function EditSheetPage({
   const supabase = await createClient();
   const [
     { data: event },
-    { lines },
+    { lines, failed: linesFailed },
     { data: dietary },
     { data: allergens },
     { fields },
@@ -68,6 +69,10 @@ export default async function EditSheetPage({
     loadTemplateChoices(supabase, org),
   ]);
   if (!event) notFound();
+  const view = editorView({
+    loadFailed: linesFailed,
+    closed: isClosed(event.status as "completed"),
+  });
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
@@ -76,7 +81,9 @@ export default async function EditSheetPage({
         title={t("sheet.editTitle")}
         description={t("sheet.editHint")}
       />
-      {isClosed(event.status as "completed") ? (
+      {view === "error" ? (
+        <Alert tone="danger">{t("sheet.loadError")}</Alert>
+      ) : view === "closed" ? (
         <Alert tone="info">{t("closedHint")}</Alert>
       ) : (
         <>

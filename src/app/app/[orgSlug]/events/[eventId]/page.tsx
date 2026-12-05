@@ -122,13 +122,14 @@ export default async function EventPage({
           .eq("event_id", eventId)
           .eq("organisation_id", org)
           .order("position")
-      : Promise.resolve({ data: null }),
+      : Promise.resolve({ data: null, error: null }),
     // A writer only needs the number of lines: the loader leaves prices out for them.
     !manager && writer
-      ? loadEditorLines(supabase, org, eventId).then(({ lines: l }) => ({
+      ? loadEditorLines(supabase, org, eventId).then(({ lines: l, failed }) => ({
           data: l.map((x) => ({ ...x, unit_price_pence: null })),
+          error: failed ? true : null,
         }))
-      : Promise.resolve({ data: null }),
+      : Promise.resolve({ data: null, error: null }),
     listPeople(ws),
   ]);
   if (!row) notFound();
@@ -141,6 +142,7 @@ export default async function EventPage({
   ]);
   const d = (details.data ?? null) as Details | null;
   const draft = (lines.data ?? []) as SheetLine[];
+  const sheetLoadFailed = manager ? Boolean(lines.error) : Boolean(writerLines.error);
   const draftCount = manager ? draft.length : (writerLines.data ?? []).length;
   const tasks = (taskRows ?? []) as Task[];
   const closed = isClosed(e.status);
@@ -204,7 +206,7 @@ export default async function EventPage({
                 </Link>
               </Button>
             ) : null}
-            {writer && !closed ? (
+            {writer && !manager && !closed ? (
               <Button asChild variant="secondary">
                 <Link href={`${base}/${e.id}/sheet/edit`}>
                   <Pencil aria-hidden />
@@ -380,7 +382,9 @@ export default async function EventPage({
           ) : null}
           {writer ? (
             <p className="text-sm">
-              {t("sheet.draftCount", { count: draftCount })}{" "}
+              {sheetLoadFailed
+                ? t("sheet.loadError")
+                : t("sheet.draftCount", { count: draftCount })}{" "}
               {!closed ? (
                 <Link className="font-medium underline" href={`${base}/${e.id}/sheet/edit`}>
                   {t("sheet.edit")}

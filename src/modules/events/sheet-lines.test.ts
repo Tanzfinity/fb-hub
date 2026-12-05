@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   draftsToPayload,
+  editorView,
   isLineLocked,
   linesToDrafts,
   move,
@@ -122,5 +123,16 @@ describe("lock and keys", () => {
     expect(drafts[0]).toMatchObject({ key: 1, id: "a", price: "12.50", quantity: "2" });
     expect(nextLineKey(drafts)).toBe(2);
     expect(nextLineKey([])).toBe(1);
+  });
+});
+
+describe("editorView", () => {
+  it("never shows the editor when the lines failed to load", () => {
+    expect(editorView({ loadFailed: true, closed: false })).toBe("error");
+    expect(editorView({ loadFailed: true, closed: true })).toBe("error");
+  });
+  it("shows the closed note or the editor otherwise", () => {
+    expect(editorView({ loadFailed: false, closed: true })).toBe("closed");
+    expect(editorView({ loadFailed: false, closed: false })).toBe("editor");
   });
 });

@@ -6084,6 +6084,7 @@
       "draftCount": "{count, plural, =0 {The working sheet is empty.} one {The working sheet has # line.} other {The working sheet has # lines.}}",
       "edit": "Edit the working sheet",
       "editLink": "Edit function sheet",
+      "loadError": "The function sheet lines could not be loaded. Refresh the page to try again.",
       "changeNote": "What has changed?",
       "issueHint": "The team sees issued versions only, without prices. An issued version cannot be changed.",
       "issue": "Issue to the team",

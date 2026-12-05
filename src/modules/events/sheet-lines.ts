@@ -106,3 +106,15 @@ export function isLineLocked(line: Pick<LineDraft, "priced">, lockPriced: boolea
 export function nextLineKey(drafts: LineDraft[]): number {
   return drafts.reduce((max, l) => Math.max(max, l.key), 0) + 1;
 }
+
+/**
+ * What the sheet editor page shows. A failed load must never show an empty editor: saving it
+ * would send no lines and the database would delete every stored line.
+ */
+export function editorView(state: {
+  loadFailed: boolean;
+  closed: boolean;
+}): "error" | "closed" | "editor" {
+  if (state.loadFailed) return "error";
+  return state.closed ? "closed" : "editor";
+}
