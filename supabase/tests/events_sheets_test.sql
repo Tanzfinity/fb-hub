@@ -1,7 +1,9 @@
 -- Taventra Hub tests: events.sheets permission, field / template tables and their read rules.
 -- T01 isolation, T02 nothing for anon, T03 no direct writes, T04 what a sheet writer sees,
 -- T05 extra fields, T06 field answers, T07 templates, T08 priced lines locked for sheet writers,
--- T09 stale line ids, T10 applying a template, T11 closed events, T12 extra fields on issued sheets.
+-- T09 stale line ids, T10 applying a template, T11 closed events, T12 extra fields on issued sheets,
+-- T13 named readers, T14 department readers, T15 who assigns readers, T16 reader notifications
+-- and removal, T17 share audit.
 -- Self-rolling-back. success -> "EVENTS SHEETS TESTS PASSED (n/n)". Development database only.
 do $t$
 declare
@@ -10,7 +12,12 @@ declare
   -- organisation; uvo: view-only member (events.view without events.sheets) at site 1
   uo uuid := gen_random_uuid(); um uuid := gen_random_uuid(); uv uuid := gen_random_uuid();
   us uuid := gen_random_uuid(); us2 uuid := gen_random_uuid(); ub uuid := gen_random_uuid();
-  uvo uuid := gen_random_uuid(); e5 uuid; e6 uuid; f2v int; lo uuid; tpx uuid; f3 uuid; tp2 uuid; lp uuid; lu uuid; mvo uuid; r_vo uuid; e1 uuid; e2 uuid; e3 uuid; e4 uuid; f1 uuid; tn text; sc_i int; f2 uuid; tp uuid; msg text; st text; sc timestamptz; txt text;
+  uvo uuid := gen_random_uuid();
+  -- readers (a role with no events permission): uk1 kitchen at site 1, uk2 kitchen at site 2,
+  -- ubar bar at site 1, upo porter at site 1 with no department
+  uk1 uuid := gen_random_uuid(); uk2 uuid := gen_random_uuid(); ubar uuid := gen_random_uuid();
+  upo uuid := gen_random_uuid(); r_none uuid; dk uuid; dbar uuid; dfar uuid; e7 uuid; ids uuid[];
+  e5 uuid; e6 uuid; f2v int; lo uuid; tpx uuid; f3 uuid; tp2 uuid; lp uuid; lu uuid; mvo uuid; r_vo uuid; e1 uuid; e2 uuid; e3 uuid; e4 uuid; f1 uuid; tn text; sc_i int; f2 uuid; tp uuid; msg text; st text; sc timestamptz; txt text;
   sfx text := substr(md5(random()::text), 1, 8);
   org_a uuid; org_b uuid; loc uuid; loc2 uuid; mm uuid; mv uuid; ms uuid; ms2 uuid;
   hall uuid; garden uuid; far uuid; ev1 uuid; ev2 uuid; ev3 uuid; past uuid; t1 uuid; t2 uuid;
@@ -23,11 +30,15 @@ declare
   c_s2 text := json_build_object('sub', us2, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_vo text := json_build_object('sub', uvo, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_b text := json_build_object('sub', ub, 'role', 'authenticated', 'aal', 'aal1')::text;
+  c_k1 text := json_build_object('sub', uk1, 'role', 'authenticated', 'aal', 'aal1')::text;
+  c_k2 text := json_build_object('sub', uk2, 'role', 'authenticated', 'aal', 'aal1')::text;
+  c_bar text := json_build_object('sub', ubar, 'role', 'authenticated', 'aal', 'aal1')::text;
+  c_po text := json_build_object('sub', upo, 'role', 'authenticated', 'aal', 'aal1')::text;
 begin
   insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
   select x, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
          'ev-' || substr(x::text, 1, 8) || '-' || sfx || '@example.test', now(), now(), now()
-  from unnest(array[uo, um, uv, us, us2, ub, uvo]) as x;
+  from unnest(array[uo, um, uv, us, us2, ub, uvo, uk1, uk2, ubar, upo]) as x;
   insert into public.access_grants (email) select email from auth.users where email like '%' || sfx || '%' on conflict do nothing;
 
   perform set_config('request.jwt.claims', c_o, true);
@@ -605,6 +616,187 @@ begin
   if st is distinct from '42501' then raise exception 'EVENTS SHEETS TEST FAILED: T12 writer issued a sheet (%)', st; end if;
   npass := npass + 1;
 
-  raise exception 'EVENTS SHEETS TESTS PASSED (%/12)', npass;
+  -- Readers fixture: a role with no events permission; Kitchen is business-wide, Bar is at
+  -- site 1, "Far bar" is at site 2. e7 is a provisional event at site 1 with one sheet line.
+  insert into public.roles (organisation_id, key, name, is_system) values (org_a, 'ev_none', 'EV no events', false)
+  returning id into r_none;
+  insert into public.memberships (organisation_id, user_id, role_id)
+  select org_a, x, r_none from unnest(array[uk1, uk2, ubar, upo]) x;
+  insert into public.departments (organisation_id, location_id, name, kind) values (org_a, null, 'Kitchen', 'kitchen') returning id into dk;
+  insert into public.departments (organisation_id, location_id, name, kind) values (org_a, loc, 'Bar', 'bar') returning id into dbar;
+  insert into public.departments (organisation_id, location_id, name, kind) values (org_a, loc2, 'Far bar', 'bar') returning id into dfar;
+  insert into public.employee_assignments (organisation_id, membership_id, location_id, department_id)
+  select org_a, m.id, x.l, x.d from (values (uk1, loc, dk), (uk2, loc2, dk), (ubar, loc, dbar), (upo, loc, null::uuid)) x(u, l, d)
+  join public.memberships m on m.organisation_id = org_a and m.user_id = x.u;
+  insert into public.ev_events (organisation_id, location_id, title, event_type, status, starts_at, ends_at, guests)
+  values (org_a, loc, 'EV readers', 'party', 'provisional', d0 + interval '3 days', d0 + interval '3 days 4 hours', 30)
+  returning id into e7;
+  -- the porter also owns an open task on e7 (notified once on issue, not twice)
+  insert into public.ev_tasks (organisation_id, event_id, title, due_on, assignee_id) values (org_a, e7, 'Set up chairs', current_date + 3, upo);
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  perform public.ev_save_sheet(org_a, e7, '[{"section":"food","description":"Buffet","quantity":30,"unit_price_pence":900}]', '[{"guest_label":"Table 2","requirement":"Coeliac"}]');
+  perform public.ev_save_field_values(org_a, e7, jsonb_build_array(jsonb_build_object('field_id', f2, 'value', 'Rear gate')));
+  reset role;
+  insert into public.ev_event_details (event_id, organisation_id, contact_name) values (e7, org_a, 'Sam Client')
+  on conflict (event_id) do update set contact_name = excluded.contact_name;
+
+  -- T13 A named reader sees only the issued sheet of a confirmed event: nothing before, and never
+  -- the working sheet, dietary rows, organiser details or field answers
+  if to_regclass('public.ev_sheet_readers') is null then
+    raise exception 'EVENTS SHEETS TEST FAILED: T13 ev_sheet_readers does not exist'; end if;
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  perform public.ev_set_sheet_readers(org_a, e7, array[dk], array[upo]);
+  perform set_config('request.jwt.claims', c_po, true);
+  select count(*) into n from public.ev_events;
+  reset role;
+  if n <> 0 then raise exception 'EVENTS SHEETS TEST FAILED: T13 porter sees % events before confirmation', n; end if;
+  if (select count(*) from public.notifications where recipient_id = upo and kind = 'events.sheet_issued') <> 0 then
+    raise exception 'EVENTS SHEETS TEST FAILED: T13 porter notified before any sheet was issued'; end if;
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  perform public.ev_set_status(org_a, e7, 'confirmed', null);
+  v := public.ev_issue_sheet(org_a, e7, null);
+  perform set_config('request.jwt.claims', c_po, true);
+  select count(*) into n from public.ev_events;
+  select count(*) into v from public.ev_events where id = e7;
+  select count(*) into sc_i from public.ev_sheet_versions where event_id = e7;
+  select count(*) into f2v from public.ev_sheet_versions where event_id <> e7;
+  if n <> 1 or v <> 1 or sc_i <> 1 or f2v <> 0 then
+    reset role; raise exception 'EVENTS SHEETS TEST FAILED: T13 porter sees % events (e7 %), % versions, % other versions', n, v, sc_i, f2v; end if;
+  select (select count(*) from public.ev_sheet_lines) + (select count(*) from public.ev_dietary)
+       + (select count(*) from public.ev_event_details) + (select count(*) from public.ev_event_field_values)
+       + (select count(*) from public.ev_sheet_readers) into n;
+  reset role;
+  if n <> 0 then raise exception 'EVENTS SHEETS TEST FAILED: T13 porter reads % working rows', n; end if;
+  npass := npass + 1;
+
+  -- T14 A department reader is anyone assigned to it at the event's property, while Events is
+  -- open to them
+  perform set_config('request.jwt.claims', c_k1, true);
+  set local role authenticated;
+  select count(*) into n from public.ev_events where id = e7;
+  perform set_config('request.jwt.claims', c_k2, true);
+  select count(*) into v from public.ev_events;
+  perform set_config('request.jwt.claims', c_bar, true);
+  select count(*) into sc_i from public.ev_events;
+  reset role;
+  if n <> 1 or v <> 0 or sc_i <> 0 then
+    raise exception 'EVENTS SHEETS TEST FAILED: T14 kitchen site 1 % / kitchen site 2 % / bar %', n, v, sc_i; end if;
+  -- a department module limit closes Events for Kitchen
+  insert into public.department_modules (organisation_id, department_id, module_key) values (org_a, dk, 'food_safety');
+  perform set_config('request.jwt.claims', c_k1, true);
+  set local role authenticated;
+  select count(*) into n from public.ev_events;
+  reset role;
+  if n <> 0 then raise exception 'EVENTS SHEETS TEST FAILED: T14 kitchen sees % events with Events closed', n; end if;
+  npass := npass + 1;
+
+  -- T15 Who assigns readers, and which departments and people can be chosen
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  perform public.ev_set_sheet_readers(org_a, e7, array[dk], array[upo]);
+  rep := public.ev_reader_options(org_a, e7);
+  reset role;
+  if (select count(*) from public.ev_sheet_readers where event_id = e7) <> 2 then
+    raise exception 'EVENTS SHEETS TEST FAILED: T15 writer save left % readers', (select count(*) from public.ev_sheet_readers where event_id = e7); end if;
+  if not (rep -> 'departments' @> jsonb_build_array(jsonb_build_object('id', dk, 'name', 'Kitchen', 'events_open', false),
+                                                   jsonb_build_object('id', dbar, 'name', 'Bar', 'events_open', true)))
+     or rep -> 'departments' @> jsonb_build_array(jsonb_build_object('id', dfar))
+     or not (rep -> 'people' @> jsonb_build_array(jsonb_build_object('id', upo), jsonb_build_object('id', ubar, 'departments', jsonb_build_array('Bar')),
+                                                 jsonb_build_object('id', uk1, 'departments', jsonb_build_array('Kitchen'))))
+     or rep -> 'people' @> jsonb_build_array(jsonb_build_object('id', uk2)) then
+    raise exception 'EVENTS SHEETS TEST FAILED: T15 reader options %', rep; end if;
+  foreach txt in array array[c_vo, c_b, c_po] loop
+    perform set_config('request.jwt.claims', txt, true);
+    set local role authenticated;
+    st := null;
+    begin perform public.ev_set_sheet_readers(org_a, e7, array[]::uuid[], array[]::uuid[]);
+    exception when others then st := sqlstate; end;
+    if st is distinct from '42501' then reset role; raise exception 'EVENTS SHEETS TEST FAILED: T15 % set readers (%)', txt, st; end if;
+    st := null;
+    begin perform public.ev_reader_options(org_a, e7);
+    exception when others then st := sqlstate; end;
+    reset role;
+    if st is distinct from '42501' then raise exception 'EVENTS SHEETS TEST FAILED: T15 % read reader options (%)', txt, st; end if;
+  end loop;
+  select array_agg(gen_random_uuid()) into ids from generate_series(1, 21);
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  for n in 1..3 loop
+    msg := null; st := null; txt := null;
+    begin
+      if n = 1 then perform public.ev_set_sheet_readers(org_a, e7, array[dk], array[upo, uk2]);
+      elsif n = 2 then perform public.ev_set_sheet_readers(org_a, e7, array[dk, dfar], array[upo]);
+      else perform public.ev_set_sheet_readers(org_a, e7, ids, array[upo]);
+      end if;
+    exception when others then get stacked diagnostics msg = message_text, st = returned_sqlstate, txt = pg_exception_detail; end;
+    if st is distinct from 'P0001' or coalesce(txt, '') <> ''
+       or (n = 3 and msg is distinct from 'Choose up to 20 departments and 50 people.') then
+      reset role; raise exception 'EVENTS SHEETS TEST FAILED: T15 bad choice % gave % / % / %', n, st, msg, txt; end if;
+  end loop;
+  reset role;
+  if (select count(*) from public.ev_sheet_readers where event_id = e7) <> 2 then
+    raise exception 'EVENTS SHEETS TEST FAILED: T15 a refused save changed the readers'; end if;
+  npass := npass + 1;
+
+  -- T16 Issue notifies each reader once (the porter is also a task owner); adding a department
+  -- after issue notifies its people; removing a reader removes their access
+  select count(*) into n from public.notifications where recipient_id = upo and kind = 'events.sheet_issued';
+  select count(*) into v from public.notifications where recipient_id = uk1 and kind = 'events.sheet_issued';
+  select count(*) into sc_i from public.notifications where recipient_id in (ubar, uk2) and kind = 'events.sheet_issued';
+  if n <> 1 or v <> 1 or sc_i <> 0 then
+    raise exception 'EVENTS SHEETS TEST FAILED: T16 issue notified porter % / kitchen % / bar and site 2 %', n, v, sc_i; end if;
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  perform public.ev_set_sheet_readers(org_a, e7, array[dk, dbar], array[upo]);
+  reset role;
+  select count(*), max(link) into n, txt from public.notifications where recipient_id = ubar and kind = 'events.sheet_issued';
+  if n <> 1 or txt is distinct from '/app/ev-a-' || sfx || '/events/' || e7 || '/sheet'
+     or (select count(*) from public.notifications where recipient_id in (upo, uk1) and kind = 'events.sheet_issued') <> 2
+     or exists (select 1 from public.notifications where recipient_id = us and kind = 'events.sheet_issued') then
+    raise exception 'EVENTS SHEETS TEST FAILED: T16 adding Bar notified bar % (%)', n, txt; end if;
+  set local role authenticated;
+  perform public.ev_set_sheet_readers(org_a, e7, array[dk, dbar], null);
+  perform set_config('request.jwt.claims', c_po, true);
+  select count(*) into n from public.ev_events;
+  perform set_config('request.jwt.claims', c_bar, true);
+  select count(*) into v from public.ev_events where id = e7;
+  reset role;
+  if n <> 0 or v <> 1 then raise exception 'EVENTS SHEETS TEST FAILED: T16 after removal porter % / bar %', n, v; end if;
+  npass := npass + 1;
+
+  -- T17 Each email or PDF press is audited: who, which event and version, how; never contents
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  perform public.log_export(org_a, 'event_sheet', jsonb_build_object('event_id', e7, 'version', 1, 'via', 'email', 'title', 'EV readers'));
+  reset role;
+  select count(*), max(changes::text) into n, txt from public.audit_logs
+  where organisation_id = org_a and entity_type = 'export' and changes ->> 'kind' = 'event_sheet';
+  if n <> 1 or txt::jsonb is distinct from jsonb_build_object('kind', 'event_sheet', 'event_id', e7, 'version', 1, 'via', 'email') then
+    raise exception 'EVENTS SHEETS TEST FAILED: T17 audit rows % / %', n, txt; end if;
+  perform set_config('request.jwt.claims', c_po, true);
+  set local role authenticated;
+  st := null;
+  begin perform public.log_export(org_a, 'event_sheet', jsonb_build_object('event_id', e7, 'version', 1, 'via', 'pdf'));
+  exception when others then st := sqlstate; end;
+  reset role;
+  if st is distinct from '42501' then raise exception 'EVENTS SHEETS TEST FAILED: T17 porter logged a share (%)', st; end if;
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  foreach rep in array array[jsonb_build_object('event_id', e7, 'version', 1, 'via', 'fax'),
+                             jsonb_build_object('event_id', e7, 'version', 9, 'via', 'pdf')] loop
+    st := null;
+    begin perform public.log_export(org_a, 'event_sheet', rep);
+    exception when others then st := sqlstate; end;
+    if st is distinct from 'P0001' then reset role; raise exception 'EVENTS SHEETS TEST FAILED: T17 % accepted (%)', rep, st; end if;
+  end loop;
+  reset role;
+  if (select count(*) from public.audit_logs where organisation_id = org_a and entity_type = 'export') <> 1 then
+    raise exception 'EVENTS SHEETS TEST FAILED: T17 refused shares were audited'; end if;
+  npass := npass + 1;
+
+  raise exception 'EVENTS SHEETS TESTS PASSED (%/17)', npass;
 end
 $t$;

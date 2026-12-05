@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Events sheet fields and templates, step 8 — 05/12/2026 (owner: "assign people from relevant departments to read-only function sheet")
+- Database for read-only sheet readers: a sheet writer or events manager can pick departments (everyone assigned to them at the event's property, people who join later included) and named people who work at the property, up to 20 departments and 50 people. Readers see only the event's issued sheet, once it is confirmed, and only while Events is open to them; never the working sheet, prices, dietary rows, organiser details, field answers or other events. Readers are notified when the sheet is issued or updated, and when they are added to an already-issued sheet. Everyone who could see confirmed events before still can.
+- Share audit: each "Email sheet" or "Print or save as PDF" press can be recorded (who, which event and version, email or PDF; never the contents) through `log_export` kind `event_sheet`. The screens arrive in the next step. Migrations `20261205208000`, `20261205208100`; `events_sheets_test.sql` 17/17.
+
 ### Events sheet fields and templates, step 3 — 05/12/2026
 - Sheet writers can now save function sheets: lines keep their ids, writers never see or change prices (new lines from them have none), and lines with a price are locked for them (no removing, no quantity change). A stale save is refused with "Reload it and try again." New database functions to read the sheet lines without prices for writers, and to apply a template to an event (lines with their prices, plus any empty answers). Issued sheets now carry the extra fields as they were at issue. Template answers to real fields over 500 characters are refused instead of dropped. Migrations `20261205203000`–`20261205203400`; `events_sheets_test.sql` 12/12.
 - Review fix: an invalid line (or a broken template line) is now refused with a plain message before it reaches the database, and database check errors on sheet lines no longer include the row, so a sheet writer can never see a price in an error. Migration `20261205203500`.

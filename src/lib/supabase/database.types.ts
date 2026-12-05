@@ -1104,6 +1104,11 @@ export type Database = {
         id: string; organisation_id: string; name: string; event_type: string | null; field_values: Json;
         lines: Json; archived_at: string | null; created_by: string | null; created_at: string; updated_at: string;
       }>;
+      /** Read-only readers of an event's issued sheet: a department or a named person (one of the two). */
+      ev_sheet_readers: Tbl<{
+        id: string; organisation_id: string; event_id: string; department_id: string | null; user_id: string | null;
+        added_by: string | null; created_at: string;
+      }>;
       incident_reports: Tbl<{
         id: string; organisation_id: string; location_id: string; department_id: string | null;
         kind: string; severity: string; title: string; description: string | null;
@@ -1575,6 +1580,14 @@ export type Database = {
           id: string; position: number; section: string; at_time: string | null; description: string;
           quantity: number | null; notes: string | null; priced: boolean; unit_price_pence: number | null;
         }[];
+      };
+      ev_set_sheet_readers: {
+        Args: { p_organisation_id: string; p_event_id: string; p_department_ids: string[]; p_user_ids: string[] };
+        Returns: undefined;
+      };
+      ev_reader_options: {
+        Args: { p_organisation_id: string; p_event_id: string };
+        Returns: Json;
       };
       report_events: {
         Args: { p_org: string; p_from: string; p_to: string; p_location?: string | null };
