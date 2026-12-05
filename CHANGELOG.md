@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Events sheet fields and templates, step 1 — 05/12/2026
+- New permission `events.sheets` ("Write function sheets") for team leads who write function sheets without being events managers. Given to every role that holds `events.manage`, plus Duty Manager and Supervisor; owners can change it in Roles. Events now also shows in the menu for it.
+- New tables `ev_fields`, `ev_event_field_values` and `ev_sheet_templates` (read-only for signed-in users; writes come with the next steps) and read rules: sheet writers see every event at their properties, with its tasks and dietary needs, but not organiser details or prices; templates are for managers only. Migrations `20261205201000`–`20261205201300`; `events_sheets_test.sql` 4/4.
+
 ### Speed and sign-in warning — 05/12/2026 (owner: "fix the speed as the pages are loading very slow (all of them)")
 - **Cause:** the module plans access rule (earlier today) made the module check inside almost every table's security rule about five times slower, because those helper functions were planned again on every call. The Action Centre runs it about 40 times a load, so the dashboard, Today, SOPs and approvals waited on it, and under heavy testing the small database hit its 8-second limit.
 - **Fix:** the five module-check functions are now PL/pgSQL with the same rules word for word, so their plans are reused: 2.7 ms → 0.3 ms a call; the Action Centre for the demo manager about 400 ms → 150 ms. Migration `20261205170000_module_checks_plpgsql`; `module_check_speed_test.sql` 6/6 (the rules were checked before and after the change).

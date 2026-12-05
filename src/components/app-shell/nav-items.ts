@@ -110,7 +110,10 @@ export async function buildNavSections(ws: Workspace): Promise<NavSection[]> {
       icon: "stock",
     });
 
-  if (m.has("events") && (can(ws, "events.view") || can(ws, "events.manage")))
+  if (
+    m.has("events") &&
+    (can(ws, "events.view") || can(ws, "events.manage") || can(ws, "events.sheets"))
+  )
     operations.push({
       href: `${base}/events`,
       label: t("events"),
