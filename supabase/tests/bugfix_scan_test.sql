@@ -21,6 +21,9 @@ begin
   select id into org_a from public.create_organisation('BS Org', 'bs-' || sfx, '{restaurant}', 'Site A');
   select id into loc from public.locations where organisation_id = org_a;
   reset role;
+  -- Module plans: grant every available module (fixture only)
+  insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
+  select org_a, 'module', key, 'manual' from public.modules where status = 'available';
   insert into public.organisation_modules (organisation_id, module_key)
   select org_a, m from unnest(array['daily_operations','staff','rota','time_attendance']) with ordinality m(m, i)
   order by i on conflict do nothing;

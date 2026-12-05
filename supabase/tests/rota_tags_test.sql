@@ -20,10 +20,16 @@ begin
   set local role authenticated;
   select id into org_a from public.create_organisation('Tags A', 'rt-a-' || sfx, '{restaurant}', 'Site A');
   reset role;
+  -- Module plans: grant every available module (fixture only)
+  insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
+  select org_a, 'module', key, 'manual' from public.modules where status = 'available';
   perform set_config('request.jwt.claims', c_x, true);
   set local role authenticated;
   select id into org_b from public.create_organisation('Tags B', 'rt-b-' || sfx, '{restaurant}', 'Site B');
   reset role;
+  -- Module plans: grant every available module (fixture only)
+  insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
+  select org_b, 'module', key, 'manual' from public.modules where status = 'available';
   insert into public.organisation_modules (organisation_id, module_key)
   select o, m from unnest(array[org_a, org_b]) o cross join unnest(array['staff','rota']) with ordinality m(m, i)
   order by i on conflict do nothing;

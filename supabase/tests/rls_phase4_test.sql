@@ -34,6 +34,11 @@ begin
   perform set_config('request.jwt.claims', c_a, true);
   set local role authenticated;
   select id into org_a from public.create_organisation('P4 Org A', 'p4-a-' || sfx, '{restaurant}', 'Site A1');
+  reset role;
+  -- Module plans: grant every available module (fixture only)
+  insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
+  select org_a, 'module', key, 'manual' from public.modules where status = 'available';
+  set local role authenticated;
   select id into loc_a1 from public.locations where organisation_id = org_a;
   insert into public.locations (organisation_id, name) values (org_a, 'Site A2') returning id into loc_a2;
   insert into public.organisation_modules (organisation_id, module_key) values (org_a, 'staff');
@@ -131,6 +136,11 @@ begin
   perform set_config('request.jwt.claims', c_b, true);
   set local role authenticated;
   select id into org_b from public.create_organisation('P4 Org B', 'p4-b-' || sfx, '{restaurant}', 'Site B1');
+  reset role;
+  -- Module plans: grant every available module (fixture only)
+  insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
+  select org_b, 'module', key, 'manual' from public.modules where status = 'available';
+  set local role authenticated;
   insert into public.organisation_modules (organisation_id, module_key) values (org_b, 'staff');
   select (select count(*) from public.staff_profiles where organisation_id = org_a)
        + (select count(*) from public.onboarding_steps where organisation_id = org_a)

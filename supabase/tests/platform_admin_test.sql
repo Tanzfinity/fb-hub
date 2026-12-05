@@ -4,7 +4,7 @@ do $t$
 declare
   uadm uuid := gen_random_uuid(); uown uuid := gen_random_uuid(); ustf uuid := gen_random_uuid();
   sfx text := substr(md5(random()::text), 1, 8);
-  org uuid; slug text; n int; ok boolean; r jsonb; passed int := 0;
+  org uuid; g_rota uuid; g_ta uuid; slug text; n int; ok boolean; r jsonb; passed int := 0;
   c_adm text := json_build_object('sub', uadm, 'role', 'authenticated')::text;
   c_own text := json_build_object('sub', uown, 'role', 'authenticated')::text;
   c_stf text := json_build_object('sub', ustf, 'role', 'authenticated')::text;
@@ -97,22 +97,41 @@ begin
   reset role;
   passed := passed + 1;
 
-  -- P5 Module switches follow the module rules and every action is logged
+  -- P5 Module grants follow the module rules, ending one switches the module off, and every action is logged
   perform set_config('request.jwt.claims', c_adm, true);
   set local role authenticated;
   ok := false;
-  begin perform public.admin_set_module(org, 'rota', false);   -- time_attendance depends on rota
+  begin perform public.admin_grant_module(org, 'time_attendance', null, null, 'Test');   -- time_attendance depends on rota
   exception when raise_exception then ok := true; end;
   if not ok then raise exception 'PLATFORM ADMIN TEST FAILED: P5 dependency rule ignored'; end if;
-  perform public.admin_set_module(org, 'time_attendance', false);
-  perform public.admin_set_module(org, 'time_attendance', true);
+  g_rota := public.admin_grant_module(org, 'rota', null, null, 'Test');
+  g_ta := public.admin_grant_module(org, 'time_attendance', null, null, 'Test');
+  ok := false;
+  begin perform public.admin_end_grant(g_rota);   -- time_attendance still depends on rota
+  exception when raise_exception then ok := true; end;
+  if not ok then raise exception 'PLATFORM ADMIN TEST FAILED: P5 ended a grant another module depends on'; end if;
+  reset role;
+  if not private.module_enabled(org, 'time_attendance') then raise exception 'PLATFORM ADMIN TEST FAILED: P5 granted module not enabled'; end if;
+  perform set_config('request.jwt.claims', c_own, true);
+  set local role authenticated;
+  ok := false;
+  begin perform public.admin_end_grant(g_ta);
+  exception when insufficient_privilege then ok := true; end;
+  if not ok then raise exception 'PLATFORM ADMIN TEST FAILED: P5 owner ended a grant'; end if;
+  reset role;
+  perform set_config('request.jwt.claims', c_adm, true);
+  set local role authenticated;
+  perform public.admin_end_grant(g_ta);
   select count(*) into n from public.admin_activity(50) a where a.organisation_name = 'PA Bistro';
-  if n <> 4 then raise exception 'PLATFORM ADMIN TEST FAILED: P5 % actions logged (expected 4)', n; end if;
+  if n <> 5 then raise exception 'PLATFORM ADMIN TEST FAILED: P5 % actions logged (expected 5)', n; end if;
   ok := false;
   begin perform public.admin_set_demo(org, 'extend');
   exception when raise_exception then ok := true; end;
   if not ok then raise exception 'PLATFORM ADMIN TEST FAILED: P5 extended a real business as a demo'; end if;
   reset role;
+  if private.module_enabled(org, 'time_attendance') or not private.module_enabled(org, 'rota') then
+    raise exception 'PLATFORM ADMIN TEST FAILED: P5 ending the grant did not switch the module off';
+  end if;
   passed := passed + 1;
 
   -- P6 The platform audit log cannot be read or changed directly

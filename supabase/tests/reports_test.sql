@@ -22,6 +22,11 @@ begin
   perform set_config('request.jwt.claims', c_a, true);
   set local role authenticated;
   select id into org_a from public.create_organisation('RE Org A', 're-a-' || sfx, '{restaurant}', 'Site A1');
+  reset role;
+  -- Module plans: grant every available module (fixture only)
+  insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
+  select org_a, 'module', key, 'manual' from public.modules where status = 'available';
+  set local role authenticated;
   select id into loc from public.locations where organisation_id = org_a;
   insert into public.departments (organisation_id, location_id, name, kind) values (org_a, loc, 'Kitchen', 'kitchen') returning id into dk;
   insert into public.departments (organisation_id, location_id, name, kind) values (org_a, loc, 'Bar', 'bar') returning id into db;
@@ -109,6 +114,11 @@ begin
   perform set_config('request.jwt.claims', c_b, true);
   set local role authenticated;
   select id into org_b from public.create_organisation('RE Org B', 're-b-' || sfx, '{restaurant}', 'Site B1');
+  reset role;
+  -- Module plans: grant every available module (fixture only)
+  insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
+  select org_b, 'module', key, 'manual' from public.modules where status = 'available';
+  set local role authenticated;
   ok := false;
   begin perform public.report_operations(org_a, today - 6, today);
   exception when insufficient_privilege then ok := true; end;

@@ -20,6 +20,9 @@ begin
   select id into org_a from public.create_organisation('AC Org A', 'ac-a-' || sfx, '{restaurant}', 'Site A1');
   select id into loc from public.locations where organisation_id = org_a;
   reset role;
+  -- Module plans: grant every available module (fixture only)
+  insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
+  select org_a, 'module', key, 'manual' from public.modules where status = 'available';
   update public.organisation_modules set disabled_at = null where organisation_id = org_a and module_key = 'rota';
   insert into public.organisation_modules (organisation_id, module_key)
   select org_a, 'rota' where not exists

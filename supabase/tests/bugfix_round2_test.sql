@@ -18,10 +18,18 @@ begin
   perform set_config('request.jwt.claims', c_o, true);
   set local role authenticated;
   select id into org_a from public.create_organisation('R2 Org', 'r2-' || sfx, '{restaurant}', 'Site A');
+  reset role;
+  -- Module plans: grant every available module (fixture only)
+  insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
+  select org_a, 'module', key, 'manual' from public.modules where status = 'available';
+  set local role authenticated;
   select id into loc_a from public.locations where organisation_id = org_a;
   perform set_config('request.jwt.claims', c_z, true);
   select id into org_z from public.create_organisation('R2 Other', 'r2z-' || sfx, '{restaurant}', 'Site Z');
   reset role;
+  -- Module plans: grant every available module (fixture only)
+  insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
+  select org_z, 'module', key, 'manual' from public.modules where status = 'available';
   insert into public.organisation_modules (organisation_id, module_key)
   select org_a, k from unnest(array['tasks', 'sop_library', 'handovers']) k on conflict do nothing;
   select id into role_tm from public.roles where organisation_id = org_a and key = 'team_member';

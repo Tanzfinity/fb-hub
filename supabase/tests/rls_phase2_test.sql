@@ -45,6 +45,11 @@ begin
   perform set_config('request.jwt.claims', c_a, true);
   set local role authenticated;
   select id, dashboard_widgets into org_a, w from public.create_organisation('P2 Org A', 'p2-a-' || sfx, '{pub,restaurant}', 'Site A1');
+  reset role;
+  -- Module plans: grant every available module (fixture only)
+  insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
+  select org_a, 'module', key, 'manual' from public.modules where status = 'available';
+  set local role authenticated;
   if w[1] <> 'action_centre' or w[2] <> 'getting_started' or not ('maintenance' = any (w)) or not ('handovers' = any (w)) then
     raise exception 'PHASE 2 TEST FAILED: P1 widgets %', w;
   end if;
@@ -112,6 +117,11 @@ begin
   perform set_config('request.jwt.claims', c_b, true);
   set local role authenticated;
   select id into org_b from public.create_organisation('P2 Org B', 'p2-b-' || sfx);
+  reset role;
+  -- Module plans: grant every available module (fixture only)
+  insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
+  select org_b, 'module', key, 'manual' from public.modules where status = 'available';
+  set local role authenticated;
   select count(*) into n from public.invitations where organisation_id = org_a;
   if n <> 0 then raise exception 'PHASE 2 TEST FAILED: P6 B sees A invitations'; end if;
   update public.invitations set revoked_at = now() where organisation_id = org_a;

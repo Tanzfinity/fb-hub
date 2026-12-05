@@ -32,6 +32,20 @@ begin
   perform set_config('request.jwt.claims', c_a, true);
   set local role authenticated;
   select id into org_a from public.create_organisation('P3 Org A', 'p3-a-' || sfx, '{restaurant}', 'Site A1');
+  reset role;
+  -- Module plans: grant every available module (fixture only)
+  insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
+  select org_a, 'module', key, 'manual' from public.modules where status = 'available';
+  -- Switch on the recommended modules that create_organisation used to switch on
+  insert into public.organisation_modules (organisation_id, module_key)
+  select org_a, m.key from public.modules m
+  where m.status = 'available' and m.key in (
+    select unnest(bt.recommended_modules) from public.business_templates bt
+    join public.organisations o on o.id = org_a
+    where bt.business_type = any (case when cardinality(o.business_types) = 0 then array['other'] else o.business_types end))
+  order by m.sort_order
+  on conflict do nothing;
+  set local role authenticated;
   select id into loc_a1 from public.locations where organisation_id = org_a;
   insert into public.locations (organisation_id, name) values (org_a, 'Site A2') returning id into loc_a2;
   select count(*) into n from public.organisation_modules
@@ -267,6 +281,20 @@ begin
   perform set_config('request.jwt.claims', c_b, true);
   set local role authenticated;
   select id into org_b from public.create_organisation('P3 Org B', 'p3-b-' || sfx, '{restaurant}');
+  reset role;
+  -- Module plans: grant every available module (fixture only)
+  insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
+  select org_b, 'module', key, 'manual' from public.modules where status = 'available';
+  -- Switch on the recommended modules that create_organisation used to switch on
+  insert into public.organisation_modules (organisation_id, module_key)
+  select org_b, m.key from public.modules m
+  where m.status = 'available' and m.key in (
+    select unnest(bt.recommended_modules) from public.business_templates bt
+    join public.organisations o on o.id = org_b
+    where bt.business_type = any (case when cardinality(o.business_types) = 0 then array['other'] else o.business_types end))
+  order by m.sort_order
+  on conflict do nothing;
+  set local role authenticated;
   select (select count(*) from public.checklist_templates where organisation_id = org_a)
        + (select count(*) from public.checklist_runs where organisation_id = org_a)
        + (select count(*) from public.checklist_responses where organisation_id = org_a)

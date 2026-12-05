@@ -29,10 +29,16 @@ begin
   select id into org_a from public.create_organisation('MT Org A', 'mt-a-' || sfx, '{restaurant}', 'Site A');
   select id into loc from public.locations where organisation_id = org_a;
   reset role;
+  -- Module plans: grant every available module (fixture only)
+  insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
+  select org_a, 'module', key, 'manual' from public.modules where status = 'available';
   perform set_config('request.jwt.claims', c_b, true);
   set local role authenticated;
   select id into org_b from public.create_organisation('MT Org B', 'mt-b-' || sfx, '{restaurant}', 'Site B');
   reset role;
+  -- Module plans: grant every available module (fixture only)
+  insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
+  select org_b, 'module', key, 'manual' from public.modules where status = 'available';
   perform set_config('request.jwt.claims', c_o, true);
   insert into public.locations (organisation_id, name) values (org_a, 'Site A2') returning id into loc2;
   insert into public.memberships (organisation_id, user_id, role_id)

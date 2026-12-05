@@ -27,10 +27,16 @@ begin
   select id into org_a from public.create_organisation('R6 Org A', 'r6-a-' || sfx, '{restaurant}', 'Site A1');
   select id into loc from public.locations where organisation_id = org_a;
   reset role;
+  -- Module plans: grant every available module (fixture only)
+  insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
+  select org_a, 'module', key, 'manual' from public.modules where status = 'available';
   perform set_config('request.jwt.claims', c_x, true);
   set local role authenticated;
   select id into org_b from public.create_organisation('R6 Org B', 'r6-b-' || sfx, '{restaurant}', 'Site B1');
   reset role;
+  -- Module plans: grant every available module (fixture only)
+  insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
+  select org_b, 'module', key, 'manual' from public.modules where status = 'available';
   perform set_config('request.jwt.claims', c_o, true);
   insert into public.organisation_modules (organisation_id, module_key)
   select org_a, m from unnest(array['staff', 'rota', 'food_safety']) with ordinality m(m, i)
