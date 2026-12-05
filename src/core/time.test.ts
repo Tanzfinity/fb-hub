@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   addDays,
+  contractEndDate,
+  contractEndInput,
   formatClock,
   formatDate,
   formatDateTime,
@@ -58,5 +60,24 @@ describe("formatClock", () => {
   it("is empty for missing or invalid values", () => {
     expect(formatClock(null)).toBe("");
     expect(formatClock("not a date")).toBe("");
+  });
+});
+
+describe("contractEndDate", () => {
+  it("shows the last included UK day for an exclusive end (BST)", () => {
+    // valid_to = 00:00 London on 30/03/2027 (BST) = 23:00 UTC on 29/03
+    expect(contractEndDate("2027-03-29T23:00:00+00:00")).toBe("29/03/2027");
+  });
+  it("shows the last included UK day in winter", () => {
+    expect(contractEndDate("2027-01-01T00:00:00+00:00")).toBe("31/12/2026");
+  });
+  it("returns an empty string for an open-ended grant", () => {
+    expect(contractEndDate(null)).toBe("");
+  });
+});
+
+describe("contractEndInput", () => {
+  it("gives the last included day as YYYY-MM-DD", () => {
+    expect(contractEndInput("2027-03-29T23:00:00+00:00")).toBe("2027-03-29");
   });
 });

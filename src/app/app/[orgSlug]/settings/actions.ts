@@ -12,7 +12,7 @@ import { publicEnv } from "@/lib/env";
 import { slugify } from "@/lib/utils";
 import type { ActionResult } from "@/core/action-result";
 import { ForbiddenError, isPermissionKey, type PermissionKey } from "@/core/permissions";
-import { MODULE_KEYS } from "@/core/modules";
+import { MODULE_KEYS, type ModuleKey } from "@/core/modules";
 import { isWidgetKey, WIDGET_KEYS } from "@/core/widgets";
 import { getWorkspace, requirePermission, type Workspace } from "@/core/tenancy";
 import {
@@ -659,6 +659,10 @@ export async function setModuleEnabled(_: ActionResult, fd: FormData) {
     const moduleKey = str(fd, "moduleKey");
     if (!(MODULE_KEYS as readonly string[]).includes(moduleKey)) invalid(t);
     const enable = str(fd, "enable") === "true";
+    // The database trigger is the real check; this gives the friendly message first.
+    if (enable && !ws.grantedModules.has(moduleKey as ModuleKey)) {
+      throw new ActionError(t("errors.notInPlan"));
+    }
 
     const { data: row } = await supabase
       .from("organisation_modules")

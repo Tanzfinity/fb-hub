@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { Sparkles } from "lucide-react";
+import { FileSignature, Sparkles } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
@@ -9,6 +9,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import type { ModuleKey } from "@/core/modules";
 import { can, getWorkspace } from "@/core/tenancy";
+import { contractEndDate } from "@/core/time";
 import { setModuleEnabled } from "../actions";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -56,8 +57,30 @@ export default async function ModulesPage({
   );
   const recommendedCount = recommendedFor.size;
 
+  const plan = workspace.plan;
+  const planEnd = contractEndDate(plan?.validTo);
+
   return (
     <div className="flex flex-col gap-6">
+      <Card>
+        <CardHeader className="flex-row items-start gap-4">
+          <span className="bg-muted flex size-11 shrink-0 items-center justify-center rounded-full">
+            <FileSignature className="size-5" aria-hidden />
+          </span>
+          <div>
+            <p className="eyebrow">{t("planTitle")}</p>
+            <CardTitle>
+              {plan
+                ? planEnd
+                  ? t("planUntil", { name: plan.name, date: planEnd })
+                  : t("planName", { name: plan.name })
+                : t("noPlan")}
+            </CardTitle>
+            <CardDescription>{plan ? t("extrasHelp") : t("noPlanHelp")}</CardDescription>
+          </div>
+        </CardHeader>
+      </Card>
+
       <Card>
         <CardHeader className="flex-row items-start gap-4">
           <span className="bg-accent/20 flex size-11 shrink-0 items-center justify-center rounded-full">
@@ -80,8 +103,9 @@ export default async function ModulesPage({
           <h2 className="eyebrow">{tc(category as never)}</h2>
           <ul className="grid gap-4 md:grid-cols-2">
             {items.map((m) => {
-              const enabled = workspace.enabledModules.has(m.key as ModuleKey);
+              const enabled = workspace.orgModules.has(m.key as ModuleKey);
               const available = m.status === "available";
+              const granted = workspace.grantedModules.has(m.key as ModuleKey);
               const recommended = recommendedFor.get(m.key);
               return (
                 <li key={m.key}>
@@ -93,6 +117,8 @@ export default async function ModulesPage({
                           <Badge tone="success">{t("on")}</Badge>
                         ) : !available ? (
                           <Badge>{t("comingSoon")}</Badge>
+                        ) : !granted ? (
+                          <Badge>{t("notInPlan")}</Badge>
                         ) : null}
                         {recommended ? <Badge tone="accent">{t("recommended")}</Badge> : null}
                       </div>
@@ -111,7 +137,10 @@ export default async function ModulesPage({
                           })}
                         </p>
                       ) : null}
-                      {canManage && available ? (
+                      {available && !granted ? (
+                        <p className="text-muted-foreground text-sm">{t("contactToAdd")}</p>
+                      ) : null}
+                      {canManage && available && granted ? (
                         <ActionForm action={setModuleEnabled}>
                           <input type="hidden" name="orgSlug" value={workspace.organisation.slug} />
                           <input type="hidden" name="moduleKey" value={m.key} />

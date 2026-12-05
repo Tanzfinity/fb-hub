@@ -516,7 +516,8 @@
       "generic": "Something went wrong. Please try again.",
       "forbidden": "You don't have permission to do that.",
       "duplicate": "That already exists. Please use a different name.",
-      "invalid": "Please check the details and try again."
+      "invalid": "Please check the details and try again.",
+      "notInPlan": "This module is not in your plan."
     },
     "validation": {
       "required": "Please fill in the required fields.",
@@ -702,7 +703,7 @@
       "introTitle": "Switch on only what you need",
       "introRecommended": "{count, plural, =0 {No modules are specifically recommended for your business types.} one {# module is recommended for your business types.} other {# modules are recommended for your business types.}}",
       "introNoTypes": "Choose your business types under Organisation to see recommendations.",
-      "introAvailability": "Modules become available to switch on as each one is released.",
+      "introAvailability": "You can switch on the modules in your plan. Modules become available as each one is released.",
       "on": "On",
       "comingSoon": "Coming soon",
       "recommended": "Recommended",
@@ -711,7 +712,15 @@
       "turnOn": "Switch on",
       "turnOff": "Switch off",
       "enabled": "Module switched on.",
-      "disabled": "Module switched off. Its records are kept and come back if you switch it on again."
+      "disabled": "Module switched off. Its records are kept and come back if you switch it on again.",
+      "notInPlan": "Not in your plan",
+      "contactToAdd": "Contact Taventra Hub to add this module.",
+      "planTitle": "Your plan",
+      "planName": "{name}",
+      "planUntil": "{name}, until {date}",
+      "noPlan": "No plan yet",
+      "noPlanHelp": "Contact Taventra Hub to agree the modules for your business. Modules listed as in your plan can be switched on and off here.",
+      "extrasHelp": "Modules in your plan and any extra modules you have agreed can be switched on and off here."
     }
   },
   "invite": {

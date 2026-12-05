@@ -89,6 +89,20 @@ export function formatDate(value: string | null | undefined): string {
   }).format(new Date(value));
 }
 
+/**
+ * Contract grants store an exclusive end (00:00 London on the day after the last included day).
+ * Shows the last included day as DD/MM/YYYY; empty for an open-ended grant.
+ */
+export function contractEndDate(validTo: string | null | undefined): string {
+  return formatDate(contractEndInput(validTo));
+}
+
+/** The last included day of a contract grant as YYYY-MM-DD (for date inputs); empty if open-ended. */
+export function contractEndInput(validTo: string | null | undefined): string {
+  if (!validTo) return "";
+  return londonToday(new Date(new Date(validTo).getTime() - 1));
+}
+
 /** HH:mm in London from a timestamp ("2026-12-04T17:30:00Z" → "17:30"). */
 export function formatClock(iso: string | null | undefined): string {
   return isoToLondonLocal(iso).slice(11, 16);

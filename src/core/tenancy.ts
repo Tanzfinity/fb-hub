@@ -15,7 +15,14 @@ export type Workspace = {
   membershipId: string;
   role: { id: string; key: string; name: string };
   permissions: ReadonlySet<PermissionKey>;
+  /** Modules this person can use: granted, switched on and allowed for their departments. */
   enabledModules: ReadonlySet<ModuleKey>;
+  /** Modules the business has granted and switched on (Settings → Modules). */
+  orgModules: ReadonlySet<ModuleKey>;
+  /** Modules granted to the business now (contract), switched on or not. */
+  grantedModules: ReadonlySet<ModuleKey>;
+  /** The business's current plan, if any (validTo is the exclusive contract end). */
+  plan: { name: string; validTo: string | null } | null;
   /** Organisations the user belongs to (for the switcher). */
   organisations: OrganisationSummary[];
   /** Unread notifications in this organisation. */
@@ -68,6 +75,9 @@ export const getWorkspace = cache(async (slug: string): Promise<Workspace> => {
     role: ctx.role,
     permissions: new Set(ctx.permissions.filter(isPermissionKey)),
     enabledModules: new Set(ctx.modules as ModuleKey[]),
+    orgModules: new Set((ctx.org_modules ?? []) as ModuleKey[]),
+    grantedModules: new Set((ctx.granted_modules ?? []) as ModuleKey[]),
+    plan: ctx.plan ? { name: ctx.plan.name, validTo: ctx.plan.valid_to } : null,
     organisations: ctx.organisations,
     unreadCount: ctx.unread ?? 0,
     assignedLocationIds: new Set(ctx.assigned_location_ids),
@@ -80,6 +90,9 @@ type WorkspaceContext = {
   role: { id: string; key: string; name: string };
   permissions: string[];
   modules: string[];
+  org_modules?: string[];
+  granted_modules?: string[];
+  plan?: { name: string; valid_to: string | null } | null;
   profile: { full_name: string | null; preferred_name: string | null } | null;
   organisations: OrganisationSummary[];
   unread: number;
