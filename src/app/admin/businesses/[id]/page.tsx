@@ -17,6 +17,7 @@ import {
   setBusinessSuspension,
 } from "../../actions";
 import { requireAdmin } from "../../guard";
+import { scheduledGrants, type Grant } from "./scheduled-grants";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("platformAdmin");
@@ -55,18 +56,6 @@ type Business = {
   }[];
 };
 
-type Grant = {
-  id: string;
-  kind: "module" | "package";
-  module_key: string | null;
-  package_key: string | null;
-  source: string;
-  valid_from: string;
-  valid_to: string | null;
-  note: string | null;
-  active: boolean;
-};
-
 /** One business: facts, plan controls and the history of admin actions. No operational data. */
 export default async function AdminBusinessPage({ params }: PageProps<"/admin/businesses/[id]">) {
   const { id } = await params;
@@ -82,7 +71,9 @@ export default async function AdminBusinessPage({ params }: PageProps<"/admin/bu
   if (!b) notFound();
   const planModules = new Set(plans?.find((p) => p.key === b.plan?.key)?.module_keys ?? []);
   const activeExtras = b.grants.filter((g) => g.active && g.kind === "module");
-  const ungranted = b.modules.filter((m) => !m.granted);
+  const scheduled = scheduledGrants(b.grants, new Date().toISOString());
+  const scheduledModules = new Set(scheduled.map((g) => g.module_key));
+  const ungranted = b.modules.filter((m) => !m.granted && !scheduledModules.has(m.key));
   const today = londonToday();
   const dates = (from: string, to: string | null) =>
     to
@@ -230,6 +221,58 @@ export default async function AdminBusinessPage({ params }: PageProps<"/admin/bu
               <p className="text-muted-foreground text-sm">{t("business.noPlans")}</p>
             )}
           </section>
+
+          {scheduled.length ? (
+            <section className="flex flex-col gap-2" aria-labelledby="scheduled-heading">
+              <h3 id="scheduled-heading" className="eyebrow">
+                {t("business.scheduled")}
+              </h3>
+              <ul className="divide-border flex flex-col divide-y">
+                {scheduled.map((g) => {
+                  const name =
+                    g.kind === "package"
+                      ? t("business.scheduledPlan", {
+                          name:
+                            plans?.find((p) => p.key === g.package_key)?.name ??
+                            g.package_key ??
+                            "",
+                        })
+                      : (moduleName.get(g.module_key ?? "") ?? g.module_key ?? "");
+                  return (
+                    <li
+                      key={g.id}
+                      className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
+                    >
+                      <span>
+                        <span className="font-medium">{name}</span>
+                        <span className="text-muted-foreground">
+                          {" "}
+                          ·{" "}
+                          {g.valid_to
+                            ? t("business.startsUntil", {
+                                from: formatDate(g.valid_from),
+                                to: contractEndDate(g.valid_to),
+                              })
+                            : t("business.starts", { from: formatDate(g.valid_from) })}
+                          {g.note ? ` · ${g.note}` : ""}
+                        </span>
+                      </span>
+                      <ActionForm action={endGrant}>
+                        <input type="hidden" name="grantId" value={g.id} />
+                        <SubmitButton
+                          size="sm"
+                          variant="secondary"
+                          aria-label={t("business.cancelGrantLabel", { name })}
+                        >
+                          {t("business.cancelGrant")}
+                        </SubmitButton>
+                      </ActionForm>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ) : null}
 
           <section className="flex flex-col gap-2" aria-labelledby="modules-heading">
             <h3 id="modules-heading" className="eyebrow">

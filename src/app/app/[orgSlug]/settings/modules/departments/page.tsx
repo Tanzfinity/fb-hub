@@ -8,7 +8,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import type { ModuleKey } from "@/core/modules";
-import { ticksForDepartment } from "@/core/department-modules";
+import { departmentRestriction } from "@/core/department-modules";
 import { can, getWorkspace } from "@/core/tenancy";
 import { saveDepartmentModules } from "../../actions";
 import { ModulesTabs } from "../modules-tabs";
@@ -95,8 +95,7 @@ export default async function ModuleDepartmentsPage({
               <ul className="grid gap-4 lg:grid-cols-2">
                 {depts.map((dept) => {
                   const rows = savedBy.get(dept.id) ?? [];
-                  const restricted = rows.some((k) => offeredKeys.includes(k));
-                  const ticks = ticksForDepartment(restricted ? rows : [], offeredKeys);
+                  const { restricted, ticks, noneOn } = departmentRestriction(rows, offeredKeys);
                   const shared = (nameCount.get(dept.name.trim().toLowerCase()) ?? 0) > 1;
                   return (
                     <li key={dept.id}>
@@ -111,7 +110,10 @@ export default async function ModuleDepartmentsPage({
                             )}
                           </div>
                         </CardHeader>
-                        <CardContent>
+                        <CardContent className="flex flex-col gap-3">
+                          {noneOn ? (
+                            <p className="text-muted-foreground text-sm">{t("noneOn")}</p>
+                          ) : null}
                           <ActionForm action={saveDepartmentModules}>
                             <input
                               type="hidden"

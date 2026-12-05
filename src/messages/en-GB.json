@@ -737,7 +737,8 @@
       "pickOne": "Tick at least one module. Untick a module to stop this department using it.",
       "noDepartments": "No departments yet. Add them under Properties & Departments.",
       "noModules": "No department modules are switched on. Switch modules on under Modules first.",
-      "legend": "Modules for {name}"
+      "legend": "Modules for {name}",
+      "noneOn": "None of this department's modules are switched on, so its people see no department modules. Tick the modules it should use and save."
     }
   },
   "invite": {
@@ -3643,7 +3644,13 @@
       "moduleLabel": "Module",
       "grantModule": "Grant module",
       "allGranted": "Every available module is granted.",
-      "noPlans": "No plans yet. Add one under Plans."
+      "noPlans": "No plans yet. Add one under Plans.",
+      "scheduled": "Starting later",
+      "scheduledPlan": "Plan: {name}",
+      "starts": "Starts {from}",
+      "startsUntil": "Starts {from}, until {to}",
+      "cancelGrant": "Cancel",
+      "cancelGrantLabel": "Cancel the {name} grant that starts later"
     },
     "actions": {
       "business_suspended": "Suspended",

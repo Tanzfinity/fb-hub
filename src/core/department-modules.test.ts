@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { departmentModulesToSave, ticksForDepartment } from "./department-modules";
+import {
+  departmentModulesToSave,
+  departmentRestriction,
+  ticksForDepartment,
+} from "./department-modules";
 
 const AVAILABLE = ["food_safety", "allergens", "stock"];
 
@@ -27,5 +31,30 @@ describe("ticksForDepartment", () => {
   });
   it("ticks only the listed modules for a restricted department", () => {
     expect(ticksForDepartment(["stock"], AVAILABLE)).toEqual(new Set(["stock"]));
+  });
+});
+
+describe("departmentRestriction", () => {
+  it("is not restricted with no saved rows", () => {
+    expect(departmentRestriction([], AVAILABLE)).toEqual({
+      restricted: false,
+      ticks: new Set(AVAILABLE),
+      noneOn: false,
+    });
+  });
+  it("stays restricted when every saved module is switched off", () => {
+    // the database still limits this department to Events, which is off
+    expect(departmentRestriction(["events"], AVAILABLE)).toEqual({
+      restricted: true,
+      ticks: new Set(),
+      noneOn: true,
+    });
+  });
+  it("ticks the saved modules that are on", () => {
+    expect(departmentRestriction(["events", "stock"], AVAILABLE)).toEqual({
+      restricted: true,
+      ticks: new Set(["stock"]),
+      noneOn: false,
+    });
   });
 });

@@ -26,3 +26,17 @@ export function ticksForDepartment(
 ): Set<string> {
   return new Set(saved.length === 0 ? offered : offered.filter((m) => saved.includes(m)));
 }
+
+/**
+ * How a department's card reads. Any saved row restricts it (the database limits it to the
+ * saved modules even when those are switched off), so `noneOn` flags a department whose
+ * people currently see no department module at all.
+ */
+export function departmentRestriction(
+  saved: readonly string[],
+  offered: readonly string[],
+): { restricted: boolean; ticks: Set<string>; noneOn: boolean } {
+  const restricted = saved.length > 0;
+  const ticks = ticksForDepartment(saved, offered);
+  return { restricted, ticks, noneOn: restricted && ticks.size === 0 };
+}
