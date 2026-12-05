@@ -3,14 +3,23 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { publicEnv } from "@/lib/env";
 import type { Database } from "./database.types";
+import {
+  REMEMBER_COOKIE,
+  authCookieOptions,
+  rememberCookieOptions,
+  wantsToStaySignedIn,
+} from "./session-cookie";
 
 /**
  * Supabase client for Server Components, Server Actions and Route Handlers.
  * Uses the publishable key + the user's session cookie, so every query runs
  * as the signed-in user and is filtered by Row Level Security.
  * Create a new client per request; never share across requests.
+ *
+ * `remember` is the "Keep me signed in" choice when signing in; otherwise the
+ * choice already stored in the `fbhub-remember` cookie is used (session-cookie.ts).
  */
-export async function createClient() {
+export async function createClient(opts: { remember?: boolean } = {}) {
   const cookieStore = await cookies();
 
   return createServerClient<Database>(
@@ -23,9 +32,15 @@ export async function createClient() {
         },
         setAll(cookiesToSet) {
           try {
+            const remember = opts.remember ?? wantsToStaySignedIn(cookieStore.getAll());
             cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options),
+              cookieStore.set(name, value, authCookieOptions(options, remember)),
             );
+            // Renew the choice along with a new sign-in cookie (or clear it).
+            // Sign-out only removes cookies, so it never renews the choice.
+            const writing = cookiesToSet.some((c) => c.value && c.options?.maxAge !== 0);
+            if (remember && writing) cookieStore.set(REMEMBER_COOKIE, "1", rememberCookieOptions);
+            else if (cookieStore.get(REMEMBER_COOKIE)) cookieStore.delete(REMEMBER_COOKIE);
           } catch {
             // Called from a Server Component, where cookies are read-only.
             // The proxy refreshes the session, so this is safe to ignore.

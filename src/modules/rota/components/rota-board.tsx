@@ -155,7 +155,7 @@ export type RotaBoardProps = {
 
 const hhmm = (iso: string) => isoToLondonLocal(iso).slice(11, 16);
 
-/** Whether the stats panel is open, remembered in this browser. */
+/** Whether the stats panel is open, remembered in this browser. Closing it deletes the setting (cookie notice). */
 const STATS_KEY = "rota.statsOpen";
 const statsListeners = new Set<() => void>();
 function readStats() {
@@ -167,7 +167,8 @@ function readStats() {
 }
 function writeStats(open: boolean) {
   try {
-    localStorage.setItem(STATS_KEY, open ? "1" : "0");
+    if (open) localStorage.setItem(STATS_KEY, "1");
+    else localStorage.removeItem(STATS_KEY);
   } catch {}
   statsListeners.forEach((l) => l());
 }

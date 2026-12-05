@@ -159,7 +159,7 @@
       "body": "The demo opens a sample hotel with today's briefing, checks, an out-of-range fridge, reported issues, tasks, procedures and last night's handover."
     },
     "disclaimer": "Taventra Hub helps you keep records and run procedures. It does not guarantee food safety or legal compliance.",
-    "footer": "© {year} Taventra Hub. All rights reserved."
+    "footer": "© {year} Tanzfinity LTD. All rights reserved."
   },
   "auth": {
     "email": "Email address",
@@ -174,7 +174,9 @@
       "noAccount": "New business?",
       "createAccount": "Create an account",
       "requestAccess": "Request access",
-      "invited": "Invited by your manager?"
+      "invited": "Invited by your manager?",
+      "remember": "Keep me signed in",
+      "rememberHint": "Stay signed in on this device for 30 days, renewed each time you use Taventra Hub. Leave it unticked on a shared device: you will be signed out when the browser closes. <link>About cookies</link>"
     },
     "signUp": {
       "title": "Create your account",
@@ -6205,6 +6207,57 @@
         "practice": "Practice",
         "live": "AI"
       }
+    }
+  },
+  "legal": {
+    "title": "Legal information",
+    "intro": "Taventra Hub is provided by Tanzfinity LTD. These pages explain the terms for using the website and the service, how we handle personal data, and how to contact us or complain. They are the pilot versions and will be reviewed before launch.",
+    "back": "All legal information",
+    "missing": "to be added before launch",
+    "nav": {
+      "label": "Legal",
+      "home": "Legal information",
+      "signIn": "Sign in",
+      "demo": "Try the demo"
+    },
+    "groups": {
+      "company": "About us",
+      "terms": "Terms",
+      "privacy": "Privacy and data",
+      "more": "Accessibility and complaints"
+    },
+    "docs": {
+      "company-information": "Company information and contact details",
+      "website-terms-of-use": "Website terms of use",
+      "terms-of-service": "Terms of service",
+      "pilot-terms": "Pilot terms",
+      "acceptable-use-policy": "Acceptable use policy",
+      "privacy-notice": "Privacy notice",
+      "staff-privacy-notice-template": "Staff privacy notice template (for employers)",
+      "cookie-notice": "Cookies and similar technologies",
+      "data-processing-agreement": "Data processing agreement",
+      "sub-processors": "Sub-processors",
+      "ai-assistant-notice": "AI assistant notice",
+      "accessibility-statement": "Accessibility statement",
+      "complaints": "Complaints"
+    },
+    "company": {
+      "line": "{product} is provided by {name}, a company registered in {country}. Company number: {number}. Registered office: {office}.",
+      "contact": "Email: {email} · Telephone: {telephone}"
+    },
+    "footerNav": "Legal and company information",
+    "footerLinks": {
+      "terms": "Terms of service",
+      "website": "Website terms",
+      "privacy": "Privacy",
+      "cookies": "Cookies",
+      "acceptableUse": "Acceptable use",
+      "dpa": "Data processing",
+      "subProcessors": "Sub-processors",
+      "ai": "AI assistant",
+      "accessibility": "Accessibility",
+      "complaints": "Complaints",
+      "all": "All legal information"
     }
   }
 }

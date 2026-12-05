@@ -1,10 +1,12 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { publicEnv } from "@/lib/env";
 import { safeNextPath } from "@/lib/utils";
+import { REMEMBER_COOKIE } from "@/lib/supabase/session-cookie";
 import {
   forgotPasswordSchema,
   resetPasswordSchema,
@@ -55,7 +57,8 @@ export async function signIn(_prev: AuthFormState, formData: FormData): Promise<
   const values = { email: text(formData.get("email")) };
   if (!parsed.success) return { fieldErrors: toFieldErrors(parsed.error), values };
 
-  const supabase = await createClient();
+  // "Keep me signed in": a 30-day sign-in cookie instead of one that ends with the browser.
+  const supabase = await createClient({ remember: formData.get("remember") === "on" });
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) return { error: mapAuthError(error.code, error.status), values };
 
@@ -143,5 +146,6 @@ export async function signOut(formData?: FormData): Promise<void> {
     await supabase.from("push_subscriptions").delete().eq("endpoint", endpoint.data);
   }
   await supabase.auth.signOut();
+  (await cookies()).delete(REMEMBER_COOKIE);
   redirect("/sign-in");
 }

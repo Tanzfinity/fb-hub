@@ -2,6 +2,12 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "./database.types";
 import { safeNextPath } from "@/lib/utils";
+import {
+  REMEMBER_COOKIE,
+  authCookieOptions,
+  rememberCookieOptions,
+  wantsToStaySignedIn,
+} from "./session-cookie";
 
 const PROTECTED_PREFIXES = [
   "/app",
@@ -42,9 +48,14 @@ export async function updateSession(
         setAll(cookiesToSet, headers) {
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
           response = next();
+          const remember = wantsToStaySignedIn(request.cookies.getAll());
           cookiesToSet.forEach(({ name, value, options }) =>
-            response.cookies.set(name, value, options),
+            response.cookies.set(name, value, authCookieOptions(options, remember)),
           );
+          // Renew "Keep me signed in" whenever the sign-in cookie is renewed.
+          const writing = cookiesToSet.some((c) => c.value && c.options?.maxAge !== 0);
+          if (remember && writing)
+            response.cookies.set(REMEMBER_COOKIE, "1", rememberCookieOptions);
           Object.entries(headers ?? {}).forEach(([key, value]) => response.headers.set(key, value));
         },
       },

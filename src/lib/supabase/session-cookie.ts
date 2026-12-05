@@ -1,0 +1,55 @@
+/**
+ * How long the sign-in cookie lasts (Phase 8E, owner decision 05/12/2026).
+ *
+ * By default the Supabase sign-in cookie is a browser-session cookie: it goes when
+ * the browser is closed. If the person ticks "Keep me signed in", it lasts 30 days
+ * and is renewed whenever the session is refreshed while they use Taventra Hub.
+ * The choice itself is kept in `fbhub-remember` (readable by the browser client,
+ * which also writes the sign-in cookie, e.g. after a two-step sign-in code).
+ *
+ * @supabase/ssr always asks for a 400-day max-age, so every client passes its
+ * cookie options through `authCookieOptions()`. Removals (max-age 0) are left alone.
+ * Shared by server, proxy and browser code: no server-only imports here.
+ */
+
+export const REMEMBER_COOKIE = "fbhub-remember";
+export const REMEMBER_DAYS = 30;
+export const REMEMBER_MAX_AGE = REMEMBER_DAYS * 24 * 60 * 60;
+
+export type CookieOptionsLike = {
+  maxAge?: number;
+  expires?: Date;
+  [key: string]: unknown;
+};
+
+/** True when the cookie list says the person chose "Keep me signed in". */
+export function wantsToStaySignedIn(cookies: { name: string; value: string }[]): boolean {
+  return cookies.some((c) => c.name === REMEMBER_COOKIE && c.value === "1");
+}
+
+/** The options to write a Supabase auth cookie with, given the person's choice. */
+export function authCookieOptions<T extends CookieOptionsLike>(
+  options: T | undefined,
+  remember: boolean,
+): T {
+  const o = { ...(options ?? {}) } as T;
+  // A removal (sign-out, or an old chunk being cleared): keep it as it is.
+  if (o.maxAge === 0 || (o.expires instanceof Date && o.expires.getTime() <= Date.now())) return o;
+  if (remember) {
+    delete o.expires;
+    o.maxAge = REMEMBER_MAX_AGE;
+    return o;
+  }
+  // Session cookie: no max-age and no expiry date.
+  delete o.maxAge;
+  delete o.expires;
+  return o;
+}
+
+/** Options for the `fbhub-remember` cookie itself. */
+export const rememberCookieOptions = {
+  path: "/",
+  sameSite: "lax" as const,
+  httpOnly: false,
+  maxAge: REMEMBER_MAX_AGE,
+};

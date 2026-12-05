@@ -46,6 +46,29 @@ export function SignInForm({ next, linkError }: { next: string; linkError: boole
           >
             <Input name="password" type="password" autoComplete="current-password" required />
           </Field>
+          <div className="flex items-start gap-3">
+            <input
+              id="remember"
+              name="remember"
+              type="checkbox"
+              className="accent-primary mt-0.5 size-5 shrink-0"
+              aria-describedby="remember-hint"
+            />
+            <div className="flex flex-col gap-0.5 text-sm">
+              <label htmlFor="remember" className="font-medium">
+                {t("signIn.remember")}
+              </label>
+              <p id="remember-hint" className="text-muted-foreground">
+                {t.rich("signIn.rememberHint", {
+                  link: (chunks) => (
+                    <Link href="/legal/cookie-notice" className="text-primary hover:underline">
+                      {chunks}
+                    </Link>
+                  ),
+                })}
+              </p>
+            </div>
+          </div>
           <SubmitButton>{t("signIn.submit")}</SubmitButton>
           <div className="flex flex-col gap-2 text-center text-sm">
             <Link href="/forgot-password" className="text-primary hover:underline">

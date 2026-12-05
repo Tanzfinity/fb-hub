@@ -2,15 +2,57 @@
 
 import { createBrowserClient } from "@supabase/ssr";
 import type { Database } from "./database.types";
+import { authCookieOptions, wantsToStaySignedIn, type CookieOptionsLike } from "./session-cookie";
+
+function readCookies(): { name: string; value: string }[] {
+  if (typeof document === "undefined" || !document.cookie) return [];
+  return document.cookie.split("; ").map((pair) => {
+    const i = pair.indexOf("=");
+    const name = i < 0 ? pair : pair.slice(0, i);
+    const raw = i < 0 ? "" : pair.slice(i + 1);
+    let value = raw;
+    try {
+      value = decodeURIComponent(raw);
+    } catch {
+      // Leave a value that is not URI-encoded as it is.
+    }
+    return { name, value };
+  });
+}
+
+function writeCookie(name: string, value: string, options: CookieOptionsLike) {
+  const parts = [`${name}=${encodeURIComponent(value)}`, `Path=${String(options.path ?? "/")}`];
+  if (typeof options.maxAge === "number") parts.push(`Max-Age=${options.maxAge}`);
+  if (options.expires instanceof Date) parts.push(`Expires=${options.expires.toUTCString()}`);
+  if (typeof options.domain === "string") parts.push(`Domain=${options.domain}`);
+  const sameSite = options.sameSite;
+  if (typeof sameSite === "string") parts.push(`SameSite=${sameSite}`);
+  else if (sameSite === true) parts.push("SameSite=Strict");
+  if (options.secure) parts.push("Secure");
+  document.cookie = parts.join("; ");
+}
 
 /**
  * Browser Supabase client (publishable key + the user's session cookie).
  * Used only where the browser must talk to Supabase directly, e.g. uploading
- * evidence photos to private storage. Row Level Security applies.
+ * evidence photos to private storage or finishing two-step sign-in. Row Level
+ * Security applies. It writes the sign-in cookie with the same lifetime rules as
+ * the server ("Keep me signed in", session-cookie.ts).
  */
 export function createClient() {
   return createBrowserClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    {
+      cookies: {
+        getAll: () => readCookies(),
+        setAll: (cookiesToSet) => {
+          const remember = wantsToStaySignedIn(readCookies());
+          cookiesToSet.forEach(({ name, value, options }) =>
+            writeCookie(name, value, authCookieOptions(options as CookieOptionsLike, remember)),
+          );
+        },
+      },
+    },
   );
 }
