@@ -46,6 +46,8 @@ test("Module plans: grants, Not in your plan and department allocation", async (
     await page.getByLabel(/I agree to the terms of service/).check();
     await page.getByRole("button", { name: "Create workspace" }).click();
     await page.waitForURL(`**/app/${slug}`);
+    // With no plan, the setup checklist asks for one rather than a step that cannot be done.
+    await expect(page.getByText("Agree your plan with Taventra Hub")).toBeVisible();
     await page.goto(`/app/${slug}/settings/modules`);
     await expect(page.getByText("No plan yet")).toBeVisible();
     await expect(moduleCard(/^Stock and Inventory/).getByText("Not in your plan")).toBeVisible();

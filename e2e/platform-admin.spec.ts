@@ -101,6 +101,8 @@ test("Platform admin: businesses, suspension and module grants", async ({ browse
 
   await test.step("ending a module grant and granting it again is logged", async () => {
     await page.getByRole("button", { name: "End the Events and Banqueting grant" }).click();
+    // The success message outlives the form it came from.
+    await expect(page.getByText(/^Grant ended\. The module's records are kept/)).toBeVisible();
     // The grant's row (and its message) goes; the module shows as not granted.
     await expect(
       page
