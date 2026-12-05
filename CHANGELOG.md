@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Engineering environment fixes — 05/12/2026 (owner: "Go ahead with all 5 fixes")
+- **CI on every push:** `.github/workflows/ci.yml` now also runs on pushes to `claude/fb-hub-product-spec-21oa66` (the default branch). Before, CI only ran on pull requests and `main`, so it had never run.
+- **Dependency advisory:** pnpm override `archiver-utils>glob` → 14.0.6 (patched for GHSA-c6wh-w8c3-cv3g). Excel export was checked after the change. The same advisory remains on `exceljs>unzipper>fstream>rimraf>glob`: rimraf 2 uses glob's old callback API, so it cannot be overridden safely, and the app never passes user input to it.
+- **Security header:** removed `bluetooth=()` from `Permissions-Policy`; browsers do not recognise it and logged a console warning.
+- **Claude Code project settings:** new `.claude/settings.json`. It allows read-only git, check and docs commands, and blocks deploying, changing Vercel settings, force pushes and reading `.env` files.
+- **Node version:** Vercel builds already use Node 22, because `engines` in `package.json` overrides the project setting (26.x). Changing the dashboard setting to 22.x would remove the build warning; only the owner can do this.
+
 ### Legal pages inside the product — 05/12/2026 · Phase 8E follow-up (owner: "Yes, build points 1–5 now")
 - **Company details on every public page:** a shared footer (`src/components/legal/public-footer.tsx`) with the company details and the main legal links. It appears on sign-in, sign-up, forgotten and reset password, request access, the demo page, the Help Centre and invitation pages.
 - **Terms when creating a workspace:** a required box: "I agree to the terms of service, the data processing agreement and the acceptable use policy on behalf of the business". Each document is linked. The date and version (1.0) are recorded for the business.

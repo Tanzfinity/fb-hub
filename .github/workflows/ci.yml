@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, claude/fb-hub-product-spec-21oa66]
 
 permissions:
   contents: read

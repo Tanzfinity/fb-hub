@@ -219,3 +219,4 @@ The PWA is the mobile strategy until there is evidence (push reliability on iOS,
 | 03/12/2026 | Function region pinned in `vercel.json` (`"regions": ["lhr1"]`) so it stays in London whatever the dashboard says | Implemented (owner approved) |
 | 01/12/2026 | Taventra Hub will not run payroll (PAYE/NI/RTI/pensions); it exports approved hours and pay data to UK payroll software | Proposed |
 | 04/12/2026 | Workspace links prefetch on intent only (`@/components/ui/link`), not on entering the viewport: viewport prefetches of dynamic routes were most of the database load | Implemented |
+| 05/12/2026 | CI also runs on pushes to the feature branch (`claude/fb-hub-product-spec-21oa66`), which is the default branch, so every push is checked. Project `.claude/settings.json` pre-approves read-only commands and blocks deploying, Vercel setting changes, force pushes and reading `.env` files | Implemented (owner approved) |

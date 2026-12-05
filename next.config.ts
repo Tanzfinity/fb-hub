@@ -12,7 +12,7 @@ const securityHeaders = [
   {
     key: "Permissions-Policy",
     value:
-      "camera=(self), microphone=(), geolocation=(self), payment=(), usb=(), serial=(), bluetooth=(), browsing-topics=()",
+      "camera=(self), microphone=(), geolocation=(self), payment=(), usb=(), serial=(), browsing-topics=()",
   },
   // Keeps other sites' windows from keeping a handle on ours (no pop-up sign-in is used).
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },

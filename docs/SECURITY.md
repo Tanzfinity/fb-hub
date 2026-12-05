@@ -280,7 +280,7 @@ An internal review, not a penetration test: it checks the rules in §2 across th
   - `auth/confirm` uses `safeNextPath`.
 - Headers, added:
   - `upgrade-insecure-requests` in the production CSP;
-  - a tighter `Permissions-Policy`: camera and location for this site only; microphone, payment, USB, serial, Bluetooth and topics off;
+  - a tighter `Permissions-Policy`: camera and location for this site only; microphone, payment, USB, serial and topics off (Bluetooth removed 05/12/2026: browsers do not recognise it and logged a console warning);
   - `Cross-Origin-Opener-Policy: same-origin`.
 - Secrets: a scan of the whole git history found no keys or passwords. Only `.env.example` is tracked.
 - Dependencies: `pnpm audit` finds 1 moderate advisory, in `glob` (GHSA-c6wh-w8c3-cv3g), reached only through `exceljs` → `archiver`. The advisory concerns the `glob` command-line tool, which the app never runs, so the risk is accepted until `exceljs` updates.
