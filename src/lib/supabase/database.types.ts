@@ -1649,6 +1649,17 @@ export type Database = {
       };
       admin_set_suspension: { Args: { p_org: string; p_suspend: boolean; p_reason: string | null }; Returns: undefined };
       admin_set_module: { Args: { p_org: string; p_module: string; p_on: boolean }; Returns: undefined };
+      admin_grant_module: {
+        Args: { p_org: string; p_module: string; p_valid_from_date: string | null; p_valid_to_date: string | null; p_note: string | null };
+        Returns: string;
+      };
+      admin_grant_plan: {
+        Args: { p_org: string; p_plan: string; p_valid_from_date: string | null; p_valid_to_date: string | null; p_note: string | null };
+        Returns: string;
+      };
+      admin_end_grant: { Args: { p_grant: string }; Returns: undefined };
+      admin_save_plan: { Args: { p_plan: string; p_name: string; p_modules: string[] }; Returns: number };
+      set_department_modules: { Args: { p_org: string; p_department: string; p_modules: string[] }; Returns: undefined };
       admin_set_demo: { Args: { p_org: string; p_action: string }; Returns: undefined };
       admin_activity: {
         Args: { p_limit: number };
