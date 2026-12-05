@@ -126,7 +126,10 @@ export async function EventsTabs({ ws }: { ws: Workspace }) {
     { href: base, label: t("evEvents"), exact: true },
     { href: `${base}/tasks`, label: t("evTasks") },
   ];
-  if (can(ws, "events.manage")) tabs.push({ href: `${base}/rooms`, label: t("evRooms") });
+  if (can(ws, "events.manage")) {
+    tabs.push({ href: `${base}/rooms`, label: t("evRooms") });
+    tabs.push({ href: `${base}/settings`, label: t("evSettings") });
+  }
   return <SectionTabList tabs={tabs} label={t("eventsLabel")} />;
 }
 

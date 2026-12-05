@@ -444,7 +444,8 @@
       "aiCopilot": "Manager Copilot",
       "aiLog": "Log",
       "aiSettings": "Settings",
-      "assistantLabel": "Assistant sections"
+      "assistantLabel": "Assistant sections",
+      "evSettings": "Settings"
     },
     "search": {
       "label": "Search",
@@ -6118,7 +6119,8 @@
       "problemPrice": "“{line}”: enter the price in pounds, for example 65 or 65.50.",
       "problemDietary": "Dietary need for “{label}”: add the table or seat and the requirement.",
       "saveDraft": "Save working sheet",
-      "unsaved": "Unsaved changes"
+      "unsaved": "Unsaved changes",
+      "pricedLocked": "This line has a price that only a manager can see, so it cannot be removed and its quantity cannot be changed here."
     },
     "issued": {
       "when": "When",
@@ -6175,6 +6177,59 @@
       "archived": "Archived",
       "archivedTitle": "Archived rooms",
       "restore": "Restore"
+    },
+    "settings": {
+      "title": "Event settings",
+      "description": "Set up the extra details you record on every booking, and ready-made function sheets your team can start from.",
+      "fields": {
+        "title": "Extra booking fields",
+        "description": "Extra details asked for on each booking, such as a cake order or a band contact. They appear on the booking form and on the issued function sheet.",
+        "none": "No extra fields yet.",
+        "name": "Field name",
+        "save": "Save",
+        "saveName": "Save the name of {name}",
+        "moveUp": "Move {name} up",
+        "moveDown": "Move {name} down",
+        "archive": "Stop using",
+        "archiveName": "Stop using {name}",
+        "addLabel": "New field name",
+        "addPlaceholder": "For example, Cake order",
+        "add": "Add field",
+        "limit": "You have reached the limit of {max} fields. Stop using one before adding another.",
+        "archivedTitle": "{count, plural, one {No longer used (# field)} other {No longer used (# fields)}}",
+        "archivedHint": "Bookings that already have an answer keep showing it. New bookings do not ask for these.",
+        "restore": "Use again",
+        "restoreName": "Use {name} again"
+      },
+      "templates": {
+        "title": "Function sheet templates",
+        "description": "Ready-made sheets with lines, prices and starting answers. Applying one to a booking copies it across; the template itself never changes.",
+        "new": "New template",
+        "noneTitle": "No templates yet",
+        "none": "Create a template for the sheets you write again and again, such as a standard wedding breakfast.",
+        "name": "Template name",
+        "type": "Event type",
+        "anyType": "Any type",
+        "lineCount": "{count, plural, =0 {No lines} one {# line} other {# lines}}",
+        "duplicate": "Duplicate",
+        "duplicateName": "Duplicate {name}",
+        "archive": "Archive",
+        "archiveName": "Archive {name}",
+        "archived": "Archived",
+        "restore": "Restore",
+        "restoreName": "Restore {name}",
+        "archivedTitle": "{count, plural, one {No longer used (# template)} other {No longer used (# templates)}}",
+        "newTitle": "New template",
+        "editTitle": "Edit template",
+        "editorTitle": "Function sheet template",
+        "editorDescription": "Name the template, choose the starting answers and write its lines. Prices are only for managers.",
+        "back": "Back to settings",
+        "fieldValuesTitle": "Starting answers",
+        "fieldValuesHint": "Filled in on a booking when the template is applied, only where the booking has no answer yet.",
+        "noFields": "Add extra booking fields on the settings page to give them starting answers.",
+        "linesHint": "Lines without a description are not saved. Prices are per item.",
+        "save": "Save template"
+      }
     }
   },
   "assistant": {
