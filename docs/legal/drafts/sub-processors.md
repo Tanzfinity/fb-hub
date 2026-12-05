@@ -1,20 +1,19 @@
+> **Pilot version 1.0** · Last updated 05/12/2026
+
 # Taventra Hub sub-processors
 
-> **DRAFT — not yet published. For review by a qualified UK solicitor before use.**
->
-> Version 0.1 · Last updated 05/12/2026
 
-When your business uses Taventra Hub, your business is the controller of the personal data in your workspace, and [TAVENTRA LEGAL ENTITY NAME] (**Taventra**) is its processor. To run the service, we use a small number of other companies, called **sub-processors**. This page lists them, what they do, what data they handle, where, and how that data is protected when it leaves the UK.
+When your business uses Taventra Hub, your business is the controller of the personal data in your workspace, and Tanzfinity LTD (**Taventra**) is its processor. To run the service, we use a small number of other companies, called **sub-processors**. This page lists them, what they do, what data they handle, where, and how that data is protected when it leaves the UK.
 
-Our Data Processing Agreement (DPA) [LINK] sets out the rules, including your right to object to changes. Our privacy notice [LINK] explains how we use personal data for our own purposes, such as your account and billing details.
+Our [Data Processing Agreement](/legal/data-processing-agreement) (DPA) sets out the rules, including your right to object to changes. Our [privacy notice](/legal/privacy-notice) explains how we use personal data for our own purposes, such as your account and billing details.
 
 ## How we tell you about changes
 
-- We give at least **[30] days' notice** before we add or replace a sub-processor. The notice goes by email to your account owner [AND IN THE APP], and we update this page at the same time.
-- You can object on reasonable data protection grounds within **[14] days**, by writing to [PRIVACY EMAIL]. We will discuss your concerns with you and look for an alternative. If we cannot resolve your objection, you can end the affected service (DPA clause 6.4).
-- In an emergency (to protect your data, to keep the service running if a provider fails, or to comply with the law), we may have to make a change on shorter notice. We will then tell you as soon as we reasonably can, and in any event within [5] working days, and you keep your right to object (DPA clause 6.5).
+- We give at least **30 days' notice** before we add or replace a sub-processor. The notice goes by email to your account owner, and we update this page at the same time.
+- You can object on reasonable data protection grounds within **14 days**, by emailing {{EMAIL}}. We will discuss your concerns with you and look for an alternative. If we cannot resolve your objection, you can end the affected service (DPA clause 6.4).
+- In an emergency (to protect your data, to keep the service running if a provider fails, or to comply with the law), we may have to make a change on shorter notice. We will then tell you as soon as we reasonably can, and in any event within 5 working days, and you keep your right to object (DPA clause 6.5).
 - Our sub-processors use their own suppliers, which are listed on their websites (links below). We pass on changes that matter to your data (DPA clause 6.6).
-- [OPTIONAL: To receive notices at another address, email [PRIVACY EMAIL].]
+- To receive notices at another address, email {{EMAIL}}.
 
 ## Sub-processors in use
 
@@ -49,7 +48,7 @@ If a user turns on notifications on a phone or computer, their **web browser** c
 | Google (Firebase Cloud Messaging) | Chrome and other Chromium-based browsers, Android | The device's push address; the notification, encrypted so that the push service cannot read it; delivery information | Chosen by Google; may be outside the UK. Google LLC states that it participates in the UK Extension to the EU-US Data Privacy Framework. | [Google privacy policy](https://policies.google.com/privacy) |
 | Apple Push Notification service | Safari on Mac, iPhone and iPad | As above | Chosen by Apple; may be outside the UK | [Apple privacy policy](https://www.apple.com/legal/privacy/) |
 | Mozilla push service | Firefox | As above | Chosen by Mozilla; may be outside the UK | [Mozilla privacy notice](https://www.mozilla.org/privacy/firefox/) |
-| [MICROSOFT — TO VERIFY] | [MICROSOFT EDGE] | As above | [TO VERIFY] | [LINK] |
+| Other browsers' push services | Other browsers, for example Microsoft Edge | As above | Chosen by the browser's maker; may be outside the UK | See the browser maker's privacy notice |
 
 **What we send:** each notification contains only a short title and a link into Taventra Hub. It is encrypted on our server so that only the user's device can read it. The push service also sees delivery information: the device's push address, when the notification was sent, its size and urgency, and our server's identity. If a device is offline, the push service may hold the encrypted notification for up to **6 hours** before discarding it. Notification text can appear on a phone's lock screen, so we keep it short and leave out personal details.
 
@@ -59,7 +58,7 @@ A user can turn notifications off at any time in Taventra Hub or in their browse
 
 The Taventra Hub Assistant currently runs in **practice mode**: it answers from your own records inside Taventra Hub, and **no data is sent to any AI provider.** We have no account with an AI provider.
 
-If we offer live AI answers in future, we expect to use the provider below. We would add it to this list with at least [30] days' notice first. It would receive data only for businesses where an authorised manager switches live answers on. See our [AI Assistant notice](ai-assistant-notice.md) [LINK].
+If we offer live AI answers in future, we expect to use the provider below. We would add it to this list with at least 30 days' notice first. It would receive data only for businesses where an authorised manager switches live answers on. See our [AI Assistant notice](/legal/ai-assistant-notice).
 
 | | |
 |---|---|
@@ -76,11 +75,11 @@ If we offer live AI answers in future, we expect to use the provider below. We w
 
 | Date | Change |
 |---|---|
-| 05/12/2026 | First version (draft). |
+| 05/12/2026 | First version. |
 
 ## Contact
 
-Questions about this list: [PRIVACY EMAIL] · [POSTAL ADDRESS].
+Questions about this list: email {{EMAIL}}, or write to Tanzfinity LTD, Inglewood, Llanwddyn, SY10 0LX, United Kingdom.
 
 ---
 
@@ -107,3 +106,10 @@ Questions about this list: [PRIVACY EMAIL] · [POSTAL ADDRESS].
 5. **Anthropic retention conflict:** the privacy centre says API data is deleted within 30 days, but the platform docs say it is "not retained by default" except for Covered Models. The page uses the conservative 30 days. The configured models (claude-haiku-5-5, claude-sonnet-5-5) are not Covered Models (Fable or Mythos). Avoid the Batch and Files APIs. [V] [API and data retention](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention).
 6. **Whether to list Anthropic at all before activation.** Listing it as "not active" is transparent. Some solicitors prefer to list only active sub-processors, with notice when one is added.
 7. **Delivery of notices:** decide on email only or also in-app, and who receives them (account owner, or a named privacy contact).
+
+**Decisions applied 05/12/2026 (owner)**
+
+- 05/12/2026: Processor named as Tanzfinity LTD (defined as "Taventra"); postal address Inglewood, Llanwddyn, SY10 0LX, United Kingdom; privacy email replaced with {{EMAIL}}.
+- 05/12/2026: Sub-processor change notice set at 30 days, objection window 14 days, emergency notice within 5 working days (matching DPA clauses 6.3–6.5). Notices go by email only (bracketed "and in the app" removed, open point 7). The optional "another address" line is kept as plain text.
+- 05/12/2026: The unverified Microsoft row was replaced with a generic "Other browsers' push services (for example Microsoft Edge)" row that claims nothing about Microsoft's service (open point 3 remains: verify and add a specific row if wanted).
+- 05/12/2026: Change log entry no longer says "(draft)"; links to the DPA, privacy notice and AI Assistant notice use the final site paths. Header changed to the website version line.

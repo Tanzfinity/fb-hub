@@ -1,71 +1,59 @@
-> **DRAFT — not yet published. For review by a qualified UK solicitor before use.**
-> Version 0.1 · Prepared 05/12/2026
+> **Pilot version 1.0** · Last updated 05/12/2026
 
 # Company information
 
-This page tells you who runs Taventra Hub and how to contact us. A short version appears in the footer of every public page of our website and app.
+This page tells you who runs Taventra Hub and how to contact us.
 
-## 1. Footer block (show on every page)
+## Who we are
 
-Use this text in the site-wide footer, including the landing page, request-access form, sign-in pages, public Help Centre and demo sandbox:
-
-> Taventra Hub is a trading name of [COMPANY LEGAL NAME], a private company limited by shares, registered in England and Wales with company number [COMPANY NUMBER]. Registered office: [REGISTERED OFFICE ADDRESS]. VAT number: [VAT NUMBER — delete if not registered].
->
-> [Contact us](/legal/company-information#contact) · [Website terms](/legal/website-terms) · [Acceptable use](/legal/acceptable-use) · [Privacy](/legal/privacy) · [Cookies](/legal/cookies) · [Accessibility](/legal/accessibility) · [Complaints](/legal/complaints)
-
-The text must be readable without zooming (normal body text size, meeting our contrast tokens), not hidden behind a collapsed menu.
-
-## 2. "Legal" page content
-
-### Who we are
-
-Taventra Hub is an operations workspace for hospitality businesses (hotels, restaurants, bars and similar venues). It is provided by:
+Taventra Hub is an operations workspace for hospitality businesses (hotels, restaurants, bars and similar venues). Taventra Hub is provided by Tanzfinity LTD.
 
 | | |
 |---|---|
-| Registered company name | [COMPANY LEGAL NAME] |
-| Trading name | Taventra Hub |
+| Registered company name | Tanzfinity LTD |
+| Product name | Taventra Hub |
 | Legal form | Private company limited by shares |
 | Registered in | England and Wales |
-| Company number | [COMPANY NUMBER] (registered at Companies House) |
-| Registered office | [REGISTERED OFFICE ADDRESS] |
-| Trading or postal address (if different) | [POSTAL ADDRESS — delete if same as registered office] |
-| VAT number | [VAT NUMBER — delete if not registered] |
-| Data protection registration | Registered with the Information Commission, registration number [ICO REGISTRATION NUMBER] |
+| Company number | {{COMPANY_NUMBER}} (registered at Companies House) |
+| Registered office and postal address | Inglewood, Llanwddyn, SY10 0LX, United Kingdom |
+| VAT | We are not registered for VAT |
+| Data protection registration | Registered with the Information Commission, registration number {{ICO_NUMBER}} |
 
 Taventra Hub is for business use only. It is not offered to consumers.
 
-### Contact us {#contact}
+## Contact us
 
 | Purpose | How to reach us |
 |---|---|
-| General enquiries | [CONTACT EMAIL] |
-| Telephone | [TELEPHONE] ([OPENING HOURS], UK time, Monday to Friday, except bank holidays) |
-| Post | [POSTAL ADDRESS] |
-| Customer support | [SUPPORT EMAIL] |
-| Privacy and data protection requests | [PRIVACY EMAIL] |
-| Accessibility requests and alternative formats | [ACCESSIBILITY EMAIL] |
-| Complaints | See our [complaints procedure](/legal/complaints) or email [COMPLAINTS EMAIL] |
-| Reporting a security vulnerability | [SECURITY EMAIL] |
+| General enquiries | Email: {{EMAIL}} |
+| Telephone | {{TELEPHONE}} (09:00–17:00 UK time, Monday to Friday, excluding bank holidays) |
+| Post | Tanzfinity LTD, Inglewood, Llanwddyn, SY10 0LX, United Kingdom |
+| Customer support | Email: {{EMAIL}} |
+| Privacy and data protection requests | Email: {{EMAIL}} |
+| Accessibility requests and alternative formats | Email: {{EMAIL}} |
+| Complaints | See our [complaints procedure](/legal/complaints) or email {{EMAIL}} |
+| Reporting a security vulnerability | Email: {{EMAIL}} |
 | Formal legal notices | By post to our registered office, marked "For the attention of the Directors" |
 
-We aim to reply to emails within [2] working days.
+We aim to reply to emails within 2 working days.
 
-### Our terms
+## Our terms
 
-- **Visitors to our website** (including the demo sandbox and public Help Centre): our [website terms of use](/legal/website-terms).
-- **Everyone who uses the Taventra Hub app**, including our customers' staff: our [acceptable use policy](/legal/acceptable-use).
-- **Business customers**: our [customer terms](/legal/customer-terms) [and pilot terms], and our [data processing agreement](/legal/dpa). These contracts are governed by the law of England and Wales, and the courts of England and Wales have jurisdiction, as set out in those terms.
+- **Visitors to our website** (including the demo sandbox and public Help Centre): our [website terms of use](/legal/website-terms-of-use).
+- **Everyone who uses the Taventra Hub app**, including our customers' staff: our [acceptable use policy](/legal/acceptable-use-policy).
+- **Business customers**: our [customer terms](/legal/terms-of-service), our [pilot terms](/legal/pilot-terms) during a pilot, and our [data processing agreement](/legal/data-processing-agreement). These contracts are governed by the law of England and Wales, and the courts of England and Wales have jurisdiction, as set out in those terms.
 
-### Prices
+All of our legal documents are listed on our [legal page](/legal).
 
-[If prices are shown anywhere on the site:] All prices are in pounds sterling (£) and **exclude VAT**, which is added at the applicable rate. [During the pilot there are no fees.]
+## Prices
 
-### Professional bodies and insurance
+All prices are in pounds sterling (£). We are not registered for VAT, so no VAT is added to our prices. During the pilot there are no fees.
 
-We are not a member of a regulated profession and our service does not need authorisation from a regulator. [We are not a member of any trade body or code of conduct that offers an out-of-court dispute resolution scheme.] [Only if a professional indemnity policy is held and its disclosure is chosen or required: Our professional indemnity insurer is [INSURER NAME AND CONTACT], covering [TERRITORY].]
+## Professional bodies and insurance
 
-### Written request for our registered office
+We are not a member of a regulated profession and our service does not need authorisation from a regulator. We are not a member of any trade body or code of conduct that offers an out-of-court dispute resolution scheme.
+
+## Written request for our registered office
 
 If you deal with us in the course of business, you can ask us in writing for our registered office address and we will send it to you within five working days.
 
@@ -94,3 +82,13 @@ If you deal with us in the course of business, you can ask us in writing for our
 5. Decide whether to show the ICO (Information Commission) registration number here, in the privacy notice, or both; confirm the data protection fee has been paid.
 6. Professional indemnity insurance: only state details if a policy is held; confirm disclosure is not compulsory for this service.
 7. Link paths (`/legal/...`) are placeholders; align with the final site routes.
+
+**Decisions applied 05/12/2026 (owner)**
+
+- 05/12/2026: Company details filled in: Tanzfinity LTD, registered in England and Wales; registered office and postal address Inglewood, Llanwddyn, SY10 0LX, United Kingdom (one address, so the separate "trading or postal address" row was merged). "Trading name" row changed to "Product name": the owner's wording is "Taventra Hub is provided by Tanzfinity LTD".
+- 05/12/2026: Not registered for VAT: VAT number row replaced with "We are not registered for VAT"; prices section now says no VAT is added.
+- 05/12/2026: Email, telephone, company number and ICO registration number replaced with the tokens {{EMAIL}}, {{TELEPHONE}}, {{COMPANY_NUMBER}} and {{ICO_NUMBER}}, which the website shows as "to be added before launch". Open point 1 (incorporation) still applies until a real company number replaces the token.
+- 05/12/2026: Opening hours set to 09:00–17:00 Monday to Friday, excluding bank holidays; email reply target 2 working days.
+- 05/12/2026: Professional indemnity insurer clause removed: no policy is held. Trade-body statement kept without brackets.
+- 05/12/2026: The "Footer block (show on every page)" section was implementation guidance, not page content, so it was moved here. Footer text to use site-wide: "Taventra Hub is provided by Tanzfinity LTD, a private company limited by shares, registered in England and Wales with company number {{COMPANY_NUMBER}}. Registered office: Inglewood, Llanwddyn, SY10 0LX, United Kingdom." with links to /legal/company-information, /legal/website-terms-of-use, /legal/acceptable-use-policy, /legal/privacy-notice, /legal/cookie-notice, /legal/accessibility-statement and /legal/complaints. It must be readable without zooming and not hidden behind a collapsed menu.
+- 05/12/2026: Links updated to the final site paths (open point 7 closed). The `{#contact}` heading anchor was removed because the site renderer does not support it.

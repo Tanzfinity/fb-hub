@@ -1,13 +1,10 @@
-> **DRAFT — not yet published. For review by a qualified UK solicitor before use.**
-> Version 0.1 · Prepared 05/12/2026
+> **Pilot version 1.0** · Last updated 05/12/2026
 
 # Complaints procedure
 
-Last updated: [DD/MM/YYYY]
-
 We want to get things right, but sometimes we will not. If you are unhappy with Taventra Hub or with how we have dealt with you, please tell us. This page explains how to complain and what will happen next.
 
-Taventra Hub is provided by [COMPANY LEGAL NAME], registered in England and Wales with company number [COMPANY NUMBER]. Registered office: [REGISTERED OFFICE ADDRESS].
+Taventra Hub is provided by Tanzfinity LTD, registered in England and Wales with company number {{COMPANY_NUMBER}}. Registered office: Inglewood, Llanwddyn, SY10 0LX, United Kingdom.
 
 ## 1. Who can complain
 
@@ -40,10 +37,9 @@ If you are not sure who is responsible, complain to us and we will work it out.
 
 You can complain in whatever way suits you:
 
-- **online form:** [COMPLAINTS FORM URL] (the easiest way, and you can save a copy);
-- **email:** [COMPLAINTS EMAIL] (or [PRIVACY EMAIL] for data protection complaints);
-- **telephone:** [TELEPHONE] ([OPENING HOURS], UK time); or
-- **post:** Complaints, [COMPANY LEGAL NAME], [POSTAL ADDRESS].
+- **email:** {{EMAIL}} (for all complaints, including data protection complaints);
+- **telephone:** {{TELEPHONE}} (09:00–17:00 UK time, Monday to Friday, excluding bank holidays); or
+- **post:** Complaints, Tanzfinity LTD, Inglewood, Llanwddyn, SY10 0LX, United Kingdom.
 
 We accept complaints however they reach us, including through our support channels or by message to any member of our team. If you contact us on social media, we will ask you for an email address or another private way to reply, so we do not discuss your details in public.
 
@@ -63,8 +59,8 @@ We will only ask for proof of identity if we have reasonable doubts about who yo
 
 | Step | Our target |
 |---|---|
-| Acknowledge your complaint | Within [2] working days |
-| Investigate and send a full response | Within [10] working days of acknowledgement |
+| Acknowledge your complaint | Within 2 working days |
+| Investigate and send a full response | Within 10 working days of acknowledgement |
 | If we need longer | We will tell you why, keep you updated, and give you a new date |
 
 We will respond as quickly as we can and make every reasonable effort to find a solution that works for you.
@@ -73,7 +69,7 @@ We will respond as quickly as we can and make every reasonable effort to find a 
 
 | Step | What we will do |
 |---|---|
-| Acknowledge your complaint | Within [5] working days, and always within 30 days of receiving it (counted from the day after we receive it) |
+| Acknowledge your complaint | Within 5 working days, and always within 30 days of receiving it (counted from the day after we receive it) |
 | Investigate | Without undue delay: we will look into what happened, make any enquiries needed (including with our suppliers), and keep you informed of progress |
 | Tell you the outcome | Without undue delay, in writing: what we found, what we have done or will do, and the reasons |
 
@@ -81,26 +77,25 @@ If we resolve your complaint fully before we would have acknowledged it, our out
 
 ## 5. If you are not happy with our response
 
-**Escalation.** If you are not satisfied with our response, reply to tell us why. A director, [DIRECTOR ROLE OR NAME — optional], who was not involved in the original decision, will review your complaint and reply within [10] working days.
+**Escalation.** If you are not satisfied with our response, reply to tell us why. A director of Tanzfinity LTD will review your complaint afresh and reply within 10 working days.
 
 **Data protection: your right to complain to the regulator.** You can complain to the Information Commission (known as the ICO), the UK's data protection regulator, at any time. You do not have to wait until our complaints procedure has finished, although the ICO will usually expect you to have raised the issue with us first.
 
-- website: [https://ico.org.uk/make-a-complaint/](https://ico.org.uk/make-a-complaint/) [CONFIRM URL]
-- telephone: [ICO HELPLINE NUMBER — confirm on the ICO contact page before publishing]
+- website, including other ways to contact the ICO: [https://ico.org.uk/make-a-complaint/](https://ico.org.uk/make-a-complaint/)
 - post: Information Commission, 4th Floor, No.3 Circle Square, 5 Hawkshaw Street, Manchester M1 7BL
 
-**Other options.** We are not a member of any scheme offering out-of-court dispute resolution for business customers. [Delete or update if this changes.] Business customers' contractual rights are set out in our customer terms. Nothing in this procedure affects your legal rights.
+**Other options.** We are not a member of any scheme offering out-of-court dispute resolution for business customers. Business customers' contractual rights are set out in our [customer terms](/legal/terms-of-service). Nothing in this procedure affects your legal rights.
 
 ## 6. How we use information in your complaint
 
-We use the information you give us to investigate and respond to your complaint, to keep a record of it and to improve our service. We only share it where needed to deal with your complaint (for example with your employer, if the complaint is about its use of your data, or with a supplier involved). We keep complaint records for [RETENTION PERIOD] after the complaint is closed. See our [privacy notice](/legal/privacy) for more information.
+We use the information you give us to investigate and respond to your complaint, to keep a record of it and to improve our service. We only share it where needed to deal with your complaint (for example with your employer, if the complaint is about its use of your data, or with a supplier involved). We keep complaint records for 3 years after the complaint is closed. See our [privacy notice](/legal/privacy-notice) for more information.
 
 ## 7. Related pages
 
 - [Company information and contact details](/legal/company-information)
-- [Privacy notice](/legal/privacy)
-- [Accessibility statement](/legal/accessibility)
-- [Acceptable use policy](/legal/acceptable-use)
+- [Privacy notice](/legal/privacy-notice)
+- [Accessibility statement](/legal/accessibility-statement)
+- [Acceptable use policy](/legal/acceptable-use-policy)
 
 ---
 
@@ -129,3 +124,12 @@ We use the information you give us to investigate and respond to your complaint,
 5. Set the retention period for complaint records and add it to the privacy notice and retention schedule.
 6. Response targets in square brackets are suggestions; the owner must be able to meet them with current staffing.
 7. Whether to name a director for escalation (if any director is named on letters, SI 2015/17 reg 26 requires all directors to be named — applies to business letters, not this page). [V] — https://www.legislation.gov.uk/uksi/2015/17/part/6
+
+**Decisions applied 05/12/2026 (owner)**
+
+- 05/12/2026: Company details filled in (Tanzfinity LTD, registered office and postal address Inglewood, Llanwddyn, SY10 0LX, United Kingdom); company number, email and telephone replaced with {{COMPANY_NUMBER}}, {{EMAIL}} and {{TELEPHONE}}. Complaints and privacy emails are now one {{EMAIL}}.
+- 05/12/2026: The online complaint form bullet was removed because no form is built yet; complaints are taken by email, telephone and post. Open point 1 (build an electronic form and complaints log, as s.164A expects) still applies, and the form should be added to section 3 once it exists.
+- 05/12/2026: Response targets set: service complaints 2 working days (acknowledgement) and 10 working days (response); data protection complaints acknowledged within 5 working days; escalation reply within 10 working days. Director escalation no longer names a role or promises an uninvolved director (the company may have one director); it says the review is done afresh (open point 7).
+- 05/12/2026: ICO telephone number removed; the page points to the ICO website contact page https://ico.org.uk/make-a-complaint/ instead. The URL itself has still not been opened in research (open point 2).
+- 05/12/2026: Complaint records kept for 3 years after closure (open point 5); the same period is in the privacy notice.
+- 05/12/2026: "Last updated" line removed from the body (the header carries the date); "[Delete or update if this changes.]" note removed; links updated to the final site paths.

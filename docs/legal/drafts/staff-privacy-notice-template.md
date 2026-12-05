@@ -1,5 +1,4 @@
-> **DRAFT — not yet published. For review by a qualified UK solicitor before use.**
-> Version 0.1 · Prepared 05/12/2026
+> **Pilot version 1.0** · Last updated 05/12/2026
 
 # Staff privacy notice template: information recorded in Taventra Hub
 
@@ -26,7 +25,7 @@ We use an app called **Taventra Hub** to plan rotas, record working time, run ch
 
 _[EMPLOYER: If you have a data protection officer, add their name and contact details here. Most small hospitality businesses do not need one.]_
 
-**Who is Taventra?** Taventra Hub is run by [COMPANY LEGAL NAME] ("Taventra"). Taventra stores and handles your information for us, only on our instructions, under a contract that requires it to keep your information safe. Taventra does not use your work information for its own purposes and does not sell it. Taventra has its own [privacy notice](/legal/privacy) for the information it needs to run your sign-in and keep the app secure.
+**Who is Taventra?** Taventra Hub is run by Tanzfinity LTD ("Taventra"). Taventra stores and handles your information for us, only on our instructions, under a contract that requires it to keep your information safe. Taventra does not use your work information for its own purposes and does not sell it. Taventra has its own [privacy notice](/legal/privacy-notice) for the information it needs to run your sign-in and keep the app secure.
 
 ## 2. What we record about you, and why
 
@@ -208,7 +207,7 @@ Please contact **us**, not Taventra. If you contact Taventra, it will pass your 
 
 ## 12. Complaints
 
-If you are unhappy with how we use your information, please tell us first. You can [EMPLOYER: e.g. "fill in our complaint form at [LINK], email [EMAIL], or speak to [NAME OR ROLE]"]. We will acknowledge your complaint within 30 days (counted from the day after we receive it), look into it, keep you updated and tell you the outcome.
+If you are unhappy with how we use your information, please tell us first. You can [EMPLOYER: e.g. "fill in our complaint form at, email {{EMAIL}}, or speak to [NAME OR ROLE]"]. We will acknowledge your complaint within 30 days (counted from the day after we receive it), look into it, keep you updated and tell you the outcome.
 
 You can also complain to the UK regulator, the **Information Commission (ICO)**:
 

@@ -1,12 +1,11 @@
+> **Pilot version 1.0** · Last updated 05/12/2026
+
 # Taventra Hub Data Processing Agreement
 
-> **DRAFT — not yet published. For review by a qualified UK solicitor before use.**
->
-> Version 0.1 · 05/12/2026
 
 This Data Processing Agreement (the **DPA**) forms part of the agreement between:
 
-- **[TAVENTRA LEGAL ENTITY NAME]**, a company registered in [ENGLAND AND WALES] under number [COMPANY NUMBER], whose registered office is at [REGISTERED OFFICE ADDRESS] (**Taventra**, **we**, **us**); and
+- **Tanzfinity LTD**, a company registered in England and Wales under number {{COMPANY_NUMBER}}, whose registered office is at Inglewood, Llanwddyn, SY10 0LX, United Kingdom (**Taventra**, **we**, **us**); and
 - the business that has signed up to Taventra Hub and accepted the Terms (the **Customer**, **you**).
 
 It applies whenever we process personal data on your behalf in providing Taventra Hub.
@@ -17,7 +16,7 @@ It applies whenever we process personal data on your behalf in providing Taventr
 
 1.1 In this DPA:
 
-- **Agreement** means the Taventra Hub Terms of Service [LINK] and any order form between you and us (together, the **Terms**), including this DPA.
+- **Agreement** means the Taventra Hub [customer terms](/legal/terms-of-service) and any order form between you and us (together, the **Terms**), including this DPA.
 - **Customer Data** means the personal data that you, your users or people acting for you put into Taventra Hub, or that Taventra Hub generates from it, and that we process on your behalf. Annex 1 describes it.
 - **Data Protection Law** means the UK GDPR, the Data Protection Act 2018 (**DPA 2018**), the Privacy and Electronic Communications (EC Directive) Regulations 2003, and any law that amends or replaces them, including the changes made by the Data (Use and Access) Act 2025 (**DUAA 2025**).
 - **Commission** means the Information Commission, the UK data protection regulator (ico.org.uk).
@@ -33,7 +32,7 @@ It applies whenever we process personal data on your behalf in providing Taventr
 
 2.1 For Customer Data, **you are the controller and we are your processor.**
 
-2.2 We are a controller, not your processor, for personal data that we process for our own purposes. That covers: your account, billing and contact details; access requests; and the security, abuse-prevention and service logs we need to run, secure and improve Taventra Hub. Our privacy notice [LINK] covers that processing. We will not use Customer Data for our own purposes, including benchmarking or training any artificial intelligence model.
+2.2 We are a controller, not your processor, for personal data that we process for our own purposes. That covers: your account, billing and contact details; access requests; and the security, abuse-prevention and service logs we need to run, secure and improve Taventra Hub. Our [privacy notice](/legal/privacy-notice) covers that processing. We will not use Customer Data for our own purposes, including benchmarking or training any artificial intelligence model.
 
 2.3 You are responsible for:
 
@@ -69,7 +68,7 @@ It applies whenever we process personal data on your behalf in providing Taventr
 
 4.1 We will ensure that everyone we authorise to process Customer Data is bound by a duty of confidentiality, either by contract or under a statutory duty.
 
-4.2 We will limit access to Customer Data to people who need it to provide, support or secure the Services, or to follow your instructions. Today that means [NUMBER] named individuals with administrative access to our hosting providers. Our platform administration tools show business metadata only (names, dates, counts and module settings), and every platform administration action is logged (Annex 3).
+4.2 We will limit access to Customer Data to people who need it to provide, support or secure the Services, or to follow your instructions. Today that means only the named individuals who run Taventra Hub and have administrative access to our hosting providers. Our platform administration tools show business metadata only (names, dates, counts and module settings), and every platform administration action is logged (Annex 3).
 
 ## 5. Security — Article 28(3)(c) and Article 32
 
@@ -83,7 +82,7 @@ It applies whenever we process personal data on your behalf in providing Taventr
 
 ## 6. Sub-processors — Article 28(2), 28(3)(d) and 28(4)
 
-6.1 **General authorisation.** You give us general written authorisation to engage Sub-processors. The Sub-processors in use on the date of this DPA are listed in Annex 2 and on our public list at [SUB-PROCESSOR PAGE URL] (the **Sub-processor List**).
+6.1 **General authorisation.** You give us general written authorisation to engage Sub-processors. The Sub-processors in use on the date of this DPA are listed in Annex 2 and on our public list at [/legal/sub-processors](/legal/sub-processors) (the **Sub-processor List**).
 
 6.2 **Our obligations.** For each Sub-processor, we will:
 
@@ -93,9 +92,9 @@ It applies whenever we process personal data on your behalf in providing Taventr
 
 (c) remain fully liable to you for its performance of its data protection obligations, as Article 28(4) requires.
 
-6.3 **Notice of changes.** We will give you at least **[30] days'** notice before we add or replace a Sub-processor. The notice will go by email to your account owner [AND IN THE APP], and we will update the Sub-processor List at the same time. The notice will say who the Sub-processor is, what it will do, what Customer Data it will process, where, and which transfer safeguard applies.
+6.3 **Notice of changes.** We will give you at least **30 days'** notice before we add or replace a Sub-processor. The notice will go by email to your account owner, and we will update the Sub-processor List at the same time. The notice will say who the Sub-processor is, what it will do, what Customer Data it will process, where, and which transfer safeguard applies.
 
-6.4 **Right to object.** You may object to a new or replacement Sub-processor on reasonable data protection grounds, by writing to [PRIVACY EMAIL] within **[14] days** of our notice. If you object, we will discuss your concerns with you in good faith. Where we reasonably can, we will offer an alternative, for example not using that Sub-processor for your workspace or keeping an optional feature switched off for you. If we cannot resolve your objection within [30] days, you may end the affected Services, or the Agreement, by written notice. You will then receive a refund of any prepaid fees for the period after termination. [DRAFTING: confirm the remedy against the Terms.]
+6.4 **Right to object.** You may object to a new or replacement Sub-processor on reasonable data protection grounds, by writing to {{EMAIL}} within **14 days** of our notice. If you object, we will discuss your concerns with you in good faith. Where we reasonably can, we will offer an alternative, for example not using that Sub-processor for your workspace or keeping an optional feature switched off for you. If we cannot resolve your objection within 30 days, you may end the affected Services, or the Agreement, by written notice. You will then receive a refund of any prepaid fees for the period after termination.
 
 6.5 **Urgent replacement.** We may engage or replace a Sub-processor on shorter notice than clause 6.3 requires, or without prior notice, where that is reasonably necessary:
 
@@ -105,9 +104,9 @@ It applies whenever we process personal data on your behalf in providing Taventr
 
 (c) to comply with law.
 
-In that case we will tell you as soon as reasonably practicable, and in any event within [5] working days, giving the information in clause 6.3. You may then object under clause 6.4, and the objection period runs from our notice.
+In that case we will tell you as soon as reasonably practicable, and in any event within 5 working days, giving the information in clause 6.3. You may then object under clause 6.4, and the objection period runs from our notice.
 
-6.6 **Sub-processors' own sub-processors.** Our Sub-processors use their own sub-processors, as their published lists show. We have subscribed to their change notices where they offer them. We will pass on changes that are material to Customer Data within [5] working days of receiving them, or reflect them on the Sub-processor List. If you object to such a change, clause 6.4 applies.
+6.6 **Sub-processors' own sub-processors.** Our Sub-processors use their own sub-processors, as their published lists show. We have subscribed to their change notices where they offer them. We will pass on changes that are material to Customer Data within 5 working days of receiving them, or reflect them on the Sub-processor List. If you object to such a change, clause 6.4 applies.
 
 6.7 **Optional features.** Some Sub-processors are used only for optional features that your business chooses to switch on, such as live answers in the Assistant. Such a Sub-processor will be added to the Sub-processor List with notice under clause 6.3 before it is available to any customer. It will not receive your Customer Data unless an authorised person in your business switches the feature on. Switching it on is your instruction for that processing, and you may switch it off at any time.
 
@@ -117,9 +116,9 @@ In that case we will tell you as soon as reasonably practicable, and in any even
 
 7.1 Taking into account the nature of the processing, we will help you, by appropriate technical and organisational measures where possible, to meet your obligations to respond to requests from people exercising their rights under Chapter III of the UK GDPR (access, rectification, erasure, restriction, portability, objection, and rights relating to automated decision-making).
 
-7.2 Taventra Hub lets you view, correct, export and delete most records yourself (Annex 3, section H). Where you cannot do something yourself, we will help on request within **[10] working days**, or sooner where your legal deadline requires it.
+7.2 Taventra Hub lets you view, correct, export and delete most records yourself (Annex 3, section H). Where you cannot do something yourself, we will help on request within **10 working days**, or sooner where your legal deadline requires it.
 
-7.3 If we receive a request directly from a data subject about Customer Data, we will not respond to it ourselves, other than to tell the person to contact you. We will pass the request to you within **[3] working days**, unless the law forbids it.
+7.3 If we receive a request directly from a data subject about Customer Data, we will not respond to it ourselves, other than to tell the person to contact you. We will pass the request to you within **3 working days**, unless the law forbids it.
 
 ## 8. Data protection complaints
 
@@ -127,7 +126,7 @@ In that case we will tell you as soon as reasonably practicable, and in any even
 
 8.2 If we receive a data protection complaint about Customer Data, by any route, we will:
 
-(a) send it to you within **[3] working days**, and not respond to the substance ourselves unless you ask us to;
+(a) send it to you within **3 working days**, and not respond to the substance ourselves unless you ask us to;
 
 (b) help you investigate it, including by giving you the information we hold that you reasonably need, such as relevant logs, records and an account of what happened; and
 
@@ -137,7 +136,7 @@ In that case we will tell you as soon as reasonably practicable, and in any even
 
 9.1 Taking into account the nature of the processing and the information available to us, we will help you meet your obligations under Articles 32 to 36 of the UK GDPR: security; notifying Personal Data Breaches to the Commission and to the people affected; DPIAs; and prior consultation with the Commission.
 
-9.2 **Breach notice.** We will notify you **without undue delay, and in any event within [48] hours, after becoming aware** of a Personal Data Breach. We will send the notice by email to your account owner [AND ANY PRIVACY CONTACT YOU NAME].
+9.2 **Breach notice.** We will notify you **without undue delay, and in any event within 48 hours, after becoming aware** of a Personal Data Breach. We will send the notice by email to your account owner and to any privacy contact you have named to us.
 
 9.3 The notice will include, as far as we then know:
 
@@ -155,15 +154,15 @@ Where we cannot give all of this at once, we will give it in phases without furt
 
 9.5 Our notice of a breach is not an admission of fault or liability.
 
-9.6 **DPIAs.** On request, we will give you reasonable information about the Services to support your DPIAs and any prior consultation with the Commission. That includes this DPA, Annex 3, the Sub-processor List and our notices about specific features (for example our AI Assistant notice [LINK]).
+9.6 **DPIAs.** On request, we will give you reasonable information about the Services to support your DPIAs and any prior consultation with the Commission. That includes this DPA, Annex 3, the Sub-processor List and our notices about specific features (for example our [AI Assistant notice](/legal/ai-assistant-notice)).
 
 ## 10. Deletion or return at the end — Article 28(3)(g)
 
 10.1 When the Agreement ends, you may ask us to return Customer Data, to delete it, or both. Unless you tell us otherwise within the export period, we will delete it.
 
-10.2 **Export period.** For **[30] days** after the Agreement ends, we will provide, on request, an export of your Customer Data in [A COMMON MACHINE-READABLE FORMAT SUCH AS CSV]. Until the Agreement ends, you can also use the exports built into Taventra Hub.
+10.2 **Export period.** For **30 days** after the Agreement ends, we will provide, on request, an export of your Customer Data in a common machine-readable format, such as CSV. Until the Agreement ends, you can also use the exports built into Taventra Hub.
 
-10.3 **Deletion.** After the export period, we will delete Customer Data from the live Services within **[30] days**. Copies in our hosting providers' backups and system logs are deleted as those copies expire, under the providers' own deletion schedules, and in any event within **[12] months**. Until then we will keep them protected under this DPA and not process them actively.
+10.3 **Deletion.** After the export period, we will delete Customer Data from the live Services within **30 days**. Copies in our hosting providers' backups and system logs are deleted as those copies expire, under the providers' own deletion schedules, and in any event within **12 months**. Until then we will keep them protected under this DPA and not process them actively.
 
 10.4 We may keep Customer Data for longer only where UK law requires us to store it. In that case this DPA continues to apply to it, and we will process it only for that purpose.
 
@@ -183,7 +182,7 @@ Where we cannot give all of this at once, we will give it in phases without furt
 
 11.3 **Audits.** If the information in clause 11.2 is not enough to show our compliance, or following a Personal Data Breach, or where the Commission requires it, you may carry out an audit, or have an independent auditor carry it out. The following conditions apply:
 
-(a) you give at least [30] days' written notice (or less where the Commission requires it), with a proposed scope;
+(a) you give at least 30 days' written notice (or less where the Commission requires it), with a proposed scope;
 
 (b) the audit takes place during normal business hours, is limited to our own systems and records relevant to Customer Data, and does not unreasonably disrupt our business;
 
@@ -231,7 +230,7 @@ Where we cannot give all of this at once, we will give it in phases without furt
 
 ## 14. Liability
 
-14.1 Each party's liability under or in connection with this DPA is subject to the exclusions and limits of liability in the Terms [CLAUSE REFERENCE], and this DPA does not create a separate or additional limit.
+14.1 Each party's liability under or in connection with this DPA is subject to the exclusions and limits of liability in the Terms (clause 22 of the customer terms, or clause 11 of the pilot terms during a pilot), and this DPA does not create a separate or additional limit.
 
 14.2 Nothing in this DPA limits or excludes either party's liability where Data Protection Law does not allow that, including a data subject's rights under Article 82 of the UK GDPR.
 
@@ -247,13 +246,13 @@ Where we cannot give all of this at once, we will give it in phases without furt
 
 (c) the rest of the Terms.
 
-15.3 We may update this DPA to reflect changes in Data Protection Law, guidance from the Commission, or our Services. We will give you at least [30] days' notice of any change that reduces your rights or the protection of Customer Data. Such a change will not apply to you before the end of your current subscription period unless you agree or the law requires it.
+15.3 We may update this DPA to reflect changes in Data Protection Law, guidance from the Commission, or our Services. We will give you at least 30 days' notice of any change that reduces your rights or the protection of Customer Data. Such a change will not apply to you before the end of your current subscription period unless you agree or the law requires it.
 
 15.4 If any part of this DPA is found to be invalid, the rest continues in force.
 
-15.5 This DPA is governed by the law of England and Wales, and the courts of England and Wales have exclusive jurisdiction, unless the Terms say otherwise. [DRAFTING: align with the Terms.]
+15.5 This DPA is governed by the law of England and Wales, and the courts of England and Wales have exclusive jurisdiction, as in the Terms.
 
-15.6 Contacts: Taventra privacy contact [PRIVACY EMAIL] · [POSTAL ADDRESS]. Your contact is the account owner named in Taventra Hub, unless you tell us a different privacy contact.
+15.6 Contacts: Taventra privacy contact: email {{EMAIL}}, or post to Tanzfinity LTD, Inglewood, Llanwddyn, SY10 0LX, United Kingdom. Your contact is the account owner named in Taventra Hub, unless you tell us a different privacy contact.
 
 ---
 
@@ -263,18 +262,18 @@ Where we cannot give all of this at once, we will give it in phases without furt
 |---|---|
 | **Subject matter** | Providing Taventra Hub, a hospitality operations workspace, to the Customer under the Agreement. |
 | **Duration** | The term of the Agreement, plus the export and deletion periods in clause 10. |
-| **Nature of processing** | Collection through the Customer's users; storage; organisation and structuring; retrieval and display to authorised users; calculation (for example rota hours, timesheets, labour cost, Working Time warnings and reports); export at the Customer's request; transmission of notifications; backup [PLANNED, see Annex 3]; deletion. If the Customer switches on live answers in the Assistant: sending questions and limited record extracts to the AI provider and returning its answer. |
+| **Nature of processing** | Collection through the Customer's users; storage; organisation and structuring; retrieval and display to authorised users; calculation (for example rota hours, timesheets, labour cost, Working Time warnings and reports); export at the Customer's request; transmission of notifications; backup (planned, see Annex 3, section I); deletion. If the Customer switches on live answers in the Assistant: sending questions and limited record extracts to the AI provider and returning its answer. |
 | **Purposes** | To provide the Services as the Customer instructs, including: workspace and user management; staff profiles and training; rota, leave and availability; time and attendance; HR and pay records and payroll exports; daily checklists, tasks, handovers and briefings; SOPs; issue and incident reports; food safety records and allergen information; maintenance; audits; stock; events and banqueting; reports; the Action Centre and notifications; the Assistant; and the support, security and maintenance of the Services. |
 | **Categories of data subjects** | (1) The Customer's staff and workers: employees, casual and agency workers, managers, invitees, and former staff (leavers). (2) The Customer's authorised users and administrators. (3) Event organisers and event guests. (4) Suppliers and contractors, including sole traders and their contact people. (5) Other people mentioned in records the Customer creates, for example guests or members of the public named in issue reports. The Customer's staff may include people under 18. |
 | **Categories of personal data** | **Identity and contact:** name, work email, phone number, job title, role, property and department. **Account and security:** sign-in identifiers, two-step sign-in status (not the secret), permissions, session and device data, push notification subscriptions (endpoint and keys), audit log entries. **Work and rota:** shifts, availability, leave requests and records, days off, swaps and claims, staff tags, manager comments, training shifts, training and certificate records, onboarding steps, opt-in birthdays (day and month only). **Time and attendance:** clock-in and clock-out times, breaks, approvals, and device location recorded only at the moment of clocking in or out. **HR & Pay** (separately protected, see Annex 3): personal details held by the Customer such as date of birth and National Insurance number (encrypted), employment dates, pay rates and pay history, payroll export data. No bank details. **Operational records:** checklist answers, food safety records, issue reports, maintenance jobs, audits, stock movements and waste, each naming the person who made them; photos taken as evidence, which may show people. **Events:** organiser contact details, function sheets, guest numbers and dietary needs (recorded by table or seat, not by guest name). **Suppliers and contractors:** names, phone numbers and email addresses. **Assistant:** questions asked (up to 500 characters), who asked them, the outcome and the records used. |
 | **Special category data** | The Customer may record: (a) **sickness absence**: the "Statutory sick leave" type records only that a person was off (dates and hours), with no reason field and no documents, but a record that someone was off sick is likely to be health data; (b) **dietary needs and allergies of event guests**, which can reveal health or religious belief; (c) **health information in issue or accident reports** and other free-text fields, which the product asks users not to record. Taventra Hub does not ask for any other special category data. The Customer must have an Article 9 condition for the data in (a) to (c) (clause 2.3(a)). |
 | **Criminal offence data** | Not intended. The Customer should not record it. |
-| **Retention** | Customer Data is kept for the term of the Agreement unless the Customer deletes it or a setting deletes it sooner. The current settings and defaults are: **Assistant questions**: 90 days, then deleted automatically (answers are not stored). **Action Centre owner and snooze records and alerts**: 30 days after the last change. **Food safety records**: kept until the Customer deletes them; owners can set a period of 12 to 120 months and delete older records (no automatic deletion). **Deleted people**: access ends at once; their records are kept for [10 YEARS — UNDER REVIEW, see drafting notes] and then deleted automatically. **Hosting provider logs**: Supabase logs [7] days; Vercel runtime logs [1] day [ON A PAID PLAN]. **After termination**: clause 10. [A full retention schedule per record type is in preparation.] |
+| **Retention** | Customer Data is kept for the term of the Agreement unless the Customer deletes it or a setting deletes it sooner. The current settings and defaults are: **Assistant questions**: 90 days, then deleted automatically (answers are not stored). **Action Centre owner and snooze records and alerts**: 30 days after the last change. **Food safety records**: kept until the Customer deletes them; owners can set a period of 12 to 120 months and delete older records (no automatic deletion). **Deleted people**: access ends at once; their records are kept for 10 years and then deleted automatically. **Hosting provider logs**: Supabase logs 7 days; Vercel runtime logs up to 1 day. **After termination**: clause 10. A full retention schedule per record type is planned (Annex 3, section H). |
 | **Processing locations** | Primary database, authentication, file storage and server functions: London, UK. Other locations: see Annex 2. |
 
 ## Annex 2 — Sub-processors
 
-The current list, with links to each provider's terms, is at [SUB-PROCESSOR PAGE URL] and in our document "Sub-processors". On the date of this DPA:
+The current list, with links to each provider's terms, is on our [sub-processors page](/legal/sub-processors). On the date of this DPA:
 
 ### Part A — Sub-processors
 
@@ -287,13 +286,13 @@ The current list, with links to each provider's terms, is at [SUB-PROCESSOR PAGE
 
 | Service | When used | Data | Location | Notes |
 |---|---|---|---|---|
-| Google (for Chrome and other Chromium-based browsers), Apple (Safari), Mozilla (Firefox) [AND OTHER BROWSER MAKERS' PUSH SERVICES] | Only for users who turn on notifications on a device | The device's push address, the notification encrypted so that the service cannot read it (it contains only a title and an in-app link), and delivery information (time, size, urgency, a time-to-live of 6 hours, our server's public identity key, and our server's IP address) | Chosen by the user's browser; may be outside the UK | No contract with us. Google LLC states that it participates in the UK Extension to the EU-US Data Privacy Framework. |
+| Google (for Chrome and other Chromium-based browsers), Apple (Safari), Mozilla (Firefox), and other browser makers' push services | Only for users who turn on notifications on a device | The device's push address, the notification encrypted so that the service cannot read it (it contains only a title and an in-app link), and delivery information (time, size, urgency, a time-to-live of 6 hours, our server's public identity key, and our server's IP address) | Chosen by the user's browser; may be outside the UK | No contract with us. Google LLC states that it participates in the UK Extension to the EU-US Data Privacy Framework. |
 
 ### Part C — Optional, not active
 
 | Sub-processor | Status |
 |---|---|
-| **Anthropic Ireland, Limited** (Ireland), with processing and storage by Anthropic, PBC in the USA: AI model for live answers in the Assistant | **Not active.** No account exists and no data is sent. It would be added only with notice under clause 6.3. It would then process data only for businesses that switch on live answers (clause 6.7). See our AI Assistant notice [LINK]. |
+| **Anthropic Ireland, Limited** (Ireland), with processing and storage by Anthropic, PBC in the USA: AI model for live answers in the Assistant | **Not active.** No account exists and no data is sent. It would be added only with notice under clause 6.3. It would then process data only for businesses that switch on live answers (clause 6.7). See our [AI Assistant notice](/legal/ai-assistant-notice). |
 
 ## Annex 3 — Technical and organisational measures
 
@@ -326,7 +325,7 @@ This Annex describes the measures in place on 05/12/2026. Items marked **Planned
 
 - Sign-in through Supabase Auth with email confirmation. The application requires passwords of at least 10 characters.
 - Two-step sign-in (TOTP authenticator app) is available to all users, and required for access to other people's HR and pay data. **Planned:** requiring it for all owners and administrators.
-- Sessions are verified on the server against the sign-in provider's signing keys. Access tokens expire after [1 HOUR].
+- Sessions are verified on the server against the sign-in provider's signing keys. Access tokens expire after 1 hour.
 - **Planned:** leaked-password protection in Supabase Auth.
 
 ### E. Application security
@@ -414,3 +413,13 @@ This Annex describes the measures in place on 05/12/2026. Items marked **Planned
 12. **Governing law, liability clause numbers and links** to align with the Terms draft. Fill in the company details (entity name, number, address, privacy email).
 13. **Supabase's own sub-processor OpenAI** ("natural language processing") is most likely for dashboard AI features, not project data; this is unconfirmed [A]. Ask Supabase if a customer asks.
 14. **ICO fee.** Taventra must pay the data protection fee as a controller of its own data before taking customers (COMPLIANCE_CHECKLIST 1.3). That is spend, so it needs owner approval.
+
+**Decisions applied 05/12/2026 (owner)**
+
+- 05/12/2026: Taventra's legal entity named as Tanzfinity LTD, registered in England and Wales, registered office Inglewood, Llanwddyn, SY10 0LX, United Kingdom (still defined as "Taventra" for readability); company number and privacy email replaced with {{COMPANY_NUMBER}} and {{EMAIL}}.
+- 05/12/2026: Periods set: sub-processor change notice 30 days; objection 14 days; objection resolution 30 days; urgent/pass-through notices 5 working days; help with rights requests 10 working days; data subject requests and complaints passed on within 3 working days; breach notice within 48 hours of becoming aware (open point 2: the owner must be able to meet this); export window 30 days in CSV or a similar format; deletion from live systems 30 days; backups and logs within 12 months; audit notice 30 days; DPA change notice 30 days.
+- 05/12/2026: Notices of sub-processor changes go by email only; breach notices go to the account owner and any named privacy contact (brackets removed).
+- 05/12/2026: Clause 4.2: the bracketed head-count was replaced with "only the named individuals who run Taventra Hub" (open point 6: confirm the number internally and the confidentiality arrangement for anyone else who helps).
+- 05/12/2026: Clause 14.1 now cites clause 22 of the customer terms and clause 11 of the pilot terms. Clause 15.5: England and Wales, the same as the Terms (the "align with the Terms" note is resolved). Clause 6.4 remedy (termination with a pro-rata refund) matches customer terms clause 6.7, so its DRAFTING note was removed (open point 1 still asks the solicitor to confirm Article 28(2)).
+- 05/12/2026: Annex 1 retention: deleted people 10 years (owner decision 04/12/2026, still flagged in open point 5); Supabase logs 7 days; Vercel runtime logs "up to 1 day" (1 hour on Hobby, 1 day on Pro); backup marked "planned" in plain text. Access tokens: 1 hour (Supabase default; confirm the project setting before publishing).
+- 05/12/2026: Annex 2 Part B now mentions "other browser makers' push services" without naming Microsoft (open point 9 remains). Links use the final site paths; header changed to the website version line.

@@ -1,21 +1,18 @@
-> **DRAFT — not yet published. For review by a qualified UK solicitor before use.**
-> Version 0.1 · Prepared 05/12/2026
+> **Pilot version 1.0** · Last updated 05/12/2026
 
 # Website terms of use
-
-Last updated: [DD/MM/YYYY]
 
 These terms explain the rules for using the public Taventra Hub website. Please read them carefully. They are separate from the contract we have with our business customers.
 
 ## 1. Who we are
 
-Taventra Hub is a trading name of [COMPANY LEGAL NAME] ("**we**", "**us**", "**our**"), a private company limited by shares, registered in England and Wales with company number [COMPANY NUMBER]. Our registered office is [REGISTERED OFFICE ADDRESS]. Our VAT number is [VAT NUMBER — delete if not registered].
+Taventra Hub is provided by Tanzfinity LTD ("**we**", "**us**", "**our**"), a private company limited by shares, registered in England and Wales with company number {{COMPANY_NUMBER}}. Our registered office is Inglewood, Llanwddyn, SY10 0LX, United Kingdom.
 
-You can contact us by email at [CONTACT EMAIL], by telephone on [TELEPHONE] or by post at [POSTAL ADDRESS]. Full details are on our [company information page](/legal/company-information).
+You can contact us by email at {{EMAIL}}, by telephone on {{TELEPHONE}} or by post at Tanzfinity LTD, Inglewood, Llanwddyn, SY10 0LX, United Kingdom. Full details are on our [company information page](/legal/company-information).
 
 ## 2. What these terms cover
 
-These terms apply when you visit or use the public parts of our website at [WEBSITE DOMAIN] (the "**site**"), including:
+These terms apply when you visit or use the public parts of this website (the "**site**"), including:
 
 - the landing pages and other marketing pages;
 - the request-access form;
@@ -24,10 +21,10 @@ These terms apply when you visit or use the public parts of our website at [WEBS
 
 They do not cover use of a Taventra Hub workspace by a business customer and its staff. That is covered by:
 
-- our [customer terms](/legal/customer-terms) [and pilot terms], which form the contract with the business; and
-- our [acceptable use policy](/legal/acceptable-use), which applies to everyone who uses the app, including in the demo sandbox.
+- our [customer terms](/legal/terms-of-service) and, during a pilot, our [pilot terms](/legal/pilot-terms), which form the contract with the business; and
+- our [acceptable use policy](/legal/acceptable-use-policy), which applies to everyone who uses the app, including in the demo sandbox.
 
-Our [privacy notice](/legal/privacy) explains how we use personal data, and our [cookie notice](/legal/cookies) explains the cookies and similar technologies we use.
+Our [privacy notice](/legal/privacy-notice) explains how we use personal data, and our [cookie notice](/legal/cookie-notice) explains the cookies and similar technologies we use.
 
 ## 3. Accepting these terms
 
@@ -44,7 +41,7 @@ You may view, download and print pages from the site for your own information or
 You must not:
 
 - use the site in any way that breaks the law or is fraudulent or harmful;
-- try to get unauthorised access to the site, our app, our servers or any data, or test our security without our written permission (see our [acceptable use policy](/legal/acceptable-use) for how to report a vulnerability);
+- try to get unauthorised access to the site, our app, our servers or any data, or test our security without our written permission (see our [acceptable use policy](/legal/acceptable-use-policy) for how to report a vulnerability);
 - introduce viruses, malware or other harmful code, or attack the site through a denial-of-service attack or similar;
 - use automated tools (bots, scrapers, crawlers) to copy content from the site or to submit forms, other than search engine indexing that respects our robots.txt file;
 - try to get around the anti-spam check on our forms or any limit we set on how often a form can be used;
@@ -59,23 +56,23 @@ The demo sandbox lets you try Taventra Hub using a sample business. When you use
 
 - **Sample data only.** The demo workspace contains fictional businesses, people and records created by us. Any resemblance to real people or businesses is not intended.
 - **Do not enter real personal data.** Please do not type in or upload real information about yourself, your staff, guests, suppliers or anyone else, including names, contact details, photos, health information or allergen information about real people. Use made-up details instead.
-- **Temporary.** Each visitor gets their own temporary demo session. Demo workspaces, and anything you add to them, are deleted automatically, usually after about [24 HOURS], and may be reset or removed at any time without notice. We do not keep a copy and you cannot recover it.
+- **Temporary.** Each visitor gets their own temporary demo session. Demo workspaces, and anything you add to them, are deleted automatically, usually after about 24 hours, and may be reset or removed at any time without notice. We do not keep a copy and you cannot recover it.
 - **Not your live workspace.** Some features may be limited, simulated or switched off in the demo (for example notifications or the AI assistant, which runs in practice mode). The demo is not a guide to the performance, availability or features of any paid plan.
-- **Acceptable use applies.** Our [acceptable use policy](/legal/acceptable-use) applies in the demo sandbox as it does in the app.
+- **Acceptable use applies.** Our [acceptable use policy](/legal/acceptable-use-policy) applies in the demo sandbox as it does in the app.
 
 ## 7. The request-access form
 
-You can ask for access to Taventra Hub using our request-access form. When you do:
+You can ask for access to Taventra Hub using our [request-access form](/request-access). When you do:
 
 - please give accurate information and use your work contact details;
 - sending a request does not create a contract and does not oblige us to give you access; we may accept or decline any request at our discretion; and
-- if we offer you access, the contract between us and your business will be our [customer terms](/legal/customer-terms) [and pilot terms], which you will be asked to accept before using the service.
+- if we offer you access, the contract between us and your business will be our [customer terms](/legal/terms-of-service) and, for a pilot, our [pilot terms](/legal/pilot-terms), which you will be asked to accept before using the service.
 
-We use the information you give us in line with our [privacy notice](/legal/privacy).
+We use the information you give us in line with our [privacy notice](/legal/privacy-notice).
 
 ## 8. Help Centre and other information on the site
 
-The public Help Centre and other content on the site explain how Taventra Hub works and give general information about running a hospitality business.
+The public [Help Centre](/help) and other content on the site explain how Taventra Hub works and give general information about running a hospitality business.
 
 - **It is general guidance only.** It is not legal, food safety, allergen, health and safety, employment, HR, payroll, tax or other professional advice, and it does not take account of your business's particular circumstances.
 - **You stay responsible.** Using Taventra Hub, or following our guidance, does not guarantee food safety, allergen safety, a food hygiene rating or inspection outcome, or compliance with any law. Your business remains responsible for meeting its own legal duties. Where it matters, take advice from a suitably qualified professional, your local authority or the relevant regulator (for example the Food Standards Agency).
@@ -109,12 +106,15 @@ You are responsible for using your own virus protection and for the devices and 
 
 - We are not liable to you for any loss or damage, whether in contract, tort (including negligence), breach of statutory duty or otherwise, arising from your use of, or inability to use, the site, the demo sandbox or any content on it, or from relying on any content on it.
 - In particular, we are not liable for: loss of profits, sales, business or revenue; business interruption; loss of anticipated savings; loss of business opportunity, goodwill or reputation; loss or corruption of data (including anything you add to the demo sandbox); or any indirect or consequential loss.
+- If we are found to be liable to you for any loss or damage that is not excluded above, our total liability to you for all claims arising from or connected with your use of the site, the demo sandbox or any content on it, whether in contract, tort (including negligence), breach of statutory duty or otherwise, is limited to **£100** in total.
 
-Our liability to business customers who use the Taventra Hub service is set out in our customer terms, not in these terms.
+The limits above do not apply to the liabilities listed at the start of this section, which we do not limit or exclude.
+
+Our liability to business customers who use the Taventra Hub service is set out in our [customer terms](/legal/terms-of-service), not in these terms.
 
 ## 13. Privacy and cookies
 
-We handle personal data in line with our [privacy notice](/legal/privacy). Information about the cookies and similar technologies on the site is in our [cookie notice](/legal/cookies).
+We handle personal data in line with our [privacy notice](/legal/privacy-notice). Information about the cookies and similar technologies on the site is in our [cookie notice](/legal/cookie-notice).
 
 ## 14. Changes to these terms
 
@@ -132,7 +132,7 @@ These terms, and any dispute or claim (including non-contractual disputes or cla
 
 ## 17. Contact us
 
-If you have any questions about these terms or want to report a problem with the site, contact us at [CONTACT EMAIL] or on [TELEPHONE]. If you want to make a complaint, please see our [complaints procedure](/legal/complaints).
+If you have any questions about these terms or want to report a problem with the site, contact us at {{EMAIL}} or on {{TELEPHONE}}. If you want to make a complaint, please see our [complaints procedure](/legal/complaints).
 
 ---
 
@@ -159,3 +159,12 @@ If you have any questions about these terms or want to report a problem with the
 5. Confirm the demo deletion period before publishing (currently 24 hours in code) and that the AI assistant description ("practice mode") matches the product at publication.
 6. Trade mark: the "Taventra Hub" name has not been cleared (DESIGN_SYSTEM.md §9); review section 9 once a check is done.
 7. Link paths and the website domain are placeholders.
+
+**Decisions applied 05/12/2026 (owner)**
+
+- 05/12/2026: Company details filled in (Tanzfinity LTD, registered office Inglewood, Llanwddyn, SY10 0LX, United Kingdom); "Taventra Hub is provided by Tanzfinity LTD". VAT number sentence deleted: the company is not registered for VAT.
+- 05/12/2026: Email, telephone and company number replaced with {{EMAIL}}, {{TELEPHONE}} and {{COMPANY_NUMBER}} (shown on the website as "to be added before launch").
+- 05/12/2026: Liability (section 12): exclusions kept, plus a fixed cap of £100 for any liability that is not excluded, with the statutory carve-outs (death or personal injury caused by negligence, fraud, and anything that cannot lawfully be limited) left outside the cap. This answers open point 2.
+- 05/12/2026: Pilot terms now referenced and linked (/legal/pilot-terms) instead of the bracketed "[and pilot terms]".
+- 05/12/2026: Website domain placeholder replaced with "this website"; demo deletion period set to "about 24 hours" to match the code (open point 5); "Last updated" line removed from the body because the header now carries the date. Links updated to the final site paths, including /request-access and /help (open point 7 closed).
+- 05/12/2026: England and Wales kept as the only law and courts; the Scotland and Northern Ireland jurisdiction question (open point 3) stays with the solicitor.

@@ -1,11 +1,8 @@
-> **DRAFT — not yet published. For review by a qualified UK solicitor before use.**
-> Version 0.1 · Prepared 05/12/2026
+> **Pilot version 1.0** · Last updated 05/12/2026
 
 # Cookies and storage notice
 
-_Last updated: [DD/MM/YYYY]_
-
-This notice explains the cookies and similar technologies that Taventra Hub, run by [COMPANY LEGAL NAME] ("we", "us"), stores on or reads from your phone, tablet or computer. "Similar technologies" here means your browser's local storage, a service worker, a notification (push) subscription, and reading your device's location when you clock in.
+This notice explains the cookies and similar technologies that Taventra Hub, run by Tanzfinity LTD ("we", "us"), stores on or reads from your phone, tablet or computer. "Similar technologies" here means your browser's local storage, a service worker, a notification (push) subscription, and reading your device's location when you clock in.
 
 ## In short
 
@@ -13,15 +10,18 @@ This notice explains the cookies and similar technologies that Taventra Hub, run
 - We do **not** use analytics, advertising or tracking cookies, and no other company puts cookies on our site.
 - Because everything we use falls within the exceptions in the law, we do not show a cookie consent banner. You can still say no to the display choices (see "Your choices").
 
-## Important: the sign-in cookie can last up to 400 days
+## Important: how long you stay signed in
 
-When you sign in, we store a cookie that **keeps you signed in on that browser for up to 400 days**, unless you sign out. The 400 days start again each time your session is refreshed while you use Taventra Hub.
+When you sign in, we store a sign-in cookie on that browser. How long it lasts depends on a choice you make on the [sign-in page](/sign-in):
 
-**Why so long?** Many people use Taventra Hub on their own phone at the start of each shift. Being kept signed in means they do not have to type a password every time they clock in or check the rota. 400 days is the longest that modern browsers allow, and it is the default of the sign-in software we use. Sensitive areas such as HR and pay also ask for two-step sign-in.
+- **If you do not tick "Keep me signed in"**, the sign-in cookie lasts **only until you close your browser**. You will need to sign in again next time.
+- **If you tick "Keep me signed in"**, the sign-in cookie lasts **30 days**, and the 30 days start again each time you use Taventra Hub. We also store a small cookie called `fbhub-remember` to remember that you made this choice.
 
-**How to remove it: sign out.** Open the menu and choose **Sign out**. This deletes the cookie from that browser and also ends your sessions on your other devices. You can also delete it by clearing this site's cookies in your browser settings.
+**Why offer this?** Many people use Taventra Hub on their own phone at the start of each shift. Staying signed in means they do not have to type a password every time they clock in or check the rota. On a shared device you can leave the box unticked. Sensitive areas such as HR and pay also ask for two-step sign-in.
 
-**On a shared device** (for example, a tablet in the kitchen), always sign out when you finish. Signing out also turns off notifications on that device.
+**How to remove them: sign out.** Open the menu and choose **Sign out**. This deletes the sign-in cookie and the `fbhub-remember` cookie from that browser, and also ends your sessions on your other devices. You can also delete them by clearing this site's cookies in your browser settings.
+
+**On a shared device** (for example, a tablet in the kitchen), do not tick "Keep me signed in", and always sign out when you finish. Signing out also turns off notifications on that device.
 
 ## What we store and why
 
@@ -31,9 +31,10 @@ The law that covers this is the Privacy and Electronic Communications Regulation
 
 | Name | Provider | What it does | Exception (PECR Schedule A1) | How long |
 |---|---|---|---|---|
-| `sb-[PROJECT REF]-auth-token` (large values are split into `sb-[PROJECT REF]-auth-token.0`, `.1` and so on) | Taventra Hub (first party), set using the sign-in library from our database provider, Supabase | Keeps you signed in and proves to our servers who you are on each page. Also used for the demo (an anonymous sign-in) | Strictly necessary: automatic authentication of the user (para 4(2)(e)(i)) | Up to 400 days from the last time your session was refreshed, or until you sign out (see above) |
-| `sb-[PROJECT REF]-auth-token-code-verifier` (and related `…-code-verifier` cookies) | Taventra Hub (first party), Supabase sign-in library | A one-time security code that completes sign-up, email confirmation and password reset links securely | Strictly necessary: protecting information and secure authentication (para 4(2)(a) and (e)(i)) | Removed or replaced when the sign-up or reset is completed. If you abandon the process, it can remain for up to 400 days unless you clear it |
-| `fbhub-property-[WORKSPACE ID]` | Taventra Hub (first party) | Remembers which of your business's sites (properties) you chose to work in, so you see that site's information. One per workspace. It contains only the site's ID. Your browser's scripts cannot read it | Website functionality in line with your preference (para 6). _See drafting note 3_ | 365 days from when you last chose a site. It is not removed when you sign out |
+| `sb-ydqcnuypokrdcpplzaie-auth-token` (large values are split into `sb-ydqcnuypokrdcpplzaie-auth-token.0`, `.1` and so on) | Taventra Hub (first party), set using the sign-in library from our database provider, Supabase | Keeps you signed in and proves to our servers who you are on each page. Also used for the demo (an anonymous sign-in) | Strictly necessary: automatic authentication of the user (para 4(2)(e)(i)) | Until you close your browser. If you ticked "Keep me signed in": 30 days, renewed each time you use Taventra Hub. Deleted when you sign out (see above) |
+| `fbhub-remember` | Taventra Hub (first party) | Remembers that you ticked "Keep me signed in", so your sign-in cookie is kept for 30 days instead of until you close your browser. It contains only the value "1". Your browser's scripts can read it | Strictly necessary: automatic authentication of the user, as part of the sign-in you chose (para 4(2)(e)(i)) | 30 days, renewed together with the sign-in cookie. Deleted when you sign out. Only set if you tick "Keep me signed in" |
+| `sb-ydqcnuypokrdcpplzaie-auth-token-code-verifier` (and related `…-code-verifier` cookies) | Taventra Hub (first party), Supabase sign-in library | A one-time security code that completes sign-up, email confirmation and password reset links securely | Strictly necessary: protecting information and secure authentication (para 4(2)(a) and (e)(i)) | Removed or replaced when the sign-up or reset is completed. If you abandon the process, it is removed when you close your browser |
+| `fbhub-property-` followed by your workspace's ID | Taventra Hub (first party) | Remembers which of your business's sites (properties) you chose to work in, so you see that site's information. One per workspace. It contains only the site's ID. Your browser's scripts cannot read it | Website functionality in line with your preference (para 6) | 365 days from when you last chose a site. It is not removed when you sign out |
 
 ### Local storage (stored by your browser, no expiry date)
 
@@ -43,8 +44,8 @@ Local storage items stay until they are removed by the app or you clear this sit
 |---|---|---|---|---|
 | `fbhub-theme` | Taventra Hub (first party) | Remembers if you chose **Dark** or **System** colours. Nothing is stored while you use the standard Light colours | Appearance and functionality in line with your preference (para 6) | Until you choose Light (which deletes it) or clear site data |
 | `fbhub-sidebar` | Taventra Hub (first party) | Remembers that you collapsed the side menu. Nothing is stored while the menu is open | Appearance and functionality (para 6) | Until you open the menu again (which deletes it) or clear site data |
-| `rota.statsOpen` | Taventra Hub (first party) | Remembers whether the statistics panel on the rota page is open or closed | Appearance and functionality (para 6) | Until you clear site data [TO BUILD: removal when the panel is closed, see "Your choices"] |
-| `fbhub.outbox.v1.[USER ID]`, `fbhub.fs-outbox.v1.[USER ID]`, `fbhub.audit-outbox.v1.[USER ID]` | Taventra Hub (first party) | If you lose your connection while filling in a checklist, a food safety record or an audit, your entries are kept on the device and sent when the connection returns, with the time you made them. One list per person. They contain the entries you made | Strictly necessary: keeping a record of information you entered into the service (para 4(2)(e)(ii)) | Deleted as soon as the entries are sent. If they cannot be sent, until they are sent or you clear site data |
+| `rota.statsOpen` | Taventra Hub (first party) | Remembers that you opened the statistics panel on the rota page. Nothing is stored while the panel is closed | Appearance and functionality (para 6) | Until you close the panel (which deletes it) or clear site data |
+| `fbhub.outbox.v1.`, `fbhub.fs-outbox.v1.` and `fbhub.audit-outbox.v1.`, each followed by your user ID | Taventra Hub (first party) | If you lose your connection while filling in a checklist, a food safety record or an audit, your entries are kept on the device and sent when the connection returns, with the time you made them. One list per person. They contain the entries you made | Strictly necessary: keeping a record of information you entered into the service (para 4(2)(e)(ii)) | Deleted as soon as the entries are sent. If they cannot be sent, until they are sent or you clear site data |
 
 ### Notifications (service worker and push subscription)
 
@@ -59,7 +60,7 @@ These are created **only if you turn on notifications** in Taventra Hub and your
 
 | What | Provider | What it does | Exception | How long |
 |---|---|---|---|---|
-| Your device's location, read once through your browser | Taventra Hub (first party) | Only when you press **clock in** or **clock out** (if your employer uses this), to check you are at work. Never read at any other time or in the background | Strictly necessary for the clock-in service you are using, as set up by your employer (para 4). Your browser also asks your permission. _See drafting note 5_ | Nothing is stored on your device. The reading is saved with your time record in your employer's workspace; your employer's staff privacy notice explains how long |
+| Your device's location, read once through your browser | Taventra Hub (first party) | Only when you press **clock in** or **clock out** (if your employer uses this), to check you are at work. Never read at any other time or in the background | Strictly necessary for the clock-in service you are using, as set up by your employer (para 4). Your browser also asks your permission | Nothing is stored on your device. The reading is saved with your time record in your employer's workspace; your employer's staff privacy notice explains how long |
 
 ### What we do not use
 
@@ -74,11 +75,11 @@ These are created **only if you turn on notifications** in Taventra Hub and your
 
 - **Theme:** choose **Light**. This deletes the stored setting, and nothing more is stored while Light is selected.
 - **Side menu:** open the menu. This deletes the stored setting.
-- **Rota statistics panel:** [TO BUILD — at present closing the panel stores "closed" instead of deleting the setting. Until this is fixed, clear this site's data in your browser.]
-- **Chosen site:** [TO BUILD — a "forget my chosen site" option. Until then, clear this site's cookies in your browser; you will then see your first site by default.]
-- **All display choices at once:** [TO BUILD — a "Don't remember my display settings on this device" switch in Account settings, which deletes all of the above and stops them being stored again.]
+- **Rota statistics panel:** close the panel. This deletes the stored setting.
+- **Chosen site:** clear this site's cookies in your browser. This deletes the stored choice, and you will then see your first site by default.
+- **All display choices at once:** clear this site's cookies and site data in your browser. This also signs you out.
 
-**Sign-in, offline records and notifications** are needed for the service you are using, so there is no switch to refuse them while you use it. You control them by signing out, turning notifications off, or clearing this site's data. If you clear site data while you have unsent offline records, those records will be lost.
+**Sign-in (including the "Keep me signed in" choice), offline records and notifications** are needed for the service you are using, so there is no switch to refuse them while you use it. You control them by signing out, turning notifications off, or clearing this site's data. If you clear site data while you have unsent offline records, those records will be lost.
 
 **Your browser settings** let you see and delete cookies and site data at any time. Blocking all cookies will stop you signing in.
 
@@ -86,7 +87,7 @@ These are created **only if you turn on notifications** in Taventra Hub and your
 
 If we ever want to add analytics, we will:
 
-- update this notice and our [privacy notice](/legal/privacy) **before** we start;
+- update this notice and our [privacy notice](/legal/privacy-notice) **before** we start;
 - only use a tool that counts how the service is used in order to improve it, does not share the information except with a provider helping us do that, and does not fingerprint your device;
 - tell you clearly and give you a simple, free switch to say no that actually stops the counting.
 
@@ -94,7 +95,7 @@ If a tool did anything more than that (for example, advertising, or following yo
 
 ## Contact
 
-Questions about this notice: [PRIVACY EMAIL]. Our [privacy notice](/legal/privacy) explains your rights and how to complain, including to the Information Commission.
+Questions about this notice: {{EMAIL}}. Our [privacy notice](/legal/privacy-notice) explains your rights and how to complain, including to the Information Commission.
 
 ---
 
@@ -134,3 +135,13 @@ Questions about this notice: [PRIVACY EMAIL]. Our [privacy notice](/legal/privac
 9. **Turnstile.** If Cloudflare Turnstile is added to request-access (SECURITY.md §1e suggests it), add it as a third-party row (likely para 4(2)(c) fraud prevention) after checking Cloudflare's terms. [A]
 10. **Placement.** Link "Cookies and storage" from the footer of public pages, the sign-in page, Account settings and the push toggle. No consent banner is needed while all items stay within the exceptions. [A]
 11. **Vercel plan.** The privacy notice's transfer wording assumes Vercel Pro; publish both together only after the move. [V]
+
+### Decisions applied 05/12/2026 (owner)
+
+- 05/12/2026: Operator named as Tanzfinity LTD; privacy email replaced with {{EMAIL}}.
+- 05/12/2026: Sign-in cookie changed in the app today (`src/lib/supabase/session-cookie.ts`): `sb-ydqcnuypokrdcpplzaie-auth-token` (and `.0`, `.1` chunks) now lasts only until the browser is closed, unless the person ticks "Keep me signed in" on the sign-in page, in which case it lasts 30 days and is renewed each time they use Taventra Hub. New first-party cookie `fbhub-remember` (value "1", 30 days, renewed with the sign-in cookie, not HttpOnly) records that choice; signing out removes both. The prominent sign-in section and the cookie table were rewritten; all 400-day text was removed. Both cookies are treated as strictly necessary (automatic authentication, para 4(2)(e)(i)). Open point 1 is resolved by option (c).
+- 05/12/2026: Code-verifier cookies are written through the same cookie options, so without "Keep me signed in" they are now browser-session cookies too; the table says they are removed when the browser is closed if the flow is abandoned. Check on the live site (open point 6).
+- 05/12/2026: [PROJECT REF] filled in as `ydqcnuypokrdcpplzaie`; the workspace-ID and user-ID name patterns are now described in words rather than with bracket placeholders.
+- 05/12/2026: `rota.statsOpen`: closing the panel now deletes the setting (`rota-board.tsx` removes the key on close), so the TO BUILD note was removed and "Your choices" says closing the panel deletes it (open point 2 closed for this item).
+- 05/12/2026: The other TO BUILD items now describe what works today: choosing Light removes `fbhub-theme`; expanding the menu removes `fbhub-sidebar`; clearing this site's cookies removes the property cookie; clearing cookies and site data removes all display choices (and signs the person out). A "forget my chosen site" option and a single display-settings switch are still not built (open point 3 and the earlier switch idea remain open; add them to "Your choices" when built).
+- 05/12/2026: References to "drafting note 3" and "drafting note 5" were removed from the table; those notes remain below. "Last updated" line removed from the body (the header carries the date); links updated to the final site paths.

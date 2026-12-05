@@ -1,11 +1,10 @@
-> **DRAFT — not yet published. For review by a qualified UK solicitor before use.**
-> Version 0.1 · Prepared 05/12/2026
+> **Pilot version 1.0** · Last updated 05/12/2026
 
 # Privacy notice
 
 _Last updated: [DD/MM/YYYY]_
 
-This notice explains how [COMPANY LEGAL NAME] ("Taventra", "we", "us") uses personal information when we decide why and how it is used. It covers:
+This notice explains how Tanzfinity LTD ("Taventra", "we", "us") uses personal information when we decide why and how it is used. It covers:
 
 - people who visit our website or ask for access to Taventra Hub;
 - the contacts at our customer businesses (account administrators and billing contacts);
@@ -20,14 +19,14 @@ It does **not** cover the information our customers put into their own workspace
 
 | | |
 |---|---|
-| **Who we are** | [COMPANY LEGAL NAME], trading as Taventra Hub. Contact: [PRIVACY EMAIL]. |
+| **Who we are** | Tanzfinity LTD, which provides Taventra Hub. Contact: {{EMAIL}}. |
 | **Your employer's workspace** | If you use Taventra Hub at work, your employer decides what is recorded about you and is responsible for it. Ask your employer first. We act on their instructions. |
 | **What we use ourselves** | Enquiry and contact details, sign-in and security information, demo use, support requests and notification settings. |
 | **Why** | To answer enquiries, run customer accounts, keep Taventra Hub secure, and provide the demo, support and notifications you ask for. |
 | **Where** | Our main database and files are stored in London. Some of our providers are based in, or reach data from, the USA, Singapore and other countries, under legal safeguards (section 8). |
 | **No selling, no advertising** | We do not sell personal information and we do not use it for advertising. |
 | **Your rights** | You can ask for a copy of your information, ask us to correct or delete it, and object to some uses (section 12). |
-| **Complaints** | Tell us first at [PRIVACY EMAIL] or with our [complaint form]([COMPLAINT FORM URL]). You can also complain to the Information Commission (section 13). |
+| **Complaints** | Tell us first at {{EMAIL}} or with our [complaint form]([COMPLAINT FORM URL]). You can also complain to the Information Commission (section 13). |
 
 ---
 
@@ -35,13 +34,13 @@ It does **not** cover the information our customers put into their own workspace
 
 | | |
 |---|---|
-| Company | [COMPANY LEGAL NAME], registered in England and Wales, company number [COMPANY NUMBER] |
-| Registered office | [REGISTERED OFFICE ADDRESS] |
-| Postal address | [POSTAL ADDRESS] |
-| Email for privacy questions and requests | [PRIVACY EMAIL] |
-| Telephone | [TELEPHONE] |
-| Data protection registration | Registered with the Information Commission, registration number [ICO REGISTRATION NUMBER] |
-| Data protection officer | [We have not appointed a data protection officer because we are not required to. Questions go to [PRIVACY EMAIL].] / [DPO NAME AND CONTACT DETAILS] |
+| Company | Tanzfinity LTD, registered in England and Wales, company number {{COMPANY_NUMBER}} |
+| Registered office | Inglewood, Llanwddyn, SY10 0LX, United Kingdom |
+| Postal address | Inglewood, Llanwddyn, SY10 0LX, United Kingdom |
+| Email for privacy questions and requests | {{EMAIL}} |
+| Telephone | {{TELEPHONE}} |
+| Data protection registration | Registered with the Information Commission, registration number {{ICO_NUMBER}} |
+| Data protection officer | [We have not appointed a data protection officer because we are not required to. Questions go to {{EMAIL}}.] / [DPO NAME AND CONTACT DETAILS] |
 
 ## 2. Our two roles: what this notice covers, and what it does not
 
@@ -88,7 +87,7 @@ UK data protection law requires us to have a "lawful basis" for each use. The ta
 | What we collect | Why | Lawful basis |
 |---|---|---|
 | Technical request information your browser sends when it loads a page: IP address, browser type, the page requested, the time, and the referring page | To deliver the website, keep it secure and find faults | Legitimate interests: running a secure, working website |
-| Information kept on your device by our website (see our [cookies and storage notice](/legal/cookies)) | To keep you signed in, remember display choices and deliver notifications you turn on | Legitimate interests (and the storage rules in the cookies notice) |
+| Information kept on your device by our website (see our [cookies and storage notice](/legal/cookie-notice)) | To keep you signed in, remember display choices and deliver notifications you turn on | Legitimate interests (and the storage rules in the cookies notice) |
 
 We do not use analytics or advertising cookies, and we do not track you across other websites.
 
@@ -216,7 +215,7 @@ Our main database, sign-in service, file storage and backups are stored in **Lon
 | Supabase Pte. Ltd. (Singapore) and Supabase, Inc. (USA) | Support staff in other countries may reach the data when helping us; service logs and usage information are kept in EU data centres | EU standard contractual clauses with the UK Addendum, in Supabase's data processing agreement. Transfers to the EU rely on the UK's adequacy regulations for the EU/EEA |
 | Browser push services | The notification address and encrypted notification text | Your browser chooses this service. The notification content is encrypted so the push service cannot read it. Google LLC states that it takes part in the UK Extension to the Data Privacy Framework |
 
-You can ask us for a copy of the safeguards that apply, by emailing [PRIVACY EMAIL]. We may remove commercially confidential parts.
+You can ask us for a copy of the safeguards that apply, by emailing {{EMAIL}}. We may remove commercially confidential parts.
 
 ## 9. How long we keep information
 
@@ -261,7 +260,7 @@ You have the right to:
 
 We do not rely on consent for anything in this notice. If we ever do, you will be able to withdraw it at any time.
 
-To use your rights, email [PRIVACY EMAIL] or write to us at [POSTAL ADDRESS]. We may ask you to confirm your identity if we are not sure who you are. We will reply within one month, or tell you within that month if we need longer (up to two further months for complex requests). There is usually no charge.
+To use your rights, email {{EMAIL}} or write to us at Inglewood, Llanwddyn, SY10 0LX, United Kingdom. We may ask you to confirm your identity if we are not sure who you are. We will reply within one month, or tell you within that month if we need longer (up to two further months for complex requests). There is usually no charge.
 
 If your request is about your employer's workspace, see section 2.2.
 
@@ -272,9 +271,9 @@ If your request is about your employer's workspace, see section 2.2.
 If you are unhappy with how we have used your personal information, you have the right to complain to us. You can:
 
 - use our online [data protection complaint form]([COMPLAINT FORM URL]);
-- email [PRIVACY EMAIL];
-- write to [POSTAL ADDRESS]; or
-- call [TELEPHONE].
+- email {{EMAIL}};
+- write to Inglewood, Llanwddyn, SY10 0LX, United Kingdom; or
+- call {{TELEPHONE}}.
 
 We accept complaints however they reach us. We will:
 
@@ -296,7 +295,7 @@ The ICO usually expects you to have raised your complaint with us first.
 
 ## 14. Cookies and similar technologies
 
-We use a small number of cookies and similar technologies that are needed to sign you in, remember a few display choices and deliver notifications you turn on. We do not use analytics or advertising cookies. See our [cookies and storage notice](/legal/cookies).
+We use a small number of cookies and similar technologies that are needed to sign you in, remember a few display choices and deliver notifications you turn on. We do not use analytics or advertising cookies. See our [cookies and storage notice](/legal/cookie-notice).
 
 ## 15. Children
 

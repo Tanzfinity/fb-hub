@@ -1,11 +1,10 @@
-> **DRAFT — not yet published. For review by a qualified UK solicitor before use.**
-> Version 0.1 · Prepared 05/12/2026
+> **Pilot version 1.0** · Last updated 05/12/2026
 
 # Accessibility statement for Taventra Hub
 
-This statement applies to the Taventra Hub website at [WEBSITE DOMAIN] and the Taventra Hub web app (including the public landing pages, sign-in pages, request-access form, public Help Centre, demo sandbox and the signed-in workspace on desktop and mobile browsers).
+This statement applies to the Taventra Hub website at this website and the Taventra Hub web app (including the public landing pages, sign-in pages, request-access form, public Help Centre, demo sandbox and the signed-in workspace on desktop and mobile browsers).
 
-Taventra Hub is provided by [COMPANY LEGAL NAME]. We want as many people as possible to be able to use it, including people with disabilities. For example, you should be able to:
+Taventra Hub is provided by Tanzfinity LTD. We want as many people as possible to be able to use it, including people with disabilities. For example, you should be able to:
 
 - change colours, contrast levels and fonts using your browser or device settings;
 - zoom in up to 200% without the text spilling off the screen, and use the app on screens as narrow as 320 pixels without scrolling sideways;
@@ -23,7 +22,7 @@ We aim to meet the Web Content Accessibility Guidelines (WCAG) version 2.2 at le
 
 ## Known limitations
 
-- **Screen readers not yet tested.** We have not yet tested Taventra Hub with screen readers such as NVDA, JAWS, VoiceOver or TalkBack. Some content or controls may not be announced clearly. We plan to do this before [TARGET DATE].
+- **Screen readers not yet tested.** We have not yet tested Taventra Hub with screen readers such as NVDA, JAWS, VoiceOver or TalkBack. Some content or controls may not be announced clearly. We plan to do this before the end of the pilot.
 - **Rota drag and drop.** Moving shifts on the rota board by dragging needs a mouse or touch. There are keyboard alternatives (the shift cell menu, and editing a shift on its own page), but we have not yet confirmed through manual testing that every drag-and-drop action has a full alternative that works well with a keyboard and assistive technology.
 - **Charts.** Charts in reports also show their figures as text or in tables, but we have not yet checked them with a screen reader.
 - **PDF and Excel exports.** Documents you download from Taventra Hub (for example rota, timesheet, payroll, food safety and inspection pack exports in PDF or Excel format) have not been checked for accessibility. They may lack tags, headings, reading order or table structure that assistive technology needs. If you need an export in another format, contact us (see below).
@@ -34,13 +33,13 @@ We aim to meet the Web Content Accessibility Guidelines (WCAG) version 2.2 at le
 
 If you need information in a different format (for example large print, an accessible PDF, a plain text or CSV export, or an easy read version), or you find a problem not listed on this page, please contact us:
 
-- email: [ACCESSIBILITY EMAIL]
-- telephone: [TELEPHONE] ([OPENING HOURS], UK time)
-- post: [POSTAL ADDRESS]
+- email: {{EMAIL}}
+- telephone: {{TELEPHONE}} (09:00–17:00 UK time, Monday to Friday, excluding bank holidays)
+- post: Tanzfinity LTD, Inglewood, Llanwddyn, SY10 0LX, United Kingdom
 
 Please tell us the page or feature, what went wrong and what assistive technology (if any) you were using.
 
-We will acknowledge your message within [5] working days and aim to give you a full reply, or the information in the format you need, within [10] working days. If it will take longer, we will tell you why and when to expect it.
+We will acknowledge your message within 5 working days and aim to give you a full reply, or the information in the format you need, within 10 working days. If it will take longer, we will tell you why and when to expect it.
 
 If you use Taventra Hub at work and have difficulty using it because of a disability, you can also speak to your employer, who may be able to make adjustments for you. We will work with your employer to help.
 
@@ -52,7 +51,7 @@ If you are not happy with how we respond, you can contact the [Equality Advisory
 
 ## Technical information about this service's accessibility
 
-[COMPANY LEGAL NAME] is committed to making its website and app accessible. We publish this statement voluntarily; as a private company we are not covered by the accessibility regulations for public sector bodies.
+Tanzfinity LTD is committed to making its website and app accessible. We publish this statement voluntarily; as a private company we are not covered by the accessibility regulations for public sector bodies.
 
 ### Compliance status
 
@@ -60,7 +59,7 @@ This service is partially compliant with WCAG 2.2 level AA, due to the limitatio
 
 ### What we are doing to improve accessibility
 
-- carry out manual testing with screen readers (NVDA, VoiceOver and TalkBack) and keyboard-only users across the main tasks, by [TARGET DATE];
+- carry out manual testing with screen readers (NVDA, VoiceOver and TalkBack) and keyboard-only users across the main tasks, before the end of the pilot;
 - confirm keyboard and assistive technology alternatives for every rota drag-and-drop action;
 - check charts with screen readers;
 - review and improve the accessibility of PDF and Excel exports, or offer accessible alternatives;
@@ -69,7 +68,7 @@ This service is partially compliant with WCAG 2.2 level AA, due to the limitatio
 
 ## How we tested this service
 
-This statement was prepared on [DD/MM/YYYY] and last reviewed on [DD/MM/YYYY].
+This statement was prepared on 05/12/2026 and last reviewed on 05/12/2026.
 
 The service was last tested on 05/12/2026 by our own team (not an independent auditor). Testing included:
 
@@ -79,7 +78,7 @@ The service was last tested on 05/12/2026 by our own team (not an independent au
 
 We fixed the problems these tests found, including colour contrast, keyboard scrolling of wide tables, target sizes and reflow on narrow screens. After the fixes, the automated tests found no violations and no sideways scrolling on the pages and modes tested. This does not mean the service is fully accessible: automated tests cannot find every problem, and the manual checks were limited.
 
-We will review this statement by [REVIEW DATE — suggest no later than 05/06/2027 or after the screen reader testing, whichever is earlier], and whenever we make significant changes to the service.
+We will review this statement by 05/06/2027, or sooner after the screen reader testing, and whenever we make significant changes to the service.
 
 ---
 
@@ -104,3 +103,10 @@ We will review this statement by [REVIEW DATE — suggest no later than 05/06/20
 4. If Taventra Hub is sold to public sector customers (for example council-run venues or NHS catering), they may require a statement in the GOV.UK format with the public-sector enforcement wording. [A]
 5. Native mobile apps are not covered; update scope if any are released.
 6. Re-test and update this statement after any major UI change, and after the manual audit (LAUNCH_REMINDERS.md).
+
+**Decisions applied 05/12/2026 (owner)**
+
+- 05/12/2026: Provider named as Tanzfinity LTD; postal address Inglewood, Llanwddyn, SY10 0LX, United Kingdom; email and telephone replaced with {{EMAIL}} and {{TELEPHONE}}; opening hours 09:00–17:00 Monday to Friday, excluding bank holidays.
+- 05/12/2026: Screen reader testing target set to "before the end of the pilot"; review date set to 05/06/2027 (or sooner after the screen reader testing); statement prepared and last reviewed 05/12/2026 (open point 3 closed for dates).
+- 05/12/2026: Response targets set at 5 working days (acknowledgement) and 10 working days (full reply); the owner must be able to meet them.
+- 05/12/2026: Website domain placeholder replaced with "this website".

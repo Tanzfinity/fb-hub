@@ -1,8 +1,7 @@
+> **Pilot version 1.0** · Last updated 05/12/2026
+
 # The Taventra Hub Assistant: how it works and how it uses data
 
-> **DRAFT — not yet published. For review by a qualified UK solicitor before use.**
->
-> Version 0.1 · Last updated 05/12/2026
 
 This notice is for everyone who uses the Assistant in Taventra Hub, and for the businesses that decide how it is set up. It explains in plain English what the Assistant does, what it does not do, and what happens to your data.
 
@@ -34,13 +33,13 @@ Every answer shows its **sources**: the procedures or records it used, so you ca
 
 ## Practice mode (how it works today)
 
-In practice mode, answers are built inside Taventra Hub from your own records, using search and fixed templates. **No AI model is used, and no question or record is sent to any company outside Taventra Hub and its hosting providers** (listed on our [sub-processors page](sub-processors.md) [LINK]).
+In practice mode, answers are built inside Taventra Hub from your own records, using search and fixed templates. **No AI model is used, and no question or record is sent to any company outside Taventra Hub and its hosting providers** (listed on our [sub-processors page](/legal/sub-processors)).
 
 ## If your business switches on live AI answers
 
 We do not offer live AI answers yet. If we do, this is how it would work.
 
-**Who decides.** Your business decides. Only a person with permission to manage the Assistant (by default, owners and administrators) can switch live answers on or off, and they can set a monthly limit on use. We will give every business at least [30] days' notice, and add the AI provider to our [sub-processors page](sub-processors.md), before live answers are available. Live answers are labelled in the Assistant as AI-generated, so you always know which kind of answer you are reading.
+**Who decides.** Your business decides. Only a person with permission to manage the Assistant (by default, owners and administrators) can switch live answers on or off, and they can set a monthly limit on use. We will give every business at least 30 days' notice, and add the AI provider to our [sub-processors page](/legal/sub-processors), before live answers are available. Live answers are labelled in the Assistant as AI-generated, so you always know which kind of answer you are reading.
 
 **What is sent to the AI provider.** Only what is needed to answer the question:
 
@@ -50,7 +49,7 @@ We do not offer live AI answers yet. If we do, this is how it would work.
 
 **What is never sent:** HR & Pay data, passwords or security keys, and questions about whether food is safe for someone with an allergy.
 
-**The provider.** Anthropic Ireland, Limited (Dublin, Ireland), with processing and storage by its affiliate Anthropic, PBC in **[THE UNITED STATES]**. Anthropic offers no option to keep this processing in the UK or EU. The transfer is protected by the UK Addendum to the EU standard contractual clauses in Anthropic's data processing terms. Anthropic acts as our sub-processor and may use the data only to provide the service to us.
+**The provider.** Anthropic Ireland, Limited (Dublin, Ireland), with processing and storage by its affiliate Anthropic, PBC in **the United States**. Anthropic offers no option to keep this processing in the UK or EU. The transfer is protected by the UK Addendum to the EU standard contractual clauses in Anthropic's data processing terms. Anthropic acts as our sub-processor and may use the data only to provide the service to us.
 
 **No training.** Anthropic's commercial terms say it may not train its AI models on our customers' content. We do not use your content to train AI models either.
 
@@ -67,7 +66,7 @@ Do not type HR, pay, health, disciplinary or other sensitive personal informatio
 
 Practice-mode answers depend on your records being complete and up to date. AI-generated answers can sound confident and still be wrong, out of date, or miss something important. **Do not rely on any factual statement in an answer without checking it against the source record or with a manager.** This matters most for food safety, allergens, health and safety, and anything to do with staff.
 
-If an answer looks wrong, tell your manager. [OR USE THE "REPORT THIS ANSWER" OPTION, IF BUILT.]
+If an answer looks wrong, tell your manager.
 
 ## How to switch it off
 
@@ -77,14 +76,14 @@ If an answer looks wrong, tell your manager. [OR USE THE "REPORT THIS ANSWER" OP
 
 ## Who is responsible for your data
 
-Your **employer** (the business that uses Taventra Hub) is the **controller** of the data in its workspace, including your questions. It decides whether to use the Assistant and how. **Taventra** ([TAVENTRA LEGAL ENTITY NAME]) is its **processor**: we run the service on its instructions, under a data processing agreement. Your employer's staff privacy notice explains its lawful basis and your rights.
+Your **employer** (the business that uses Taventra Hub) is the **controller** of the data in its workspace, including your questions. It decides whether to use the Assistant and how. **Taventra** (Tanzfinity LTD) is its **processor**: we run the service on its instructions, under a data processing agreement. Your employer's staff privacy notice explains its lawful basis and your rights.
 
 You have rights over your personal data, including the right to see it, to have it corrected, and in some cases to object or have it deleted. Please ask your employer first. We will help them respond.
 
 ## Questions and complaints
 
 1. **Ask your employer** (your manager or the person who looks after data protection). They must provide a way to complain about how your data is used, acknowledge your complaint within 30 days, and tell you the outcome.
-2. **Contact us** at [PRIVACY EMAIL] or [POSTAL ADDRESS]. If your question is about your employer's use of the Assistant, we will pass it to them promptly and help them deal with it.
+2. **Contact us** by email at {{EMAIL}}, or by post at Tanzfinity LTD, Inglewood, Llanwddyn, SY10 0LX, United Kingdom. If your question is about your employer's use of the Assistant, we will pass it to them promptly and help them deal with it.
 3. **Complain to the regulator.** You can complain to the Information Commission (ICO): [ico.org.uk/make-a-complaint](https://ico.org.uk/make-a-complaint/), or ICO, 4th Floor, No.3 Circle Square, 5 Hawkshaw Street, Manchester M1 7BL.
 
 ## Changes to this notice
@@ -137,3 +136,11 @@ We will update this notice if the Assistant changes, and give businesses notice 
 9. **Acceptable use:** the Terms need a clause mirroring Anthropic's Usage Policy, including no high-risk employment uses, because Taventra is responsible for its users' compliance.
 10. **Questions log visibility:** assistant managers can read everyone's questions. Customers should mention this in their staff privacy notice. Consider whether 90 days is the right default.
 11. **Marketing:** do not describe the product as "AI-powered" while only practice mode is live (ai_assistant_legal.md §5).
+
+**Decisions applied 05/12/2026 (owner)**
+
+- 05/12/2026: Taventra's legal entity named as Tanzfinity LTD; postal address Inglewood, Llanwddyn, SY10 0LX, United Kingdom; privacy email replaced with {{EMAIL}}.
+- 05/12/2026: "[THE UNITED STATES]" kept as "the United States": the owner has decided the app will pin live AI processing to the US (open point 4: `inference_geo: "us"` must be set in `live.ts` before live mode is switched on, or this wording changes).
+- 05/12/2026: The "Report this answer" option was removed: `src/modules/assistant` has no such control (checked 05/12/2026). Re-add the sentence if one is built (open point 8).
+- 05/12/2026: Notice before live answers set at 30 days, matching the sub-processor change notice.
+- 05/12/2026: Header changed to the website version line; links updated to the final site paths (/legal/sub-processors).

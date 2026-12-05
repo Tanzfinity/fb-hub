@@ -1,11 +1,10 @@
-> **DRAFT — not yet published. For review by a qualified UK solicitor before use.**
-> Version 0.1 · Prepared 05/12/2026
+> **Pilot version 1.0** · Last updated 05/12/2026
 
 # Taventra Hub pilot terms
 
-These pilot terms (the **Pilot Terms**) apply when [COMPANY LEGAL NAME] (**we**, **us**) gives your business (**you**) free access to Taventra Hub as part of a pilot. They add to our customer terms at [TERMS URL] (terms-of-service.md) (the **Customer Terms**). Words defined in the Customer Terms have the same meaning here.
+These pilot terms (the **Pilot Terms**) apply when Tanzfinity LTD (**we**, **us**) gives your business (**you**) free access to Taventra Hub as part of a pilot. They add to our [customer terms](/legal/terms-of-service) (the **Customer Terms**). Words defined in the Customer Terms have the same meaning here.
 
-Taventra Hub is a trading name of [COMPANY LEGAL NAME], registered in England and Wales with company number [COMPANY NUMBER]. Registered office: [REGISTERED OFFICE ADDRESS]. Email: [CONTACT EMAIL].
+Taventra Hub is provided by Tanzfinity LTD, registered in England and Wales with company number {{COMPANY_NUMBER}}. Registered office: Inglewood, Llanwddyn, SY10 0LX, United Kingdom. Email: {{EMAIL}}.
 
 ---
 
@@ -19,7 +18,7 @@ Taventra Hub is a trading name of [COMPANY LEGAL NAME], registered in England an
 
 ## 2. Pilot Period
 
-2.1 The Pilot starts on [PILOT START DATE: DD/MM/YYYY] and ends on [PILOT END DATE: DD/MM/YYYY] (the **Pilot Period**), unless ended earlier under clause 9.
+2.1 The Pilot starts and ends on the dates in your pilot confirmation (see "Pilot details" below) (the **Pilot Period**), unless ended earlier under clause 9.
 
 2.2 We may agree in writing (email is enough) to extend the Pilot Period.
 
@@ -31,7 +30,7 @@ Taventra Hub is a trading name of [COMPANY LEGAL NAME], registered in England an
 
 ## 4. What the Pilot includes
 
-4.1 During the Pilot, we will switch on the Core Platform and the Modules listed here: [PILOT MODULES: e.g. Daily Operations, Rota, Time & Attendance, Food Safety …].
+4.1 During the Pilot, we will switch on the Core Platform and the Modules listed in your pilot confirmation (see "Pilot details" below).
 
 4.2 The Assistant is available in **practice mode only** during the Pilot. Live AI mode is not part of the Pilot unless we both agree otherwise in writing and the DPA has been updated first.
 
@@ -47,7 +46,7 @@ Taventra Hub is a trading name of [COMPANY LEGAL NAME], registered in England an
 
 6.1 There is **no service level, uptime commitment or service credit** during the Pilot. Clause 13 of the Customer Terms applies, except that maintenance may happen with less notice.
 
-6.2 We will provide support on a reasonable-efforts basis by email at [SUPPORT EMAIL] during [SUPPORT HOURS: e.g. 09:00–17:00 MONDAY TO FRIDAY, EXCLUDING BANK HOLIDAYS].
+6.2 We will provide support on a reasonable-efforts basis by email at {{EMAIL}} during UK business hours (09:00–17:00 Monday to Friday, excluding bank holidays).
 
 ## 7. Feedback
 
@@ -63,9 +62,9 @@ Taventra Hub is a trading name of [COMPANY LEGAL NAME], registered in England an
 
 8.2 You may start using **real data**, including real personal data about your staff, guests or contacts, only after:
 
-(a) you and we have both signed the **DPA**;
-(b) you have given your staff a **staff privacy notice** covering your use of Taventra Hub (you can adapt our template at [STAFF PRIVACY NOTICE TEMPLATE LINK]); and
-(c) if you will use location checks at clock in and clock out, you have told affected staff about them as required by clause 11.4 of the Customer Terms.
+- (a) you and we have both signed the **DPA**;
+- (b) you have given your staff a **staff privacy notice** covering your use of Taventra Hub (you can adapt our [staff privacy notice template](/legal/staff-privacy-notice-template)); and
+- (c) if you will use location checks at clock in and clock out, you have told affected staff about them as required by clause 11.4 of the Customer Terms.
 
 8.3 You should tell us in writing (email is enough) when you are ready to start using real data, and confirm that clause 8.2 has been met.
 
@@ -73,7 +72,7 @@ Taventra Hub is a trading name of [COMPANY LEGAL NAME], registered in England an
 
 ## 9. Ending the Pilot
 
-9.1 Either of us may end the Pilot at any time by giving the other at least [PILOT NOTICE PERIOD: e.g. 7 DAYS] written notice (email is enough). You do not need to give a reason.
+9.1 Either of us may end the Pilot at any time by giving the other at least 14 days' written notice (email is enough). You do not need to give a reason.
 
 9.2 We may end or suspend the Pilot immediately by written notice if: (a) you or an Authorised User seriously breach the Agreement or the Acceptable Use Policy; (b) we reasonably believe there is a security risk; or (c) we are required to by law.
 
@@ -81,9 +80,9 @@ Taventra Hub is a trading name of [COMPANY LEGAL NAME], registered in England an
 
 ## 10. Your data at the end of the Pilot
 
-10.1 For [PILOT EXPORT WINDOW: e.g. 30 DAYS] after the Pilot ends (the **Pilot Export Window**), we will, on request, provide an export of your Customer Data in a common machine-readable format (such as CSV). You can also use the export features in the Service at any time before the Pilot ends.
+10.1 For 30 days after the Pilot ends (the **Pilot Export Window**), we will, on request, provide an export of your Customer Data in a common machine-readable format (such as CSV). You can also use the export features in the Service at any time before the Pilot ends.
 
-10.2 After the Pilot Export Window, we will delete Customer Data from the live Service within [PILOT DELETION PERIOD: e.g. 30 DAYS], and copies in our hosting providers' backups and system logs will be deleted as they expire, and in any event within [BACKUP DELETION PERIOD: 12 MONTHS, TO MATCH DPA CLAUSE 10.3]. We will confirm deletion in writing on request.
+10.2 After the Pilot Export Window, we will delete Customer Data from the live Service within 30 days, and copies in our hosting providers' backups and system logs will be deleted as they expire, and in any event within 12 months. We will confirm deletion in writing on request.
 
 10.3 If you accept an Order Form for a paid Plan before the Pilot Export Window ends, your Workspace and Customer Data will carry over and will not be deleted.
 
@@ -93,7 +92,7 @@ Taventra Hub is a trading name of [COMPANY LEGAL NAME], registered in England an
 
 11.1 Clause 22.1 of the Customer Terms (liability we do not limit, including death or personal injury caused by negligence and fraud) and clause 22.3 (excluded losses) apply during the Pilot.
 
-11.2 Instead of clause 22.4 of the Customer Terms, and subject to clause 22.1 of the Customer Terms, each party's **total aggregate liability** to the other for **all claims** arising out of or in connection with the Pilot, whether in contract, tort (including negligence), breach of statutory duty, under an indemnity or otherwise, shall not exceed **[PILOT LIABILITY CAP £]** for the **whole Pilot Period** (including any extension).
+11.2 Instead of clause 22.4 of the Customer Terms, and subject to clause 22.1 of the Customer Terms, each party's **total aggregate liability** to the other for **all claims** arising out of or in connection with the Pilot, whether in contract, tort (including negligence), breach of statutory duty, under an indemnity or otherwise, shall not exceed **£2,500** for the **whole Pilot Period** (including any extension).
 
 11.3 The cap in clause 11.2 is a single aggregate cap for the whole Pilot Period, not a cap for each claim or event. Each party's cap applies to its own liability before any set-off. Interest on a liability counts towards the cap.
 
@@ -109,22 +108,22 @@ Taventra Hub is a trading name of [COMPANY LEGAL NAME], registered in England an
 
 ---
 
-**Pilot details** (to be completed for each pilot)
+## Pilot details
 
-| | |
+The details of your Pilot are set out in your **pilot confirmation**: the email or document from us that confirms your Pilot and that you accept. They are summarised here.
+
+| Item | Detail |
 |---|---|
-| Customer legal name | [CUSTOMER LEGAL NAME] |
-| Customer company number (if any) | [CUSTOMER COMPANY NUMBER] |
-| Customer address | [CUSTOMER ADDRESS] |
-| Account Owner and email | [ACCOUNT OWNER NAME AND EMAIL] |
-| Properties included | [PROPERTIES] |
-| Pilot start date | [PILOT START DATE: DD/MM/YYYY] |
-| Pilot end date | [PILOT END DATE: DD/MM/YYYY] |
-| Modules included | [PILOT MODULES] |
-| DPA signed on | [DPA DATE: DD/MM/YYYY] |
-| Real data confirmed ready on | [REAL DATA DATE: DD/MM/YYYY] |
-| Accepted for the customer by (name, role) and date | [NAME, ROLE, DATE] |
-| Accepted for [COMPANY LEGAL NAME] by (name, role) and date | [NAME, ROLE, DATE] |
+| Customer legal name, company number (if any) and address | As set out in your pilot confirmation |
+| Account Owner and email address | As set out in your pilot confirmation |
+| Properties included | As set out in your pilot confirmation |
+| Pilot start date | As set out in your pilot confirmation |
+| Pilot end date | As set out in your pilot confirmation |
+| Modules included | As set out in your pilot confirmation |
+| DPA signed on | As set out in your pilot confirmation |
+| Real data confirmed ready on | As set out in your pilot confirmation |
+| Accepted for the customer (name, role and date) | As set out in your pilot confirmation |
+| Accepted for Tanzfinity LTD (name, role and date) | As set out in your pilot confirmation |
 
 ---
 
@@ -155,3 +154,12 @@ Evidence tags: **[V]** verified on a primary source in the research notes; **[S]
 6. **Online Safety Act.** Same open point as the Customer Terms (user-to-user content between staff; internal business services exemption). Applies during the pilot as soon as staff share content.
 7. **Signature.** Decide whether pilot terms are accepted by click-through, email or signature of the pilot details table; keep a record of the version accepted.
 8. **Modules in the pilot.** If HR & Pay or Events & banqueting (guests' dietary needs, likely health data) are included, confirm the customer understands the special category data points before real data goes in.
+
+### Decisions applied 05/12/2026 (owner)
+
+- 05/12/2026: Company details filled in (Tanzfinity LTD, registered office Inglewood, Llanwddyn, SY10 0LX, United Kingdom; "Taventra Hub is provided by Tanzfinity LTD"); company number and email replaced with {{COMPANY_NUMBER}} and {{EMAIL}}.
+- 05/12/2026: Pilot liability cap set at £2,500 total aggregate liability for the whole Pilot Period, including any extension (open point 1 closed for the amount).
+- 05/12/2026: Per-pilot details (customer, Account Owner, properties, dates, modules, DPA date, real-data date, acceptance) moved into a "Pilot details" table whose values read "As set out in your pilot confirmation"; clauses 2.1 and 4.1 now refer to the pilot confirmation. Open point 7 (how the pilot confirmation is accepted and recorded) still applies: the confirmation must carry these details for each pilot.
+- 05/12/2026: Defaults: notice to end the Pilot 14 days; Pilot Export Window 30 days; deletion from live systems 30 days; backups and logs within 12 months; support by email during UK business hours (09:00–17:00 Monday to Friday, excluding bank holidays). These match terms-of-service.md and the DPA (open point 3).
+- 05/12/2026: Insurance: no policy is held (open point 4 answered: none). England and Wales only for law and courts (open point 5 remains for the solicitor).
+- 05/12/2026: Links: customer terms /legal/terms-of-service, staff privacy notice template /legal/staff-privacy-notice-template. Lettered sub-clauses in 8.2 are now list items. Header changed to the website version line.

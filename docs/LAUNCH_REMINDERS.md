@@ -12,10 +12,21 @@ _Created 04/12/2026 at the owner's request: "keep it for when we finish the proj
 - [ ] **Old Ireland Supabase project** (paused 02/12/2026, restorable for 90 days): decide whether to delete it before about 02/03/2027.
 - [ ] **Vercel**: London region (`lhr1`) is set in `vercel.json`; check it in the dashboard after the next deployment.
 
+## 1a. Company details for the website (owner, 05/12/2026)
+
+Shown in the landing page footer and on every legal page from `src/legal/company.ts`. A missing value shows as "to be added before launch".
+- [x] Company name: **Tanzfinity LTD**, registered in England and Wales. Not registered for VAT, so no VAT number is shown.
+- [x] Registered office: **Inglewood, Llanwddyn, SY10 0LX, United Kingdom**.
+- [ ] **Contact email**: add it before launch. Set `email` in `src/legal/company.ts`; the `{{EMAIL}}` token fills every legal page.
+- [ ] **Telephone number**: required by the Provision of Services Regulations 2009. Set `telephone` in the same file.
+- [ ] **Company number**: once the company is incorporated, set `companyNumber`. Until then the site shows "Tanzfinity LTD" without a number. Showing "LTD" before incorporation should be checked with the solicitor.
+- [ ] **ICO registration number**: after paying the fee (§2), set `icoNumber`.
+- [ ] Company details on **every public page**, not only the landing page and legal pages. The law asks for them on every page of the company's websites: sign-in, request access, demo and Help Centre. The owner chose the landing page footer for now (05/12/2026).
+
 ## 2. Paid decisions (each needs approval and an entry in BUDGET.md)
 
 From PROGRESS.md §8 and COMPLIANCE_CHECKLIST §7:
-- [ ] **Hosting that allows commercial use.** Vercel Hobby is personal and non-commercial only (7.1).
+- [ ] **Hosting that allows commercial use.** Vercel Hobby is personal and non-commercial only (7.1). Its data processing agreement covers only Pro and Enterprise, and Hobby content may be used for AI training (Phase 8E research). **Owner, 05/12/2026: pay at launch**, before any real customer data.
 - [ ] **Supabase Pro**, for backups, no pausing and point-in-time recovery (7.2).
 - [ ] **Email sender** for invitations and password resets. Supabase's built-in sender is for testing only.
 - [ ] **Domain.**
@@ -28,7 +39,7 @@ From PROGRESS.md §8 and COMPLIANCE_CHECKLIST §7:
 ## 3. Legal and compliance (COMPLIANCE_CHECKLIST.md)
 
 Must be done before real customer or staff data:
-- [ ] ICO data protection fee (1.3).
+- [ ] ICO data protection fee (1.3): £52 a year for tier 1, or £47 by direct debit. **Owner, 05/12/2026: pay at launch**, then add the registration number (§1a).
 - [ ] Data Processing Agreement (1.2).
 - [ ] Privacy notice, and a staff privacy notice template (1.4).
 - [ ] Sub-processors listed (1.13).
