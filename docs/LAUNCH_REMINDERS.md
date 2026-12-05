@@ -29,6 +29,7 @@ Shown in the landing page footer and on every legal page from `src/legal/company
 From PROGRESS.md §8 and COMPLIANCE_CHECKLIST §7:
 - [ ] **Hosting that allows commercial use.** Vercel Hobby is personal and non-commercial only (7.1). Its data processing agreement covers only Pro and Enterprise, and Hobby content may be used for AI training (Phase 8E research). **Owner, 05/12/2026: pay at launch**, before any real customer data.
 - [ ] **Supabase Pro**, for backups, no pausing and point-in-time recovery (7.2).
+- [ ] **Database size (compute).** On 05/12/2026 pages slowed to 10–30 seconds after a day of heavy testing. Each page view's queries were fast on their own, but even small lookups took 5–8 seconds, so the database's CPU was starved. Supabase's smaller sizes share CPU and can only run at full speed for short bursts [S: Supabase compute docs]; that this caused the slowdown is our reading [A]. Check the CPU graph in the Supabase dashboard (Reports → Database). Choose a size before real customers arrive. Run e2e tests against a separate development project, not the live one.
 - [ ] **Email sender** for invitations and password resets. Supabase's built-in sender is for testing only.
 - [ ] **Domain.**
 - [ ] **Legal review**: terms, privacy policy, DPA, cookie statement, allergen and food safety wording (7.3, 1.2, 1.4).
