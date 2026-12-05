@@ -5940,6 +5940,37 @@
     "sheetNotIssued": "Sheet not issued",
     "sheetChanged": "Sheet changed",
     "viewSheet": "Function sheet",
+    "share": {
+      "email": "Email sheet",
+      "pdf": "Print or save as PDF",
+      "pdfHint": "In the print window, choose Save as PDF as the printer.",
+      "emailHint": "Opens your email app with a short note and a link. The sheet itself stays behind the sign-in."
+    },
+    "readers": {
+      "title": "Who can read the sheet",
+      "description": "Readers see the issued function sheet only. They cannot edit it, and never see prices, organiser details or the working sheet. Departments cover everyone assigned to them at this property.",
+      "departments": "Departments",
+      "people": "People",
+      "departmentUnavailable": "Events is not switched on for this department, so its team could not open the sheet.",
+      "searchLabel": "Find a person",
+      "searchPlaceholder": "Start typing a name",
+      "departmentFilter": "Show people from",
+      "allDepartments": "Every department",
+      "noPeople": "No one matches.",
+      "noDepartments": "There are no departments at this property yet.",
+      "selected": "Departments chosen: {departments}. People chosen: {people}.",
+      "limits": "Up to 20 departments and 50 people.",
+      "save": "Save readers",
+      "saved": "Readers saved.",
+      "cancelled": "This event is cancelled, so its readers cannot be changed.",
+      "loadError": "The readers could not be loaded. Refresh the page to try again."
+    },
+    "sharedWithYou": {
+      "title": "Function sheets shared with you",
+      "description": "Confirmed events whose function sheet has been shared with you. You can read them but not change them.",
+      "emptyTitle": "Nothing shared with you yet",
+      "empty": "When a manager shares a function sheet with you or your department, it will appear here."
+    },
     "finalNumbers": "Final numbers",
     "saveFinalNumbers": "Save final numbers",
     "sheetTotal": "Priced lines on the sheet",

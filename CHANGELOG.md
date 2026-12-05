@@ -4,6 +4,9 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Events sheet fields and templates, step 9 — 05/12/2026
+- Sheet writers and managers get "Email sheet" (opens their email app with a short note and a link: no dietary details, prices or extra answers, no recipient) and "Print or save as PDF" on the issued sheet; each press is recorded first and never blocked if recording fails. The event page has a "Who can read the sheet" card (department tick list, people search by department, up to 20 departments and 50 people). Events shows in the menu for every member where the module is on; people with no events permission see "Function sheets shared with you", read-only, from the issued version only.
+
 ### Events sheet fields and templates, step 8 — 05/12/2026 (owner: "assign people from relevant departments to read-only function sheet")
 - Database for read-only sheet readers: a sheet writer or events manager can pick departments (everyone assigned to them at the event's property, people who join later included) and named people who work at the property, up to 20 departments and 50 people. Readers see only the event's issued sheet, once it is confirmed, and only while Events is open to them; never the working sheet, prices, dietary rows, organiser details, field answers or other events. Readers are notified when the sheet is issued or updated, and when they are added to an already-issued sheet. Everyone who could see confirmed events before still can.
 - Share audit: each "Email sheet" or "Print or save as PDF" press can be recorded (who, which event and version, email or PDF; never the contents) through `log_export` kind `event_sheet`. The screens arrive in the next step. Migrations `20261205208000`, `20261205208100`; `events_sheets_test.sql` 17/17.

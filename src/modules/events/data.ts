@@ -150,3 +150,45 @@ export async function loadTemplates(
     .order("id");
   return { templates: (data ?? []) as unknown as TemplateRow[], failed: Boolean(error) };
 }
+
+/** The departments and people chosen to read an event's issued sheet (writers and managers only). */
+export async function loadReaders(
+  supabase: Supabase,
+  organisationId: string,
+  eventId: string,
+): Promise<{ departmentIds: string[]; userIds: string[]; failed: boolean }> {
+  const { data, error } = await supabase
+    .from("ev_sheet_readers")
+    .select("department_id, user_id")
+    .eq("organisation_id", organisationId)
+    .eq("event_id", eventId)
+    .limit(200);
+  const rows = data ?? [];
+  return {
+    departmentIds: rows.flatMap((r) => (r.department_id ? [r.department_id] : [])),
+    userIds: rows.flatMap((r) => (r.user_id ? [r.user_id] : [])),
+    failed: Boolean(error),
+  };
+}
+
+export type ReaderOptions = {
+  departments: { id: string; name: string; events_open: boolean }[];
+  people: { id: string; name: string; departments: string[] }[];
+};
+
+/** Departments and people that can be chosen as readers of this event's sheet. */
+export async function loadReaderOptions(
+  supabase: Supabase,
+  organisationId: string,
+  eventId: string,
+): Promise<{ options: ReaderOptions; failed: boolean }> {
+  const { data, error } = await supabase.rpc("ev_reader_options", {
+    p_organisation_id: organisationId,
+    p_event_id: eventId,
+  });
+  const o = (data ?? {}) as Partial<ReaderOptions>;
+  return {
+    options: { departments: o.departments ?? [], people: o.people ?? [] },
+    failed: Boolean(error),
+  };
+}

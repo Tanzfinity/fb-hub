@@ -636,3 +636,75 @@ export async function applyTemplate(_: ActionResult, fd: FormData) {
     };
   });
 }
+
+// Sharing the function sheet ----------------------------------------------------------
+
+/** Managers and sheet writers choose who can read an event's issued sheet. */
+export async function setSheetReaders(_: ActionResult, fd: FormData) {
+  return runAction(fd, { namespace: NS, module: "events" }, async ({ ws, supabase, t }) => {
+    requireSheetWriter(ws);
+    // The database enforces the limits (20 departments, 50 people) with a readable message.
+    const parsed = z
+      .object({
+        eventId: z.uuid(),
+        departmentIds: z.array(z.uuid()).max(500),
+        userIds: z.array(z.uuid()).max(500),
+      })
+      .safeParse({
+        eventId: fd.get("eventId"),
+        departmentIds: fd.getAll("departmentIds"),
+        userIds: fd.getAll("userIds"),
+      });
+    if (!parsed.success) return invalidInput();
+    const { error } = await supabase.rpc("ev_set_sheet_readers", {
+      p_organisation_id: ws.organisation.id,
+      p_event_id: parsed.data.eventId,
+      p_department_ids: parsed.data.departmentIds,
+      p_user_ids: parsed.data.userIds,
+    });
+    if (error) await throwDbError(error);
+    return { status: "success", message: t("readers.saved") };
+  });
+}
+
+/**
+ * Records that a writer pressed Email sheet or Print or save as PDF (who, event, version, how;
+ * never the contents). Called before the action itself; the page carries on if this fails.
+ */
+export async function logSheetShared(input: {
+  orgSlug: string;
+  eventId: string;
+  version: number;
+  via: "email" | "pdf";
+}): Promise<{ ok: boolean }> {
+  const parsed = z
+    .object({
+      orgSlug: z.string().min(1).max(100),
+      eventId: z.uuid(),
+      version: z.number().int().min(1).max(1_000_000),
+      via: z.enum(["email", "pdf"]),
+    })
+    .safeParse(input);
+  if (!parsed.success) return { ok: false };
+  const result = await runAction(
+    { orgSlug: parsed.data.orgSlug },
+    { namespace: NS, module: "events", revalidate: false },
+    async ({ ws, supabase }) => {
+      requireSheetWriter(ws);
+      const { error } = await supabase.rpc("log_export", {
+        p_org: ws.organisation.id,
+        p_kind: "event_sheet",
+        p_detail: {
+          event_id: parsed.data.eventId,
+          version: parsed.data.version,
+          via: parsed.data.via,
+        },
+      });
+      if (error) {
+        console.error("[events] sheet share not logged", { code: error.code });
+        throw new ActionError("not logged");
+      }
+    },
+  );
+  return { ok: result.status === "success" };
+}

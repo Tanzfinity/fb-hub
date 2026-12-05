@@ -31,7 +31,14 @@ import {
   sheetTotalPence,
   type SheetLine,
 } from "@/modules/events/constants";
-import { EVENT_COLUMNS, loadEditorLines, type EventRow } from "@/modules/events/data";
+import {
+  EVENT_COLUMNS,
+  loadEditorLines,
+  loadReaderOptions,
+  loadReaders,
+  type EventRow,
+} from "@/modules/events/data";
+import { ReadersPicker } from "@/modules/events/components/readers-picker";
 import { isSaveWarning } from "@/modules/events/save-warnings";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -85,6 +92,8 @@ export default async function EventPage({
     lines,
     writerLines,
     people,
+    readers,
+    readerOptions,
   ] = await Promise.all([
     supabase
       .from("ev_events")
@@ -131,6 +140,8 @@ export default async function EventPage({
         }))
       : Promise.resolve({ data: null, error: null }),
     listPeople(ws),
+    writer ? loadReaders(supabase, org, eventId) : Promise.resolve(null),
+    writer ? loadReaderOptions(supabase, org, eventId) : Promise.resolve(null),
   ]);
   if (!row) notFound();
   const e = row as EventRow;
@@ -432,6 +443,44 @@ export default async function EventPage({
           ) : null}
         </CardContent>
       </Card>
+
+      {writer && readers && readerOptions ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("readers.title")}</CardTitle>
+            <CardDescription>{t("readers.description")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {readers.failed || readerOptions.failed ? (
+              <Alert tone="danger">{t("readers.loadError")}</Alert>
+            ) : e.status === "cancelled" ? (
+              <p className="text-muted-foreground text-sm">{t("readers.cancelled")}</p>
+            ) : (
+              <ReadersPicker
+                orgSlug={slug}
+                eventId={e.id}
+                options={readerOptions.options}
+                initialDepartments={readers.departmentIds}
+                initialPeople={readers.userIds}
+                labels={{
+                  departments: t("readers.departments"),
+                  people: t("readers.people"),
+                  departmentUnavailable: t("readers.departmentUnavailable"),
+                  searchLabel: t("readers.searchLabel"),
+                  searchPlaceholder: t("readers.searchPlaceholder"),
+                  departmentFilter: t("readers.departmentFilter"),
+                  allDepartments: t("readers.allDepartments"),
+                  noPeople: t("readers.noPeople"),
+                  noDepartments: t("readers.noDepartments"),
+                  limits: t("readers.limits"),
+                  save: t("readers.save"),
+                  selectedTemplate: t.raw("readers.selected") as string,
+                }}
+              />
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
 
       <Card>
         <CardHeader>

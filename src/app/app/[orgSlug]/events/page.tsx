@@ -37,6 +37,8 @@ export default async function EventsPage({
   const manager = can(ws, "events.manage");
   // Sheet writers see every status (but no organiser details, prices or status controls).
   const writer = manager || can(ws, "events.sheets");
+  // No events permission at all: only function sheets shared with this person (RLS filters the rows).
+  const reader = !writer && !can(ws, "events.view");
   const views: View[] = writer ? [...VIEWS] : ["upcoming", "past"];
   const view: View = views.includes(sp.view as View) ? (sp.view as View) : "upcoming";
 
@@ -85,8 +87,14 @@ export default async function EventsPage({
     <div className="flex flex-col gap-6">
       <PageHeader
         eyebrow={current?.name ?? ws.organisation.name}
-        title={t("title")}
-        description={manager ? t("descriptionManager") : t("description")}
+        title={reader ? t("sharedWithYou.title") : t("title")}
+        description={
+          reader
+            ? t("sharedWithYou.description")
+            : manager
+              ? t("descriptionManager")
+              : t("description")
+        }
         actions={
           manager && current ? (
             <Button asChild>
@@ -98,7 +106,7 @@ export default async function EventsPage({
           ) : undefined
         }
       />
-      <EventsTabs ws={ws} />
+      {reader ? null : <EventsTabs ws={ws} />}
       {error ? <Alert tone="danger">{t("loadError")}</Alert> : null}
 
       <nav aria-label={t("views.label")} className="flex flex-wrap gap-2">
@@ -122,8 +130,14 @@ export default async function EventsPage({
       {events.length === 0 ? (
         <EmptyState
           icon={PartyPopper}
-          title={t(`empty.${view}Title`)}
-          body={manager ? t(`empty.${view}Manager`) : t(`empty.${view}`)}
+          title={reader ? t("sharedWithYou.emptyTitle") : t(`empty.${view}Title`)}
+          body={
+            reader
+              ? t("sharedWithYou.empty")
+              : manager
+                ? t(`empty.${view}Manager`)
+                : t(`empty.${view}`)
+          }
         />
       ) : (
         <div className="flex flex-col gap-4">

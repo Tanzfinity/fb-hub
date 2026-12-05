@@ -8,11 +8,12 @@ import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
 import { displayName, listPeople } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
-import { getWorkspace, requireModule } from "@/core/tenancy";
+import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { FileText } from "lucide-react";
 import { IssuedSheet } from "@/modules/events/components/issued-sheet";
 import { PrintButton } from "@/modules/events/components/print-button";
-import type { SheetSnapshot } from "@/modules/events/constants";
+import { ShareSheetButtons } from "@/modules/events/components/share-sheet-buttons";
+import { guestsToCater, type SheetSnapshot } from "@/modules/events/constants";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("events");
@@ -32,6 +33,9 @@ export default async function EventSheetPage({
   const t = await getTranslations("events");
   const base = `/app/${ws.organisation.slug}/events`;
   const org = ws.organisation.id;
+  // Writers can email or save the sheet as a PDF (audited). Readers only read it, from the issued
+  // snapshot and the event row: they cannot open the working tables.
+  const writer = can(ws, "events.manage") || can(ws, "events.sheets");
   const supabase = await createClient();
   const [{ data: event }, { data: versions }, people] = await Promise.all([
     supabase
@@ -55,13 +59,38 @@ export default async function EventSheetPage({
     versions?.[0] ??
     null;
   const latest = versions?.[0]?.version ?? 0;
+  const snap = chosen ? (chosen.snapshot as unknown as SheetSnapshot) : null;
+  const sheetPath = `${base}/${event.id}/sheet${chosen && chosen.version !== latest ? `?v=${chosen.version}` : ""}`;
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <PageHeader
         back={{ href: `${base}/${event.id}`, label: event.title }}
         title={t("sheet.title")}
-        actions={chosen ? <PrintButton label={t("print")} /> : undefined}
+        actions={
+          chosen && snap ? (
+            writer ? (
+              <ShareSheetButtons
+                orgSlug={ws.organisation.slug}
+                eventId={event.id}
+                version={chosen.version}
+                sheetPath={sheetPath}
+                title={snap.title}
+                startsAt={snap.starts_at}
+                endsAt={snap.ends_at}
+                room={snap.space}
+                guests={guestsToCater(snap)}
+                labels={{
+                  email: t("share.email"),
+                  pdf: t("share.pdf"),
+                  pdfHint: t("share.pdfHint"),
+                }}
+              />
+            ) : (
+              <PrintButton label={t("print")} />
+            )
+          ) : undefined
+        }
       />
       {sp.issued ? (
         <Alert tone="success" className="print:hidden">
@@ -80,7 +109,7 @@ export default async function EventSheetPage({
         <Card className="print:border-0 print:shadow-none">
           <CardContent className="pt-6 print:p-0">
             <IssuedSheet
-              snapshot={chosen.snapshot as unknown as SheetSnapshot}
+              snapshot={snap as SheetSnapshot}
               version={chosen.version}
               issuedAt={chosen.issued_at}
               issuedBy={displayName(people, chosen.issued_by) || null}

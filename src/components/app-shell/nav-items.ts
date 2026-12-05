@@ -110,10 +110,9 @@ export async function buildNavSections(ws: Workspace): Promise<NavSection[]> {
       icon: "stock",
     });
 
-  if (
-    m.has("events") &&
-    (can(ws, "events.view") || can(ws, "events.manage") || can(ws, "events.sheets"))
-  )
+  // Every member of a business with Events on: people with no events permission only see the
+  // function sheets shared with them (the list is filtered by the database).
+  if (m.has("events"))
     operations.push({
       href: `${base}/events`,
       label: t("events"),
