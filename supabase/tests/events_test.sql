@@ -44,9 +44,6 @@ begin
     where bt.business_type = any (case when cardinality(o.business_types) = 0 then array['other'] else o.business_types end))
   order by m.sort_order
   on conflict do nothing;
-  -- Module plans: grant every available module (fixture only)
-  insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
-  select org_a, 'module', key, 'manual' from public.modules where status = 'available';
   perform set_config('request.jwt.claims', c_b, true);
   set local role authenticated;
   select id into org_b from public.create_organisation('EV Org B', 'ev-b-' || sfx, '{restaurant}', 'Site B');
@@ -63,9 +60,6 @@ begin
     where bt.business_type = any (case when cardinality(o.business_types) = 0 then array['other'] else o.business_types end))
   order by m.sort_order
   on conflict do nothing;
-  -- Module plans: grant every available module (fixture only)
-  insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
-  select org_b, 'module', key, 'manual' from public.modules where status = 'available';
   perform set_config('request.jwt.claims', c_o, true);
   insert into public.locations (organisation_id, name) values (org_a, 'Site A2') returning id into loc2;
   insert into public.memberships (organisation_id, user_id, role_id)

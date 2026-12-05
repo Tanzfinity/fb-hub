@@ -39,9 +39,6 @@ begin
     where bt.business_type = any (case when cardinality(o.business_types) = 0 then array['other'] else o.business_types end))
   order by m.sort_order
   on conflict do nothing;
-  -- Module plans: grant every available module (fixture only)
-  insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
-  select org_a, 'module', key, 'manual' from public.modules where status = 'available';
   perform set_config('request.jwt.claims', c_x, true);
   set local role authenticated;
   select id into org_b from public.create_organisation('R6 Org B', 'r6-b-' || sfx, '{restaurant}', 'Site B1');
@@ -58,9 +55,6 @@ begin
     where bt.business_type = any (case when cardinality(o.business_types) = 0 then array['other'] else o.business_types end))
   order by m.sort_order
   on conflict do nothing;
-  -- Module plans: grant every available module (fixture only)
-  insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
-  select org_b, 'module', key, 'manual' from public.modules where status = 'available';
   perform set_config('request.jwt.claims', c_o, true);
   insert into public.organisation_modules (organisation_id, module_key)
   select org_a, m from unnest(array['staff', 'rota', 'food_safety']) with ordinality m(m, i)

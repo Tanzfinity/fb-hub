@@ -35,9 +35,6 @@ begin
     where bt.business_type = any (case when cardinality(o.business_types) = 0 then array['other'] else o.business_types end))
   order by m.sort_order
   on conflict do nothing;
-  -- Module plans: grant every available module (fixture only)
-  insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
-  select org_a, 'module', key, 'manual' from public.modules where status = 'available';
   set local role authenticated;
   select id into loc from public.locations where organisation_id = org_a;
   insert into public.departments (organisation_id, location_id, name, kind) values (org_a, loc, 'Kitchen', 'kitchen') returning id into dk;
@@ -139,9 +136,6 @@ begin
     where bt.business_type = any (case when cardinality(o.business_types) = 0 then array['other'] else o.business_types end))
   order by m.sort_order
   on conflict do nothing;
-  -- Module plans: grant every available module (fixture only)
-  insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
-  select org_b, 'module', key, 'manual' from public.modules where status = 'available';
   set local role authenticated;
   ok := false;
   begin perform public.report_operations(org_a, today - 6, today);

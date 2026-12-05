@@ -47,9 +47,6 @@ begin
     where bt.business_type = any (case when cardinality(o.business_types) = 0 then array['other'] else o.business_types end))
   order by m.sort_order
   on conflict do nothing;
-  -- Module plans: grant every available module (fixture only)
-  insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
-  select org_a, 'module', key, 'manual' from public.modules where status = 'available';
   set local role authenticated;
   select id into loc_a1 from public.locations where organisation_id = org_a;
   insert into public.locations (organisation_id, name) values (org_a, 'Site A2') returning id into loc_a2;
@@ -161,9 +158,6 @@ begin
     where bt.business_type = any (case when cardinality(o.business_types) = 0 then array['other'] else o.business_types end))
   order by m.sort_order
   on conflict do nothing;
-  -- Module plans: grant every available module (fixture only)
-  insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
-  select org_b, 'module', key, 'manual' from public.modules where status = 'available';
   set local role authenticated;
   insert into public.organisation_modules (organisation_id, module_key) values (org_b, 'staff');
   select (select count(*) from public.staff_profiles where organisation_id = org_a)
