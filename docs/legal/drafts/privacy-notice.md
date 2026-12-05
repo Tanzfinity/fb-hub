@@ -231,7 +231,7 @@ We keep information only as long as we need it for the purpose we collected it f
 | Your sign-in account (name, email, password in scrambled form, two-step sign-in set-up) | While you belong to at least one workspace. [ACCOUNT RETENTION AFTER REMOVAL — see drafting note] |
 | Sign-in and security records kept by our hosting providers | Service logs: currently 7 days (database and sign-in service) and [1 day] (app hosting). Sign-in history held in the sign-in service: [RETENTION PERIOD] |
 | Records of our platform staff's actions | [RETENTION PERIOD] |
-| Personal demo | Deleted automatically after 24 hours (the anonymous account, its workspace and everything in it), at the next scheduled clean-up |
+| Personal demo | Expires after 24 hours; the anonymous account, its workspace and everything in it are then deleted the next time our clean-up runs |
 | Shared showcase demo | Changes stay until the demo is next reset, which we do from time to time |
 | Support requests | [2 years] after the request is closed |
 | Complaints | [3 years] after the complaint is closed |

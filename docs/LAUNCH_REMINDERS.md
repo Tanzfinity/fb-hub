@@ -71,6 +71,24 @@ Accessibility:
   - Run docs/UAT_TEST_SCRIPTS.md with real testers in a test business.
   - Retake the Help Centre screenshots after the next demo rebuild (`node scripts/help-screenshots.mjs`). The current ones show demo data from 04/12/2026, and the "Your shifts" screenshot shows the demo owner, who has no shifts.
   - Write guides still missing: checklist templates, SOP library, daily briefings, HR and pay with the payroll export, rota planning and budgets.
+- [ ] Phase 8E legal drafts (05/12/2026), awaiting the owner's approval. Before any page goes on the website:
+  - fill in the placeholders;
+  - make the decisions listed in docs/legal/README.md (Vercel plan, ICO fee, phone number, sign-in cookie length, liability caps, Online Safety Act assessment);
+  - get the solicitor review.
+
+  Build items the drafts rely on:
+  - a complaint form and log;
+  - a way to object to stored preferences;
+  - a whole-business export and deletion;
+  - a daily demo clean-up;
+  - retention jobs;
+  - a fallback for clocking without location;
+  - pinning the live AI location.
+
+  Owner checks in a browser:
+  - the DPF list entries for Vercel and Google;
+  - the Vercel and Anthropic sub-processor lists;
+  - subscribing to Supabase and Vercel sub-processor notices.
 - [ ] Load test before the pilot. While 40-odd screenshots were taken quickly in a row, the free database briefly timed out on the Action Centre and approvals count, which normally take 0.2–1 s. Once, a report also showed "no earlier period" because one of its queries failed. Check behaviour with several managers at once, and decide whether the paid database tier is needed (needs approval, BUDGET.md).
 
 ## 5. Deferred features (not started; each needs approval)

@@ -4,6 +4,35 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Legal drafts — 05/12/2026 · Phase 8E (owner: "do a very deep research for the legal drafts … show me everything and after I approve it we will add it to the website")
+Drafts only: nothing is published or in force, and none of this is legal advice. Index: `docs/legal/README.md`.
+- **Research:**
+  - Six research notes, plus two rounds of checking on primary sources (legislation.gov.uk, ico.org.uk and the vendors' own pages).
+  - Report: `docs/legal/reports/UK legal pages for Taventra Hub.md`.
+- **13 drafts in `docs/legal/drafts/`:**
+  - company information;
+  - website terms of use;
+  - terms of service;
+  - pilot terms;
+  - acceptable use policy;
+  - privacy notice;
+  - staff privacy notice template;
+  - cookie notice;
+  - data processing agreement;
+  - sub-processors;
+  - AI assistant notice;
+  - accessibility statement;
+  - complaints.
+
+  Each has placeholders for company details and closing drafting notes with [V]/[S]/[A] evidence and open points for a solicitor.
+- **Main findings:**
+  - Vercel's data processing agreement covers only its Pro and Enterprise plans, so Hobby must not hold real customer data.
+  - The PECR cookie exceptions apply from 05/02/2026, so no banner is needed today, but the 400-day sign-in cookie needs a decision.
+  - Privacy notices must now state the right to complain to the controller (from 19/06/2026).
+  - The regulator is the Information Commission from 30/09/2026, with its office in Manchester.
+  - The ICO fee is £52 / £78 / £3,763.
+- **Records:** COMPLIANCE_CHECKLIST 1.2, 1.3, 1.4, 1.13, 1.14, 7.3 and 12.2 are updated. The session's network allowlist now includes the ICO, Supabase, Vercel and other official legal sites (owner approved the prompt).
+
 ### Help guides and test scripts — 05/12/2026 · Phase 8D (owner: "I approve 8C, go ahead with 8D") — approved by the owner 05/12/2026 ("I approve 8D but we will definitely come back to this one")
 - **Help Centre (`/help`):** 19 new step-by-step guides, 22 in all, with 42 new screenshots from the demo business (fictional people; nothing saved to the demo while taking them).
   - **Getting started:** turn on two-step sign-in.
