@@ -1,6 +1,6 @@
 # Events: extra fields, function sheet templates and sheet editors — design
 
-Date: 05/12/2026 · Status: draft for owner approval
+Date: 05/12/2026 · Status: approved by the owner 05/12/2026 ("I choose (b) and no calls should change")
 
 ## Intent
 
@@ -106,7 +106,11 @@ set up once ("Set up once, shown on every booking"); templates as ready-made she
 Sheet writers do not see prices. Line ids become stable: `ev_save_sheet` updates lines it
 recognises by id instead of deleting and re-inserting them. When the person saving does not hold
 `events.manage`, it keeps the stored unit price of every line it recognises by id, and new lines
-get no price. **[Owner question: may a sheet writer delete a priced line or change its quantity?]** Managers keep full control of prices. Lines read by
+get no price. **Priced lines are locked for sheet writers** (owner, 05/12/2026: option b): a sheet writer
+cannot delete a line that has a price or change its quantity; they can change its time,
+section, wording and notes, and add, edit, move and delete lines without a price. The editor
+shows priced lines with a lock note, and `ev_save_sheet` refuses a save from a sheet writer that
+drops a priced line or changes its quantity. Managers keep full control of prices. Lines read by
 a sheet writer come through a function that leaves the price out, so prices never reach their
 browser.
 
