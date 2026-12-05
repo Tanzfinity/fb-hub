@@ -13,6 +13,7 @@ import { slugify } from "@/lib/utils";
 import type { ActionResult } from "@/core/action-result";
 import { ForbiddenError, isPermissionKey, type PermissionKey } from "@/core/permissions";
 import { MODULE_KEYS, type ModuleKey } from "@/core/modules";
+import { departmentModulesToSave } from "@/core/department-modules";
 import { isWidgetKey, WIDGET_KEYS } from "@/core/widgets";
 import { getWorkspace, requirePermission, type Workspace } from "@/core/tenancy";
 import {
@@ -685,5 +686,64 @@ export async function setModuleEnabled(_: ActionResult, fd: FormData) {
     }
     if (error) dbError(t, error);
     return { message: enable ? t("modules.enabled") : t("modules.disabled") };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Module departments (which department-scoped modules each department uses)
+// ---------------------------------------------------------------------------
+
+const departmentModulesSchema = z.object({
+  departmentId: uuidSchema,
+  modules: z.array(z.string().max(40)).max(40),
+  applySameName: z.boolean(),
+});
+
+export async function saveDepartmentModules(_: ActionResult, fd: FormData) {
+  return run(fd, ["modules.manage"], async ({ ws, supabase, t }) => {
+    const parsed = departmentModulesSchema.safeParse({
+      departmentId: str(fd, "departmentId"),
+      modules: fd.getAll("modules").filter((v): v is string => typeof v === "string"),
+      applySameName: str(fd, "applySameName") === "true",
+    });
+    if (!parsed.success) invalid(t);
+    const { departmentId, modules, applySameName } = parsed.data;
+
+    const [{ data: catalogue, error: catalogueError }, { data: departments, error: deptError }] =
+      await Promise.all([
+        supabase.from("modules").select("key, status, department_scoped"),
+        supabase
+          .from("departments")
+          .select("id, name")
+          .eq("organisation_id", ws.organisation.id)
+          .is("archived_at", null),
+      ]);
+    if (catalogueError) dbError(t, catalogueError);
+    if (deptError) dbError(t, deptError);
+    const offered = (catalogue ?? [])
+      .filter(
+        (m) =>
+          m.status === "available" && m.department_scoped && ws.orgModules.has(m.key as ModuleKey),
+      )
+      .map((m) => m.key);
+    const toSave = departmentModulesToSave(modules, offered);
+    if (toSave === null) throw new ActionError(t("moduleDepartments.pickOne"));
+
+    const department = (departments ?? []).find((d) => d.id === departmentId);
+    if (!department) invalid(t);
+    const name = department.name.trim().toLowerCase();
+    const targets = applySameName
+      ? (departments ?? []).filter((d) => d.name.trim().toLowerCase() === name).map((d) => d.id)
+      : [departmentId];
+
+    for (const id of targets) {
+      const { error } = await supabase.rpc("set_department_modules", {
+        p_org: ws.organisation.id,
+        p_department: id,
+        p_modules: toSave,
+      });
+      if (error) dbError(t, error);
+    }
+    return { message: t("moduleDepartments.saved", { count: targets.length }) };
   });
 }

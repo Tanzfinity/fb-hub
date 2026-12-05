@@ -720,7 +720,24 @@
       "planUntil": "{name}, until {date}",
       "noPlan": "No plan yet",
       "noPlanHelp": "Contact Taventra Hub to agree the modules for your business. Modules listed as in your plan can be switched on and off here.",
-      "extrasHelp": "Modules in your plan and any extra modules you have agreed can be switched on and off here."
+      "extrasHelp": "Modules in your plan and any extra modules you have agreed can be switched on and off here.",
+      "tabModules": "Modules",
+      "tabDepartments": "Departments",
+      "tabsLabel": "Modules pages"
+    },
+    "moduleDepartments": {
+      "title": "Modules by department",
+      "intro": "Choose which modules each department uses. People see the modules of every department they work in. Managers who can see all departments always see every module.",
+      "peopleModules": "Staff Management, Rota, Time & Attendance and HR & Pay are always available to everyone, so each person can see their own shifts, clock in and out, request leave and see their pay details.",
+      "notRestricted": "All modules (not restricted)",
+      "restricted": "{count, plural, one {# module} other {# modules}}",
+      "applySameName": "Apply to every “{name}” department at all properties",
+      "save": "Save",
+      "saved": "{count, plural, one {Department updated.} other {# departments updated.}}",
+      "pickOne": "Tick at least one module. Untick a module to stop this department using it.",
+      "noDepartments": "No departments yet. Add them under Properties & Departments.",
+      "noModules": "No department modules are switched on. Switch modules on under Modules first.",
+      "legend": "Modules for {name}"
     }
   },
   "invite": {

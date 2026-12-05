@@ -11,6 +11,7 @@ import type { ModuleKey } from "@/core/modules";
 import { can, getWorkspace } from "@/core/tenancy";
 import { contractEndDate } from "@/core/time";
 import { setModuleEnabled } from "../actions";
+import { ModulesTabs } from "./modules-tabs";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("settings.nav");
@@ -62,6 +63,7 @@ export default async function ModulesPage({
 
   return (
     <div className="flex flex-col gap-6">
+      {canManage ? <ModulesTabs orgSlug={workspace.organisation.slug} /> : null}
       <Card>
         <CardHeader className="flex-row items-start gap-4">
           <span className="bg-muted flex size-11 shrink-0 items-center justify-center rounded-full">
