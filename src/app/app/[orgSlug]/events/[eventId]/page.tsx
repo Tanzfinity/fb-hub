@@ -88,7 +88,14 @@ export default async function EventPage({
   const canAttachMenu = manager || can(ws, "events.menu");
   // Readers (no events permission) only ever see the issued sheet: send them there before any
   // query for tasks, rooms or working data.
-  if (isReader({ manager, sheets: can(ws, "events.sheets"), view: can(ws, "events.view") })) {
+  if (
+    isReader({
+      manager,
+      sheets: can(ws, "events.sheets"),
+      view: can(ws, "events.view"),
+      menu: canAttachMenu,
+    })
+  ) {
     redirect(`${base}/${eventId}/sheet`);
   }
 

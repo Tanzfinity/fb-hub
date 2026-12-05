@@ -43,6 +43,7 @@ export default async function EventsPage({
     manager,
     sheets: can(ws, "events.sheets"),
     view: can(ws, "events.view"),
+    menu: can(ws, "events.menu"),
   });
   const views: View[] = writer ? [...VIEWS] : ["upcoming", "past"];
   const view: View = views.includes(sp.view as View) ? (sp.view as View) : "upcoming";

@@ -20,7 +20,7 @@ const share = {
   guests: 60,
   labels: { email: "Email sheet", pdf: "Print or save as PDF", pdfHint: "hint" },
 };
-const none = { manager: false, sheets: false, view: false };
+const none = { manager: false, sheets: false, view: false, menu: false };
 
 describe("reader access", () => {
   it("a member with no events permission is a reader and not a writer", () => {
@@ -31,6 +31,11 @@ describe("reader access", () => {
     expect(isReader({ ...none, view: true })).toBe(false);
     expect(isReader({ ...none, sheets: true })).toBe(false);
     expect(isReader({ ...none, manager: true })).toBe(false);
+  });
+  it("a menu-only member (events.menu) is not a reader and opens the event page", () => {
+    const menuOnly = { ...none, menu: true };
+    expect(isReader(menuOnly)).toBe(false);
+    expect(eventHref("/app/o/events", "e1", isReader(menuOnly))).toBe("/app/o/events/e1");
   });
   it("reader list rows link to the sheet; others to the event", () => {
     expect(eventHref("/app/o/events", "e1", true)).toBe("/app/o/events/e1/sheet");

@@ -3,10 +3,10 @@
  * reads function sheets shared with them: from the issued snapshot and the event row, never
  * from rooms, tasks, organiser details or the working sheet.
  */
-export type EventsAccess = { manager: boolean; sheets: boolean; view: boolean };
+export type EventsAccess = { manager: boolean; sheets: boolean; view: boolean; menu: boolean };
 
 export function isReader(a: EventsAccess): boolean {
-  return !a.manager && !a.sheets && !a.view;
+  return !a.manager && !a.sheets && !a.view && !a.menu;
 }
 
 export function isWriter(a: Pick<EventsAccess, "manager" | "sheets">): boolean {
