@@ -26,8 +26,7 @@ async function box(page: Page, selector: string) {
  * above the viewport is fully revealed and axe does not measure contrast mid-fade.
  */
 async function scrollThrough(page: Page) {
-  // The hero entrance (opacity and transform) ends by about 2.9 s; contrast is measured after it.
-  await page.waitForTimeout(3_200);
+  await entranceDone(page);
   await page.evaluate(async () => {
     const step = Math.max(200, Math.floor(window.innerHeight / 2));
     for (let y = 0; y <= document.documentElement.scrollHeight; y += step) {
@@ -35,24 +34,41 @@ async function scrollThrough(page: Page) {
       await new Promise((resolve) => setTimeout(resolve, 60));
     }
     window.scrollTo(0, document.documentElement.scrollHeight);
-    await new Promise((resolve) => setTimeout(resolve, 400));
   });
+  await entranceDone(page);
 }
 
-async function runAxe(page: Page) {
+/** Waits until no time-based (non-scroll-linked) animation is still running. */
+async function entranceDone(page: Page) {
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        (a) =>
+          !(a.timeline instanceof DocumentTimeline) ||
+          a.playState !== "running" ||
+          a.effect?.getComputedTiming().iterations === Infinity,
+      ),
+  );
+}
+
+async function runAxe(page: Page, scope?: string) {
   await page.evaluate(axeSource);
-  return page.evaluate(async () => {
+  return page.evaluate(async (scopeSelector) => {
     const axe = (
       window as unknown as { axe: { run: (c: unknown, o: unknown) => Promise<unknown> } }
     ).axe;
-    const result = (await axe.run(document, {
-      runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"] },
-    })) as { violations: { id: string; nodes: { target: unknown; html: string }[] }[] };
+    const result = (await axe.run(
+      scopeSelector ? document.querySelector(scopeSelector)! : document,
+      {
+        runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"] },
+      },
+    )) as { violations: { id: string; nodes: { target: unknown; html: string }[] }[] };
     return result.violations.map((v) => ({
       id: v.id,
       nodes: v.nodes.map((n) => `${JSON.stringify(n.target)} ${n.html.slice(0, 120)}`),
     }));
-  });
+  }, scope);
 }
 
 test.describe("Landing page", () => {
@@ -93,15 +109,18 @@ test.describe("Landing page", () => {
       .evaluateAll((els) => els.map((el) => getComputedStyle(el).getPropertyValue("--n").trim()));
     expect(values).toEqual(["23", "140", "37", "86"]);
 
-    const hidden = await page.evaluate(() => {
+    const { matched, hidden } = await page.evaluate(() => {
       const out: string[] = [];
+      let matched = 0;
       for (const el of document.querySelectorAll<HTMLElement>("[class]")) {
         const tokens = String(el.className).split(/\s+/);
         if (!tokens.some((t) => /_(reveal|enter\d*)$/.test(t))) continue;
+        matched += 1;
         if (Number(getComputedStyle(el).opacity) < 1) out.push(el.className);
       }
-      return out;
+      return { matched, hidden: out };
     });
+    expect(matched).toBeGreaterThan(0);
     expect(hidden).toEqual([]);
   });
 
@@ -127,7 +146,8 @@ test.describe("Landing page", () => {
     await page.evaluate(() => localStorage.setItem("fbhub-theme", "dark"));
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    // The page root (not <body>) sets the light background; it covers the whole viewport.
+    const body = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    expect(body).toBe("rgb(244, 246, 248)");
     const root = await page
       .locator(byClass("page"))
       .first()
@@ -173,4 +193,40 @@ test.describe("Landing page", () => {
       });
     }
   }
+
+  for (const width of [1440, 390]) {
+    test(`axe finds no violations with reduced motion at the top at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto("/");
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      expect(await runAxe(page)).toEqual([]);
+    });
+  }
+
+  test("a heading centred in the viewport is fully revealed", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    const heading = page.locator("#managers-title");
+    await heading.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await expect.poll(() => heading.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+  });
+
+  test("axe finds no violations in any module panel at 1440px", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    const tabs = page.getByRole("tab");
+    await expect(tabs).toHaveCount(5);
+    for (let i = 0; i < 5; i += 1) {
+      await tabs.nth(i).click();
+      const panel = page.getByRole("tabpanel");
+      await expect(panel).toBeVisible();
+      await panel.evaluate((el) => el.scrollIntoView({ block: "center" }));
+      await entranceDone(page);
+      const id = await panel.getAttribute("id");
+      expect(await runAxe(page, `#${id}`)).toEqual([]);
+    }
+  });
 });

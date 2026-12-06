@@ -1,6 +1,12 @@
 /* Landing page: the light marketing palette, pinned so a saved dark theme never darkens it.
    Every themed token in globals.css is re-declared here with its exact light value, so shared
    components (Logo, Button, badges) read light values inside the page. Keep in step with globals.css. */
+/* Landing route only: keep the overscroll area light under a saved dark theme. */
+:global(html):has(.page),
+:global(body):has(.page) {
+  background: #f4f6f8; /* = light --background */
+  color-scheme: light;
+}
 .page {
   --background: #f4f6f8; /* = light --background */
   --surface: #ffffff; /* = light --surface */
