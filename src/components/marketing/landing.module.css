@@ -62,6 +62,10 @@
   --screen-success-ink: #0d5a3f;
   --screen-tab-bar: #fbfcfd;
   --screen-tab-icon: #cfd8e2;
+  --screen-success: #127250;
+  --screen-hairline: #edf1f5;
+  --screen-dashed: #b8c4d1;
+  --screen-teal-bg: #effaf8;
 }
 
 /* Phone */
@@ -693,6 +697,209 @@
   }
   .heroPhone {
     --w: 122px;
+  }
+}
+
+/* Feature screens: manager tablet and the two team phones (each a single role="img"). */
+.featureTablet {
+  max-width: 100%;
+}
+/* Em sizes below resolve against 13px at the default 560px width and scale with --w. */
+.featureTablet .tabletScreen {
+  font-size: calc(var(--w) * 0.0232);
+}
+.tabletTitle {
+  padding: 0.6em 1.6em 0.3em;
+  font-size: 1.4em;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.tabletBody {
+  padding: 0.6em 1.6em 1.6em;
+}
+.propertyGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.2em;
+}
+.property {
+  border-radius: 1em;
+  background: var(--screen-white);
+  border: 1px solid var(--screen-card-line);
+  padding: 1.2em;
+}
+.propertyDanger {
+  border-top: 3px solid var(--screen-danger);
+}
+.propertySuccess {
+  border-top: 3px solid var(--screen-success);
+}
+.propertyHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5em;
+}
+.pill {
+  font-size: 0.85em;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 0.25em 0.65em;
+  white-space: nowrap;
+}
+.pillDanger {
+  color: var(--screen-danger-ink);
+  background: var(--screen-danger-bg);
+}
+.pillSuccess {
+  color: var(--screen-success-ink);
+  background: var(--screen-success-bg);
+}
+.stats {
+  display: flex;
+  gap: 1.4em;
+  margin: 1em 0 0.8em;
+}
+.statValue {
+  font-size: 2em;
+  font-weight: 800;
+}
+.statLabel {
+  font-size: 0.85em;
+  color: var(--screen-muted);
+}
+.propertyFoot {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5em;
+  border-top: 1px solid var(--screen-hairline);
+  padding-top: 0.6em;
+}
+.valueDanger {
+  color: var(--screen-danger);
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1em;
+  margin-top: 1.1em;
+}
+.tile {
+  background: var(--screen-white);
+  border: 1px solid var(--screen-card-line);
+  border-radius: 0.8em;
+  padding: 0.8em;
+  font-size: 0.92em;
+  color: var(--screen-muted);
+}
+.tile b {
+  display: block;
+  font-size: 1.6em;
+  color: var(--screen-ink);
+}
+
+.teamPhones {
+  display: flex;
+  gap: 28px;
+  justify-content: center;
+  padding: 20px 0 60px;
+}
+.teamPhone {
+  --w: 230px;
+}
+.teamPhoneLeft {
+  transform: rotate(-4deg);
+}
+.teamPhoneRight {
+  transform: rotate(4deg) translateY(40px);
+}
+.reading {
+  background: var(--screen-bg);
+  border-radius: 12px;
+  padding: 11px;
+}
+.readingRule {
+  color: var(--screen-muted);
+  font-size: 0.85em;
+}
+.readingValue {
+  font-size: 2.3em;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  margin-top: 4px;
+}
+.readingStatus {
+  color: var(--screen-success-ink);
+  font-weight: 700;
+  font-size: 0.9em;
+}
+.readings {
+  margin-top: 10px;
+  line-height: 2;
+  font-size: 0.92em;
+}
+.readings > div {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--screen-hairline);
+}
+.readings > div:last-child {
+  border-bottom: 0;
+}
+.muted {
+  color: var(--screen-muted);
+}
+.appButton {
+  margin-top: 10px;
+  background: var(--screen-teal);
+  color: var(--screen-on-teal);
+  border-radius: 10px;
+  text-align: center;
+  padding: 9px;
+  font-weight: 700;
+}
+.categories {
+  display: grid;
+  gap: 7px;
+  font-size: 0.95em;
+}
+.categories span {
+  border: 1px solid var(--screen-card-line);
+  border-radius: 10px;
+  padding: 9px 11px;
+}
+.categories .categoryOn {
+  border: 2px solid var(--screen-teal);
+  background: var(--screen-teal-bg);
+  padding: 8px 10px;
+  font-weight: 700;
+}
+.photoBox {
+  margin-top: 10px;
+  border: 1px dashed var(--screen-dashed);
+  border-radius: 10px;
+  padding: 9px;
+  text-align: center;
+  color: var(--screen-muted);
+}
+.noteBox {
+  margin-top: 8px;
+  border: 1px solid var(--screen-card-line);
+  border-radius: 10px;
+  padding: 9px;
+  color: var(--screen-muted);
+  min-height: 3.2em;
+}
+@media (max-width: 640px) {
+  .teamPhones {
+    gap: 16px;
+  }
+  .teamPhone {
+    --w: 150px;
+  }
+  .teamPhoneRight {
+    transform: rotate(4deg) translateY(24px);
   }
 }
 
