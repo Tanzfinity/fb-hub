@@ -58,12 +58,31 @@ describe("wording", () => {
   it("keeps the guest-details sentence for hotel systems only", () => {
     expect(section?.topNote).toBeTruthy();
     expect(section?.topNote).not.toMatch(/guest/i);
-    expect(section?.pmsNote).toMatch(/not guest details/);
+    expect(section?.pmsNote).toMatch(/never stored/);
+    expect(section?.pmsNote).not.toMatch(/counts only, not guest details/);
   });
 
   it("claims no item data for tills researched without it", () => {
     for (const k of ["toast", "tevalis", "zonal", "vita_mojo"])
       expect(items?.[k]?.where, k).not.toMatch(/items sold/i);
+  });
+
+  it("gives every category a heading for what moves, and outbound ones do not say it comes in", () => {
+    const headings = (section as { detail?: { brings?: Record<string, string> } } | undefined)
+      ?.detail?.brings;
+    for (const i of INTEGRATIONS) expect(headings?.[i.category], i.key).toBeTruthy();
+    expect(headings?.payroll).not.toMatch(/comes into/i);
+    expect(headings?.accounting).not.toMatch(/comes into/i);
+  });
+
+  it("names the RezLynx operator code, not a user name", () => {
+    expect(items?.rezlynx?.needs).toMatch(/operator code/);
+    expect(items?.rezlynx?.needs).not.toMatch(/user name/);
+  });
+
+  it("matches the Little Hotelier summary to its list", () => {
+    expect(items?.little_hotelier?.brings?.some((b) => /Occupancy/.test(b))).toBe(true);
+    expect(items?.little_hotelier?.summary).toMatch(/occupancy/);
   });
 
   it("describes RezLynx in the future tense while it is in development", () => {
@@ -100,6 +119,7 @@ describe("logo files", () => {
     expect(logoAltName(getIntegration("opera_cloud")!)).toBe("Oracle");
     expect(logoAltName(getIntegration("zettle")!)).toBe("PayPal");
     expect(logoAltName(getIntegration("mews")!)).toBe("Mews");
+    expect(logoAltName(getIntegration("sumup_pos")!)).toBe("SumUp");
   });
 });
 

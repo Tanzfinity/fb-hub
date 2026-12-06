@@ -6759,7 +6759,7 @@
     "description": "The hotel systems, tills, accounting and payroll software Taventra Hub plans to connect to.",
     "intro": "The systems Taventra Hub plans to connect to. Choose one to see what it will do.",
     "topNote": "Connecting a system may need an account or approval from its supplier. Taventra Hub keeps only the data it needs.",
-    "pmsNote": "From hotel systems it takes counts only, not guest details.",
+    "pmsNote": "From hotel systems it keeps only daily counts: guest details are read only to count them and are never stored.",
     "ownersNote": "Logos and names belong to their owners. Showing them does not mean the owner endorses or partners with Taventra Hub.",
     "categories": {
       "pms": "Hotel systems (PMS)",
@@ -6775,7 +6775,12 @@
     "back": "All integrations",
     "detail": {
       "summary": "What it will do",
-      "brings": "What comes into Taventra Hub",
+      "brings": {
+        "pms": "What comes into Taventra Hub",
+        "epos": "What comes into Taventra Hub",
+        "accounting": "What Taventra Hub uses from your accounts",
+        "payroll": "What Taventra Hub sends"
+      },
       "where": "Where you will see it",
       "needs": "What your business needs"
     },
@@ -6789,7 +6794,7 @@
           "Occupancy %, from the rooms you have to sell"
         ],
         "where": "You will see them in rota planning (the week plan and the board) and on the Today screen, for the property you choose.",
-        "needs": "A Guestline RezLynx account. Guestline supplies the connection details (Site ID, Interface ID, user name and password); ask your Guestline representative."
+        "needs": "A Guestline RezLynx account. Guestline supplies the connection details (Site ID, Interface ID, operator code and password); ask your Guestline representative."
       },
       "mews": {
         "summary": "We plan to bring each day's arrivals, departures, guests in house and occupancy from Mews into Taventra Hub.",
@@ -6804,7 +6809,7 @@
         "needs": "A Cloudbeds account. Cloudbeds includes API access in its Premium and Enterprise plans; on other plans it is a paid add-on from Cloudbeds. Integrations go through Cloudbeds's partner certification."
       },
       "little_hotelier": {
-        "summary": "We plan to bring each day's reservation counts from Little Hotelier into Taventra Hub: arrivals, departures and guests in house.",
+        "summary": "We plan to bring each day's reservation counts from Little Hotelier into Taventra Hub: arrivals, departures and guests in house, with occupancy worked out from the rooms you have to sell.",
         "brings": [
           "Arrivals",
           "Departures",
@@ -6921,7 +6926,7 @@
       "payroll_csv": {
         "summary": "We plan to let you download approved hours as a file your payroll software can import.",
         "brings": [
-          "Nothing comes in: Taventra Hub makes a file of approved hours for your payroll software"
+          "A file of approved hours for your payroll software to import (nothing comes back in)"
         ],
         "where": "Time and attendance, next to the existing payroll export.",
         "needs": "BrightPay, Sage 50 Payroll, Moneysoft Payroll Manager or IRIS Payroll Business. Each can import hours from a file; no supplier account or approval is needed."

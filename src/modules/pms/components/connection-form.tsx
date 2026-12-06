@@ -105,7 +105,7 @@ export function ConnectionForm({
               <Input
                 name="siteId"
                 required
-                maxLength={32}
+                maxLength={40}
                 autoComplete="off"
                 defaultValue={details.siteId ?? ""}
               />

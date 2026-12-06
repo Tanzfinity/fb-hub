@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { figuresByDay, isStale, occupancyLabel, syncTime } from "./format";
+import { figuresByDay, isStale, occupancyLabel, showTodayCard, syncTime } from "./format";
 
 describe("occupancyLabel", () => {
   it("is null when there is no occupancy (rooms to sell missing)", () => {
@@ -53,5 +53,23 @@ describe("syncTime", () => {
   it("uses London summer time", () => {
     const summer = Date.parse("2026-07-01T15:00:00Z");
     expect(syncTime("2026-07-01T08:05:00Z", summer)).toBe("09:05");
+  });
+});
+
+describe("showTodayCard", () => {
+  it("is hidden on a property with no figures for people who cannot set up the hotel system", () => {
+    expect(showTodayCard([], false)).toBe(false);
+  });
+
+  it("shows the empty card, with its settings link, to people who can set it up", () => {
+    expect(showTodayCard([], true)).toBe(true);
+  });
+
+  it("shows whenever there are figures", () => {
+    expect(showTodayCard([{ day: "2026-12-06" }], false)).toBe(true);
+  });
+
+  it("is hidden when the figures could not be read", () => {
+    expect(showTodayCard(null, true)).toBe(false);
   });
 });

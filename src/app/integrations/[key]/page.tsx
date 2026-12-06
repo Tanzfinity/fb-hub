@@ -63,7 +63,7 @@ export default async function IntegrationPage({ params }: PageProps<"/integratio
         </section>
         <section aria-labelledby="brings" className="p-5">
           <h2 id="brings" className="font-semibold">
-            {t("detail.brings")}
+            {t(`detail.brings.${integration.category}`)}
           </h2>
           <ul className="mt-2 list-disc space-y-1 pl-5">
             {brings.map((b) => (

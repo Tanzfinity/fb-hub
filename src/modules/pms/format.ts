@@ -27,3 +27,13 @@ export function syncTime(syncedAt: string, now: number): string {
   const sameDay = londonToday(new Date(syncedAt)) === londonToday(new Date(now));
   return sameDay ? formatClock(syncedAt) : formatDateTime(syncedAt);
 }
+
+/**
+ * Whether Today shows the hotel figures card: when the property has figures, or when the
+ * person can set up the hotel system (they get the empty card with its settings link). A
+ * property with no hotel system otherwise shows nothing, instead of "No figures yet" forever.
+ */
+export function showTodayCard(rows: readonly unknown[] | null, canManage: boolean): boolean {
+  if (!rows) return false;
+  return rows.length > 0 || canManage;
+}

@@ -79,7 +79,10 @@ export const INTEGRATIONS: Integration[] = [
     logoOwner: "PayPal",
   },
   planned("epos", "sumup", "SumUp (card payments)", "/integrations/sumup.svg"),
-  planned("epos", "sumup_pos", "SumUp POS (formerly Goodtill)", "/integrations/sumup.svg"),
+  {
+    ...planned("epos", "sumup_pos", "SumUp POS (formerly Goodtill)", "/integrations/sumup.svg"),
+    logoOwner: "SumUp",
+  },
   planned("epos", "epos_now", "Epos Now"),
   planned("epos", "lightspeed", "Lightspeed Restaurant (K-Series)", "/integrations/lightspeed.svg"),
   planned("epos", "toast", "Toast"),

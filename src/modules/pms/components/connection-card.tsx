@@ -77,9 +77,13 @@ export async function ConnectionCard({
               <dt className="text-muted-foreground">{t("roomsLabel")}</dt>
               <dd>{connection.rooms_to_sell ?? t("roomsNotSet")}</dd>
             </dl>
-            {state === "partial" ? <Alert tone="warning">{t("partialNote")}</Alert> : null}
+            {state === "partial" ? (
+              <Alert tone="warning" live={false}>
+                {t("partialNote")}
+              </Alert>
+            ) : null}
             {state === "auth" || state === "timeout" || state === "fault" ? (
-              <Alert tone="danger" title={t(`status.${state}`)}>
+              <Alert tone="danger" title={t(`status.${state}`)} live={false}>
                 {t("errorNote")}
               </Alert>
             ) : null}

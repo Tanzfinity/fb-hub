@@ -21,7 +21,7 @@ import { WorkingToday } from "@/modules/rota/components/working-today";
 import { ClockFeed } from "@/modules/time/components/clock-feed";
 import { PmsTodayCard } from "@/modules/pms/components/pms-today-card";
 import { getFigures } from "@/modules/pms/queries";
-import { figuresByDay } from "@/modules/pms/format";
+import { figuresByDay, showTodayCard } from "@/modules/pms/format";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, isFrontline, type Workspace } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
@@ -347,7 +347,7 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
           </Suspense>
         ) : null}
 
-        {pmsOn && pmsRows ? (
+        {pmsOn && showTodayCard(pmsRows, can(ws, "pms.manage")) ? (
           <PmsTodayCard
             figures={pmsToday}
             tomorrow={pmsTomorrow}

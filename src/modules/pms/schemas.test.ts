@@ -37,8 +37,8 @@ describe("connectionSchema", () => {
   });
 
   it("limits the live field lengths and the interface number", () => {
-    expect(connectionSchema.safeParse({ ...live, siteId: "x".repeat(32) }).success).toBe(true);
-    expect(connectionSchema.safeParse({ ...live, siteId: "x".repeat(33) }).success).toBe(false);
+    expect(connectionSchema.safeParse({ ...live, siteId: "x".repeat(40) }).success).toBe(true);
+    expect(connectionSchema.safeParse({ ...live, siteId: "x".repeat(41) }).success).toBe(false);
     expect(connectionSchema.safeParse({ ...live, interfaceId: "0" }).success).toBe(false);
     expect(connectionSchema.safeParse({ ...live, interfaceId: "99999" }).success).toBe(true);
     expect(connectionSchema.safeParse({ ...live, interfaceId: "100000" }).success).toBe(false);

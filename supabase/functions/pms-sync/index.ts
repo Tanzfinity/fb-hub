@@ -11,7 +11,6 @@
 // Logs hold the job ID, the outcome and counts only: never bodies, credentials, session IDs or
 // names. SUPABASE_URL and the service key are provided by Supabase; no other secret is used.
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.49.4";
-import { londonDate } from "../_shared/rezlynx/count.ts";
 import { MAX_REPLY_BYTES, runSync, type ClaimedJob, type Post } from "../_shared/rezlynx/run.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -81,10 +80,12 @@ const httpPost =
   };
 
 async function sync(db: SupabaseClient, jobId: string, job: ClaimedJob): Promise<void> {
+  // "Today" is the claimed window's first day (London today when the job was claimed), so a
+  // sync that runs past midnight still counts the same window it searched.
   const result = await runSync(
     job,
     httpPost(AbortSignal.timeout(RUN_TIMEOUT_MS)),
-    londonDate(new Date().toISOString()),
+    job.window_start,
   );
   if (result.ok) {
     const { error } = await db.rpc("pms_write_figures", {

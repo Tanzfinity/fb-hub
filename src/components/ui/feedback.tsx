@@ -37,17 +37,24 @@ const alertIcons = {
   danger: XCircle,
 } as const;
 
-/** Inline banner for persistent messages (errors, confirmations). */
+/**
+ * Inline banner for persistent messages (errors, confirmations). By default it is a live
+ * region (danger: role="alert", others: role="status"). Pass `live={false}` for a stored state
+ * shown on page load (e.g. the last sync failed), so screen readers do not announce it on
+ * every visit.
+ */
 export function Alert({
   tone = "info",
   title,
   children,
   className,
+  live = true,
 }: {
   tone?: keyof typeof alertIcons;
   title?: string;
   children?: React.ReactNode;
   className?: string;
+  live?: boolean;
 }) {
   const Icon = alertIcons[tone];
   const toneClass = {
@@ -65,7 +72,7 @@ export function Alert({
 
   return (
     <div
-      role={tone === "danger" ? "alert" : "status"}
+      role={live ? (tone === "danger" ? "alert" : "status") : undefined}
       className={cn("flex gap-3 rounded-md border p-4 text-sm", toneClass, className)}
     >
       <Icon className={cn("mt-0.5 size-5 shrink-0", iconClass)} aria-hidden />

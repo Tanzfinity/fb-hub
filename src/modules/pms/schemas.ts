@@ -3,6 +3,8 @@ import { z } from "zod";
 /**
  * RezLynx endpoints the app offers. Mirrors the keys in private.pms_endpoints (an allow-list
  * changed only by migrations); the database checks the key again. Never a free-text URL.
+ * Adding an endpoint changes three places: private.pms_endpoints (a migration), this list, and
+ * ALLOWED_HOST in supabase/functions/_shared/rezlynx/run.ts (then redeploy pms-sync).
  */
 export const ENDPOINT_KEYS = ["rezlynx_gateway"] as const;
 export type EndpointKey = (typeof ENDPOINT_KEYS)[number];
@@ -16,6 +18,8 @@ const text = (max: number) => z.string().trim().min(1).max(max);
 const optional = <T extends z.ZodType>(schema: T) => z.preprocess(emptyToNull, schema.nullable());
 const required = <T extends z.ZodType>(schema: T) => z.preprocess(emptyToNull, schema);
 
+// Interface ID (99999) and password (128) are stricter here than in the database (any positive
+// integer; 200 characters), which is safe; Site ID and operator code match it (40).
 const interfaceId = z.coerce.number().int().min(1).max(99999);
 const rooms = z.coerce.number().int().min(1).max(5000);
 const endpoint = z.enum(ENDPOINT_KEYS);
@@ -25,7 +29,7 @@ const password = z.string().min(1).max(128);
 const practiceSchema = z.object({
   mode: z.literal("practice"),
   // Details already entered stay with the connection, so going back to live is quick.
-  siteId: optional(text(32)),
+  siteId: optional(text(40)),
   interfaceId: optional(interfaceId),
   operatorCode: optional(text(40)),
   endpointKey: optional(endpoint),
@@ -34,7 +38,7 @@ const practiceSchema = z.object({
 
 const liveSchema = z.object({
   mode: z.literal("live"),
-  siteId: required(text(32)),
+  siteId: required(text(40)),
   interfaceId: required(interfaceId),
   operatorCode: required(text(40)),
   endpointKey: required(endpoint),
