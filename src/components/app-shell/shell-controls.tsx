@@ -4,8 +4,10 @@ import { useRef, useSyncExternalStore, useTransition } from "react";
 import { usePathname } from "next/navigation";
 import { ChevronRight, MapPin, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { setCurrentProperty } from "@/core/property-actions";
-import { isNavItemActive } from "./nav-link";
-import type { NavSection } from "./nav-items";
+import { isNavItemActive } from "./nav-model";
+import type { NavItem } from "./nav-link";
+
+export type NavSection = { label: string; items: NavItem[] };
 
 /* ---------- Collapsible sidebar (icons only), remembered on this device ---------- */
 

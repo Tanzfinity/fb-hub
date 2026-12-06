@@ -10,9 +10,12 @@ import {
   CalendarDays,
   Building2,
   ClipboardCheck,
+  CircleHelp,
   ClipboardList,
   Clock,
   Home,
+  Hotel,
+  LayoutGrid,
   Inbox,
   ListChecks,
   Megaphone,
@@ -26,18 +29,20 @@ import {
   UserRound,
   Users,
   UtensilsCrossed,
-  Sunrise,
+  Sun,
   Wrench,
   Package,
   PartyPopper,
   Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { isNavItemActive } from "./nav-model";
 
 // Icons are resolved on the client so server components can pass plain strings.
 const ICONS: Record<string, LucideIcon> = {
   home: Home,
-  today: Sunrise,
+  overview: LayoutGrid,
+  today: Sun,
   settings: Settings,
   actions: ListChecks,
   checklists: ClipboardCheck,
@@ -63,6 +68,13 @@ const ICONS: Record<string, LucideIcon> = {
   stock: Package,
   events: PartyPopper,
   assistant: Sparkles,
+  help: CircleHelp,
+  // Navigation groups
+  shift: ClipboardList,
+  safety: ShieldCheck,
+  people: Users,
+  property: Hotel,
+  knowHow: BookOpen,
 };
 
 export type NavItem = {
@@ -77,16 +89,9 @@ export type NavItem = {
   match?: string[];
   /** Path prefixes that belong to a different entry. */
   exclude?: string[];
+  /** Opens outside the workspace, in a new tab (Help). */
+  external?: boolean;
 };
-
-const under = (pathname: string, prefix: string) =>
-  pathname === prefix || pathname.startsWith(`${prefix}/`);
-
-export function isNavItemActive(item: NavItem, pathname: string) {
-  if (item.exclude?.some((p) => under(pathname, p))) return false;
-  if (item.exact) return pathname === item.href;
-  return [item.href, ...(item.match ?? [])].some((p) => under(pathname, p));
-}
 
 function useIsActive(item: NavItem) {
   return isNavItemActive(item, usePathname());

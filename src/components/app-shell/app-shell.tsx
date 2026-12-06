@@ -16,7 +16,8 @@ import { SignOutForm } from "@/components/push/sign-out-form";
 import { isFrontline, type OrganisationSummary, type Workspace } from "@/core/tenancy";
 import type { Property } from "@/core/properties";
 import { formatDateTime } from "@/core/time";
-import { buildManagerTabs, buildNavSections, buildStaffTabs } from "./nav-items";
+import { buildManagerTabs, buildNav, buildStaffTabs } from "./nav-items";
+import { flattenNav } from "./nav-model";
 import { Breadcrumbs, PropertySelect, SidebarToggle } from "./shell-controls";
 import { BottomTabLink, SidebarLink, type NavItem } from "./nav-link";
 import { ThemeSwitch } from "./theme-switch";
@@ -47,7 +48,11 @@ export async function AppShell({
   const tl = await getTranslations("legal");
   const base = `/app/${workspace.organisation.slug}`;
 
-  const sections = await buildNavSections(workspace);
+  const nav = await buildNav(workspace);
+  // Temporary until the grouped sidebar lands: one list, groups only for breadcrumbs.
+  const sections = nav.entries.flatMap((e) =>
+    e.kind === "group" ? [{ label: e.label, items: e.items }] : [],
+  );
   // Phones: frontline staff get Home, Tasks, Briefing, Alerts and Me; managers get
   // Overview, Briefing, Approvals, Tasks and More (which lists everything).
   const mobileItems: NavItem[] = isFrontline(workspace)
@@ -81,16 +86,11 @@ export async function AppShell({
             />
           </div>
           <nav aria-label="Main" className="flex flex-1 flex-col gap-4 overflow-y-auto px-3">
-            {sections.map((section) => (
-              <div key={section.label} className="flex flex-col gap-0.5">
-                <p className="text-muted-foreground collapsed:sr-only px-3 pb-1 text-[11px] font-semibold tracking-wider uppercase">
-                  {section.label}
-                </p>
-                {section.items.map((item) => (
-                  <SidebarLink key={item.href} item={item} />
-                ))}
-              </div>
-            ))}
+            <div className="flex flex-col gap-0.5">
+              {flattenNav(nav).map((item) => (
+                <SidebarLink key={item.href} item={item} />
+              ))}
+            </div>
           </nav>
           <div className="border-border border-t p-3">
             <div className="collapsed:hidden">
