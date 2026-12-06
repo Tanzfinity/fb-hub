@@ -4,14 +4,16 @@
 -- T09 stale line ids, T10 applying a template, T11 closed events, T12 extra fields on issued sheets,
 -- T13 named readers, T14 department readers, T15 who assigns readers and who reads the reader rows,
 -- T16 reader notifications (none while reopened) and removal, T17 share audit, T18 events.menu permission, T19 adding
--- menu versions, T20 who sees menus and their files, T21 menus on issued sheets and withdrawal.
+-- menu versions, T20 who sees menus and their files, T21 menus on issued sheets and withdrawal, T22 database rules
+-- (constraint timing, lock then re-check, Owner roles hold events.menu), T23 menu-only and sheets-only roles,
+-- T24 reader limits and refusals, T25 isolation across every table once all hold rows.
 -- Self-rolling-back. success -> "EVENTS SHEETS TESTS PASSED (n/n)". Development database only.
 do $t$
 declare
-  -- uo: owner; um: manager at both sites; uv: supervisor at site 1; us: team member (given
+  -- uo: owner; um: manager at both sites; us: team member (given
   -- events.sheets in the fixture) at site 1; us2: the same at site 2 only; ub: owner of another
   -- organisation; uvo: view-only member (events.view without events.sheets) at site 1
-  uo uuid := gen_random_uuid(); um uuid := gen_random_uuid(); uv uuid := gen_random_uuid();
+  uo uuid := gen_random_uuid(); um uuid := gen_random_uuid();
   us uuid := gen_random_uuid(); us2 uuid := gen_random_uuid(); ub uuid := gen_random_uuid();
   uvo uuid := gen_random_uuid();
   -- readers (a role with no events permission): uk1 kitchen at site 1, uk2 kitchen at site 2,
@@ -20,16 +22,16 @@ declare
   upo uuid := gen_random_uuid();
   -- menus: uhc head chef at site 1; e8 provisional event at site 1, e9 for the version cap
   uhc uuid := gen_random_uuid(); e8 uuid; e9 uuid; mid uuid; p1 text; p2 text; p3 text; px text; lo_n int;
+  -- umo: a custom role with only events.menu at site 1; uso: only events.sheets at site 1
+  umo uuid := gen_random_uuid(); uso uuid := gen_random_uuid(); sp1 uuid; sp2 uuid; fn text; def text;
   r_none uuid; dk uuid; dbar uuid; dfar uuid; e7 uuid; ids uuid[];
   e5 uuid; e6 uuid; f2v int; lo uuid; tpx uuid; f3 uuid; tp2 uuid; lp uuid; lu uuid; mvo uuid; r_vo uuid; e1 uuid; e2 uuid; e3 uuid; e4 uuid; f1 uuid; tn text; sc_i int; f2 uuid; tp uuid; msg text; st text; sc timestamptz; txt text;
   sfx text := substr(md5(random()::text), 1, 8);
-  org_a uuid; org_b uuid; loc uuid; loc2 uuid; mm uuid; mv uuid; ms uuid; ms2 uuid;
-  hall uuid; garden uuid; far uuid; ev1 uuid; ev2 uuid; ev3 uuid; past uuid; t1 uuid; t2 uuid;
+  org_a uuid; org_b uuid; loc uuid; loc2 uuid; mm uuid; ms uuid; ms2 uuid;
   n int; ok boolean; npass int := 0; v int; rep jsonb; snap jsonb;
   d0 timestamptz := date_trunc('day', now()) + interval '5 days 18 hours';
   c_o text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_m text := json_build_object('sub', um, 'role', 'authenticated', 'aal', 'aal1')::text;
-  c_v text := json_build_object('sub', uv, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_s text := json_build_object('sub', us, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_s2 text := json_build_object('sub', us2, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_vo text := json_build_object('sub', uvo, 'role', 'authenticated', 'aal', 'aal1')::text;
@@ -39,11 +41,13 @@ declare
   c_bar text := json_build_object('sub', ubar, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_po text := json_build_object('sub', upo, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_hc text := json_build_object('sub', uhc, 'role', 'authenticated', 'aal', 'aal1')::text;
+  c_mo text := json_build_object('sub', umo, 'role', 'authenticated', 'aal', 'aal1')::text;
+  c_so text := json_build_object('sub', uso, 'role', 'authenticated', 'aal', 'aal1')::text;
 begin
   insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
   select x, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
          'ev-' || substr(x::text, 1, 8) || '-' || sfx || '@example.test', now(), now(), now()
-  from unnest(array[uo, um, uv, us, us2, ub, uvo, uk1, uk2, ubar, upo, uhc]) as x;
+  from unnest(array[uo, um, us, us2, ub, uvo, uk1, uk2, ubar, upo, uhc, umo, uso]) as x;
   insert into public.access_grants (email) select email from auth.users where email like '%' || sfx || '%' on conflict do nothing;
 
   perform set_config('request.jwt.claims', c_o, true);
@@ -82,7 +86,7 @@ begin
   perform set_config('request.jwt.claims', c_o, true);
   insert into public.locations (organisation_id, name) values (org_a, 'Site A2') returning id into loc2;
   insert into public.memberships (organisation_id, user_id, role_id)
-  select org_a, x.u, r.id from (values (um, 'manager'), (uv, 'supervisor'), (us, 'team_member'), (us2, 'team_member')) x(u, k)
+  select org_a, x.u, r.id from (values (um, 'manager'), (us, 'team_member'), (us2, 'team_member')) x(u, k)
   join public.roles r on r.organisation_id = org_a and r.key = x.k;
   insert into public.roles (organisation_id, key, name, is_system) values (org_a, 'ev_view_only', 'EV view only', false)
   returning id into r_vo;
@@ -93,11 +97,10 @@ begin
   select org_a, r.id, 'events.sheets' from public.roles r where r.organisation_id = org_a and r.key = 'team_member'
   on conflict do nothing;
   select id into mm from public.memberships where organisation_id = org_a and user_id = um;
-  select id into mv from public.memberships where organisation_id = org_a and user_id = uv;
   select id into ms from public.memberships where organisation_id = org_a and user_id = us;
   select id into ms2 from public.memberships where organisation_id = org_a and user_id = us2;
   insert into public.employee_assignments (organisation_id, membership_id, location_id)
-  values (org_a, mm, loc), (org_a, mm, loc2), (org_a, mv, loc), (org_a, ms, loc), (org_a, ms2, loc2);
+  values (org_a, mm, loc), (org_a, mm, loc2), (org_a, ms, loc), (org_a, ms2, loc2);
   select id into mvo from public.memberships where organisation_id = org_a and user_id = uvo;
   insert into public.employee_assignments (organisation_id, membership_id, location_id) values (org_a, mvo, loc);
   insert into public.organisation_modules (organisation_id, module_key)
@@ -343,16 +346,24 @@ begin
   exception when others then st := sqlstate; end;
   reset role;
   if st is distinct from 'P0001' then raise exception 'EVENTS SHEETS TEST FAILED: T07 bad section accepted (%)', st; end if;
-  -- an answer to a real field must be text of up to 500 characters (unknown keys are still dropped)
+  -- an answer to a real field must be text of up to 500 characters (unknown keys are still dropped);
+  -- a number is not an answer, and JSON null means no answer
   set local role authenticated;
   foreach rep in array array[jsonb_build_object(f1::text, 5), jsonb_build_object(f1::text, repeat('x', 501))] loop
     msg := null; st := null;
     begin perform public.ev_save_template(org_a, null, 'Bad answer', null, rep, '[]'::jsonb);
     exception when others then msg := sqlerrm; st := sqlstate; end;
-    if msg is distinct from 'An answer can be up to 500 characters.' or st is distinct from 'P0001' then
+    if msg is distinct from (case when rep ->> f1::text = '5' then 'The answers are not valid.' else 'An answer can be up to 500 characters.' end)
+       or st is distinct from 'P0001' then
       reset role; raise exception 'EVENTS SHEETS TEST FAILED: T07 bad answer % gave % / %', rep, st, msg; end if;
   end loop;
+  msg := null; st := null;
+  begin tpx := public.ev_save_template(org_a, null, 'Null answer', null, jsonb_build_object(f1::text, null), '[]'::jsonb);
+  exception when others then msg := sqlerrm; st := sqlstate; end;
   reset role;
+  if st is not null or (select field_values from public.ev_sheet_templates where id = tpx) is distinct from '{}'::jsonb then
+    raise exception 'EVENTS SHEETS TEST FAILED: T07 null answer gave % / %', st, msg; end if;
+  delete from public.ev_sheet_templates where id = tpx;
   select (select count(*) from jsonb_object_keys(field_values)), jsonb_array_length(lines), (lines -> 0 ->> 'unit_price_pence')::int,
          lines -> 0 ->> 'description'
     into n, v, sc_i, txt from public.ev_sheet_templates where id = tp;
@@ -739,8 +750,9 @@ begin
   if not (rep -> 'departments' @> jsonb_build_array(jsonb_build_object('id', dk, 'name', 'Kitchen', 'events_open', false),
                                                    jsonb_build_object('id', dbar, 'name', 'Bar', 'events_open', true)))
      or rep -> 'departments' @> jsonb_build_array(jsonb_build_object('id', dfar))
-     or not (rep -> 'people' @> jsonb_build_array(jsonb_build_object('id', upo), jsonb_build_object('id', ubar, 'departments', jsonb_build_array('Bar')),
-                                                 jsonb_build_object('id', uk1, 'departments', jsonb_build_array('Kitchen'))))
+     or not (rep -> 'people' @> jsonb_build_array(jsonb_build_object('id', upo, 'events_open', true),
+                                                 jsonb_build_object('id', ubar, 'departments', jsonb_build_array('Bar'), 'events_open', true),
+                                                 jsonb_build_object('id', uk1, 'departments', jsonb_build_array('Kitchen'), 'events_open', false)))
      or rep -> 'people' @> jsonb_build_array(jsonb_build_object('id', uk2)) then
     raise exception 'EVENTS SHEETS TEST FAILED: T15 reader options %', rep; end if;
   foreach txt in array array[c_vo, c_b, c_po] loop
@@ -1084,6 +1096,142 @@ begin
   if st is distinct from '42501' then raise exception 'EVENTS SHEETS TEST FAILED: T21 direct update allowed (%)', st; end if;
   npass := npass + 1;
 
-  raise exception 'EVENTS SHEETS TESTS PASSED (%/21)', npass;
+  -- T22 Database rules: the line position constraint is checked per statement unless a save
+  -- defers it; the template-line cleaner needs no definer rights; every write function checks
+  -- permission before it locks the event and again once it holds the lock (the event may have
+  -- moved property in between); every Owner role and the Owner template hold events.menu
+  if (select condeferrable and not condeferred from pg_constraint
+      where conname = 'ev_sheet_lines_event_id_position_key') is distinct from true then
+    raise exception 'EVENTS SHEETS TEST FAILED: T22 position constraint is not deferrable initially immediate'; end if;
+  if (select p.prosecdef from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
+      where ns.nspname = 'private' and p.proname = 'ev_clean_template_lines') is distinct from false then
+    raise exception 'EVENTS SHEETS TEST FAILED: T22 ev_clean_template_lines is security definer'; end if;
+  foreach fn in array array['public.ev_save_sheet(uuid,uuid,jsonb,jsonb)', 'public.ev_apply_template(uuid,uuid,uuid)',
+                            'public.ev_save_field_values(uuid,uuid,jsonb)', 'public.ev_add_menu(uuid,uuid,text,text)',
+                            'public.ev_set_sheet_readers(uuid,uuid,uuid[],uuid[])'] loop
+    def := pg_get_functiondef(fn::regprocedure);
+    txt := case when fn like 'public.ev_add_menu%' then 'private.ev_can_attach_menu(' else 'private.ev_can_write_sheet(' end;
+    if strpos(def, 'for update') = 0 or strpos(def, txt) = 0 or strpos(def, txt) > strpos(def, 'for update')
+       or strpos(substr(def, strpos(def, 'for update')), txt) = 0 then
+      raise exception 'EVENTS SHEETS TEST FAILED: T22 % does not check, lock, then check again', fn; end if;
+  end loop;
+  if not exists (select 1 from public.role_template_permissions where role_key = 'owner' and permission_key = 'events.menu')
+     or exists (select 1 from public.roles r where r.key = 'owner' and r.is_system
+                and not exists (select 1 from public.role_permissions rp where rp.role_id = r.id and rp.permission_key = 'events.menu')) then
+    raise exception 'EVENTS SHEETS TEST FAILED: T22 an Owner role or the Owner template lacks events.menu'; end if;
+  npass := npass + 1;
+
+  -- T23 A role with only events.menu opens the events at its property, provisional ones included,
+  -- and can attach a menu there; a role with only events.sheets reads the spaces and tasks at its
+  -- property. Neither sees site 2.
+  insert into public.roles (organisation_id, key, name, is_system) values (org_a, 'ev_menu_only', 'EV menu only', false) returning id into r_vo;
+  insert into public.role_permissions (organisation_id, role_id, permission_key) values (org_a, r_vo, 'events.menu');
+  insert into public.memberships (organisation_id, user_id, role_id) values (org_a, umo, r_vo);
+  insert into public.roles (organisation_id, key, name, is_system) values (org_a, 'ev_sheets_only', 'EV sheets only', false) returning id into r_vo;
+  insert into public.role_permissions (organisation_id, role_id, permission_key) values (org_a, r_vo, 'events.sheets');
+  insert into public.memberships (organisation_id, user_id, role_id) values (org_a, uso, r_vo);
+  insert into public.employee_assignments (organisation_id, membership_id, location_id)
+  select org_a, m.id, loc from public.memberships m where m.organisation_id = org_a and m.user_id in (umo, uso);
+  insert into public.ev_spaces (organisation_id, location_id, name) values (org_a, loc, 'EV hall') returning id into sp1;
+  insert into public.ev_spaces (organisation_id, location_id, name) values (org_a, loc2, 'EV far hall') returning id into sp2;
+  perform set_config('request.jwt.claims', c_mo, true);
+  set local role authenticated;
+  select count(*) into n from public.ev_events where id in (e2, e3);
+  select count(*) into v from public.ev_events where id = e4;
+  if n <> 2 or v <> 0 then reset role; raise exception 'EVENTS SHEETS TEST FAILED: T23 menu-only sees % events at site 1 / % at site 2', n, v; end if;
+  px := org_a || '/' || e2 || '/' || umo || '/provisional-menu.pdf';
+  insert into storage.objects (bucket_id, name, owner_id, metadata)
+  values ('event-menus', px, umo::text, '{"mimetype":"application/pdf","size":100}');
+  v := public.ev_add_menu(org_a, e2, px, 'Provisional menu.pdf');
+  -- the menu-only role still cannot write the sheet
+  st := null;
+  begin perform public.ev_save_sheet(org_a, e2, '[]', '[]');
+  exception when others then st := sqlstate; end;
+  reset role;
+  if v <> 1 or st is distinct from '42501' then raise exception 'EVENTS SHEETS TEST FAILED: T23 menu-only added version % / wrote sheet (%)', v, st; end if;
+  perform set_config('request.jwt.claims', c_so, true);
+  set local role authenticated;
+  select count(*) into n from public.ev_spaces where id in (sp1, sp2);
+  select count(*) into v from public.ev_spaces where id = sp1;
+  select count(*) into sc_i from public.ev_tasks where event_id = e1;
+  select count(*) into f2v from public.ev_events where id = e4;
+  reset role;
+  if n <> 1 or v <> 1 or sc_i <> 1 or f2v <> 0 then
+    raise exception 'EVENTS SHEETS TEST FAILED: T23 sheets-only sees % spaces (site 1 %), % tasks, % site 2 events', n, v, sc_i, f2v; end if;
+  npass := npass + 1;
+
+  -- T24 Refusals: a reader loses the sheet when the event is cancelled; more than 50 people; a
+  -- version that is not a whole number in the share audit; a quantity or price that is not a
+  -- whole number in a sheet save
+  perform set_config('request.jwt.claims', c_bar, true);
+  set local role authenticated;
+  select count(*) into n from public.ev_events where id = e7;
+  perform set_config('request.jwt.claims', c_m, true);
+  perform public.ev_set_status(org_a, e7, 'cancelled', 'Client cancelled');
+  perform set_config('request.jwt.claims', c_bar, true);
+  select count(*) into v from public.ev_events where id = e7;
+  select count(*) into sc_i from public.ev_sheet_versions where event_id = e7;
+  reset role;
+  if n <> 1 or v <> 0 or sc_i <> 0 then
+    raise exception 'EVENTS SHEETS TEST FAILED: T24 bar reader sees e7 % before / % after cancel (% versions)', n, v, sc_i; end if;
+  select array_agg(gen_random_uuid()) into ids from generate_series(1, 51);
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  msg := null; st := null;
+  begin perform public.ev_set_sheet_readers(org_a, e8, array[]::uuid[], ids);
+  exception when others then msg := sqlerrm; st := sqlstate; end;
+  if msg is distinct from 'Choose up to 20 departments and 50 people.' or st is distinct from 'P0001' then
+    reset role; raise exception 'EVENTS SHEETS TEST FAILED: T24 51 people gave % / %', st, msg; end if;
+  foreach txt in array array['abc', '1.5', '', ' 1', '1e2', '-1', '9999999'] loop
+    msg := null; st := null;
+    begin perform public.log_export(org_a, 'event_sheet', jsonb_build_object('event_id', e8, 'version', txt, 'via', 'pdf'));
+    exception when others then msg := sqlerrm; st := sqlstate; end;
+    if msg is distinct from 'Choose an issued version of this sheet.' or st is distinct from 'P0001' then
+      reset role; raise exception 'EVENTS SHEETS TEST FAILED: T24 share version "%" gave % / %', txt, st, msg; end if;
+  end loop;
+  foreach rep in array array['{"section":"food","description":"Soup","quantity":"abc"}'::jsonb,
+                             '{"section":"food","description":"Soup","quantity":"1e3"}'::jsonb,
+                             '{"section":"food","description":"Soup","quantity":1.5}'::jsonb,
+                             '{"section":"food","description":"Soup","quantity":9999999}'::jsonb] loop
+    msg := null; st := null;
+    begin perform public.ev_save_sheet(org_a, e8, jsonb_build_array(rep), '[]');
+    exception when others then msg := sqlerrm; st := sqlstate; end;
+    if msg not like 'Line 1 is not valid%' or st is distinct from 'P0001' then
+      reset role; raise exception 'EVENTS SHEETS TEST FAILED: T24 quantity % gave % / %', rep -> 'quantity', st, msg; end if;
+  end loop;
+  perform set_config('request.jwt.claims', c_m, true);
+  foreach rep in array array['{"section":"food","description":"Soup","unit_price_pence":"abc"}'::jsonb,
+                             '{"section":"food","description":"Soup","unit_price_pence":123456789}'::jsonb] loop
+    msg := null; st := null;
+    begin perform public.ev_save_sheet(org_a, e8, jsonb_build_array(rep), '[]');
+    exception when others then msg := sqlerrm; st := sqlstate; end;
+    if msg not like 'Line 1 is not valid%' or st is distinct from 'P0001' then
+      reset role; raise exception 'EVENTS SHEETS TEST FAILED: T24 price % gave % / %', rep -> 'unit_price_pence', st, msg; end if;
+  end loop;
+  reset role;
+  npass := npass + 1;
+
+  -- T25 Isolation once every new table holds organisation A rows: A's owner sees them (the
+  -- positive control) and the other business's owner sees none
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  select (select count(*) from public.ev_fields where organisation_id = org_a)
+       * (select count(*) from public.ev_event_field_values where organisation_id = org_a)
+       * (select count(*) from public.ev_sheet_templates where organisation_id = org_a)
+       * (select count(*) from public.ev_sheet_readers where organisation_id = org_a)
+       * (select count(*) from public.ev_menus where organisation_id = org_a)
+       * (select count(*) from public.ev_sheet_versions where organisation_id = org_a) into n;
+  perform set_config('request.jwt.claims', c_b, true);
+  select (select count(*) from public.ev_fields where organisation_id = org_a)
+       + (select count(*) from public.ev_event_field_values)
+       + (select count(*) from public.ev_sheet_templates)
+       + (select count(*) from public.ev_sheet_readers)
+       + (select count(*) from public.ev_menus)
+       + (select count(*) from public.ev_sheet_versions where organisation_id = org_a) into v;
+  reset role;
+  if n = 0 or v <> 0 then raise exception 'EVENTS SHEETS TEST FAILED: T25 owner A product % / other business sees % rows', n, v; end if;
+  npass := npass + 1;
+
+  raise exception 'EVENTS SHEETS TESTS PASSED (%/25)', npass;
 end
 $t$;
