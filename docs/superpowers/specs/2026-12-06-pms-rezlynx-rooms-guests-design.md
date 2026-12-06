@@ -1,6 +1,6 @@
 # PMS integration: RezLynx rooms and guests (design)
 
-_Date: 06/12/2026 · Status: draft for owner approval · Owner decisions quoted; everything else marked as Claude's call._
+_Date: 06/12/2026 · Status: **approved by the owner 06/12/2026** ("I approve it but one mention…", §8.4 landing page) · Owner decisions quoted; everything else marked as Claude's call._
 
 ## 1. Intent and why
 
@@ -127,6 +127,12 @@ To fetch: one search for `Resident` bookings, one `CheckedOut` search with `Depa
 - **Rota planning**, where the forecast is entered: a read-only row per day with arrivals, departures, in house and occupancy %, the sync time, and the "Practice figures" label when it applies.
 - **Today:** a small card for the selected property with today's four figures, tomorrow's arrivals and the sync time. It is hidden without `pms.view` or the module.
 - **Demo:** the Oakmere demo gets a practice connection for the hotel property, built in a new builder step. The owner must ask for a rebuild.
+
+- **Landing page (owner, 06/12/2026):** "Do not add it on the landing page as a module. Add a nice button saying Integrations or something similar and inside list all the integration that we will have available." So there is no Hotel PMS card in the landing page's module list. Instead, the landing page gets an **Integrations** button that opens a public `/integrations` page. That page lists the integrations with an honest status per entry (Claude's call on wording):
+  - "In development": RezLynx;
+  - "Planned": the systems on the shortlist in docs/INTEGRATIONS_RESEARCH.md.
+
+  Nothing says "Available" until a live connection has worked with a real customer. Vendor names are shown as plain text, with no logos or brand assets. The page states that connecting may need an account or approval from the vendor.
 
 ### 8.5 Help and docs
 
