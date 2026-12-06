@@ -13,6 +13,15 @@ import { loadApprovedChart } from "@/modules/allergens/data";
 import { matrixCell } from "@/modules/allergens/format";
 import { PrintButton } from "@/modules/time/components/print-button";
 import { TableScroll } from "@/components/ui/table-scroll";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHead,
+} from "@/components/ui/data-table";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("allergens");
@@ -62,31 +71,25 @@ export default async function AllergenChartPage({
         <Card>
           <CardContent className="pt-4 sm:pt-4">
             <TableScroll>
-              <table className="w-full border-collapse text-left text-xs">
+              <Table className="text-xs">
                 <caption className="text-muted-foreground pb-3 text-left text-sm">
                   {t("chart.legend")}{" "}
                   {t("chart.printedAt", { date: formatDateTime(new Date().toISOString()) })}
                 </caption>
-                <thead>
-                  <tr className="border-border border-b">
-                    <th scope="col" className="py-2 pr-3 align-bottom text-sm font-semibold">
-                      {t("chart.dish")}
-                    </th>
+                <TableHeader>
+                  <tr>
+                    <TableHead className="py-2 align-bottom text-sm">{t("chart.dish")}</TableHead>
                     {ALLERGEN_KEYS.map((k) => (
-                      <th
-                        key={k}
-                        scope="col"
-                        className="min-w-14 px-1 py-2 align-bottom font-semibold"
-                      >
+                      <TableHead key={k} className="min-w-14 px-1 py-2 align-bottom">
                         {t(`columnNames.${k}`)}
-                      </th>
+                      </TableHead>
                     ))}
                   </tr>
-                </thead>
-                <tbody>
+                </TableHeader>
+                <TableBody>
                   {rows.map((r) => (
-                    <tr key={r.id} className="border-border border-b align-top last:border-0">
-                      <th scope="row" className="py-2 pr-3 text-sm font-medium">
+                    <TableRow key={r.id} className="align-top">
+                      <TableRowHead className="py-2 text-sm">
                         <span className="block">{r.name}</span>
                         <span className="text-muted-foreground block text-xs font-normal">
                           {[
@@ -100,11 +103,11 @@ export default async function AllergenChartPage({
                             .filter(Boolean)
                             .join(" · ")}
                         </span>
-                      </th>
+                      </TableRowHead>
                       {ALLERGEN_KEYS.map((k) => {
                         const cell = matrixCell(r.allergens, k);
                         return (
-                          <td
+                          <TableCell
                             key={k}
                             className={
                               cell?.status === "contains"
@@ -119,13 +122,13 @@ export default async function AllergenChartPage({
                                   cell.kinds.length ? ` (${cell.kinds.map(kind).join(", ")})` : ""
                                 }`
                               : t("chart.none")}
-                          </td>
+                          </TableCell>
                         );
                       })}
-                    </tr>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </TableScroll>
           </CardContent>
         </Card>

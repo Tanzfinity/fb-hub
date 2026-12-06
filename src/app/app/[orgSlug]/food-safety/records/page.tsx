@@ -29,6 +29,14 @@ import { daysBetween, describeLimits, formatCelsius } from "@/modules/food-safet
 import { PrintButton } from "@/modules/time/components/print-button";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { TableScroll } from "@/components/ui/table-scroll";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/data-table";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("foodSafety");
@@ -211,8 +219,7 @@ export default async function FoodSafetyRecordsPage({
   const outOfRange = (logs ?? []).filter((l) => !l.in_range).length;
   const missed = cleaning.filter((c) => c.status === "missed").length;
   const rejected = (deliveries ?? []).filter((d) => d.outcome !== "accepted").length;
-  const th = "py-2 pr-3 text-left font-medium";
-  const td = "py-1.5 pr-3 align-top";
+  const td = "align-top";
 
   return (
     <div className="flex flex-col gap-6 print:gap-4">
@@ -282,25 +289,25 @@ export default async function FoodSafetyRecordsPage({
         <h2 className="text-lg font-semibold">{t("records.sections.temperatures")}</h2>
         {(logs ?? []).length ? (
           <TableScroll>
-            <table className="w-full text-sm">
-              <thead className="text-muted-foreground">
+            <Table>
+              <TableHeader>
                 <tr>
-                  <th className={th}>{t("columns.when")}</th>
-                  <th className={th}>{t("columns.equipment")}</th>
-                  <th className={th}>{t("columns.reading")}</th>
-                  <th className={th}>{t("limits.label")}</th>
-                  <th className={th}>{t("columns.by")}</th>
-                  <th className={th}>{t("columns.action")}</th>
+                  <TableHead>{t("columns.when")}</TableHead>
+                  <TableHead>{t("columns.equipment")}</TableHead>
+                  <TableHead>{t("columns.reading")}</TableHead>
+                  <TableHead>{t("limits.label")}</TableHead>
+                  <TableHead>{t("columns.by")}</TableHead>
+                  <TableHead>{t("columns.action")}</TableHead>
                 </tr>
-              </thead>
-              <tbody className="divide-border divide-y">
+              </TableHeader>
+              <TableBody>
                 {(logs ?? []).map((l) => (
-                  <tr key={l.id}>
-                    <td className={`${td} whitespace-nowrap tabular-nums`}>
+                  <TableRow key={l.id}>
+                    <TableCell className={`${td} whitespace-nowrap tabular-nums`}>
                       {formatDateTime(l.recorded_at)}
-                    </td>
-                    <td className={td}>{nameOf.get(l.equipment_id) ?? ""}</td>
-                    <td className={`${td} whitespace-nowrap tabular-nums`}>
+                    </TableCell>
+                    <TableCell className={td}>{nameOf.get(l.equipment_id) ?? ""}</TableCell>
+                    <TableCell className={`${td} whitespace-nowrap tabular-nums`}>
                       {formatCelsius(l.reading_c)}
                       {l.in_range ? null : (
                         <>
@@ -308,17 +315,19 @@ export default async function FoodSafetyRecordsPage({
                           <Badge tone="danger">{t("temperatures.outOfRange")}</Badge>
                         </>
                       )}
-                    </td>
-                    <td className={td}>{describeLimits(l.min_c, l.max_c, limitWords)}</td>
-                    <td className={td}>{names.get(l.recorded_by ?? "") ?? ""}</td>
-                    <td className={td}>
+                    </TableCell>
+                    <TableCell className={td}>
+                      {describeLimits(l.min_c, l.max_c, limitWords)}
+                    </TableCell>
+                    <TableCell className={td}>{names.get(l.recorded_by ?? "") ?? ""}</TableCell>
+                    <TableCell className={td}>
                       {[l.action_taken, l.note].filter(Boolean).join(" · ")}{" "}
                       <PhotoLink url={photoUrl(l.photo_path)} label={t("photo.view")} />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </TableScroll>
         ) : (
           <p className="text-muted-foreground text-sm">{t("records.none")}</p>
@@ -329,42 +338,44 @@ export default async function FoodSafetyRecordsPage({
         <h2 className="text-lg font-semibold">{t("records.sections.cleaning")}</h2>
         {cleaning.length ? (
           <TableScroll>
-            <table className="w-full text-sm">
-              <thead className="text-muted-foreground">
+            <Table>
+              <TableHeader>
                 <tr>
-                  <th className={th}>{t("columns.period")}</th>
-                  <th className={th}>{t("columns.task")}</th>
-                  <th className={th}>{t("columns.status")}</th>
-                  <th className={th}>{t("columns.signedBy")}</th>
-                  <th className={th}>{t("columns.note")}</th>
+                  <TableHead>{t("columns.period")}</TableHead>
+                  <TableHead>{t("columns.task")}</TableHead>
+                  <TableHead>{t("columns.status")}</TableHead>
+                  <TableHead>{t("columns.signedBy")}</TableHead>
+                  <TableHead>{t("columns.note")}</TableHead>
                 </tr>
-              </thead>
-              <tbody className="divide-border divide-y">
+              </TableHeader>
+              <TableBody>
                 {cleaning.map((c) => (
-                  <tr key={`${c.task_id}-${c.period_start}`}>
-                    <td className={`${td} whitespace-nowrap tabular-nums`}>
+                  <TableRow key={`${c.task_id}-${c.period_start}`}>
+                    <TableCell className={`${td} whitespace-nowrap tabular-nums`}>
                       {c.frequency === "daily"
                         ? formatDate(c.period_start)
                         : `${formatDate(c.period_start)}–${formatDate(c.period_end)}`}
-                    </td>
-                    <td className={td}>{[c.title, c.area].filter(Boolean).join(" · ")}</td>
-                    <td className={td}>{t(`statuses.${c.status}`)}</td>
-                    <td className={td}>
+                    </TableCell>
+                    <TableCell className={td}>
+                      {[c.title, c.area].filter(Boolean).join(" · ")}
+                    </TableCell>
+                    <TableCell className={td}>{t(`statuses.${c.status}`)}</TableCell>
+                    <TableCell className={td}>
                       {c.signed_by
                         ? `${names.get(c.signed_by) ?? ""}, ${formatDateTime(c.signed_at)}`
                         : ""}
-                    </td>
-                    <td className={td}>
+                    </TableCell>
+                    <TableCell className={td}>
                       {c.note ?? ""}{" "}
                       <PhotoLink
                         url={photoUrl(c.signoff_id ? signoffPhoto.get(c.signoff_id) : null)}
                         label={t("photo.view")}
                       />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </TableScroll>
         ) : (
           <p className="text-muted-foreground text-sm">{t("records.none")}</p>
@@ -375,25 +386,27 @@ export default async function FoodSafetyRecordsPage({
         <h2 className="text-lg font-semibold">{t("records.sections.deliveries")}</h2>
         {(deliveries ?? []).length ? (
           <TableScroll>
-            <table className="w-full text-sm">
-              <thead className="text-muted-foreground">
+            <Table>
+              <TableHeader>
                 <tr>
-                  <th className={th}>{t("columns.when")}</th>
-                  <th className={th}>{t("columns.supplier")}</th>
-                  <th className={th}>{t("columns.temps")}</th>
-                  <th className={th}>{t("columns.checks")}</th>
-                  <th className={th}>{t("columns.outcome")}</th>
-                  <th className={th}>{t("columns.by")}</th>
+                  <TableHead>{t("columns.when")}</TableHead>
+                  <TableHead>{t("columns.supplier")}</TableHead>
+                  <TableHead>{t("columns.temps")}</TableHead>
+                  <TableHead>{t("columns.checks")}</TableHead>
+                  <TableHead>{t("columns.outcome")}</TableHead>
+                  <TableHead>{t("columns.by")}</TableHead>
                 </tr>
-              </thead>
-              <tbody className="divide-border divide-y">
+              </TableHeader>
+              <TableBody>
                 {(deliveries ?? []).map((d) => (
-                  <tr key={d.id}>
-                    <td className={`${td} whitespace-nowrap tabular-nums`}>
+                  <TableRow key={d.id}>
+                    <TableCell className={`${td} whitespace-nowrap tabular-nums`}>
                       {formatDateTime(d.recorded_at)}
-                    </td>
-                    <td className={td}>{[d.supplier_name, d.items].filter(Boolean).join(" · ")}</td>
-                    <td className={`${td} tabular-nums`}>
+                    </TableCell>
+                    <TableCell className={td}>
+                      {[d.supplier_name, d.items].filter(Boolean).join(" · ")}
+                    </TableCell>
+                    <TableCell className={`${td} tabular-nums`}>
                       {[
                         d.chilled_temp_c !== null
                           ? t("deliveries.chilledShort", {
@@ -406,20 +419,20 @@ export default async function FoodSafetyRecordsPage({
                       ]
                         .filter(Boolean)
                         .join(", ")}
-                    </td>
-                    <td className={td}>
+                    </TableCell>
+                    <TableCell className={td}>
                       {`${t("deliveries.packagingShort")}: ${d.packaging_ok ? t("deliveries.ok") : t("deliveries.notOk")}; ${t("deliveries.datesShort")}: ${d.dates_ok ? t("deliveries.ok") : t("deliveries.notOk")}`}
-                    </td>
-                    <td className={td}>
+                    </TableCell>
+                    <TableCell className={td}>
                       {t(`outcomes.${d.outcome}`)}
                       {d.issue ? ` · ${d.issue}` : ""}{" "}
                       <PhotoLink url={photoUrl(d.photo_path)} label={t("photo.view")} />
-                    </td>
-                    <td className={td}>{names.get(d.recorded_by ?? "") ?? ""}</td>
-                  </tr>
+                    </TableCell>
+                    <TableCell className={td}>{names.get(d.recorded_by ?? "") ?? ""}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </TableScroll>
         ) : (
           <p className="text-muted-foreground text-sm">{t("records.none")}</p>

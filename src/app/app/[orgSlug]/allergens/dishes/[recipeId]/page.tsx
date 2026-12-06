@@ -34,6 +34,15 @@ import {
 } from "@/modules/allergens/format";
 import { ApprovedSummary } from "@/modules/allergens/components/approved-summary";
 import { TableScroll } from "@/components/ui/table-scroll";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHead,
+} from "@/components/ui/data-table";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("allergens");
@@ -474,42 +483,36 @@ export default async function AllergenDishPage({
             </CardHeader>
             <CardContent>
               <TableScroll>
-                <table className="w-full text-left text-sm">
-                  <thead>
-                    <tr className="border-border border-b">
-                      <th scope="col" className="py-2 pr-3 font-semibold">
-                        {t("dish.colAllergen")}
-                      </th>
-                      <th scope="col" className="py-2 pr-3 font-semibold">
-                        {t("dish.colStatus")}
-                      </th>
-                      <th scope="col" className="py-2 font-semibold">
-                        {t("dish.colFrom")}
-                      </th>
+                <Table>
+                  <TableHeader>
+                    <tr>
+                      <TableHead>{t("dish.colAllergen")}</TableHead>
+                      <TableHead>{t("dish.colStatus")}</TableHead>
+                      <TableHead>{t("dish.colFrom")}</TableHead>
                     </tr>
-                  </thead>
-                  <tbody>
+                  </TableHeader>
+                  <TableBody>
                     {ALLERGEN_KEYS.map((k) => {
                       const s = suggestionByKey.get(k);
                       const status = s?.status ?? "not_checked";
                       return (
-                        <tr key={k} className="border-border border-b last:border-0">
-                          <th scope="row" className="py-2 pr-3 font-medium">
+                        <TableRow key={k}>
+                          <TableRowHead>
                             {s?.kinds.length
                               ? describeAllergens([{ key: k, kinds: s.kinds }], name, kindLabel)
                               : name(k)}
-                          </th>
-                          <td className="py-2 pr-3">
+                          </TableRowHead>
+                          <TableCell>
                             <Badge tone={STATUS_TONE[status]}>{t(`statuses.${status}`)}</Badge>
-                          </td>
-                          <td className="text-muted-foreground py-2">
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">
                             {s ? sourceText(s.sources) : ""}
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       );
                     })}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </TableScroll>
             </CardContent>
           </Card>

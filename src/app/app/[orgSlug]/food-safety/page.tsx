@@ -23,6 +23,14 @@ import { PhotoLink } from "@/modules/food-safety/components/photo-link";
 import { loadNames, signPhotos } from "@/modules/food-safety/data";
 import { describeLimits, formatCelsius } from "@/modules/food-safety/format";
 import { TableScroll } from "@/components/ui/table-scroll";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/data-table";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("foodSafety");
@@ -179,33 +187,31 @@ export default async function TemperaturesPage({
         <CardContent>
           {(logs ?? []).length ? (
             <TableScroll>
-              <table className="w-full text-sm">
-                <thead className="text-muted-foreground text-left">
+              <Table>
+                <TableHeader>
                   <tr>
-                    <th className="py-2 pr-3 font-medium">{t("columns.when")}</th>
-                    <th className="py-2 pr-3 font-medium">{t("columns.equipment")}</th>
-                    <th className="py-2 pr-3 font-medium">{t("columns.reading")}</th>
-                    <th className="py-2 pr-3 font-medium">{t("columns.by")}</th>
-                    <th className="py-2 font-medium">{t("columns.action")}</th>
+                    <TableHead>{t("columns.when")}</TableHead>
+                    <TableHead>{t("columns.equipment")}</TableHead>
+                    <TableHead>{t("columns.reading")}</TableHead>
+                    <TableHead>{t("columns.by")}</TableHead>
+                    <TableHead>{t("columns.action")}</TableHead>
                   </tr>
-                </thead>
-                <tbody className="divide-border divide-y">
+                </TableHeader>
+                <TableBody>
                   {(logs ?? []).map((l) => (
-                    <tr key={l.id}>
-                      <td className="py-2 pr-3 whitespace-nowrap tabular-nums">
+                    <TableRow key={l.id}>
+                      <TableCell className="whitespace-nowrap tabular-nums">
                         {formatDateTime(l.recorded_at)}
-                      </td>
-                      <td className="py-2 pr-3">
-                        {nameOf.get(l.equipment_id) ?? t("archivedEquipment")}
-                      </td>
-                      <td className="py-2 pr-3 whitespace-nowrap tabular-nums">
+                      </TableCell>
+                      <TableCell>{nameOf.get(l.equipment_id) ?? t("archivedEquipment")}</TableCell>
+                      <TableCell className="whitespace-nowrap tabular-nums">
                         {formatCelsius(l.reading_c)}{" "}
                         {l.in_range ? null : (
                           <Badge tone="danger">{t("temperatures.outOfRange")}</Badge>
                         )}
-                      </td>
-                      <td className="py-2 pr-3">{names.get(l.recorded_by ?? "") ?? ""}</td>
-                      <td className="py-2">
+                      </TableCell>
+                      <TableCell>{names.get(l.recorded_by ?? "") ?? ""}</TableCell>
+                      <TableCell>
                         <span className="flex flex-col gap-1">
                           {l.action_taken ?? ""}
                           <PhotoLink
@@ -213,11 +219,11 @@ export default async function TemperaturesPage({
                             label={t("photo.view")}
                           />
                         </span>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </TableScroll>
           ) : (
             <p className="text-muted-foreground text-sm">{t("temperatures.noRecent")}</p>

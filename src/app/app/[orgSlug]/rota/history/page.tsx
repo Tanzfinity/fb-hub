@@ -14,6 +14,14 @@ import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { addDays, formatDate, formatDateTime, isoToLondonLocal, londonToday } from "@/core/time";
 import { parseWeek, weekBounds } from "@/modules/rota/week";
 import { TableScroll } from "@/components/ui/table-scroll";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/data-table";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("rota.history");
@@ -176,32 +184,24 @@ export default async function RotaHistoryPage({
             <p className="text-muted-foreground text-sm">{t("noEdits")}</p>
           ) : (
             <TableScroll>
-              <table className="w-full min-w-[640px] text-sm">
+              <Table className="min-w-[640px]">
                 <caption className="sr-only">{t("edits")}</caption>
-                <thead>
-                  <tr className="border-border border-b text-left">
-                    <th scope="col" className="p-2">
-                      {t("when")}
-                    </th>
-                    <th scope="col" className="p-2">
-                      {t("what")}
-                    </th>
-                    <th scope="col" className="p-2">
-                      {t("before")}
-                    </th>
-                    <th scope="col" className="p-2">
-                      {t("after")}
-                    </th>
-                    <th scope="col" className="p-2">
-                      {t("by")}
-                    </th>
+                <TableHeader>
+                  <tr>
+                    <TableHead>{t("when")}</TableHead>
+                    <TableHead>{t("what")}</TableHead>
+                    <TableHead>{t("before")}</TableHead>
+                    <TableHead>{t("after")}</TableHead>
+                    <TableHead>{t("by")}</TableHead>
                   </tr>
-                </thead>
-                <tbody>
+                </TableHeader>
+                <TableBody>
                   {(history.data ?? []).map((h) => (
-                    <tr key={h.id} className="border-border border-b align-top">
-                      <td className="p-2 whitespace-nowrap">{formatDateTime(h.changed_at)}</td>
-                      <td className="p-2">
+                    <TableRow key={h.id} className="align-top">
+                      <TableCell className="whitespace-nowrap">
+                        {formatDateTime(h.changed_at)}
+                      </TableCell>
+                      <TableCell>
                         <Badge
                           tone={
                             h.action === "cancelled"
@@ -218,14 +218,14 @@ export default async function RotaHistoryPage({
                             {h.announced_at ? t("announced") : t("notAnnounced")}
                           </span>
                         ) : null}
-                      </td>
-                      <td className="p-2">{describe(h.before as Version)}</td>
-                      <td className="p-2">{describe(h.after as Version)}</td>
-                      <td className="p-2">{byUser.get(h.changed_by ?? "") ?? tr("someone")}</td>
-                    </tr>
+                      </TableCell>
+                      <TableCell>{describe(h.before as Version)}</TableCell>
+                      <TableCell>{describe(h.after as Version)}</TableCell>
+                      <TableCell>{byUser.get(h.changed_by ?? "") ?? tr("someone")}</TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </TableScroll>
           )}
         </CardContent>

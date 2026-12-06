@@ -20,6 +20,15 @@ import { parseWeek } from "@/modules/rota/week";
 import { addRotaComment, deleteRotaComment, saveWeekPlan } from "@/modules/rota/calendar-actions";
 import { suggestedHours } from "@/modules/rota/forecast";
 import { TableScroll } from "@/components/ui/table-scroll";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHead,
+} from "@/components/ui/data-table";
 import { PmsWeekFigures } from "@/modules/pms/components/pms-week-figures";
 import { getFigures, type PmsDailyFigures } from "@/modules/pms/queries";
 
@@ -185,37 +194,27 @@ export default async function WeekPlanPage({
               </div>
             </div>
             <TableScroll>
-              <table className="w-full min-w-[560px] text-sm">
+              <Table className="min-w-[560px]">
                 <caption className="sr-only">{t("forecastTitle")}</caption>
-                <thead>
-                  <tr className="border-border border-b text-left text-xs">
-                    <th scope="col" className="p-2">
-                      {t("day")}
-                    </th>
-                    <th scope="col" className="p-2">
-                      {t("covers")}
-                    </th>
-                    <th scope="col" className="p-2">
-                      {t("sales")}
-                    </th>
-                    <th scope="col" className="p-2">
-                      {t("note")}
-                    </th>
-                    <th scope="col" className="p-2 text-right">
-                      {t("suggested")}
-                    </th>
+                <TableHeader>
+                  <tr>
+                    <TableHead>{t("day")}</TableHead>
+                    <TableHead>{t("covers")}</TableHead>
+                    <TableHead>{t("sales")}</TableHead>
+                    <TableHead>{t("note")}</TableHead>
+                    <TableHead className="text-right">{t("suggested")}</TableHead>
                   </tr>
-                </thead>
-                <tbody>
+                </TableHeader>
+                <TableBody>
                   {days.map((d) => {
                     const f = fc.get(d);
                     const suggest = suggestedHours(f?.covers ?? null, ratio);
                     return (
-                      <tr key={d} className="border-border border-b">
-                        <th scope="row" className="p-2 text-left font-semibold whitespace-nowrap">
+                      <TableRow key={d}>
+                        <TableRowHead className="font-semibold whitespace-nowrap">
                           {dayName(d)}
-                        </th>
-                        <td className="p-2">
+                        </TableRowHead>
+                        <TableCell>
                           <Input
                             name={`covers_${d}`}
                             type="number"
@@ -224,8 +223,8 @@ export default async function WeekPlanPage({
                             defaultValue={f?.covers ?? ""}
                             className="w-24"
                           />
-                        </td>
-                        <td className="p-2">
+                        </TableCell>
+                        <TableCell>
                           <Input
                             name={`sales_${d}`}
                             inputMode="decimal"
@@ -233,23 +232,23 @@ export default async function WeekPlanPage({
                             defaultValue={pounds(f?.sales_pence)}
                             className="w-28"
                           />
-                        </td>
-                        <td className="p-2">
+                        </TableCell>
+                        <TableCell>
                           <Input
                             name={`note_${d}`}
                             maxLength={200}
                             aria-label={t("noteFor", { day: dayName(d) })}
                             defaultValue={f?.note ?? ""}
                           />
-                        </td>
-                        <td className="p-2 text-right tabular-nums">
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">
                           {suggest === null ? "–" : t("hours", { n: suggest })}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     );
                   })}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </TableScroll>
             <p className="text-muted-foreground text-xs">
               {ratio ? t("ratioUsed", { n: ratio }) : t("noRatio")}

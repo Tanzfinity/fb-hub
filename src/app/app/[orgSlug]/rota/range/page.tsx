@@ -18,6 +18,15 @@ import { mondayOf, rangeDays } from "@/modules/rota/week";
 import { workedHours } from "@/modules/rota/working-time";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { TableScroll } from "@/components/ui/table-scroll";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHead,
+} from "@/components/ui/data-table";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("rota.range");
@@ -158,20 +167,16 @@ export default async function RotaRangePage({
       <Card>
         <CardContent className="p-0">
           <TableScroll>
-            <table className="w-full text-xs" style={{ minWidth: `${160 + days.length * 52}px` }}>
+            <Table className="text-xs" style={{ minWidth: `${160 + days.length * 52}px` }}>
               <caption className="sr-only">{t("caption")}</caption>
-              <thead>
-                <tr className="border-border border-b">
-                  <th
-                    scope="col"
-                    className="bg-surface sticky left-0 w-40 p-2 text-left font-semibold"
-                  >
+              <TableHeader>
+                <tr>
+                  <TableHead className="sticky left-0 w-40 p-2 font-semibold">
                     {t("person")}
-                  </th>
+                  </TableHead>
                   {days.map((d) => (
-                    <th
+                    <TableHead
                       key={d}
-                      scope="col"
                       className={cn(
                         "p-1 text-center font-semibold",
                         d === today && "bg-accent/10",
@@ -187,24 +192,19 @@ export default async function RotaRangePage({
                           {d.slice(8, 10)}
                         </span>
                       </Link>
-                    </th>
+                    </TableHead>
                   ))}
-                  <th scope="col" className="p-2 text-right font-semibold">
-                    {t("hours")}
-                  </th>
+                  <TableHead className="p-2 text-right font-semibold">{t("hours")}</TableHead>
                 </tr>
-              </thead>
-              <tbody>
+              </TableHeader>
+              <TableBody>
                 {people.map((p) => {
                   const mine = shifts.filter((s) => s.membership_id === p.membershipId);
                   return (
-                    <tr key={p.membershipId} className="border-border border-b">
-                      <th
-                        scope="row"
-                        className="bg-surface sticky left-0 truncate p-2 text-left font-semibold"
-                      >
+                    <TableRow key={p.membershipId}>
+                      <TableRowHead className="bg-surface sticky left-0 truncate p-2 font-semibold">
                         {p.name}
-                      </th>
+                      </TableRowHead>
                       {days.map((d) => {
                         const onDay = mine.filter((s) => dayOf(s.starts_at) === d);
                         const off = leave.some(
@@ -214,7 +214,7 @@ export default async function RotaRangePage({
                             d <= l.ends_on,
                         );
                         return (
-                          <td
+                          <TableCell
                             key={d}
                             className={cn("p-0.5 align-top", dow(d) >= 6 && "bg-surface-muted/50")}
                           >
@@ -241,48 +241,53 @@ export default async function RotaRangePage({
                                 {t("leave")}
                               </Badge>
                             ) : null}
-                          </td>
+                          </TableCell>
                         );
                       })}
-                      <td className="p-2 text-right font-semibold tabular-nums">
+                      <TableCell className="p-2 text-right font-semibold tabular-nums">
                         {round(mine.reduce((n, s) => n + hours(s), 0))}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-                <tr className="border-border border-b">
-                  <th scope="row" className="bg-surface sticky left-0 p-2 text-left font-semibold">
+                <TableRow>
+                  <TableRowHead className="bg-surface sticky left-0 p-2 font-semibold">
                     {t("open")}
-                  </th>
+                  </TableRowHead>
                   {days.map((d) => {
                     const n = open.filter((s) => dayOf(s.starts_at) === d).length;
                     return (
-                      <td key={d} className="p-1 text-center tabular-nums">
+                      <TableCell key={d} className="p-1 text-center tabular-nums">
                         {n || ""}
-                      </td>
+                      </TableCell>
                     );
                   })}
-                  <td />
-                </tr>
-              </tbody>
+                  <TableCell />
+                </TableRow>
+              </TableBody>
               <tfoot>
-                <tr>
-                  <th scope="row" className="bg-surface sticky left-0 p-2 text-left font-semibold">
+                <TableRow>
+                  <TableRowHead className="bg-surface sticky left-0 border-t p-2 font-semibold">
                     {t("dayHours")}
-                  </th>
+                  </TableRowHead>
                   {days.map((d) => (
-                    <td key={d} className="p-1 text-center font-semibold tabular-nums">
+                    <TableCell
+                      key={d}
+                      className="border-t p-1 text-center font-semibold tabular-nums"
+                    >
                       {round(
                         shifts
                           .filter((s) => dayOf(s.starts_at) === d)
                           .reduce((n, s) => n + hours(s), 0),
                       ) || ""}
-                    </td>
+                    </TableCell>
                   ))}
-                  <td className="p-2 text-right font-semibold tabular-nums">{round(total)}</td>
-                </tr>
+                  <TableCell className="border-t p-2 text-right font-semibold tabular-nums">
+                    {round(total)}
+                  </TableCell>
+                </TableRow>
               </tfoot>
-            </table>
+            </Table>
           </TableScroll>
         </CardContent>
       </Card>

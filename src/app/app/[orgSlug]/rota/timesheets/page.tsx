@@ -34,6 +34,14 @@ import {
 } from "@/modules/time/actions";
 import { loadTimesheetWeek } from "@/modules/time/data";
 import { TableScroll } from "@/components/ui/table-scroll";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/data-table";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("time.sheets");
@@ -214,42 +222,44 @@ export default async function TimesheetsPage({
           </CardHeader>
           <CardContent>
             <TableScroll>
-              <table className="w-full min-w-[520px] text-sm">
-                <thead>
-                  <tr className="text-muted-foreground text-left">
-                    <th className="py-1 pr-3 font-medium">{t("cost.day")}</th>
-                    <th className="py-1 pr-3 text-right font-medium">{t("cost.rota")}</th>
-                    <th className="py-1 pr-3 text-right font-medium">{t("cost.clocked")}</th>
-                    <th className="py-1 text-right font-medium">{t("cost.difference")}</th>
+              <Table className="min-w-[520px]">
+                <TableHeader>
+                  <tr>
+                    <TableHead>{t("cost.day")}</TableHead>
+                    <TableHead className="text-right">{t("cost.rota")}</TableHead>
+                    <TableHead className="text-right">{t("cost.clocked")}</TableHead>
+                    <TableHead className="text-right">{t("cost.difference")}</TableHead>
                   </tr>
-                </thead>
-                <tbody>
+                </TableHeader>
+                <TableBody>
                   {costDays.map((c) => (
-                    <tr key={c.day} className="border-border border-t">
-                      <td className="py-1.5 pr-3">{formatDate(c.day).slice(0, 5)}</td>
-                      <td className="py-1.5 pr-3 text-right tabular-nums">{formatPence(c.rota)}</td>
-                      <td className="py-1.5 pr-3 text-right tabular-nums">
+                    <TableRow key={c.day}>
+                      <TableCell>{formatDate(c.day).slice(0, 5)}</TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        {formatPence(c.rota)}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">
                         {formatPence(c.clocked)}
-                      </td>
-                      <td className="py-1.5 text-right tabular-nums">
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">
                         {c.clocked - c.rota === 0
                           ? "—"
                           : `${c.clocked > c.rota ? "+" : "−"}${formatPence(Math.abs(c.clocked - c.rota))}`}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                  <tr className="border-border border-t font-semibold">
-                    <td className="py-1.5 pr-3">{t("cost.total")}</td>
-                    <td className="py-1.5 pr-3 text-right tabular-nums">
+                  <TableRow className="font-semibold">
+                    <TableCell>{t("cost.total")}</TableCell>
+                    <TableCell className="text-right tabular-nums">
                       {formatPence(costDays.reduce((a, c) => a + c.rota, 0))}
-                    </td>
-                    <td className="py-1.5 pr-3 text-right tabular-nums">
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
                       {formatPence(costDays.reduce((a, c) => a + c.clocked, 0))}
-                    </td>
-                    <td />
-                  </tr>
-                </tbody>
-              </table>
+                    </TableCell>
+                    <TableCell />
+                  </TableRow>
+                </TableBody>
+              </Table>
               {costDays.some((c) => c.uncosted) ? (
                 <p className="text-muted-foreground mt-2 text-xs">{t("cost.uncosted")}</p>
               ) : null}

@@ -49,6 +49,23 @@ The landing page uses the light palette with navy bands in both themes. All of i
 - Focus: 3px teal outline, 2px offset.
 - Theme: Light, Dark or System, chosen in the sidebar footer or on the More page. It's saved on the device (localStorage `fbhub-theme`) and applied before first paint. Saving it to the user's profile comes later.
 
+### Tables not yet on the shared parts
+
+Tables inside `TableScroll` use the parts in `src/components/ui/data-table.tsx`. These twelve files still have plain `<table>` markup outside `TableScroll`; they are left for the page-by-page phase:
+
+- `src/modules/reporting/components/daily-chart.tsx`
+- `src/modules/hr/components/hr-panel.tsx`
+- `src/modules/rota/components/staffing-chart.tsx`
+- `src/modules/rota/components/leave-dialog.tsx`
+- `src/modules/rota/components/rota-board.tsx`
+- `src/modules/rota/components/build-dialog.tsx`
+- `src/components/legal/legal-markdown.tsx`
+- `src/app/app/[orgSlug]/audits/runs/[runId]/page.tsx`
+- `src/app/app/[orgSlug]/rota/print/page.tsx`
+- `src/app/app/[orgSlug]/reports/page.tsx`
+- `src/app/app/[orgSlug]/stock/stocktakes/[stocktakeId]/page.tsx`
+- `src/app/app/[orgSlug]/stock/order/page.tsx`
+
 ---
 
 _The sections below describe the previous "Linen & Ink" identity (superseded 01/12/2026) and are kept for history._
