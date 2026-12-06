@@ -164,8 +164,11 @@ begin
   if n <> 0 then raise exception 'PMS SYNC TEST FAILED: T05 stale job claimed'; end if;
   npass := npass + 1;
 
-  -- T06 Writing needs a claimed job; with one the window is upserted, occupancy is computed
-  -- (capped at 999.9), the status is partial, and the job is finished
+  -- T06 Writing needs a claimed job and a valid list of days (a day outside the window or
+  -- a repeated day is refused, 22023); with both, the window is replaced: days sent are
+  -- upserted, window days left out lose their old row (a day with no bookings), days outside
+  -- the window are kept; occupancy is computed (capped at 999.9), the status is partial, and
+  -- the job is finished
   perform private.pms_queue_sync(conn_b);
   select id into job2 from private.pms_sync_jobs where connection_id = conn_b and claimed_at is null
   order by queued_at desc limit 1;
@@ -173,13 +176,26 @@ begin
            'departures_rooms', 2, 'departures_guests', 4, 'departures_left_rooms', 1,
            'inhouse_rooms', case when d = 13 then 600 else 20 + d end, 'inhouse_guests', 35))
   into days from generate_series(0, 13) d;
+  select jsonb_agg(x) into snap1 from jsonb_array_elements(days) x where x ->> 'day' <> (today + 5)::text;
+  insert into public.pms_daily_figures (organisation_id, location_id, day, arrivals_rooms, arrivals_guests,
+    departures_rooms, departures_guests, departures_left_rooms, inhouse_rooms, inhouse_guests, occupancy_pct, source, synced_at)
+  values (org_b, loc_b, today + 5, 9, 9, 9, 9, 9, 9, 9, null, 'rezlynx', now() - interval '1 day'),
+         (org_b, loc_b, today - 1, 9, 9, 9, 9, 9, 9, 9, null, 'rezlynx', now() - interval '1 day');
   set local role service_role;
   ok := false;
-  begin perform public.pms_write_figures(job2, days, true);
+  begin perform public.pms_write_figures(job2, snap1, true);
   exception when sqlstate 'P0001' then ok := true; end;
   if not ok then reset role; raise exception 'PMS SYNC TEST FAILED: T06 wrote without a claim'; end if;
+  ok := false;
+  begin perform public.pms_write_figures(job2, snap1 || jsonb_build_array((snap1 -> 0) || jsonb_build_object('day', today + 20)), true);
+  exception when sqlstate '22023' then ok := true; end;
+  if not ok then reset role; raise exception 'PMS SYNC TEST FAILED: T06 day outside the window accepted'; end if;
+  ok := false;
+  begin perform public.pms_write_figures(job2, snap1 || jsonb_build_array(snap1 -> 0), true);
+  exception when sqlstate '22023' then ok := true; end;
+  if not ok then reset role; raise exception 'PMS SYNC TEST FAILED: T06 repeated day accepted'; end if;
   perform 1 from public.pms_claim_job(job2);
-  perform public.pms_write_figures(job2, days, true);
+  perform public.pms_write_figures(job2, snap1, true);
   ok := false;
   begin perform public.pms_write_figures(job2, days, false);
   exception when sqlstate 'P0001' then ok := true; end;
@@ -187,7 +203,13 @@ begin
   if not ok then raise exception 'PMS SYNC TEST FAILED: T06 wrote twice with one job'; end if;
   select count(*) into n from public.pms_daily_figures where location_id = loc_b and source = 'rezlynx'
     and day between today and today + 13 and organisation_id = org_b;
-  if n <> 14 then raise exception 'PMS SYNC TEST FAILED: T06 % rows written', n; end if;
+  if n <> 13 or exists (select 1 from public.pms_daily_figures where location_id = loc_b and day = today + 5) then
+    raise exception 'PMS SYNC TEST FAILED: T06 window not replaced: % rows, left-out day kept %', n,
+      exists (select 1 from public.pms_daily_figures where location_id = loc_b and day = today + 5);
+  end if;
+  if not exists (select 1 from public.pms_daily_figures where location_id = loc_b and day = today - 1) then
+    raise exception 'PMS SYNC TEST FAILED: T06 a day before the window was deleted';
+  end if;
   if (select occupancy_pct from public.pms_daily_figures where location_id = loc_b and day = today + 2) <> 44.0
      or (select occupancy_pct from public.pms_daily_figures where location_id = loc_b and day = today + 13) <> 999.9
      or (select inhouse_rooms from public.pms_daily_figures where location_id = loc_b and day = today + 2) <> 22 then
@@ -196,7 +218,7 @@ begin
   if (select last_status from public.pms_connections where id = conn_b) is distinct from 'partial'
      or (select last_synced_at from public.pms_connections where id = conn_b) is null
      or (select finished_at from private.pms_sync_jobs where id = job2) is null
-     or not exists (select 1 from private.pms_sync_log where connection_id = conn_b and partial and rows_seen = 14) then
+     or not exists (select 1 from private.pms_sync_log where connection_id = conn_b and partial and rows_seen = 13) then
     raise exception 'PMS SYNC TEST FAILED: T06 status, job or log not updated';
   end if;
   npass := npass + 1;
@@ -314,7 +336,7 @@ begin
   perform public.pms_write_figures(job, days, false);
   reset role;
   if exists (select 1 from public.pms_daily_figures where location_id = loc_b and occupancy_pct is not null)
-     or (select count(*) from public.pms_daily_figures where location_id = loc_b) <> 14 then
+     or (select count(*) from public.pms_daily_figures where location_id = loc_b and day >= today) <> 14 then
     raise exception 'PMS SYNC TEST FAILED: T10 written figures with unknown rooms have occupancy';
   end if;
   npass := npass + 1;
