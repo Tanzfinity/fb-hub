@@ -14,12 +14,14 @@ import { createClient } from "@/lib/supabase/server";
 import { listTeam } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { addDays, formatDate, formatDateTime, londonToday } from "@/core/time";
+import { addDays, formatDate, formatDateTime, londonToday, nowMs } from "@/core/time";
 import { formatPence } from "@/core/money";
 import { parseWeek } from "@/modules/rota/week";
 import { addRotaComment, deleteRotaComment, saveWeekPlan } from "@/modules/rota/calendar-actions";
 import { suggestedHours } from "@/modules/rota/forecast";
 import { TableScroll } from "@/components/ui/table-scroll";
+import { PmsWeekFigures } from "@/modules/pms/components/pms-week-figures";
+import { getFigures, type PmsDailyFigures } from "@/modules/pms/queries";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("rota.weekPlan");
@@ -53,7 +55,8 @@ export default async function WeekPlanPage({
   const slug = ws.organisation.slug;
   const supabase = await createClient();
   const org = ws.organisation.id;
-  const [budget, forecasts, comments, events, settings, lock, team] = await Promise.all([
+  const pmsOn = ws.enabledModules.has("pms") && can(ws, "pms.view");
+  const [budget, forecasts, comments, events, settings, lock, team, pms] = await Promise.all([
     supabase
       .from("rota_budgets")
       .select("hours_budget, cost_budget_pence, updated_at")
@@ -96,6 +99,13 @@ export default async function WeekPlanPage({
       .eq("week_start", monday)
       .maybeSingle(),
     listTeam(ws),
+    // Hotel figures for the week, read-only beside the forecast (same round trip).
+    pmsOn
+      ? getFigures(org, [current.id], monday, days[6]).then(
+          (rows) => ({ rows, failed: false }),
+          () => ({ rows: [] as PmsDailyFigures[], failed: true }),
+        )
+      : Promise.resolve(null),
   ]);
   const fc = new Map((forecasts.data ?? []).map((f) => [f.day, f]));
   const names = new Map(team.map((p) => [p.membershipId, p.name]));
@@ -255,6 +265,15 @@ export default async function WeekPlanPage({
           ) : null}
         </CardContent>
       </Card>
+
+      {pms?.failed ? <Alert tone="warning">{t("pmsLoadFailed")}</Alert> : null}
+      {pms && !pms.failed ? (
+        <PmsWeekFigures
+          days={days.map((d) => ({ date: d, label: dayName(d) }))}
+          figures={pms.rows}
+          now={nowMs()}
+        />
+      ) : null}
 
       <Card id="comments">
         <CardHeader>

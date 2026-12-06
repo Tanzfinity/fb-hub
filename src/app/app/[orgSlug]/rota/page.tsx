@@ -24,7 +24,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProperty } from "@/core/properties";
-import { addDays, formatDate, isoToLondonLocal, londonToday } from "@/core/time";
+import { addDays, formatDate, isoToLondonLocal, londonToday, nowMs } from "@/core/time";
 import { cn } from "@/lib/utils";
 import { claimShift } from "@/modules/rota/actions";
 import { loadRotaWeek, type RotaShift } from "@/modules/rota/data";
@@ -46,7 +46,7 @@ import { parseWeek } from "@/modules/rota/week";
 import { matchesDept, memberInDept, parseDeptFilter } from "@/modules/rota/dept-filter";
 import { workedHours, type WtWarning } from "@/modules/rota/working-time";
 import { fetchAll } from "@/lib/supabase/fetch-all";
-import { PmsDayLine } from "@/modules/pms/components/pms-day-line";
+import { PmsDayLine, PmsPracticeNote } from "@/modules/pms/components/pms-day-line";
 import { getFigures, type PmsDailyFigures } from "@/modules/pms/queries";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -113,6 +113,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
         )
       : Promise.resolve([] as PmsDailyFigures[]),
   ]);
+  const now = nowMs();
   const tagsOf = new Map<string, string[]>();
   for (const m of tagMemberRows.data ?? [])
     tagsOf.set(m.membership_id, [...(tagsOf.get(m.membership_id) ?? []), m.tag_id]);
@@ -457,7 +458,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
       ? Object.fromEntries(
           pmsRows.map((r) => [
             r.day,
-            <PmsDayLine key={r.day} figures={r} practice={r.source === "practice"} />,
+            <PmsDayLine key={r.day} figures={r} practice={r.source === "practice"} now={now} />,
           ]),
         )
       : undefined,
@@ -660,12 +661,15 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
           ) : null}
         </>
       ) : (
-        <RotaBoard
-          // A new property, week or department filter starts a fresh draft, so
-          // unsaved changes can never be saved against the wrong week or site.
-          key={`${current.id}|${monday}|${deptFilter}`}
-          {...boardProps}
-        />
+        <>
+          {pmsRows.some((r) => r.source === "practice") ? <PmsPracticeNote /> : null}
+          <RotaBoard
+            // A new property, week or department filter starts a fresh draft, so
+            // unsaved changes can never be saved against the wrong week or site.
+            key={`${current.id}|${monday}|${deptFilter}`}
+            {...boardProps}
+          />
+        </>
       )}
 
       {manager ? (

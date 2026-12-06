@@ -94,23 +94,34 @@ describe("PmsTodayCard", () => {
 
 describe("PmsDayLine", () => {
   it("reads 'In house 54 · Arr 12 · Dep 9 · 72%' with a full sentence for screen readers", () => {
-    const html = wrap(<PmsDayLine figures={day()} practice={false} />);
+    const html = wrap(<PmsDayLine figures={day()} practice={false} now={NOW} />);
     expect(html).toContain("In house 54 · Arr 12 · Dep 9 · 72%");
+    expect(html).toContain("Synced 14:30.");
     expect(html).toContain('class="sr-only"');
     expect(html).toContain("54 rooms in house");
     expect(html).not.toContain("Practice");
   });
 
   it("leaves out the percentage when occupancy is missing", () => {
-    const html = wrap(<PmsDayLine figures={day({ occupancy_pct: null })} practice={false} />);
+    const html = wrap(
+      <PmsDayLine figures={day({ occupancy_pct: null })} practice={false} now={NOW} />,
+    );
     expect(html).toContain("In house 54 · Arr 12 · Dep 9<");
     expect(html).not.toContain("%");
   });
 
   it("marks practice figures, in full for screen readers", () => {
-    const html = wrap(<PmsDayLine figures={day()} practice />);
+    const html = wrap(<PmsDayLine figures={day()} practice now={NOW} />);
     expect(html).toContain("Practice");
     expect(html).toContain("Practice figures");
+    expect(html).toContain("<svg"); // icon plus word
+  });
+
+  it("gives an earlier-day sync its date, in the sentence and the tooltip", () => {
+    const old = day({ synced_at: "2026-12-05T22:40:00Z" });
+    const html = wrap(<PmsDayLine figures={old} practice={false} now={NOW} />);
+    expect(html).toContain("Last updated 05/12/2026, 22:40.");
+    expect(html).toContain('title="Synced 05/12/2026, 22:40"');
   });
 
   it("renders nothing without figures", () => {

@@ -3109,7 +3109,8 @@
       "comment": "Comment",
       "addComment": "Add comment",
       "deleteComment": "Remove",
-      "commentsPrivacy": "Only rota managers see comments. Keep them about the work, not personal matters."
+      "commentsPrivacy": "Only rota managers see comments. Keep them about the work, not personal matters.",
+      "pmsLoadFailed": "Hotel figures could not be loaded. Refresh to try again."
     },
     "build": {
       "title": "Build this week",
@@ -6694,7 +6695,20 @@
       "sentenceWithOccupancy": "Hotel: {inHouse, plural, one {# room} other {# rooms}} in house, {arrivals, plural, one {# arrival} other {# arrivals}} and {departures, plural, one {# departure} other {# departures}}. Occupancy {occupancy}.",
       "practiceShort": "Practice",
       "practiceFull": "Practice figures, not real bookings.",
-      "synced": "Synced {time}"
+      "synced": "Synced {time}",
+      "syncedSentence": "Synced {time}.",
+      "lastUpdatedSentence": "Last updated {time}.",
+      "practiceNote": "Practice figures: the hotel figures on this rota are made up for trying the app."
+    },
+    "week": {
+      "title": "Hotel figures",
+      "hint": "From the hotel system, read-only. They inform the forecast and never change it.",
+      "arrivals": "Arrivals",
+      "departures": "Departures",
+      "inHouse": "In house",
+      "occupancy": "Occupancy",
+      "guests": "{guests, plural, one {# guest} other {# guests}}",
+      "occupancyMissing": "–"
     }
   }
 }
