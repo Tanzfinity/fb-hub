@@ -3,7 +3,6 @@ import { getTranslations } from "next-intl/server";
 import {
   Bell,
   ChevronsUpDown,
-  LifeBuoy,
   LogOut,
   MapPin,
   Plus,
@@ -17,9 +16,9 @@ import { isFrontline, type OrganisationSummary, type Workspace } from "@/core/te
 import type { Property } from "@/core/properties";
 import { formatDateTime } from "@/core/time";
 import { buildManagerTabs, buildNav, buildStaffTabs } from "./nav-items";
-import { flattenNav } from "./nav-model";
-import { Breadcrumbs, PropertySelect, SidebarToggle } from "./shell-controls";
-import { BottomTabLink, SidebarLink, type NavItem } from "./nav-link";
+import { PropertySelect, SidebarToggle } from "./shell-controls";
+import { SidebarNav } from "./sidebar-nav";
+import { BottomTabLink, type NavItem } from "./nav-link";
 import { ThemeSwitch } from "./theme-switch";
 
 /**
@@ -44,15 +43,10 @@ export async function AppShell({
 }) {
   const t = await getTranslations("app");
   const tc = await getTranslations("common");
-  const th = await getTranslations("help");
   const tl = await getTranslations("legal");
   const base = `/app/${workspace.organisation.slug}`;
 
   const nav = await buildNav(workspace);
-  // Temporary until the grouped sidebar lands: one list, groups only for breadcrumbs.
-  const sections = nav.entries.flatMap((e) =>
-    e.kind === "group" ? [{ label: e.label, items: e.items }] : [],
-  );
   // Phones: frontline staff get Home, Tasks, Briefing, Alerts and Me; managers get
   // Overview, Briefing, Approvals, Tasks and More (which lists everything).
   const mobileItems: NavItem[] = isFrontline(workspace)
@@ -64,9 +58,9 @@ export async function AppShell({
   return (
     <div className="flex min-h-full flex-1">
       {/* Desktop sidebar */}
-      <div className="bg-surface border-border collapsed:w-[72px] hidden w-60 shrink-0 border-r transition-[width] lg:block print:hidden">
+      <div className="bg-surface border-border collapsed:w-[72px] relative z-30 hidden w-64 shrink-0 border-r transition-[width] lg:block print:hidden">
         <aside className="text-foreground sticky top-0 flex h-dvh flex-col">
-          <div className="collapsed:flex-col collapsed:justify-center collapsed:gap-2 collapsed:h-auto collapsed:py-3 flex h-16 items-center justify-between gap-2 px-4">
+          <div className="collapsed:justify-center collapsed:px-0 flex h-[76px] shrink-0 items-center px-6">
             <Link href={base} aria-label={workspace.organisation.name}>
               <span className="collapsed:hidden">
                 <Logo />
@@ -85,13 +79,15 @@ export async function AppShell({
               newLabel={t("newOrganisation")}
             />
           </div>
-          <nav aria-label="Main" className="flex flex-1 flex-col gap-4 overflow-y-auto px-3">
-            <div className="flex flex-col gap-0.5">
-              {flattenNav(nav).map((item) => (
-                <SidebarLink key={item.href} item={item} />
-              ))}
-            </div>
-          </nav>
+          <SidebarNav
+            model={nav}
+            labels={{
+              main: "Main",
+              showGroup: t.raw("nav.showGroup") as string,
+              hideGroup: t.raw("nav.hideGroup") as string,
+              newTab: t("nav.opensInNewTab"),
+            }}
+          />
           <div className="border-border border-t p-3">
             <div className="collapsed:hidden">
               <p className="truncate px-3 text-sm font-medium">{displayName}</p>
@@ -110,15 +106,6 @@ export async function AppShell({
                 <span className="collapsed:sr-only">{tc("security")}</span>
               </Link>
             )}
-            <Link
-              href="/help"
-              target="_blank"
-              title={th("appLink")}
-              className="text-muted-foreground hover:bg-surface-muted hover:text-foreground collapsed:justify-center flex h-10 w-full items-center gap-3 rounded-md px-3 text-sm"
-            >
-              <LifeBuoy className="size-5" aria-hidden />
-              <span className="collapsed:sr-only">{th("appLink")}</span>
-            </Link>
             <Link
               href="/legal"
               target="_blank"
@@ -194,7 +181,6 @@ export async function AppShell({
                 </span>
               </p>
             )}
-            <Breadcrumbs sections={sections} label={t("breadcrumbs")} />
           </div>
           <form action={`${base}/search`} role="search" className="hidden md:block">
             <label htmlFor="global-search" className="sr-only">

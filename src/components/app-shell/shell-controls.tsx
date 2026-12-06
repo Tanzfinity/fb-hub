@@ -1,13 +1,8 @@
 "use client";
 
 import { useRef, useSyncExternalStore, useTransition } from "react";
-import { usePathname } from "next/navigation";
-import { ChevronRight, MapPin, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { ChevronLeft, ChevronRight, MapPin } from "lucide-react";
 import { setCurrentProperty } from "@/core/property-actions";
-import { isNavItemActive } from "./nav-model";
-import type { NavItem } from "./nav-link";
-
-export type NavSection = { label: string; items: NavItem[] };
 
 /* ---------- Collapsible sidebar (icons only), remembered on this device ---------- */
 
@@ -42,7 +37,7 @@ export function SidebarToggle({
     }
     sidebarListeners.forEach((l) => l());
   };
-  const Icon = collapsed ? PanelLeftOpen : PanelLeftClose;
+  const Icon = collapsed ? ChevronRight : ChevronLeft;
   return (
     <button
       type="button"
@@ -50,9 +45,9 @@ export function SidebarToggle({
       aria-expanded={!collapsed}
       aria-label={collapsed ? expandLabel : collapseLabel}
       title={collapsed ? expandLabel : collapseLabel}
-      className="text-muted-foreground hover:bg-surface-muted hover:text-foreground flex size-9 items-center justify-center rounded-md"
+      className="text-muted-foreground hover:text-foreground border-border bg-surface hover:bg-surface-muted absolute top-7 -right-3 z-10 flex size-6 items-center justify-center rounded-full border"
     >
-      <Icon className="size-5" aria-hidden />
+      <Icon className="size-3.5" aria-hidden />
     </button>
   );
 }
@@ -104,28 +99,4 @@ export function PropertySelect({
       </noscript>
     </form>
   );
-}
-
-/* ---------- Breadcrumbs: section › page, from the navigation ---------- */
-
-export function Breadcrumbs({ sections, label }: { sections: NavSection[]; label: string }) {
-  const pathname = usePathname();
-  for (const section of sections) {
-    const item = section.items.find((i) => isNavItemActive(i, pathname));
-    if (!item) continue;
-    return (
-      <nav aria-label={label} className="hidden min-w-0 md:block">
-        <ol className="text-muted-foreground flex items-center gap-1 text-sm">
-          <li>{section.label}</li>
-          <li aria-hidden>
-            <ChevronRight className="size-3.5" />
-          </li>
-          <li className="text-foreground truncate font-medium" aria-current="page">
-            {item.label}
-          </li>
-        </ol>
-      </nav>
-    );
-  }
-  return null;
 }

@@ -97,28 +97,90 @@ function useIsActive(item: NavItem) {
   return isNavItemActive(item, usePathname());
 }
 
-export function SidebarLink({ item }: { item: NavItem }) {
+/** The 3 px teal edge bar that marks the current page, on the sidebar's right edge. */
+const CURRENT_BAR =
+  "after:bg-accent after:absolute after:top-1.5 after:-right-3 after:bottom-1.5 after:w-[3px] after:rounded-full";
+
+function ExternalNote({ item, newTab }: { item: NavItem; newTab?: string }) {
+  return item.external && newTab ? <span className="sr-only"> {newTab}</span> : null;
+}
+
+const externalProps = (item: NavItem) =>
+  item.external ? { target: "_blank", rel: "noopener" } : undefined;
+
+/** A top-level row in the sidebar: pinned pages, one-page groups and the foot. */
+export function SidebarLink({ item, newTab }: { item: NavItem; newTab?: string }) {
   const active = useIsActive(item);
   const Icon = ICONS[item.icon];
+  return (
+    <Link
+      href={item.href}
+      {...externalProps(item)}
+      aria-current={active ? "page" : undefined}
+      title={item.label}
+      className={cn(
+        "collapsed:justify-center collapsed:px-0 relative flex min-h-10 items-center gap-3 rounded-sm px-3 py-2 text-sm leading-snug font-medium transition-colors",
+        active
+          ? cn("bg-tint text-tint-foreground font-semibold", CURRENT_BAR)
+          : "text-foreground hover:bg-surface-muted",
+      )}
+    >
+      <Icon
+        className={cn(
+          "size-[18px] shrink-0",
+          active ? "text-accent-text" : "text-muted-foreground",
+        )}
+        aria-hidden
+      />
+      <span className="collapsed:sr-only flex-1">
+        {item.label}
+        {item.badge ? <span className="sr-only"> ({item.badge})</span> : null}
+        <ExternalNote item={item} newTab={newTab} />
+      </span>
+      {item.badge ? (
+        <span
+          aria-hidden
+          className="collapsed:hidden bg-primary text-primary-foreground min-w-6 rounded-full px-2 text-center text-[11px] leading-5 font-bold"
+        >
+          {item.badge > 99 ? "99+" : item.badge}
+        </span>
+      ) : null}
+    </Link>
+  );
+}
+
+/**
+ * A page inside a sidebar group: no icon, smaller text, on the group's guide line.
+ * With the sidebar collapsed to icons it shows its group's icon instead.
+ */
+export function SidebarChildLink({ item, groupIcon }: { item: NavItem; groupIcon: string }) {
+  const active = useIsActive(item);
+  const Icon = ICONS[groupIcon];
   return (
     <Link
       href={item.href}
       aria-current={active ? "page" : undefined}
       title={item.label}
       className={cn(
-        "collapsed:justify-center collapsed:px-0 relative flex h-10 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors",
+        "collapsed:h-10 collapsed:justify-center collapsed:px-0 collapsed:text-sm relative flex min-h-[34px] items-center rounded-sm px-3 py-[7px] text-[13px] leading-snug transition-colors",
         active
-          ? "bg-primary/8 text-primary before:bg-accent font-semibold before:absolute before:top-2.5 before:bottom-2.5 before:left-0 before:w-1 before:rounded-full"
+          ? cn("bg-tint text-tint-foreground font-semibold", CURRENT_BAR)
           : "text-muted-foreground hover:bg-surface-muted hover:text-foreground",
       )}
     >
-      <Icon className="size-5 shrink-0" aria-hidden />
-      <span className="collapsed:sr-only flex-1 truncate">{item.label}</span>
-      {item.badge ? (
-        <span className="collapsed:hidden bg-accent text-accent-foreground min-w-6 rounded-md px-2 text-center text-xs leading-6 font-bold">
-          {item.badge > 99 ? "99+" : item.badge}
-        </span>
+      {Icon ? (
+        <Icon
+          className={cn(
+            "collapsed:block hidden size-[18px] shrink-0",
+            active ? "text-accent-text" : "text-muted-foreground",
+          )}
+          aria-hidden
+        />
       ) : null}
+      <span className="collapsed:sr-only">
+        {item.label}
+        {item.badge ? <span className="sr-only"> ({item.badge})</span> : null}
+      </span>
     </Link>
   );
 }
@@ -152,4 +214,10 @@ export function BottomTabLink({ item }: { item: NavItem }) {
       </span>
     </Link>
   );
+}
+
+/** One of the navigation icons by name, for pieces that are not links. */
+export function NavIcon({ name, className }: { name: string; className?: string }) {
+  const Icon = ICONS[name];
+  return Icon ? <Icon className={className} aria-hidden /> : null;
 }

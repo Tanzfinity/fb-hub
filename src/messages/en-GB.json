@@ -485,7 +485,9 @@
       "events": "Events",
       "assistant": "Assistant",
       "help": "Help",
-      "opensInNewTab": "(opens in a new tab)"
+      "opensInNewTab": "(opens in a new tab)",
+      "showGroup": "Show {group} pages",
+      "hideGroup": "Hide {group} pages"
     },
     "workspaceSwitcher": "Switch organisation",
     "allLocations": "All properties",
@@ -556,7 +558,6 @@
     "expandMenu": "Expand menu",
     "propertySelect": "Current property",
     "noProperties": "No properties yet",
-    "breadcrumbs": "Breadcrumb",
     "sectionTabs": {
       "workflowsLabel": "Tasks & Workflows",
       "workforceLabel": "Workforce",
