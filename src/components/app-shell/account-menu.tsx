@@ -66,11 +66,17 @@ export function AccountMenu({
   }, [open]);
 
   return (
-    <div ref={root} className="relative">
+    <div
+      ref={root}
+      className="relative"
+      onBlur={(e) => {
+        // Focus moved to something outside the menu (Tab past the end, for example).
+        if (e.relatedTarget && !root.current?.contains(e.relatedTarget as Node)) setOpen(false);
+      }}
+    >
       <button
         ref={button}
         type="button"
-        aria-haspopup="true"
         aria-expanded={open}
         aria-controls={panelId}
         aria-label={labels.account}

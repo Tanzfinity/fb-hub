@@ -83,7 +83,7 @@ export async function AppShell({
           <SidebarNav
             model={nav}
             labels={{
-              main: "Main",
+              main: t("nav.mainLabel"),
               showGroup: t.raw("nav.showGroup") as string,
               hideGroup: t.raw("nav.hideGroup") as string,
               newTab: t("nav.opensInNewTab"),
@@ -157,6 +157,7 @@ export async function AppShell({
               label: t("jump.label"),
               placeholder: t("jump.placeholder"),
               shortcut: t("jump.shortcut"),
+              shortcutApple: t("jump.shortcutApple"),
               searchFor: t.raw("jump.searchFor") as string,
               noPages: t("jump.noPages"),
             }}
@@ -222,7 +223,7 @@ export async function AppShell({
 
         {/* Mobile bottom navigation */}
         <nav
-          aria-label="Main"
+          aria-label={t("nav.mainLabel")}
           className="border-border bg-surface fixed inset-x-0 bottom-0 z-20 flex border-t pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden"
         >
           {mobileItems.map((item) => (

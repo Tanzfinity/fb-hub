@@ -13,7 +13,21 @@ const listeners = new Set<() => void>();
 let cachedRaw: string | null = null;
 let cached: Record<string, boolean> = EMPTY;
 // Used when storage is blocked, so a group still opens and closes on this page.
+// Also wins over stored values once a write has failed, so the toggle is not lost.
 let memory: Record<string, boolean> = EMPTY;
+let merged: {
+  from: Record<string, boolean>;
+  mem: Record<string, boolean>;
+  value: Record<string, boolean>;
+} | null = null;
+
+/** Stored values with any unsaved toggles on top (a stable object while neither changes). */
+function withMemory(stored: Record<string, boolean>) {
+  if (memory === EMPTY) return stored;
+  if (merged?.from !== stored || merged.mem !== memory)
+    merged = { from: stored, mem: memory, value: { ...stored, ...memory } };
+  return merged.value;
+}
 
 export function readOpenGroups(): Record<string, boolean> {
   let raw: string | null = null;
@@ -22,7 +36,7 @@ export function readOpenGroups(): Record<string, boolean> {
   } catch {
     return memory;
   }
-  if (raw === cachedRaw) return cached;
+  if (raw === cachedRaw) return withMemory(cached);
   cachedRaw = raw;
   cached = EMPTY;
   if (raw) {
@@ -36,7 +50,7 @@ export function readOpenGroups(): Record<string, boolean> {
       // Damaged value: start again from nothing.
     }
   }
-  return cached;
+  return withMemory(cached);
 }
 
 /** Server and first client render: nothing remembered. */

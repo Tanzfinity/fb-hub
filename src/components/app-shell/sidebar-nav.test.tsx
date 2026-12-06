@@ -102,6 +102,14 @@ describe("SidebarNav", () => {
     expect(help).toContain("(opens in a new tab)");
   });
 
+  it("shows every group's pages when JavaScript is off", () => {
+    const markup = html();
+    expect(markup).toMatch(
+      /<noscript><style>\[data-nav-panel\]\{display:flex!important\}<\/style><\/noscript>/,
+    );
+    expect(markup.match(/data-nav-panel/g)?.length).toBeGreaterThan(2);
+  });
+
   it("renders on the server without browser storage", () => {
     expect(typeof globalThis.localStorage).toBe("undefined");
     expect(html()).toContain("Shift");

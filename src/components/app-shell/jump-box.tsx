@@ -10,6 +10,7 @@ export type JumpBoxLabels = {
   label: string;
   placeholder: string;
   shortcut: string;
+  shortcutApple: string;
   /** "Search everything for “{q}”": a template, filled in here. */
   searchFor: string;
   noPages: string;
@@ -146,6 +147,7 @@ export function JumpBox({
         type="search"
         role="combobox"
         autoComplete="off"
+        minLength={2}
         maxLength={80}
         aria-autocomplete="list"
         aria-expanded={expanded}
@@ -167,7 +169,7 @@ export function JumpBox({
         aria-hidden
         className="border-border text-muted-foreground pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 rounded-[5px] border px-1.5 font-sans text-[11px] leading-[18px] font-semibold"
       >
-        {apple ? "⌘ K" : labels.shortcut}
+        {apple ? labels.shortcutApple : labels.shortcut}
       </kbd>
       <div
         className={cn(
@@ -205,7 +207,7 @@ export function JumpBox({
             </li>
           ))}
         </ul>
-        {showPopup && pages.length === 0 ? (
+        {showPopup && query.length >= 2 && pages.length === 0 ? (
           <p className="text-muted-foreground px-3 py-2 text-sm">{labels.noPages}</p>
         ) : null}
       </div>

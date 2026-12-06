@@ -8,6 +8,7 @@ const labels = {
   label: "Jump to a page or search",
   placeholder: "Jump to a page or search",
   shortcut: "Ctrl K",
+  shortcutApple: "⌘ K",
   searchFor: "Search everything for “{q}”",
   noPages: "No pages match. Press Enter to search.",
 };

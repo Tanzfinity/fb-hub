@@ -487,7 +487,8 @@
       "help": "Help",
       "opensInNewTab": "(opens in a new tab)",
       "showGroup": "Show {group} pages",
-      "hideGroup": "Hide {group} pages"
+      "hideGroup": "Hide {group} pages",
+      "mainLabel": "Main"
     },
     "workspaceSwitcher": "Switch organisation",
     "allLocations": "All properties",
@@ -637,7 +638,8 @@
       "placeholder": "Jump to a page or search",
       "shortcut": "Ctrl K",
       "searchFor": "Search everything for “{q}”",
-      "noPages": "No pages match. Press Enter to search."
+      "noPages": "No pages match. Press Enter to search.",
+      "shortcutApple": "⌘ K"
     },
     "allProperties": "All properties",
     "account": {

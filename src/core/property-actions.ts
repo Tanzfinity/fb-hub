@@ -2,6 +2,7 @@
 
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
+import { SLUG_PATTERN } from "./schemas";
 import { getWorkspace } from "./tenancy";
 import { listMyProperties, propertyCookie, propertyScopeCookie } from "./properties";
 import { ALL_PROPERTIES, parsePropertyChoice } from "./property-scope";
@@ -20,7 +21,9 @@ const cookieOptions = {
  * Choosing one property clears "All properties".
  */
 export async function setCurrentProperty(formData: FormData) {
-  const ws = await getWorkspace(String(formData.get("orgSlug") ?? ""));
+  const slug = String(formData.get("orgSlug") ?? "");
+  if (!SLUG_PATTERN.test(slug)) return;
+  const ws = await getWorkspace(slug);
   const properties = await listMyProperties(ws);
   const choice = parsePropertyChoice(
     formData.get("propertyId"),

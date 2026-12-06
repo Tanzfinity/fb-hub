@@ -49,6 +49,10 @@ export function SidebarNav({ model, labels }: { model: NavModel; labels: Sidebar
 
   return (
     <nav aria-label={labels.main} className="flex flex-1 flex-col overflow-y-auto px-3 pb-4">
+      {/* Without JavaScript the group buttons cannot open, so every group's pages show. */}
+      <noscript>
+        <style>{"[data-nav-panel]{display:flex!important}"}</style>
+      </noscript>
       <ul className="flex flex-col gap-0.5">
         {model.pinned.map((item) => (
           <li key={item.href}>
@@ -84,6 +88,7 @@ export function SidebarNav({ model, labels }: { model: NavModel; labels: Sidebar
               </button>
               <ul
                 id={panelId}
+                data-nav-panel
                 aria-label={entry.label}
                 className={cn(
                   "border-border collapsed:ml-0 collapsed:flex collapsed:gap-0.5 collapsed:border-l-0 mb-1 ml-[41px] flex-col border-l",
