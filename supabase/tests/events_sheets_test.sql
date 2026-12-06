@@ -751,8 +751,9 @@ begin
                                                    jsonb_build_object('id', dbar, 'name', 'Bar', 'events_open', true)))
      or rep -> 'departments' @> jsonb_build_array(jsonb_build_object('id', dfar))
      or not (rep -> 'people' @> jsonb_build_array(jsonb_build_object('id', upo, 'events_open', true),
-                                                 jsonb_build_object('id', ubar, 'departments', jsonb_build_array('Bar'), 'events_open', true),
-                                                 jsonb_build_object('id', uk1, 'departments', jsonb_build_array('Kitchen'), 'events_open', false)))
+                                                 jsonb_build_object('id', ubar, 'departments', jsonb_build_array('Bar'), 'department_ids', jsonb_build_array(dbar), 'events_open', true),
+                                                 jsonb_build_object('id', uk1, 'departments', jsonb_build_array('Kitchen'), 'department_ids', jsonb_build_array(dk), 'events_open', false),
+                                                 jsonb_build_object('id', upo, 'department_ids', '[]'::jsonb)))
      or rep -> 'people' @> jsonb_build_array(jsonb_build_object('id', uk2)) then
     raise exception 'EVENTS SHEETS TEST FAILED: T15 reader options %', rep; end if;
   foreach txt in array array[c_vo, c_b, c_po] loop
