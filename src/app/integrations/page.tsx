@@ -19,7 +19,9 @@ export default async function IntegrationsPage() {
       <div className="border-border bg-surface mt-6 flex max-w-3xl gap-3 rounded-lg border p-4 text-sm">
         <Info className="text-info mt-0.5 size-4 shrink-0" aria-hidden />
         <div className="flex flex-col gap-1">
-          <p>{t("topNote")}</p>
+          <p>
+            {t("topNote")} {t("pmsNote")}
+          </p>
           <p className="text-muted-foreground">{t("ownersNote")}</p>
         </div>
       </div>
@@ -39,11 +41,7 @@ export default async function IntegrationsPage() {
                       href={`/integrations/${i.key}`}
                       className="border-border bg-surface hover:bg-surface-muted flex w-full flex-col gap-3 rounded-lg border p-4 transition-colors"
                     >
-                      <IntegrationLogo
-                        integration={i}
-                        alt={t("logoAlt", { name: i.name })}
-                        className="h-24 w-full"
-                      />
+                      <IntegrationLogo integration={i} alt="" className="h-24 w-full" />
                       <span className="font-semibold">{i.name}</span>
                       <span className="mt-auto">
                         <IntegrationStatusBadge status={i.status} label={t(`status.${i.status}`)} />

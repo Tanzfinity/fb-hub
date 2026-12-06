@@ -6,7 +6,8 @@ import { lettermark, type Integration } from "./integrations";
 
 /**
  * The vendor's logo on a fixed light plate (dark logos stay readable in dark mode), or a
- * lettermark in design tokens when there is no official file.
+ * lettermark in design tokens when there is no official file. Pass alt="" where the name is
+ * shown next to it (tiles). A lettermark is always decorative: the name is always visible.
  */
 export function IntegrationLogo({
   integration,
@@ -20,14 +21,13 @@ export function IntegrationLogo({
   if (!integration.logo)
     return (
       <div
+        aria-hidden="true"
         className={cn(
           "bg-accent/15 text-accent-text flex items-center justify-center rounded-md text-3xl font-bold tracking-tight",
           className,
         )}
-        role="img"
-        aria-label={alt}
       >
-        <span aria-hidden>{lettermark(integration.name)}</span>
+        {lettermark(integration.name)}
       </div>
     );
   return (

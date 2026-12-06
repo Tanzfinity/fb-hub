@@ -150,35 +150,35 @@ Unified-API aggregators (Codat, Chift, Apideck) exist and cover Lightspeed K-Ser
 
 ## Logo sources for /integrations (06/12/2026)
 
-Owner, 06/12/2026: official logos on the public `/integrations` page, accepting the trademark risk (LAUNCH_REMINDERS §3). Rules (spec §8.4): the vendor's own file only (press or brand kit first, then its website), saved unchanged in `public/integrations/`, no third-party logo sites. An entry with no official file shows a lettermark in design tokens. Fetched read-only with headless Chromium; no forms, no sign-ins.
+Owner, 06/12/2026: official logos on the public `/integrations` page, accepting the trademark risk (LAUNCH_REMINDERS §3). Rules (spec §8.4): the vendor's own file only (press or brand kit first, then its website), no third-party logo sites, shape and colour unchanged. An entry with no usable official file shows a lettermark in design tokens. Fetched read-only (curl, or headless Chromium for pages that build the header in script); no forms, no sign-ins. Every SVG is checked by `integrations.test.ts`: no script, foreignObject, image, links, event handlers, `data:`/`javascript:` URLs or outside references.
 
-| Key | Logo | Source URL | Fetched | Licence or brand-guideline note |
-|---|---|---|---|---|
-| `opera_cloud` | `public/integrations/opera_cloud.svg` | https://www.oracle.com/hospitality/hotel-property-management/hotel-pms-software/ (the site header's inline `<svg class="u38-oicn">`, copied byte for byte from the page source; Oracle's brand-kit downloads need an Oracle account, so they were not used) | 06/12/2026 | https://www.oracle.com/legal/logos/: "Remember that you are generally not able to use Oracle logos unless you are specifically licensed or authorized to use them." and "You must have Oracle's written authorization to use the Oracle logo or O Tag." Also: "Third parties expressly licensed or authorized to use Oracle logos must not alter or modify them in any way." Shown by the owner's choice; request route: trademar_us@oracle.com. |
+| Key | File | Source URL | Fetched | Changes made | Licence or brand-guideline note |
+|---|---|---|---|---|---|
+| `mews` | `mews.svg` | Press kit: https://www.mews.com/api/media/file/Mews%20Media%20KIt-2026.zip (`1. Logo/SVG/MEWS_WORDMARK_BLACK.svg`), linked as "Download media kit" from https://www.mews.com/en/press | 06/12/2026 | Transparent padding trimmed (1920×1080 canvas → viewBox `423 461.187 1073 155.954`); paths and colour untouched | No usage terms in the kit or on the press page. The kit marks its pink files "[MERCH ONLY]" (not used). |
+| `cloudbeds` | `cloudbeds.svg` | Media kit: https://www.cloudbeds.com/wp-content/uploads/2025/11/Cloudbeds-Media-kit.zip (`Cloudbeds Logos/SVG/cloudbeds_logo.svg`), linked from https://www.cloudbeds.com/newsroom/ | 06/12/2026 | Illustrator `<metadata>` block (editor data, not drawn) removed | Newsroom: "Our brand guidelines include proper and approved ways to use the Cloudbeds brand and logo." The guidelines PDF in the kit is image-only (no text could be extracted), so its rules were not read. |
+| `opera_cloud` | `opera_cloud.svg` | https://www.oracle.com/hospitality/hotel-property-management/hotel-pms-software/ (header `<svg class="u38-oicn">`, byte for byte from the page source; brand-kit downloads need an Oracle account) | 06/12/2026 | None | Oracle corporate mark, so the alt text is "Oracle logo". https://www.oracle.com/legal/logos/: "Remember that you are generally not able to use Oracle logos unless you are specifically licensed or authorized to use them." and "You must have Oracle's written authorization to use the Oracle logo or O Tag." Request route: trademar_us@oracle.com. |
+| `apaleo` | `apaleo.png` | https://apaleo.com/apaleo-logo-dark.png (the site header logo, alt "Apaleo logo"; no press kit found on apaleo.com) | 06/12/2026 | None (PNG, 829×210) | None seen. |
+| `square` | `square.svg` | https://squareup.com/gb/en (header `<svg class="LogoLockup">`, present in the page source). The logo kit (https://squareup.com/gb/en/logo → assets.ctfassets.net) is on a blocked host. | 06/12/2026 | None | https://squareup.com/gb/en/logo: "The Square logos, assets and media resources are for editorial purposes only. For non-editorial uses, please request permission at press@squareup.com." |
+| `zettle` | `zettle.svg` | https://www.zettle.com/gb (header home-link `<svg aria-label="Home">`, present in the page source). It is PayPal's "P" mark ("Zettle by PayPal"), so the alt text is "PayPal logo". | 06/12/2026 | None | None seen on the page; PayPal's own brand terms were not read (www.paypal.com not allowed). |
+| `sumup`, `sumup_pos` | `sumup.svg` | https://www.sumup.com/en-gb/ (header `<svg class="style_logo__bavOe" aria-label="SumUp">`, present in the page source). The logo kit (https://www.sumup.com/en-gb/press/ → assets.ctfassets.net) is on a blocked host. | 06/12/2026 | None (drawn in `currentColor`, which renders black, as on the site) | https://www.sumup.com/en-gb/press/: "The SumUp logos and media assets provided here are intended solely for editorial purposes. For non-editorial purposes, kindly seek permission by contacting press@sumup.com." |
+| `lightspeed` | `lightspeed.svg` | https://www.lightspeedhq.com/uk/ (header logo SVG, read from the page). The brand toolkit (brand.lightspeedhq.com) and assets.lightspeedhq.com are blocked. | 06/12/2026 | `xmlns` added (an inline SVG needs it to work as a file). The site colours it with CSS (#191513); as a file it draws in default black. | Toolkit not reachable, so not read. |
+| `zonal` | `zonal.svg` | https://www.zonal.co.uk/ (header `<svg id="zonal-logo">`, colours in its own `<style>`) | 06/12/2026 | None | None seen. |
+| `xero` | `xero.svg` | https://www.xero.com/content/dam/xero/pilot-images/admin/icons/favicon/favicon.svg (the site's SVG icon: the Xero logo in its blue badge). The header wordmark is coloured by CSS, and brand.xero.com is not allowed. | 06/12/2026 | None | Site footer: "'Xero', 'Beautiful business' and 'Your business supercharged' are trademarks of Xero Limited." |
 
-Lettermarks (no file fetched). The sandbox proxy refused every one of these hosts ("no rule or network setting allows this host"), so no official file could be read:
+Lettermarks:
 
-| Key | Hosts tried (all blocked) |
+| Key | Why |
 |---|---|
-| `rezlynx` | www.guestline.com, www.guestline.co.uk, www.theaccessgroup.com |
-| `mews` | www.mews.com, mews.com, docs.mews.com |
-| `cloudbeds` | www.cloudbeds.com, cloudbeds.com, developers.cloudbeds.com |
-| `little_hotelier` | www.littlehotelier.com, www.siteminder.com, siteminder.com, developer.siteminder.com |
-| `apaleo` | apaleo.com, apaleo.dev |
-| `eviivo` | www.eviivo.com, eviivo.com |
-| `newbook` | www.newbook.cloud, newbook.cloud |
-| `square` | squareup.com, developer.squareup.com |
-| `zettle` | www.zettle.com, developer.zettle.com |
-| `sumup`, `sumup_pos` | www.sumup.com, sumup.co.uk, developer.sumup.com, support.thegoodtill.com |
-| `epos_now` | www.eposnow.com, eposnow.com |
-| `lightspeed` | www.lightspeedhq.com, lightspeedhq.co.uk |
-| `toast` | pos.toasttab.com, www.toasttab.com, toasttab.com |
-| `tevalis` | www.tevalis.com, tevalis.com |
-| `zonal` | www.zonal.co.uk, zonal.co.uk |
-| `vita_mojo` | vitamojo.com |
-| `xero` | www.xero.com, brand.xero.com, developer.xero.com |
-| `quickbooks` | quickbooks.intuit.com, developer.intuit.com |
-| `sage_accounting` | www.sage.com, developer.sage.com |
-| `payroll_csv` | none: a file export for several payroll products, so a lettermark by design |
+| `rezlynx` | www.guestline.com redirects to https://www.theaccessgroup.com/en-gb/our-brands/guestline/. That page shows only the Access Group mark (white, for dark backgrounds) and product icons; no Guestline or RezLynx logo was found. |
+| `little_hotelier` | www.littlehotelier.com and www.siteminder.com answer 403 with a Cloudflare challenge; challenges.cloudflare.com is blocked. |
+| `eviivo` | www.eviivo.com redirects to eviivo.com, which is blocked. |
+| `newbook` | www.newbook.cloud publishes only white-on-transparent logos (`logo-transparent.png`, served as WebP: "Storable RV & Camping"; `logo-transparent-int.png`: white mark with "Newbook"). On the light plate they would be unreadable, and recolouring is not allowed. |
+| `epos_now` | The logo is served from assets.eposnow.com (blocked); the press page has no kit on an allowed host. |
+| `toast` | www.toasttab.com redirects to pos.toasttab.com (blocked). |
+| `tevalis` | www.tevalis.com redirects to website.tevalis.com (blocked). |
+| `vita_mojo` | vitamojo.com redirects to www.vitamojo.com (blocked). |
+| `quickbooks` | quickbooks.intuit.com not allowed. |
+| `sage_accounting` | www.sage.com answers 403 to automated browsers. |
+| `payroll_csv` | A file export for several products, so a lettermark by design. |
 
-No brand guidelines were read for the blocked vendors. Read each one's brand or press page when its host is allowed, before adding its logo.
+Blocked hosts that hold logos or brand kits: assets.ctfassets.net (Square, SumUp kits), brand.lightspeedhq.com, assets.lightspeedhq.com, assets.eposnow.com, challenges.cloudflare.com (Little Hotelier, SiteMinder), eviivo.com, pos.toasttab.com, website.tevalis.com, www.vitamojo.com, quickbooks.intuit.com, brand.xero.com, www.paypal.com (not tried; PayPal brand terms).

@@ -1,13 +1,13 @@
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import messages from "@/messages/en-GB.json";
-import { INTEGRATIONS, lettermark } from "./integrations";
+import { INTEGRATIONS, getIntegration, lettermark, logoAltName } from "./integrations";
 
 type ItemText = { summary?: string; brings?: string[]; where?: string; needs?: string };
-const items = (
-  (messages as Record<string, unknown>).integrations as { items?: unknown } | undefined
-)?.items as Record<string, ItemText> | undefined;
+const section = (messages as Record<string, unknown>).integrations as
+  { items?: Record<string, ItemText>; topNote?: string; pmsNote?: string } | undefined;
+const items = section?.items;
 
 describe("public integrations list", () => {
   it("never says available: every status is in development or planned", () => {
@@ -51,6 +51,55 @@ describe("public integrations list", () => {
   it("covers every category", () => {
     const cats = new Set(INTEGRATIONS.map((i) => i.category));
     expect([...cats].sort()).toEqual(["accounting", "epos", "payroll", "pms"]);
+  });
+});
+
+describe("wording", () => {
+  it("keeps the guest-details sentence for hotel systems only", () => {
+    expect(section?.topNote).toBeTruthy();
+    expect(section?.topNote).not.toMatch(/guest/i);
+    expect(section?.pmsNote).toMatch(/not guest details/);
+  });
+
+  it("claims no item data for tills researched without it", () => {
+    for (const k of ["toast", "tevalis", "zonal", "vita_mojo"])
+      expect(items?.[k]?.where, k).not.toMatch(/items sold/i);
+  });
+
+  it("describes RezLynx in the future tense while it is in development", () => {
+    expect(items?.rezlynx?.summary).toMatch(/^Will /);
+    expect(items?.rezlynx?.where).toMatch(/^You will see/);
+  });
+});
+
+describe("logo files", () => {
+  const dir = join(process.cwd(), "public", "integrations");
+  const svgs = readdirSync(dir).filter((f) => f.endsWith(".svg"));
+
+  it("are all used by an entry", () => {
+    const used = new Set(INTEGRATIONS.map((i) => i.logo).filter(Boolean));
+    for (const f of readdirSync(dir)) expect(used, f).toContain(`/integrations/${f}`);
+  });
+
+  it("are inert SVGs: no scripts, foreign content, handlers or outside links", () => {
+    expect(svgs.length).toBeGreaterThan(0);
+    for (const f of svgs) {
+      const svg = readFileSync(join(dir, f), "utf8");
+      expect(svg, f).toMatch(/<svg[^>]*xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
+      expect(svg, f).not.toMatch(/<script|<foreignObject|<image|<a[\s>]|<iframe|<embed|<object/i);
+      expect(svg, f).not.toMatch(/\son[a-z]+\s*=/i);
+      expect(svg, f).not.toMatch(/javascript:|data:/i);
+      for (const m of svg.matchAll(/(?:xlink:)?href\s*=\s*"([^"]*)"/g))
+        expect(m[1], f).toMatch(/^#/);
+      for (const m of svg.matchAll(/url\(\s*['"]?([^)'"]*)/g)) expect(m[1], f).toMatch(/^#/);
+      expect(svg, f).not.toMatch(/@import/i);
+    }
+  });
+
+  it("name the mark's real owner when it is a parent company's logo", () => {
+    expect(logoAltName(getIntegration("opera_cloud")!)).toBe("Oracle");
+    expect(logoAltName(getIntegration("zettle")!)).toBe("PayPal");
+    expect(logoAltName(getIntegration("mews")!)).toBe("Mews");
   });
 });
 

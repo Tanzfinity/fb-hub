@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ArrowLeft } from "lucide-react";
-import { getIntegration, INTEGRATIONS } from "../integrations";
+import { getIntegration, INTEGRATIONS, logoAltName } from "../integrations";
 import { IntegrationLogo, IntegrationStatusBadge } from "../integration-ui";
 
 export const dynamicParams = false;
@@ -41,7 +41,7 @@ export default async function IntegrationPage({ params }: PageProps<"/integratio
       <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
         <IntegrationLogo
           integration={integration}
-          alt={t("logoAlt", { name: integration.name })}
+          alt={t("logoAlt", { name: logoAltName(integration) })}
           className="h-28 w-full shrink-0 sm:w-56"
         />
         <div className="flex flex-col items-start gap-2">
@@ -85,7 +85,10 @@ export default async function IntegrationPage({ params }: PageProps<"/integratio
         </section>
       </div>
 
-      <p className="text-muted-foreground mt-6 text-sm">{t("topNote")}</p>
+      <p className="text-muted-foreground mt-6 text-sm">
+        {t("topNote")}
+        {integration.category === "pms" ? ` ${t("pmsNote")}` : null}
+      </p>
       <p className="text-muted-foreground border-border mt-10 border-t pt-6 text-sm">
         {t("ownersNote")}
       </p>

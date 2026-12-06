@@ -68,9 +68,14 @@ Accessibility:
 - [ ] Full WCAG 2.2 AA audit (6.1). The automated scan and keyboard checks were done in Phase 8C (DESIGN_SYSTEM.md §8.1). Still needed: manual testing with NVDA, VoiceOver and TalkBack; a manual keyboard review of rota drag and drop; charts with a screen reader; PDF and Excel exports; testing with disabled users if possible.
 
 Trademarks:
-- [ ] Vendor logos are shown without permission (owner's choice, 06/12/2026). Ask each vendor for permission or partner status before launch. Replace a logo with a lettermark at once if a vendor objects.
-  - Oracle's logo page says: "You must have Oracle's written authorization to use the Oracle logo or O Tag." (https://www.oracle.com/legal/logos/, read 06/12/2026). Its logo is on `/integrations` (Oracle OPERA Cloud) by the owner's choice.
-  - 21 of 22 entries are lettermarks because the sandbox network blocked the vendors' sites (docs/INTEGRATIONS_RESEARCH.md, "Logo sources"). Adding their official logos needs those hosts allowed.
+- [ ] Vendor logos are shown without permission (owner's choice, 06/12/2026). Ask each vendor for permission or partner status before launch. Replace a logo with a lettermark at once if a vendor objects. Usage lines seen on 06/12/2026 (sources in docs/INTEGRATIONS_RESEARCH.md, "Logo sources"):
+  - Oracle (https://www.oracle.com/legal/logos/): "You must have Oracle's written authorization to use the Oracle logo or O Tag." Shown for Oracle OPERA Cloud.
+  - Square (https://squareup.com/gb/en/logo): "The Square logos, assets and media resources are for editorial purposes only. For non-editorial uses, please request permission at press@squareup.com."
+  - SumUp (https://www.sumup.com/en-gb/press/): "The SumUp logos and media assets provided here are intended solely for editorial purposes. For non-editorial purposes, kindly seek permission by contacting press@sumup.com."
+  - Cloudbeds (https://www.cloudbeds.com/newsroom/): "Our brand guidelines include proper and approved ways to use the Cloudbeds brand and logo." The guidelines PDF could not be read as text; read it before launch.
+  - Zettle shows PayPal's mark; PayPal's brand terms were not read.
+  - Lightspeed's and Xero's brand pages (brand.lightspeedhq.com, brand.xero.com) were not reachable.
+  - 11 entries are still lettermarks (blocked hosts, or no usable official file); see INTEGRATIONS_RESEARCH.md.
 
 ## 4. Owner reviews still pending
 

@@ -6721,7 +6721,8 @@
     "navLabel": "Get started",
     "description": "The hotel systems, tills, accounting and payroll software Taventra Hub plans to connect to.",
     "intro": "The systems Taventra Hub plans to connect to. Choose one to see what it will do.",
-    "topNote": "Connecting a system may need an account or approval from its supplier. Taventra Hub keeps only the figures it needs, not guest details.",
+    "topNote": "Connecting a system may need an account or approval from its supplier. Taventra Hub keeps only the data it needs.",
+    "pmsNote": "From hotel systems it takes counts only, not guest details.",
     "ownersNote": "Logos and names belong to their owners. Showing them does not mean the owner endorses or partners with Taventra Hub.",
     "categories": {
       "pms": "Hotel systems (PMS)",
@@ -6743,21 +6744,21 @@
     },
     "items": {
       "rezlynx": {
-        "summary": "Brings each day's arrivals, departures, guests in house and occupancy from RezLynx into Taventra Hub, so the rota can follow how busy the hotel is.",
+        "summary": "Will bring each day's arrivals, departures, guests in house and occupancy from RezLynx into Taventra Hub, so the rota can follow how busy the hotel is.",
         "brings": [
           "Arrivals",
           "Departures",
           "Guests in house",
           "Occupancy %, from the rooms you have to sell"
         ],
-        "where": "Rota planning (the week plan and the board) and the Today screen, for the property you choose.",
+        "where": "You will see them in rota planning (the week plan and the board) and on the Today screen, for the property you choose.",
         "needs": "A Guestline RezLynx account. Guestline supplies the connection details (Site ID, Interface ID, user name and password); ask your Guestline representative."
       },
       "mews": {
         "summary": "We plan to bring each day's arrivals, departures, guests in house and occupancy from Mews into Taventra Hub.",
         "brings": ["Arrivals", "Departures", "Guests in house", "Occupancy %"],
         "where": "We plan to show them in the same places as RezLynx: rota planning and the Today screen.",
-        "needs": "A Mews account. Mews publishes its Connector API openly; each integration goes through Mews's certification, and Mews's marketplace terms may apply."
+        "needs": "A Mews account. Mews publishes its Connector API openly; integrations listed on Mews's marketplace go through Mews's certification, and Mews's marketplace terms may apply."
       },
       "cloudbeds": {
         "summary": "We plan to bring each day's arrivals, departures, guests in house and occupancy from Cloudbeds into Taventra Hub.",
@@ -6839,25 +6840,25 @@
       "toast": {
         "summary": "We plan to bring your Toast orders into Taventra Hub, so you can see labour against sales.",
         "brings": ["Orders (sales)", "Labour"],
-        "where": "We plan to show sales next to the rota, so you can compare labour against sales, and items sold in Stock.",
+        "where": "We plan to show sales next to the rota, so you can compare labour against sales.",
         "needs": "A Toast account. Toast gives API access through a partner application and certification, and some venues need a Toast Partner Connect subscription."
       },
       "tevalis": {
         "summary": "We plan to bring your Tevalis sales into Taventra Hub, so the rota can follow demand.",
         "brings": ["Sales, if Tevalis makes them available"],
-        "where": "We plan to show sales next to the rota, so you can compare labour against sales, and items sold in Stock.",
+        "where": "We plan to show sales next to the rota, so you can compare labour against sales.",
         "needs": "A Tevalis account. We found no public developer documentation; Tevalis connects through partners, so a connection depends on Tevalis's agreement."
       },
       "zonal": {
         "summary": "We plan to bring your Zonal sales into Taventra Hub, so you can see labour against sales.",
         "brings": ["Sales, if Zonal makes them available"],
-        "where": "We plan to show sales next to the rota, so you can compare labour against sales, and items sold in Stock.",
+        "where": "We plan to show sales next to the rota, so you can compare labour against sales.",
         "needs": "A Zonal account. We found no public developer documentation; Zonal works with listed technology partners, so a connection depends on Zonal's agreement."
       },
       "vita_mojo": {
         "summary": "We plan to bring your Vita Mojo orders into Taventra Hub, so you can see labour against sales.",
         "brings": ["Orders (sales)"],
-        "where": "We plan to show sales next to the rota, so you can compare labour against sales, and items sold in Stock.",
+        "where": "We plan to show sales next to the rota, so you can compare labour against sales.",
         "needs": "A Vita Mojo account. Its reporting API is reported to be for partners only, so a connection depends on Vita Mojo's agreement."
       },
       "xero": {
