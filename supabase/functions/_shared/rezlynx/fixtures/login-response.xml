@@ -1,0 +1,10 @@
+<!-- Source: Guestline developer portal, Rezlynx API, LogIn, "Response: 200 OK" example (LogInSoapOut),
+     https://developers.guestline.com/api-details#api=f093d4f7933f4a31bed5130e623e314e&operation=5b6bfd0223b4741394498464
+     (read 06/12/2026). Copied unchanged: the example holds no personal data. -->
+<LogInResponse xmlns="http://tempuri.org/RLXSOAP19/RLXSOAP19">
+        <LogInResult>
+            <ExceptionCode>0</ExceptionCode>
+            <ExceptionDescription>No error</ExceptionDescription>
+        </LogInResult>
+        <SessionID>4e198586-f1fd-4387-aee5-fd3944e81b18</SessionID>
+</LogInResponse>

@@ -1,0 +1,11 @@
+<!-- Shape: the documented pmsbkg_BookingSearch reply (pmsbkg_BookingSearchSoapOut),
+     https://developers.guestline.com/api-details#api=f093d4f7933f4a31bed5130e623e314e&operation=5b6bfd0223b4741394498449
+     with ExceptionCode 7007, which the LogIn page documents as "an expired session"
+     (https://developers.guestline.com/api-details#api=f093d4f7933f4a31bed5130e623e314e&operation=5b6bfd0223b4741394498464,
+     read 06/12/2026). The description text is not documented, so it is the portal's generic sample value. -->
+<pmsbkg_BookingSearchResponse xmlns="http://tempuri.org/RLXSOAP19/RLXSOAP19">
+        <pmsbkg_BookingSearchResult>
+            <ExceptionCode>7007</ExceptionCode>
+            <ExceptionDescription>ExceptionDescription1</ExceptionDescription>
+        </pmsbkg_BookingSearchResult>
+</pmsbkg_BookingSearchResponse>

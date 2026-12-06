@@ -1,0 +1,13 @@
+<!-- Shape: the documented LogIn reply (LogInSoapOut),
+     https://developers.guestline.com/api-details#api=f093d4f7933f4a31bed5130e623e314e&operation=5b6bfd0223b4741394498464
+     The portal shows no failed sign-in example and its "List of error codes" page does not load, so the
+     code and description are the portal's own generic sample values from the pmsavl_AvailAndRateV2 reply
+     (ExceptionCode 1, "ExceptionDescription1"),
+     https://developers.guestline.com/api-details#api=f093d4f7933f4a31bed5130e623e314e&operation=5b6bfd0223b474139449847b
+     (read 06/12/2026). No SessionID is returned. -->
+<LogInResponse xmlns="http://tempuri.org/RLXSOAP19/RLXSOAP19">
+        <LogInResult>
+            <ExceptionCode>1</ExceptionCode>
+            <ExceptionDescription>ExceptionDescription1</ExceptionDescription>
+        </LogInResult>
+</LogInResponse>

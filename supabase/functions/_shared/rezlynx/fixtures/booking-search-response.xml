@@ -1,0 +1,114 @@
+<!-- Source: Guestline developer portal, Rezlynx API, pmsbkg_BookingSearch, "Response: 200 OK" example
+     (pmsbkg_BookingSearchSoapOut),
+     https://developers.guestline.com/api-details#api=f093d4f7933f4a31bed5130e623e314e&operation=5b6bfd0223b4741394498449
+     (read 06/12/2026). Structure and all other values unchanged. The two guest names were replaced with
+     obviously fictional ones (Fictiona Examplename, Placido Sampleperson), the salutation with Mx and the
+     gender with Unknown. The example holds no email, phone or address. -->
+<pmsbkg_BookingSearchResponse xmlns="http://tempuri.org/RLXSOAP19/RLXSOAP19">
+        <pmsbkg_BookingSearchResult>
+            <ExceptionCode>0</ExceptionCode>
+            <ExceptionDescription>No error</ExceptionDescription>
+        </pmsbkg_BookingSearchResult>
+        <SearchResults>
+            <Reservations>
+                <Reservation>
+                    <RoomId />
+                    <BookRef>BK000018</BookRef>
+                    <RoomPickId>1</RoomPickId>
+                    <BookingType>Bedroom</BookingType>
+                    <BookingStatus>PreArrival</BookingStatus>
+                    <RoomTypeCode>DBL_STANDARD</RoomTypeCode>
+                    <PackageCode>BAR_BB</PackageCode>
+                    <Arrival>2017-09-04T00:00:00</Arrival>
+                    <Departure>2017-09-05T00:00:00</Departure>
+                    <Creation>2017-08-29T11:09:35</Creation>
+                    <Contact>
+                        <Name>Mx Fictiona Examplename</Name>
+                        <Salutation>Mx</Salutation>
+                        <Forename>Fictiona</Forename>
+                        <Surname>Examplename</Surname>
+                        <TypeOfPerson>Adult</TypeOfPerson>
+                        <Gender>Unknown</Gender>
+                        <ProfileRef>PF000066</ProfileRef>
+                        <LoyaltyID />
+                    </Contact>
+                    <Guests>
+                        <Guest>
+                            <Name>Mx Fictiona Examplename</Name>
+                            <Salutation>Mx</Salutation>
+                            <Forename>Fictiona</Forename>
+                            <Surname>Examplename</Surname>
+                            <TypeOfPerson>Adult</TypeOfPerson>
+                            <Gender>Unknown</Gender>
+                            <ProfileRef>PF000066</ProfileRef>
+                            <LoyaltyID />
+                            <FolioID>1</FolioID>
+                        </Guest>
+                    </Guests>
+                    <PostsAllowed>All</PostsAllowed>
+                    <BookRefRoomPickID>BK000018/1</BookRefRoomPickID>
+                    <AllowRoomMoves>true</AllowRoomMoves>
+                    <MarketSegment>BAR</MarketSegment>
+                    <TotalCostNett>66.6600</TotalCostNett>
+                    <TotalCostGross>80.0000</TotalCostGross>
+                    <LastEdited>2017-08-29T14:04:11</LastEdited>
+                    <GDSRef />
+                    <CRSRef1 />
+                    <CRSRef2 />
+                    <SystemSource>Unknown</SystemSource>
+                    <DistributionChannelId>0</DistributionChannelId>
+                    <PreCheckIn>false</PreCheckIn>
+                    <RezlynxCRS />
+                </Reservation>
+                <Reservation>
+                    <RoomId>112</RoomId>
+                    <BookRef>BK000019</BookRef>
+                    <RoomPickId>1</RoomPickId>
+                    <BookingType>Bedroom</BookingType>
+                    <BookingStatus>PreArrival</BookingStatus>
+                    <RoomTypeCode>DBL_STANDARD</RoomTypeCode>
+                    <PackageCode>BAR_BB</PackageCode>
+                    <Arrival>2017-09-06T00:00:00</Arrival>
+                    <Departure>2017-09-07T00:00:00</Departure>
+                    <Creation>2017-08-29T11:12:08</Creation>
+                    <Contact>
+                        <Name>Mx Placido Sampleperson</Name>
+                        <Salutation>Mx</Salutation>
+                        <Forename>Placido</Forename>
+                        <Surname>Sampleperson</Surname>
+                        <TypeOfPerson>Adult</TypeOfPerson>
+                        <Gender>Unknown</Gender>
+                        <ProfileRef>PF000068</ProfileRef>
+                        <LoyaltyID />
+                    </Contact>
+                    <Guests>
+                        <Guest>
+                            <Name>Mx Placido Sampleperson</Name>
+                            <Salutation>Mx</Salutation>
+                            <Forename>Placido</Forename>
+                            <Surname>Sampleperson</Surname>
+                            <TypeOfPerson>Adult</TypeOfPerson>
+                            <Gender>Unknown</Gender>
+                            <ProfileRef>PF000068</ProfileRef>
+                            <LoyaltyID />
+                            <FolioID>1</FolioID>
+                        </Guest>
+                    </Guests>
+                    <PostsAllowed>All</PostsAllowed>
+                    <BookRefRoomPickID>BK000019/1</BookRefRoomPickID>
+                    <AllowRoomMoves>false</AllowRoomMoves>
+                    <MarketSegment>BAR</MarketSegment>
+                    <TotalCostNett>66.6600</TotalCostNett>
+                    <TotalCostGross>80.0000</TotalCostGross>
+                    <LastEdited>2017-08-29T11:12:08</LastEdited>
+                    <GDSRef />
+                    <CRSRef1 />
+                    <CRSRef2 />
+                    <SystemSource>Unknown</SystemSource>
+                    <DistributionChannelId>0</DistributionChannelId>
+                    <PreCheckIn>false</PreCheckIn>
+                    <RezlynxCRS />
+                </Reservation>
+            </Reservations>
+        </SearchResults>
+</pmsbkg_BookingSearchResponse>
