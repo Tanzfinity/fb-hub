@@ -22,6 +22,8 @@ Full proposal with mock-ups: `docs/design/experience-proposal-2026-12.html`. The
 | success / warning / danger / info (text tones) | #127250 / #865810 / #B23B3B / #2B6399 (warning and info darkened 05/12/2026 to pass AA on their own tinted badges) | #4CC895 / #E8B45C / #F08585 / #79AEE3 | Status text, always with an icon and words |
 | logo-plate | #FFFFFF | #FFFFFF (same on purpose) | Plate behind vendor logos on /integrations, so dark logos stay readable in dark mode (06/12/2026). Always with a `border` edge |
 | leave (text tone) | #6B3FA8 | #B79AF0 | People on leave (rota, dashboard); badge tone `leave`, always with words. 6.0:1 on its 12% tint |
+| sea-glass | #8FD3CB | #8FD3CB (same on purpose) | Landing page only, on navy surfaces (eyebrows, device accents); never on light backgrounds (06/12/2026) |
+| navy-deep | #0E1B2C | #0E1B2C (same on purpose) | Landing page only, the dark end of the navy gradient bands (06/12/2026) |
 
 The approved semantic fills (#16845B, #D99A32, #D65353, #4285C5) are too light for small text on white (2.4–4.0:1), so text uses the darker tones above. White text on teal is 3.4:1, so light-mode primary buttons are navy.
 
@@ -38,7 +40,8 @@ The landing page uses the light palette with navy bands in both themes. All of i
 - **Device drawings:** hardware colours (graphite, black glass, aluminium) are `--hw-*`.
 - **Inside device screens:** fixed colours are `--screen-*`.
 - **Module tabs:** use `--tab-*`.
-- **Landing-only tokens:** `--sea-glass` and `--navy-deep` in `globals.css`, used only on navy surfaces.
+- **Landing-only tokens:** `--sea-glass` and `--navy-deep` in `globals.css` (see the tokens table), used only on navy surfaces.
+- **Marketing devices:** the phone, laptop and tablet drawings on the landing page are CSS in `DeviceFrame` (`src/components/marketing/`), generic hardware with no logo or product name; the app screens inside them are live HTML.
 
 ## B. Type, shape, theme (current)
 

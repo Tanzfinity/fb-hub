@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Landing page redesign (Part 1 of the UI redesign) — 06/12/2026
+- The home page is rebuilt in the premium design: navy hero with a CSS-drawn laptop dashboard and floating briefing phone, three fact cards, manager and team sections with device screens, the twenty modules in five job groups as accessible tabs (stacked without JavaScript), "start small" panel, three steps, closing call to action and the existing footer and company details. All copy is in `marketing.*` messages.
+- New tokens `--sea-glass` and `--navy-deep`; the page pins its own light palette so a saved dark theme does not darken it. Motion is limited to opacity, transform and the counters, and is off under reduced motion.
+- New e2e spec `e2e/landing.spec.ts` (no test accounts needed): no sideways scroll at 360 to 1920 px and device sizes, reduced-motion counters, no-JavaScript content, saved dark theme, keyboard use of the module tabs, and axe (WCAG 2.2 AA) at 1440 and 390 px in light and dark.
+- Docs: DESIGN_SYSTEM tokens and marketing devices; the spec marks Part 1 as built.
+
 ### Hotel PMS (Guestline RezLynx): final review fixes — 06/12/2026
 - A sync that never finishes now becomes a failed sync, so the 3-hour alert fires. Before, a lost call, an unset function address, a function error before the claim or a killed worker left the job open and the connection showing "Synced". New `private.pms_expire_jobs()` (migration `20261206170000`) closes jobs never claimed within 5 minutes (shown as "RezLynx returned an error") or not finished 15 minutes after the claim ("RezLynx did not reply in time"), unless a good sync has happened since. It runs first in the hourly queue and the alert run.
 - Rooms to sell on a practice connection now makes the practice figures again within the new figure, so occupancy cannot pass 100%; saving the connection clears the sent-alert marker (migration `20261206170100`). `pms_sync_test.sql` 13/13 (new T11–T13).
