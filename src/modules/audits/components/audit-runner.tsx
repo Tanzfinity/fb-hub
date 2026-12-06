@@ -316,7 +316,7 @@ export function AuditRunner({
                         <Button
                           key={r}
                           type="button"
-                          className="h-12 px-2"
+                          className="h-12 px-2 sm:h-12"
                           variant={
                             selected ? (r === "fail" ? "destructive" : "primary") : "secondary"
                           }

@@ -231,7 +231,7 @@ export function Kiosk({
                     key={d}
                     type="button"
                     variant="secondary"
-                    className="h-16 text-2xl"
+                    className="h-16 text-2xl sm:h-16"
                     onClick={() => press(d)}
                   >
                     {d}
@@ -240,7 +240,7 @@ export function Kiosk({
                 <Button
                   type="button"
                   variant="ghost"
-                  className="h-16"
+                  className="h-16 sm:h-16"
                   onClick={() => setPin(pin.slice(0, -1))}
                   aria-label={t("delete")}
                 >
@@ -249,7 +249,7 @@ export function Kiosk({
                 <Button
                   type="button"
                   variant="secondary"
-                  className="h-16 text-2xl"
+                  className="h-16 text-2xl sm:h-16"
                   onClick={() => press("0")}
                 >
                   0
@@ -257,7 +257,7 @@ export function Kiosk({
                 <Button
                   type="submit"
                   variant="accent"
-                  className="h-16 text-lg"
+                  className="h-16 text-lg sm:h-16"
                   disabled={pin.length < 4 || pending}
                   aria-busy={pending}
                 >

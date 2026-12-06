@@ -52,10 +52,19 @@ describe("mixOver", () => {
 
 describe.each(["light", "dark"] as const)("%s theme contrast", (theme) => {
   it.each(["success", "warning", "danger", "info", "leave"])(
-    "%s tone is readable on its 10% tint",
+    "%s tone is readable on its 8% tint",
     (tone) => {
       const fg = colour(theme, tone);
-      const tint = mixOver(fg, colour(theme, "surface"), 0.1);
+      const tint = mixOver(fg, colour(theme, "surface"), 0.08);
+      expect(contrastRatio(fg, tint)).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
+  it.each(["success", "warning", "danger", "info", "leave"])(
+    "%s tone is readable on its 8% tint over --surface-muted",
+    (tone) => {
+      const fg = colour(theme, tone);
+      const tint = mixOver(fg, colour(theme, "surface-muted"), 0.08);
       expect(contrastRatio(fg, tint)).toBeGreaterThanOrEqual(4.5);
     },
   );

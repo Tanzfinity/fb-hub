@@ -1,6 +1,6 @@
 # Design System — "Modern Enterprise"
 
-_Last updated: 01/12/2026 · Status: **adopted** (owner approved the palette on 01/12/2026; implemented in `src/app/globals.css`, Stage A of the redesign)_
+_Last updated: 06/12/2026 · Status: **adopted** (owner approved the palette on 01/12/2026; implemented in `src/app/globals.css`, Stage A of the redesign)_
 
 Full proposal with mock-ups: `docs/design/experience-proposal-2026-12.html`. The logo and product name are unchanged.
 
@@ -21,10 +21,10 @@ Full proposal with mock-ups: `docs/design/experience-proposal-2026-12.html`. The
 | ink (navigation) | #14263D | #0D1725 | Landing-page hero and dark bands (the app sidebar is white since 02/12/2026) |
 | success / warning / danger / info (text tones) | #127250 / #865810 / #B23B3B / #2B6399 (warning and info darkened 05/12/2026 to pass AA on their own tinted badges) | #4CC895 / #E8B45C / #F08585 / #79AEE3 | Status text, always with an icon and words |
 | logo-plate | #FFFFFF | #FFFFFF (same on purpose) | Plate behind vendor logos on /integrations, so dark logos stay readable in dark mode (06/12/2026). Always with a `border` edge |
-| table-head | #F4F7FA | #22344B (= surface-muted) | Table header band (`TableHeader`), 06/12/2026 |
+| table-head | #F4F7FA | #22344B (= surface-muted) | Table header band (`TableHead`), 06/12/2026 |
 | tint | #E7F5F3 | #173A3E | Soft teal wash: active tabs, hovered table rows, round icon holders (`IconCircle`), 06/12/2026 |
 | tint-foreground | #0F5F58 | #8FE0D6 | Text and icons on `tint`; 4.5:1 or better in both themes (checked in `src/lib/contrast.ts` tests) |
-| leave (text tone) | #6B3FA8 | #B79AF0 | People on leave (rota, dashboard); badge tone `leave`, always with words. 6.0:1 on its 12% tint |
+| leave (text tone) | #6B3FA8 | #B79AF0 | People on leave (rota, dashboard); badge tone `leave`, always with words. 6.4:1 on its 8% tint (5.7:1 over `--surface-muted`); every badge tone is tested at 4.5:1 or more on both surfaces in `src/lib/contrast.test.ts` |
 | sea-glass | #8FD3CB | #8FD3CB (same on purpose) | Landing page only, on navy surfaces (eyebrows, device accents); never on light backgrounds (06/12/2026) |
 | navy-deep | #0E1B2C | #0E1B2C (same on purpose) | Landing page only, the dark end of the navy gradient bands (06/12/2026) |
 
@@ -47,7 +47,7 @@ The landing page uses the light palette with navy bands in both themes. All of i
 
 ## B. Type, shape, theme (current)
 
-- Inter only, with system sans-serif fallback. Sizes: page title 26px/700, section 17px/600, card title 14px/600, body 14px, secondary 12px, table 13px, KPI 28px/700; staff mobile body 16px.
+- Inter only, with system sans-serif fallback. Sizes: page title 26px/700, section 17px/600, card title 16px/700, body 14px, secondary 12px, table 13px, KPI (`StatTile` value) 26px/700; staff mobile body 16px.
 - Radius (06/12/2026): `sm` 10px (inputs, buttons, tabs), `md` 12px (alerts, table header ends), `lg` 16px (cards), `xl` 20px (dialogs); `full` for labels and round icons. Cards have a 1px border and, in light mode only, `--shadow-md: 0 1px 2px rgb(11 26 46 / 0.05)`; dark mode uses the border alone (`--shadow-md: none`). Menus and modals have a stronger shadow.
 - Focus: 3px teal outline, 2px offset.
 - Theme: Light, Dark or System, chosen in the sidebar footer or on the More page. It's saved on the device (localStorage `fbhub-theme`) and applied before first paint. Saving it to the user's profile comes later.

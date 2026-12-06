@@ -78,9 +78,14 @@ export default async function AllergenChartPage({
                 </caption>
                 <TableHeader>
                   <tr>
-                    <TableHead className="py-2 align-bottom text-sm">{t("chart.dish")}</TableHead>
+                    <TableHead className="text-foreground py-2 align-bottom text-sm">
+                      {t("chart.dish")}
+                    </TableHead>
                     {ALLERGEN_KEYS.map((k) => (
-                      <TableHead key={k} className="min-w-14 px-1 py-2 align-bottom">
+                      <TableHead
+                        key={k}
+                        className="text-foreground min-w-14 px-1 py-2 align-bottom"
+                      >
                         {t(`columnNames.${k}`)}
                       </TableHead>
                     ))}

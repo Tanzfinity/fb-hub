@@ -4,7 +4,7 @@
 //
 // Usage (the app must be running, for example with `pnpm start`):
 //   HELP_DEMO_PASSWORD=... node scripts/ui-check.mjs <outDir>
-// Optional: UI_CHECK_PAGES=staff/pay,/admin/businesses (comma-separated, relative to
+// Optional: UI_CHECK_WIDTHS=1024 (comma-separated, default 360,1440). UI_CHECK_PAGES=staff/pay,/admin/businesses (comma-separated, relative to
 // /app/<org>, or starting with "/" for an absolute path) replaces the default page list.
 //
 // Signs in as the showcase demo owner and only browses: nothing is saved to the demo.
@@ -58,7 +58,12 @@ if (process.env.UI_CHECK_PAGES) {
   }
 }
 
-const WIDTHS = [360, 1440];
+// UI_CHECK_WIDTHS (comma-separated pixel widths) replaces the default 360,1440.
+const WIDTHS = (process.env.UI_CHECK_WIDTHS ?? "360,1440")
+  .split(",")
+  .map((w) => Number.parseInt(w.trim(), 10))
+  .filter((w) => w > 0);
+if (!WIDTHS.length) throw new Error("UI_CHECK_WIDTHS has no valid widths");
 const THEMES = ["light", "dark"];
 
 async function settle(page) {
