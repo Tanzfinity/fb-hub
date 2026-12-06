@@ -24,6 +24,9 @@ export default async function SettingsLayout({
   if (can(workspace, "modules.manage") || can(workspace, "org.manage")) {
     items.push({ href: `${base}/modules`, label: t("nav.modules") });
   }
+  if (workspace.enabledModules.has("pms") && can(workspace, "pms.manage")) {
+    items.push({ href: `${base}/integrations`, label: t("nav.integrations") });
+  }
 
   return (
     <div className="flex flex-col gap-6">

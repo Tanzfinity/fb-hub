@@ -1115,6 +1115,22 @@ export type Database = {
         file_name: string; mime_type: string; size_bytes: number; uploaded_by: string | null;
         uploaded_at: string; withdrawn_at: string | null; withdrawn_by: string | null;
       }>;
+      /** Hotel system connection per property (pms.manage). Holds no password. */
+      pms_connections: Tbl<{
+        id: string; organisation_id: string; location_id: string; provider: "rezlynx";
+        mode: "practice" | "live"; site_id: string | null; interface_id: number | null;
+        operator_code: string | null; endpoint_key: string | null; rooms_to_sell: number | null;
+        enabled: boolean; last_synced_at: string | null; last_sync_requested_at: string | null;
+        last_status: "ok" | "partial" | "error" | null; last_error_code: "auth" | "timeout" | "fault" | null;
+        created_by: string | null; created_at: string; updated_at: string;
+      }>;
+      /** Daily room and guest counts per property (London days). Counts only, no guest data. */
+      pms_daily_figures: Tbl<{
+        organisation_id: string; location_id: string; day: string; arrivals_rooms: number;
+        arrivals_guests: number; departures_rooms: number; departures_guests: number;
+        departures_left_rooms: number; inhouse_rooms: number; inhouse_guests: number;
+        occupancy_pct: number | null; source: "practice" | "rezlynx"; synced_at: string;
+      }>;
       incident_reports: Tbl<{
         id: string; organisation_id: string; location_id: string; department_id: string | null;
         kind: string; severity: string; title: string; description: string | null;
@@ -1274,6 +1290,26 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      pms_save_connection: {
+        Args: {
+          p_location: string; p_mode: string; p_site_id: string | null; p_interface_id: number | null;
+          p_operator_code: string | null; p_password: string | null; p_endpoint_key: string | null;
+          p_rooms_to_sell: number | null;
+        };
+        Returns: string;
+      };
+      pms_set_rooms: {
+        Args: { p_location: string; p_rooms: number | null };
+        Returns: undefined;
+      };
+      pms_disconnect: {
+        Args: { p_location: string };
+        Returns: undefined;
+      };
+      pms_request_sync: {
+        Args: { p_location: string };
+        Returns: undefined;
+      };
       ai_save_settings: {
         Args: { p_organisation_id: string; p_mode: string; p_automation_level: string; p_monthly_limit: number };
         Returns: undefined;

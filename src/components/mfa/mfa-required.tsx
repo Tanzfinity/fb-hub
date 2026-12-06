@@ -9,7 +9,16 @@ import { getMfaLevel } from "@/core/mfa";
  * Shown instead of sensitive HR or pay data until this session has passed
  * two-step sign-in. Sends the person to verify (or to set it up first).
  */
-export async function MfaRequired({ next, title }: { next: string; title?: string }) {
+export async function MfaRequired({
+  next,
+  title,
+  hints,
+}: {
+  next: string;
+  title?: string;
+  /** Wording for what is protected, when it is not HR or pay. */
+  hints?: { verify: string; setup: string };
+}) {
   const t = await getTranslations("mfa.required");
   const level = await getMfaLevel();
   const hasApp = level.next === "aal2";
@@ -23,7 +32,9 @@ export async function MfaRequired({ next, title }: { next: string; title?: strin
           <ShieldCheck className="text-accent-text size-5" aria-hidden />
           {title ?? t("title")}
         </CardTitle>
-        <CardDescription>{hasApp ? t("verifyHint") : t("setupHint")}</CardDescription>
+        <CardDescription>
+          {hasApp ? (hints?.verify ?? t("verifyHint")) : (hints?.setup ?? t("setupHint"))}
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <Button asChild>

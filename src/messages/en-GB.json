@@ -532,7 +532,8 @@
       "locations": "Properties",
       "people": "People",
       "roles": "Roles",
-      "modules": "Modules"
+      "modules": "Modules",
+      "integrations": "Integrations"
     },
     "errors": {
       "generic": "Something went wrong. Please try again.",
@@ -6593,6 +6594,81 @@
       "title": "Legal and privacy",
       "newTab": "(opens in a new tab)",
       "sidebar": "Legal and privacy"
+    }
+  },
+  "pms": {
+    "title": "Integrations",
+    "pageHint": "Bring arrivals, departures, guests in house and occupancy in from your hotel system. Only daily counts are kept: no guest names, contact details or booking references.",
+    "sectionTitle": "Hotel PMS",
+    "noProperties": "Add a property first. Each property has its own connection.",
+    "mode": {
+      "none": "Not set up",
+      "practice": "Practice figures",
+      "live": "RezLynx (live)"
+    },
+    "status": {
+      "never": "Never synced",
+      "ok": "Synced",
+      "partial": "Partly synced",
+      "auth": "RezLynx refused the sign-in details",
+      "timeout": "RezLynx did not reply in time",
+      "fault": "RezLynx returned an error"
+    },
+    "statusLabel": "Status",
+    "lastSyncLabel": "Last sync",
+    "modeLabel": "Mode",
+    "roomsLabel": "Rooms to sell",
+    "lastSyncNever": "Not synced yet",
+    "roomsNotSet": "Not set (occupancy is not shown)",
+    "partialNote": "Some bookings may be missing (the hotel system sent its maximum).",
+    "errorNote": "Figures from the last good sync stay visible until a sync works again.",
+    "notSetUp": "Use practice figures to try it out now, or set up RezLynx with the details from Guestline.",
+    "practiceNote": "Practice figures are made up for trying the app. They are labelled as practice wherever they appear.",
+    "usePractice": "Use practice figures",
+    "setUp": "Set up RezLynx",
+    "syncNow": "Sync now",
+    "disconnect": "Disconnect",
+    "disconnectQuestion": "Disconnect {property}? Its connection details, saved password and figures from today on are removed.",
+    "disconnectYes": "Yes, disconnect",
+    "disconnectKeep": "Keep it",
+    "form": {
+      "title": "RezLynx details",
+      "help": "Your Guestline representative supplies these details.",
+      "liveNote": "Live connection is unproven until Guestline issues your details",
+      "siteId": "Site ID",
+      "interfaceId": "Interface ID",
+      "operatorCode": "Operator code",
+      "password": "Password",
+      "passwordSaved": "Password saved",
+      "replacePassword": "Replace password",
+      "keepPassword": "Keep the saved password",
+      "endpoint": "Endpoint",
+      "endpoints": {
+        "rezlynx_gateway": "RezLynx gateway (developers.azure-api.net)"
+      },
+      "rooms": "Rooms to sell",
+      "roomsHint": "The bedrooms you sell, used for occupancy. RezLynx does not send this number.",
+      "optional": "optional",
+      "save": "Save RezLynx details",
+      "cancel": "Cancel",
+      "mfaTitle": "Confirm with two-step sign-in to save the password",
+      "mfaVerifyHint": "The RezLynx password is protected. Enter a code from your authenticator app, then come back here to save it.",
+      "mfaSetupHint": "The RezLynx password is protected. Set up an authenticator app first; it takes about a minute."
+    },
+    "roomsSave": "Save rooms",
+    "saved": {
+      "practice": "Practice figures switched on. Press Sync now to fill them in.",
+      "live": "RezLynx details saved.",
+      "rooms": "Rooms to sell saved.",
+      "disconnected": "Disconnected.",
+      "syncQueued": "Sync started. New figures usually arrive within a minute or two.",
+      "practiceSynced": "Practice figures updated."
+    },
+    "errors": {
+      "rateLimited": "Wait a minute before syncing again",
+      "conflict": "Someone else just saved this property; refresh and try again",
+      "needsMfa": "Confirm with two-step sign-in to save the password",
+      "rooms": "Rooms to sell must be a whole number from 1 to 5,000."
     }
   }
 }
