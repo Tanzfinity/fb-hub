@@ -44,6 +44,23 @@ describe("DeviceFrame", () => {
     expect(html).toContain("<p>Tab</p>");
   });
 
+  it("sizes a tablet from --w and omits the status strip without a time", () => {
+    const html = renderToStaticMarkup(
+      <DeviceFrame kind="tablet" width="480px">
+        <p>Tab</p>
+      </DeviceFrame>,
+    );
+    expect(html).toContain("--w:480px");
+    expect(html).not.toMatch(/tabletStatus/);
+    expect(
+      renderToStaticMarkup(
+        <DeviceFrame kind="tablet" time="14:20">
+          <p>Tab</p>
+        </DeviceFrame>,
+      ),
+    ).toMatch(/tabletStatus/);
+  });
+
   it.each(["phone", "laptop", "tablet"] as const)(
     "%s markup never names Apple products",
     (kind) => {

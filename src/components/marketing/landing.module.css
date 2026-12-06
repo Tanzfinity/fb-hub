@@ -14,6 +14,37 @@
   --hw-aluminium-hi: #f5f6f8;
   --hw-aluminium: #c3c8ce;
   --hw-aluminium-lo: #878d95;
+  --hw-rim-dark: #0a0b0d;
+  --hw-camera: #000;
+  --hw-camera-ring: #111;
+  --hw-lens-hi: #2b3a55;
+  --hw-lens-lo: #06080c;
+  --hw-home-bar: #14181e;
+  --hw-lid-ring-1: #2d3137;
+  --hw-lid-ring-2: #8d939b;
+  --hw-lid-ring-3: #4a4f56;
+  --hw-lid-inner: #16181c;
+  --hw-notch-lens-hi: #5a6f94;
+  --hw-notch-lens-mid: #1a2232;
+  --hw-notch-lens-lo: #07090c;
+  --hw-aluminium-mid: #dfe2e6;
+  --hw-aluminium-low: #a2a8b0;
+  --hw-hinge-lo: #9da3ab;
+  --hw-hinge-hi: #c8cdd3;
+  --hw-tablet-rim-hi: #5a6068;
+  --hw-tablet-rim-lo: #1c1f24;
+  --hw-tablet-lens-hi: #34445e;
+  --hw-tablet-lens-lo: #0a0c10;
+  --screen-ink: #172435;
+  --screen-bg: #f4f6f8;
+  --screen-menu-ink: #1b2330;
+  --screen-line: #dfe3e8;
+  --screen-bar-hi: #f3f4f6;
+  --screen-bar-lo: #e6e9ed;
+  --screen-bar-line: #d6dbe1;
+  --screen-dot: #cfd5dd;
+  --screen-muted: #5a6a7e;
+  --screen-white: #fff;
 }
 
 /* Phone */
@@ -35,7 +66,7 @@
   );
   box-shadow:
     inset 0 0 0 1.2px rgb(255 255 255 / 0.28),
-    inset 0 0 0 3px #0a0b0d,
+    inset 0 0 0 3px var(--hw-rim-dark),
     0 1px 0 rgb(255 255 255 / 0.08),
     0 50px 80px -28px rgb(3 10 20 / 0.7),
     0 22px 34px -16px rgb(3 10 20 / 0.5);
@@ -68,11 +99,11 @@
   height: 100%;
   border-radius: calc(var(--w) * 0.165);
   overflow: hidden;
-  background: #fff;
+  background: var(--screen-white);
   display: flex;
   flex-direction: column;
   font-size: calc(var(--w) * 0.05);
-  color: #172435;
+  color: var(--screen-ink);
 }
 .camera {
   position: absolute;
@@ -81,10 +112,10 @@
   transform: translateX(-50%);
   width: 32%;
   height: calc(var(--w) * 0.1);
-  background: #000;
+  background: var(--hw-camera);
   border-radius: 999px;
   z-index: 5;
-  box-shadow: inset 0 0 0 1px #111;
+  box-shadow: inset 0 0 0 1px var(--hw-camera-ring);
 }
 .camera::after {
   content: "";
@@ -94,7 +125,7 @@
   width: calc(var(--w) * 0.04);
   height: calc(var(--w) * 0.04);
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #2b3a55, #06080c 70%);
+  background: radial-gradient(circle at 35% 35%, var(--hw-lens-hi), var(--hw-lens-lo) 70%);
 }
 .homeBar {
   position: absolute;
@@ -104,7 +135,7 @@
   width: 36%;
   height: calc(var(--w) * 0.016);
   border-radius: 9px;
-  background: #14181e;
+  background: var(--hw-home-bar);
   z-index: 5;
 }
 .statusBar {
@@ -155,10 +186,10 @@
   border-radius: 14px 14px 3px 3px;
   padding: 10px 10px 8px;
   box-shadow:
-    0 0 0 1px #2d3137,
-    0 0 0 2.5px #8d939b,
-    0 0 0 3px #4a4f56,
-    inset 0 0 0 1px #16181c,
+    0 0 0 1px var(--hw-lid-ring-1),
+    0 0 0 2.5px var(--hw-lid-ring-2),
+    0 0 0 3px var(--hw-lid-ring-3),
+    inset 0 0 0 1px var(--hw-lid-inner),
     0 50px 80px -34px rgb(0 0 0 / 0.8);
 }
 .lid .glare {
@@ -174,10 +205,10 @@
   position: relative;
   aspect-ratio: 552 / 337;
   container-type: inline-size;
-  background: #f4f6f8;
+  background: var(--screen-bg);
   border-radius: 3px 3px 0 0;
   overflow: hidden;
-  color: #172435;
+  color: var(--screen-ink);
 }
 .screenInner {
   font-size: calc(100cqw / 80);
@@ -194,8 +225,8 @@
   padding: 0 1em;
   background: rgb(236 239 243 / 0.96);
   font-size: 0.95em;
-  color: #1b2330;
-  border-bottom: 0.1em solid #dfe3e8;
+  color: var(--screen-menu-ink);
+  border-bottom: 0.1em solid var(--screen-line);
   flex: none;
 }
 .menuLeft {
@@ -229,29 +260,34 @@
   height: 0.6em;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: radial-gradient(circle at 38% 35%, #5a6f94 0 12%, #1a2232 45%, #07090c 75%);
+  background: radial-gradient(
+    circle at 38% 35%,
+    var(--hw-notch-lens-hi) 0 12%,
+    var(--hw-notch-lens-mid) 45%,
+    var(--hw-notch-lens-lo) 75%
+  );
 }
 .browserBar {
   display: flex;
   gap: 0.6em;
   align-items: center;
   padding: 0.9em 1.2em;
-  background: linear-gradient(#f3f4f6, #e6e9ed);
-  border-bottom: 0.1em solid #d6dbe1;
+  background: linear-gradient(var(--screen-bar-hi), var(--screen-bar-lo));
+  border-bottom: 0.1em solid var(--screen-bar-line);
   flex: none;
 }
 .browserBar i {
   width: 1em;
   height: 1em;
   border-radius: 50%;
-  background: #cfd5dd;
+  background: var(--screen-dot);
 }
 .browserTitle {
   margin: 0 auto;
   font-size: 1.1em;
-  color: #5a6a7e;
-  background: #fff;
-  border: 0.1em solid #dfe3e8;
+  color: var(--screen-muted);
+  background: var(--screen-white);
+  border: 0.1em solid var(--screen-line);
   border-radius: 0.6em;
   padding: 0.3em 4em;
 }
@@ -266,14 +302,14 @@
   margin: 0 -4%;
   background: linear-gradient(
     var(--hw-aluminium-hi) 0%,
-    #dfe2e6 18%,
+    var(--hw-aluminium-mid) 18%,
     var(--hw-aluminium) 55%,
-    #a2a8b0 85%,
+    var(--hw-aluminium-low) 85%,
     var(--hw-aluminium-lo) 100%
   );
   border-radius: 2px 2px 18px 18px / 2px 2px 11px 11px;
   box-shadow:
-    inset 0 1px 0 #fff,
+    inset 0 1px 0 var(--screen-white),
     inset 0 -1px 1px rgb(0 0 0 / 0.25),
     0 30px 34px -18px rgb(0 0 0 / 0.7);
 }
@@ -286,46 +322,53 @@
   width: 14%;
   height: 5px;
   border-radius: 0 0 8px 8px;
-  background: linear-gradient(#9da3ab, #c8cdd3);
+  background: linear-gradient(var(--hw-hinge-lo), var(--hw-hinge-hi));
   box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.18);
 }
 
 /* Tablet */
 .tablet {
+  --w: 560px;
   position: relative;
-  border-radius: 30px;
-  padding: 16px;
+  width: var(--w);
+  max-width: 100%;
+  border-radius: calc(var(--w) * 0.054);
+  padding: calc(var(--w) * 0.0286);
   background: var(--hw-tablet-glass);
   box-shadow:
-    inset 0 0 0 1.5px #5a6068,
-    inset 0 0 0 3.5px #1c1f24,
+    inset 0 0 0 1.5px var(--hw-tablet-rim-hi),
+    inset 0 0 0 3.5px var(--hw-tablet-rim-lo),
     0 50px 80px -34px rgb(11 26 46 / 0.45),
     0 20px 30px -18px rgb(11 26 46 / 0.3);
 }
 .tablet::before {
   content: "";
   position: absolute;
-  left: 7px;
+  left: calc(var(--w) * 0.0125);
   top: 50%;
-  width: 6px;
-  height: 6px;
-  margin-top: -3px;
+  width: calc(var(--w) * 0.0107);
+  height: calc(var(--w) * 0.0107);
+  margin-top: calc(var(--w) * -0.00535);
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #34445e, #0a0c10 70%);
+  background: radial-gradient(
+    circle at 35% 35%,
+    var(--hw-tablet-lens-hi),
+    var(--hw-tablet-lens-lo) 70%
+  );
 }
 .tabletScreen {
-  border-radius: 16px;
+  border-radius: calc(var(--w) * 0.0286);
   overflow: hidden;
-  background: #f4f6f8;
+  background: var(--screen-bg);
   position: relative;
-  color: #172435;
+  color: var(--screen-ink);
 }
 .tabletStatus {
   display: flex;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: calc(var(--w) * 0.0196);
   font-weight: 700;
-  padding: 8px 16px 0;
+  padding: calc(var(--w) * 0.0143) calc(var(--w) * 0.0286) 0;
 }
 .tablet .glare {
   z-index: 3;
