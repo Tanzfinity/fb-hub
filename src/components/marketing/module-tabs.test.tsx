@@ -19,6 +19,7 @@ describe("ModuleTabs server markup", () => {
     expect((html.match(/role="tabpanel"/g) ?? []).length).toBe(5);
     expect(html).not.toMatch(/role="tabpanel"[^>]*hidden/);
     expect((html.match(/role="tab"/g) ?? []).length).toBe(5);
+    expect((html.match(/role="tabpanel"[^>]*tabindex="0"/g) ?? []).length).toBe(5);
     expect(html).toMatch(/role="tab"[^>]*aria-selected="true"[^>]*tabindex="0"/);
     expect((html.match(/tabindex="-1"/g) ?? []).length).toBe(4);
     expect(html).toContain('aria-label="Five jobs"');

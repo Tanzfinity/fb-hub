@@ -12,6 +12,8 @@ type DeviceFrameProps = {
   time?: string;
   /** Laptop menu bar: app name and clock text, e.g. "Sun 6 Dec 14:20". */
   menuClock?: string;
+  /** Laptop menu bar items after the app name, e.g. ["File", "Edit", "View", "History"]. */
+  menuItems?: string[];
   /** Laptop browser bar text, e.g. "Taventra Hub". */
   browserTitle?: string;
   className?: string;
@@ -87,6 +89,7 @@ export function DeviceFrame({
   width,
   time,
   menuClock,
+  menuItems,
   browserTitle,
   className,
   children,
@@ -118,6 +121,9 @@ export function DeviceFrame({
               <div className={styles.menuBar} aria-hidden="true">
                 <div className={styles.menuLeft}>
                   <b>{browserTitle}</b>
+                  {menuItems?.map((item) => (
+                    <span key={item}>{item}</span>
+                  ))}
                 </div>
                 <div className={styles.notch} />
                 <div className={styles.menuRight}>

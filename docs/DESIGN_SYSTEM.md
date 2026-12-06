@@ -39,7 +39,6 @@ The landing page uses the light palette with navy bands in both themes. All of i
 - **Page root (`.page`):** re-declares every themed token from `globals.css` with its exact light value, so a saved dark theme cannot darken the page. Shared components such as `Logo` and `Button` read these values inside the page. When a token changes in `globals.css`, change it here too.
 - **Device drawings:** hardware colours (graphite, black glass, aluminium) are `--hw-*`.
 - **Inside device screens:** fixed colours are `--screen-*`.
-- **Module tabs:** use `--tab-*`.
 - **Landing-only tokens:** `--sea-glass` and `--navy-deep` in `globals.css` (see the tokens table), used only on navy surfaces.
 - **Marketing devices:** the phone, laptop and tablet drawings on the landing page are CSS in `DeviceFrame` (`src/components/marketing/`), generic hardware with no logo or product name; the app screens inside them are live HTML.
 

@@ -17,12 +17,20 @@ describe("DeviceFrame", () => {
 
   it("renders the laptop menu bar clock and browser title", () => {
     const html = renderToStaticMarkup(
-      <DeviceFrame kind="laptop" menuClock="Sun 6 Dec 14:20" browserTitle="Taventra Hub">
+      <DeviceFrame
+        kind="laptop"
+        menuClock="Sun 6 Dec 14:20"
+        menuItems={["File", "Edit", "View", "History"]}
+        browserTitle="Taventra Hub"
+      >
         <div />
       </DeviceFrame>,
     );
     expect(html).toContain("Sun 6 Dec 14:20");
     expect(html).toContain("Taventra Hub");
+    expect(html).toContain(
+      "<span>File</span><span>Edit</span><span>View</span><span>History</span>",
+    );
   });
 
   it("wraps laptop children in the fixed-size screen", () => {

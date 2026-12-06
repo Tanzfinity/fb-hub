@@ -85,7 +85,7 @@ test.describe("Landing page", () => {
       expect(overflow).toBeLessThanOrEqual(0);
 
       const lid = await box(page, byClass("lid"));
-      if (width >= 981) expect(lid.width).toBeGreaterThanOrEqual(572);
+      if (width >= 1121) expect(lid.width).toBeGreaterThanOrEqual(572);
       if (width === 360) expect(lid.width).toBeGreaterThanOrEqual(320);
 
       const phone = await box(page, byClass("heroPhone"));

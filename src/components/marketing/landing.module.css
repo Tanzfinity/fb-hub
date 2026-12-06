@@ -61,17 +61,6 @@
   color: var(--foreground);
 }
 
-/* Module tabs: pinned light-palette values so a saved dark theme never darkens the section. */
-.modTabs {
-  --tab-ink: #172435; /* = light --foreground */
-  --tab-muted: #5a6a7e; /* = light --muted-foreground */
-  --tab-line: #e2e8f0; /* = light --border */
-  --tab-accent: #137a71; /* = light --accent-text (5.2:1 on white) */
-  --tab-focus: #14263d; /* = light --ink */
-  --tab-num-bg: #14263d; /* = light --ink */
-  --tab-num-ink: var(--sea-glass);
-}
-
 /* Device drawings for the landing page. Hardware colours are named here and nowhere else. */
 .phone,
 .laptop,
@@ -634,7 +623,7 @@
   border-radius: 50%;
   background: var(--dot);
   opacity: 0;
-  animation: pulse 2s 2.2s ease-in-out infinite;
+  animation: pulse 2s 2.2s ease-in-out 2;
 }
 .bars {
   display: flex;
@@ -757,7 +746,7 @@
     --w: 220px;
   }
 }
-@media (max-width: 980px) {
+@media (max-width: 1120px) {
   .heroPhone {
     --w: 200px;
   }
@@ -1073,7 +1062,7 @@
   display: none;
   flex-wrap: wrap;
   gap: 8px;
-  border-bottom: 1px solid var(--tab-line);
+  border-bottom: 1px solid var(--border);
 }
 .modTabs[data-ready] .modTablist {
   display: flex;
@@ -1087,21 +1076,21 @@
   font: inherit;
   font-size: 15px;
   font-weight: 700;
-  color: var(--tab-muted);
+  color: var(--muted-foreground);
   cursor: pointer;
   transition:
     color 0.2s,
     border-color 0.2s;
 }
 .modTab:hover {
-  color: var(--tab-ink);
+  color: var(--foreground);
 }
 .modTab[aria-selected="true"] {
-  color: var(--tab-ink);
-  border-bottom-color: var(--tab-accent);
+  color: var(--foreground);
+  border-bottom-color: var(--accent-text);
 }
 .modTab:focus-visible {
-  outline: 2px solid var(--tab-focus);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 .modPanel {
@@ -1114,7 +1103,7 @@
   margin: 24px 0 0;
   font-size: 15px;
   font-weight: 700;
-  color: var(--tab-muted);
+  color: var(--muted-foreground);
 }
 /* Once the tabs work, the group heading is only for assistive technology (keeps h2 > h3 > h4). */
 .modTabs[data-ready] .modGroupHeading {
@@ -1134,19 +1123,19 @@
   display: flex;
   gap: 14px;
   padding: 22px 22px 22px 0;
-  border-bottom: 1px solid var(--tab-line);
+  border-bottom: 1px solid var(--border);
 }
 .modRow h4 {
   margin: 0 0 6px;
   font-size: 17px;
   font-weight: 700;
-  color: var(--tab-ink);
+  color: var(--foreground);
 }
 .modRow p {
   margin: 0;
   font-size: 14px;
   line-height: 1.55;
-  color: var(--tab-muted);
+  color: var(--muted-foreground);
 }
 .modNum {
   display: flex;
@@ -1156,8 +1145,8 @@
   width: 34px;
   height: 34px;
   border-radius: 9px;
-  background: var(--tab-num-bg);
-  color: var(--tab-num-ink);
+  background: var(--ink);
+  color: var(--sea-glass);
   font-size: 13px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -1581,7 +1570,7 @@
   border-radius: inherit;
   background: var(--accent);
   opacity: 0;
-  animation: toggleOn 6s infinite;
+  animation: toggleOn 2.4s forwards;
   animation-delay: inherit;
 }
 .toggle::after {
@@ -1593,7 +1582,7 @@
   height: 16px;
   border-radius: 50%;
   background: var(--primary-foreground);
-  animation: knob 6s infinite;
+  animation: knob 2.4s forwards;
   animation-delay: inherit;
 }
 .switchRow:nth-child(1) .toggle {
@@ -1878,7 +1867,7 @@
   }
 }
 
-@media (max-width: 980px) {
+@media (max-width: 1120px) {
   .heroGrid {
     flex-direction: column;
     align-items: stretch;
@@ -1888,6 +1877,8 @@
     width: 100%;
     margin-left: 0;
   }
+}
+@media (max-width: 980px) {
   .facts {
     grid-template-columns: minmax(0, 1fr);
   }

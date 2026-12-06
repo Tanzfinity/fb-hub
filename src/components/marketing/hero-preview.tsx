@@ -6,6 +6,7 @@ import styles from "./landing.module.css";
 /** Already-translated strings for the hero preview (`marketing.preview` in the messages file). */
 export type PreviewText = {
   menuClock: string;
+  menu: Record<"file" | "edit" | "view" | "history", string>;
   browserTitle: string;
   rail: Record<"home" | "shift" | "safety" | "people" | "property" | "reports", string>;
   dateLine: string;
@@ -57,7 +58,12 @@ export function HeroPreview({ t }: { t: PreviewText }) {
   return (
     <div className={styles.heroPreview} role="img" aria-label={t.description}>
       <div className={styles.heroLaptop} aria-hidden="true">
-        <DeviceFrame kind="laptop" menuClock={t.menuClock} browserTitle={t.browserTitle}>
+        <DeviceFrame
+          kind="laptop"
+          menuClock={t.menuClock}
+          menuItems={[t.menu.file, t.menu.edit, t.menu.view, t.menu.history]}
+          browserTitle={t.browserTitle}
+        >
           <div className={styles.rail}>
             {RAIL.map((key) => (
               <span key={key} className={key === "home" ? styles.railOn : undefined}>

@@ -68,6 +68,7 @@ export function ModuleTabs({ groups, ariaLabel }: { groups: ModuleTabGroup[]; ar
         <div
           key={`${group.id}-${index === active ? "on" : "off"}`}
           role="tabpanel"
+          tabIndex={0}
           id={`module-panel-${group.id}`}
           aria-labelledby={`module-tab-${group.id}`}
           hidden={ready && index !== active}
