@@ -75,8 +75,9 @@ Trademarks:
   - Cloudbeds (https://www.cloudbeds.com/newsroom/): "Our brand guidelines include proper and approved ways to use the Cloudbeds brand and logo." The guidelines PDF could not be read as text; read it before launch.
   - Zettle shows PayPal's mark; PayPal's brand terms were not read.
   - Lightspeed's and Xero's brand pages (brand.lightspeedhq.com, brand.xero.com) were not reachable.
+  - No usage terms seen: Mews (none in its press kit or on its press page), apaleo (site header logo; no press kit found), Zonal (site header logo; none on the site), Xero (brand page not reachable; the site footer says only "'Xero', 'Beautiful business' and 'Your business supercharged' are trademarks of Xero Limited.").
   - 11 entries are still lettermarks (blocked hosts, or no usable official file); see INTEGRATIONS_RESEARCH.md.
-  - Hosts still blocked in Claude's cloud environment, so the remaining logos and brand kits could not be fetched (06/12/2026). If the owner allows them, the logos can be fetched: assets.ctfassets.net, brand.lightspeedhq.com, assets.lightspeedhq.com, assets.eposnow.com, challenges.cloudflare.com, eviivo.com, pos.toasttab.com, website.tevalis.com, www.vitamojo.com, quickbooks.intuit.com, brand.xero.com, www.paypal.com.
+  - Hosts still blocked in Claude's cloud environment, so the remaining logos and brand kits could not be fetched (06/12/2026). If the owner allows them, the logos can be fetched: assets.ctfassets.net, brand.lightspeedhq.com, assets.lightspeedhq.com, assets.eposnow.com, eviivo.com, pos.toasttab.com, website.tevalis.com, www.vitamojo.com, quickbooks.intuit.com, brand.xero.com, www.paypal.com. Little Hotelier and SiteMinder sit behind a Cloudflare challenge (www.littlehotelier.com and www.siteminder.com answer 403 to automated browsers), so allowing a host will not help there; their logos need to come from the vendor directly.
 
 Hotel PMS, Guestline RezLynx (06/12/2026; COMPLIANCE_CHECKLIST §13):
 - [ ] Ask Guestline for an interface and test credentials; confirm fees and certification. This is the owner's or a hotel's action (no sign-up or spend without approval). Live mode stays "unproven" until a hotel's credentials have worked.
@@ -84,7 +85,7 @@ Hotel PMS, Guestline RezLynx (06/12/2026; COMPLIANCE_CHECKLIST §13):
   1. How does a hotel request an Interface ID for a third-party system, and is there a fee?
   2. Is there a test site?
   3. Is certification required?
-  4. What are the production endpoint and the rate limits? (A new endpoint host needs a migration adding it to the allow-list.)
+  4. What are the production endpoint and the rate limits? A new endpoint changes three places, which must stay in step: `private.pms_endpoints` (a migration), `ENDPOINT_KEYS` in `src/modules/pms/schemas.ts`, and `ALLOWED_HOST` in `supabase/functions/_shared/rezlynx/run.ts`; then redeploy `pms-sync`.
   5. What is the largest `Limit` allowed in `pmsbkg_BookingSearch`?
   6. Does the API gateway (developers.azure-api.net) need a subscription-key header? The `pms-sync` function sends none today.
   7. For very large hotels, how long do the booking searches take? The function caps a sync at 2 minutes and replies at 5 MB; Edge Function CPU time on the Supabase plan may also limit a large site, so check it with the first big hotel.
