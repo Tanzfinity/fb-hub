@@ -31,7 +31,7 @@
 - **Labels:**
   - "Practice figures" wherever practice data shows.
   - Fixed error wording: "RezLynx refused the sign-in details", "RezLynx did not reply in time", "RezLynx returned an error".
-  - Integrations page statuses: "In development" and "Planned" only.
+  - Integrations page statuses: "In development" (RezLynx, Mews, Cloudbeds, Little Hotelier) and "Planned" only. Official vendor logos are allowed (owner, 06/12/2026), each with a recorded source and the "Logos and names belong to their owners" note.
 - **Permissions:**
   - `pms.manage`: Owner, Admin and General Manager templates (those holding `modules.manage`, plus any template with `reports.view` and `locations.manage`).
   - `pms.view`: every template holding `rota.view`.
@@ -286,31 +286,60 @@
 - [ ] **Step 4:** Run the tests and the checks. Check in the browser that the rota board loads in under the previous timing (no extra sequential query), at 360 px and 1280 px, light and dark, with 0 axe violations.
 - [ ] **Step 5:** Commit: `feat(pms): arrivals, departures, in house and occupancy on Today and the rota`.
 
-### Task 7: Public Integrations page and landing button
+### Task 7: Public Integrations page with logos, detail pages and landing button
 
 **Files:**
-- Create: `src/app/integrations/page.tsx`, plus `src/app/integrations/integrations.ts` (the list) and `integrations.test.ts`.
+- Create:
+  - `src/app/integrations/integrations.ts` (the list) with `integrations.test.ts`;
+  - `src/app/integrations/page.tsx` (the logo grid);
+  - `src/app/integrations/[key]/page.tsx` (detail; `generateStaticParams` from the list; unknown key → `notFound()`);
+  - `public/integrations/<key>.(svg|png)`, the official logo files.
 - Modify:
   - `src/app/page.tsx`: an "Integrations" button in the hero or modules section (owner: "a nice button saying Integrations"). It links to `/integrations`. No Hotel PMS card is added to `modules`.
-  - `src/messages/en-GB.json`.
+  - `src/messages/en-GB.json` (`integrations` namespace: page copy plus one `items.<key>` block per entry: `summary`, `brings` (a list), `where`, `needs`);
+  - `docs/INTEGRATIONS_RESEARCH.md`: a logo source table (key, URL, date fetched, licence or brand-guideline note);
+  - `docs/LAUNCH_REMINDERS.md`: "Vendor logos are shown without permission (owner's choice, 06/12/2026). Ask each vendor for permission or partner status before launch. Replace a logo with a lettermark at once if a vendor objects.";
   - `src/proxy.ts`, only if public routes are allow-listed there.
 
 **Interfaces:**
-- Produces: `INTEGRATIONS: {key: string; name: string; category: 'pms'|'epos'|'accounting'|'payroll'; status: 'in_development'|'planned'}[]`:
-  - `rezlynx` (pms, in_development);
-  - `mews` (pms, planned);
-  - `xero` (accounting, planned);
-  - `square` (epos, planned);
-  - `payroll_csv`, named "Payroll file export (BrightPay, Sage 50 Payroll, Moneysoft, IRIS)" (payroll, planned).
+- Produces `INTEGRATIONS: Integration[]`, where `type Integration = {key: string; name: string; category: 'pms'|'epos'|'accounting'|'payroll'; status: 'in_development'|'planned'; logo: string | null; researched: boolean}`. `logo` is a path under `/integrations/`, or null for a lettermark. Entries, in order:
+  - pms, in_development (researched: true): `rezlynx` "Guestline RezLynx", `mews` "Mews", `cloudbeds` "Cloudbeds", `little_hotelier` "Little Hotelier (SiteMinder)";
+  - pms, planned (researched: false): `opera_cloud` "Oracle OPERA Cloud", `apaleo` "apaleo", `eviivo` "eviivo", `newbook` "Newbook";
+  - epos, planned: every EPOS system in INTEGRATIONS_RESEARCH.md §1–2 (researched: true);
+  - accounting, planned: `xero` "Xero", plus others in the research doc;
+  - payroll, planned: `payroll_csv` "Payroll file export (BrightPay, Sage 50 Payroll, Moneysoft, IRIS)".
+- Produces `lettermark(name: string): string`, which returns 1–2 uppercase letters (e.g. "Guestline RezLynx" → "GR"; "Mews" → "M").
 
 - [ ] **Step 1: Write `integrations.test.ts`:**
   - every status is `in_development` or `planned` (no `available`);
-  - `rezlynx` is in_development;
-  - names are plain text with no image fields.
-- [ ] **Step 2:** Run it. Expected: FAIL.
-- [ ] **Step 3:** Build the page, grouped by category with a status badge. The note reads: "Connecting a system may need an account or approval from its supplier. Taventra Hub keeps only the figures it needs, not guest details." Use the same header and footer as `/legal`, and design tokens only.
-- [ ] **Step 4:** Run the tests and checks, and `rm -rf .next && pnpm build`. In the browser, check the landing button and `/integrations` at 360 px and 1280 px, light and dark, with 0 axe violations.
-- [ ] **Step 5:** Commit: `feat(site): Integrations button on the landing page and /integrations list`.
+  - exactly `rezlynx`, `mews`, `cloudbeds` and `little_hotelier` are in_development;
+  - keys are unique and match `^[a-z0-9_]+$`;
+  - every non-null `logo` exists on disk under `public/`;
+  - every key has `summary`, `brings`, `where` and `needs` in `en-GB.json`;
+  - an entry with `researched: false` has a `needs` text containing "subject to the supplier's access terms";
+  - the `lettermark` cases above.
+- [ ] **Step 2:** Run `pnpm vitest run src/app/integrations`. Expected: FAIL.
+- [ ] **Step 3: Fetch the logos.**
+  - Use each vendor's press or brand kit first, otherwise the logo file on its website. Prefer SVG.
+  - Save files untouched, except for trimming transparent padding. Record each source in the research doc.
+  - If a host is blocked by the sandbox network, ask the owner to allow it. If no official file can be found, set `logo: null`.
+  - Do not use third-party logo aggregator sites.
+- [ ] **Step 4: Build the pages.**
+  - **Grid page:**
+    - Grouped by category, with headings "Hotel systems (PMS)", "Tills (EPOS)", "Accounting" and "Payroll".
+    - Each tile is a link to `/integrations/<key>` containing the logo on a fixed light plate (so dark logos stay readable in dark mode), the name and a status badge. The logo has `alt="<name> logo"`; for a lettermark, the tile shows a tokens-coloured lettermark instead.
+    - Top note: "Connecting a system may need an account or approval from its supplier. Taventra Hub keeps only the figures it needs, not guest details."
+    - Footer note: "Logos and names belong to their owners. Showing them does not mean the owner endorses or partners with Taventra Hub."
+  - **Detail page:**
+    - logo, name and status;
+    - "What it will do" (the `summary`);
+    - "What comes into Taventra Hub" (the `brings` list);
+    - "Where you will see it" (the `where`);
+    - "What your business needs" (the `needs`);
+    - a back link, and the same footer note.
+  - Use the same header and footer as `/legal`, `next/image` for logos, and design tokens only.
+- [ ] **Step 5:** Run the tests and checks, and `rm -rf .next && pnpm build`. In the browser, check the landing button, the grid and one detail page at 360 px and 1280 px, light and dark, with 0 axe violations and no sideways scroll.
+- [ ] **Step 6:** Commit: `feat(site): Integrations page with logos and detail pages, landing button`.
 
 ### Task 8: Demo step, help guide, docs and e2e
 

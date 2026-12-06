@@ -129,10 +129,17 @@ To fetch: one search for `Resident` bookings, one `CheckedOut` search with `Depa
 - **Demo:** the Oakmere demo gets a practice connection for the hotel property, built in a new builder step. The owner must ask for a rebuild.
 
 - **Landing page (owner, 06/12/2026):** "Do not add it on the landing page as a module. Add a nice button saying Integrations or something similar and inside list all the integration that we will have available." So there is no Hotel PMS card in the landing page's module list. Instead, the landing page gets an **Integrations** button that opens a public `/integrations` page. That page lists the integrations with an honest status per entry (Claude's call on wording):
-  - "In development": RezLynx;
-  - "Planned": the systems on the shortlist in docs/INTEGRATIONS_RESEARCH.md.
+  - "In development": RezLynx, Mews, Cloudbeds and Little Hotelier (SiteMinder) (owner, 06/12/2026). These four are the PMS connectors built next, in that order after RezLynx, so the label stays true;
+  - "Planned": every other integration, including the other systems on the shortlist in docs/INTEGRATIONS_RESEARCH.md.
 
-  Nothing says "Available" until a live connection has worked with a real customer. Vendor names are shown as plain text, with no logos or brand assets. The page states that connecting may need an account or approval from the vendor.
+  Nothing says "Available" until a live connection has worked with a real customer. The page states that connecting may need an account or approval from the vendor.
+
+  **Logos (owner, 06/12/2026): "On this page I need icons(photos) with the logo of each PMS. Each icon/photo should be clickable and inside the information about what the integration will be about."** When asked, the owner chose official logos now, accepting the trademark risk; the risk is recorded in LAUNCH_REMINDERS. Rules:
+  - Each logo is the vendor's own published file (press or brand kit first, otherwise the website). It is saved under `public/integrations/` and never changed in shape or colour. Its source URL and the date are recorded in INTEGRATIONS_RESEARCH.
+  - The logo only identifies the system. Near the top, the page says: "Logos and names belong to their owners. Showing them does not mean the owner endorses or partners with Taventra Hub."
+  - If a vendor asks us to remove its logo, we replace it with a lettermark at once.
+  - If no official file can be found, use a lettermark tile in design tokens.
+  - Each tile is a link to its own page, `/integrations/<key>`. That page shows the logo, name, status, and **what the integration will do**: the figures it brings in, where they show in Taventra Hub and what the hotel needs from the vendor. Claims about a vendor's API come only from INTEGRATIONS_RESEARCH, with evidence. For a Planned system that has not been researched, the page only says what we intend to bring in, "subject to the supplier's access terms".
 
 ### 8.5 Help and docs
 
