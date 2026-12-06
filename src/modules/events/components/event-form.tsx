@@ -7,8 +7,7 @@ import { isoToLondonLocal } from "@/core/time";
 import { saveEvent } from "../actions";
 import { EVENT_TYPES, LAYOUTS, type EventType, type Layout } from "../constants";
 import type { Space, TemplateChoice } from "../data";
-import type { EventField } from "../fields";
-import { fieldsToShow } from "../fields";
+import { fieldsToShow, type EventField } from "../fields";
 import { ExtraDetails } from "./extra-details";
 import { TemplatePicker } from "./template-picker";
 

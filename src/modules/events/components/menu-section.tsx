@@ -25,7 +25,10 @@ export function sheetMenuState(
   };
 }
 
-/** The menu line on an issued sheet: a link to the version, "Menu withdrawn", or nothing. */
+/**
+ * The menu line on an issued sheet: a link to the version, "Menu withdrawn", or nothing. It is
+ * printed too (file name, version and the allergen note), without the Open button.
+ */
 export function MenuSection({
   orgSlug,
   state,
@@ -44,10 +47,7 @@ export function MenuSection({
 }) {
   if (state.kind === "none") return null;
   return (
-    <section
-      aria-labelledby="sheet-menu"
-      className="flex break-inside-avoid flex-col gap-2 print:hidden"
-    >
+    <section aria-labelledby="sheet-menu" className="flex break-inside-avoid flex-col gap-2">
       <h3 id="sheet-menu" className="border-border border-b pb-1 font-semibold">
         {labels.title}
       </h3>
@@ -62,12 +62,14 @@ export function MenuSection({
               <span className="text-muted-foreground"> · {labels.withdrawn}</span>
             ) : null}
           </span>
-          <MenuOpenButton
-            orgSlug={orgSlug}
-            menuId={state.id}
-            label={labels.open}
-            errorLabel={labels.openError}
-          />
+          <span className="print:hidden">
+            <MenuOpenButton
+              orgSlug={orgSlug}
+              menuId={state.id}
+              label={labels.open}
+              errorLabel={labels.openError}
+            />
+          </span>
         </div>
       )}
       <p className="text-muted-foreground text-xs">{labels.note}</p>

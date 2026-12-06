@@ -23,7 +23,10 @@ export type SheetMailText = {
   closing: string;
 };
 
-type Translate = (key: string, values?: Record<string, string | number>) => string;
+type MailKey =
+  "subject" | "greeting" | "ready" | "from" | "to" | "room" | "guests" | "open" | "closing";
+/** Satisfied by next-intl's translator for `events.share.mail`, so message keys stay checked. */
+type Translate = (key: MailKey, values?: Record<string, string | number>) => string;
 
 /** Builds the wording from a translator for the `events.share.mail` messages. */
 export function sheetMailText(t: Translate): SheetMailText {

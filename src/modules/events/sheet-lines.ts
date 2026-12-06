@@ -15,7 +15,7 @@ export type LineDraft = {
   notes: string;
 };
 
-export type LineProblem = { code: "quantity" | "price"; line: string };
+export type LineProblem = { code: "quantity" | "price" | "pricedDescription"; line: string };
 
 export type LinePayload = {
   /** Sent for saved lines: the database recognises them (and keeps a priced line's price). */
@@ -71,12 +71,24 @@ export function linesToDrafts(lines: SheetLine[]): LineDraft[] {
   }));
 }
 
-/** Lines to save (those without a description are dropped) and any values that are not valid. */
-export function draftsToPayload(drafts: LineDraft[]): {
+/**
+ * Lines to save (those without a description are dropped) and any values that are not valid.
+ * With `lockPriced` (sheet writers), clearing a priced line's description is a problem rather
+ * than a silent removal the database would refuse; `line` is then the line's number.
+ */
+export function draftsToPayload(
+  drafts: LineDraft[],
+  options: { lockPriced?: boolean } = {},
+): {
   lines: LinePayload[];
   problems: LineProblem[];
 } {
   const problems: LineProblem[] = [];
+  drafts.forEach((l, i) => {
+    if (isLineLocked(l, options.lockPriced ?? false) && l.description.trim() === "") {
+      problems.push({ code: "pricedDescription", line: String(i + 1) });
+    }
+  });
   const lines = drafts
     .filter((l) => l.description.trim() !== "")
     .map((l) => {

@@ -1,19 +1,18 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Input, Label, Select } from "@/components/ui/form-controls";
 import { setSheetReaders } from "../actions";
+import { MAX_READER_DEPARTMENTS, MAX_READER_PEOPLE } from "../constants";
 import type { ReaderOptions } from "../data";
-
-export const MAX_READER_DEPARTMENTS = 20;
-export const MAX_READER_PEOPLE = 50;
 
 type Labels = {
   departments: string;
   people: string;
   departmentUnavailable: string;
+  personUnavailable: string;
   searchLabel: string;
   searchPlaceholder: string;
   departmentFilter: string;
@@ -31,6 +30,20 @@ function toggle(set: Set<string>, id: string, on: boolean): Set<string> {
   if (on) next.add(id);
   else next.delete(id);
   return next;
+}
+
+/** People matching the search text and, when chosen, a department (by id, never by name). */
+export function filterPeople<P extends { name: string; department_ids?: string[] }>(
+  people: P[],
+  query: string,
+  departmentId: string,
+): P[] {
+  const q = query.trim().toLowerCase();
+  return people.filter(
+    (p) =>
+      (!q || p.name.toLowerCase().includes(q)) &&
+      (!departmentId || (p.department_ids ?? []).includes(departmentId)),
+  );
 }
 
 /** Department tick list and a searchable people list; saved together with Save readers. */
@@ -53,16 +66,7 @@ export function ReadersPicker({
   const [people, setPeople] = useState(() => new Set(initialPeople));
   const [query, setQuery] = useState("");
   const [deptFilter, setDeptFilter] = useState("");
-  const deptName = useMemo(
-    () => new Map(options.departments.map((d) => [d.id, d.name])),
-    [options.departments],
-  );
-  const q = query.trim().toLowerCase();
-  const shown = options.people.filter(
-    (p) =>
-      (!q || p.name.toLowerCase().includes(q)) &&
-      (!deptFilter || p.departments.includes(deptName.get(deptFilter) ?? "\u0000")),
-  );
+  const shown = filterPeople(options.people, query, deptFilter);
   const summary = labels.selectedTemplate
     .replace("{departments}", String(departments.size))
     .replace("{people}", String(people.size));
@@ -149,37 +153,58 @@ export function ReadersPicker({
           <p className="text-muted-foreground text-sm">{labels.noPeople}</p>
         ) : (
           <ul className="border-border divide-border max-h-72 divide-y overflow-y-auto rounded-sm border">
-            {shown.map((p) => (
-              <li key={p.id}>
-                <label className="has-focus-visible:outline-ring flex min-h-11 items-start gap-3 px-3 py-2 has-focus-visible:outline-2">
-                  <input
-                    type="checkbox"
-                    className="mt-1 size-4 shrink-0"
-                    checked={people.has(p.id)}
-                    onChange={(e) => setPeople((s) => toggle(s, p.id, e.target.checked))}
-                  />
-                  <span className="flex min-w-0 flex-col">
-                    <span className="text-sm font-medium">{p.name}</span>
-                    {p.departments.length ? (
-                      <span className="text-muted-foreground text-xs">
-                        {p.departments.join(", ")}
-                      </span>
-                    ) : null}
-                  </span>
-                </label>
-              </li>
-            ))}
+            {shown.map((p) => {
+              const checked = people.has(p.id);
+              // Like departments: someone Events is closed to cannot be newly chosen, but an
+              // existing choice can still be removed.
+              const closed = p.events_open === false;
+              const hintId = `person-hint-${p.id}`;
+              return (
+                <li key={p.id}>
+                  <label className="has-focus-visible:outline-ring flex min-h-11 items-start gap-3 px-3 py-2 has-focus-visible:outline-2 has-disabled:opacity-60">
+                    <input
+                      type="checkbox"
+                      className="mt-1 size-4 shrink-0"
+                      checked={checked}
+                      disabled={closed && !checked}
+                      aria-describedby={closed ? hintId : undefined}
+                      onChange={(e) => setPeople((s) => toggle(s, p.id, e.target.checked))}
+                    />
+                    <span className="flex min-w-0 flex-col">
+                      <span className="text-sm font-medium">{p.name}</span>
+                      {p.departments.length ? (
+                        <span className="text-muted-foreground text-xs">
+                          {p.departments.join(", ")}
+                        </span>
+                      ) : null}
+                      {closed ? (
+                        <span id={hintId} className="text-muted-foreground text-xs">
+                          {labels.personUnavailable}
+                        </span>
+                      ) : null}
+                    </span>
+                  </label>
+                </li>
+              );
+            })}
           </ul>
         )}
       </fieldset>
 
       <p className="text-sm" aria-live="polite">
         {summary}{" "}
-        <span className={tooMany ? "text-danger font-medium" : "text-muted-foreground"}>
+        <span
+          id={`reader-limits-${eventId}`}
+          className={tooMany ? "text-danger font-medium" : "text-muted-foreground"}
+        >
           {labels.limits}
         </span>
       </p>
-      <SubmitButton className="self-start" disabled={tooMany}>
+      <SubmitButton
+        className="self-start"
+        disabled={tooMany}
+        aria-describedby={tooMany ? `reader-limits-${eventId}` : undefined}
+      >
         {labels.save}
       </SubmitButton>
     </ActionForm>

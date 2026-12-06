@@ -28,9 +28,11 @@ export default async function EventsSettingsPage({
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "events");
   requirePermission(ws, "events.manage");
-  const t = await getTranslations("events.settings");
-  const tt = await getTranslations("events.settings.templates");
-  const te = await getTranslations("events");
+  const [t, tt, te] = await Promise.all([
+    getTranslations("events.settings"),
+    getTranslations("events.settings.templates"),
+    getTranslations("events"),
+  ]);
   const slug = ws.organisation.slug;
   const base = `/app/${slug}/events/settings`;
   const supabase = await createClient();
@@ -98,7 +100,7 @@ export default async function EventsSettingsPage({
                     </span>
                   </div>
                   <div className="flex flex-wrap items-center gap-1">
-                    <ActionForm action={duplicateTemplate}>
+                    <ActionForm action={duplicateTemplate} hideSuccess>
                       <input type="hidden" name="orgSlug" value={slug} />
                       <input type="hidden" name="templateId" value={x.id} />
                       <SubmitButton
@@ -109,7 +111,7 @@ export default async function EventsSettingsPage({
                         {tt("duplicate")}
                       </SubmitButton>
                     </ActionForm>
-                    <ActionForm action={setTemplateArchived}>
+                    <ActionForm action={setTemplateArchived} hideSuccess>
                       <input type="hidden" name="orgSlug" value={slug} />
                       <input type="hidden" name="templateId" value={x.id} />
                       <input type="hidden" name="archived" value="1" />
@@ -142,7 +144,7 @@ export default async function EventsSettingsPage({
                       </span>
                     </span>
                     <Badge>{tt("archived")}</Badge>
-                    <ActionForm action={setTemplateArchived}>
+                    <ActionForm action={setTemplateArchived} hideSuccess>
                       <input type="hidden" name="orgSlug" value={slug} />
                       <input type="hidden" name="templateId" value={x.id} />
                       <input type="hidden" name="archived" value="0" />

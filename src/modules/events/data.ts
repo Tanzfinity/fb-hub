@@ -72,18 +72,25 @@ export async function loadFields(
   return { fields: (data ?? []) as EventField[], failed: Boolean(error) };
 }
 
-/** Current answers for one event, keyed by field id. */
+/**
+ * Current answers for one event, keyed by field id. `failed` tells a failed read apart from a
+ * booking with no answers, so a form never shows empty boxes for answers it could not load.
+ */
 export async function loadAnswers(
   supabase: Supabase,
   organisationId: string,
   eventId: string,
-): Promise<Record<string, string>> {
-  const { data } = await supabase
+): Promise<{ answers: Record<string, string>; failed: boolean }> {
+  const { data, error } = await supabase
     .from("ev_event_field_values")
     .select("field_id, value")
     .eq("organisation_id", organisationId)
     .eq("event_id", eventId);
-  return Object.fromEntries((data ?? []).map((r) => [r.field_id, r.value]));
+  if (error) return { answers: {}, failed: true };
+  return {
+    answers: Object.fromEntries((data ?? []).map((r) => [r.field_id, r.value])),
+    failed: false,
+  };
 }
 
 export type TemplateChoice = {
@@ -173,7 +180,14 @@ export async function loadReaders(
 
 export type ReaderOptions = {
   departments: { id: string; name: string; events_open: boolean }[];
-  people: { id: string; name: string; departments: string[] }[];
+  /** events_open is false when the person's own department limits close Events to them. */
+  people: {
+    id: string;
+    name: string;
+    departments: string[];
+    department_ids: string[];
+    events_open: boolean;
+  }[];
 };
 
 /** Departments and people that can be chosen as readers of this event's sheet. */

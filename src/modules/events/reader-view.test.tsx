@@ -19,7 +19,12 @@ const share = {
   endsAt: "2026-12-19T22:00:00Z",
   room: null,
   guests: 60,
-  labels: { email: "Email sheet", pdf: "Print or save as PDF", pdfHint: "hint" },
+  labels: {
+    email: "Email sheet",
+    emailHint: "email hint",
+    pdf: "Print or save as PDF",
+    pdfHint: "hint",
+  },
 };
 const none = { manager: false, sheets: false, view: false, menu: false };
 

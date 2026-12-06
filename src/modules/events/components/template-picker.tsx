@@ -34,8 +34,15 @@ export function TemplatePicker({
           byHand.current,
         ),
       );
+    // The browser may restore the type select's value (back navigation, form restore) before
+    // this runs: follow the value it shows now, and again when the page is shown from the cache.
+    onChange();
     typeSelect.addEventListener("change", onChange);
-    return () => typeSelect.removeEventListener("change", onChange);
+    window.addEventListener("pageshow", onChange);
+    return () => {
+      typeSelect.removeEventListener("change", onChange);
+      window.removeEventListener("pageshow", onChange);
+    };
   }, [choices]);
 
   return (

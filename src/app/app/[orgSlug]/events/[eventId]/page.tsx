@@ -25,6 +25,8 @@ import {
   setTaskDone,
 } from "@/modules/events/actions";
 import {
+  MAX_READER_DEPARTMENTS,
+  MAX_READER_PEOPLE,
   NEXT_STATUSES,
   STATUS_TONE,
   isClosed,
@@ -149,13 +151,13 @@ export default async function EventPage({
           .eq("organisation_id", org)
           .order("position")
       : Promise.resolve({ data: null, error: null }),
-    // A writer only needs the number of lines: the loader leaves prices out for them.
+    // A writer only needs the number of lines (the loader leaves prices out for them anyway).
     !manager && writer
       ? loadEditorLines(supabase, org, eventId).then(({ lines: l, failed }) => ({
-          data: l.map((x) => ({ ...x, unit_price_pence: null })),
-          error: failed ? true : null,
+          count: l.length,
+          failed,
         }))
-      : Promise.resolve({ data: null, error: null }),
+      : Promise.resolve({ count: 0, failed: false }),
     listPeople(ws),
     writer ? loadReaders(supabase, org, eventId) : Promise.resolve(null),
     writer ? loadReaderOptions(supabase, org, eventId) : Promise.resolve(null),
@@ -171,8 +173,8 @@ export default async function EventPage({
   ]);
   const d = (details.data ?? null) as Details | null;
   const draft = (lines.data ?? []) as SheetLine[];
-  const sheetLoadFailed = manager ? Boolean(lines.error) : Boolean(writerLines.error);
-  const draftCount = manager ? draft.length : (writerLines.data ?? []).length;
+  const sheetLoadFailed = manager ? Boolean(lines.error) : writerLines.failed;
+  const draftCount = manager ? draft.length : writerLines.count;
   const tasks = (taskRows ?? []) as Task[];
   const closed = isClosed(e.status);
   const today = londonToday();
@@ -514,13 +516,17 @@ export default async function EventPage({
                   departments: t("readers.departments"),
                   people: t("readers.people"),
                   departmentUnavailable: t("readers.departmentUnavailable"),
+                  personUnavailable: t("readers.personUnavailable"),
                   searchLabel: t("readers.searchLabel"),
                   searchPlaceholder: t("readers.searchPlaceholder"),
                   departmentFilter: t("readers.departmentFilter"),
                   allDepartments: t("readers.allDepartments"),
                   noPeople: t("readers.noPeople"),
                   noDepartments: t("readers.noDepartments"),
-                  limits: t("readers.limits"),
+                  limits: t("readers.limits", {
+                    departments: MAX_READER_DEPARTMENTS,
+                    people: MAX_READER_PEOPLE,
+                  }),
                   save: t("readers.save"),
                   selectedTemplate: t.raw("readers.selected") as string,
                 }}

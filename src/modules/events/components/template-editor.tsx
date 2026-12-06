@@ -11,12 +11,15 @@ import { saveTemplate } from "../actions";
 import { EVENT_TYPES, type SheetLine } from "../constants";
 import type { EventField } from "../fields";
 import { draftsToPayload, linesToDrafts, type LineDraft } from "../sheet-lines";
+import { useMounted } from "../use-mounted";
 import { SheetLinesEditor } from "./sheet-lines-editor";
 
 /**
  * A ready-made function sheet (events managers): a name, an optional event type, starting
  * answers for the extra fields, and the lines (with prices). Applying it to a booking copies
- * these across; the template itself is never changed by a booking.
+ * these across; the template itself is never changed by a booking. The answers and lines are
+ * sent from React state, so those parts (and Save) stay disabled until the page has loaded:
+ * nothing typed early can be silently lost.
  */
 export function TemplateEditor({
   orgSlug,
@@ -41,6 +44,7 @@ export function TemplateEditor({
   const router = useRouter();
   const [lines, setLines] = useState<LineDraft[]>(() => linesToDrafts(template.lines));
   const [values, setValues] = useState<Record<string, string>>(template.fieldValues);
+  const ready = useMounted();
   const active = fields.filter((f) => !f.archived_at).sort((a, b) => a.position - b.position);
 
   const { payload, problems } = useMemo(() => {
@@ -85,7 +89,18 @@ export function TemplateEditor({
         </div>
       </div>
 
-      <section aria-labelledby="tpl-fields" className="flex flex-col gap-3">
+      {ready ? null : (
+        <p className="text-muted-foreground text-sm" role="status">
+          {t("loading")}
+        </p>
+      )}
+
+      <fieldset
+        aria-labelledby="tpl-fields"
+        className="flex min-w-0 flex-col gap-3"
+        disabled={!ready}
+        aria-busy={!ready}
+      >
         <h2 id="tpl-fields" className="text-lg font-semibold">
           {t("fieldValuesTitle")}
         </h2>
@@ -107,15 +122,20 @@ export function TemplateEditor({
             ))}
           </div>
         )}
-      </section>
+      </fieldset>
 
-      <section aria-labelledby="tpl-lines" className="flex flex-col gap-3">
+      <fieldset
+        aria-labelledby="tpl-lines"
+        className="flex min-w-0 flex-col gap-3"
+        disabled={!ready}
+        aria-busy={!ready}
+      >
         <h2 id="tpl-lines" className="text-lg font-semibold">
           {ts("linesTitle")}
         </h2>
         <p className="text-muted-foreground text-sm">{t("linesHint")}</p>
         <SheetLinesEditor lines={lines} showPrices lockPriced={false} onChange={setLines} />
-      </section>
+      </fieldset>
 
       {problems.length ? (
         <Alert tone="danger">
@@ -127,7 +147,7 @@ export function TemplateEditor({
         </Alert>
       ) : null}
       <div className="flex flex-wrap items-center gap-3">
-        <SubmitButton disabled={problems.length > 0}>{t("save")}</SubmitButton>
+        <SubmitButton disabled={!ready || problems.length > 0}>{t("save")}</SubmitButton>
       </div>
     </ActionForm>
   );

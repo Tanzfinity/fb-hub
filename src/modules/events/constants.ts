@@ -45,6 +45,9 @@ export const SHEET_SECTIONS = [
 export type SheetSection = (typeof SHEET_SECTIONS)[number];
 
 export const MAX_SHEET_ROWS = 200;
+/** Reader limits; ev_set_sheet_readers enforces the same numbers. */
+export const MAX_READER_DEPARTMENTS = 20;
+export const MAX_READER_PEOPLE = 50;
 export const MAX_FIELDS = 50;
 export const MAX_TEMPLATES = 50;
 

@@ -1,18 +1,10 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Input, Label } from "@/components/ui/form-controls";
 import type { EventField } from "../fields";
-
-/** True once the page's JavaScript is running; false in the server HTML and while hydrating. */
-function useMounted(): boolean {
-  return useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false,
-  );
-}
+import { useMounted } from "../use-mounted";
 
 /**
  * Answers to the organisation's extra booking fields. The original answers travel in a hidden

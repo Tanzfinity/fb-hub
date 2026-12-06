@@ -108,6 +108,7 @@ export default async function EventSheetPage({
                 guests: guestsToCater(snap),
                 labels: {
                   email: t("share.email"),
+                  emailHint: t("share.emailHint"),
                   pdf: t("share.pdf"),
                   pdfHint: t("share.pdfHint"),
                 },

@@ -1,6 +1,13 @@
 /** Event menu files: what may be attached, where it is stored and how versions are grouped. */
 
 export const MAX_MENU_BYTES = 10_485_760;
+/** Versions an event can hold, withdrawn ones included (ev_add_menu enforces it again). */
+export const MAX_MENU_VERSIONS = 20;
+
+/** Whether another version can be added, from the versions this person can see. */
+export function menuLimitReached(menus: { version: number }[]): boolean {
+  return menus.length >= MAX_MENU_VERSIONS || menus.some((m) => m.version >= MAX_MENU_VERSIONS);
+}
 
 const EXTENSIONS: Record<string, string> = {
   "application/pdf": "pdf",

@@ -91,9 +91,15 @@ export function SheetEditor({
 
   const { payloadLines, payloadDietary, problems } = useMemo(() => {
     const found: string[] = [];
-    const built = draftsToPayload(lines);
+    const built = draftsToPayload(lines, { lockPriced: !manager });
     for (const p of built.problems) {
-      found.push(t(p.code === "quantity" ? "problemQuantity" : "problemPrice", { line: p.line }));
+      const key =
+        p.code === "quantity"
+          ? "problemQuantity"
+          : p.code === "price"
+            ? "problemPrice"
+            : "problemPricedDescription";
+      found.push(t(key, { line: p.line }));
     }
     const pl = built.lines;
     const pd = dietary
@@ -115,7 +121,7 @@ export function SheetEditor({
         };
       });
     return { payloadLines: pl, payloadDietary: pd, problems: found };
-  }, [lines, dietary, t]);
+  }, [lines, dietary, manager, t]);
 
   return (
     <div className="flex flex-col gap-6">

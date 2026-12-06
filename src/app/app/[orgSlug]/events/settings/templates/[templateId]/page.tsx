@@ -25,8 +25,10 @@ export default async function TemplatePage({
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "events");
   requirePermission(ws, "events.manage");
-  const t = await getTranslations("events.settings.templates");
-  const te = await getTranslations("events");
+  const [t, te] = await Promise.all([
+    getTranslations("events.settings.templates"),
+    getTranslations("events"),
+  ]);
   const supabase = await createClient();
   const [{ fields, failed: fieldsFailed }, { templates, failed: templatesFailed }] =
     await Promise.all([
@@ -49,6 +51,7 @@ export default async function TemplatePage({
       />
       <EventsTabs ws={ws} />
       {fieldsFailed || templatesFailed ? <Alert tone="danger">{te("loadError")}</Alert> : null}
+      {existing?.archived_at ? <Alert tone="warning">{t("archivedNotice")}</Alert> : null}
       {isNew || existing ? (
         <TemplateEditor
           orgSlug={ws.organisation.slug}

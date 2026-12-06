@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Loader2, Upload } from "lucide-react";
@@ -8,7 +8,14 @@ import { Button } from "@/components/ui/button";
 import { Alert, Badge } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/client";
 import { addMenu, withdrawMenu } from "../actions";
-import { MENU_ACCEPT, checkMenuFile, menuUploadPath, menuVisibleTo } from "../menu";
+import {
+  MAX_MENU_VERSIONS,
+  MENU_ACCEPT,
+  checkMenuFile,
+  menuLimitReached,
+  menuUploadPath,
+  menuVisibleTo,
+} from "../menu";
 import { MenuOpenButton } from "./menu-open-button";
 
 export type MenuItem = {
@@ -56,13 +63,31 @@ export function MenuCard({
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState<{ tone: "danger" | "success"; text: string } | null>(null);
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const [withdrawing, setWithdrawing] = useState(false);
+  const confirmRef = useRef<HTMLDivElement>(null);
   const [, startRefresh] = useTransition();
   const { current, older } = menuVisibleTo(menus);
   const canChange = canAttach && !closed;
+  const full = menuLimitReached(menus);
+
+  useEffect(() => {
+    // Move focus to the confirm button when the question opens.
+    if (confirming) confirmRef.current?.querySelector("button")?.focus();
+  }, [confirming]);
 
   async function onFile(file: File | undefined) {
     if (!file) return;
     setMessage(null);
+    // Checked before uploading, so a refused version never leaves a stored file behind.
+    if (closed || full) {
+      setMessage({
+        tone: "danger",
+        text: closed ? t("closedNoUpload") : t("limitReached", { max: MAX_MENU_VERSIONS }),
+      });
+      if (inputRef.current) inputRef.current.value = "";
+      return;
+    }
     const check = checkMenuFile(file);
     if (check !== "ok") {
       setMessage({ tone: "danger", text: t(check === "type" ? "errors.type" : "errors.size") });
@@ -81,7 +106,11 @@ export function MenuCard({
         setMessage({ tone: "success", text: t("added") });
         startRefresh(() => router.refresh());
       } else {
-        setMessage({ tone: "danger", text: `${t("notSaved")} ${result.message ?? ""}`.trim() });
+        // The server's reason (a limit, a closed event) says what to do; "Try again" would not.
+        setMessage({
+          tone: "danger",
+          text: result.message ? t("notSavedReason", { reason: result.message }) : t("notSaved"),
+        });
       }
     } catch {
       setMessage({ tone: "danger", text: t("notSaved") });
@@ -92,9 +121,11 @@ export function MenuCard({
   }
 
   async function withdraw(m: MenuItem) {
-    if (!confirm(t("withdrawConfirm", { version: m.version }))) return;
     setMessage(null);
+    setWithdrawing(true);
     const result = await withdrawMenu({ orgSlug, menuId: m.id });
+    setWithdrawing(false);
+    setConfirming(null);
     if (result.status === "success") {
       setMessage({ tone: "success", text: t("withdrawn") });
       startRefresh(() => router.refresh());
@@ -124,13 +155,53 @@ export function MenuCard({
           orgSlug={orgSlug}
           menuId={m.id}
           label={t("open")}
+          ariaLabel={t("openVersion", { version: m.version })}
           errorLabel={t("openError")}
           variant={m === current ? "secondary" : "ghost"}
         />
-        {canWithdraw(m) ? (
-          <Button type="button" size="sm" variant="ghost" onClick={() => void withdraw(m)}>
+        {canWithdraw(m) && confirming !== m.id ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            aria-label={t("withdrawVersion", { version: m.version })}
+            onClick={() => setConfirming(m.id)}
+          >
             {t("withdraw")}
           </Button>
+        ) : null}
+        {canWithdraw(m) && confirming === m.id ? (
+          // An in-page confirmation (not the browser's confirm box): read out, keyboard-friendly.
+          <div
+            role="group"
+            aria-labelledby={`withdraw-q-${m.id}`}
+            className="border-border flex w-full flex-col gap-2 rounded-md border p-3"
+          >
+            <p id={`withdraw-q-${m.id}`} className="text-sm">
+              {t("withdrawConfirm", { version: m.version })}
+            </p>
+            <div ref={confirmRef} className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="destructive"
+                disabled={withdrawing}
+                aria-busy={withdrawing}
+                onClick={() => void withdraw(m)}
+              >
+                {t("withdrawYes", { version: m.version })}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                disabled={withdrawing}
+                onClick={() => setConfirming(null)}
+              >
+                {t("withdrawKeep")}
+              </Button>
+            </div>
+          </div>
         ) : null}
       </li>
     );
@@ -160,7 +231,12 @@ export function MenuCard({
           <ul className="divide-border divide-y">{older.map(row)}</ul>
         </details>
       ) : null}
-      {canChange ? (
+      {canChange && full ? (
+        <p className="text-muted-foreground text-sm">
+          {t("limitReached", { max: MAX_MENU_VERSIONS })}
+        </p>
+      ) : null}
+      {canChange && !full ? (
         <div className="flex flex-col gap-2">
           <label className="border-input bg-surface hover:bg-surface-muted has-focus-visible:outline-ring relative flex min-h-12 cursor-pointer items-center justify-center gap-2 self-start rounded-md border-[1.5px] border-dashed px-4 text-sm font-semibold has-focus-visible:outline-2">
             {uploading ? (

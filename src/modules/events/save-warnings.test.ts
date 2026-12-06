@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 import { isSaveWarning, pickSaveWarning, savedDestination } from "./save-warnings";
 
 describe("save warnings", () => {
-  it("picks answers before template, or nothing", () => {
-    expect(pickSaveWarning({ answersFailed: true, templateFailed: true })).toBe("answersNotSaved");
+  it("names every part that failed, or nothing", () => {
+    expect(pickSaveWarning({ answersFailed: true, templateFailed: true })).toBe(
+      "answersAndTemplateFailed",
+    );
+    expect(pickSaveWarning({ answersFailed: true, templateFailed: false })).toBe("answersNotSaved");
     expect(pickSaveWarning({ answersFailed: false, templateFailed: true })).toBe(
       "templateNotApplied",
     );
@@ -17,6 +20,7 @@ describe("save warnings", () => {
   });
   it("allow-lists codes", () => {
     expect(isSaveWarning("templateNotApplied")).toBe(true);
+    expect(isSaveWarning("answersAndTemplateFailed")).toBe(true);
     expect(isSaveWarning("Booking saved, but evil")).toBe(false);
     expect(isSaveWarning(undefined)).toBe(false);
   });

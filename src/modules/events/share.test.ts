@@ -4,7 +4,7 @@ import messages from "@/messages/en-GB.json";
 import { sheetMailText, sheetMailto as mailto, type SheetMailtoInput } from "./share";
 
 const text = sheetMailText(
-  createTranslator({ locale: "en-GB", messages, namespace: "events.share.mail" }) as never,
+  createTranslator({ locale: "en-GB", messages, namespace: "events.share.mail" }),
 );
 const sheetMailto = (input: SheetMailtoInput) => mailto(input, text);
 
@@ -62,5 +62,17 @@ describe("sheetMailto", () => {
   it("carries no money, dietary or extra-answer wording", () => {
     const { body } = parts(sheetMailto(base));
     expect(body).not.toMatch(/£|dietary|allerg|price/i);
+  });
+  it("no message the note is built from mentions money, dietary needs or allergens", () => {
+    for (const [key, value] of Object.entries(messages.events.share.mail)) {
+      expect(value, key).not.toMatch(/£|dietary|diet|allerg|price|cost|deposit|answer/i);
+    }
+  });
+  it("takes only the listed details, so nothing else can reach the note", () => {
+    const allowed = ["title", "startsAt", "endsAt", "room", "guests", "version", "url"];
+    const withExtras = { ...base, dietary: "Nut allergy", quoted: "£1,250" } as SheetMailtoInput;
+    const { subject, body } = parts(sheetMailto(withExtras));
+    expect(`${subject}\n${body}`).not.toMatch(/Nut allergy|£1,250/);
+    expect(Object.keys(base).sort()).toEqual([...allowed].sort());
   });
 });

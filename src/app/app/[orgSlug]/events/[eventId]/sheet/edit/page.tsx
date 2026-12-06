@@ -46,7 +46,7 @@ export default async function EditSheetPage({
     { data: dietary },
     { data: allergens },
     { fields },
-    answers,
+    { answers, failed: answersFailed },
     { choices },
   ] = await Promise.all([
     supabase
@@ -87,6 +87,7 @@ export default async function EditSheetPage({
         <Alert tone="info">{t("closedHint")}</Alert>
       ) : (
         <>
+          {answersFailed ? <Alert tone="warning">{t("answersLoadError")}</Alert> : null}
           {manager ? (
             <Alert tone="info">
               {event.status === "confirmed" ? t("sheet.issueFromEvent") : t("sheet.confirmFirst")}{" "}
@@ -103,7 +104,8 @@ export default async function EditSheetPage({
                 orgSlug={ws.organisation.slug}
                 eventId={event.id}
                 manager={manager}
-                fields={fieldsToShow(fields, answers)}
+                // Answers that could not be read are left out, so saving cannot overwrite them.
+                fields={answersFailed ? [] : fieldsToShow(fields, answers)}
                 answers={answers}
                 templates={choices}
                 lines={lines.map((l) => ({

@@ -35,7 +35,7 @@ export default async function EditEventPage({
   const base = `/app/${ws.organisation.slug}/events`;
   const org = ws.organisation.id;
   const supabase = await createClient();
-  const [{ data: row }, { data: details }, people, { fields }, answers] = await Promise.all([
+  const [{ data: row }, { data: details }, people] = await Promise.all([
     supabase
       .from("ev_events")
       .select(EVENT_COLUMNS)
@@ -51,42 +51,52 @@ export default async function EditEventPage({
       .eq("organisation_id", org)
       .maybeSingle(),
     listPeople(ws),
-    loadFields(supabase, org),
-    loadAnswers(supabase, org, eventId),
   ]);
   if (!row) notFound();
   const e = row as EventRow;
-  const { spaces } = await loadSpaces(supabase, org, e.location_id);
+  const closed = isClosed(e.status);
+  // A closed booking shows only a notice, so its rooms, fields and answers are not read.
+  const [{ spaces }, { fields }, answersRead] = closed
+    ? [{ spaces: [] }, { fields: [] }, { answers: {}, failed: false }]
+    : await Promise.all([
+        loadSpaces(supabase, org, e.location_id),
+        loadFields(supabase, org),
+        loadAnswers(supabase, org, eventId),
+      ]);
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <PageHeader back={{ href: `${base}/${e.id}`, label: e.title }} title={t("edit")} />
-      {isClosed(e.status) ? (
+      {closed ? (
         <Alert tone="info">{t("closedHint")}</Alert>
       ) : (
-        <Card>
-          <CardContent className="pt-6">
-            <EventForm
-              orgSlug={ws.organisation.slug}
-              spaces={spaces}
-              people={people}
-              fields={fields}
-              answers={answers}
-              values={{
-                ...e,
-                contact_name: details?.contact_name ?? null,
-                company: details?.company ?? null,
-                phone: details?.phone ?? null,
-                email: details?.email ?? null,
-                quoted_total_pence: details?.quoted_total_pence ?? null,
-                deposit_pence: details?.deposit_pence ?? null,
-                deposit_due_on: details?.deposit_due_on ?? null,
-                deposit_paid_on: details?.deposit_paid_on ?? null,
-                sales_notes: details?.sales_notes ?? null,
-              }}
-            />
-          </CardContent>
-        </Card>
+        <>
+          {answersRead.failed ? <Alert tone="warning">{t("answersLoadError")}</Alert> : null}
+          <Card>
+            <CardContent className="pt-6">
+              <EventForm
+                orgSlug={ws.organisation.slug}
+                spaces={spaces}
+                people={people}
+                // Answers that could not be read are left out, so saving cannot overwrite them.
+                fields={answersRead.failed ? [] : fields}
+                answers={answersRead.answers}
+                values={{
+                  ...e,
+                  contact_name: details?.contact_name ?? null,
+                  company: details?.company ?? null,
+                  phone: details?.phone ?? null,
+                  email: details?.email ?? null,
+                  quoted_total_pence: details?.quoted_total_pence ?? null,
+                  deposit_pence: details?.deposit_pence ?? null,
+                  deposit_due_on: details?.deposit_due_on ?? null,
+                  deposit_paid_on: details?.deposit_paid_on ?? null,
+                  sales_notes: details?.sales_notes ?? null,
+                }}
+              />
+            </CardContent>
+          </Card>
+        </>
       )}
     </div>
   );

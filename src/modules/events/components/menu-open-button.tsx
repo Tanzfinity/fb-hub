@@ -13,12 +13,15 @@ export function MenuOpenButton({
   orgSlug,
   menuId,
   label,
+  ariaLabel,
   errorLabel,
   variant = "secondary",
 }: {
   orgSlug: string;
   menuId: string;
   label: string;
+  /** A fuller name when several Open buttons share one page; it starts with `label`. */
+  ariaLabel?: string;
   errorLabel: string;
   variant?: "secondary" | "ghost";
 }) {
@@ -45,7 +48,14 @@ export function MenuOpenButton({
 
   return (
     <span className="inline-flex flex-col gap-1">
-      <Button type="button" size="sm" variant={variant} onClick={open} disabled={pending}>
+      <Button
+        type="button"
+        size="sm"
+        variant={variant}
+        onClick={open}
+        disabled={pending}
+        aria-label={ariaLabel}
+      >
         <ExternalLink aria-hidden />
         {label}
       </Button>

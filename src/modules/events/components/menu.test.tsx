@@ -109,5 +109,43 @@ describe("menu card", () => {
     });
     expect(html).toContain("Older versions (1)");
     expect(html).toContain("Withdrawn");
+    // Older versions sit in a closed <details> disclosure under its summary.
+    expect(html).toMatch(/<details[^>]*>\s*<summary[^>]*>Older versions \(1\)<\/summary>/);
+    expect(html).not.toMatch(/<details[^>]*\sopen/);
+  });
+  it("gives each version's buttons their own accessible name, starting with the visible text", () => {
+    const html = card({
+      canAttach: true,
+      canWithdrawAny: true,
+      menus: [item({ id: "m2", version: 2 }), item({})],
+    });
+    expect(html).toContain('aria-label="Open menu, version 2"');
+    expect(html).toContain('aria-label="Open menu, version 1"');
+    expect(html).toContain('aria-label="Withdraw version 2"');
+    expect(html).toContain('aria-label="Withdraw version 1"');
+  });
+  it("offers no upload once the event holds 20 versions, and says why", () => {
+    const menus = Array.from({ length: 20 }, (_, i) =>
+      item({
+        id: `m${i + 1}`,
+        version: i + 1,
+        withdrawn_at: i < 19 ? "2026-12-05T10:00:00Z" : null,
+      }),
+    );
+    const html = card({ canAttach: true, menus });
+    expect(html).not.toContain('type="file"');
+    expect(html).toContain("This event has 20 menu versions, the most it can hold");
+    expect(card({ canAttach: true, menus: menus.slice(0, 19) })).toContain('type="file"');
+  });
+});
+
+describe("issued sheet menu in print", () => {
+  it("prints the file name, version and allergen note, but not the Open button", () => {
+    const state = sheetMenuState(snapMenu, { id: "m2", withdrawn_at: null });
+    const html = renderToStaticMarkup(<MenuSection orgSlug="o" state={state} labels={labels} />);
+    const section = html.match(/<section[^>]*>/)?.[0] ?? "";
+    expect(section).not.toContain("print:hidden");
+    expect(html).toMatch(/<span class="print:hidden"><span[^>]*><button/);
+    expect(html).toContain("version 2");
   });
 });

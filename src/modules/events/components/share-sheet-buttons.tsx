@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { Mail, Printer } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { buttonVariants } from "@/components/ui/button";
@@ -19,22 +19,55 @@ type Props = {
   endsAt: string;
   room: string | null;
   guests: number;
-  labels: { email: string; pdf: string; pdfHint: string };
+  labels: { email: string; emailHint: string; pdf: string; pdfHint: string };
 };
 
-/** Records the share first, but never stops the person sharing if the record fails. */
-async function record(orgSlug: string, eventId: string, version: number, via: "email" | "pdf") {
+/** How long a press waits for the record before sharing anyway. */
+export const SHARE_LOG_TIMEOUT_MS = 3000;
+
+/**
+ * Records the share first, but never stops the person sharing: a failed or slow record (over
+ * SHARE_LOG_TIMEOUT_MS) lets the share go ahead.
+ */
+export async function recordShare(
+  log: () => Promise<unknown>,
+  timeoutMs = SHARE_LOG_TIMEOUT_MS,
+): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    await logSheetShared({ orgSlug, eventId, version, via });
+    await Promise.race([
+      log(),
+      new Promise((resolve) => {
+        timer = setTimeout(resolve, timeoutMs);
+      }),
+    ]);
   } catch {
     // The share goes ahead: nothing here is shown or logged beyond the server's error code.
+  } finally {
+    clearTimeout(timer);
   }
 }
 
 /** Email sheet and Print or save as PDF, for sheet writers and managers only. */
 export function ShareSheetButtons(props: Props) {
   const { orgSlug, eventId, version } = props;
-  const text = sheetMailText(useTranslations("events.share.mail") as never);
+  const text = sheetMailText(useTranslations("events.share.mail"));
+  // One press at a time: a second press while the first is being recorded does nothing.
+  const busy = useRef(false);
+  const [pending, setPending] = useState(false);
+  async function share(via: "email" | "pdf", then: () => void) {
+    if (busy.current) return;
+    busy.current = true;
+    setPending(true);
+    try {
+      await recordShare(() => logSheetShared({ orgSlug, eventId, version, via }));
+      then();
+    } finally {
+      busy.current = false;
+      setPending(false);
+    }
+  }
+  const hintId = `share-hint-${eventId}`;
   // The link carries this browser's address; empty until mounted so the server and first paint agree.
   const origin = useSyncExternalStore(
     () => () => {},
@@ -56,31 +89,37 @@ export function ShareSheetButtons(props: Props) {
     );
   const cls = (v: "secondary") => buttonVariants({ variant: v }) + " print:hidden";
   return (
-    <div className="flex flex-wrap gap-2 print:hidden">
-      <a
-        className={cls("secondary")}
-        href={mailto(origin)}
-        onClick={async (ev) => {
-          ev.preventDefault();
-          await record(orgSlug, eventId, version, "email");
-          window.location.href = mailto(window.location.origin);
-        }}
-      >
-        <Mail aria-hidden />
-        {props.labels.email}
-      </a>
-      <button
-        type="button"
-        className={cls("secondary")}
-        title={props.labels.pdfHint}
-        onClick={async () => {
-          await record(orgSlug, eventId, version, "pdf");
-          window.print();
-        }}
-      >
-        <Printer aria-hidden />
-        {props.labels.pdf}
-      </button>
+    <div className="flex flex-col gap-1 print:hidden">
+      <div className="flex flex-wrap gap-2">
+        <a
+          className={cls("secondary")}
+          href={mailto(origin)}
+          aria-describedby={hintId}
+          aria-disabled={pending || undefined}
+          onClick={(ev) => {
+            ev.preventDefault();
+            void share("email", () => {
+              window.location.href = mailto(window.location.origin);
+            });
+          }}
+        >
+          <Mail aria-hidden />
+          {props.labels.email}
+        </a>
+        <button
+          type="button"
+          className={cls("secondary")}
+          aria-describedby={hintId}
+          disabled={pending}
+          onClick={() => void share("pdf", () => window.print())}
+        >
+          <Printer aria-hidden />
+          {props.labels.pdf}
+        </button>
+      </div>
+      <p id={hintId} className="text-muted-foreground max-w-prose text-xs">
+        {props.labels.emailHint} {props.labels.pdfHint}
+      </p>
     </div>
   );
 }

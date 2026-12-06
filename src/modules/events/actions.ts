@@ -65,6 +65,23 @@ function requireSheetWriter(ws: Workspace) {
 }
 
 const answersSchema = z.record(z.uuid(), z.string().max(500));
+const postedAnswersSchema = z.object({ answers: answersSchema, answersInitial: answersSchema });
+
+/**
+ * The extra-detail answers a form posted (null when it had no extra details section). Answers
+ * that cannot be read get their own message rather than the generic "check the form".
+ */
+function readAnswers(fd: FormData, t: (key: string) => string) {
+  const posted = postedAnswers(fd);
+  if (!posted) return null;
+  const parsed = postedAnswersSchema.safeParse(posted);
+  if (!parsed.success) throw new ActionError(t("errors.answers"));
+  return parsed.data;
+}
+
+// Messages the database raises (P0001) that the page words more helpfully.
+const UNKNOWN_TEMPLATE = "Unknown template.";
+const TEMPLATE_NAME_TAKEN = "There is already a template with this name.";
 
 // Rooms -------------------------------------------------------------------------------
 
@@ -151,8 +168,6 @@ export async function saveEvent(_: ActionResult, fd: FormData) {
           depositPaidOn: optionalDate,
           salesNotes: optionalText(2000),
           templateId: optionalUuid,
-          answers: answersSchema,
-          answersInitial: answersSchema,
         })
         .safeParse({
           ...fields(fd, [
@@ -179,11 +194,11 @@ export async function saveEvent(_: ActionResult, fd: FormData) {
             "salesNotes",
             "templateId",
           ]),
-          // No extra fields means no extra details section: nothing to save.
-          ...(postedAnswers(fd) ?? { answers: {}, answersInitial: {} }),
         });
       if (!parsed.success) return invalidInput();
-      const d = parsed.data;
+      // No extra fields means no extra details section: nothing to save.
+      const posted = readAnswers(fd, t) ?? { answers: {}, answersInitial: {} };
+      const d = { ...parsed.data, ...posted };
       if (!d.eventId && !d.locationId) return invalidInput();
       const startsAt = londonLocalToIso(d.startsAt);
       const endsAt = londonLocalToIso(d.endsAt);
@@ -509,19 +524,17 @@ export async function moveField(_: ActionResult, fd: FormData) {
  * with no extra details section (the business has no extra fields) has nothing to save.
  */
 export async function saveFieldValues(_: ActionResult, fd: FormData) {
-  return runAction(fd, { namespace: NS, module: "events" }, async ({ ws, supabase }) => {
+  return runAction(fd, { namespace: NS, module: "events" }, async ({ ws, supabase, t }) => {
     requireSheetWriter(ws);
-    const posted = postedAnswers(fd);
+    const posted = readAnswers(fd, t);
     if (!posted) return;
-    const parsed = z
-      .object({ eventId: z.uuid(), answers: answersSchema, answersInitial: answersSchema })
-      .safeParse({ eventId: fd.get("eventId"), ...posted });
-    if (!parsed.success) return invalidInput();
-    const changes = changedAnswers(parsed.data.answersInitial, parsed.data.answers);
+    const eventId = z.uuid().safeParse(fd.get("eventId"));
+    if (!eventId.success) return invalidInput();
+    const changes = changedAnswers(posted.answersInitial, posted.answers);
     if (changes.length === 0) return;
     const { error } = await supabase.rpc("ev_save_field_values", {
       p_organisation_id: ws.organisation.id,
-      p_event_id: parsed.data.eventId,
+      p_event_id: eventId.data,
       p_values: changes,
     });
     if (error) await throwDbError(error);
@@ -536,22 +549,26 @@ export async function saveTemplate(_: ActionResult, fd: FormData) {
     fd,
     { namespace: NS, module: "events", permissions: ["events.manage"] },
     async ({ ws, supabase, t }) => {
+      const fieldValues = templateFieldValuesSchema.safeParse(
+        parseJson(fd.get("fieldValues") ?? "{}"),
+      );
+      if (!fieldValues.success) throw new ActionError(t("errors.answers"));
       const parsed = z
         .object({
           templateId: optionalUuid,
           name: z.string().trim().min(2).max(80),
           eventType: z.preprocess(emptyToNull, z.enum(EVENT_TYPES).nullable()),
-          fieldValues: templateFieldValuesSchema,
           lines: z.array(templateLineSchema).max(MAX_SHEET_ROWS),
         })
         .safeParse({
           ...fields(fd, ["templateId", "name", "eventType"]),
-          fieldValues: parseJson(fd.get("fieldValues") ?? "{}"),
           lines: parseJson(fd.get("lines") ?? "[]"),
         });
       if (!parsed.success) throw new ActionError(t("errors.template"));
       const d = parsed.data;
-      const answers = Object.fromEntries(Object.entries(d.fieldValues).filter(([, v]) => v !== ""));
+      const answers = Object.fromEntries(
+        Object.entries(fieldValues.data).filter(([, v]) => v !== ""),
+      );
       const { error } = await supabase.rpc("ev_save_template", {
         p_organisation_id: ws.organisation.id,
         p_template_id: d.templateId,
@@ -609,6 +626,9 @@ export async function duplicateTemplate(_: ActionResult, fd: FormData) {
         p_field_values: source.field_values,
         p_lines: source.lines,
       });
+      if (error?.code === "P0001" && error.message === TEMPLATE_NAME_TAKEN) {
+        throw new ActionError(t("errors.templateCopyExists", { name }));
+      }
       if (error) await throwDbError(error);
     },
   );
@@ -626,6 +646,9 @@ export async function applyTemplate(_: ActionResult, fd: FormData) {
       p_event_id: parsed.data.eventId,
       p_template_id: parsed.data.templateId,
     });
+    if (error?.code === "P0001" && error.message === UNKNOWN_TEMPLATE) {
+      throw new ActionError(t("errors.templateGone"));
+    }
     if (error) await throwDbError(error);
     const result = (data ?? {}) as { lines_added?: number; answers_filled?: number };
     return {

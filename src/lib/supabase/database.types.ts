@@ -1078,7 +1078,7 @@ export type Database = {
         at_time: string | null; description: string; quantity: number | null; unit_price_pence: number | null;
         notes: string | null;
       }>;
-      /** Working dietary needs: events managers only. */
+      /** Working dietary needs: events managers and sheet writers (readers see the issued snapshot only). */
       ev_dietary: Tbl<{
         id: string; organisation_id: string; event_id: string; position: number; guest_label: string;
         guests: number; requirement: string; allergens: string[];

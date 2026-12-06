@@ -5174,7 +5174,7 @@
           },
           "readers": {
             "title": "Choose who can read the sheet",
-            "body": "On the event page, pick the departments (up to 20) and named people (up to 50) who may read the sheet. Readers see only the issued version of a confirmed or completed event: no prices, no organiser details and no working sheet. A role with <b>Attach event menu</b> also needs <b>View events</b> to open events."
+            "body": "On the event page, pick the departments (up to 20) and named people (up to 50) who may read the sheet. Readers see only the issued version of a confirmed or completed event: no prices, no organiser details and no working sheet. Someone added as a reader while the event is back at enquiry or provisional is told when the sheet is next issued."
           },
           "share": {
             "title": "Email or print the sheet",
@@ -5182,7 +5182,7 @@
           },
           "menu": {
             "title": "Attach the menu",
-            "body": "Someone with <b>Attach event menu</b> (the Head Chef role has it) or an events manager can upload the menu on the event page as a PDF, JPEG, PNG or WebP of up to 10 MB. Each upload is a new version (up to 20). The issued sheet links the version that was current when it was issued. A withdrawn version shows as Menu withdrawn. The menu is for information: check allergens against your allergen records and with the guest."
+            "body": "Someone with <b>Attach event menus</b> (the Owner and Head Chef roles have it) or an events manager can upload the menu on the event page as a PDF, JPEG, PNG or WebP of up to 10 MB. With that permission they can open the events at their properties, enquiries and provisional bookings included, without <b>View events</b>. Each upload is a new version (up to 20, withdrawn versions included). The issued sheet links the version that was current when it was issued. A withdrawn version shows as Menu withdrawn. The menu is for information: check allergens against your allergen records and with the guest."
           }
         }
       },
@@ -5953,8 +5953,10 @@
     "saved": "Booking saved.",
     "warnings": {
       "templateNotApplied": "Booking saved, but the template was not added. Open the function sheet to add it.",
-      "answersNotSaved": "Booking saved, but the extra details were not saved. Open the booking to add them again."
+      "answersNotSaved": "Booking saved, but the extra details were not saved. Open the booking to add them again.",
+      "answersAndTemplateFailed": "Booking saved, but the extra details were not saved and the template was not added. Open the booking to add the details again, then open the function sheet to add the template."
     },
+    "answersLoadError": "The extra details could not be loaded, so they are not shown and saving will not change them. Refresh the page to try again.",
     "templateApplied": "Added {lines, plural, one {# line} other {# lines}} and filled {answers, plural, one {# detail} other {# details}}.",
     "loadError": "Some events could not be loaded. Refresh the page to try again.",
     "optional": "optional",
@@ -5987,6 +5989,7 @@
       "departments": "Departments",
       "people": "People",
       "departmentUnavailable": "Events is not switched on for this department, so its team could not open the sheet.",
+      "personUnavailable": "Events is not switched on for this person's department, so they could not open the sheet.",
       "searchLabel": "Find a person",
       "searchPlaceholder": "Start typing a name",
       "departmentFilter": "Show people from",
@@ -5994,7 +5997,7 @@
       "noPeople": "No one matches.",
       "noDepartments": "There are no departments at this property yet.",
       "selected": "Departments chosen: {departments}. People chosen: {people}.",
-      "limits": "Up to 20 departments and 50 people.",
+      "limits": "Up to {departments} departments and {people} people.",
       "save": "Save readers",
       "saved": "Readers saved.",
       "cancelled": "This event is cancelled, so its readers cannot be changed.",
@@ -6099,7 +6102,10 @@
       "money": "Enter amounts in pounds, for example 1250 or 1250.00.",
       "capacity": "Enter capacity as a whole number.",
       "sheet": "Some lines on the function sheet are not valid. Check them and try again.",
-      "template": "The template is not valid or could not be found. Check it and try again."
+      "template": "The template is not valid or could not be found. Check it and try again.",
+      "templateGone": "This template is no longer available. It may have been archived. Choose another template.",
+      "templateCopyExists": "There is already a template called “{name}”. Rename or archive it before making another copy.",
+      "answers": "The extra details could not be read. Each answer can be up to 500 characters. Refresh the page and try again."
     },
     "form": {
       "booking": "Booking",
@@ -6192,6 +6198,7 @@
       "addDietary": "Add a dietary need",
       "problemQuantity": "“{line}”: enter the quantity as a whole number.",
       "problemPrice": "“{line}”: enter the price in pounds, for example 65 or 65.50.",
+      "problemPricedDescription": "Line {line} has a price, so it needs a description. Only an events manager can remove it.",
       "problemDietary": "Dietary need for “{label}”: add the table or seat and the requirement.",
       "saveDraft": "Save working sheet",
       "unsaved": "Unsaved changes",
@@ -6217,13 +6224,20 @@
       "uploadHint": "PDF, JPEG, PNG or WebP, up to 10 MB.",
       "added": "Menu added.",
       "notSaved": "The menu was not saved. Try again.",
+      "notSavedReason": "The menu was not saved. {reason}",
+      "limitReached": "This event has {max} menu versions, the most it can hold (withdrawn versions count too).",
+      "closedNoUpload": "This event is closed, so a new menu cannot be added.",
       "withdrawn": "Menu version withdrawn.",
       "withdrawFailed": "The menu version could not be withdrawn.",
       "withdraw": "Withdraw",
       "withdrawConfirm": "Withdraw version {version}? The team will no longer see it. It is kept for the record.",
+      "withdrawVersion": "Withdraw version {version}",
+      "withdrawYes": "Withdraw version {version}",
+      "withdrawKeep": "Keep it",
       "withdrawnBadge": "Withdrawn",
       "withdrawnShort": "Menu withdrawn",
       "open": "Open menu",
+      "openVersion": "Open menu, version {version}",
       "openError": "The menu could not be opened. Try again.",
       "unavailable": "This menu is not available.",
       "loadError": "The menu could not be loaded. Refresh the page to try again.",
@@ -6334,6 +6348,7 @@
         "archivedTitle": "{count, plural, one {No longer used (# template)} other {No longer used (# templates)}}",
         "newTitle": "New template",
         "editTitle": "Edit template",
+        "archivedNotice": "This template is no longer used, so it is not offered on bookings. You can still change it here; restore it from the settings page to use it again.",
         "editorTitle": "Function sheet template",
         "editorDescription": "Name the template, choose the starting answers and write its lines. Prices are only for managers.",
         "back": "Back to settings",
@@ -6341,7 +6356,8 @@
         "fieldValuesHint": "Filled in on a booking when the template is applied, only where the booking has no answer yet.",
         "noFields": "Add extra booking fields on the settings page to give them starting answers.",
         "linesHint": "Lines without a description are not saved. Prices are per item.",
-        "save": "Save template"
+        "save": "Save template",
+        "loading": "Getting the template ready. You can change the answers and lines in a moment."
       }
     }
   },

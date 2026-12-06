@@ -46,6 +46,19 @@ describe("move", () => {
 });
 
 describe("draftsToPayload", () => {
+  it("for writers, a priced line with its description cleared is a problem, not a removal", () => {
+    const drafts = [
+      draft({ key: 1, id: "a", priced: true, description: "  " }),
+      draft({ key: 2, id: "b", description: "" }),
+    ];
+    expect(draftsToPayload(drafts, { lockPriced: true }).problems).toEqual([
+      { code: "pricedDescription", line: "1" },
+    ]);
+    // Managers may remove it (and an unpriced line is simply dropped).
+    expect(draftsToPayload(drafts).problems).toEqual([]);
+    expect(draftsToPayload(drafts, { lockPriced: false }).lines).toEqual([]);
+  });
+
   it("drops lines without a description and converts values", () => {
     const { lines, problems } = draftsToPayload([
       draft({ quantity: "40", price: "3.5", at_time: "18:00", notes: " x " }),
