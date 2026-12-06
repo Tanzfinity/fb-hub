@@ -27,15 +27,19 @@
     "nav": {
       "label": "Main",
       "signIn": "Sign in",
-      "demo": "Try the demo"
+      "demo": "Try the demo",
+      "product": "Product",
+      "modules": "Modules",
+      "integrations": "Integrations",
+      "gettingStarted": "Getting started"
     },
     "hero": {
       "eyebrow": "Hospitality operations, in one place",
       "title": "Run every shift to your standard.",
       "subtitle": "Checklists, temperatures, tasks, handovers and procedures for hotels, restaurants and bars — on the manager's laptop and every team member's phone.",
-      "demo": "Try the demo",
       "request": "Request access",
-      "note": "Access is by invitation while we onboard each business personally. No card or online payment."
+      "demoLive": "Try the live demo",
+      "noteDemo": "No sign-up for the demo. Access is by invitation while we onboard each business personally."
     },
     "preview": {
       "menuClock": "Sun 6 Dec 14:20",
@@ -145,17 +149,14 @@
       "temperaturesDescription": "A phone logging food safety temperatures: the hot cupboard's limit is 63°C or above and the latest reading of 66°C is within limits.",
       "reportDescription": "A phone reporting an issue: food safety is chosen, a photo can be added and the report is sent to the duty manager."
     },
-    "shots": {
-      "desktop": "Taventra Hub on a laptop: the rota board for a hotel and brasserie, with each day's opening hours, covers forecast and planned hours, staff on breakfast, lunch and dinner, shifts coloured by department, and a panel of rota hours against the hours budget.",
-      "phone": "Taventra Hub on a team member's phone: today's briefing about a wedding show-round and 140 covers tonight, with an \"I've read this\" button.",
-      "overview": "The manager's overview in Taventra Hub: today's checks, open tasks, open issues and approvals, and the Action Centre listing expiring first aid certificates, overdue checklists and dishes whose allergen information needs review.",
-      "report": "Taventra Hub on a phone: reporting an issue, choosing from maintenance, accident or injury, guest complaint, stock, food safety and security.",
-      "temperatures": "Taventra Hub on a phone: logging food safety temperatures, with the hot cupboard's limit of 63°C or above and today's last reading of 66°C within limits."
-    },
     "facts": {
-      "devices": "Works in the browser on laptops, tablets and phones, and can be added to the home screen.",
-      "offline": "Checklists keep working without signal and send when the connection returns.",
-      "private": "Each business's data is kept separate, and people only see what their role allows."
+      "label": "Key facts",
+      "devicesTitle": "Works in the browser on laptops, tablets and phones",
+      "devicesBody": "Nothing to install. Your team signs in from the phone they already carry.",
+      "offlineTitle": "Checklists keep working without signal",
+      "offlineBody": "Answers are kept on the phone and sent as soon as it reconnects.",
+      "privateTitle": "Each business's data kept separate, by role",
+      "privateBody": "People see only what their role and department allow."
     },
     "managers": {
       "eyebrow": "For managers",
@@ -178,7 +179,6 @@
       }
     },
     "modules": {
-      "eyebrow": "What's included",
       "title": "Everything a shift needs, switched on as you need it.",
       "kicker": "Twenty modules, five jobs",
       "groups": {
@@ -269,8 +269,18 @@
           "title": "Reports",
           "body": "Checks, tasks, issues and hours across your properties, including the rota against hours actually worked."
         }
-      },
-      "next": "Each business switches on only the modules it needs."
+      }
+    },
+    "startSmall": {
+      "title": "Start small. Switch on more when you are ready.",
+      "body": "Most businesses begin with checklists, briefings and the rota, and add food safety, allergens or stock later. Nothing to install.",
+      "switches": {
+        "checklists": "Checklists",
+        "rota": "Rota and leave",
+        "foodSafety": "Food safety",
+        "allergens": "Allergens",
+        "stock": "Stock"
+      }
     },
     "access": {
       "eyebrow": "How to get started",
@@ -299,7 +309,7 @@
     "integrations": {
       "title": "Connect the systems you already use",
       "body": "Hotel systems, tills, accounting and payroll: see which connections are in development and which are planned.",
-      "button": "Integrations"
+      "buttonSee": "See integrations"
     }
   },
   "auth": {
