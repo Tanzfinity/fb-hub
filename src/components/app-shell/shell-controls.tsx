@@ -1,8 +1,10 @@
 "use client";
 
 import { useRef, useSyncExternalStore, useTransition } from "react";
-import { ChevronLeft, ChevronRight, MapPin } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { setCurrentProperty } from "@/core/property-actions";
+import { initialsOf } from "./initials";
 
 /* ---------- Collapsible sidebar (icons only), remembered on this device ---------- */
 
@@ -52,46 +54,79 @@ export function SidebarToggle({
   );
 }
 
-/* ---------- Property selector ---------- */
+/* ---------- Property switch ---------- */
 
+const ALL = "all";
+
+/**
+ * The property someone is working in, as a native select (accessible, and it
+ * submits without JavaScript). "All properties" is offered only on the overview
+ * and only with two or more properties; every other page uses one property.
+ */
 export function PropertySelect({
   orgSlug,
   current,
   properties,
   label,
+  allLabel,
+  allInitials,
+  scopeAll,
+  overviewHref,
 }: {
   orgSlug: string;
   current: string;
   properties: { id: string; name: string }[];
   label: string;
+  allLabel: string;
+  allInitials: string;
+  scopeAll: boolean;
+  overviewHref: string;
 }) {
   const form = useRef<HTMLFormElement>(null);
   const [pending, startTransition] = useTransition();
+  const pathname = usePathname();
+  const offerAll = properties.length > 1 && pathname === overviewHref;
+  const value = offerAll && scopeAll ? ALL : current;
+  const chip =
+    value === ALL ? allInitials : initialsOf(properties.find((p) => p.id === value)?.name ?? "");
   return (
     <form
       ref={form}
       action={(fd) => startTransition(() => setCurrentProperty(fd))}
       aria-busy={pending}
-      className="flex min-w-0 items-center gap-1.5"
+      className="flex min-w-0 items-center gap-2"
     >
       <input type="hidden" name="orgSlug" value={orgSlug} />
-      <MapPin className="text-muted-foreground size-4 shrink-0" aria-hidden />
       <label htmlFor="property-select" className="sr-only">
         {label}
       </label>
-      <select
-        id="property-select"
-        name="propertyId"
-        defaultValue={current}
-        onChange={() => form.current?.requestSubmit()}
-        className="border-border bg-surface hover:border-input h-9 max-w-56 min-w-0 truncate rounded-md border pr-7 pl-2 text-sm font-semibold"
-      >
-        {properties.map((p) => (
-          <option key={p.id} value={p.id}>
-            {p.name}
-          </option>
-        ))}
-      </select>
+      <div className="border-border bg-surface hover:bg-surface-muted relative flex h-10 min-w-0 items-center rounded-sm border">
+        <span
+          aria-hidden
+          className="bg-ink text-ink-foreground pointer-events-none absolute left-1.5 hidden size-7 items-center justify-center rounded-[7px] text-[11px] font-bold sm:flex"
+        >
+          {chip}
+        </span>
+        <select
+          key={value}
+          id="property-select"
+          name="propertyId"
+          defaultValue={value}
+          onChange={() => form.current?.requestSubmit()}
+          className="text-foreground h-full max-w-60 min-w-0 cursor-pointer appearance-none truncate rounded-sm bg-transparent pr-9 pl-3 text-sm font-semibold sm:pl-11"
+        >
+          {offerAll ? <option value={ALL}>{allLabel}</option> : null}
+          {properties.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+        <ChevronDown
+          className="text-muted-foreground pointer-events-none absolute right-3 size-3.5"
+          aria-hidden
+        />
+      </div>
       <noscript>
         <button type="submit" className="text-sm underline">
           {label}

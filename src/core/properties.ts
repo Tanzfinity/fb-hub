@@ -3,11 +3,22 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { can, type Workspace } from "./tenancy";
+import { resolveScope } from "./property-scope";
 
 export type Property = { id: string; name: string; created_at?: string };
 
 /** Cookie holding the selected property for one organisation. */
 export const propertyCookie = (organisationId: string) => `fbhub-property-${organisationId}`;
+
+/** Cookie set to `all` when someone chose "All properties" on the overview. */
+export const propertyScopeCookie = (organisationId: string) => `fbhub-scope-${organisationId}`;
+
+export type PropertyScope = {
+  mode: "one" | "all";
+  current: Property | null;
+  properties: Property[];
+  locationIds: string[];
+};
 
 /**
  * Properties (the `locations` table) the user works at: all active ones with
@@ -42,3 +53,14 @@ export const getCurrentProperty = cache(
     return { current, properties };
   },
 );
+
+/**
+ * What the overview covers: every property the person can use when they chose
+ * "All properties" (and have two or more), otherwise the current property.
+ * Other pages keep using `getCurrentProperty`.
+ */
+export const getPropertyScope = cache(async (ws: Workspace): Promise<PropertyScope> => {
+  const [{ current, properties }, jar] = await Promise.all([getCurrentProperty(ws), cookies()]);
+  const saved = jar.get(propertyScopeCookie(ws.organisation.id))?.value;
+  return { ...resolveScope(saved, current, properties), current, properties };
+});

@@ -631,6 +631,19 @@
       "accountNote": "A sample business with fictional people. Other visitors can see your changes, and the demo is reset from time to time.",
       "requestAccess": "Request access",
       "exit": "Exit demo"
+    },
+    "jump": {
+      "label": "Jump to a page or search",
+      "placeholder": "Jump to a page or search",
+      "shortcut": "Ctrl K",
+      "searchFor": "Search everything for “{q}”",
+      "noPages": "No pages match. Press Enter to search."
+    },
+    "allProperties": "All properties",
+    "account": {
+      "label": "Your account",
+      "switchBusiness": "Switch business",
+      "newBusiness": "New business"
     }
   },
   "moduleCategories": {

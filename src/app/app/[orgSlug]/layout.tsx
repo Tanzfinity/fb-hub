@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell/app-shell";
 import { NoticeProvider } from "@/components/forms/notices";
 import { getWorkspace } from "@/core/tenancy";
-import { getCurrentProperty } from "@/core/properties";
+import { getPropertyScope } from "@/core/properties";
 import { hasAcceptedAcceptableUse } from "@/core/legal";
 
 export async function generateMetadata({
@@ -18,8 +18,8 @@ export default async function WorkspaceLayout({ children, params }: LayoutProps<
   const { orgSlug } = await params;
   const workspace = await getWorkspace(orgSlug);
 
-  const [{ current, properties }, accepted] = await Promise.all([
-    getCurrentProperty(workspace),
+  const [{ current, properties, mode }, accepted] = await Promise.all([
+    getPropertyScope(workspace),
     hasAcceptedAcceptableUse(workspace.user.id, workspace.user.isAnonymous),
   ]);
   // First visit (or after the policy changes): accept the acceptable use policy once.
@@ -31,6 +31,7 @@ export default async function WorkspaceLayout({ children, params }: LayoutProps<
       organisations={workspace.organisations}
       property={current}
       properties={properties}
+      scopeAll={mode === "all"}
       unreadCount={workspace.unreadCount}
     >
       <NoticeProvider>{children}</NoticeProvider>

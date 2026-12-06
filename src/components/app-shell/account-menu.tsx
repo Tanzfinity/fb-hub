@@ -1,0 +1,139 @@
+"use client";
+
+import { useEffect, useId, useRef, useState } from "react";
+import Link from "@/components/ui/link";
+import { LogOut, Plus, Scale, ShieldCheck } from "lucide-react";
+import { SignOutForm } from "@/components/push/sign-out-form";
+import { cn } from "@/lib/utils";
+import { ThemeSwitch } from "./theme-switch";
+
+export type AccountMenuLabels = {
+  account: string;
+  security: string;
+  legal: string;
+  newTab: string;
+  switchBusiness: string;
+  newBusiness: string;
+  signOut: string;
+};
+
+const row =
+  "text-foreground hover:bg-surface-muted flex min-h-10 w-full items-center gap-3 rounded-sm px-3 py-2 text-left text-sm";
+
+/**
+ * The person's initials in the top bar, opening a panel with who they are, the
+ * theme, two-step sign-in, legal pages, the business switcher and sign out.
+ * A disclosure (links and buttons), not an ARIA menu.
+ */
+export function AccountMenu({
+  initials,
+  name,
+  roleName,
+  organisations,
+  currentOrgId,
+  showSecurity,
+  labels,
+}: {
+  initials: string;
+  name: string;
+  roleName: string;
+  organisations: { id: string; name: string; slug: string }[];
+  currentOrgId: string;
+  showSecurity: boolean;
+  labels: AccountMenuLabels;
+}) {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+  const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (e: PointerEvent) => {
+      if (!root.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      button.current?.focus();
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={root} className="relative">
+      <button
+        ref={button}
+        type="button"
+        aria-haspopup="true"
+        aria-expanded={open}
+        aria-controls={panelId}
+        aria-label={labels.account}
+        title={name}
+        onClick={() => setOpen((o) => !o)}
+        className="bg-ink text-sea-glass border-border flex size-11 items-center justify-center rounded-full border text-sm font-bold"
+      >
+        <span aria-hidden>{initials}</span>
+      </button>
+      <div
+        id={panelId}
+        hidden={!open}
+        className="bg-surface text-foreground border-border absolute top-full right-0 z-30 mt-2 w-72 rounded-md border p-2 shadow-lg"
+      >
+        <div className="px-3 pt-1 pb-3">
+          <p className="truncate text-sm font-semibold">{name}</p>
+          <p className="text-muted-foreground truncate text-xs">{roleName}</p>
+        </div>
+        <ThemeSwitch className="mb-2" />
+        {showSecurity ? (
+          <Link href="/account/security" className={row}>
+            <ShieldCheck className="text-muted-foreground size-[18px]" aria-hidden />
+            {labels.security}
+          </Link>
+        ) : null}
+        <Link href="/legal" target="_blank" rel="noopener" className={row}>
+          <Scale className="text-muted-foreground size-[18px]" aria-hidden />
+          <span>
+            {labels.legal}
+            <span className="sr-only"> {labels.newTab}</span>
+          </span>
+        </Link>
+        <div aria-hidden className="bg-border mx-1.5 my-2 h-px" />
+        <p className="text-muted-foreground px-3 pb-1 text-xs font-semibold">
+          {labels.switchBusiness}
+        </p>
+        <ul>
+          {organisations.map((org) => (
+            <li key={org.id}>
+              <Link
+                href={`/app/${org.slug}`}
+                aria-current={org.id === currentOrgId ? "true" : undefined}
+                className={cn(row, "aria-[current=true]:font-semibold")}
+              >
+                <span className="min-w-0 truncate">{org.name}</span>
+              </Link>
+            </li>
+          ))}
+          <li>
+            <Link href="/onboarding" className={cn(row, "text-muted-foreground")}>
+              <Plus className="size-4" aria-hidden />
+              {labels.newBusiness}
+            </Link>
+          </li>
+        </ul>
+        <div aria-hidden className="bg-border mx-1.5 my-2 h-px" />
+        <SignOutForm>
+          <button type="submit" className={row}>
+            <LogOut className="text-muted-foreground size-[18px]" aria-hidden />
+            {labels.signOut}
+          </button>
+        </SignOutForm>
+      </div>
+    </div>
+  );
+}

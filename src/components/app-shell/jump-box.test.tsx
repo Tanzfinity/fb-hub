@@ -1,0 +1,44 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { JumpBox } from "./jump-box";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
+
+const labels = {
+  label: "Jump to a page or search",
+  placeholder: "Jump to a page or search",
+  shortcut: "Ctrl K",
+  searchFor: "Search everything for “{q}”",
+  noPages: "No pages match. Press Enter to search.",
+};
+
+const html = () =>
+  renderToStaticMarkup(
+    <JumpBox
+      items={[{ label: "Timesheets", href: "/app/x/rota/timesheets", group: "People" }]}
+      searchAction="/app/x/search"
+      labels={labels}
+    />,
+  );
+
+describe("JumpBox", () => {
+  it("is a search form that works without JavaScript", () => {
+    const markup = html();
+    expect(markup).toMatch(/<form [^>]*action="\/app\/x\/search"/);
+    expect(markup).toContain('role="search"');
+    expect(markup.match(/role="combobox"/g)).toHaveLength(1);
+    expect(markup).toMatch(/<input [^>]*name="q"/);
+  });
+
+  it("ties a label to the combobox and starts closed", () => {
+    const markup = html();
+    const id = markup.match(/<input [^>]*id="([^"]+)"/)?.[1];
+    expect(id).toBeTruthy();
+    expect(markup).toContain(`for="${id}"`);
+    const input = markup.match(/<input [^>]*>/)?.[0] ?? "";
+    expect(input).toContain('aria-expanded="false"');
+    expect(input).toContain('aria-autocomplete="list"');
+    const listId = input.match(/aria-controls="([^"]+)"/)?.[1];
+    expect(markup).toMatch(new RegExp(`<ul [^>]*id="${listId}"[^>]*role="listbox"[^>]*hidden`));
+  });
+});

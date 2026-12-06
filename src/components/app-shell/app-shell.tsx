@@ -1,25 +1,19 @@
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import {
-  Bell,
-  ChevronsUpDown,
-  LogOut,
-  MapPin,
-  Plus,
-  Scale,
-  Search,
-  ShieldCheck,
-} from "lucide-react";
+import { Bell, LogOut, MapPin, Search } from "lucide-react";
 import { Logo, LogoMark } from "@/components/brand/logo";
 import { SignOutForm } from "@/components/push/sign-out-form";
 import { isFrontline, type OrganisationSummary, type Workspace } from "@/core/tenancy";
 import type { Property } from "@/core/properties";
 import { formatDateTime } from "@/core/time";
+import { AccountMenu } from "./account-menu";
+import { JumpBox } from "./jump-box";
 import { buildManagerTabs, buildNav, buildStaffTabs } from "./nav-items";
+import { flattenNav } from "./nav-model";
+import { initialsOf } from "./initials";
 import { PropertySelect, SidebarToggle } from "./shell-controls";
 import { SidebarNav } from "./sidebar-nav";
 import { BottomTabLink, type NavItem } from "./nav-link";
-import { ThemeSwitch } from "./theme-switch";
 
 /**
  * Authenticated workspace chrome. Navigation is derived from the user's
@@ -31,6 +25,7 @@ export async function AppShell({
   organisations,
   property,
   properties,
+  scopeAll,
   unreadCount,
   children,
 }: {
@@ -38,6 +33,8 @@ export async function AppShell({
   organisations: OrganisationSummary[];
   property: Property | null;
   properties: Property[];
+  /** "All properties" chosen for the overview (two or more properties). */
+  scopeAll: boolean;
   unreadCount: number;
   children: React.ReactNode;
 }) {
@@ -52,6 +49,18 @@ export async function AppShell({
   const mobileItems: NavItem[] = isFrontline(workspace)
     ? await buildStaffTabs(workspace, unreadCount)
     : await buildManagerTabs(workspace);
+
+  // Pages for the jump box, with their group's name so "safety" finds Allergens.
+  const groupOf = new Map(
+    nav.entries.flatMap((e) =>
+      e.kind === "group" ? e.items.map((i) => [i.href, e.label] as const) : [],
+    ),
+  );
+  const jumpItems = flattenNav(nav).map((i) => ({
+    label: i.label,
+    href: i.href,
+    group: groupOf.get(i.href),
+  }));
 
   const displayName = workspace.user.fullName ?? workspace.user.email ?? "";
 
@@ -71,14 +80,6 @@ export async function AppShell({
             </Link>
             <SidebarToggle collapseLabel={t("collapseMenu")} expandLabel={t("expandMenu")} />
           </div>
-          <div className="collapsed:hidden px-3 pb-3">
-            <OrganisationSwitcher
-              current={workspace.organisation}
-              organisations={organisations}
-              label={t("workspaceSwitcher")}
-              newLabel={t("newOrganisation")}
-            />
-          </div>
           <SidebarNav
             model={nav}
             labels={{
@@ -88,44 +89,6 @@ export async function AppShell({
               newTab: t("nav.opensInNewTab"),
             }}
           />
-          <div className="border-border border-t p-3">
-            <div className="collapsed:hidden">
-              <p className="truncate px-3 text-sm font-medium">{displayName}</p>
-              <p className="text-muted-foreground truncate px-3 pb-2 text-xs">
-                {workspace.role.name}
-              </p>
-              <ThemeSwitch className="mb-2" />
-            </div>
-            {workspace.user.isAnonymous ? null : (
-              <Link
-                href="/account/security"
-                title={tc("security")}
-                className="text-muted-foreground hover:bg-surface-muted hover:text-foreground collapsed:justify-center flex h-10 w-full items-center gap-3 rounded-md px-3 text-sm"
-              >
-                <ShieldCheck className="size-5" aria-hidden />
-                <span className="collapsed:sr-only">{tc("security")}</span>
-              </Link>
-            )}
-            <Link
-              href="/legal"
-              target="_blank"
-              title={tl("appCard.sidebar")}
-              className="text-muted-foreground hover:bg-surface-muted hover:text-foreground collapsed:justify-center flex h-10 w-full items-center gap-3 rounded-md px-3 text-sm"
-            >
-              <Scale className="size-5" aria-hidden />
-              <span className="collapsed:sr-only">{tl("appCard.sidebar")}</span>
-            </Link>
-            <SignOutForm>
-              <button
-                type="submit"
-                title={tc("signOut")}
-                className="text-muted-foreground hover:bg-surface-muted hover:text-foreground collapsed:justify-center flex h-10 w-full items-center gap-3 rounded-md px-3 text-sm"
-              >
-                <LogOut className="size-5" aria-hidden />
-                <span className="collapsed:sr-only">{tc("signOut")}</span>
-              </button>
-            </SignOutForm>
-          </div>
         </aside>
       </div>
 
@@ -161,17 +124,21 @@ export async function AppShell({
           </div>
         ) : null}
         {/* Top bar */}
-        <header className="border-border bg-background/90 sticky top-0 z-20 flex h-16 items-center gap-3 border-b px-4 backdrop-blur sm:px-8 print:hidden">
-          <Link href={base} className="lg:hidden" aria-label={workspace.organisation.name}>
+        <header className="border-border bg-background/90 sticky top-0 z-20 flex h-16 items-center gap-3 border-b px-4 backdrop-blur sm:px-8 lg:h-[76px] lg:border-transparent print:hidden">
+          <Link href={base} className="shrink-0 lg:hidden" aria-label={workspace.organisation.name}>
             <LogoMark />
           </Link>
-          <div className="flex min-w-0 flex-1 items-center gap-4">
+          <div className="flex min-w-0 flex-1 items-center lg:flex-none">
             {properties.length > 1 && property ? (
               <PropertySelect
                 orgSlug={workspace.organisation.slug}
                 current={property.id}
                 properties={properties}
                 label={t("propertySelect")}
+                allLabel={t("allProperties")}
+                allInitials={initialsOf(workspace.organisation.name)}
+                scopeAll={scopeAll}
+                overviewHref={base}
               />
             ) : (
               <p className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-sm">
@@ -182,46 +149,59 @@ export async function AppShell({
               </p>
             )}
           </div>
-          <form action={`${base}/search`} role="search" className="hidden md:block">
-            <label htmlFor="global-search" className="sr-only">
-              {t("search.label")}
-            </label>
-            <div className="relative">
-              <Search
-                className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2"
-                aria-hidden
-              />
-              <input
-                id="global-search"
-                name="q"
-                type="search"
-                minLength={2}
-                maxLength={80}
-                placeholder={t("search.placeholder")}
-                className="border-border bg-surface placeholder:text-muted-foreground focus-visible:border-primary h-9 w-56 rounded-md border pr-3 pl-8 text-sm lg:w-72"
-              />
-            </div>
-          </form>
+          <JumpBox
+            className="hidden md:block lg:order-first lg:mr-auto"
+            items={jumpItems}
+            searchAction={`${base}/search`}
+            labels={{
+              label: t("jump.label"),
+              placeholder: t("jump.placeholder"),
+              shortcut: t("jump.shortcut"),
+              searchFor: t.raw("jump.searchFor") as string,
+              noPages: t("jump.noPages"),
+            }}
+          />
           <Link
             href={`${base}/search`}
-            className="text-muted-foreground hover:bg-surface-muted flex size-11 items-center justify-center rounded-md md:hidden"
+            className="text-muted-foreground hover:bg-surface-muted flex size-11 shrink-0 items-center justify-center rounded-md md:hidden"
             aria-label={t("search.label")}
           >
             <Search className="size-5" aria-hidden />
           </Link>
           <Link
             href={`${base}/notifications`}
-            className="text-muted-foreground hover:bg-surface-muted relative flex size-11 items-center justify-center rounded-md"
+            className="text-foreground hover:bg-surface-muted border-border lg:bg-surface relative flex size-11 shrink-0 items-center justify-center rounded-sm lg:size-10 lg:border"
             aria-label={t("notificationsLabel", { count: unreadCount })}
           >
-            <Bell className="size-5" aria-hidden />
+            <Bell className="size-[18px]" aria-hidden />
             {unreadCount > 0 ? (
               <span
-                className="bg-accent absolute top-2 right-2 size-2.5 rounded-full"
+                className="bg-danger text-danger-foreground absolute -top-1.5 -right-1.5 min-w-5 rounded-full px-1.5 text-center text-[10px] leading-5 font-bold"
                 aria-hidden
-              />
+              >
+                {unreadCount > 9 ? "9+" : unreadCount}
+              </span>
             ) : null}
           </Link>
+          <div className="hidden lg:block">
+            <AccountMenu
+              initials={initialsOf(displayName)}
+              name={displayName}
+              roleName={workspace.role.name}
+              organisations={organisations}
+              currentOrgId={workspace.organisation.id}
+              showSecurity={!workspace.user.isAnonymous}
+              labels={{
+                account: t("account.label"),
+                security: tc("security"),
+                legal: tl("appCard.sidebar"),
+                newTab: t("nav.opensInNewTab"),
+                switchBusiness: t("account.switchBusiness"),
+                newBusiness: t("account.newBusiness"),
+                signOut: tc("signOut"),
+              }}
+            />
+          </div>
           <SignOutForm className="lg:hidden">
             <button
               type="submit"
@@ -251,48 +231,5 @@ export async function AppShell({
         </nav>
       </div>
     </div>
-  );
-}
-
-function OrganisationSwitcher({
-  current,
-  organisations,
-  label,
-  newLabel,
-}: {
-  current: Workspace["organisation"];
-  organisations: OrganisationSummary[];
-  label: string;
-  newLabel: string;
-}) {
-  return (
-    <details className="group relative">
-      <summary
-        className="border-border hover:bg-surface-muted flex h-12 cursor-pointer list-none items-center gap-2 rounded-md border px-4 text-sm font-semibold [&::-webkit-details-marker]:hidden"
-        aria-label={label}
-      >
-        <span className="min-w-0 flex-1 truncate">{current.name}</span>
-        <ChevronsUpDown className="text-muted-foreground size-4" aria-hidden />
-      </summary>
-      <div className="bg-surface text-foreground border-border absolute inset-x-0 top-full z-30 mt-2 flex flex-col rounded-md border p-1 shadow-lg">
-        {organisations.map((org) => (
-          <Link
-            key={org.id}
-            href={`/app/${org.slug}`}
-            aria-current={org.id === current.id ? "true" : undefined}
-            className="hover:bg-surface-muted truncate rounded-sm px-3 py-2 text-sm aria-[current=true]:font-semibold"
-          >
-            {org.name}
-          </Link>
-        ))}
-        <Link
-          href="/onboarding"
-          className="text-muted-foreground hover:bg-surface-muted flex items-center gap-2 rounded-sm px-3 py-2 text-sm"
-        >
-          <Plus className="size-4" aria-hidden />
-          {newLabel}
-        </Link>
-      </div>
-    </details>
   );
 }

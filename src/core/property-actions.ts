@@ -2,23 +2,38 @@
 
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { uuidSchema } from "./schemas";
 import { getWorkspace } from "./tenancy";
-import { listMyProperties, propertyCookie } from "./properties";
+import { listMyProperties, propertyCookie, propertyScopeCookie } from "./properties";
+import { ALL_PROPERTIES, parsePropertyChoice } from "./property-scope";
 
-/** Saves the property the user is working in. Only properties they can use are accepted. */
+const cookieOptions = {
+  path: "/",
+  httpOnly: true,
+  sameSite: "lax" as const,
+  secure: process.env.NODE_ENV === "production",
+  maxAge: 60 * 60 * 24 * 365,
+};
+
+/**
+ * Saves the property the user is working in, or "All properties" for the
+ * overview. Only properties they can use, or the literal `all`, are accepted.
+ * Choosing one property clears "All properties".
+ */
 export async function setCurrentProperty(formData: FormData) {
   const ws = await getWorkspace(String(formData.get("orgSlug") ?? ""));
-  const id = uuidSchema.safeParse(formData.get("propertyId"));
-  if (!id.success) return;
   const properties = await listMyProperties(ws);
-  if (!properties.some((p) => p.id === id.data)) return;
-  (await cookies()).set(propertyCookie(ws.organisation.id), id.data, {
-    path: "/",
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    maxAge: 60 * 60 * 24 * 365,
-  });
+  const choice = parsePropertyChoice(
+    formData.get("propertyId"),
+    properties.map((p) => p.id),
+  );
+  if (!choice) return;
+  const jar = await cookies();
+  if (choice.kind === "all") {
+    if (properties.length < 2) return;
+    jar.set(propertyScopeCookie(ws.organisation.id), ALL_PROPERTIES, cookieOptions);
+  } else {
+    jar.set(propertyCookie(ws.organisation.id), choice.id, cookieOptions);
+    jar.delete(propertyScopeCookie(ws.organisation.id));
+  }
   revalidatePath(`/app/${ws.organisation.slug}`, "layout");
 }
