@@ -12,14 +12,14 @@ const VariantContext = React.createContext<Variant>("segmented");
 
 const listStyles: Record<Variant, string> = {
   segmented: "inline-flex max-w-full gap-1 overflow-x-auto p-[5px]",
-  underline: "border-border flex max-w-full gap-6 overflow-x-auto border-b p-[5px]",
+  underline: "border-border flex max-w-full gap-6 overflow-x-auto border-b",
 };
 
 const triggerStyles: Record<Variant, string> = {
   segmented:
     "text-muted-foreground data-[state=active]:bg-tint data-[state=active]:text-tint-foreground rounded-sm px-4 py-2 text-[13px] font-semibold",
   underline:
-    "text-muted-foreground data-[state=active]:text-accent-text px-0.5 pb-2.5 text-sm font-semibold data-[state=active]:shadow-[inset_0_-2px_var(--accent)]",
+    "text-muted-foreground data-[state=active]:text-accent-text focus-visible:outline-offset-[-3px] px-0.5 pb-2.5 text-sm font-semibold data-[state=active]:shadow-[inset_0_-2px_var(--accent)]",
 };
 
 function TabsList({

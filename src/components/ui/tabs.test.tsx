@@ -17,6 +17,10 @@ function render(variant: "segmented" | "underline") {
   );
 }
 
+function listOf(v: "segmented" | "underline") {
+  return render(v).match(/<div[^>]*role="tablist"[^>]*>/)?.[0] ?? "";
+}
+
 describe("Tabs", () => {
   it("renders tablist, tabs and the linked active panel", () => {
     const html = render("segmented");
@@ -38,11 +42,13 @@ describe("Tabs", () => {
 
   it("scrolls inside the list and uses the global focus ring", () => {
     for (const v of ["segmented", "underline"] as const) {
-      const list = render(v).match(/<div[^>]*role="tablist"[^>]*>/)?.[0] ?? "";
+      const list = listOf(v);
       expect(list).toContain("max-w-full");
       expect(list).toContain("overflow-x-auto");
-      expect(list).toContain("p-[5px]");
     }
+    expect(listOf("segmented")).toContain("p-[5px]");
+    expect(listOf("underline")).not.toContain("p-[5px]");
+    expect(render("underline")).toContain("focus-visible:outline-offset-[-3px]");
     expect(render("segmented")).not.toContain("outline-ring");
   });
 
