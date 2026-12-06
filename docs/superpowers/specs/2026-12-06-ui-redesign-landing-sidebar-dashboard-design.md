@@ -1,7 +1,7 @@
 # UI redesign: landing page, sidebar and dashboard (design)
 
-Status: design approved by the owner on 06/12/2026 (mockups); this document awaits approval before planning.
-Mockups: design canvas https://claude.ai/artifact/WW2Pa4nPJZcWFu2v5pUjZY (boards `Landing-Premium*`, `Sidebar-Final`, `Dashboard-Combined`) and the full-page landing preview https://claude.ai/artifact/FFsUTo43A74zuciz54MU5M. The mockup HTML is the visual reference; this document is the specification.
+Status: mockups approved by the owner on 06/12/2026 (landing, sidebar, dashboard); `Dashboard-Final` and Part 4 (shared pieces) added 06/12/2026 and await approval before planning.
+Mockups: design canvas https://claude.ai/artifact/WW2Pa4nPJZcWFu2v5pUjZY (boards `Landing-Premium*`, `Sidebar-Final`, `Dashboard-Final` (layout, replaces `Dashboard-Combined` as the visual reference; customise mode is still as on `Dashboard-Combined`) and `Shared-Pieces`) and the full-page landing preview https://claude.ai/artifact/FFsUTo43A74zuciz54MU5M. The mockup HTML is the visual reference; this document is the specification.
 
 ## Intent and why
 
@@ -12,9 +12,11 @@ Taventra is a commercial SaaS and the landing page is the first thing every pros
 1. **Landing page** (`src/app/page.tsx`): same sections and copy as today, redesigned in the approved premium style with a built-in animated dashboard preview, modules shown as tabs by job, and an animated "start small" panel.
 2. **Sidebar**: all pages sorted into fixed job groups; three menu styles (List, Rail, Search and shortcuts) chosen per person.
 3. **Dashboard**: dashboards A and B combined into one, with an "All properties / one property" switch and a customise mode where each manager shows, hides, orders and sizes cards, starting from preset layouts.
+4. **Shared pieces** (added by the owner, 06/12/2026): restyle the shared building blocks every page uses (cards, buttons, labels, inputs, page header, tables, tabs, search box, key-figure tile, empty state, alert) so the whole business account matches the new dashboard without redesigning each page.
 
 ## Non-goals
 
+- No page-by-page layout redesign beyond the landing page, sidebar and dashboard. Other pages only pick up the shared pieces; rearranging them (Today, Action Centre, rota, food safety, reports) is a later phase, designed and approved page by page.
 - No change to the phone bottom tabs (`buildStaffTabs`, `buildManagerTabs`) or to staff home.
 - No new permissions model, no new modules, no change to what data any person may see.
 - No customer quote or testimonial section (owner, 06/12/2026: do not add one).
@@ -96,7 +98,7 @@ The current marketing screenshots (`public/marketing/*.png`) are no longer used 
 Each item keeps its current module and permission conditions. A group with no visible items is omitted; a group with one visible item renders as a plain link. Approval counts stay on their item.
 
 **Styles** (person's choice, default List):
-- **List**: groups with headings that open and close; open state remembered per device (browser storage, convenience only). The group holding the current page is always open.
+- **List**: white sidebar as on `Dashboard-Final` (soft teal fill and a teal edge bar on the current page, navy count badges); groups with headings that open and close; open state remembered per device (browser storage, convenience only). The group holding the current page is always open.
 - **Rail**: a 64 px navy rail with one icon and short label per group (Home, Shift, Safety, People, Property, Know-how, Reports, then Settings at the foot). Choosing a group opens its pages in a panel beside the rail; the current page's group is preselected.
 - **Search and shortcuts**: a "Jump to" box (Ctrl K / Cmd K) that filters the person's visible pages and goes to the existing `/search` for anything else; pinned Overview, Today, Approvals; "My shortcuts" (up to 8 pages, person's choice, edited in place); "All tools" listing the groups.
 - Ctrl K opens the jump box in all three styles.
@@ -130,7 +132,43 @@ New card keys are added to `WIDGETS` and to the `organisations.dashboard_widgets
 - A side panel: preset layouts **Shift view** (needs you now, who's working, today's checks, handovers, arrivals), **Owner view** (needs you now, property cards, checks 7 days, labour vs budget, approvals), **Compact** (needs you now, property cards at S); a list of every card the person may see with show/hide switches; "Save my layout", "Reset to the business default", and, for people with `org.manage`, "Set as the default for new managers" (writes `organisations.dashboard_widgets` and a new `organisations.dashboard_layout` holding order and sizes).
 - "Done" leaves customise mode; unsaved changes are discarded after a confirm.
 
+**Layout (from `Dashboard-Final`, default for the Owner view preset):** white List sidebar; top bar with jump box, property switch, notifications and the person's initials; header with greeting, urgent count, date and time and "Customise"; row of key figures (arrivals with departures, covers, on shift against rota) beside a "Today at a glance" card (checks done, approvals waiting, repairs open, labour against budget); three week charts (checks on time, covers, rooms with arrivals and departures); "Needs you now" as a full-width table with Open / Snoozed / Done today, area filters, search, priority labels and a link to the Action Centre; a calendar of events and leave with the chosen day's list; a food-safety card with the share done on time and a bar per record type. Each of these is a card in the catalogue, so customise mode can hide, move and resize it. New card keys for the pieces not already listed: `key_figures`, `today_glance`, `covers_week`, `rooms_week` (`pms`), `calendar` (`events` and/or `rota` for leave), `food_safety_score` (`food_safety`). Each card is built only from data the app already records; the plan confirms the source of every figure (for example where covers come from) and leaves out any figure with no real source rather than inventing one. No "compared with last week" changes in this round.
+
 **Which layout is used**: the person's saved layout if any; otherwise the business default; otherwise the template recommendation (as today). Cards the person may no longer see (module switched off, permission removed) are skipped silently; new cards are not added to a saved layout automatically but appear in the panel.
+
+## Part 4: Shared pieces
+
+Reference: board `Shared-Pieces` (light and dark, shown on a sample food-safety page). The colour tokens in `globals.css` stay as they are; what changes is shape, depth and the design of each piece. DESIGN_SYSTEM.md sections 5 and 6 are rewritten to match (they still describe the older pill and saffron style).
+
+**Tokens**
+- Radius: `sm` 10 px (inputs, buttons, tabs), `md` 12 px (alerts, table header ends), `lg` 16 px (cards), `xl` 20 px (dialogs); `full` for labels and round icons.
+- Card depth: light mode `--shadow-md: 0 1px 2px rgb(11 26 46 / 0.05)` plus the hairline border; dark mode keeps no shadow and uses the border.
+- New `--table-head` (light #f4f7fa, dark = `--surface-muted`) and `--tint` / `--tint-foreground` for the soft teal of active items (light #e7f5f3 / #0f5f58; dark values chosen in the plan to pass 4.5:1).
+
+**Existing pieces, restyled in place** (every page that uses them changes with no page edits):
+
+| Piece | New look |
+|---|---|
+| `Card`, `CardHeader`, `CardTitle` | 16 px radius, hairline border, faint shadow; title 16 px bold; header 20 px padding with an optional right-hand slot (period picker, link) |
+| `Button` | 10 px radius instead of the current shape, 40 px default height (44 px stays the minimum touch size on phones via `size="md"`); new `outline` variant (teal border, teal text) used for "Customise"-type actions; other variants keep their names |
+| `Badge` | Pill with a tinted fill and a matching border, bold 11–12 px; tones unchanged (neutral, success, warning, danger, info, leave, accent) |
+| `Input`, `Select`, `Textarea` | 10 px radius, 42–48 px high, border and error behaviour unchanged |
+| `Alert` | 12 px radius, tinted fill and border, icon in the tone colour |
+| `EmptyState` | Icon in a soft teal circle, one bold line, one sentence, one outline button |
+| `PageHeader` | Title 26–28 px bold (from 36 px extra-bold), description muted, actions kept on one line beside the title on desktop and stacked under it on phones; back link in teal |
+| `TableScroll` | Unchanged behaviour; tables inside it get the new table styles below |
+
+**New shared pieces** (in `src/components/ui`, used by the dashboard first, available to every page):
+- `DataTable` styles (`Table`, `TableHead`, `TableRow`, `TableCell`, `ItemCell`): light header row with rounded ends, sentence-case 12 px headings, row dividers, soft teal hover, and an item cell with a round icon, a bold first line and a muted second line. Existing tables that already sit in `TableScroll` are switched to these components in the shared-pieces plan; tables that do not are listed and left for the later page-by-page phase.
+- `Tabs`: two forms, segmented (soft teal active pill) and underline (teal underline, optional count). Built on the Radix tabs primitive already used through `radix-ui`, so arrow keys and roles are correct.
+- `SearchField`: input with a leading search icon and a visible label (visually hidden where the design shows none).
+- `StatTile`: round tinted icon, label with optional small qualifier, large figure, optional label pill, optional second line. Tiles can sit in a row inside one card with dividers, as on the dashboard.
+- `IconCircle`: the round tinted icon used by `StatTile`, `ItemCell` and `EmptyState`.
+
+**Rules**
+- Status is never shown by colour alone: every label and icon keeps its text.
+- No piece changes what data or actions a person sees; this is presentation only.
+- Contrast is checked for every tone in both themes (labels on their tint, teal text, outline buttons) before the plan's work is called done.
 
 ## Data
 
@@ -147,14 +185,16 @@ New migration(s):
 - SQL suite above.
 - Playwright: landing page renders at 360 px, 820 px and 1440 px with no sideways scroll; module tabs work by keyboard; reduced motion shows final counters; menu style switch persists across reload; customise mode reorder by buttons, hide, save, reset.
 - axe: 0 violations on the landing page, settings preferences and dashboard in light and dark.
+- Shared pieces: Vitest render tests for the new pieces (roles, labels, tab keyboard behaviour); before-and-after screenshots of ten busy pages (Today, Action Centre, rota, food safety, temperatures, timesheets, team, reports, settings, help) at 360 px and 1440 px in light and dark, with no sideways scroll and 0 axe violations.
 - Help guides updated for the new menu and dashboard customisation; screenshots retaken from the Oakmere demo.
 
 ## Delivery order
 
-Three plans, shipped and presented one at a time:
+Four plans, shipped and presented one at a time:
 1. Landing page (no database change).
-2. Sidebar groups and menu styles (adds `member_preferences`).
-3. Dashboard combined and customise mode (adds layout columns and new cards).
+2. Shared pieces (no database change; restyles the whole business account).
+3. Sidebar groups and menu styles (adds `member_preferences`).
+4. Dashboard in the `Dashboard-Final` layout with customise mode (adds layout columns and new cards).
 
 ## Left to the builder
 
@@ -171,3 +211,4 @@ Icon choices for groups and cards; exact animation timings within the rules abov
 7. **Landing figures** in the hero preview are fixed sample copy in the messages (the Oakmere demo's numbers), not read live. The demo link stays `/demo?start=1`.
 8. **e2e:** `e2e/phase3.spec.ts`, `e2e/stage-c.spec.ts` and `e2e/phase6a-action-centre.spec.ts` refer to the current menu and will be updated in the sidebar plan.
 9. **Needs you now** is always first and cannot be hidden or moved; it can be resized.
+10. **Catalogue size:** the `Dashboard-Final` cards bring the catalogue to 23 keys, past the current 20-entry cap; the dashboard plan raises the cap in the same migration that extends the CHECK constraint.
