@@ -816,7 +816,8 @@
     "rota": "Rota",
     "time_attendance": "Time & Attendance",
     "hr_pay": "HR & Pay",
-    "assistant": "Assistant"
+    "assistant": "Assistant",
+    "pms": "Hotel PMS"
   },
   "departmentKinds": {
     "kitchen": "Kitchen",
@@ -857,7 +858,8 @@
     "audits": "Audits and inspections",
     "stock": "Stock",
     "events": "Events and banqueting",
-    "assistant": "Assistant"
+    "assistant": "Assistant",
+    "pms": "Hotel system (rooms and guests)"
   },
   "actions": {
     "saved": "Saved.",
