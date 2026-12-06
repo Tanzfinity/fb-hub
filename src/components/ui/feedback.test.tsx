@@ -7,7 +7,7 @@ describe("Badge", () => {
   it("is a pill with a border and tone text", () => {
     const html = renderToStaticMarkup(<Badge tone="danger">Late</Badge>);
     expect(html).toContain("rounded-full");
-    expect(html).toContain("border");
+    expect(html).toMatch(/(^|\s|")border(\s|")/);
     expect(html).toContain("text-danger");
   });
 

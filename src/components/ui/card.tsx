@@ -22,7 +22,7 @@ export function CardHeader({
   if (action) {
     return (
       <div className={cn("flex flex-row flex-wrap items-start gap-3 p-5", className)} {...props}>
-        <div className="flex min-w-0 flex-1 flex-col gap-1">{children}</div>
+        <div className="flex min-w-0 flex-1 basis-48 flex-col gap-1">{children}</div>
         <div className="shrink-0">{action}</div>
       </div>
     );

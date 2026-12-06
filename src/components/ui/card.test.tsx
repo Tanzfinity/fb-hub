@@ -6,7 +6,7 @@ describe("Card", () => {
   it("has the new shape and depth", () => {
     const html = renderToStaticMarkup(<Card>x</Card>);
     expect(html).toContain("rounded-lg");
-    expect(html).toContain("border");
+    expect(html).toMatch(/(^|\s|")border(\s|")/);
     expect(html).toContain("shadow-md");
   });
 
@@ -19,6 +19,16 @@ describe("Card", () => {
     expect(html).toContain("flex-row");
     expect(html).toContain("gap-3");
     expect(html.indexOf("Title")).toBeLessThan(html.indexOf("Pick"));
+  });
+
+  it("gives the title block a basis so a wide action wraps below it", () => {
+    const html = renderToStaticMarkup(
+      <CardHeader action={<button>Pick</button>}>
+        <CardTitle>Title</CardTitle>
+      </CardHeader>,
+    );
+    expect(html).toContain("basis-48");
+    expect(html).toContain("flex-wrap");
   });
 
   it("does not add a row container without an action", () => {
