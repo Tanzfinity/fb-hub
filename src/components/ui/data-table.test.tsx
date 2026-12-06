@@ -9,6 +9,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableRowHead,
 } from "./data-table";
 
 describe("table parts", () => {
@@ -47,5 +48,38 @@ describe("table parts", () => {
   it("renders item cell text", () => {
     expect(html).toContain("Alex");
     expect(html).toContain("Chef");
+  });
+
+  it("renders a row header without the header background", () => {
+    const row = renderToStaticMarkup(
+      <table>
+        <tbody>
+          <TableRow>
+            <TableRowHead>Alex</TableRowHead>
+          </TableRow>
+        </tbody>
+      </table>,
+    );
+    expect(row).toContain('<th scope="row"');
+    expect(row).not.toContain("bg-table-head");
+  });
+
+  it("removes the last row border from cells and row headers", () => {
+    expect(html).toContain("[&amp;:last-child&gt;:is(td,th)]:border-b-0");
+  });
+
+  it("lets a className override the default header padding", () => {
+    const head = renderToStaticMarkup(
+      <table>
+        <thead>
+          <tr>
+            <TableHead className="p-2">Name</TableHead>
+          </tr>
+        </thead>
+      </table>,
+    );
+    expect(head).toContain("p-2");
+    expect(head).not.toContain("px-3");
+    expect(head).not.toContain("py-[11px]");
   });
 });

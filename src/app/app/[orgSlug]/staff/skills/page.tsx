@@ -89,9 +89,11 @@ export default async function SkillsMatrixPage({
                 <caption className="sr-only">{t("skills.matrixTitle")}</caption>
                 <TableHeader>
                   <tr>
-                    <TableHead className="text-muted-foreground">{t("skills.person")}</TableHead>
+                    <TableHead className="text-muted-foreground p-2">
+                      {t("skills.person")}
+                    </TableHead>
                     {skills.map((s) => (
-                      <TableHead key={s.id} className="font-semibold">
+                      <TableHead key={s.id} className="p-2 font-semibold">
                         {s.name}
                       </TableHead>
                     ))}
@@ -100,7 +102,7 @@ export default async function SkillsMatrixPage({
                 <TableBody>
                   {visible.map((m) => (
                     <TableRow key={m.membershipId}>
-                      <TableRowHead className="border-b-0 whitespace-nowrap">
+                      <TableRowHead className="border-b-0 p-2 whitespace-nowrap">
                         <Link
                           href={`/app/${slug}/staff/${m.membershipId}`}
                           className="hover:underline"

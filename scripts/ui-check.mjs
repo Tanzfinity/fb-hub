@@ -4,7 +4,8 @@
 //
 // Usage (the app must be running, for example with `pnpm start`):
 //   HELP_DEMO_PASSWORD=... node scripts/ui-check.mjs <outDir>
-// Optional: UI_CHECK_PAGES=staff/pay,/admin/businesses limits the run to those pages.
+// Optional: UI_CHECK_PAGES=staff/pay,/admin/businesses (comma-separated, relative to
+// /app/<org>, or starting with "/" for an absolute path) replaces the default page list.
 //
 // Signs in as the showcase demo owner and only browses: nothing is saved to the demo.
 // The password is never printed or stored.
@@ -91,7 +92,7 @@ try {
     const page = await signIn(context);
     for (const theme of THEMES) {
       for (const target of PAGES) {
-        const row = { page: target.name, width, theme, scroll: "ok", axe: 0, note: "" };
+        const row = { page: target.name, width, theme, scroll: "", axe: 0, note: "" };
         try {
           await page.goto(target.url, { waitUntil: "domcontentloaded", timeout: 60000 });
           await page.evaluate((t) => {
@@ -109,6 +110,7 @@ try {
             sw: document.documentElement.scrollWidth,
             iw: window.innerWidth,
           }));
+          row.scroll = `${dims.sw}/${dims.iw}`;
           if (dims.sw > dims.iw) {
             row.scroll = `FAIL ${dims.sw}>${dims.iw}`;
             failures++;
