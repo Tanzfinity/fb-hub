@@ -4,6 +4,14 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Shared pieces redesign (Part 4 of the UI redesign) — 06/12/2026
+- Every shared piece is restyled in place, so the whole business account changes with no page edits: 16 px cards with a hairline border and a faint light-mode shadow, 10 px buttons and inputs, an `outline` button variant, tinted pill badges, 12 px alerts, empty states with a soft teal icon circle and one outline button, and a 26 to 28 px bold page title.
+- New pieces in `src/components/ui`: `IconCircle`, `StatTile` and `StatTileRow`, `SearchField`, `Tabs` (segmented and underline, built on Radix) and the table parts (`Table`, `TableHeader`, `TableBody`, `TableRow`, `TableHead`, `TableRowHead`, `TableCell`, `ItemCell`). Tables inside `TableScroll` now use them; twelve plain tables are listed in DESIGN_SYSTEM.md for the page-by-page phase.
+- New tokens `--table-head`, `--tint` and `--tint-foreground`, new radius scale (10 / 12 / 16 / 20 px) and the light-mode card shadow; contrast of every badge tone, the tint text and outline buttons is tested in both themes. The landing page keeps its own light palette.
+- The Settings title now uses the same size as every other page title (it was 36 px extra-bold).
+- Checks: `scripts/ui-check.mjs` over ten pages at 360 and 1440 px in light and dark, 40 of 40 with no sideways scroll and 0 axe violations (WCAG 2.2 AA); new `e2e/shared-pieces.spec.ts` (title size, card radius, no sideways scroll at 360 px); the landing spec is unchanged and passes.
+- Presentation only: no database change, no new permission, no new dependency. DESIGN_SYSTEM.md sections 5 and 6 and the tokens table are rewritten; the spec marks Part 4 as built.
+
 ### Landing page redesign (Part 1 of the UI redesign) — 06/12/2026
 - The home page is rebuilt in the premium design: navy hero with a CSS-drawn laptop dashboard and floating briefing phone, three fact cards, manager and team sections with device screens, the twenty modules in five job groups as accessible tabs (stacked without JavaScript), "start small" panel, three steps, closing call to action and the existing footer and company details. All copy is in `marketing.*` messages.
 - New tokens `--sea-glass` and `--navy-deep`; the page pins its own light palette so a saved dark theme does not darken it. Motion is limited to opacity, transform and the counters, and is off under reduced motion.

@@ -32,7 +32,7 @@ export default async function SettingsLayout({
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
         <p className="eyebrow">{workspace.organisation.name}</p>
-        <h1 className="text-4xl font-extrabold">{t("title")}</h1>
+        <h1 className="text-[26px] font-bold tracking-tight sm:text-[28px]">{t("title")}</h1>
       </div>
       <SettingsNav items={items} label={t("title")} />
       {children}

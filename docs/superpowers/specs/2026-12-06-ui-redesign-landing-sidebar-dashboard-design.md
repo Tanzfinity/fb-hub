@@ -1,6 +1,6 @@
 # UI redesign: landing page, sidebar and dashboard (design)
 
-Status: Part 1 (landing page) built 06/12/2026 and awaiting the owner's review; mockups approved by the owner on 06/12/2026 (landing, sidebar, dashboard); `Dashboard-Final` and Part 4 (shared pieces) added 06/12/2026 and await approval before planning.
+Status: Part 1 (landing page) built 06/12/2026 and awaiting the owner's review; mockups approved by the owner on 06/12/2026 (landing, sidebar, dashboard); `Dashboard-Final` and Part 4 (shared pieces) added 06/12/2026 and await approval before planning; Part 4 built 06/12/2026 (shared pieces, plan 2).
 Mockups: design canvas https://claude.ai/artifact/WW2Pa4nPJZcWFu2v5pUjZY (boards `Landing-Premium*`, `Sidebar-Final`, `Dashboard-Final` (layout, replaces `Dashboard-Combined` as the visual reference; customise mode is still as on `Dashboard-Combined`) and `Shared-Pieces`) and the full-page landing preview https://claude.ai/artifact/FFsUTo43A74zuciz54MU5M. The mockup HTML is the visual reference; this document is the specification.
 
 ## Intent and why

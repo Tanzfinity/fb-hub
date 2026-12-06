@@ -21,6 +21,9 @@ Full proposal with mock-ups: `docs/design/experience-proposal-2026-12.html`. The
 | ink (navigation) | #14263D | #0D1725 | Landing-page hero and dark bands (the app sidebar is white since 02/12/2026) |
 | success / warning / danger / info (text tones) | #127250 / #865810 / #B23B3B / #2B6399 (warning and info darkened 05/12/2026 to pass AA on their own tinted badges) | #4CC895 / #E8B45C / #F08585 / #79AEE3 | Status text, always with an icon and words |
 | logo-plate | #FFFFFF | #FFFFFF (same on purpose) | Plate behind vendor logos on /integrations, so dark logos stay readable in dark mode (06/12/2026). Always with a `border` edge |
+| table-head | #F4F7FA | #22344B (= surface-muted) | Table header band (`TableHeader`), 06/12/2026 |
+| tint | #E7F5F3 | #173A3E | Soft teal wash: active tabs, hovered table rows, round icon holders (`IconCircle`), 06/12/2026 |
+| tint-foreground | #0F5F58 | #8FE0D6 | Text and icons on `tint`; 4.5:1 or better in both themes (checked in `src/lib/contrast.ts` tests) |
 | leave (text tone) | #6B3FA8 | #B79AF0 | People on leave (rota, dashboard); badge tone `leave`, always with words. 6.0:1 on its 12% tint |
 | sea-glass | #8FD3CB | #8FD3CB (same on purpose) | Landing page only, on navy surfaces (eyebrows, device accents); never on light backgrounds (06/12/2026) |
 | navy-deep | #0E1B2C | #0E1B2C (same on purpose) | Landing page only, the dark end of the navy gradient bands (06/12/2026) |
@@ -45,7 +48,7 @@ The landing page uses the light palette with navy bands in both themes. All of i
 ## B. Type, shape, theme (current)
 
 - Inter only, with system sans-serif fallback. Sizes: page title 26px/700, section 17px/600, card title 14px/600, body 14px, secondary 12px, table 13px, KPI 28px/700; staff mobile body 16px.
-- Radius: inputs and buttons 8px, cards 10px, modals 12px. Cards have a 1px border and no shadow; only menus and modals have a shadow.
+- Radius (06/12/2026): `sm` 10px (inputs, buttons, tabs), `md` 12px (alerts, table header ends), `lg` 16px (cards), `xl` 20px (dialogs); `full` for labels and round icons. Cards have a 1px border and, in light mode only, `--shadow-md: 0 1px 2px rgb(11 26 46 / 0.05)`; dark mode uses the border alone (`--shadow-md: none`). Menus and modals have a stronger shadow.
 - Focus: 3px teal outline, 2px offset.
 - Theme: Light, Dark or System, chosen in the sidebar footer or on the More page. It's saved on the device (localStorage `fbhub-theme`) and applied before first paint. Saving it to the user's profile comes later.
 
@@ -132,24 +135,37 @@ Free Google Fonts, self-hosted via `next/font` (no runtime cost):
 
 ## 5. Shape, depth and motion
 
-- **Radius:** `sm` 10 (inputs) · `md` 14 · `lg` 20 (cards) · `xl` 28 (panels, CTA band) · `full` (all buttons, nav items, chips).
-- **Shadows:** `shadow-md` for cards (soft, teal-tinted), `shadow-lg` for floating panels, `shadow-glow` on primary buttons. Dark mode uses borders instead of shadows.
-- **Signature shapes:** saffron/paprika **ribbon** (`components/brand/decor.tsx`) on dark sections (hidden on phones where it would overlap text); **wave** divider from dark hero into linen.
+Rewritten 06/12/2026 for the shared pieces redesign. The earlier pill and saffron look is gone.
+
+- **Radius:** `sm` 10 px (inputs, buttons, tabs) · `md` 12 px (alerts, table header ends) · `lg` 16 px (cards) · `xl` 20 px (dialogs) · `full` (badges, round icons, switches).
+- **Depth:** cards get the hairline border plus `shadow-md` (`0 1px 2px rgb(11 26 46 / 0.05)`) in light mode; dark mode keeps `shadow-md: none` and relies on the border. Menus and dialogs use the larger shadows. No glows.
+- **Tints:** `--tint` and `--tint-foreground` give the soft teal of active and highlighted items; `--table-head` is the table header band. Use tokens only, never ad-hoc colours.
 - **Motion:** 150–200 ms ease-out; respects `prefers-reduced-motion`.
+- **Never colour alone:** every status, tone and active state keeps its text or icon as well as its colour.
 
 ## 6. Components
 
-| Component | Spec |
+Everything lives in `src/components/ui` unless noted. Variant and tone names are unchanged from before the redesign.
+
+| Component | What it is and when to use it |
 |---|---|
-| Button | Pill. Variants: `primary` (teal + glow), `accent` (saffron), `ink`, `inverse` (outline on dark), `secondary` (outline on light), `ghost`, `destructive`, `link`. Sizes sm 36 / md 44 / lg 52 px |
-| Card | White surface, 20 px radius, hairline border, `shadow-md` |
-| Input | 48 px high, 10 px radius, 1.5 px border, border turns primary on focus, red on error |
-| Badge | Pill, tinted background + text; never wraps |
-| Sidebar (desktop) | Ink background, pill nav items, saffron bar marks the active item; organisation switcher as outlined pill |
+| `Button` | 10 px radius. Variants `primary` (navy in light, teal in dark), `accent`, `ink`, `inverse`, `secondary`, `ghost`, `destructive`, `link`, and `outline` (teal border and teal text): use `outline` for secondary actions such as "Customise" or the single action in an `EmptyState`. Sizes `sm`, `md` (44 px on phones, 40 px from the `sm` breakpoint), `lg` 48 px, `icon`. Outline text passes 4.5:1 in both themes |
+| `Card`, `CardHeader`, `CardTitle` | 16 px radius, hairline border, faint light-mode shadow. Title 16 px bold, header padding 20 px. `CardHeader` takes an optional `action` slot on the right (period picker, link). Group related content in one card rather than nesting cards |
+| `Input`, `Select`, `Textarea` | 10 px radius, 1.5 px border, 42–48 px high; border turns primary on focus and red on error, with the error message in text |
+| `Badge` | Pill with a tinted fill and matching border, bold 11–12 px, never wraps. Tones `neutral`, `success`, `warning`, `danger`, `info`, `leave`, `accent`. Always carries words |
+| `Alert` | 12 px radius, tinted fill and border, icon in the tone colour. Tones `info`, `success`, `warning`, `danger`. `live={false}` for stored messages that should not be announced on every visit |
+| `EmptyState` (`feedback.tsx`) | `icon` (a Lucide icon) in a soft teal `IconCircle`, one bold line, one sentence and at most one `outline` button. Use for lists with nothing in them yet; loading uses skeletons and errors use a plain-English `Alert` with a retry |
+| `PageHeader` (`components/app-shell`) | Title 26 px (28 px from `sm`) bold, muted description, actions on the same line on desktop and stacked on phones, teal back link, optional eyebrow. Every page title is an `h1` of this size, including the Settings layout |
+| `IconCircle` | Round tinted icon holder, `tone` and `size` 34 / 44 / 52 px. The icon is decorative: pair it with visible text |
+| `StatTile`, `StatTileRow` | One figure with icon, label, optional qualifier, pill and footnote. Put a `StatTileRow` (four tiles at most, a single row that never wraps, stacked below 640 px) inside one `Card` with dividers |
+| `SearchField` | Input with a leading search icon and a visible label (visually hidden where the design shows none). The caller supplies the translated label |
+| `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent` | Built on Radix, so arrow keys, roles and focus are correct. `variant="segmented"` (soft teal active pill) for switching views; `variant="underline"` (teal underline) for page sections; `count` shows a number chip. No page uses `Tabs` yet: the dashboard plan adds the first, with the browser keyboard test |
+| `Table`, `TableHeader`, `TableBody`, `TableRow`, `TableHead`, `TableRowHead`, `TableCell`, `ItemCell` (`data-table.tsx`) | Light header band with rounded ends, sentence-case 12 px headings, row dividers, soft teal hover. `ItemCell` is a round icon, a bold first line and a muted second line. Use inside `TableScroll`; use `TableRowHead` for a row's first cell so screen readers read the row header. Tables not yet converted are listed above |
+| `TableScroll` | Wraps wide tables so only the table scrolls sideways, never the page |
+| Sidebar (desktop) | White surface, nav items with a teal active mark; organisation switcher as an outlined control |
 | Bottom tabs (mobile) | Surface background, max 5 items, active in primary |
-| Auth pages | Split screen on desktop: ink brand panel with ribbon + headline, form card on linen; single column on mobile |
+| Auth pages | Split screen on desktop: ink brand panel with a headline, form card beside it; single column on mobile |
 | Action item | Left colour bar + status icon + title + meta + status badge |
-| Empty / loading / error states | Icon in muted circle + one sentence + one action; skeletons for loading; plain-English errors with retry |
 | Icons | Lucide, 1.5–2 px stroke, 20/24 px |
 
 ## 7. Writing style
