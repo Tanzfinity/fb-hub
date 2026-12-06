@@ -81,10 +81,11 @@ test("Events sheets: fields, template, writers, issued sheet, menu, readers and 
     await page.goto(`/app/${slug}/settings/roles`);
     await page.getByRole("link", { name: "Team member" }).first().click();
     await page.waitForURL(`**/app/${slug}/settings/roles/*`);
-    await page.getByText("Write function sheets").click();
-    // Reading an event needs "View events" as well.
-    const view = page.getByLabel("View events");
-    if (!(await view.isChecked())) await view.check();
+    // The permission tiles are labelled with long descriptions, so pick them by key.
+    const perm = (key: string) => page.locator(`input[name="permissions"][value="${key}"]`);
+    // "Write function sheets"; reading an event needs "View events" as well.
+    await perm("events.sheets").check({ force: true });
+    await perm("events.view").check({ force: true });
     await page.getByRole("button", { name: "Save role" }).click();
     await expect(page.getByText("Changes saved.")).toBeVisible();
   });
@@ -155,12 +156,19 @@ test("Events sheets: fields, template, writers, issued sheet, menu, readers and 
     await expect(page.getByText("Cake", { exact: true })).toBeVisible();
     await expect(page.getByText("Three tier")).toBeVisible();
     await expect(page.getByText("Check the cake stand")).toBeVisible();
-    await expect(page.getByText("version 1")).toBeVisible();
+    await expect(page.getByText("(version 1)", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Open menu" })).toBeVisible();
   });
 
   await test.step("owner adds the Kitchen department as readers; the email link is a mailto", async () => {
+    // A new workspace has no Kitchen department, so add one at the property first.
+    await page.goto(`/app/${slug}/settings/locations`);
+    await page.getByLabel("Department name").fill("Kitchen");
+    await page.getByLabel("Department type").selectOption({ label: "Kitchen" });
+    await page.getByRole("button", { name: "Add department" }).click();
+    await expect(page.getByText("Kitchen", { exact: true }).first()).toBeVisible();
     await page.goto(eventUrl);
-    await page.getByLabel("Kitchen").check();
+    await page.getByLabel("Kitchen").first().check();
     await page.getByRole("button", { name: "Save readers" }).click();
     await expect(page.getByText("Readers saved.")).toBeVisible();
     await page.goto(`${eventUrl}/sheet`);
