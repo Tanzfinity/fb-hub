@@ -5946,6 +5946,7 @@
     "title": "Events",
     "description": "Confirmed events at your property and their function sheets.",
     "descriptionManager": "Enquiries, bookings and function sheets for weddings, parties, meetings and private dining.",
+    "descriptionAllStatuses": "Enquiries, provisional and confirmed events at your property and their function sheets.",
     "new": "New booking",
     "newHint": "Take an enquiry or a booking. It stays an enquiry until you move it on, and the team only sees it once it is confirmed.",
     "chooseProperty": "Choose a property at the top of the page first.",
@@ -6047,15 +6048,19 @@
       "upcomingTitle": "No upcoming events",
       "upcoming": "Confirmed events at your property will show here.",
       "upcomingManager": "Provisional and confirmed events will show here. Add a booking to get started.",
+      "upcomingAll": "Provisional and confirmed events at your property will show here.",
       "enquiriesTitle": "No open enquiries",
       "enquiries": "",
       "enquiriesManager": "New bookings start as enquiries.",
+      "enquiriesAll": "Enquiries at your property will show here.",
       "pastTitle": "No past events",
       "past": "Events from the last six months will show here.",
       "pastManager": "Events from the last six months will show here.",
+      "pastAll": "Events from the last six months will show here.",
       "cancelledTitle": "No cancelled events",
       "cancelled": "",
-      "cancelledManager": "Events cancelled in the last six months will show here."
+      "cancelledManager": "Events cancelled in the last six months will show here.",
+      "cancelledAll": "Events cancelled in the last six months will show here."
     },
     "statuses": {
       "enquiry": "Enquiry",

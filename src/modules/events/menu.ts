@@ -43,3 +43,20 @@ export function menuVisibleTo<T extends { version: number; withdrawn_at: string 
   const current = sorted.find((m) => !m.withdrawn_at) ?? null;
   return { current, older: sorted.filter((m) => m !== current) };
 }
+
+/**
+ * Runs a withdrawal and always settles: a refusal keeps the server's message, and a network
+ * failure (the call rejects) becomes a refusal with no message, so the question never stays busy.
+ */
+export async function settleWithdraw(
+  call: () => Promise<{ status?: string; message?: string | null }>,
+): Promise<{ ok: boolean; message: string | null }> {
+  try {
+    const result = await call();
+    return result.status === "success"
+      ? { ok: true, message: null }
+      : { ok: false, message: result.message ?? null };
+  } catch {
+    return { ok: false, message: null };
+  }
+}

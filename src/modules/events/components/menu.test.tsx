@@ -149,3 +149,34 @@ describe("issued sheet menu in print", () => {
     expect(html).toContain("version 2");
   });
 });
+
+describe("withdraw focus targets", () => {
+  it("gives each Withdraw button its version's id, so focus can return to it", () => {
+    const html = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en-GB" messages={messages} timeZone="Europe/London">
+        <MenuCard
+          orgSlug="o"
+          orgId="org"
+          eventId="e1"
+          userId="u1"
+          menus={[
+            {
+              id: "m1",
+              version: 1,
+              file_name: "Menu.pdf",
+              size_bytes: 100,
+              uploaded_by: "u1",
+              uploaded_label: "Sam",
+              withdrawn_at: null,
+            } satisfies MenuItem,
+          ]}
+          failed={false}
+          canAttach
+          canWithdrawAny
+          closed={false}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(html).toContain('data-withdraw-id="m1"');
+  });
+});

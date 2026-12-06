@@ -13,7 +13,7 @@ import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatClock, formatDate, nowMs } from "@/core/time";
 import { cn } from "@/lib/utils";
-import { eventHref, isReader } from "@/modules/events/reader-view";
+import { eventHref, isReader, listAccess, type EventListView } from "@/modules/events/reader-view";
 import { STATUS_TONE, guestsToCater } from "@/modules/events/constants";
 import { EVENT_COLUMNS, loadSpaces, type EventRow, type Space } from "@/modules/events/data";
 
@@ -21,9 +21,6 @@ export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("events");
   return { title: t("title") };
 }
-
-const VIEWS = ["upcoming", "enquiries", "past", "cancelled"] as const;
-type View = (typeof VIEWS)[number];
 
 export default async function EventsPage({
   params,
@@ -36,17 +33,20 @@ export default async function EventsPage({
   const t = await getTranslations("events");
   const base = `/app/${ws.organisation.slug}/events`;
   const manager = can(ws, "events.manage");
-  // Sheet writers see every status (but no organiser details, prices or status controls).
-  const writer = manager || can(ws, "events.sheets");
-  // No events permission at all: only function sheets shared with this person (RLS filters the rows).
-  const reader = isReader({
+  const access = {
     manager,
     sheets: can(ws, "events.sheets"),
     view: can(ws, "events.view"),
     menu: can(ws, "events.menu"),
-  });
-  const views: View[] = writer ? [...VIEWS] : ["upcoming", "past"];
-  const view: View = views.includes(sp.view as View) ? (sp.view as View) : "upcoming";
+  };
+  // No events permission at all: only function sheets shared with this person (RLS filters the rows).
+  const reader = isReader(access);
+  // Sheet writers and menu holders see every status (but no organiser details, prices or status
+  // controls); everyone else sees confirmed events only.
+  const { views, upcomingStatuses, allStatuses, copy } = listAccess(access);
+  const view: EventListView = views.includes(sp.view as EventListView)
+    ? (sp.view as EventListView)
+    : "upcoming";
 
   const supabase = await createClient();
   const { current } = await getCurrentProperty(ws);
@@ -61,10 +61,7 @@ export default async function EventsPage({
         .select(EVENT_COLUMNS)
         .eq("organisation_id", ws.organisation.id);
       if (current) q = q.eq("location_id", current.id);
-      if (view === "upcoming")
-        q = q
-          .gte("ends_at", nowIso)
-          .in("status", writer ? ["provisional", "confirmed"] : ["confirmed"]);
+      if (view === "upcoming") q = q.gte("ends_at", nowIso).in("status", upcomingStatuses);
       if (view === "enquiries") q = q.gte("ends_at", nowIso).eq("status", "enquiry");
       if (view === "past")
         q = q.lt("ends_at", nowIso).gte("ends_at", since).in("status", ["confirmed", "completed"]);
@@ -100,9 +97,11 @@ export default async function EventsPage({
         description={
           reader
             ? t("sharedWithYou.description")
-            : manager
+            : copy === "manager"
               ? t("descriptionManager")
-              : t("description")
+              : copy === "all"
+                ? t("descriptionAllStatuses")
+                : t("description")
         }
         actions={
           manager && current ? (
@@ -143,9 +142,11 @@ export default async function EventsPage({
           body={
             reader
               ? t("sharedWithYou.empty")
-              : manager
+              : copy === "manager"
                 ? t(`empty.${view}Manager`)
-                : t(`empty.${view}`)
+                : copy === "all"
+                  ? t(`empty.${view}All`)
+                  : t(`empty.${view}`)
           }
         />
       ) : (
@@ -180,7 +181,7 @@ export default async function EventsPage({
                             </span>
                           </span>
                           <span className="flex shrink-0 flex-col items-end gap-1">
-                            {writer || e.status !== "confirmed" ? (
+                            {allStatuses || e.status !== "confirmed" ? (
                               <Badge tone={STATUS_TONE[e.status]}>
                                 {t(`statuses.${e.status}`)}
                               </Badge>

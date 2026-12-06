@@ -3,7 +3,33 @@
  * reads function sheets shared with them: from the issued snapshot and the event row, never
  * from rooms, tasks, organiser details or the working sheet.
  */
+import type { EventStatus } from "./constants";
+
 export type EventsAccess = { manager: boolean; sheets: boolean; view: boolean; menu: boolean };
+
+export const EVENT_LIST_VIEWS = ["upcoming", "enquiries", "past", "cancelled"] as const;
+export type EventListView = (typeof EVENT_LIST_VIEWS)[number];
+
+/**
+ * What the events list offers. Writers and menu holders (events.menu, who attach menus to
+ * provisional bookings) see every status: all four views, provisional events under Upcoming and
+ * status badges. Everyone else sees confirmed events only. `copy` picks the page wording.
+ * Status controls, prices and organiser details stay with managers on the pages themselves.
+ */
+export function listAccess(a: EventsAccess): {
+  views: EventListView[];
+  upcomingStatuses: EventStatus[];
+  allStatuses: boolean;
+  copy: "manager" | "all" | "confirmed";
+} {
+  const allStatuses = a.manager || a.sheets || a.menu;
+  return {
+    views: allStatuses ? [...EVENT_LIST_VIEWS] : ["upcoming", "past"],
+    upcomingStatuses: allStatuses ? ["provisional", "confirmed"] : ["confirmed"],
+    allStatuses,
+    copy: a.manager ? "manager" : allStatuses ? "all" : "confirmed",
+  };
+}
 
 export function isReader(a: EventsAccess): boolean {
   return !a.manager && !a.sheets && !a.view && !a.menu;

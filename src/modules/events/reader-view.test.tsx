@@ -5,7 +5,15 @@ import { describe, expect, it, vi } from "vitest";
 import { EmptyState } from "@/components/ui/feedback";
 import messages from "@/messages/en-GB.json";
 import { SheetHeaderActions } from "./components/sheet-header-actions";
-import { eventHref, isReader, isWriter, sheetBackHref, sheetViewState } from "./reader-view";
+import {
+  EVENT_LIST_VIEWS,
+  eventHref,
+  isReader,
+  isWriter,
+  listAccess,
+  sheetBackHref,
+  sheetViewState,
+} from "./reader-view";
 
 vi.mock("./actions", () => ({ logSheetShared: vi.fn() }));
 
@@ -50,6 +58,42 @@ describe("reader access", () => {
   it("reader list rows link to the sheet; others to the event", () => {
     expect(eventHref("/app/o/events", "e1", true)).toBe("/app/o/events/e1/sheet");
     expect(eventHref("/app/o/events", "e1", false)).toBe("/app/o/events/e1");
+  });
+});
+
+describe("events list views", () => {
+  it("a menu-only member (events.menu) sees provisional events and the enquiries view, like writers", () => {
+    const a = listAccess({ ...none, menu: true });
+    expect(a.views).toEqual([...EVENT_LIST_VIEWS]);
+    expect(a.upcomingStatuses).toEqual(["provisional", "confirmed"]);
+    expect(a.allStatuses).toBe(true);
+    expect(a.copy).toBe("all");
+  });
+  it("a Head Chef style member (view and menu) gets the same views", () => {
+    const a = listAccess({ ...none, view: true, menu: true });
+    expect(a.views).toContain("enquiries");
+    expect(a.upcomingStatuses).toContain("provisional");
+  });
+  it("sheet writers see every status; managers get the manager wording", () => {
+    expect(listAccess({ ...none, sheets: true })).toMatchObject({ allStatuses: true, copy: "all" });
+    expect(listAccess({ ...none, manager: true })).toMatchObject({
+      allStatuses: true,
+      copy: "manager",
+    });
+  });
+  it("a view-only member sees confirmed events only, in the upcoming and past views", () => {
+    const a = listAccess({ ...none, view: true });
+    expect(a.views).toEqual(["upcoming", "past"]);
+    expect(a.upcomingStatuses).toEqual(["confirmed"]);
+    expect(a.allStatuses).toBe(false);
+    expect(a.copy).toBe("confirmed");
+  });
+  it("has wording for every view a non-manager with every status can open", () => {
+    const m = messages.events;
+    expect(m.descriptionAllStatuses).toBeTruthy();
+    for (const v of EVENT_LIST_VIEWS) {
+      expect(m.empty[`${v}All` as keyof typeof m.empty]).toBeTruthy();
+    }
   });
 });
 

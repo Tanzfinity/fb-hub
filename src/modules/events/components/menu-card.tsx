@@ -15,6 +15,7 @@ import {
   menuLimitReached,
   menuUploadPath,
   menuVisibleTo,
+  settleWithdraw,
 } from "../menu";
 import { MenuOpenButton } from "./menu-open-button";
 
@@ -66,6 +67,12 @@ export function MenuCard({
   const [confirming, setConfirming] = useState<string | null>(null);
   const [withdrawing, setWithdrawing] = useState(false);
   const confirmRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const messageRef = useRef<HTMLDivElement>(null);
+  // Where focus goes once the question closes (the focused button unmounts): back to that
+  // version's Withdraw button ("Keep it"), or to the result message (WCAG 2.4.3). A ref, read
+  // after the next render.
+  const returnFocus = useRef<{ to: "withdraw"; id: string } | { to: "message" } | null>(null);
   const [, startRefresh] = useTransition();
   const { current, older } = menuVisibleTo(menus);
   const canChange = canAttach && !closed;
@@ -75,6 +82,17 @@ export function MenuCard({
     // Move focus to the confirm button when the question opens.
     if (confirming) confirmRef.current?.querySelector("button")?.focus();
   }, [confirming]);
+
+  useEffect(() => {
+    const target = returnFocus.current;
+    if (!target) return;
+    returnFocus.current = null;
+    const el =
+      target.to === "message"
+        ? messageRef.current
+        : rootRef.current?.querySelector<HTMLElement>(`[data-withdraw-id="${target.id}"]`);
+    el?.focus();
+  });
 
   async function onFile(file: File | undefined) {
     if (!file) return;
@@ -123,14 +141,18 @@ export function MenuCard({
   async function withdraw(m: MenuItem) {
     setMessage(null);
     setWithdrawing(true);
-    const result = await withdrawMenu({ orgSlug, menuId: m.id });
-    setWithdrawing(false);
-    setConfirming(null);
-    if (result.status === "success") {
-      setMessage({ tone: "success", text: t("withdrawn") });
-      startRefresh(() => router.refresh());
-    } else {
-      setMessage({ tone: "danger", text: result.message ?? t("withdrawFailed") });
+    try {
+      const result = await settleWithdraw(() => withdrawMenu({ orgSlug, menuId: m.id }));
+      if (result.ok) {
+        setMessage({ tone: "success", text: t("withdrawn") });
+        startRefresh(() => router.refresh());
+      } else {
+        setMessage({ tone: "danger", text: result.message ?? t("withdrawFailed") });
+      }
+    } finally {
+      returnFocus.current = { to: "message" };
+      setWithdrawing(false);
+      setConfirming(null);
     }
   }
 
@@ -165,6 +187,7 @@ export function MenuCard({
             size="sm"
             variant="ghost"
             aria-label={t("withdrawVersion", { version: m.version })}
+            data-withdraw-id={m.id}
             onClick={() => setConfirming(m.id)}
           >
             {t("withdraw")}
@@ -196,7 +219,10 @@ export function MenuCard({
                 size="sm"
                 variant="ghost"
                 disabled={withdrawing}
-                onClick={() => setConfirming(null)}
+                onClick={() => {
+                  returnFocus.current = { to: "withdraw", id: m.id };
+                  setConfirming(null);
+                }}
               >
                 {t("withdrawKeep")}
               </Button>
@@ -208,10 +234,15 @@ export function MenuCard({
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div ref={rootRef} className="flex flex-col gap-4">
       {failed ? <Alert tone="danger">{t("loadError")}</Alert> : null}
       {message ? (
-        <div role={message.tone === "danger" ? "alert" : "status"}>
+        <div
+          ref={messageRef}
+          tabIndex={-1}
+          className="focus-visible:outline-ring rounded-md focus-visible:outline-2"
+          role={message.tone === "danger" ? "alert" : "status"}
+        >
           <Alert tone={message.tone}>{message.text}</Alert>
         </div>
       ) : null}

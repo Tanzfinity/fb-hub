@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { MAX_MENU_BYTES, checkMenuFile, menuUploadPath, menuVisibleTo } from "./menu";
+import {
+  MAX_MENU_BYTES,
+  checkMenuFile,
+  menuUploadPath,
+  menuVisibleTo,
+  settleWithdraw,
+} from "./menu";
 
 describe("checkMenuFile", () => {
   it.each(["application/pdf", "image/jpeg", "image/png", "image/webp"])("accepts %s", (type) => {
@@ -49,5 +55,24 @@ describe("menuVisibleTo", () => {
   });
   it("no current when all are withdrawn", () => {
     expect(menuVisibleTo([menus[1]]).current).toBeNull();
+  });
+});
+
+describe("settleWithdraw", () => {
+  it("reports success and the server's refusal", async () => {
+    await expect(settleWithdraw(async () => ({ status: "success" as const }))).resolves.toEqual({
+      ok: true,
+      message: null,
+    });
+    await expect(
+      settleWithdraw(async () => ({ status: "error" as const, message: "Already withdrawn." })),
+    ).resolves.toEqual({ ok: false, message: "Already withdrawn." });
+  });
+  it("turns a network failure into a refusal instead of leaving the question busy", async () => {
+    await expect(
+      settleWithdraw(async () => {
+        throw new Error("network");
+      }),
+    ).resolves.toEqual({ ok: false, message: null });
   });
 });
