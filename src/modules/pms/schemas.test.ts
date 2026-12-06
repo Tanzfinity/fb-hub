@@ -39,12 +39,6 @@ describe("connectionSchema", () => {
   it("limits the live field lengths and the interface number", () => {
     expect(connectionSchema.safeParse({ ...live, siteId: "x".repeat(32) }).success).toBe(true);
     expect(connectionSchema.safeParse({ ...live, siteId: "x".repeat(33) }).success).toBe(false);
-    expect(connectionSchema.safeParse({ ...live, operatorCode: "x".repeat(64) }).success).toBe(
-      true,
-    );
-    expect(connectionSchema.safeParse({ ...live, operatorCode: "x".repeat(65) }).success).toBe(
-      false,
-    );
     expect(connectionSchema.safeParse({ ...live, interfaceId: "0" }).success).toBe(false);
     expect(connectionSchema.safeParse({ ...live, interfaceId: "99999" }).success).toBe(true);
     expect(connectionSchema.safeParse({ ...live, interfaceId: "100000" }).success).toBe(false);
@@ -80,6 +74,18 @@ describe("connectionSchema", () => {
       connectionSchema.safeParse({ mode: "practice", endpointKey: "https://example.com/" }).success,
     ).toBe(false);
     expect(ENDPOINT_KEYS).toEqual(["rezlynx_gateway"]);
+  });
+
+  it("limits the operator code to 40 characters, the database limit (ruling R9)", () => {
+    expect(connectionSchema.safeParse({ ...live, operatorCode: "x".repeat(40) }).success).toBe(
+      true,
+    );
+    expect(connectionSchema.safeParse({ ...live, operatorCode: "x".repeat(41) }).success).toBe(
+      false,
+    );
+    expect(
+      connectionSchema.safeParse({ mode: "practice", operatorCode: "x".repeat(41) }).success,
+    ).toBe(false);
   });
 
   it("rejects an unknown mode", () => {

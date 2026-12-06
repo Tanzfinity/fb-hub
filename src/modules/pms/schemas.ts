@@ -27,7 +27,7 @@ const practiceSchema = z.object({
   // Details already entered stay with the connection, so going back to live is quick.
   siteId: optional(text(32)),
   interfaceId: optional(interfaceId),
-  operatorCode: optional(text(64)),
+  operatorCode: optional(text(40)),
   endpointKey: optional(endpoint),
   roomsToSell: optional(rooms),
 });
@@ -36,7 +36,7 @@ const liveSchema = z.object({
   mode: z.literal("live"),
   siteId: required(text(32)),
   interfaceId: required(interfaceId),
-  operatorCode: required(text(64)),
+  operatorCode: required(text(40)),
   endpointKey: required(endpoint),
   // Optional when editing: left empty, the saved password is kept.
   password: z.preprocess(

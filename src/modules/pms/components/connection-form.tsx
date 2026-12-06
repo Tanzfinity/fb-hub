@@ -60,8 +60,10 @@ export function ConnectionForm({
   }, [replacing, id]);
 
   const askPassword = !passwordSaved || replacing;
-  // Without a saved password, live mode cannot be saved until a password can be entered.
-  const blocked = !passwordSaved && !canSetPassword;
+  // While a password is asked for (none saved yet, or replacing it) and this session cannot set
+  // one, Save stays off: the two-step prompt shows instead, and saving would silently keep
+  // the old password (or fail without one).
+  const blocked = askPassword && !canSetPassword;
 
   function close() {
     setOpen(false);
@@ -124,7 +126,7 @@ export function ConnectionForm({
               <Input
                 name="operatorCode"
                 required
-                maxLength={64}
+                maxLength={40}
                 autoComplete="off"
                 defaultValue={details.operatorCode ?? ""}
               />
