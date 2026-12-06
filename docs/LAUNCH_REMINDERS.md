@@ -76,6 +76,19 @@ Trademarks:
   - Zettle shows PayPal's mark; PayPal's brand terms were not read.
   - Lightspeed's and Xero's brand pages (brand.lightspeedhq.com, brand.xero.com) were not reachable.
   - 11 entries are still lettermarks (blocked hosts, or no usable official file); see INTEGRATIONS_RESEARCH.md.
+  - Hosts still blocked in Claude's cloud environment, so the remaining logos and brand kits could not be fetched (06/12/2026). If the owner allows them, the logos can be fetched: assets.ctfassets.net, brand.lightspeedhq.com, assets.lightspeedhq.com, assets.eposnow.com, challenges.cloudflare.com, eviivo.com, pos.toasttab.com, website.tevalis.com, www.vitamojo.com, quickbooks.intuit.com, brand.xero.com, www.paypal.com.
+
+Hotel PMS, Guestline RezLynx (06/12/2026; COMPLIANCE_CHECKLIST §13):
+- [ ] Ask Guestline for an interface and test credentials; confirm fees and certification. This is the owner's or a hotel's action (no sign-up or spend without approval). Live mode stays "unproven" until a hotel's credentials have worked.
+- [ ] Questions for Guestline (spec §10, plus two from the build):
+  1. How does a hotel request an Interface ID for a third-party system, and is there a fee?
+  2. Is there a test site?
+  3. Is certification required?
+  4. What are the production endpoint and the rate limits? (A new endpoint host needs a migration adding it to the allow-list.)
+  5. What is the largest `Limit` allowed in `pmsbkg_BookingSearch`?
+  6. Does the API gateway (developers.azure-api.net) need a subscription-key header? The `pms-sync` function sends none today.
+  7. For very large hotels, how long do the booking searches take? The function caps a sync at 2 minutes and replies at 5 MB; Edge Function CPU time on the Supabase plan may also limit a large site, so check it with the first big hotel.
+- [ ] Bring the DPA and sub-processor wording up to date before any live hotel connects (COMPLIANCE 13.2).
 
 ## 4. Owner reviews still pending
 
@@ -154,4 +167,5 @@ From PROGRESS.md §7:
 ## 6. Housekeeping
 
 - [ ] The showcase demo (Oakmere) is rebuilt only when the owner asks (last rebuilt 06/12/2026). Rebuild it before demos to customers, then upload the wedding menu again and re-issue that sheet (docs/PROGRESS.md §4).
+- [ ] **Hotel PMS in the Oakmere demo needs a rebuild the owner asks for.** The builder's step 24 (`private.demo_pms`, 06/12/2026) adds practice hotel figures for Oakmere House, but the current demo was built before it, so it shows no hotel figures until the next rebuild. New /demo sandboxes already get them.
 - [ ] Delete leftover `e2e-` test businesses before handing over.

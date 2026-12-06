@@ -320,6 +320,27 @@ export const helpGuides: HelpGuide[] = [
     related: ["complete-a-checklist"],
   },
   {
+    slug: "connect-rezlynx",
+    section: "modules",
+    audience: "owners",
+    device: "desktop",
+    minutes: 4,
+    steps: [
+      { key: "open" },
+      { key: "practice" },
+      { key: "details" },
+      { key: "rooms" },
+      { key: "sync" },
+      { key: "where" },
+      { key: "problems" },
+    ],
+    related: [
+      "turn-on-two-step-sign-in",
+      "build-and-publish-the-rota",
+      "use-today-and-the-action-centre",
+    ],
+  },
+  {
     slug: "your-shifts-and-leave",
     section: "staff",
     audience: "staff",

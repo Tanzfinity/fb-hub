@@ -180,6 +180,16 @@ _Owner decisions are marked **Decision**._
 | 12.4 | Questions are personal data (they name the asker and may mention others). Keep them only as long as needed. | ◐ | **[V]** Questions kept 90 days, then deleted nightly (`purge-ai-requests`); answers are not stored. People see their own; only `assistant.manage` sees everyone's. **[A]** Cover in the privacy notice with the 90-day period before launch. |
 | 12.5 | AI actions stay under human control. | ☑ | **[V]** The Copilot only suggests; at most it creates follow-up tasks given to the person who asked (routine level, chosen by a manager); it never changes any other record. Settings changes are audit-logged. |
 
+## 13. Hotel PMS: Guestline RezLynx (06/12/2026)
+
+| # | Item | Status | Evidence / notes |
+|---|---|---|---|
+| 13.1 | **Roles.** The hotel is the controller of its guest data and Guestline is its processor. When the hotel connects RezLynx, Taventra Hub becomes a processor of that guest data for the moment it is counted, then discards it (spec §8.5). Record this in the DPA and the record of processing (1.2, 1.5). | ◐ | **[A]** Roles as set out in the spec, to be confirmed by the solicitor. **[V]** Built 06/12/2026 so that only daily counts are kept: names, contact details, booking references, room numbers and costs are counted in memory and never written to a table, log or error field (`supabase/functions/_shared/rezlynx`, Vitest tests; `pms_sync_test.sql` T04 checks no password in the log). |
+| 13.2 | **Update the DPA and sub-processor wording before any live hotel connects** (guest data passing through Taventra Hub, Supabase Edge Functions as where it is counted). No legal page changes in this step, because the legal drafts already await solicitor review. | ☐ | **[A]** Until then, use practice mode only. No hotel is connected live; the demo and /demo sandboxes use practice figures. |
+| 13.3 | **Guestline's terms.** Whether a hotel's RezLynx licence lets it share data with a third party through an interface, and whether Guestline charges or certifies, are unknown. | ☐ | **[V]** Not stated on the developer portal read 06/12/2026 (INTEGRATIONS_RESEARCH §4a). Questions for Guestline are in LAUNCH_REMINDERS §3. Asking Guestline is the owner's or the hotel's action; no sign-up or spend. |
+| 13.4 | **RezLynx credentials** are protected like HR data: encrypted, write-only, set only in a two-step sign-in session, never logged. | ☑ | **[V]** SECURITY.md §1ad; `pms_test.sql` T06–T07 (06/12/2026). |
+| 13.5 | **Practice figures are never mistaken for real ones.** | ☑ | **[V]** "Practice figures" on Settings, Today, the rota line and the week plan (render tests in `src/modules/pms/components`); browser check 06/12/2026 (Task 8 report). |
+
 ### Sources checked on 02/12/2026
 - **ICO:**
   - [Data protection fee](https://ico.org.uk/for-organisations/data-protection-fee/data-protection-fee)

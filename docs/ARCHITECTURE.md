@@ -140,6 +140,19 @@ has_permission(org_id uuid, permission_key text, location_id uuid default null) 
 - **Limits:** on iPhone/iPad, Web Push works only for the app added to the Home Screen. Browser push services do not charge for Web Push [S]; Edge Function use is expected to stay within the free plan at pilot scale, to be confirmed against current Supabase limits [A].
 - Source: `supabase/functions/send-push/index.ts` (deployed by the MCP tools; Deno, excluded from the Next.js typecheck and lint).
 
+## 7b. Hotel PMS sync (Guestline RezLynx, implemented 06/12/2026)
+
+Next to `send-push`, a second Edge Function, `pms-sync`, is driven by the database through `pg_net` with an ID only:
+
+1. pg_cron `pms-sync` (at :05 every hour) runs `private.pms_queue_sync()`. It picks enabled connections (module `pms` on) not synced in the last 55 minutes. "Sync now" (`pms_request_sync`, needs `pms.manage`, at most once a minute per property) queues one connection the same way.
+2. A **practice** connection is filled at once in SQL (`private.pms_fill_practice`: 14 London days, repeatable figures, labelled "Practice figures" everywhere). Nothing is sent anywhere.
+3. A **live** connection gets a row in `private.pms_sync_jobs` and a `pg_net` post of `{job_id}` to `functions_base_url || '/pms-sync'`. The function runs with JWT verification off (pg_net sends no token) and trusts nothing in the call: it **claims** the job through `public.pms_claim_job` (service role only; a queued, unclaimed job under 5 minutes old whose connection is still enabled and live). Only the claim decrypts the password.
+4. The function answers 202 at once and syncs in the background (`waitUntil`; 20 seconds per request, 2 minutes in all): `LogIn`, the booking searches, `LogOut`. It counts in memory (`supabase/functions/_shared/rezlynx`, pure functions with Vitest tests) and keeps counts only. Replies over 5 MB, or with a DOCTYPE, are refused.
+5. It writes through `pms_write_figures` (replaces the whole 14-day window; a reply that hit the search Limit is marked partial) or `pms_fail_job` (fixed codes `auth`, `timeout`, `fault`). A claimed job must finish within 15 minutes.
+6. pg_cron `pms-alerts` (:20) notifies `pms.manage` holders once after 3 hours without a good sync (`private.notify()`); `pms-purge` (04:33) keeps the sync log 30 days and figures 400 days.
+
+Pages only read stored counts (`pms_daily_figures`); nothing calls RezLynx while a page loads. Core does not import the module: the Today and rota pages render the `src/modules/pms` components only when the module is on and the person holds `pms.view`. Details: docs/superpowers/specs/2026-12-06-pms-rezlynx-rooms-guests-design.md.
+
 ## 8. Offline strategy (PWA)
 
 Scope for MVP: **checklist completion, temperature entries, handover notes**. Not offline: admin, SOP editing, approvals.
@@ -229,3 +242,7 @@ The PWA is the mobile strategy until there is evidence (push reliability on iOS,
 | 05/12/2026 | Sheet readers: an events manager or sheet writer picks departments (up to 20) and people (up to 50) who may read the issued snapshot of a confirmed or completed event only; no working sheet, prices or organiser details | Implemented |
 | 05/12/2026 | Sharing a sheet: "Email sheet" opens the sender's own email app (`mailto:`, no recipient, no dietary details or extra answers, only a link behind the sign-in) and "Print or save as PDF" uses the browser print window. Each press is audited through `log_export` (kind `event_sheet`) before it acts. No email service or PDF vendor is used | Implemented |
 | 05/12/2026 | Event menus use permission `events.menu` with a private versioned bucket (up to 20 versions, 10 MB, PDF, JPEG, PNG or WebP); a withdrawn menu shows "Menu withdrawn" on issued sheets. The sheet editors need JavaScript (they are client components); the issued sheet itself is server-rendered | Implemented |
+| 06/12/2026 | **Hotel PMS (Guestline RezLynx), owner request:** an optional module `pms` brings daily counts (arrivals, departures, in house, occupancy) for today and the next 13 days into Today, the rota board and the week plan. An hourly pg_cron job queues syncs; a `pms-sync` Edge Function claims a single-use job through a service-role-only function, talks SOAP to RezLynx and writes counts only. No guest names, contacts, booking references or XML are stored or logged. A practice mode makes up labelled figures so the demo and owners can try it without credentials; live mode is unproven until a hotel provides credentials (§7b) | Implemented |
+| 06/12/2026 | RezLynx password stored like NI numbers: `pgp_sym_encrypt` under one Vault key (`pms_credential_key`) in `private.pms_credentials`, write-only, set or replaced only by `pms.manage` holders in a two-step (`aal2`) session; endpoints come from a migration allow-list, never free text | Implemented |
+| 06/12/2026 | Public `/integrations` page (owner request) instead of a Hotel PMS card on the landing page: honest statuses ("In development" for RezLynx, Mews, Cloudbeds and Little Hotelier; "Planned" otherwise) with official vendor logos and their sources recorded (owner accepted the trademark risk) | Implemented |
+| 06/12/2026 | The demo gets Hotel PMS in practice mode: `private.demo_pms` is step 24 of the Oakmere builder (shown after the owner's next rebuild) and runs for every new /demo sandbox through `private.seed_demo`, using the normal module switch-on (trial grant for demo businesses); a failure skips the step with a warning | Implemented |

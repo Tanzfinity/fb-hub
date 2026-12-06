@@ -191,6 +191,29 @@ complaint, suspected_illness, pest, foreign_body, other. Required for `kind = 'f
 ### Temperature limits (evidence)
 Suggested limits are only defaults the business can change. [V] FSA "Food hygiene for businesses": fridges "5°C or below"; chilled food "8°C or below" (legal requirement in England, Wales and Northern Ireland, recommended in Scotland); hot food "at or above 63°C". [A] Freezer −18°C is common practice and was not found on the FSA pages read.
 
+## 2f. Hotel PMS: Guestline RezLynx rooms and guests (implemented 06/12/2026)
+
+Module `pms` (Hotel PMS), permissions `pms.manage` and `pms.view`. Only daily counts are stored: no guest names, contact details, booking references, room numbers, costs or XML.
+
+### pms_connections (public)
+One per property (`location_id` unique, with `organisation_id`). `provider` (`rezlynx`), `mode` (`practice` | `live`), `site_id`, `interface_id`, `operator_code` (up to 40 characters), `endpoint_key` (from `private.pms_endpoints`), `rooms_to_sell` (1–5,000 or empty), `enabled`, `last_synced_at`, `last_sync_requested_at` (Sync now, once a minute), `last_status` (`ok` | `partial` | `error`), `last_error_code` (`auth` | `timeout` | `fault`; the screens show fixed wording), `created_by`, timestamps. Live mode needs every detail. No password column. Readable with the module on, `pms.manage` and access to the property; written only by `pms_*` functions.
+
+### pms_daily_figures (public)
+Key `(location_id, day)` with `organisation_id`. `arrivals_rooms`, `arrivals_guests`, `departures_rooms`, `departures_guests`, `departures_left_rooms`, `inhouse_rooms`, `inhouse_guests` (all ≥ 0), `occupancy_pct numeric(5,1)` (null without rooms to sell, capped at 999.9), `source` (`practice` | `rezlynx`), `synced_at`. A sync replaces the whole window (London today to +13). Readable with the module on, `pms.view` or `pms.manage`, at reachable properties; written only by functions. Kept 400 days.
+
+### Private tables
+- `pms_endpoints`: the endpoint allow-list (seeded `rezlynx_gateway`: host `developers.azure-api.net`, path `/rezlynx-web-service/`).
+- `pms_credentials`: the password, `pgp_sym_encrypt` under the Vault secret `pms_credential_key`; write-only; deleted with the connection.
+- `pms_sync_jobs`: one row per live sync; claimed once, within 5 minutes; must finish within 15 minutes. Kept 2 days.
+- `pms_sync_log`: status, error code, rows seen and partial flag; no guest data, XML or password. Kept 30 days.
+- `pms_sync_alerts`: one row per connection already alerted; a good sync deletes it.
+
+### Functions
+- Signed-in (definer, check `pms.manage`, the module and property access): `pms_save_connection` (a new password needs `aal2`), `pms_set_rooms`, `pms_disconnect` (removes the connection, credentials and figures from London today on), `pms_request_sync`.
+- Service role only (ruling R3): `pms_claim_job`, `pms_write_figures`, `pms_fail_job`.
+- Private: `pms_queue_sync` (cron and Sync now), `pms_fill_practice`, `pms_alert_failures`, `pms_purge`, `require_pms_manage`, `pms_key`, and the demo step `demo_pms`.
+- Tests: `pms_test.sql` 10/10, `pms_sync_test.sql` 10/10; the sandbox seeding is checked in `access_demo_test.sql`.
+
 ## 3. Later phases (outline only)
 
 - **Training:** courses, course_versions, lessons, quizzes, quiz_questions, training_assignments, training_attempts, certificates, skills, role_skill_requirements, competency_signoffs.
@@ -372,6 +395,8 @@ Suggested limits are only defaults the business can change. [V] FSA "Food hygien
 | `20261206150100_pms_practice` | 06/12/2026 | Hotel PMS sync 2/3: `private.pms_fill_practice(connection)`: 14 London days, deterministic per (location, day) via `hashtext`, Friday/Saturday about 90%, other nights about 65%, ceiling `rooms_to_sell` or 60 (occupancy null when unknown, ruling R4) |
 | `20261206150200_pms_cron` | 06/12/2026 | Hotel PMS sync 3/3: `private.pms_purge()` (log 30 days, figures 400 days, jobs 2 days); pg_cron `pms-sync` (`5 * * * *`), `pms-alerts` (`20 * * * *`), `pms-purge` (`33 4 * * *`), unscheduled first so re-runnable. `pms_sync_test.sql` 10/10 |
 | `20261206150300_pms_write_replaces_window` | 06/12/2026 | Review fix (spec §8.1): `pms_write_figures` also deletes, in the same transaction, the property's rows for window days (London today to +13) not in `p_days`, so a day left out (no bookings) cannot keep stale counts; days outside the window and the 1–31 day rule unchanged. `pms_sync_test.sql` 10/10 (T06 now checks a left-out day is removed, an earlier day kept, and out-of-window or repeated days refused with 22023) |
+| `20261206160000_demo_pms` | 06/12/2026 | Hotel PMS, Task 8: `private.demo_pms(org, location default null)` switches `pms` on (the module trigger gives a demo business its trial grant; nothing written to `subscription_entitlements` directly), saves a practice connection with 48 rooms to sell through `pms_save_connection` as the signed-in demo person (the given property, else the first one) and fills 14 practice days (`pms_queue_sync`). Patched into the Oakmere builder as step 24 after the Assistant step (Oakmere House), inside `begin … exception when others then raise warning 'demo pms step skipped: %' … end`. Demo not rebuilt (owner asks) |
+| `20261206160100_demo_pms_sandbox` | 06/12/2026 | Hotel PMS, Task 8 (ruling R8): `private.seed_demo` calls `private.demo_pms(org)` after `seed_demo_base`, wrapped the same way, so every new /demo sandbox has Hotel PMS on and a practice connection for its main hotel with 14 days of figures. `access_demo_test.sql` D3 now checks 1 connection and 14 practice rows |
 | `20261205140000_plans_and_department_modules` | 05/12/2026 | Module plans (1/4): `public.plans` (contract bundles, read-only to members, seeded with an empty `base`); `modules.department_scoped` (false for staff, rota, time_attendance, hr_pay); `subscription_entitlements.created_by` / `note`, an unknown-plan check trigger and a read policy for `modules.manage`; `public.department_modules` (which department-scoped modules a department uses; no rows = unrestricted; written only by function) |
 | `20261205101815_p8e_legal_acceptances` | 05/12/2026 | Acceptance of the legal pages: `public.legal_acceptances` (user, optional organisation, document, version, time; unique per person, business, document and version; RLS: own rows, plus the business's for `org.manage`; select only) and `public.accept_legal_documents(p_documents, p_version, p_organisation_id)` (definer; refuses demo sessions; business acceptances need `org.manage`; without a business only the acceptable use policy) |
 | `20261205002141_p8b_request_access_challenge` | 05/12/2026 | Request-access check: `private.access_challenge_key` (signing key), `private.access_challenge_uses` (used challenges, 3 hours), `public.access_challenge()` (anon), private helpers; `request_access()` now takes `p_challenge`, `p_signature` and `p_solution`, and the old five-argument version is dropped |

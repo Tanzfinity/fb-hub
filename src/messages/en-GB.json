@@ -5231,6 +5231,43 @@
           }
         }
       },
+      "connect-rezlynx": {
+        "title": "Connect RezLynx",
+        "summary": "Bring daily arrivals, departures, guests in house and occupancy from Guestline RezLynx into Today and the rota, or try it first with practice figures.",
+        "steps": {
+          "open": {
+            "title": "Open Integrations",
+            "body": "Go to <b>Settings</b> and choose <b>Integrations</b>. You see it when the Hotel PMS module is on and you can manage the hotel system connection (owners, admins and general managers). Each property has its own card under <b>Hotel PMS</b>."
+          },
+          "practice": {
+            "title": "Try it with practice figures",
+            "body": "Press <b>Use practice figures</b>, then <b>Sync now</b>. Made-up figures fill today and the next 13 days, so you can see how everything works before Guestline issues your details. They are labelled <b>Practice figures</b> everywhere they appear.",
+            "tip": "Practice figures are not real bookings. Do not plan staffing from them."
+          },
+          "details": {
+            "title": "Enter your RezLynx details",
+            "body": "Press <b>Set up RezLynx</b> and enter the Site ID, Interface ID, operator code, password and endpoint. Your Guestline representative supplies these details. Saving a password needs two-step sign-in, and nobody can read it back afterwards: to change it, press <b>Replace password</b>. The live connection is unproven until Guestline issues your details.",
+            "tip": "Asking Guestline for an interface is the hotel's own arrangement with Guestline, and may involve a fee or approval from them."
+          },
+          "rooms": {
+            "title": "Add the rooms you sell",
+            "body": "Enter <b>Rooms to sell</b>, the number of bedrooms you sell, and press <b>Save rooms</b>. RezLynx does not send this number, and occupancy is shown only once it is set."
+          },
+          "sync": {
+            "title": "Keep the figures up to date",
+            "body": "Figures refresh by themselves every hour. Press <b>Sync now</b> for an update straight away; you can do this once a minute. The card shows the status and when the property last synced."
+          },
+          "where": {
+            "title": "Where the figures appear",
+            "body": "<b>Today</b> shows a <b>Rooms and guests</b> card with arrivals, departures (and how many are still to leave), guests in house, occupancy and tomorrow's arrivals. The rota shows a short line under each day, and the week plan shows a <b>Hotel figures</b> row beside your forecast. The figures inform your forecast; they never change it. Managers who plan the rota can see them; team members cannot."
+          },
+          "problems": {
+            "title": "If a sync fails",
+            "body": "The card shows what went wrong, such as <b>RezLynx refused the sign-in details</b> or <b>RezLynx did not reply in time</b>. The figures from the last good sync stay visible with their time. After 3 hours without a good sync, the people who manage the connection get a notification. <b>Disconnect</b> removes the connection details, the saved password and the figures from today on.",
+            "tip": "Only daily counts are kept. Guest names, contact details and booking references are never stored in Taventra Hub."
+          }
+        }
+      },
       "your-shifts-and-leave": {
         "title": "See your shifts and ask for leave",
         "summary": "Check when you are working, see your hours, and ask for time off from your phone.",

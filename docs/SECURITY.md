@@ -259,6 +259,15 @@ _Last updated: 01/12/2026_
 - Ending a grant hides the module's data but keeps it; granting again brings it back.
 - Tests: `module_plans_test.sql` 15/15 (grants, dates and the clock change, plan plus extra, archived departments, dependency refusals, person rule, cross-business and anon isolation); e2e `module-plans.spec.ts`.
 
+## 1ad. Hotel PMS: Guestline RezLynx (06/12/2026)
+- **Only counts are kept.** RezLynx replies contain guest names, contact details, booking references and costs. The `pms-sync` Edge Function counts in memory and writes only daily counts; nothing else reaches a table, a log, an error field or the browser, and raw XML is never stored or logged. Errors are fixed codes (`auth`, `timeout`, `fault`) shown with fixed wording.
+- **Credentials:** the password is encrypted with `extensions.pgp_sym_encrypt` under one Vault secret (`pms_credential_key`, the HR `hr_field_key` pattern) in `private.pms_credentials`, which no API role can read. It is write-only: setting or replacing it needs `pms.manage` **and** an `aal2` session (`private.session_is_aal2()`); the form never shows it back ("Password saved", "Replace password"). Disconnecting deletes it. No signed-in `pms_*` function returns data (`pms_test.sql` T06–T07).
+- **Endpoint allow-list:** the RezLynx address is chosen from `private.pms_endpoints` (a migration; one entry, `developers.azure-api.net` `/rezlynx-web-service/`), never typed in, so a manager cannot point the function at another host (T08).
+- **Job claim:** `pg_net` calls `pms-sync` with a job ID only, and the function runs without JWT verification (pg_net sends no token), like `send-push`. It trusts nothing in the request: `public.pms_claim_job` (service role only; execute revoked from public, anon and authenticated) hands out the connection and decrypted password once, for a queued, unclaimed job under 5 minutes old whose connection is still enabled and live with a password. A caller who knows an ID but has no claimable job gets `{skipped: true}`. `pms_write_figures` and `pms_fail_job` accept only a claimed, unfinished job, within 15 minutes (`pms_sync_test.sql` T03–T07). The function logs job IDs, outcomes and counts only.
+- **Remote input:** fast-xml-parser 4.5.7 with entities off; replies with a DOCTYPE or over 5 MB are refused (rulings R6, R7).
+- **Access:** tables have RLS with set-based helpers (`rls_module_orgs('pms')`, `rls_permission_orgs`, assigned locations), select-only grants, nothing for `anon`; Sync now is limited to once a minute per property. Practice mode never contacts Guestline. The demo and /demo sandboxes use practice mode only.
+- **Known gaps (deferred minors):** a worker killed mid-sync leaves its job open with no alert; anyone can call the function URL (it does nothing without a claimable job; body size not yet capped); live mode is unproven until a hotel provides credentials.
+
 ## 1ab. Security and performance review (Phase 8B, 04–05/12/2026)
 An internal review, not a penetration test: it checks the rules in §2 across the whole product, and it is no substitute for an independent test before scale.
 

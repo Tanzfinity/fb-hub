@@ -1715,6 +1715,9 @@ export function RotaBoard(props: RotaBoardProps) {
                         : tb("dayHoursNoTarget", { planned: round(plannedByDay(d.date)) })}
                     </span>
                   </h3>
+                  {props.dayHeaderExtras?.[d.date] ? (
+                    <div className="-mt-1 mb-2">{props.dayHeaderExtras[d.date]}</div>
+                  ) : null}
                   {dayShifts.length === 0 ? (
                     <p className="text-muted-foreground text-sm">{t("noShiftsDay")}</p>
                   ) : (
