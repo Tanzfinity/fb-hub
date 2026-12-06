@@ -8,14 +8,17 @@
 -- Self-rolling-back. success → "PMS TESTS PASSED (10/10)". Development database only.
 do $t$
 declare
-  -- uo: owner of org A; us: team member at site A1 (pms.view only); ub: owner of org B
-  uo uuid := gen_random_uuid(); us uuid := gen_random_uuid(); ub uuid := gen_random_uuid();
+  -- uo: owner of org A; ud: duty manager at site A1 (pms.view only); us: team member at
+  -- site A1 (no pms permission); ub: owner of org B
+  uo uuid := gen_random_uuid(); ud uuid := gen_random_uuid(); us uuid := gen_random_uuid();
+  ub uuid := gen_random_uuid();
   sfx text := substr(md5(random()::text), 1, 8);
-  org_a uuid; org_b uuid; loc uuid; loc_b uuid; ms uuid; conn uuid; conn_b uuid;
+  org_a uuid; org_b uuid; loc uuid; loc_b uuid; ms uuid; md uuid; conn uuid; conn_b uuid;
   today date := (now() at time zone 'Europe/London')::date;
   n int; ok boolean; npass int := 0; bad text; enc bytea;
   c_o text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_o2 text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal2')::text;
+  c_d text := json_build_object('sub', ud, 'role', 'authenticated', 'aal', 'aal2')::text;
   c_s text := json_build_object('sub', us, 'role', 'authenticated', 'aal', 'aal2')::text;
   c_b text := json_build_object('sub', ub, 'role', 'authenticated', 'aal', 'aal1')::text;
 begin
@@ -39,7 +42,7 @@ begin
   insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
   select x, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
          'pms-' || substr(x::text, 1, 8) || '-' || sfx || '@example.test', now(), now(), now()
-  from unnest(array[uo, us, ub]) as x;
+  from unnest(array[uo, ud, us, ub]) as x;
   insert into public.access_grants (email) select email from auth.users where email like '%' || sfx || '%' on conflict do nothing;
   perform set_config('request.jwt.claims', c_o, true);
   set local role authenticated;
@@ -58,16 +61,29 @@ begin
   insert into public.organisation_modules (organisation_id, module_key)
   select o, 'pms' from unnest(array[org_a, org_b]) o on conflict do nothing;
   insert into public.memberships (organisation_id, user_id, role_id)
-  select org_a, us, r.id from public.roles r where r.organisation_id = org_a and r.key = 'team_member';
+  select org_a, x.u, r.id from (values (us, 'team_member'), (ud, 'duty_manager')) x(u, k)
+  join public.roles r on r.organisation_id = org_a and r.key = x.k;
   select id into ms from public.memberships where organisation_id = org_a and user_id = us;
-  insert into public.employee_assignments (organisation_id, membership_id, location_id) values (org_a, ms, loc);
-  -- Template grants (ruling R2): owner, admin and GM manage; everyone with rota.view views
+  select id into md from public.memberships where organisation_id = org_a and user_id = ud;
+  insert into public.employee_assignments (organisation_id, membership_id, location_id) values (org_a, ms, loc), (org_a, md, loc);
+  -- Template grants (ruling R2 amended): owner, admin and GM manage; pms.view only on roles
+  -- holding pms.manage or rota.manage; team member, supervisor and HR & Payroll get neither
   if exists (select 1 from public.roles r where r.organisation_id = org_a and r.key in ('owner', 'admin', 'general_manager')
              and not exists (select 1 from public.role_permissions rp where rp.role_id = r.id and rp.permission_key = 'pms.manage'))
-     or exists (select 1 from public.roles r where r.organisation_id = org_a and r.key = 'team_member'
-                and exists (select 1 from public.role_permissions rp where rp.role_id = r.id and rp.permission_key = 'pms.manage'))
+     or exists (select 1 from public.roles r join public.role_permissions rp on rp.role_id = r.id
+                where r.organisation_id = org_a and r.key not in ('owner', 'admin', 'general_manager')
+                  and rp.permission_key = 'pms.manage')
      or exists (select 1 from public.roles r where r.organisation_id = org_a
-                and not exists (select 1 from public.role_permissions rp where rp.role_id = r.id and rp.permission_key = 'pms.view')) then
+                and exists (select 1 from public.role_permissions rp where rp.role_id = r.id
+                            and rp.permission_key in ('pms.manage', 'rota.manage'))
+                and not exists (select 1 from public.role_permissions rp where rp.role_id = r.id and rp.permission_key = 'pms.view'))
+     or exists (select 1 from public.roles r join public.role_permissions rp on rp.role_id = r.id
+                where r.organisation_id = org_a and rp.permission_key = 'pms.view'
+                  and (r.key in ('team_member', 'supervisor', 'hr_payroll')
+                       or not exists (select 1 from public.role_permissions rp2 where rp2.role_id = r.id
+                                      and rp2.permission_key in ('pms.manage', 'rota.manage'))))
+     or not exists (select 1 from public.roles r join public.role_permissions rp on rp.role_id = r.id
+                    where r.organisation_id = org_a and r.key = 'duty_manager' and rp.permission_key = 'pms.view') then
     raise exception 'PMS TEST FAILED: fixture role templates do not carry the pms permissions as ruled';
   end if;
   -- Connections and figures for both organisations
@@ -102,8 +118,14 @@ begin
   if not ok then raise exception 'PMS TEST FAILED: T02 saved on another organisation''s property'; end if;
   npass := npass + 1;
 
-  -- T03 A pms.view-only person reads figures but not the connection, and cannot write
+  -- T03 A pms.view-only person (duty manager) reads figures but not the connection, and
+  -- cannot write; a team member at the same property reads no figures at all
   perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  select count(*) into n from public.pms_daily_figures;
+  reset role;
+  if n <> 0 then raise exception 'PMS TEST FAILED: T03 team member reads % figures', n; end if;
+  perform set_config('request.jwt.claims', c_d, true);
   set local role authenticated;
   select count(*) into n from public.pms_daily_figures where location_id = loc;
   if n <> 4 then reset role; raise exception 'PMS TEST FAILED: T03 viewer cannot read figures (%)', n; end if;
@@ -271,7 +293,7 @@ begin
   if not ok or n <> 0 then raise exception 'PMS TEST FAILED: T09 module off: save % reads %', ok, n; end if;
   update public.organisation_modules set disabled_at = null where organisation_id = org_a and module_key = 'pms';
   delete from public.subscription_entitlements where organisation_id = org_a and kind = 'module' and module_key = 'pms';
-  perform set_config('request.jwt.claims', c_s, true);
+  perform set_config('request.jwt.claims', c_d, true);
   set local role authenticated;
   select count(*) into n from public.pms_daily_figures;
   reset role;
