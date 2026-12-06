@@ -6669,6 +6669,32 @@
       "conflict": "Someone else just saved this property; refresh and try again",
       "needsMfa": "Confirm with two-step sign-in to save the password",
       "rooms": "Rooms to sell must be a whole number from 1 to 5,000."
+    },
+    "today": {
+      "title": "Rooms and guests",
+      "practice": "Practice figures",
+      "noFigures": "No figures yet",
+      "noFiguresHint": "Figures appear here after the hotel system has synced.",
+      "arrivals": "Arrivals today",
+      "departures": "Departures today",
+      "departuresLeft": "of which still to leave: {rooms}",
+      "inHouse": "In house",
+      "occupancy": "Occupancy",
+      "rooms": "{rooms, plural, one {# room} other {# rooms}}",
+      "roomsGuests": "{rooms, plural, one {# room} other {# rooms}} · {guests, plural, one {# guest} other {# guests}}",
+      "addRooms": "Add rooms to sell to see occupancy",
+      "tomorrow": "Arrivals tomorrow: {rooms, plural, one {# room} other {# rooms}}, {guests, plural, one {# guest} other {# guests}}",
+      "synced": "Synced {time}",
+      "lastUpdated": "Last updated {time}"
+    },
+    "dayLine": {
+      "line": "In house {inHouse} · Arr {arrivals} · Dep {departures}",
+      "lineWithOccupancy": "In house {inHouse} · Arr {arrivals} · Dep {departures} · {occupancy}",
+      "sentence": "Hotel: {inHouse, plural, one {# room} other {# rooms}} in house, {arrivals, plural, one {# arrival} other {# arrivals}} and {departures, plural, one {# departure} other {# departures}}.",
+      "sentenceWithOccupancy": "Hotel: {inHouse, plural, one {# room} other {# rooms}} in house, {arrivals, plural, one {# arrival} other {# arrivals}} and {departures, plural, one {# departure} other {# departures}}. Occupancy {occupancy}.",
+      "practiceShort": "Practice",
+      "practiceFull": "Practice figures, not real bookings.",
+      "synced": "Synced {time}"
     }
   }
 }

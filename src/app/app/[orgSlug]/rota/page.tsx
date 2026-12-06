@@ -46,6 +46,8 @@ import { parseWeek } from "@/modules/rota/week";
 import { matchesDept, memberInDept, parseDeptFilter } from "@/modules/rota/dept-filter";
 import { workedHours, type WtWarning } from "@/modules/rota/working-time";
 import { fetchAll } from "@/lib/supabase/fetch-all";
+import { PmsDayLine } from "@/modules/pms/components/pms-day-line";
+import { getFigures, type PmsDailyFigures } from "@/modules/pms/queries";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("rota");
@@ -81,8 +83,9 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
 
   const supabaseTags = await createClient();
   const planner = can(ws, "rota.manage");
+  const pmsOn = ws.enabledModules.has("pms") && can(ws, "pms.view");
   // Planning tags are for rota managers only (RLS returns nothing to others).
-  const [data, tagRows, tagMemberRows, calendar] = await Promise.all([
+  const [data, tagRows, tagMemberRows, calendar, pmsRows] = await Promise.all([
     loadRotaWeek(ws, current.id, monday),
     planner
       ? supabaseTags
@@ -103,6 +106,12 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
         )
       : Promise.resolve({ data: [] as { tag_id: string; membership_id: string }[] }),
     loadWeekCalendar(ws.organisation.id, current.id, monday),
+    // Hotel figures for the week, in the same round trip. A failed read only hides the line.
+    pmsOn
+      ? getFigures(ws.organisation.id, [current.id], monday, addDays(monday, 6)).catch(
+          () => [] as PmsDailyFigures[],
+        )
+      : Promise.resolve([] as PmsDailyFigures[]),
   ]);
   const tagsOf = new Map<string, string[]>();
   for (const m of tagMemberRows.data ?? [])
@@ -444,6 +453,14 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
     },
     coverCells,
     openShiftExtras,
+    dayHeaderExtras: pmsRows.length
+      ? Object.fromEntries(
+          pmsRows.map((r) => [
+            r.day,
+            <PmsDayLine key={r.day} figures={r} practice={r.source === "practice"} />,
+          ]),
+        )
+      : undefined,
     publish: manager
       ? {
           drafts: data.drafts,

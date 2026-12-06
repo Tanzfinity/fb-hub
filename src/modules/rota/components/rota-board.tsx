@@ -147,6 +147,11 @@ export type RotaBoardProps = {
   /** Server-rendered extras: the cover row, open-shift controls, labour cost and tools. */
   coverCells?: Record<string, React.ReactNode>;
   openShiftExtras?: Record<string, React.ReactNode>;
+  /**
+   * Server-rendered, read-only lines under each day header, keyed by date (YYYY-MM-DD).
+   * Other modules (e.g. hotel figures) come in through here, so the rota never imports them.
+   */
+  dayHeaderExtras?: Record<string, React.ReactNode>;
   statsExtra?: React.ReactNode;
   tools?: React.ReactNode;
   /** What publishing would announce: new drafts, changed shifts and removals. */
@@ -1530,6 +1535,7 @@ export function RotaBoard(props: RotaBoardProps) {
                           </Badge>
                         ) : null}
                         {dayExtras(d.date)}
+                        {props.dayHeaderExtras?.[d.date]}
                         <span
                           className={cn(
                             "block font-normal tabular-nums",

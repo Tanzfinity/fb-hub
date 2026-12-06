@@ -19,6 +19,9 @@ import { Alert, Badge, Skeleton } from "@/components/ui/feedback";
 import { ActionList, getActionItems } from "@/components/action-centre/action-list";
 import { WorkingToday } from "@/modules/rota/components/working-today";
 import { ClockFeed } from "@/modules/time/components/clock-feed";
+import { PmsTodayCard } from "@/modules/pms/components/pms-today-card";
+import { getFigures } from "@/modules/pms/queries";
+import { figuresByDay } from "@/modules/pms/format";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, isFrontline, type Workspace } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
@@ -29,6 +32,7 @@ import {
   formatClock,
   londonLocalToIso,
   londonToday,
+  nowMs,
 } from "@/core/time";
 import {
   checklistSummary,
@@ -92,6 +96,8 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
   const dayEnd = londonLocalToIso(`${addDays(today, 1)}T00:00`)!;
   const fsOn = m.has("food_safety") && can(ws, "food_safety.record");
   const rotaManager = m.has("rota") && can(ws, "rota.manage");
+  const pmsOn = m.has("pms") && can(ws, "pms.view");
+  const tomorrowDay = addDays(today, 1);
   const supabase = await createClient();
 
   // The Action Centre is the slowest query: it streams in on its own (UrgentStat,
@@ -189,6 +195,13 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
           .eq("day", today)
           .maybeSingle()
       : Promise.resolve(none),
+    // Hotel figures for today and tomorrow (getFigures throws; a failure shows the alert).
+    pmsOn
+      ? getFigures(org, [loc], today, tomorrowDay).then(
+          (data) => ({ data, error: null }),
+          (error: unknown) => ({ data: null, error }),
+        )
+      : Promise.resolve(none),
   ]);
   const [
     { data: checklists },
@@ -202,6 +215,7 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
     { data: hours },
     { data: events },
     { data: forecast },
+    { data: pmsRows },
   ] = results;
   // A failed query must not read as "nothing to do".
   const loadFailed = results.some((r) => "error" in r && r.error);
@@ -218,6 +232,10 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
   const dueTasks = tasks ?? [];
   const staffHours = shifts ? plannedHours(shifts, dayStart, dayEnd) : null;
   const people = shifts ? new Set(shifts.map((s) => s.membership_id).filter(Boolean)).size : null;
+
+  const pmsByDay = figuresByDay(pmsRows ?? []);
+  const pmsToday = pmsByDay.get(today) ?? null;
+  const pmsTomorrow = pmsByDay.get(tomorrowDay) ?? null;
 
   const openingLine = hours
     ? hours.closed
@@ -327,6 +345,17 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
           <Suspense fallback={<CardSkeleton />}>
             <WorkingToday ws={ws} />
           </Suspense>
+        ) : null}
+
+        {pmsOn && pmsRows ? (
+          <PmsTodayCard
+            figures={pmsToday}
+            tomorrow={pmsTomorrow}
+            practice={(pmsToday ?? pmsTomorrow)?.source === "practice"}
+            syncedAt={(pmsToday ?? pmsTomorrow)?.synced_at ?? null}
+            settingsHref={can(ws, "pms.manage") ? `${base}/settings/integrations` : null}
+            now={nowMs()}
+          />
         ) : null}
 
         {m.has("daily_operations") ? (
