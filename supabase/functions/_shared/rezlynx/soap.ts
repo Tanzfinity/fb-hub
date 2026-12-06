@@ -124,6 +124,9 @@ const parser = new XMLParser({
   removeNSPrefix: true,
   ignoreDeclaration: true,
   parseTagValue: false,
+  // Entities are never expanded: text values keep "&lt;", "&amp;" etc. as sent. Only counts,
+  // dates and plain codes are read, so nothing needs decoding.
+  processEntities: false,
   isArray: (_name: string, jpath: string) =>
     jpath.endsWith(".Reservations.Reservation") || jpath.endsWith(".Guests.Guest"),
 });
@@ -135,6 +138,8 @@ type Read = { ok: true; node: Node } | { ok: false; code: string };
 /** Finds `<method>Response` (bare or inside a SOAP envelope) and checks its ExceptionCode. */
 function readReply(xml: string, method: Method): Read {
   const bad = { ok: false as const, code: "unexpected_reply" satisfies LocalCode };
+  // RezLynx replies never need a DTD; refusing one blocks entity-expansion attacks outright.
+  if (/<!doctype/i.test(xml)) return bad;
   if (XMLValidator.validate(xml) !== true) return bad;
   let doc: unknown;
   try {

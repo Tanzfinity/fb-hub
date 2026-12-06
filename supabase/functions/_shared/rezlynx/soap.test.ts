@@ -8,6 +8,7 @@ import {
   parseLogin,
   soapActionUrl,
 } from "./soap.ts";
+import { countDays } from "./count.ts";
 
 const fixture = (name: string) =>
   readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
@@ -174,5 +175,54 @@ describe("parseBookingSearch", () => {
       "<BookingStatus>Somewhere</BookingStatus>",
     );
     expect(parseBookingSearch(xml)).toEqual({ ok: false, code: "unexpected_reply" });
+  });
+});
+
+describe("hostile or unusual replies", () => {
+  const doctype = (xml: string) =>
+    `<?xml version="1.0"?><!DOCTYPE x [<!ENTITY a "aaaaaaaaaa"><!ENTITY b "&a;&a;&a;&a;">]>${xml.replace(/<!--[\s\S]*?-->/, "")}`;
+
+  it("rejects any reply with a DOCTYPE before parsing", () => {
+    const bad = { ok: false, code: "unexpected_reply" };
+    expect(parseLogin(doctype(fixture("login-response.xml")))).toEqual(bad);
+    expect(parseBookingSearch(doctype(fixture("booking-search-response.xml")))).toEqual(bad);
+    expect(parseLogin(`<!doctype x>${fixture("login-response.xml")}`)).toEqual(bad);
+  });
+
+  it("does not expand entities: text values keep them as sent", () => {
+    // processEntities is off, so "&lt;" stays literal; the parser never decodes entity text.
+    const xml = fixture("login-response.xml").replace(
+      "4e198586-f1fd-4387-aee5-fd3944e81b18",
+      "a&lt;b&amp;c",
+    );
+    expect(parseLogin(xml)).toEqual({ ok: true, sessionId: "a&lt;b&amp;c" });
+  });
+
+  it("reads a single Reservation without Guests inside a full SOAP envelope", () => {
+    const xml = fixture("booking-search-response.xml");
+    const first = xml.match(/<Reservation>[\s\S]*?<\/Reservation>/)![0];
+    const single = xml
+      .replace(/<Reservations>[\s\S]*<\/Reservations>/, `<Reservations>${first}</Reservations>`)
+      .replace(/<Guests>[\s\S]*?<\/Guests>/, "");
+    const result = parseBookingSearch(inEnvelope(single));
+    expect(result.ok && result.reservations).toEqual([
+      {
+        bookRef: "BK000018",
+        roomPick: 1,
+        type: "Bedroom",
+        status: "PreArrival",
+        arrival: "2017-09-04T00:00:00",
+        departure: "2017-09-05T00:00:00",
+        guests: 0,
+      },
+    ]);
+    // The parser reports the Guests entries (none); counting treats a room as at least 1 guest.
+    const [d] = countDays(
+      result.ok ? result.reservations : [],
+      { start: "2017-09-04", days: 1 },
+      "2017-09-04",
+    );
+    expect(d.arrivals_rooms).toBe(1);
+    expect(d.arrivals_guests).toBe(1);
   });
 });
