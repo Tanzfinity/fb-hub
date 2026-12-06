@@ -1,0 +1,44 @@
+import { can, type Workspace } from "@/core/tenancy";
+import type { PropertyScope } from "@/core/properties";
+import { canApprove } from "@/components/approvals/approvals";
+
+/**
+ * Who may see each overview figure: the module switched on and the permission held. Each
+ * loader checks its gate before it queries, and the card registry uses the same gates, so
+ * nothing shows that the person could not open elsewhere. RLS still decides the rows.
+ */
+const on = (ws: Workspace, m: Parameters<Workspace["enabledModules"]["has"]>[0]) =>
+  ws.enabledModules.has(m);
+
+export const gates = {
+  /** Hotel figures (arrivals, departures, rooms). */
+  pms: (ws: Workspace) => on(ws, "pms") && (can(ws, "pms.view") || can(ws, "pms.manage")),
+  /** Covers forecasts are typed by rota managers. */
+  covers: (ws: Workspace) => on(ws, "rota") && can(ws, "rota.manage"),
+  events: (ws: Workspace) => on(ws, "events"),
+  shifts: (ws: Workspace) => on(ws, "rota") && can(ws, "rota.view"),
+  /** The team's clocking (who is late, on a break). */
+  clocking: (ws: Workspace) => on(ws, "time_attendance") && can(ws, "time.manage"),
+  checksToday: (ws: Workspace) => on(ws, "daily_operations"),
+  approvals: (ws: Workspace) => canApprove(ws),
+  repairs: (ws: Workspace) => on(ws, "maintenance"),
+  /** Labour cost needs pay access after a two-step sign-in, as the Weekly cost card. */
+  labour: (ws: Workspace) =>
+    on(ws, "rota") && on(ws, "hr_pay") && can(ws, "pay.manage") && ws.user.aal === "aal2",
+  /** Checks per day come from the operations report. */
+  checksWeek: (ws: Workspace) =>
+    on(ws, "reporting") && can(ws, "reports.view") && on(ws, "daily_operations"),
+  foodSafety: (ws: Workspace) =>
+    on(ws, "food_safety") && on(ws, "reporting") && can(ws, "reports.view"),
+  allergens: (ws: Workspace) => on(ws, "allergens"),
+  /** Leave on the calendar: own leave for everyone on the rota, the team's for managers (RLS). */
+  leave: (ws: Workspace) => on(ws, "rota"),
+  inspectionPack: (ws: Workspace) => on(ws, "food_safety") && can(ws, "food_safety.manage"),
+  tasks: (ws: Workspace) => on(ws, "tasks"),
+  settings: (ws: Workspace) => can(ws, "org.manage"),
+} as const;
+
+/** Labour is per property: in "All properties" the tile asks for one. */
+export function labourScoped(scope: Pick<PropertyScope, "mode" | "current">): boolean {
+  return scope.mode === "one" && !!scope.current;
+}

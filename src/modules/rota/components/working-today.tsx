@@ -10,11 +10,12 @@ import { can, type Workspace } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
 import { addDays, isoToLondonLocal, londonLocalToIso, londonToday, nowMs } from "@/core/time";
 import { ShowMoreList } from "./show-more-list";
+import { shiftStatus, type ShiftStatus } from "../shift-status";
 
 /** How many people the card shows before "Show more". */
 export const WORKING_TODAY_LIMIT = 6;
 
-type Status = "working" | "notIn" | "break" | "later" | "leave" | "done";
+type Status = ShiftStatus;
 const ORDER: Status[] = ["working", "notIn", "break", "later", "leave", "done"];
 const TONE = {
   working: "success",
@@ -115,8 +116,6 @@ export async function WorkingToday({ ws }: { ws: Workspace }) {
     badge: string;
   };
   const rows: Row[] = (data ?? []).map((s) => {
-    const state =
-      s.starts_at <= now && s.ends_at > now ? "now" : s.starts_at > now ? "later" : "done";
     const name = s.membership_id ? (person.get(s.membership_id)?.name ?? t("someone")) : t("open");
     const base = {
       key: s.id,
@@ -124,20 +123,36 @@ export async function WorkingToday({ ws }: { ws: Workspace }) {
       role: s.role_label,
       times: `${hhmm(s.starts_at)}–${hhmm(s.ends_at)}`,
     };
-    if (s.membership_id && leaveName.has(s.membership_id))
-      return { ...base, status: "leave", badge: leaveName.get(s.membership_id) ?? t("leave") };
     const e = timeOn && s.membership_id ? entryFor(s.id, s.membership_id) : undefined;
-    if (e) {
-      if (e.clock_out_at)
-        return { ...base, status: "done", badge: t("clockedOut", { time: hhmm(e.clock_out_at) }) };
-      const b = openBreak.get(e.id);
-      if (b) return { ...base, status: "break", badge: t("breakSince", { time: hhmm(b) }) };
-      return { ...base, status: "working", badge: t("clockedIn", { time: hhmm(e.clock_in_at) }) };
+    const status = shiftStatus(s, {
+      now,
+      timeOn,
+      onLeave: !!s.membership_id && leaveName.has(s.membership_id),
+      entry: e,
+      breakOpen: !!e && openBreak.has(e.id),
+    });
+    switch (status) {
+      case "leave":
+        return { ...base, status, badge: leaveName.get(s.membership_id!) ?? t("leave") };
+      case "done":
+        return {
+          ...base,
+          status,
+          badge: e?.clock_out_at ? t("clockedOut", { time: hhmm(e.clock_out_at) }) : t("done"),
+        };
+      case "break":
+        return { ...base, status, badge: t("breakSince", { time: hhmm(openBreak.get(e!.id)!) }) };
+      case "working":
+        return {
+          ...base,
+          status,
+          badge: e ? t("clockedIn", { time: hhmm(e.clock_in_at) }) : t("now"),
+        };
+      case "later":
+        return { ...base, status, badge: t("later") };
+      case "notIn":
+        return { ...base, status, badge: t("notIn") };
     }
-    if (state === "later") return { ...base, status: "later", badge: t("later") };
-    if (state === "done") return { ...base, status: "done", badge: t("done") };
-    if (timeOn && s.membership_id) return { ...base, status: "notIn", badge: t("notIn") };
-    return { ...base, status: "working", badge: t("now") };
   });
   // People on leave today who are not on the rota here.
   const rostered = new Set((data ?? []).map((s) => s.membership_id));

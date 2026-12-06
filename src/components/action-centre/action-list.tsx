@@ -1,37 +1,8 @@
 import { cache } from "react";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import {
-  AlertTriangle,
-  BookOpenCheck,
-  CalendarClock,
-  CalendarHeart,
-  ChevronRight,
-  ClipboardCheck,
-  ClipboardList,
-  ClipboardSignature,
-  Clock4,
-  FileCheck2,
-  Hand,
-  ListChecks,
-  Megaphone,
-  MessagesSquare,
-  Repeat,
-  ShieldAlert,
-  SprayCan,
-  SquareCheckBig,
-  Thermometer,
-  Timer,
-  TriangleAlert,
-  UserX,
-  UtensilsCrossed,
-  Wrench,
-  Hammer,
-  BadgeAlert,
-  Package,
-  PartyPopper,
-  type LucideIcon,
-} from "lucide-react";
+import { ChevronRight, ListChecks } from "lucide-react";
+import { ActionIcon, actionIcon } from "./action-icons";
 import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { AssigneesProvider, ManagePanel } from "./manage-panel";
 import { createClient } from "@/lib/supabase/server";
@@ -39,46 +10,9 @@ import { fetchAll } from "@/lib/supabase/fetch-all";
 import { formatDateTime } from "@/core/time";
 import type { Workspace } from "@/core/tenancy";
 import { hoursOpen, type ActionItem } from "@/core/action-centre";
-import { cn } from "@/lib/utils";
 
-const ICONS: Record<string, LucideIcon> = {
-  checklist_overdue: ClipboardCheck,
-  corrective_action: AlertTriangle,
-  sop_acknowledgement: BookOpenCheck,
-  sop_review: FileCheck2,
-  task_overdue: SquareCheckBig,
-  handover_unacknowledged: MessagesSquare,
-  incident_open: TriangleAlert,
-  briefing_unread: Megaphone,
-  allergen_review: ShieldAlert,
-  allergen_unapproved: UtensilsCrossed,
-  allergen_unread: BookOpenCheck,
-  cleaning_missed: SprayCan,
-  temperature_missing: Thermometer,
-  checklist_countersign: ClipboardSignature,
-  clock_in_missing: UserX,
-  open_shift_soon: CalendarClock,
-  leave_pending: CalendarHeart,
-  claim_pending: Hand,
-  swap_pending: Repeat,
-  availability_pending: Clock4,
-  timesheets_to_approve: Timer,
-  maintenance_urgent: Wrench,
-  maintenance_overdue: Wrench,
-  maintenance_mine: Wrench,
-  service_due: Hammer,
-  warranty_expiring: BadgeAlert,
-  audit_approval: ClipboardCheck,
-  audit_action_overdue: ListChecks,
-  audit_action_mine: ListChecks,
-  audit_due: ClipboardList,
-  stock_low: Package,
-  stocktake_approval: ClipboardCheck,
-  stocktake_open: ClipboardList,
-  event_numbers_due: PartyPopper,
-  event_sheet_unissued: PartyPopper,
-  event_task_mine: PartyPopper,
-};
+export { actionIcon };
+import { cn } from "@/lib/utils";
 
 const SEVERITY = {
   1: { tone: "danger", bar: "border-l-danger" },
@@ -120,7 +54,8 @@ export const getActionItems = cache(async (ws: Workspace): Promise<ActionItem[] 
 
 type T = Awaited<ReturnType<typeof getTranslations<"actionCentre">>>;
 
-function detailOf(item: ActionItem, t: T) {
+/** The second line for an item (counts and names worded for people). */
+export function actionDetail(item: ActionItem, t: T) {
   if (item.kind === "timesheets_to_approve") {
     return t("timesheetsCount", { count: Number(item.detail) || 0 });
   }
@@ -143,7 +78,6 @@ function detailOf(item: ActionItem, t: T) {
 }
 
 function ItemLink({ item, base, t }: { item: ActionItem; base: string; t: T }) {
-  const Icon = ICONS[item.kind] ?? ListChecks;
   const sev = SEVERITY[item.severity as 1 | 2 | 3] ?? SEVERITY[3];
   const hours = item.escalated ? hoursOpen(item.due_at) : 0;
   return (
@@ -154,14 +88,14 @@ function ItemLink({ item, base, t }: { item: ActionItem; base: string; t: T }) {
         sev.bar,
       )}
     >
-      <Icon className="text-muted-foreground size-5 shrink-0" aria-hidden />
+      <ActionIcon kind={item.kind} className="text-muted-foreground size-5 shrink-0" aria-hidden />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-sm font-semibold">
           {t(`kinds.${item.kind}`)}: {item.title}
         </span>
         <span className="text-muted-foreground truncate text-xs">
           {[
-            detailOf(item, t),
+            actionDetail(item, t),
             item.due_at ? formatDateTime(item.due_at) : null,
             item.owner_name ? t("ownedBy", { name: item.owner_name }) : null,
           ]
