@@ -11,8 +11,8 @@ type Variant = "segmented" | "underline";
 const VariantContext = React.createContext<Variant>("segmented");
 
 const listStyles: Record<Variant, string> = {
-  segmented: "inline-flex max-w-full gap-1 overflow-x-auto",
-  underline: "border-border flex max-w-full gap-6 overflow-x-auto border-b",
+  segmented: "inline-flex max-w-full gap-1 overflow-x-auto p-[5px]",
+  underline: "border-border flex max-w-full gap-6 overflow-x-auto border-b p-[5px]",
 };
 
 const triggerStyles: Record<Variant, string> = {

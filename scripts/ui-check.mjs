@@ -100,7 +100,6 @@ try {
           }
           await page.evaluate(axeSource);
           const result = await page.evaluate(() =>
-            // eslint-disable-next-line no-undef
             axe.run(document, {
               runOnly: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"],
             }),

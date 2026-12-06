@@ -41,6 +41,7 @@ describe("Tabs", () => {
       const list = render(v).match(/<div[^>]*role="tablist"[^>]*>/)?.[0] ?? "";
       expect(list).toContain("max-w-full");
       expect(list).toContain("overflow-x-auto");
+      expect(list).toContain("p-[5px]");
     }
     expect(render("segmented")).not.toContain("outline-ring");
   });
