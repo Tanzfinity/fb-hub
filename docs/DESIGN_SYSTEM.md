@@ -32,7 +32,13 @@ Nine colours a business can give each department: teal, blue, violet, pink, red,
 - **Text stays in `--foreground`**, so it never depends on the colour, and the department name is always shown with the colour (never colour alone).
 - Tints print, using `print-color-adjust: exact`.
 
-The landing page pins light-palette values as `--screen-*` and `--tab-*` in `landing.module.css` so a saved dark theme cannot darken it; device hardware uses `--hw-*`.
+### Landing page colours (06/12/2026)
+The landing page uses the light palette with navy bands in both themes. All of its colours are in `src/components/marketing/landing.module.css`:
+- **Page root (`.page`):** re-declares every themed token from `globals.css` with its exact light value, so a saved dark theme cannot darken the page. Shared components such as `Logo` and `Button` read these values inside the page. When a token changes in `globals.css`, change it here too.
+- **Device drawings:** hardware colours (graphite, black glass, aluminium) are `--hw-*`.
+- **Inside device screens:** fixed colours are `--screen-*`.
+- **Module tabs:** use `--tab-*`.
+- **Landing-only tokens:** `--sea-glass` and `--navy-deep` in `globals.css`, used only on navy surfaces.
 
 ## B. Type, shape, theme (current)
 

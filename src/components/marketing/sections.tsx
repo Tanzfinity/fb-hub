@@ -45,7 +45,7 @@ export function RequestButton({ label }: { label: string }) {
   );
 }
 
-/** Site header, drawn over the top of the navy hero band. Links fold away below 640 px. */
+/** Site header, drawn over the top of the navy hero band. Links fold away below 900 px. */
 export function SiteHeader({ t }: { t: HeaderText }) {
   return (
     <header className={cn(styles.wrap, styles.header)}>

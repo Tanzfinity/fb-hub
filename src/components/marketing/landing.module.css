@@ -1,10 +1,12 @@
 /* Landing page: the light marketing palette, pinned so a saved dark theme never darkens it.
-   Each value re-declares the named design token inside the page only, with its light value. */
+   Every themed token in globals.css is re-declared here with its exact light value, so shared
+   components (Logo, Button, badges) read light values inside the page. Keep in step with globals.css. */
 .page {
   --background: #f4f6f8; /* = light --background */
   --surface: #ffffff; /* = light --surface */
   --surface-muted: #edf1f5; /* = light --surface-muted */
   --border: #e2e8f0; /* = light --border */
+  --input: #7d8ca3; /* = light --input */
   --foreground: #172435; /* = light --foreground */
   --muted-foreground: #5a6a7e; /* = light --muted-foreground */
   --primary: #14263d; /* = light --primary */
@@ -13,12 +15,44 @@
   --accent: #21a397; /* = light --accent */
   --accent-foreground: #101a29; /* = light --accent-foreground */
   --accent-text: #137a71; /* = light --accent-text */
+  --highlight: #1c9b91; /* = light --highlight */
   --ink: #14263d; /* = light --ink */
   --ink-foreground: #e6ecf3; /* = light --ink-foreground */
   --ink-muted: #a8b6c7; /* = light --ink-muted */
+  --success: #127250; /* = light --success */
+  --warning: #865810; /* = light --warning */
+  --danger: #b23b3b; /* = light --danger */
+  --danger-foreground: #ffffff; /* = light --danger-foreground */
+  --info: #2b6399; /* = light --info */
+  --leave: #6b3fa8; /* = light --leave */
+  --logo-plate: #ffffff; /* = light --logo-plate */
   --ring: #1c9b91; /* = light --ring */
+  --dept-teal: #1c9b91; /* = light --dept-teal */
+  --dept-blue: #2e69a3; /* = light --dept-blue */
+  --dept-violet: #7c4dbd; /* = light --dept-violet */
+  --dept-pink: #c2417f; /* = light --dept-pink */
+  --dept-red: #c0392b; /* = light --dept-red */
+  --dept-orange: #c2611a; /* = light --dept-orange */
+  --dept-amber: #a87500; /* = light --dept-amber */
+  --dept-green: #2f8a4c; /* = light --dept-green */
+  --dept-slate: #64748b; /* = light --dept-slate */
+  --shadow-sm: none; /* = light --shadow-sm */
+  --shadow-md: none; /* = light --shadow-md */
   --shadow-lg:
     0 12px 32px rgb(20 38 61 / 0.12), 0 2px 6px rgb(20 38 61 / 0.06); /* = light --shadow-lg */
+  --shadow-glow: none; /* = light --shadow-glow */
+
+  /* Page box */
+  --header-h: 84px;
+  --navy-band: linear-gradient(160deg, var(--ink) 0%, var(--navy-deep) 100%);
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 100%;
+  color-scheme: light;
+  background: var(--background);
+  color: var(--foreground);
 }
 
 /* Module tabs: pinned light-palette values so a saved dark theme never darkens the section. */
@@ -1160,18 +1194,6 @@
 }
 
 /* Page layout (sections assembled in src/app/page.tsx). Colours are design tokens only. */
-.page {
-  --header-h: 84px;
-  --navy-band: linear-gradient(160deg, var(--ink) 0%, var(--navy-deep) 100%);
-  position: relative;
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 100%;
-  color-scheme: light;
-  background: var(--background);
-  color: var(--foreground);
-}
 .wrap {
   width: 100%;
   max-width: 1600px;
@@ -1367,7 +1389,8 @@
   align-items: flex-start;
   padding: 22px 22px 24px;
   box-shadow: 0 24px 48px -28px color-mix(in srgb, var(--ink) 35%, transparent);
-  animation: rise 0.8s 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  /* backwards fill: after the entrance the transform is free again, so the hover lift works. */
+  animation: rise 0.8s 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 }
 .fact:nth-child(2) {
   animation-delay: 1.35s;
@@ -1494,7 +1517,8 @@
   margin-top: 40px;
 }
 
-/* Start small: decorative switches that turn on in turn (opacity and transform only). */
+/* Start small: decorative switches that turn on one after another, top to bottom, and loop
+   (opacity and transform only). */
 .startSmall {
   display: flex;
   flex-wrap: wrap;
@@ -1567,16 +1591,19 @@
   animation-delay: inherit;
 }
 .switchRow:nth-child(1) .toggle {
-  animation-delay: -6s;
+  animation-delay: 0s;
 }
 .switchRow:nth-child(2) .toggle {
-  animation-delay: -5s;
+  animation-delay: 0.6s;
 }
 .switchRow:nth-child(3) .toggle {
-  animation-delay: -3s;
+  animation-delay: 1.2s;
 }
 .switchRow:nth-child(4) .toggle {
-  animation-delay: -1.5s;
+  animation-delay: 1.8s;
+}
+.switchRow:nth-child(5) .toggle {
+  animation-delay: 2.4s;
 }
 @keyframes toggleOn {
   0%,
