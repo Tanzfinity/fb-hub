@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Hotel PMS (Guestline RezLynx), Task 4: `pms-sync` Edge Function — 06/12/2026
+- New Edge Function `pms-sync` (deployed, version 1, JWT verification off because pg_net sends no token). It takes `{job_id}` only, claims the job through `pms_claim_job` and does nothing (200 `{skipped: true}`) when there is nothing to claim. A claimed job is answered at once and synced in the background: LogIn, a CheckedOut search (departure today), a Resident search and a PreArrival search per window day, then LogOut; LogIn again once on code 7007. 20 seconds per request and 2 minutes in all; replies over 5 MB are refused; only `developers.azure-api.net` endpoints are called. All 14 window days (zero counts included) go to `pms_write_figures`, partial when a search hits its limit; failures go to `pms_fail_job` as auth, timeout or fault. Logs hold the job id, the outcome and counts only.
+- The sync logic is a pure `runSync` in `supabase/functions/_shared/rezlynx/run.ts` with 22 Vitest tests. No secret added.
+
 ### Hotel PMS (Guestline RezLynx), Task 2: sync queue, practice figures, job claim and failure alerts — 06/12/2026
 - Hourly sync (pg_cron `pms-sync` at :05): enabled connections not synced in 55 minutes are queued. Practice properties are filled straight away in SQL with believable, repeatable figures for 14 London days (Friday and Saturday peaks around 90%, other nights around 65%, within rooms to sell, or 60 rooms when unknown, with occupancy left empty). Live properties get a single-use job and a call to the `pms-sync` Edge Function (coming in Task 4) with only the job id.
 - `pms_claim_job`, `pms_write_figures` and `pms_fail_job` are callable by the service role only (in `public` so the Edge Function can reach them; ruling R3). A job can be claimed once, within 5 minutes, while its connection is still enabled and live; disconnecting removes its jobs. The claim is the only place the password is decrypted; it is never logged.

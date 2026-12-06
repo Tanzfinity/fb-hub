@@ -12,8 +12,13 @@ export type Method = "LogIn" | "LogOut" | "pmsbkg_BookingSearch";
 /** Our own codes for replies that carry no RezLynx ExceptionCode. */
 export type LocalCode = "soap_fault" | "unexpected_reply";
 
+/** The SOAPAction header value for a method. */
+export function soapAction(method: Method): string {
+  return `${NS}/${method}`;
+}
+
 export function soapActionUrl(endpoint: string, method: Method): string {
-  return `${endpoint}?soapAction=${NS}/${method}`;
+  return `${endpoint}?soapAction=${soapAction(method)}`;
 }
 
 function esc(value: string): string {
