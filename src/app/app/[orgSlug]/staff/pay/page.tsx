@@ -18,6 +18,14 @@ import { formatDate, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import { TableScroll } from "@/components/ui/table-scroll";
 import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/data-table";
+import {
   DATE_RE,
   defaultPeriod,
   hours,
@@ -102,28 +110,28 @@ export default async function PayPage({
         </CardHeader>
         <CardContent>
           <TableScroll>
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-muted-foreground text-left">
-                  <th className="py-1 pr-3 font-medium">{t("payPage.person")}</th>
-                  <th className="py-1 pr-3 font-medium">{t("pay.amount")}</th>
-                  <th className="py-1 font-medium">{t("pay.from")}</th>
+            <Table>
+              <TableHeader>
+                <tr>
+                  <TableHead>{t("payPage.person")}</TableHead>
+                  <TableHead>{t("pay.amount")}</TableHead>
+                  <TableHead>{t("pay.from")}</TableHead>
                 </tr>
-              </thead>
-              <tbody>
+              </TableHeader>
+              <TableBody>
                 {team.map((m) => {
                   const r = rate.get(m.membershipId);
                   return (
-                    <tr key={m.membershipId} className="border-border border-t">
-                      <td className="py-2 pr-3">
+                    <TableRow key={m.membershipId}>
+                      <TableCell>
                         <Link
                           href={`${base}/${m.membershipId}`}
                           className="text-primary font-medium hover:underline"
                         >
                           {m.name}
                         </Link>
-                      </td>
-                      <td className="py-2 pr-3">
+                      </TableCell>
+                      <TableCell>
                         {r ? (
                           t(r.pay_type === "salary" ? "pay.perYear" : "pay.perHour", {
                             amount: formatPence(r.amount_pence),
@@ -131,13 +139,13 @@ export default async function PayPage({
                         ) : (
                           <span className="text-muted-foreground">{t("payPage.noRate")}</span>
                         )}
-                      </td>
-                      <td className="py-2">{r ? formatDate(r.effective_from) : ""}</td>
-                    </tr>
+                      </TableCell>
+                      <TableCell>{r ? formatDate(r.effective_from) : ""}</TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </TableScroll>
         </CardContent>
       </Card>
@@ -225,52 +233,50 @@ export default async function PayPage({
               payroll.rows.length ? (
                 <>
                   <TableScroll>
-                    <table className="w-full text-sm">
-                      <thead>
-                        <tr className="text-muted-foreground text-left">
-                          <th className="py-1 pr-3 font-medium">{t("payPage.person")}</th>
-                          <th className="py-1 pr-3 font-medium">{t("payroll.payrollId")}</th>
-                          <th className="py-1 pr-3 font-medium">{t("payroll.contracted")}</th>
-                          <th className="py-1 pr-3 font-medium">{t("payroll.rotaHours")}</th>
-                          <th className="py-1 pr-3 font-medium">{t("payroll.hours")}</th>
-                          <th className="py-1 pr-3 font-medium">{t("payroll.trainingHours")}</th>
-                          <th className="py-1 pr-3 font-medium">{t("payroll.leaveHours")}</th>
-                          <th className="py-1 pr-3 font-medium">{t("payroll.rate")}</th>
-                          <th className="py-1 pr-3 font-medium">{t("payroll.gross")}</th>
-                          <th className="py-1 font-medium">{t("payroll.unapproved")}</th>
+                    <Table>
+                      <TableHeader>
+                        <tr>
+                          <TableHead>{t("payPage.person")}</TableHead>
+                          <TableHead>{t("payroll.payrollId")}</TableHead>
+                          <TableHead>{t("payroll.contracted")}</TableHead>
+                          <TableHead>{t("payroll.rotaHours")}</TableHead>
+                          <TableHead>{t("payroll.hours")}</TableHead>
+                          <TableHead>{t("payroll.trainingHours")}</TableHead>
+                          <TableHead>{t("payroll.leaveHours")}</TableHead>
+                          <TableHead>{t("payroll.rate")}</TableHead>
+                          <TableHead>{t("payroll.gross")}</TableHead>
+                          <TableHead>{t("payroll.unapproved")}</TableHead>
                         </tr>
-                      </thead>
-                      <tbody>
+                      </TableHeader>
+                      <TableBody>
                         {payroll.rows.map((r) => (
-                          <tr key={r.membershipId} className="border-border border-t">
-                            <td className="py-2 pr-3 font-medium">{r.name}</td>
-                            <td className="py-2 pr-3">{r.payrollId ?? "—"}</td>
-                            <td className="py-2 pr-3">{r.contractedHours ?? "—"}</td>
-                            <td className="py-2 pr-3">{hours(r.rotaMinutes)}</td>
-                            <td className="py-2 pr-3">{hours(r.paidMinutes)}</td>
-                            <td className="py-2 pr-3">
+                          <TableRow key={r.membershipId}>
+                            <TableCell className="font-medium">{r.name}</TableCell>
+                            <TableCell>{r.payrollId ?? "—"}</TableCell>
+                            <TableCell>{r.contractedHours ?? "—"}</TableCell>
+                            <TableCell>{hours(r.rotaMinutes)}</TableCell>
+                            <TableCell>{hours(r.paidMinutes)}</TableCell>
+                            <TableCell>
                               {r.trainingMinutes ? hours(r.trainingMinutes) : "—"}
-                            </td>
-                            <td className="py-2 pr-3">
-                              {r.leaveMinutes ? hours(r.leaveMinutes) : "—"}
-                            </td>
-                            <td className="py-2 pr-3">
+                            </TableCell>
+                            <TableCell>{r.leaveMinutes ? hours(r.leaveMinutes) : "—"}</TableCell>
+                            <TableCell>
                               {r.ratePence
                                 ? formatPence(r.ratePence)
                                 : r.payType === "salary"
                                   ? t("pay.salary")
                                   : "—"}
-                            </td>
-                            <td className="py-2 pr-3">
+                            </TableCell>
+                            <TableCell>
                               {r.payType === "hourly"
                                 ? formatPence(r.grossPence + r.leavePence)
                                 : "—"}
-                            </td>
-                            <td className="py-2">{r.unapproved || ""}</td>
-                          </tr>
+                            </TableCell>
+                            <TableCell>{r.unapproved || ""}</TableCell>
+                          </TableRow>
                         ))}
-                      </tbody>
-                    </table>
+                      </TableBody>
+                    </Table>
                   </TableScroll>
                   {blocking.length || checks?.error ? (
                     <p className="flex flex-wrap items-center gap-2 text-sm">

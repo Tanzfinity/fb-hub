@@ -3,6 +3,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { formatPence } from "@/core/money";
 import type { EventType } from "../constants";
 import { TableScroll } from "@/components/ui/table-scroll";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHead,
+} from "@/components/ui/data-table";
 
 export type EventsReport = {
   properties: {
@@ -32,47 +41,35 @@ export async function EventsReportCard({ report }: { report: EventsReport }) {
       <CardContent className="flex flex-col gap-6">
         {report.properties.length ? (
           <TableScroll>
-            <table className="w-full min-w-[36rem] text-sm">
+            <Table className="min-w-[36rem]">
               <caption className="sr-only">{t("byProperty")}</caption>
-              <thead>
-                <tr className="text-muted-foreground border-border border-b text-left">
-                  <th scope="col" className="py-2 pr-3 font-medium">
-                    {t("property")}
-                  </th>
-                  <th scope="col" className="py-2 pr-3 text-right font-medium">
-                    {t("booked")}
-                  </th>
-                  <th scope="col" className="py-2 pr-3 text-right font-medium">
-                    {t("pending")}
-                  </th>
-                  <th scope="col" className="py-2 pr-3 text-right font-medium">
-                    {t("cancelled")}
-                  </th>
-                  <th scope="col" className="py-2 pr-3 text-right font-medium">
-                    {t("guests")}
-                  </th>
-                  <th scope="col" className="py-2 text-right font-medium">
-                    {t("value")}
-                  </th>
+              <TableHeader>
+                <tr>
+                  <TableHead>{t("property")}</TableHead>
+                  <TableHead className="text-right">{t("booked")}</TableHead>
+                  <TableHead className="text-right">{t("pending")}</TableHead>
+                  <TableHead className="text-right">{t("cancelled")}</TableHead>
+                  <TableHead className="text-right">{t("guests")}</TableHead>
+                  <TableHead className="text-right">{t("value")}</TableHead>
                 </tr>
-              </thead>
-              <tbody>
+              </TableHeader>
+              <TableBody>
                 {report.properties.map((p) => (
-                  <tr key={p.location_id} className="border-border border-b last:border-0">
-                    <th scope="row" className="py-2 pr-3 text-left font-medium">
-                      {p.name}
-                    </th>
-                    <td className="py-2 pr-3 text-right tabular-nums">
+                  <TableRow key={p.location_id}>
+                    <TableRowHead>{p.name}</TableRowHead>
+                    <TableCell className="text-right tabular-nums">
                       {p.confirmed + p.completed}
-                    </td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{p.pending}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{p.cancelled}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{p.guests}</td>
-                    <td className="py-2 text-right tabular-nums">{formatPence(p.quoted_pence)}</td>
-                  </tr>
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">{p.pending}</TableCell>
+                    <TableCell className="text-right tabular-nums">{p.cancelled}</TableCell>
+                    <TableCell className="text-right tabular-nums">{p.guests}</TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {formatPence(p.quoted_pence)}
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </TableScroll>
         ) : (
           <p className="text-muted-foreground text-sm">{t("none")}</p>

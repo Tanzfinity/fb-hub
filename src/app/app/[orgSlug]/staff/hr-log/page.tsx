@@ -10,6 +10,14 @@ import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import { TableScroll } from "@/components/ui/table-scroll";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/data-table";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("hr.log");
@@ -64,28 +72,28 @@ export default async function HrLogPage({ params }: PageProps<"/app/[orgSlug]/st
         <Card>
           <CardContent className="pt-6">
             <TableScroll>
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-muted-foreground text-left">
-                    <th className="py-1 pr-3 font-medium">{t("when")}</th>
-                    <th className="py-1 pr-3 font-medium">{t("who")}</th>
-                    <th className="py-1 pr-3 font-medium">{t("what")}</th>
-                    <th className="py-1 font-medium">{t("whose")}</th>
+              <Table>
+                <TableHeader>
+                  <tr>
+                    <TableHead>{t("when")}</TableHead>
+                    <TableHead>{t("who")}</TableHead>
+                    <TableHead>{t("what")}</TableHead>
+                    <TableHead>{t("whose")}</TableHead>
                   </tr>
-                </thead>
-                <tbody>
+                </TableHeader>
+                <TableBody>
                   {rows.map((r, i) => (
-                    <tr key={i} className="border-border border-t">
-                      <td className="py-2 pr-3 whitespace-nowrap">
+                    <TableRow key={i}>
+                      <TableCell className="whitespace-nowrap">
                         {formatDateTime(r.created_at)}
-                      </td>
-                      <td className="py-2 pr-3">{r.actor_name || "—"}</td>
-                      <td className="py-2 pr-3">{label(r.action)}</td>
-                      <td className="py-2">{r.member_name || "—"}</td>
-                    </tr>
+                      </TableCell>
+                      <TableCell>{r.actor_name || "—"}</TableCell>
+                      <TableCell>{label(r.action)}</TableCell>
+                      <TableCell>{r.member_name || "—"}</TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </TableScroll>
           </CardContent>
         </Card>

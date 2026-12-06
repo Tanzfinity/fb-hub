@@ -9,6 +9,15 @@ import { Button } from "@/components/ui/button";
 import { formatDate, formatDateTime } from "@/core/time";
 import { requireAdmin } from "../guard";
 import { TableScroll } from "@/components/ui/table-scroll";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHead,
+} from "@/components/ui/data-table";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("platformAdmin");
@@ -65,25 +74,29 @@ export default async function AdminBusinessesPage({
       <Card>
         <CardContent className="p-0">
           <TableScroll>
-            <table className="w-full min-w-[760px] text-sm">
+            <Table className="min-w-[760px]">
               <caption className="sr-only">{t("businesses.title")}</caption>
-              <thead>
-                <tr className="border-border border-b text-left">
-                  <th className="p-3 font-semibold">{t("businesses.cols.business")}</th>
-                  <th className="p-3 font-semibold">{t("businesses.cols.owner")}</th>
-                  <th className="p-3 text-right font-semibold">
+              <TableHeader>
+                <tr>
+                  <TableHead className="font-semibold">{t("businesses.cols.business")}</TableHead>
+                  <TableHead className="font-semibold">{t("businesses.cols.owner")}</TableHead>
+                  <TableHead className="text-right font-semibold">
                     {t("businesses.cols.properties")}
-                  </th>
-                  <th className="p-3 text-right font-semibold">{t("businesses.cols.people")}</th>
-                  <th className="p-3 text-right font-semibold">{t("businesses.cols.modules")}</th>
-                  <th className="p-3 font-semibold">{t("businesses.cols.joined")}</th>
-                  <th className="p-3 font-semibold">{t("businesses.cols.lastActive")}</th>
+                  </TableHead>
+                  <TableHead className="text-right font-semibold">
+                    {t("businesses.cols.people")}
+                  </TableHead>
+                  <TableHead className="text-right font-semibold">
+                    {t("businesses.cols.modules")}
+                  </TableHead>
+                  <TableHead className="font-semibold">{t("businesses.cols.joined")}</TableHead>
+                  <TableHead className="font-semibold">{t("businesses.cols.lastActive")}</TableHead>
                 </tr>
-              </thead>
-              <tbody>
+              </TableHeader>
+              <TableBody>
                 {rows.map((b) => (
-                  <tr key={b.id} className="border-border border-b align-top">
-                    <th scope="row" className="p-3 text-left font-normal">
+                  <TableRow key={b.id} className="align-top">
+                    <TableRowHead className="font-normal">
                       <Link
                         href={`/admin/businesses/${b.id}`}
                         className="font-semibold hover:underline"
@@ -99,19 +112,19 @@ export default async function AdminBusinessesPage({
                           <Badge tone="neutral">{t("badges.archived")}</Badge>
                         ) : null}
                       </span>
-                    </th>
-                    <td className="p-3">{b.owner_email ?? "—"}</td>
-                    <td className="p-3 text-right tabular-nums">{b.properties}</td>
-                    <td className="p-3 text-right tabular-nums">{b.members}</td>
-                    <td className="p-3 text-right tabular-nums">{b.modules.length}</td>
-                    <td className="p-3 whitespace-nowrap">{formatDate(b.created_at)}</td>
-                    <td className="p-3 whitespace-nowrap">
+                    </TableRowHead>
+                    <TableCell>{b.owner_email ?? "—"}</TableCell>
+                    <TableCell className="text-right tabular-nums">{b.properties}</TableCell>
+                    <TableCell className="text-right tabular-nums">{b.members}</TableCell>
+                    <TableCell className="text-right tabular-nums">{b.modules.length}</TableCell>
+                    <TableCell className="whitespace-nowrap">{formatDate(b.created_at)}</TableCell>
+                    <TableCell className="whitespace-nowrap">
                       {b.last_activity ? formatDateTime(b.last_activity) : "—"}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
             {rows.length === 0 ? (
               <p className="text-muted-foreground p-4 text-sm">{t("businesses.none")}</p>
             ) : null}

@@ -2,6 +2,15 @@ import { getTranslations } from "next-intl/server";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatPence } from "@/core/money";
 import { TableScroll } from "@/components/ui/table-scroll";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHead,
+} from "@/components/ui/data-table";
 
 export type StockReport = {
   properties: {
@@ -44,64 +53,50 @@ export async function StockReportCard({ report }: { report: StockReport }) {
       <CardContent className="flex flex-col gap-6">
         {props.length > 0 ? (
           <TableScroll>
-            <table className="w-full min-w-[40rem] text-sm">
+            <Table className="min-w-[40rem]">
               <caption className="sr-only">{t("byProperty")}</caption>
-              <thead>
-                <tr className="text-muted-foreground border-border border-b text-left">
-                  <th scope="col" className="py-2 pr-3 font-medium">
-                    {t("property")}
-                  </th>
-                  <th scope="col" className="py-2 pr-3 text-right font-medium">
-                    {t("delivered")}
-                  </th>
-                  <th scope="col" className="py-2 pr-3 text-right font-medium">
-                    {t("wasted")}
-                  </th>
-                  <th scope="col" className="py-2 pr-3 text-right font-medium">
-                    {t("variance")}
-                  </th>
-                  <th scope="col" className="py-2 pr-3 text-right font-medium">
-                    {t("stockValue")}
-                  </th>
-                  <th scope="col" className="py-2 text-right font-medium">
-                    {t("low")}
-                  </th>
+              <TableHeader>
+                <tr>
+                  <TableHead>{t("property")}</TableHead>
+                  <TableHead className="text-right">{t("delivered")}</TableHead>
+                  <TableHead className="text-right">{t("wasted")}</TableHead>
+                  <TableHead className="text-right">{t("variance")}</TableHead>
+                  <TableHead className="text-right">{t("stockValue")}</TableHead>
+                  <TableHead className="text-right">{t("low")}</TableHead>
                 </tr>
-              </thead>
-              <tbody>
+              </TableHeader>
+              <TableBody>
                 {props.map((p) => (
-                  <tr key={p.location_id} className="border-border border-b last:border-0">
-                    <th scope="row" className="py-2 pr-3 text-left font-medium">
-                      {p.name}
-                    </th>
-                    <td className="py-2 pr-3 text-right tabular-nums">
+                  <TableRow key={p.location_id}>
+                    <TableRowHead>{p.name}</TableRowHead>
+                    <TableCell className="text-right tabular-nums">
                       {formatPence(p.delivered_pence)}
                       <span className="text-muted-foreground block text-xs">
                         {t("lines", { count: p.delivery_lines })}
                       </span>
-                    </td>
-                    <td className="py-2 pr-3 text-right tabular-nums">
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
                       {formatPence(p.waste_pence)}
                       <span className="text-muted-foreground block text-xs">
                         {t("records", { count: p.waste_records })}
                       </span>
-                    </td>
-                    <td
-                      className={`py-2 pr-3 text-right tabular-nums ${p.variance_pence < 0 ? "text-danger" : ""}`}
+                    </TableCell>
+                    <TableCell
+                      className={`text-right tabular-nums ${p.variance_pence < 0 ? "text-danger" : ""}`}
                     >
                       {formatPence(p.variance_pence)}
                       <span className="text-muted-foreground block text-xs">
                         {t("stocktakes", { count: p.stocktakes })}
                       </span>
-                    </td>
-                    <td className="py-2 pr-3 text-right tabular-nums">
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
                       {formatPence(p.stock_value_pence)}
-                    </td>
-                    <td className="py-2 text-right tabular-nums">{p.low_items}</td>
-                  </tr>
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">{p.low_items}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </TableScroll>
         ) : null}
         {!active ? <p className="text-muted-foreground text-sm">{t("none")}</p> : null}

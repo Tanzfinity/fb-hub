@@ -1,6 +1,15 @@
 import { getTranslations } from "next-intl/server";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { TableScroll } from "@/components/ui/table-scroll";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHead,
+} from "@/components/ui/data-table";
 
 export type AuditReport = {
   properties: {
@@ -58,54 +67,40 @@ export async function AuditReportCard({
           <p className="text-muted-foreground text-sm">{t("none")}</p>
         ) : (
           <TableScroll>
-            <table className="w-full min-w-[36rem] text-sm">
+            <Table className="min-w-[36rem]">
               <caption className="sr-only">{t("byProperty")}</caption>
-              <thead>
-                <tr className="text-muted-foreground border-border border-b text-left">
-                  <th scope="col" className="py-2 pr-3 font-medium">
-                    {t("property")}
-                  </th>
-                  <th scope="col" className="py-2 pr-3 text-right font-medium">
-                    {t("audits")}
-                  </th>
-                  <th scope="col" className="py-2 pr-3 text-right font-medium">
-                    {t("avgScore")}
-                  </th>
-                  <th scope="col" className="py-2 pr-3 text-right font-medium">
-                    {t("passedFailed")}
-                  </th>
-                  <th scope="col" className="py-2 pr-3 text-right font-medium">
-                    {t("critical")}
-                  </th>
-                  <th scope="col" className="py-2 text-right font-medium">
-                    {t("actions")}
-                  </th>
+              <TableHeader>
+                <tr>
+                  <TableHead>{t("property")}</TableHead>
+                  <TableHead className="text-right">{t("audits")}</TableHead>
+                  <TableHead className="text-right">{t("avgScore")}</TableHead>
+                  <TableHead className="text-right">{t("passedFailed")}</TableHead>
+                  <TableHead className="text-right">{t("critical")}</TableHead>
+                  <TableHead className="text-right">{t("actions")}</TableHead>
                 </tr>
-              </thead>
-              <tbody className="divide-border divide-y">
+              </TableHeader>
+              <TableBody>
                 {props.map((p) => (
-                  <tr key={p.location_id}>
-                    <th scope="row" className="py-2 pr-3 text-left font-medium">
-                      {p.name}
-                    </th>
-                    <td className="py-2 pr-3 text-right tabular-nums">{p.audits}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{pct(p.avg_score)}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">
+                  <TableRow key={p.location_id}>
+                    <TableRowHead>{p.name}</TableRowHead>
+                    <TableCell className="text-right tabular-nums">{p.audits}</TableCell>
+                    <TableCell className="text-right tabular-nums">{pct(p.avg_score)}</TableCell>
+                    <TableCell className="text-right tabular-nums">
                       {t("passedOf", { passed: p.passed, failed: p.failed })}
-                    </td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{p.critical}</td>
-                    <td className="py-2 text-right tabular-nums">
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">{p.critical}</TableCell>
+                    <TableCell className="text-right tabular-nums">
                       {t("actionsLine", {
                         opened: p.actions_opened,
                         done: p.actions_done,
                         onTime: p.actions_on_time,
                         overdue: p.actions_overdue,
                       })}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </TableScroll>
         )}
 
@@ -113,31 +108,27 @@ export async function AuditReportCard({
           <div className="flex flex-col gap-2">
             <h3 className="font-semibold">{t("trendTitle")}</h3>
             <TableScroll>
-              <table className="w-full text-sm">
+              <Table>
                 <caption className="sr-only">{t("trendTitle")}</caption>
-                <thead>
-                  <tr className="text-muted-foreground border-border border-b text-left">
-                    <th scope="col" className="py-2 pr-3 font-medium">
-                      {t("property")}
-                    </th>
+                <TableHeader>
+                  <tr>
+                    <TableHead>{t("property")}</TableHead>
                     {months.map((mo) => (
-                      <th key={mo} scope="col" className="py-2 pr-3 text-right font-medium">
+                      <TableHead key={mo} className="text-right">
                         {monthLabel(mo)}
-                      </th>
+                      </TableHead>
                     ))}
                   </tr>
-                </thead>
-                <tbody className="divide-border divide-y">
+                </TableHeader>
+                <TableBody>
                   {trendProps.map(([id, name]) => (
-                    <tr key={id}>
-                      <th scope="row" className="py-2 pr-3 text-left font-medium">
-                        {name}
-                      </th>
+                    <TableRow key={id}>
+                      <TableRowHead>{name}</TableRowHead>
                       {months.map((mo) => {
                         const c = cell.get(`${id}|${mo}`);
                         const v = c?.avg_score ?? null;
                         return (
-                          <td key={mo} className="py-2 pr-3 text-right align-bottom tabular-nums">
+                          <TableCell key={mo} className="text-right align-bottom tabular-nums">
                             <span className="flex flex-col items-end gap-1">
                               <span
                                 className="bg-primary/70 block w-6 rounded-sm"
@@ -149,13 +140,13 @@ export async function AuditReportCard({
                               />
                               <span>{pct(v)}</span>
                             </span>
-                          </td>
+                          </TableCell>
                         );
                       })}
-                    </tr>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </TableScroll>
             <p className="text-muted-foreground text-xs">{t("trendNote")}</p>
           </div>

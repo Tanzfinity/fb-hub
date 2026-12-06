@@ -14,6 +14,15 @@ import {
 import { percent, type Report } from "@/modules/reporting/report";
 import { Stat } from "./stat";
 import { TableScroll } from "@/components/ui/table-scroll";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHead,
+} from "@/components/ui/data-table";
 
 type Unit = "pct" | "count" | "hours" | "money";
 
@@ -71,42 +80,32 @@ export async function TrendsCard({
         <CardContent className="flex flex-col gap-3">
           {partial ? <p className="text-muted-foreground text-xs">{t("trends.partial")}</p> : null}
           <TableScroll>
-            <table className="w-full min-w-[32rem] text-sm">
+            <Table className="min-w-[32rem]">
               <caption className="sr-only">{t("trends.title")}</caption>
-              <thead>
-                <tr className="text-muted-foreground text-left text-xs">
-                  <th scope="col" className="py-2 font-medium">
-                    {t("trends.measure")}
-                  </th>
-                  <th scope="col" className="py-2 text-right font-medium">
-                    {t("trends.thisPeriod")}
-                  </th>
-                  <th scope="col" className="py-2 text-right font-medium">
-                    {t("trends.previousPeriod")}
-                  </th>
-                  <th scope="col" className="py-2 text-right font-medium">
-                    {t("trends.change")}
-                  </th>
+              <TableHeader>
+                <tr>
+                  <TableHead>{t("trends.measure")}</TableHead>
+                  <TableHead className="text-right">{t("trends.thisPeriod")}</TableHead>
+                  <TableHead className="text-right">{t("trends.previousPeriod")}</TableHead>
+                  <TableHead className="text-right">{t("trends.change")}</TableHead>
                 </tr>
-              </thead>
-              <tbody>
+              </TableHeader>
+              <TableBody>
                 {rows.map((r) => {
                   const c = change(r.current, r.previous, r.goodWhen);
                   const Icon = !c || c.delta === 0 ? Minus : c.delta > 0 ? ArrowUp : ArrowDown;
                   const tone =
                     c?.tone === "good" ? "success" : c?.tone === "bad" ? "danger" : "neutral";
                   return (
-                    <tr key={r.key} className="border-border border-t">
-                      <th scope="row" className="py-2 pr-3 text-left font-normal">
-                        {r.label}
-                      </th>
-                      <td className="py-2 text-right font-semibold tabular-nums">
+                    <TableRow key={r.key}>
+                      <TableRowHead className="font-normal">{r.label}</TableRowHead>
+                      <TableCell className="text-right font-semibold tabular-nums">
                         {fmt(t, r.unit, r.current)}
-                      </td>
-                      <td className="text-muted-foreground py-2 text-right tabular-nums">
+                      </TableCell>
+                      <TableCell className="text-muted-foreground text-right tabular-nums">
                         {fmt(t, r.unit, r.previous)}
-                      </td>
-                      <td className="py-2 text-right">
+                      </TableCell>
+                      <TableCell className="text-right">
                         {c ? (
                           <Badge tone={tone}>
                             <Icon aria-hidden />
@@ -118,12 +117,12 @@ export async function TrendsCard({
                         ) : (
                           <span className="text-muted-foreground">—</span>
                         )}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </TableScroll>
         </CardContent>
       ) : null}
@@ -312,8 +311,8 @@ export async function ComparisonCard({
 }) {
   const t = await getTranslations("reports");
   const pct = (n: number | null) => (n === null ? "—" : `${n}%`);
-  const cell = "py-2 px-2 text-right tabular-nums";
-  const head = "py-2 px-2 text-right font-medium";
+  const cell = "text-right tabular-nums";
+  const head = "text-right";
   return (
     <Card className="lg:col-span-2">
       <CardHeader>
@@ -322,93 +321,75 @@ export async function ComparisonCard({
       </CardHeader>
       <CardContent>
         <TableScroll>
-          <table className="w-full min-w-[40rem] text-sm">
+          <Table className="min-w-[40rem]">
             <caption className="sr-only">{t("compare.title")}</caption>
-            <thead>
-              <tr className="text-muted-foreground text-xs">
-                <th scope="col" className="py-2 pr-2 text-left font-medium">
-                  {t("compare.property")}
-                </th>
+            <TableHeader>
+              <tr>
+                <TableHead>{t("compare.property")}</TableHead>
                 {show.checklists ? (
-                  <th scope="col" className={head}>
-                    {t("checklists.completed")}
-                  </th>
+                  <TableHead className={head}>{t("checklists.completed")}</TableHead>
                 ) : null}
                 {show.foodSafety ? (
                   <>
-                    <th scope="col" className={head}>
-                      {t("foodSafety.equipmentChecked")}
-                    </th>
-                    <th scope="col" className={head}>
-                      {t("foodSafety.outOfRange")}
-                    </th>
-                    <th scope="col" className={head}>
-                      {t("foodSafety.cleaning")}
-                    </th>
+                    <TableHead className={head}>{t("foodSafety.equipmentChecked")}</TableHead>
+                    <TableHead className={head}>{t("foodSafety.outOfRange")}</TableHead>
+                    <TableHead className={head}>{t("foodSafety.cleaning")}</TableHead>
                   </>
                 ) : null}
                 {show.issues ? (
-                  <th scope="col" className={head}>
-                    {t("compare.openIssues")}
-                  </th>
+                  <TableHead className={head}>{t("compare.openIssues")}</TableHead>
                 ) : null}
                 {show.labour ? (
                   <>
-                    <th scope="col" className={head}>
-                      {t("compare.rotaVsBudget")}
-                    </th>
-                    <th scope="col" className={head}>
-                      {t("labour.salesPerHour")}
-                    </th>
+                    <TableHead className={head}>{t("compare.rotaVsBudget")}</TableHead>
+                    <TableHead className={head}>{t("labour.salesPerHour")}</TableHead>
                   </>
                 ) : null}
               </tr>
-            </thead>
-            <tbody>
+            </TableHeader>
+            <TableBody>
               {rows.map((r) => {
                 const fs = r.foodSafety ? foodSafetyMeasures(r.foodSafety) : null;
                 const lm = r.labour ? labourMeasures(r.labour) : null;
                 return (
-                  <tr key={r.id} className="border-border border-t">
-                    <th scope="row" className="py-2 pr-2 text-left font-semibold">
-                      {r.name}
-                    </th>
+                  <TableRow key={r.id}>
+                    <TableRowHead className="font-semibold">{r.name}</TableRowHead>
                     {show.checklists ? (
-                      <td className={cell}>
+                      <TableCell className={cell}>
                         {r.ops
                           ? pct(percent(r.ops.checklists.completed, r.ops.checklists.due))
                           : "—"}
-                      </td>
+                      </TableCell>
                     ) : null}
                     {show.foodSafety ? (
                       <>
-                        <td className={cell}>{pct(fs?.loggedPercent ?? null)}</td>
-                        <td className={cell}>{r.foodSafety?.out_of_range ?? "—"}</td>
-                        <td className={cell}>{pct(fs?.cleaningPercent ?? null)}</td>
+                        <TableCell className={cell}>{pct(fs?.loggedPercent ?? null)}</TableCell>
+                        <TableCell className={cell}>{r.foodSafety?.out_of_range ?? "—"}</TableCell>
+                        <TableCell className={cell}>{pct(fs?.cleaningPercent ?? null)}</TableCell>
                       </>
                     ) : null}
                     {show.issues ? (
-                      <td className={cell}>{r.ops ? r.ops.issues.open_now : "—"}</td>
+                      <TableCell className={cell}>{r.ops ? r.ops.issues.open_now : "—"}</TableCell>
                     ) : null}
                     {show.labour ? (
                       <>
-                        <td className={cell}>
+                        <TableCell className={cell}>
                           {lm
                             ? lm.plannedVsBudget === null
                               ? t("hours", { n: lm.plannedHours })
                               : `${t("hours", { n: lm.plannedHours })} · ${lm.plannedVsBudget}%`
                             : "—"}
-                        </td>
-                        <td className={cell}>
+                        </TableCell>
+                        <TableCell className={cell}>
                           {lm?.salesPerHourPence == null ? "—" : formatPence(lm.salesPerHourPence)}
-                        </td>
+                        </TableCell>
                       </>
                     ) : null}
-                  </tr>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </TableScroll>
       </CardContent>
     </Card>

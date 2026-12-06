@@ -16,6 +16,15 @@ import { addSkill } from "@/modules/staff/actions";
 import { WorkforceTabs } from "@/components/app-shell/section-tabs";
 import { listTeam } from "@/core/people";
 import { TableScroll } from "@/components/ui/table-scroll";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHead,
+} from "@/components/ui/data-table";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("staff");
@@ -76,49 +85,47 @@ export default async function SkillsMatrixPage({
             <EmptyState icon={Grid3x3} title={t("skills.none")} body={t("skills.noneHint")} />
           ) : (
             <TableScroll>
-              <table className="w-full border-separate border-spacing-1 text-sm">
+              <Table className="border-spacing-1">
                 <caption className="sr-only">{t("skills.matrixTitle")}</caption>
-                <thead>
+                <TableHeader>
                   <tr>
-                    <th scope="col" className="text-muted-foreground p-2 text-left font-medium">
-                      {t("skills.person")}
-                    </th>
+                    <TableHead className="text-muted-foreground">{t("skills.person")}</TableHead>
                     {skills.map((s) => (
-                      <th key={s.id} scope="col" className="p-2 text-left font-semibold">
+                      <TableHead key={s.id} className="font-semibold">
                         {s.name}
-                      </th>
+                      </TableHead>
                     ))}
                   </tr>
-                </thead>
-                <tbody>
+                </TableHeader>
+                <TableBody>
                   {visible.map((m) => (
-                    <tr key={m.membershipId}>
-                      <th scope="row" className="p-2 text-left font-medium whitespace-nowrap">
+                    <TableRow key={m.membershipId}>
+                      <TableRowHead className="border-b-0 whitespace-nowrap">
                         <Link
                           href={`/app/${slug}/staff/${m.membershipId}`}
                           className="hover:underline"
                         >
                           {m.name}
                         </Link>
-                      </th>
+                      </TableRowHead>
                       {skills.map((s) => {
                         const l = level.get(`${m.membershipId}:${s.id}`);
                         return (
-                          <td
+                          <TableCell
                             key={s.id}
                             className={cn(
-                              "rounded-md p-2 text-center text-xs font-semibold whitespace-nowrap",
+                              "rounded-md border-b-0 p-2 text-center text-xs font-semibold whitespace-nowrap",
                               l ? CELL[l] : "text-muted-foreground bg-surface-muted",
                             )}
                           >
                             {t(`skills.levels.${l ?? "none"}`)}
-                          </td>
+                          </TableCell>
                         );
                       })}
-                    </tr>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </TableScroll>
           )}
         </CardContent>

@@ -27,6 +27,14 @@ import { leaveBalance, leaveYear } from "@/modules/rota/planning";
 import { attendancePatterns, expiringCertificates, overtimeWeeks } from "@/modules/rota/reports";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { TableScroll } from "@/components/ui/table-scroll";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/data-table";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("workforceReports");
@@ -330,33 +338,33 @@ export default async function WorkforceReportsPage({
             ) : null}
             {attendanceRows.length ? (
               <TableScroll>
-                <table className="w-full min-w-[560px] text-left text-sm">
+                <Table className="min-w-[560px]">
                   <caption className="sr-only">{t("attendance.title")}</caption>
-                  <thead className="text-muted-foreground">
+                  <TableHeader>
                     <tr>
-                      <th className="py-2 font-medium">{t("person")}</th>
-                      <th className="py-2 text-right font-medium">{t("attendance.shifts")}</th>
-                      <th className="py-2 text-right font-medium">{t("attendance.late")}</th>
-                      <th className="py-2 text-right font-medium">{t("attendance.lateMinutes")}</th>
-                      <th className="py-2 text-right font-medium">{t("attendance.early")}</th>
-                      <th className="py-2 text-right font-medium">{t("attendance.noShows")}</th>
-                      <th className="py-2 text-right font-medium">{t("attendance.recorded")}</th>
+                      <TableHead>{t("person")}</TableHead>
+                      <TableHead className="text-right">{t("attendance.shifts")}</TableHead>
+                      <TableHead className="text-right">{t("attendance.late")}</TableHead>
+                      <TableHead className="text-right">{t("attendance.lateMinutes")}</TableHead>
+                      <TableHead className="text-right">{t("attendance.early")}</TableHead>
+                      <TableHead className="text-right">{t("attendance.noShows")}</TableHead>
+                      <TableHead className="text-right">{t("attendance.recorded")}</TableHead>
                     </tr>
-                  </thead>
-                  <tbody className="tabular-nums">
+                  </TableHeader>
+                  <TableBody className="tabular-nums">
                     {attendanceRows.map((r) => (
-                      <tr key={r.membership_id} className="border-border border-t">
-                        <td className="py-2">{r.full_name}</td>
-                        <td className="py-2 text-right">{r.shifts}</td>
-                        <td className="py-2 text-right">{r.late_count}</td>
-                        <td className="py-2 text-right">{r.late_minutes}</td>
-                        <td className="py-2 text-right">{r.early_count}</td>
-                        <td className="py-2 text-right">{r.no_shows}</td>
-                        <td className="py-2 text-right">{r.recorded_absences}</td>
-                      </tr>
+                      <TableRow key={r.membership_id}>
+                        <TableCell>{r.full_name}</TableCell>
+                        <TableCell className="text-right">{r.shifts}</TableCell>
+                        <TableCell className="text-right">{r.late_count}</TableCell>
+                        <TableCell className="text-right">{r.late_minutes}</TableCell>
+                        <TableCell className="text-right">{r.early_count}</TableCell>
+                        <TableCell className="text-right">{r.no_shows}</TableCell>
+                        <TableCell className="text-right">{r.recorded_absences}</TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </TableScroll>
             ) : (
               <p className="text-muted-foreground text-sm">{t("attendance.empty")}</p>
@@ -408,43 +416,45 @@ export default async function WorkforceReportsPage({
           </CardHeader>
           <CardContent>
             {(training.data ?? []).length ? (
-              <table className="w-full text-left text-sm">
-                <caption className="sr-only">{t("training.title")}</caption>
-                <thead className="text-muted-foreground">
-                  <tr>
-                    <th className="py-2 font-medium">{t("training.date")}</th>
-                    <th className="py-2 font-medium">{t("training.person")}</th>
-                    <th className="py-2 font-medium">{t("cost.department")}</th>
-                    <th className="py-2 text-right font-medium">{t("training.rota")}</th>
-                    <th className="py-2 text-right font-medium">{t("training.worked")}</th>
-                    {payOk ? (
-                      <th className="py-2 text-right font-medium">{t("training.paid")}</th>
-                    ) : null}
-                  </tr>
-                </thead>
-                <tbody className="tabular-nums">
-                  {(training.data ?? []).map((r) => (
-                    <tr key={r.shift_id} className="border-border border-t">
-                      <td className="py-2">{formatDate(r.work_date)}</td>
-                      <td className="py-2">{r.full_name}</td>
-                      <td className="py-2">
-                        {r.department_id
-                          ? (deptName.get(r.department_id) ?? "—")
-                          : t("cost.noDepartment")}
-                      </td>
-                      <td className="py-2 text-right">{hours(r.rota_minutes)}</td>
-                      <td className="py-2 text-right">
-                        {r.worked_minutes === null ? "—" : hours(r.worked_minutes)}
-                      </td>
+              <TableScroll>
+                <Table>
+                  <caption className="sr-only">{t("training.title")}</caption>
+                  <TableHeader>
+                    <tr>
+                      <TableHead>{t("training.date")}</TableHead>
+                      <TableHead>{t("training.person")}</TableHead>
+                      <TableHead>{t("cost.department")}</TableHead>
+                      <TableHead className="text-right">{t("training.rota")}</TableHead>
+                      <TableHead className="text-right">{t("training.worked")}</TableHead>
                       {payOk ? (
-                        <td className="py-2 text-right">
-                          {r.cost_pence === null ? "—" : formatPence(Number(r.cost_pence))}
-                        </td>
+                        <TableHead className="text-right">{t("training.paid")}</TableHead>
                       ) : null}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </TableHeader>
+                  <TableBody className="tabular-nums">
+                    {(training.data ?? []).map((r) => (
+                      <TableRow key={r.shift_id}>
+                        <TableCell>{formatDate(r.work_date)}</TableCell>
+                        <TableCell>{r.full_name}</TableCell>
+                        <TableCell>
+                          {r.department_id
+                            ? (deptName.get(r.department_id) ?? "—")
+                            : t("cost.noDepartment")}
+                        </TableCell>
+                        <TableCell className="text-right">{hours(r.rota_minutes)}</TableCell>
+                        <TableCell className="text-right">
+                          {r.worked_minutes === null ? "—" : hours(r.worked_minutes)}
+                        </TableCell>
+                        {payOk ? (
+                          <TableCell className="text-right">
+                            {r.cost_pence === null ? "—" : formatPence(Number(r.cost_pence))}
+                          </TableCell>
+                        ) : null}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableScroll>
             ) : (
               <p className="text-muted-foreground text-sm">{t("training.empty")}</p>
             )}
@@ -471,54 +481,53 @@ export default async function WorkforceReportsPage({
                 </Link>
               </p>
             ) : (cost.data ?? []).length ? (
-              <table className="w-full text-left text-sm">
-                <caption className="sr-only">{t("cost.title")}</caption>
-                <thead className="text-muted-foreground">
-                  <tr>
-                    <th className="py-2 font-medium">{t("cost.property")}</th>
-                    <th className="py-2 font-medium">{t("cost.department")}</th>
-                    <th className="py-2 text-right font-medium">{t("cost.hours")}</th>
-                    <th className="py-2 text-right font-medium">{t("cost.cost")}</th>
-                    <th className="py-2 text-right font-medium">{t("cost.training")}</th>
-                  </tr>
-                </thead>
-                <tbody className="tabular-nums">
-                  {(cost.data ?? []).map((r) => (
-                    <tr
-                      key={`${r.location_id}-${r.department_id}`}
-                      className="border-border border-t"
-                    >
-                      <td className="py-2">{place.get(r.location_id) ?? "—"}</td>
-                      <td className="py-2">
-                        {r.department_id
-                          ? (deptName.get(r.department_id) ?? "—")
-                          : t("cost.noDepartment")}
-                      </td>
-                      <td className="py-2 text-right">{hours(r.worked_minutes)}</td>
-                      <td className="py-2 text-right">
-                        {formatPence(Number(r.cost_pence))}
-                        {r.uncosted_entries ? (
-                          <span className="text-muted-foreground block text-xs">
-                            {t("cost.uncosted", { n: r.uncosted_entries })}
-                          </span>
-                        ) : null}
-                      </td>
-                      <td className="py-2 text-right">
-                        {r.training_minutes ? (
-                          <>
-                            {formatPence(Number(r.training_pence))}
-                            <span className="text-muted-foreground block text-xs">
-                              {hours(r.training_minutes)}
-                            </span>
-                          </>
-                        ) : (
-                          "—"
-                        )}
-                      </td>
+              <TableScroll>
+                <Table>
+                  <caption className="sr-only">{t("cost.title")}</caption>
+                  <TableHeader>
+                    <tr>
+                      <TableHead>{t("cost.property")}</TableHead>
+                      <TableHead>{t("cost.department")}</TableHead>
+                      <TableHead className="text-right">{t("cost.hours")}</TableHead>
+                      <TableHead className="text-right">{t("cost.cost")}</TableHead>
+                      <TableHead className="text-right">{t("cost.training")}</TableHead>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </TableHeader>
+                  <TableBody className="tabular-nums">
+                    {(cost.data ?? []).map((r) => (
+                      <TableRow key={`${r.location_id}-${r.department_id}`}>
+                        <TableCell>{place.get(r.location_id) ?? "—"}</TableCell>
+                        <TableCell>
+                          {r.department_id
+                            ? (deptName.get(r.department_id) ?? "—")
+                            : t("cost.noDepartment")}
+                        </TableCell>
+                        <TableCell className="text-right">{hours(r.worked_minutes)}</TableCell>
+                        <TableCell className="text-right">
+                          {formatPence(Number(r.cost_pence))}
+                          {r.uncosted_entries ? (
+                            <span className="text-muted-foreground block text-xs">
+                              {t("cost.uncosted", { n: r.uncosted_entries })}
+                            </span>
+                          ) : null}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {r.training_minutes ? (
+                            <>
+                              {formatPence(Number(r.training_pence))}
+                              <span className="text-muted-foreground block text-xs">
+                                {hours(r.training_minutes)}
+                              </span>
+                            </>
+                          ) : (
+                            "—"
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableScroll>
             ) : (
               <p className="text-muted-foreground text-sm">{t("cost.empty")}</p>
             )}
@@ -673,31 +682,31 @@ export default async function WorkforceReportsPage({
           </CardHeader>
           <CardContent>
             <TableScroll>
-              <table className="w-full min-w-[480px] text-left text-sm">
+              <Table className="min-w-[480px]">
                 <caption className="sr-only">{t("leave.title")}</caption>
-                <thead className="text-muted-foreground">
+                <TableHeader>
                   <tr>
-                    <th className="py-2 font-medium">{t("person")}</th>
-                    <th className="py-2 text-right font-medium">{t("leave.entitlement")}</th>
-                    <th className="py-2 text-right font-medium">{t("leave.booked")}</th>
-                    <th className="py-2 text-right font-medium">{t("leave.pending")}</th>
-                    <th className="py-2 text-right font-medium">{t("leave.left")}</th>
+                    <TableHead>{t("person")}</TableHead>
+                    <TableHead className="text-right">{t("leave.entitlement")}</TableHead>
+                    <TableHead className="text-right">{t("leave.booked")}</TableHead>
+                    <TableHead className="text-right">{t("leave.pending")}</TableHead>
+                    <TableHead className="text-right">{t("leave.left")}</TableHead>
                   </tr>
-                </thead>
-                <tbody className="tabular-nums">
+                </TableHeader>
+                <TableBody className="tabular-nums">
                   {balances.map((b) => (
-                    <tr key={b.name} className="border-border border-t">
-                      <td className="py-2">{b.name}</td>
-                      <td className="py-2 text-right">{b.entitlement}</td>
-                      <td className="py-2 text-right">{b.booked}</td>
-                      <td className="py-2 text-right">{b.pending}</td>
-                      <td className="py-2 text-right font-semibold">
+                    <TableRow key={b.name}>
+                      <TableCell>{b.name}</TableCell>
+                      <TableCell className="text-right">{b.entitlement}</TableCell>
+                      <TableCell className="text-right">{b.booked}</TableCell>
+                      <TableCell className="text-right">{b.pending}</TableCell>
+                      <TableCell className="text-right font-semibold">
                         {b.left < 0 ? <Badge tone="warning">{b.left}</Badge> : b.left}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </TableScroll>
           </CardContent>
         </Card>

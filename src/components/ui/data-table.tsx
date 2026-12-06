@@ -23,7 +23,10 @@ export function TableBody(props: React.HTMLAttributes<HTMLTableSectionElement>) 
 /** Body rows highlight on hover; the last row's cells have no bottom border. */
 export function TableRow({ className, ...props }: React.HTMLAttributes<HTMLTableRowElement>) {
   return (
-    <tr className={cn("hover:bg-tint/45 [&:last-child>td]:border-b-0", className)} {...props} />
+    <tr
+      className={cn("hover:bg-tint/45 [&:last-child>:is(td,th)]:border-b-0", className)}
+      {...props}
+    />
   );
 }
 
@@ -39,6 +42,21 @@ export function TableHead({
         "bg-table-head text-muted-foreground px-3 py-[11px] text-left text-xs font-semibold first:rounded-l-md last:rounded-r-md",
         className,
       )}
+      {...props}
+    />
+  );
+}
+
+/** Row header: a body cell that names its row, without the header-row background. */
+export function TableRowHead({
+  className,
+  scope = "row",
+  ...props
+}: React.ThHTMLAttributes<HTMLTableCellElement>) {
+  return (
+    <th
+      scope={scope}
+      className={cn("border-border border-b px-3 py-3 text-left font-medium", className)}
       {...props}
     />
   );

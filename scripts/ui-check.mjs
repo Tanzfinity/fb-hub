@@ -4,6 +4,7 @@
 //
 // Usage (the app must be running, for example with `pnpm start`):
 //   HELP_DEMO_PASSWORD=... node scripts/ui-check.mjs <outDir>
+// Optional: UI_CHECK_PAGES=staff/pay,/admin/businesses limits the run to those pages.
 //
 // Signs in as the showcase demo owner and only browses: nothing is saved to the demo.
 // The password is never printed or stored.
@@ -41,6 +42,20 @@ const PAGES = [
   "settings",
 ].map((p) => ({ name: p.replaceAll("/", "-"), url: `${base}/app/${org}/${p}` }));
 PAGES.push({ name: "help", url: `${base}/help` });
+
+// UI_CHECK_PAGES (comma-separated) replaces the list above. Paths are relative to
+// /app/<org>; a path starting with "/" is used as-is from the base URL.
+if (process.env.UI_CHECK_PAGES) {
+  PAGES.length = 0;
+  for (const p of process.env.UI_CHECK_PAGES.split(",")
+    .map((x) => x.trim())
+    .filter(Boolean)) {
+    PAGES.push({
+      name: p.replace(/^\//, "").replaceAll("/", "-") || "home",
+      url: p.startsWith("/") ? `${base}${p}` : `${base}/app/${org}/${p}`,
+    });
+  }
+}
 
 const WIDTHS = [360, 1440];
 const THEMES = ["light", "dark"];
