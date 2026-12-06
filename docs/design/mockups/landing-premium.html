@@ -1,0 +1,370 @@
+<title>Taventra landing preview</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">
+<style>
+html,body{background:#f4f6f8}
+
+/* VOICE premium enterprise: calm, exact, confident
+   IDEA the live landing page, restructured: the product itself is the hero, and it is already working when you arrive
+   PICTURE a full dashboard preview in the hero that counts up, flags a fridge and receives a phone briefing
+   COLOUR project tokens: navy #14263d, background #f4f6f8, surface #fff, ink #172435, muted #5a6a7e, teal #21a397 (text #137a71); premium partner: sea-glass #8fd3cb on navy, deep navy #0e1b2c for depth
+   TYPE Manrope only: 800 for display, 600 for labels, 400-500 for reading
+   LAYOUT desktop: text left, dashboard right; tablet: stacked, dashboard full width; phone: dashboard simplifies to the key cards */
+@property --n{syntax:'<integer>';inherits:false;initial-value:0}
+body{margin:0}
+*{box-sizing:border-box}
+.pg{font-family:Manrope,system-ui,sans-serif;color:#172435;background:#f4f6f8;-webkit-font-smoothing:antialiased}
+.w{max-width:1600px;margin:0 auto;padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+a{color:inherit}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:16px 26px;border-radius:10px;font-weight:700;text-decoration:none;font-size:16px;transition:transform .2s,box-shadow .2s,background .2s}
+.btn:hover{transform:translateY(-1px)}
+.gold{background:#21a397;color:#101a29;box-shadow:0 8px 24px rgba(33,163,151,.30)}
+.gold:hover{background:#2bb5a8;box-shadow:0 12px 30px rgba(33,163,151,.42)}
+.ghost{border:1px solid rgba(248,245,239,.28);color:#f4f6f8}
+.ghost:hover{border-color:#8fd3cb}
+.navy{background:linear-gradient(160deg,#14263d 0%,#0e1b2c 100%);color:#f4f6f8}
+.lab{font-size:13px;font-weight:600;color:#137a71;letter-spacing:.01em}
+.h2{margin:12px 0 0;font-size:clamp(30px,3vw,42px);line-height:1.12;letter-spacing:-.022em;font-weight:800;max-width:26ch;text-wrap:balance}
+.lead{font-size:17px;line-height:1.65;color:#5a6a7e;max-width:52ch;text-wrap:pretty}
+.rule{width:56px;height:2px;background:linear-gradient(90deg,#21a397,#8fd3cb);transform-origin:left;animation:draw 1s .2s cubic-bezier(.2,.7,.2,1) both}
+/* hero entrance */
+.rise{animation:rise .8s cubic-bezier(.2,.7,.2,1) both}
+.d1{animation-delay:.08s}.d2{animation-delay:.16s}.d3{animation-delay:.24s}.d4{animation-delay:.32s}
+/* realistic devices */
+.ip{--w:250px;position:relative;width:var(--w);flex:none;aspect-ratio:71.5/147.5;border-radius:calc(var(--w)*.2);padding:calc(var(--w)*.036);background:linear-gradient(140deg,#5d636c 0%,#23272d 22%,#3a3f46 48%,#15181c 72%,#4b5159 100%);box-shadow:inset 0 0 0 1.2px rgba(255,255,255,.28),inset 0 0 0 3px #0a0b0d,0 1px 0 rgba(255,255,255,.08),0 50px 80px -28px rgba(3,10,20,.7),0 22px 34px -16px rgba(3,10,20,.5)}
+.ip::before{content:"";position:absolute;left:-2.5px;top:18%;width:3px;height:5%;border-radius:2px 0 0 2px;background:linear-gradient(90deg,#1d2025,#50565e);box-shadow:0 calc(var(--w)*.13) 0 #3a3f46,0 calc(var(--w)*.13) 0 0 #3a3f46,0 calc(var(--w)*.28) 0 #3a3f46}
+.ip::after{content:"";position:absolute;right:-2.5px;top:28%;width:3px;height:14%;border-radius:0 2px 2px 0;background:linear-gradient(90deg,#50565e,#1d2025)}
+.ip .scr{position:relative;height:100%;border-radius:calc(var(--w)*.165);overflow:hidden;background:#fff;display:flex;flex-direction:column;font-size:calc(var(--w)*.05);color:#172435}
+.ip .island{position:absolute;top:calc(var(--w)*.04);left:50%;transform:translateX(-50%);width:32%;height:calc(var(--w)*.1);background:#000;border-radius:999px;z-index:5;box-shadow:inset 0 0 0 1px #111}
+.ip .island::after{content:"";position:absolute;right:14%;top:30%;width:calc(var(--w)*.04);height:calc(var(--w)*.04);border-radius:50%;background:radial-gradient(circle at 35% 35%,#2b3a55,#06080c 70%)}
+.ip .glare{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(118deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,.04) 28%,rgba(255,255,255,0) 40%);pointer-events:none;z-index:6}
+.ip .home{position:absolute;bottom:calc(var(--w)*.025);left:50%;transform:translateX(-50%);width:36%;height:calc(var(--w)*.016);border-radius:9px;background:#14181e;z-index:5}
+.sb{display:flex;justify-content:space-between;align-items:center;padding:calc(var(--w)*.05) calc(var(--w)*.09) 0;height:calc(var(--w)*.15);font-weight:700;font-size:calc(var(--w)*.058);flex:none}
+.sbi{display:flex;gap:calc(var(--w)*.02);align-items:center}
+.apph{padding:calc(var(--w)*.03) calc(var(--w)*.06) calc(var(--w)*.04);flex:none}
+.apph small{display:block;font-size:.78em;color:#5a6a7e;font-weight:600}
+.apph b{font-size:1.32em;letter-spacing:-.02em}
+.appb{flex:1;min-height:0;padding:0 calc(var(--w)*.06);overflow:hidden}
+.tabs5{flex:none;display:flex;justify-content:space-around;border-top:1px solid #e2e8f0;padding:calc(var(--w)*.03) 0 calc(var(--w)*.075);font-size:.72em;color:#5a6a7e;background:#fbfcfd}
+.tabs5 span{display:flex;flex-direction:column;align-items:center;gap:3px}
+.tabs5 span::before{content:"";width:calc(var(--w)*.06);height:calc(var(--w)*.06);border-radius:5px;background:#cfd8e2}
+.tabs5 .on{color:#137a71;font-weight:700}.tabs5 .on::before{background:#21a397}
+.mb{position:relative;width:100%;animation:lift 1.1s .2s cubic-bezier(.2,.7,.2,1) both}
+.lid{position:relative;background:#030405;border-radius:14px 14px 3px 3px;padding:10px 10px 8px;box-shadow:0 0 0 1px #2d3137,0 0 0 2.5px #8d939b,0 0 0 3px #4a4f56,inset 0 0 0 1px #16181c,0 50px 80px -34px rgba(0,0,0,.8)}
+.lid .glare{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(118deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,.04) 22%,rgba(255,255,255,0) 38%);pointer-events:none;z-index:3}
+.mbar{position:relative;display:flex;align-items:center;justify-content:space-between;height:1.9em;padding:0 1em;background:rgba(236,239,243,.96);font-size:0.95em;color:#1b2330;border-bottom:0.1em solid #dfe3e8}
+.mbar .l{display:flex;gap:1.1em}.mbar .l b{font-weight:800}
+.mbar .r{display:flex;gap:0.9em;align-items:center}
+.notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:13%;height:100%;background:#030405;border-radius:0 0 0.7em 0.7em}
+.notch::after{content:"";position:absolute;top:50%;left:50%;width:0.6em;height:0.6em;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 38% 35%,#5a6f94 0 12%,#1a2232 45%,#07090c 75%)}
+.base{position:relative;height:12px;margin:0 -4%;background:linear-gradient(#f5f6f8 0%,#dfe2e6 18%,#c3c8ce 55%,#a2a8b0 85%,#878d95 100%);border-radius:2px 2px 18px 18px/2px 2px 11px 11px;box-shadow:inset 0 1px 0 #fff,inset 0 -1px 1px rgba(0,0,0,.25),0 30px 34px -18px rgba(0,0,0,.7)}
+.base::before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:14%;height:5px;border-radius:0 0 8px 8px;background:linear-gradient(#9da3ab,#c8cdd3);box-shadow:inset 0 1px 1px rgba(0,0,0,.18)}
+.facts{position:relative;z-index:2;margin-top:-58px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.fact{display:flex;gap:16px;align-items:flex-start;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:22px 22px 24px;box-shadow:0 24px 48px -28px rgba(11,26,46,.35);animation:rise .8s cubic-bezier(.2,.7,.2,1) both}
+.fact .fi{width:44px;height:44px;border-radius:12px;background:#e7f5f3;color:#137a71;display:flex;align-items:center;justify-content:center;flex:none}
+.fact b{display:block;font-size:16px;line-height:1.35;color:#172435}
+.fact span{display:block;margin-top:6px;font-size:14px;line-height:1.5;color:#5a6a7e}
+.tab{position:relative;border-radius:30px;padding:16px;background:#0c0e11;box-shadow:inset 0 0 0 1.5px #5a6068,inset 0 0 0 3.5px #1c1f24,0 50px 80px -34px rgba(11,26,46,.45),0 20px 30px -18px rgba(11,26,46,.3)}
+.tab::before{content:"";position:absolute;left:7px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#34445e,#0a0c10 70%)}
+.tab .tscr{border-radius:16px;overflow:hidden;background:#f4f6f8;position:relative}
+.tab .glare{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(120deg,rgba(255,255,255,.18),rgba(255,255,255,0) 32%);pointer-events:none}
+/* dashboard preview */
+.dash{position:relative;aspect-ratio:552/337;container-type:inline-size;background:#f4f6f8;border-radius:3px 3px 0 0;overflow:hidden;color:#172435}
+.dz{font-size:calc(100cqw / 80);height:100%;display:flex;flex-direction:column}
+.bar3{display:flex;gap:0.6em;align-items:center;padding:0.9em 1.2em;background:linear-gradient(#f3f4f6,#e6e9ed);border-bottom:0.1em solid #d6dbe1}
+.bar3 i{width:1em;height:1em;border-radius:50%;background:#cfd5dd}
+.rail{width:5.8em;background:#14263d;display:flex;flex-direction:column;align-items:center;gap:0.6em;padding:1.2em 0;font-size:0.9em;color:#b9c5d4;flex:none}
+.rail span{padding:0.6em 0.2em}
+/*r*/.rail .on{background:#21a397;color:#101a29;border-radius:0.6em;font-weight:700;padding:0.6em 0.5em}
+.kpi{background:#fff;border:0.1em solid #e2e8f0;border-radius:1.2em;padding:1.2em 1.4em;animation:rise .7s cubic-bezier(.2,.7,.2,1) both}
+.kpi small{display:block;font-size:1.1em;color:#5a6a7e;font-weight:600}
+.num{font-size:2.6em;font-weight:800;letter-spacing:-.02em;animation:count 1.8s .6s cubic-bezier(.2,.7,.2,1) both;counter-reset:n var(--n)}
+.num::after{content:counter(n)}
+@keyframes count{from{--n:0}to{--n:var(--to)}}
+.alert{display:flex;gap:1em;align-items:center;padding:1em 1.2em;border-radius:1em;font-size:1.3em;animation:slide .6s cubic-bezier(.2,.7,.2,1) both}
+.alert b{font-weight:700}
+.dot{width:0.8em;height:0.8em;border-radius:50%;flex:none}
+.pulse{animation:pulse 2s 2.2s ease-in-out infinite}
+.bars{display:flex;align-items:flex-end;gap:0.7em;height:7.8em}
+.bars i{flex:1;background:#14263d;border-radius:0.3em 0.3em 0 0;transform-origin:bottom;animation:grow 1s cubic-bezier(.2,.7,.2,1) both}
+.bars i:last-child{background:#21a397}
+.phone{position:absolute;right:-4%;bottom:0;animation:float 1s 1.4s cubic-bezier(.2,.7,.2,1) both;z-index:2}
+.toast{margin-top:10px;background:#e8f3ee;color:#0d5a3f;border-radius:8px;padding:.7em;font-weight:700;font-size:calc(var(--w)*.058);animation:pop .5s 2.6s cubic-bezier(.2,.7,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes lift{from{opacity:0;transform:translateY(36px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes slide{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes float{from{opacity:0;transform:translateY(40px) rotate(4deg)}to{opacity:1;transform:rotate(-2deg)}}
+@keyframes pop{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(178,59,59,.45)}50%{box-shadow:0 0 0 6px rgba(178,59,59,0)}}
+@keyframes draw{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes fadein{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes flip{0%,30%{background:#3a4d66}40%,100%{background:#21a397}}
+@keyframes knob{0%,30%{transform:translateX(0)}40%,100%{transform:translateX(16px)}}
+/* modules: tabs by job */
+.tabs input{position:absolute;opacity:0;pointer-events:none}
+.tl{display:flex;flex-wrap:wrap;gap:8px;border-bottom:1px solid #e2e8f0;padding-bottom:0}
+.tl label{padding:12px 16px;font-weight:700;font-size:15px;color:#5b6676;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .2s,border-color .2s}
+.tl label:hover{color:#172435}
+.panel{display:none;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:0;margin-top:8px}
+.mod{padding:22px 22px 22px 0;border-bottom:1px solid #e2e8f0;animation:fadein .5s cubic-bezier(.2,.7,.2,1) both;display:flex;gap:14px}
+.mod:nth-child(2){animation-delay:.06s}.mod:nth-child(3){animation-delay:.12s}.mod:nth-child(4){animation-delay:.18s}.mod:nth-child(5){animation-delay:.24s}.mod:nth-child(6){animation-delay:.3s}
+.mod h3{margin:0 0 6px;font-size:17px}
+.mod p{margin:0;font-size:14px;line-height:1.55;color:#5a6a7e}
+.ic{width:34px;height:34px;border-radius:9px;background:#14263d;color:#8fd3cb;display:flex;align-items:center;justify-content:center;flex:none;font-size:13px;font-weight:800}
+#t1:checked~.tl label[for=t1],#t2:checked~.tl label[for=t2],#t3:checked~.tl label[for=t3],#t4:checked~.tl label[for=t4],#t5:checked~.tl label[for=t5]{color:#172435;border-color:#21a397}
+#t1:checked~.p1,#t2:checked~.p2,#t3:checked~.p3,#t4:checked~.p4,#t5:checked~.p5{display:grid}
+.tabs input:focus-visible~.tl{outline:2px solid #14263d;outline-offset:4px}
+.sw{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid rgba(248,245,239,.12);font-size:14px}
+.tg{width:36px;height:20px;border-radius:999px;background:#3a4d66;position:relative;animation:flip 6s infinite}
+.tg::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;animation:knob 6s infinite}
+.step{flex:1 1 260px;min-width:0;padding-top:28px;border-top:1px solid #e2e8f0;position:relative}
+.step::before{content:"";position:absolute;top:-1px;left:0;width:44px;height:2px;background:#21a397;transform-origin:left;transition:width .6s cubic-bezier(.2,.7,.2,1)}
+.step:hover::before{width:100%}
+.step .k{width:44px;height:44px;border-radius:50%;border:1.5px solid #21a397;color:#137a71;font-size:17px;font-weight:800;display:flex;align-items:center;justify-content:center;transition:background .3s,color .3s}
+.step:hover .k{background:#21a397;color:#fff}
+.step h3{margin:18px 0 6px;font-size:18px;letter-spacing:-.01em}
+.step p{margin:0;color:#5a6a7e;line-height:1.6;max-width:34ch;text-wrap:pretty}
+.ticks{margin:28px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:14px;font-size:16px;line-height:1.55;max-width:50ch}
+.ticks li{display:flex;gap:12px;align-items:flex-start}
+.ticks li::before{content:"";flex:none;width:22px;height:22px;margin-top:1px;border-radius:50%;background:#e7f5f3 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath d='M6.5 11.3l3 3 6-6.4' fill='none' stroke='%23137a71' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/22px no-repeat}
+@keyframes rv{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+@supports (animation-timeline:view()){
+.rv{animation:rv linear both;animation-timeline:view();animation-range:entry 5% entry 70%}
+.ticks li{animation:rv linear both;animation-timeline:view();animation-range:entry 0% entry 90%}
+.step::before{animation:grow2 linear both;animation-timeline:view();animation-range:entry 30% cover 45%}
+}
+@keyframes grow2{from{transform:scaleX(0)}to{transform:none}}
+.card{background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;transition:transform .3s,box-shadow .3s}
+.card:hover{transform:translateY(-3px);box-shadow:0 20px 40px rgba(11,26,46,.08)}
+@media (min-width:1600px){.phone .ip{--w:220px!important}}
+@media (max-width:980px){
+.facts{grid-template-columns:1fr}
+.mb{width:100%;margin-right:0}
+.hcol{flex:none!important;max-width:none!important;margin-left:0!important}
+.herog{flex-direction:column}
+.phone .ip{--w:200px!important}
+}
+@media (max-width:640px){
+.mbar .l span{display:none}
+.herog{padding-bottom:84px!important}
+.hcol{padding-bottom:40px!important}
+.phone{right:-2%}.phone .ip{--w:122px!important}
+.facts{gap:14px}
+.ip[style*="--w:230px"]{--w:150px!important}
+.navl{display:none!important}
+.btn{width:100%;justify-content:center}
+}
+@media (prefers-reduced-motion:reduce){
+*,*::before,*::after{animation:none!important;transition:none!important}
+.num{--n:var(--to)}
+}
+</style>
+
+<div class="pg">
+
+<section class="navy" style="position:relative;overflow:hidden">
+<div aria-hidden="true" style="position:absolute;inset:0;background:radial-gradient(60rem 30rem at 85% 0%,rgba(143,211,203,.14),transparent 60%),radial-gradient(40rem 30rem at 0% 100%,rgba(33,163,151,.08),transparent 60%)"></div>
+<header class="w" style="position:relative;display:flex;align-items:center;gap:28px;padding-top:24px;padding-bottom:24px">
+<div style="display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.01em"><span aria-hidden="true" style="width:30px;height:30px;border-radius:8px;background:#21a397;display:flex;align-items:center;justify-content:center;color:#101a29;font-size:14px">T</span>Taventra Hub</div>
+<nav aria-label="Main" class="navl" style="display:flex;gap:28px;margin-left:24px;font-size:15px;color:#b9c5d4"><a href="#" style="text-decoration:none">Product</a><a href="#" style="text-decoration:none">Modules</a><a href="#" style="text-decoration:none">Integrations</a><a href="#" style="text-decoration:none">Getting started</a></nav>
+<div style="margin-left:auto;display:flex;gap:10px;align-items:center"><a href="#" style="text-decoration:none;font-size:15px;color:#e7ecf2;padding:10px 12px">Sign in</a><a class="btn gold" href="#" style="padding:10px 18px;font-size:15px;width:auto">Try the demo</a></div>
+</header>
+
+<div class="w herog" style="position:relative;display:flex;gap:48px;align-items:center;padding-top:28px;padding-bottom:84px">
+<div style="flex:1 1 400px;min-width:0">
+<div class="rule"></div>
+<p class="rise" style="margin:18px 0 0;font-size:14px;font-weight:600;color:#8fd3cb">Hospitality operations, in one place</p>
+<h1 class="rise d1" style="margin:12px 0 0;font-size:clamp(38px,3.2vw,64px);line-height:1.05;letter-spacing:-.035em;font-weight:800;text-wrap:balance">Run every shift to your standard.</h1>
+<p class="rise d2" style="margin:18px 0 0;font-size:17px;line-height:1.6;color:#c3ceda;max-width:46ch">Checklists, temperatures, rota, handovers and procedures for hotels, restaurants and bars, on the manager's laptop and every team member's phone.</p>
+<div class="rise d3" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:26px"><a class="btn gold" href="#">Try the live demo</a><a class="btn ghost" href="#">Request access</a></div>
+<p class="rise d4" style="margin:14px 0 0;font-size:14px;color:#93a3b6">No sign-up for the demo. Access is by invitation while we onboard each business personally.</p>
+</div>
+
+<div class="hcol" style="flex:0 1 max(572px,46%);min-width:0;width:100%;margin-left:auto;position:relative;padding-bottom:64px">
+<div class="mb" role="img" aria-label="Taventra overview on a laptop for a hotel and brasserie: 23 arrivals, 140 covers, 37 people on shift, an open fridge alert and a week of checks, with a phone showing today's briefing"><div class="lid"><div class="dash"><div class="dz">
+<div class="mbar" aria-hidden="true"><div class="l"><b>Taventra Hub</b><span>File</span><span>Edit</span><span>View</span><span >History</span></div><div class="notch"></div><div class="r"><svg viewBox="0 0 16 12" width="1.2em" height="0.9em" aria-hidden="true"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0zM3.4 6.8a6.5 6.5 0 0 1 9.2 0l-1.2 1.2a4.8 4.8 0 0 0-6.8 0zM1.2 4.6a9.6 9.6 0 0 1 13.6 0l-1.2 1.2a7.9 7.9 0 0 0-11.2 0z" fill="currentColor"/></svg><svg viewBox="0 0 26 12" width="2em" height="0.9em" aria-hidden="true"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="16" height="8" rx="1.6" fill="currentColor"/><rect x="23.5" y="4" width="1.8" height="4" rx=".8" fill="currentColor" opacity=".5"/></svg><span>Sun 6 Dec 14:20</span></div></div>
+<div class="bar3"><i></i><i></i><i></i><span style="margin:0 auto;font-size:1.1em;color:#5a6a7e;background:#fff;border:0.1em solid #dfe3e8;border-radius:0.6em;padding:0.3em 4em">Taventra Hub</span></div>
+<div style="display:flex;flex:1;min-height:0">
+<div class="rail"><span class="on">Home</span><span>Shift</span><span>Safety</span><span>People</span><span>Property</span><span>Reports</span></div>
+<div style="flex:1;min-width:0;padding:1.8em 1.8em 2.2em;background:#f4f6f8">
+<div style="font-size:1.1em;font-weight:600;color:#137a71">Sunday 06/12/2026, Oakmere House</div>
+<div style="font-size:2em;font-weight:800;letter-spacing:-.02em;margin:0.2em 0 1.4em">Good afternoon, Priya.</div>
+<div class="kpis" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1em">
+<div class="kpi" style="animation-delay:.5s"><small>Arrivals</small><div class="num" style="--to:23"></div></div>
+<div class="kpi" style="animation-delay:.6s"><small>Covers tonight</small><div class="num" style="--to:140"></div></div>
+<div class="kpi" style="animation-delay:.7s"><small>On shift</small><div class="num" style="--to:37"></div></div>
+<div class="kpi" style="animation-delay:.8s"><small>Checks done</small><div style="display:flex;align-items:baseline;gap:0.2em"><div class="num" style="--to:86"></div><span style="font-size:1.4em;font-weight:700;color:#5a6a7e">%</span></div></div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:1em;margin-top:1em">
+<div style="flex:1 1 22em;min-width:0;background:#fff;border:0.1em solid #e2e8f0;border-radius:1.2em;padding:1.2em">
+<div style="font-size:1.2em;font-weight:700;margin-bottom:0.8em">Needs you now</div>
+<div class="alert" style="background:#fbecec;animation-delay:1.3s"><span class="dot pulse" style="background:#b23b3b"></span><span><b>Walk-in fridge 6.8°C</b><br><span style="color:#7c3030">Action open, duty manager</span></span></div>
+<div class="alert" style="background:#fbf3e3;margin-top:0.6em;animation-delay:1.5s"><span class="dot" style="background:#b07a1a"></span><span><b>4 leave requests</b> waiting</span></div>
+<div class="alert" style="background:#eef2f6;margin-top:0.6em;animation-delay:1.7s"><span class="dot" style="background:#14263d"></span><span><b>Wedding sheet</b> signed, v3</span></div>
+</div>
+<div class="chart" style="flex:1 1 20em;min-width:0;background:#fff;border:0.1em solid #e2e8f0;border-radius:1.2em;padding:1.2em">
+<div style="font-size:1.2em;font-weight:700;margin-bottom:1em">Checks on time, 7 days</div>
+<div class="bars" aria-hidden="true"><i style="height:82%;animation-delay:.9s"></i><i style="height:78%;animation-delay:.95s"></i><i style="height:88%;animation-delay:1s"></i><i style="height:74%;animation-delay:1.05s"></i><i style="height:91%;animation-delay:1.1s"></i><i style="height:84%;animation-delay:1.15s"></i><i style="height:62%;animation-delay:1.2s"></i></div>
+<div style="display:flex;justify-content:space-between;font-size:1em;color:#5a6a7e;margin-top:0.5em"><span>Sun</span><span>Today</span></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div><div class="glare"></div></div><div class="base"></div></div>
+<div class="phone" aria-hidden="true"><div class="ip" style="--w:194px"><div class="scr"><div class="island"></div><div class="sb"><span>09:30</span><span class="sbi"><svg viewBox="0 0 18 12" width="1.3em" height=".9em" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg><svg viewBox="0 0 16 12" width="1.2em" height=".9em" aria-hidden="true"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0z M3.4 6.8a6.5 6.5 0 0 1 9.2 0l-1.3 1.3a4.7 4.7 0 0 0-6.6 0z M1.1 4.5a9.8 9.8 0 0 1 13.8 0l-1.3 1.3a8 8 0 0 0-11.2 0z" fill="currentColor"/></svg><svg viewBox="0 0 27 13" width="1.9em" height=".95em" aria-hidden="true"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".45"/><rect x="2" y="2" width="17" height="9" rx="2" fill="currentColor"/><path d="M25 4.5v4c.8-.3 1.5-1 1.5-2s-.7-1.7-1.5-2z" fill="currentColor" opacity=".5"/></svg></span></div>
+<div class="apph"><small>Briefing, Sunday</small><b>Today at Oakmere</b></div>
+<div class="appb"><div style="background:#f4f6f8;border-radius:10px;padding:9px;line-height:1.45;color:#36485e">Wedding show-round at 14:00. 140 covers tonight; allergen board updated.</div><div style="margin-top:8px;line-height:1.5;color:#36485e;font-size:.92em"><b style="color:#172435">Today</b><br>Lunch 62 covers<br>Dinner 140 covers<br>Bar closes 23:30</div><div class="toast">Read and confirmed</div></div>
+<div class="tabs5"><span>Home</span><span>Checks</span><span class="on">Briefing</span><span>Me</span></div>
+<div class="home"></div><div class="glare"></div></div></div></div>
+</div>
+</div>
+</section>
+
+<section class="w" aria-label="Key facts">
+<ul class="facts" style="list-style:none;padding:0;margin-bottom:0">
+<li class="fact" style="animation-delay:1.2s"><span class="fi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="14" height="10" rx="1.5"/><path d="M1 17h16"/><rect x="17" y="8" width="6" height="12" rx="1.5"/><path d="M19.5 17.5h1"/></svg></span><div><b>Works in the browser on laptops, tablets and phones</b><span>Nothing to install. Your team signs in from the phone they already carry.</span></div></li>
+<li class="fact" style="animation-delay:1.35s"><span class="fi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0"/><path d="M5.5 12a10 10 0 0 1 13 0"/><path d="M9 15.5a5 5 0 0 1 6 0"/><circle cx="12" cy="19" r="1"/><path d="M3 3l18 18"/></svg></span><div><b>Checklists keep working without signal</b><span>Answers are kept on the phone and sent as soon as it reconnects.</span></div></li>
+<li class="fact" style="animation-delay:1.5s"><span class="fi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 4 5.5v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10v-6z"/><rect x="9" y="10.5" width="6" height="5" rx="1"/><path d="M10.2 10.5V9a1.8 1.8 0 0 1 3.6 0v1.5"/></svg></span><div><b>Each business's data kept separate, by role</b><span>People see only what their role and department allow.</span></div></li>
+</ul>
+</section>
+
+<section class="w" style="padding-top:110px;display:flex;flex-wrap:wrap;gap:56px;align-items:center">
+<div style="flex:1 1 400px;min-width:0">
+<p class="lab rv">For managers</p>
+<h2 class="h2 rv">Know what needs attention before it becomes a problem.</h2>
+<p class="lead rv" style="margin:18px 0 0">The Action Centre brings overdue checks, out-of-range readings, procedures to approve and open handover issues into one list, most urgent first.</p>
+<ul class="ticks">
+<li>See every property you look after and switch between them in one click.</li>
+<li>Out-of-range temperatures raise a corrective action that stays open until it is resolved.</li>
+<li>Procedures are approved before staff see them, and you can see who has read each version.</li>
+</ul>
+</div>
+<div class="rv" style="flex:1 1 520px;min-width:0" role="img" aria-label="A tablet showing two property cards: Oakmere House needs attention, Oakmere Brasserie on track"><div class="tab"><div class="tscr"><div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;padding:8px 16px 0;color:#172435"><span>14:20</span><span>100%</span></div><div style="padding:10px 18px 4px;font-size:18px;font-weight:800;letter-spacing:-.02em">All properties</div><div style="padding:8px 18px 18px">
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">
+<div style="border-radius:12px;background:#fff;border:1px solid #e2e8f0;padding:16px;border-top:3px solid #b23b3b">
+<div style="display:flex;justify-content:space-between;align-items:center"><b>Oakmere House</b><span style="font-size:11px;font-weight:700;color:#8f2d2d;background:#fbecec;border-radius:999px;padding:3px 8px">Needs attention</span></div>
+<div style="display:flex;gap:18px;margin:14px 0 10px"><div><div style="font-size:24px;font-weight:800">85%</div><div style="font-size:11px;color:#5a6a7e">Occupancy</div></div><div><div style="font-size:24px;font-weight:800">37</div><div style="font-size:11px;color:#5a6a7e">On shift</div></div></div>
+<div style="font-size:13px;display:flex;justify-content:space-between;border-top:1px solid #edf1f5;padding-top:8px"><span>Checklists</span><b style="color:#b23b3b">2 of 7</b></div></div>
+<div style="border-radius:12px;background:#fff;border:1px solid #e2e8f0;padding:16px;border-top:3px solid #127250">
+<div style="display:flex;justify-content:space-between;align-items:center"><b>Brasserie</b><span style="font-size:11px;font-weight:700;color:#0d5a3f;background:#e8f3ee;border-radius:999px;padding:3px 8px">On track</span></div>
+<div style="display:flex;gap:18px;margin:14px 0 10px"><div><div style="font-size:24px;font-weight:800">140</div><div style="font-size:11px;color:#5a6a7e">Covers</div></div><div><div style="font-size:24px;font-weight:800">8</div><div style="font-size:11px;color:#5a6a7e">On shift</div></div></div>
+<div style="font-size:13px;display:flex;justify-content:space-between;border-top:1px solid #edf1f5;padding-top:8px"><span>Labour vs budget</span><b>£610 of £720</b></div></div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px;font-size:12px"><div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:10px"><div style="color:#5a6a7e">Approvals waiting</div><b style="font-size:20px">13</b></div><div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:10px"><div style="color:#5a6a7e">Repairs open</div><b style="font-size:20px">6</b></div><div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:10px"><div style="color:#5a6a7e">Events this week</div><b style="font-size:20px">3</b></div></div></div><div class="glare"></div></div></div></div>
+</section>
+
+<section class="w" style="padding-top:110px;display:flex;flex-wrap:wrap-reverse;gap:56px;align-items:center">
+<div class="rv" style="flex:1 1 420px;min-width:0;display:flex;gap:28px;justify-content:center;padding:20px 0 60px" role="img" aria-label="Two phones: logging a hot cupboard temperature of 66°C, within limits, and reporting a food safety issue">
+<div class="ip" style="--w:230px;transform:rotate(-4deg)"><div class="scr"><div class="island"></div><div class="sb"><span>07:04</span><span class="sbi"><svg viewBox="0 0 18 12" width="1.3em" height=".9em" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg><svg viewBox="0 0 16 12" width="1.2em" height=".9em" aria-hidden="true"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0z M3.4 6.8a6.5 6.5 0 0 1 9.2 0l-1.3 1.3a4.7 4.7 0 0 0-6.6 0z M1.1 4.5a9.8 9.8 0 0 1 13.8 0l-1.3 1.3a8 8 0 0 0-11.2 0z" fill="currentColor"/></svg><svg viewBox="0 0 27 13" width="1.9em" height=".95em" aria-hidden="true"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".45"/><rect x="2" y="2" width="17" height="9" rx="2" fill="currentColor"/><path d="M25 4.5v4c.8-.3 1.5-1 1.5-2s-.7-1.7-1.5-2z" fill="currentColor" opacity=".5"/></svg></span></div>
+<div class="apph"><small>Kitchen, Brasserie</small><b>Temperatures</b></div>
+<div class="appb"><div style="background:#f4f6f8;border-radius:12px;padding:11px"><div style="color:#5a6a7e;font-size:.85em">Hot cupboard, 63°C or above</div><div style="font-size:2.3em;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin-top:4px">66°C</div><div style="color:#0d5a3f;font-weight:700;font-size:.9em">Within limits</div></div>
+<div style="margin-top:10px;line-height:2;font-size:.92em"><div style="display:flex;justify-content:space-between;border-bottom:1px solid #edf1f5"><span>Fridge 1</span><b>3.1°C</b></div><div style="display:flex;justify-content:space-between;border-bottom:1px solid #edf1f5"><span>Fridge 2</span><b>4.0°C</b></div><div style="display:flex;justify-content:space-between;border-bottom:1px solid #edf1f5"><span>Freezer</span><b>-19.4°C</b></div><div style="display:flex;justify-content:space-between;border-bottom:1px solid #edf1f5"><span>Walk-in</span><b style="color:#b23b3b">6.8°C</b></div><div style="display:flex;justify-content:space-between;border-bottom:1px solid #edf1f5"><span>Bar fridge</span><b>3.6°C</b></div><div style="display:flex;justify-content:space-between"><span>Blast chiller</span><span style="color:#5a6a7e">due 15:00</span></div></div>
+<div style="margin-top:10px;background:#21a397;color:#101a29;border-radius:10px;text-align:center;padding:9px;font-weight:700">Record a reading</div></div>
+<div class="tabs5"><span>Home</span><span class="on">Checks</span><span>Rota</span><span>Me</span></div><div class="home"></div><div class="glare"></div></div></div>
+<div class="ip" style="--w:230px;transform:rotate(4deg) translateY(40px)"><div class="scr"><div class="island"></div><div class="sb"><span>12:16</span><span class="sbi"><svg viewBox="0 0 18 12" width="1.3em" height=".9em" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg><svg viewBox="0 0 16 12" width="1.2em" height=".9em" aria-hidden="true"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0z M3.4 6.8a6.5 6.5 0 0 1 9.2 0l-1.3 1.3a4.7 4.7 0 0 0-6.6 0z M1.1 4.5a9.8 9.8 0 0 1 13.8 0l-1.3 1.3a8 8 0 0 0-11.2 0z" fill="currentColor"/></svg><svg viewBox="0 0 27 13" width="1.9em" height=".95em" aria-hidden="true"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".45"/><rect x="2" y="2" width="17" height="9" rx="2" fill="currentColor"/><path d="M25 4.5v4c.8-.3 1.5-1 1.5-2s-.7-1.7-1.5-2z" fill="currentColor" opacity=".5"/></svg></span></div>
+<div class="apph"><small>Oakmere Brasserie</small><b>Report an issue</b></div>
+<div class="appb"><div style="display:grid;gap:7px;font-size:.95em"><span style="border:1px solid #e2e8f0;border-radius:10px;padding:9px 11px">Maintenance</span><span style="border:1px solid #e2e8f0;border-radius:10px;padding:9px 11px">Accident or injury</span><span style="border:2px solid #21a397;background:#effaf8;border-radius:10px;padding:8px 10px;font-weight:700">Food safety</span><span style="border:1px solid #e2e8f0;border-radius:10px;padding:9px 11px">Guest complaint</span><span style="border:1px solid #e2e8f0;border-radius:10px;padding:9px 11px">Stock</span></div>
+<div style="margin-top:10px;border:1px dashed #b8c4d1;border-radius:10px;padding:9px;text-align:center;color:#5a6a7e">Add a photo</div><div style="margin-top:8px;border:1px solid #e2e8f0;border-radius:10px;padding:9px;color:#5a6a7e;min-height:3.2em">Walk-in reads 6.8°C, door seal loose</div><div style="margin-top:10px;background:#21a397;color:#101a29;border-radius:10px;text-align:center;padding:9px;font-weight:700">Send to duty manager</div></div>
+<div class="tabs5"><span>Home</span><span>Checks</span><span class="on">Report</span><span>Me</span></div><div class="home"></div><div class="glare"></div></div></div>
+</div>
+<div style="flex:1 1 400px;min-width:0">
+<p class="lab rv">For your team</p>
+<h2 class="h2 rv">Built for busy shifts, on the phone in their pocket.</h2>
+<p class="lead rv" style="margin:18px 0 0">Large buttons, short steps and clear status, so checks get done properly in the middle of service.</p>
+<ul class="ticks">
+<li>Read today's briefing and confirm it with one tap.</li>
+<li>Report an issue in seconds, with a photo; the right manager is told straight away.</li>
+<li>Tick off checks and record temperatures, with alerts when something needs them.</li>
+</ul>
+</div>
+</section>
+
+<section class="w" style="padding-top:130px">
+<div style="display:flex;flex-wrap:wrap;gap:24px 56px;align-items:flex-end;justify-content:space-between">
+<div class="rv" style="flex:1 1 520px;min-width:0"><p class="lab">Twenty modules, five jobs</p><h2 class="h2" style="max-width:24ch">Everything a shift needs, switched on as you need it.</h2></div>
+</div>
+<div class="tabs" style="margin-top:40px">
+<input type="radio" name="mt" id="t1" checked><input type="radio" name="mt" id="t2"><input type="radio" name="mt" id="t3"><input type="radio" name="mt" id="t4"><input type="radio" name="mt" id="t5">
+<div class="tl" role="presentation"><label for="t1">Run the shift</label><label for="t2">Food safety</label><label for="t3">People and pay</label><label for="t4">Property</label><label for="t5">Know-how and reports</label></div>
+<div class="panel p1">
+<div class="mod"><span class="ic">01</span><div><h3>Checklists</h3><p>Opening, closing, cleaning and food safety checks, scheduled for each property.</p></div></div>
+<div class="mod"><span class="ic">02</span><div><h3>Tasks</h3><p>One-off and repeating jobs for a person or a role, with due dates and comments.</p></div></div>
+<div class="mod"><span class="ic">03</span><div><h3>Daily briefings</h3><p>Publish today's briefing; the team reads it on their phone and confirms with one tap.</p></div></div>
+<div class="mod"><span class="ic">04</span><div><h3>Shift handovers</h3><p>Notes and issues for the next shift, acknowledged by the incoming manager.</p></div></div>
+<div class="mod"><span class="ic">05</span><div><h3>Issues and incidents</h3><p>Anyone reports a problem with a photo; managers assign an owner and close it with a note.</p></div></div>
+<div class="mod"><span class="ic">06</span><div><h3>Phone alerts</h3><p>Notifications on phones and computers when something needs someone, even with the app closed.</p></div></div>
+</div>
+<div class="panel p2">
+<div class="mod"><span class="ic">07</span><div><h3>Temperatures and actions</h3><p>Safe ranges on every reading; anything outside raises an action for the manager.</p></div></div>
+<div class="mod"><span class="ic">08</span><div><h3>Cleaning and deliveries</h3><p>Cleaning schedules, goods-in checks, photo evidence and records you can print for an inspection.</p></div></div>
+<div class="mod"><span class="ic">09</span><div><h3>Allergens</h3><p>The 14 allergens for every ingredient and dish. Only the Head Chef approves changes.</p></div></div>
+<div class="mod"><span class="ic">10</span><div><h3>Audits and inspections</h3><p>Score walk-rounds from templates; every failed point becomes an action with an owner.</p></div></div>
+</div>
+<div class="panel p3">
+<div class="mod"><span class="ic">11</span><div><h3>Rota and leave</h3><p>Plan and publish the week, with open shifts, leave, staffing levels and Working Time warnings.</p></div></div>
+<div class="mod"><span class="ic">12</span><div><h3>Clocking and timesheets</h3><p>Clock in on a tablet or with a QR code, record breaks and approve timesheets against the rota.</p></div></div>
+<div class="mod"><span class="ic">13</span><div><h3>HR and pay</h3><p>Personal details and pay rates behind two-step sign-in, labour cost and a payroll export.</p></div></div>
+<div class="mod"><span class="ic">14</span><div><h3>Team records</h3><p>Profiles, onboarding, certificates with expiry reminders and a skills matrix.</p></div></div>
+</div>
+<div class="panel p4">
+<div class="mod"><span class="ic">15</span><div><h3>Equipment and maintenance</h3><p>Report a fault with a photo, assign the repair and keep each job's history and cost.</p></div></div>
+<div class="mod"><span class="ic">16</span><div><h3>Stock</h3><p>Record deliveries and waste, see what to reorder and run stocktakes a manager signs off.</p></div></div>
+<div class="mod"><span class="ic">17</span><div><h3>Events and function sheets</h3><p>Bookings, function sheets from templates and every issued version kept.</p></div></div>
+</div>
+<div class="panel p5">
+<div class="mod"><span class="ic">18</span><div><h3>Procedures (SOPs)</h3><p>Write, approve and publish procedures; staff read and acknowledge each version.</p></div></div>
+<div class="mod"><span class="ic">19</span><div><h3>Assistant</h3><p>Staff ask questions in their own words and get answers from your published procedures, with the source.</p></div></div>
+<div class="mod"><span class="ic">20</span><div><h3>Reports</h3><p>Checks, tasks, issues and hours across your properties, including the rota against hours worked.</p></div></div>
+</div>
+</div>
+
+<div class="navy" style="margin-top:56px;border-radius:20px;padding:40px max(4vw,16px);display:flex;flex-wrap:wrap;gap:40px;align-items:center">
+<div style="flex:1 1 380px;min-width:0"><h3 style="margin:0;font-size:28px;letter-spacing:-.02em;line-height:1.15">Start small. Switch on more when you are ready.</h3><p style="margin:12px 0 0;color:#c3ceda;line-height:1.6">Most businesses begin with checklists, briefings and the rota, and add food safety, allergens or stock later. Nothing to install.</p></div>
+<div style="flex:1 1 340px;min-width:0" aria-hidden="true">
+<div class="sw"><span>Checklists</span><span class="tg" style="animation-delay:-6s"></span></div>
+<div class="sw"><span>Rota and leave</span><span class="tg" style="animation-delay:-5s"></span></div>
+<div class="sw"><span>Food safety</span><span class="tg" style="animation-delay:-3s"></span></div>
+<div class="sw"><span>Allergens</span><span class="tg" style="animation-delay:-1.5s"></span></div>
+<div class="sw" style="border:0"><span>Stock</span><span class="tg"></span></div>
+</div>
+</div>
+</section>
+
+<section class="w" style="padding-top:110px">
+<div class="card" style="padding:30px;display:flex;flex-wrap:wrap;gap:24px;align-items:center">
+<div style="flex:1 1 420px;min-width:0"><h3 style="margin:0;font-size:24px;letter-spacing:-.02em">Connect the systems you already use</h3><p style="margin:8px 0 0;color:#5a6a7e;line-height:1.55">Hotel systems, tills, accounting and payroll: see which connections are in development and which are planned.</p></div>
+<a class="btn" href="#" style="border:1px solid #14263d;color:#14263d">See integrations</a>
+</div>
+</section>
+
+<section class="w" style="padding-top:110px">
+<div class="rv"><p class="lab">How to get started</p><h2 class="h2">We set you up personally.</h2></div>
+<ol style="margin:44px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:36px">
+<li class="step rv"><div class="k">1</div><h3>Try the demo</h3><p>Explore a sample hotel straight away. No sign-up needed.</p></li>
+<li class="step rv"><div class="k">2</div><h3>Request access</h3><p>Tell us about your business. We'll get back to you.</p></li>
+<li class="step rv"><div class="k">3</div><h3>Invite your team</h3><p>We approve your account, you create your workspace and invite your team by link.</p></li>
+</ol>
+</section>
+
+<section class="w" style="padding-top:110px;padding-bottom:80px">
+<div class="navy" style="border-radius:24px;padding:64px max(5vw,16px);position:relative;overflow:hidden;text-align:center">
+<div aria-hidden="true" style="position:absolute;inset:0;background:radial-gradient(40rem 20rem at 50% 0%,rgba(143,211,203,.16),transparent 70%)"></div>
+<div style="position:relative">
+<div class="rule" style="margin:0 auto"></div>
+<h2 style="margin:22px auto 0;font-size:clamp(32px,4vw,54px);line-height:1.05;letter-spacing:-.03em;font-weight:800;max-width:760px">See it with a real shift's worth of work.</h2>
+<p style="margin:16px auto 0;color:#c3ceda;font-size:18px;line-height:1.6;max-width:620px">The demo opens a sample hotel with today's briefing, checks, an out-of-range fridge, reported issues, procedures and last night's handover.</p>
+<div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:30px"><a class="btn gold" href="#">Try the live demo</a><a class="btn ghost" href="#">Request access</a></div>
+</div>
+</div>
+</section>
+
+<footer class="navy">
+<div class="w" style="padding-top:44px;padding-bottom:44px;display:flex;flex-wrap:wrap;gap:28px 56px;font-size:14px;color:#b9c5d4">
+<div style="flex:1 1 260px"><b style="color:#f4f6f8;font-size:16px">Taventra Hub</b><p style="margin:8px 0 0;line-height:1.6">[Company name, registered address and number]</p><p style="margin:4px 0 0">[Contact email]</p></div>
+<div style="flex:2 1 420px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px"><a href="#" style="text-decoration:none">Terms of service</a><a href="#" style="text-decoration:none">Privacy notice</a><a href="#" style="text-decoration:none">Cookie notice</a><a href="#" style="text-decoration:none">Data processing</a><a href="#" style="text-decoration:none">Sub-processors</a><a href="#" style="text-decoration:none">Accessibility</a><a href="#" style="text-decoration:none">Integrations</a><a href="#" style="text-decoration:none">All legal pages</a></div>
+</div>
+</footer>
+</div>

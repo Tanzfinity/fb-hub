@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Combined dashboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.w{position:relative;background:#fff;border:2px dashed #9fb3c8;border-radius:16px;padding:18px 18px 16px;min-width:0}
+.w h2{margin:0 0 10px;font-size:17px;padding-right:110px}
+.tool{position:absolute;top:12px;right:12px;display:flex;gap:4px}
+.tool span{font-size:11px;font-weight:600;border:1px solid #cbd5e1;border-radius:6px;padding:3px 7px;background:#fff;color:#36485e}
+.tool .on{background:#14263d;color:#fff;border-color:#14263d}
+.grip{position:absolute;top:14px;left:-11px;width:18px;height:28px;border-radius:6px;background:#14263d;color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center}
+.kv{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid #edf1f5;font-size:14px}
+.row{display:flex;gap:10px;align-items:center;padding:7px 0;font-size:14px;border-top:1px solid #edf1f5}
+.tg{margin-left:auto;width:34px;height:20px;border-radius:999px;background:#21a397;position:relative;flex:none}
+.tg::after{content:"";position:absolute;top:3px;right:3px;width:14px;height:14px;border-radius:50%;background:#fff}
+.tg.off{background:#cbd5e1}.tg.off::after{right:auto;left:3px}
+.pre{flex:1;border:1px solid #e2e8f0;border-radius:10px;padding:10px;font-size:13px;text-align:center}
+.pre.sel{border:2px solid #21a397;background:#f3fbfa;font-weight:600}
+</style>
+</helmet>
+<div style="min-height:1200px;background:#eef2f6;font-family:Inter,system-ui,sans-serif;color:#172435;display:flex">
+<nav aria-label="Main" style="flex:0 0 64px;background:#14263d;display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 0;font-size:10px;color:#d6e4f0">
+<div style="width:36px;height:36px;border-radius:10px;background:#21a397;color:#101a29;font-weight:800;display:flex;align-items:center;justify-content:center;margin-bottom:8px;font-size:14px">T</div>
+<div style="padding:7px 6px;background:#21a397;color:#101a29;border-radius:8px;font-weight:700">Home</div><div style="padding:7px 0">Shift</div><div style="padding:7px 0">Safety</div><div style="padding:7px 0">People</div><div style="padding:7px 0">Property</div><div style="padding:7px 0">Reports</div>
+</nav>
+
+<main style="flex:1;min-width:0;padding:28px 32px;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px">
+<div style="flex:1;min-width:0">
+<div style="font-size:13px;font-weight:600;color:#137a71">Saturday 06/12/2026, 14:20</div>
+<h1 style="margin:2px 0 0;font-size:34px;letter-spacing:-0.02em;line-height:1.1">Good afternoon, Priya. Three things need you.</h1>
+</div>
+<div role="group" aria-label="Show" style="display:flex;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:4px;font-size:14px">
+<span style="padding:7px 12px;border-radius:7px;background:#14263d;color:#fff;font-weight:600">All properties</span><span style="padding:7px 12px">Oakmere House</span><span style="padding:7px 12px">Brasserie</span>
+</div>
+</div>
+<div style="background:#14263d;color:#fff;border-radius:12px;padding:10px 16px;display:flex;align-items:center;gap:14px;font-size:14px">
+<b>Customising your dashboard.</b><span style="color:#c9d6e2">Drag by the handle, choose a size, or hide a card. Only you see this layout.</span>
+<span style="margin-left:auto;background:#21a397;color:#101a29;border-radius:8px;padding:6px 14px;font-weight:700">Done</span>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px">
+<section class="w" style="grid-column:span 12;border-color:#b23b3b"><span class="grip" aria-hidden="true">⋮⋮</span>
+<div class="tool"><span>S</span><span>M</span><span class="on">Wide</span><span>Hide</span></div>
+<h2>Needs you now</h2>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;font-size:14px">
+<div style="background:#fbe5e5;border-radius:10px;padding:12px"><b>Walk-in fridge 6.8°C</b><div style="color:#8f2d2d">Brasserie, action open 40 min</div></div>
+<div style="background:#fbe5e5;border-radius:10px;padding:12px"><b>Night audit not done</b><div style="color:#8f2d2d">Oakmere House, overdue 15 h</div></div>
+<div style="background:#fdf1dc;border-radius:10px;padding:12px"><b>4 leave requests</b><div style="color:#6b4a0e">oldest waiting 3 days</div></div>
+</div></section>
+
+<section class="w" style="grid-column:span 6"><span class="grip" aria-hidden="true">⋮⋮</span>
+<div class="tool"><span>S</span><span class="on">M</span><span>Wide</span><span>Hide</span></div>
+<h2>Oakmere House</h2>
+<div style="display:flex;gap:22px;margin-bottom:6px"><div><div style="font-size:26px;font-weight:700">85%</div><div style="font-size:12px;color:#5a6a7e">Occupancy</div></div><div><div style="font-size:26px;font-weight:700">23</div><div style="font-size:12px;color:#5a6a7e">Arrivals</div></div><div><div style="font-size:26px;font-weight:700">37</div><div style="font-size:12px;color:#5a6a7e">On shift</div></div></div>
+<div class="kv"><span>Checklists</span><b style="color:#b23b3b">2 of 7, 5 overdue</b></div><div class="kv"><span>Labour vs budget</span><b>£2,140 of £2,300</b></div></section>
+
+<section class="w" style="grid-column:span 6"><span class="grip" aria-hidden="true">⋮⋮</span>
+<div class="tool"><span>S</span><span class="on">M</span><span>Wide</span><span>Hide</span></div>
+<h2>Oakmere Brasserie</h2>
+<div style="display:flex;gap:22px;margin-bottom:6px"><div><div style="font-size:26px;font-weight:700">140</div><div style="font-size:12px;color:#5a6a7e">Covers forecast</div></div><div><div style="font-size:26px;font-weight:700">8</div><div style="font-size:12px;color:#5a6a7e">On shift</div></div></div>
+<div class="kv"><span>Temperatures</span><b>4 of 4, 1 out of range</b></div><div class="kv"><span>Labour vs budget</span><b>£610 of £720</b></div></section>
+
+<section class="w" style="grid-column:span 7"><span class="grip" aria-hidden="true">⋮⋮</span>
+<div class="tool"><span>S</span><span class="on">M</span><span>Wide</span><span>Hide</span></div>
+<h2>Checks on time, last 7 days</h2>
+<div aria-hidden="true" style="display:flex;align-items:flex-end;gap:12px;height:120px;border-bottom:1px solid #cbd5e1">
+<div style="flex:1;height:84%;background:#14263d;border-radius:3px 3px 0 0"></div><div style="flex:1;height:80%;background:#14263d;border-radius:3px 3px 0 0"></div><div style="flex:1;height:88%;background:#14263d;border-radius:3px 3px 0 0"></div><div style="flex:1;height:74%;background:#14263d;border-radius:3px 3px 0 0"></div><div style="flex:1;height:66%;background:#14263d;border-radius:3px 3px 0 0"></div><div style="flex:1;height:60%;background:#14263d;border-radius:3px 3px 0 0"></div><div style="flex:1;height:38%;background:#21a397;border-radius:3px 3px 0 0"></div></div>
+<p style="margin:10px 0 0;font-size:14px">Slipping four days running; most misses are the night audit.</p></section>
+
+<section class="w" style="grid-column:span 5"><span class="grip" aria-hidden="true">⋮⋮</span>
+<div class="tool"><span class="on">S</span><span>M</span><span>Wide</span><span>Hide</span></div>
+<h2>Who's working now</h2>
+<div class="kv" style="border-top:0"><span>Front desk</span><b>3</b></div><div class="kv"><span>Kitchen</span><b>6</b></div><div class="kv"><span>Restaurant</span><b>5</b></div><div class="kv"><span>Late or missing</span><b style="color:#b23b3b">1</b></div></section>
+</div>
+<p style="margin:0;font-size:12px;color:#5a6a7e">Sample figures from the demo hotel; layout idea only.</p>
+</main>
+
+<aside aria-label="Customise dashboard" style="flex:0 0 330px;background:#fff;border-left:1px solid #e2e8f0;padding:24px 22px;display:flex;flex-direction:column;gap:14px">
+<h2 style="margin:0;font-size:20px">Your dashboard</h2>
+<div><div style="font-size:13px;font-weight:600;margin-bottom:8px">Start from a layout</div>
+<div style="display:flex;gap:8px"><div class="pre">Shift view</div><div class="pre sel">Owner view</div><div class="pre">Compact</div></div></div>
+<div style="font-size:13px;font-weight:600;margin-top:6px">Cards</div>
+<div>
+<div class="row" style="border-top:0">Needs you now<span class="tg"></span></div>
+<div class="row">Property cards<span class="tg"></span></div>
+<div class="row">Checks on time<span class="tg"></span></div>
+<div class="row">Who's working now<span class="tg"></span></div>
+<div class="row">Today's arrivals and departures<span class="tg off"></span></div>
+<div class="row">Approvals waiting<span class="tg off"></span></div>
+<div class="row">Repairs open<span class="tg off"></span></div>
+<div class="row">Events this week<span class="tg off"></span></div>
+<div class="row">Allergen changes<span class="tg off"></span></div>
+<div class="row">Labour vs budget<span class="tg off"></span></div>
+</div>
+<p style="margin:0;font-size:12px;color:#5a6a7e;line-height:1.5">Only cards for switched-on modules you have permission for are listed.</p>
+<div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
+<span style="text-align:center;background:#14263d;color:#fff;border-radius:10px;padding:11px;font-weight:600;font-size:14px">Save my layout</span>
+<span style="text-align:center;border:1px solid #cbd5e1;border-radius:10px;padding:10px;font-size:14px">Set as the default for new managers</span>
+<span style="text-align:center;font-size:13px;color:#137a71">Reset to the business default</span>
+</div>
+</aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

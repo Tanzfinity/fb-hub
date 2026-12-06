@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Shared pieces</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+/* The shared building blocks every page uses, restyled to match Dashboard final.
+   Tokens are the app's existing ones (globals.css); only shape, depth and the piece designs change. */
+body{margin:0}
+*{box-sizing:border-box}
+.wrap{width:1440px;display:grid;grid-template-columns:1fr 1fr;font-family:Inter,system-ui,sans-serif;font-size:14px;-webkit-font-smoothing:antialiased}
+.th{--bg:#f4f6f8;--sf:#fff;--sm:#edf1f5;--bd:#e2e8f0;--bd2:#edf1f5;--in:#7d8ca3;--fg:#172435;--mu:#5a6a7e;--pr:#14263d;--prf:#fff;--ac:#21a397;--acf:#101a29;--act:#137a71;--tint:#e7f5f3;--tintf:#0f5f58;
+  --ok:#127250;--wa:#865810;--da:#b23b3b;--info:#2b6399;--leave:#6b3fa8;--sh:0 1px 2px rgba(11,26,46,.05);--thd:#f4f7fa;
+  background:var(--bg);color:var(--fg);padding:36px 40px 44px}
+.dark{--bg:#101a29;--sf:#1b293b;--sm:#22344b;--bd:#344357;--bd2:#2a3a50;--in:#6b7c93;--fg:#f1f5f9;--mu:#a8b6c7;--pr:#2bb5a9;--prf:#101a29;--ac:#1c9b91;--acf:#101a29;--act:#3cc2b6;--tint:#173a3e;--tintf:#8fe0d6;
+  --ok:#4cc895;--wa:#e8b45c;--da:#f08585;--info:#79aee3;--leave:#b79af0;--sh:none;--thd:#22344b}
+.mode{font-size:12px;font-weight:700;color:var(--mu);margin-bottom:18px}
+h1{margin:0;font-size:26px;letter-spacing:-.02em;font-weight:700}
+.ph{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:22px}
+.ph p{margin:4px 0 0;color:var(--mu)}
+.ph>.row{flex:none;flex-wrap:nowrap}
+.back{display:inline-flex;gap:6px;align-items:center;color:var(--act);font-weight:600;font-size:13px;margin-bottom:8px}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:16px;box-shadow:var(--sh)}
+.ch{display:flex;justify-content:space-between;align-items:center;padding:18px 20px 0}
+.ch h2{margin:0;font-size:16px;font-weight:700}
+.ch p{margin:2px 0 0;color:var(--mu);font-size:13px}
+.cb{padding:16px 20px 20px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:10px;font-weight:600;font-size:13px;border:1px solid transparent}
+.b-pr{background:var(--pr);color:var(--prf)}
+.b-ac{background:var(--ac);color:var(--acf)}
+.b-ol{border-color:var(--ac);color:var(--act);background:var(--sf)}
+.b-se{border-color:var(--bd);color:var(--fg);background:var(--sf)}
+.b-gh{color:var(--fg)}
+.b-de{background:var(--da);color:#fff}
+.dark .b-de{color:#101a29}
+.pill{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font-size:11px;font-weight:700;border-radius:999px;padding:3px 10px;border:1px solid}
+.p-da{color:var(--da);background:color-mix(in srgb,var(--da) 10%,transparent);border-color:color-mix(in srgb,var(--da) 28%,transparent)}
+.p-wa{color:var(--wa);background:color-mix(in srgb,var(--wa) 10%,transparent);border-color:color-mix(in srgb,var(--wa) 28%,transparent)}
+.p-ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,transparent);border-color:color-mix(in srgb,var(--ok) 28%,transparent)}
+.p-in{color:var(--info);background:color-mix(in srgb,var(--info) 10%,transparent);border-color:color-mix(in srgb,var(--info) 28%,transparent)}
+.p-le{color:var(--leave);background:color-mix(in srgb,var(--leave) 10%,transparent);border-color:color-mix(in srgb,var(--leave) 28%,transparent)}
+.p-ne{color:var(--mu);background:var(--sm);border-color:var(--bd)}
+.lbl{font-size:12px;font-weight:600;color:var(--mu);margin:18px 0 8px}
+.lbl:first-child{margin-top:0}
+.seg{display:inline-flex;gap:4px}
+.seg span{padding:8px 16px;border-radius:9px;color:var(--mu);font-weight:600;font-size:13px}
+.seg .on{background:var(--tint);color:var(--tintf)}
+.ul{display:flex;gap:24px;border-bottom:1px solid var(--bd2)}
+.ul span{padding:0 2px 10px;color:var(--mu);font-weight:600;font-size:13px}
+.ul .on{color:var(--act);box-shadow:inset 0 -2px var(--ac)}
+.ul em{font-style:normal;background:var(--sm);color:var(--fg);border-radius:8px;padding:0 6px;font-size:11px;margin-left:6px}
+.fld{display:flex;flex-direction:column;gap:6px;flex:1;min-width:0}
+.fld label{font-size:13px;font-weight:600}
+.inp{height:42px;border:1.5px solid var(--in);border-radius:10px;background:var(--sf);display:flex;align-items:center;gap:10px;padding:0 14px;color:var(--fg)}
+.inp.ph2{color:var(--mu);border-color:var(--bd);border-width:1px}
+.inp.err{border-color:var(--da)}
+.hint{font-size:12px;color:var(--mu)}
+.hint.e{color:var(--da);font-weight:600}
+.kpis{display:grid;grid-template-columns:1fr 1fr}
+.kpi{display:flex;gap:14px;padding:20px}
+.kpi+.kpi{border-left:1px solid var(--bd2)}
+.ki{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
+.kl{color:var(--mu);font-size:13px}
+.kv{display:flex;align-items:center;gap:10px;margin-top:4px}
+.kv b{font-size:26px;letter-spacing:-.02em}
+.kf{margin-top:10px;color:var(--mu);font-size:12px}
+.kf b{color:var(--fg)}
+table{width:100%;border-collapse:collapse}
+th{background:var(--thd);text-align:left;font-size:12px;font-weight:600;color:var(--mu);padding:11px 12px}
+th:first-child{border-radius:10px 0 0 10px}th:last-child{border-radius:0 10px 10px 0}
+td{padding:12px;border-bottom:1px solid var(--bd2)}
+tr:last-child td{border-bottom:0}
+tr.hv td{background:color-mix(in srgb,var(--tint) 45%,transparent)}
+.it{display:flex;gap:10px;align-items:center}
+.ic{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
+.it b{display:block;font-weight:600}
+.it small{display:block;color:var(--mu);font-size:12px}
+.mut{color:var(--mu)}
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:26px 20px}
+.empty i{width:52px;height:52px;border-radius:50%;background:var(--tint);color:var(--act);display:flex;align-items:center;justify-content:center}
+.empty b{font-size:15px}
+.empty p{margin:0;color:var(--mu);max-width:36ch}
+.alert{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;border:1px solid;font-size:13px}
+.a-wa{color:var(--fg);background:color-mix(in srgb,var(--wa) 9%,var(--sf));border-color:color-mix(in srgb,var(--wa) 30%,transparent)}
+.a-wa svg{color:var(--wa);flex:none}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.stack{display:flex;flex-direction:column;gap:16px}
+</style>
+</helmet>
+<div class="wrap">
+<!-- LIGHT -->
+<section class="th">
+<div class="mode">Light</div>
+<span class="back"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>Food safety</span>
+<div class="ph"><div><h1>Fridge and freezer temperatures</h1><p>Readings for Oakmere House. Anything outside the limit asks for a corrective action.</p></div><div class="row"><span class="btn b-se">Export</span><span class="btn b-ac"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add reading</span></div></div>
+
+<div class="stack">
+<div class="card kpis">
+<div class="kpi"><span class="ki" style="background:var(--tint);color:var(--act)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/></svg></span><div><div class="kl">Readings today</div><div class="kv"><b>34</b><span class="pill p-ok">On time</span></div><div class="kf">Expected by now: <b>36</b></div></div></div>
+<div class="kpi"><span class="ki" style="background:color-mix(in srgb,var(--da) 12%,transparent);color:var(--da)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 9v4M12 17v.01M10.3 3.9L2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></span><div><div class="kl">Out of limit</div><div class="kv"><b>1</b><span class="pill p-da">Action open</span></div><div class="kf">Walk-in fridge, <b>6.8°C</b></div></div></div>
+</div>
+
+<div class="card">
+<div class="ch"><div><h2>Readings</h2><p>Newest first</p></div><span class="btn b-gh" style="height:32px;padding:0 10px">This week<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></span></div>
+<div class="cb">
+<div class="seg" style="margin-bottom:12px"><span class="on">All units</span><span>Fridges</span><span>Freezers</span></div>
+<div class="ul" style="margin-bottom:14px"><span class="on">All<em>34</em></span><span>Kitchen<em>22</em></span><span>Bar<em>12</em></span></div>
+<div class="inp ph2" style="margin-bottom:14px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Search by unit or person</div>
+<table>
+<thead><tr><th>Unit</th><th>Reading</th><th>Taken</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td><div class="it"><span class="ic" style="background:color-mix(in srgb,var(--da) 12%,transparent);color:var(--da)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/></svg></span><span><b>Walk-in fridge</b><small>Kitchen</small></span></div></td><td style="font-weight:600">6.8°C</td><td class="mut">14:08, Sam P.</td><td><span class="pill p-da">Out of limit</span></td></tr>
+<tr class="hv"><td><div class="it"><span class="ic" style="background:var(--tint);color:var(--act)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/></svg></span><span><b>Bar fridge 2</b><small>Bar</small></span></div></td><td style="font-weight:600">3.1°C</td><td class="mut">13:52, Jordan K.</td><td><span class="pill p-ok">In limit</span></td></tr>
+<tr><td><div class="it"><span class="ic" style="background:var(--sm);color:var(--mu)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span><b>Chest freezer</b><small>Kitchen</small></span></div></td><td class="mut">Not taken</td><td class="mut">Due 14:00</td><td><span class="pill p-wa">Overdue</span></td></tr>
+</tbody></table>
+</div></div>
+
+<div class="g2">
+<div class="card"><div class="cb">
+<div class="lbl">Buttons</div>
+<div class="row"><span class="btn b-pr">Save</span><span class="btn b-ac">Add reading</span><span class="btn b-ol">Customise</span><span class="btn b-se">Cancel</span><span class="btn b-gh">Skip</span><span class="btn b-de">Delete</span></div>
+<div class="lbl">Labels</div>
+<div class="row"><span class="pill p-da">Urgent</span><span class="pill p-wa">High</span><span class="pill p-ne">Normal</span><span class="pill p-ok">Done</span><span class="pill p-in">Draft</span><span class="pill p-le">On leave</span></div>
+</div></div>
+<div class="card"><div class="cb">
+<div class="fld" style="margin-bottom:12px"><label>Reading (°C)</label><div class="inp">6.8</div><span class="hint">Fridges should be 5°C or below.</span></div>
+<div class="fld"><label>Corrective action</label><div class="inp err" style="color:var(--mu)">Say what you did</div><span class="hint e">Add what you did before saving.</span></div>
+</div></div>
+</div>
+
+<div class="g2">
+<div class="card"><div class="empty"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg></i><b>Nothing waiting</b><p>New approvals will show here.</p><span class="btn b-ol" style="height:34px">Open the Action Centre</span></div></div>
+<div class="card"><div class="cb"><div class="alert a-wa"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 9v4M12 17v.01M10.3 3.9L2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span><b>Chest freezer reading is late.</b> It was due at 14:00.</span></div></div></div>
+</div>
+</div>
+</section>
+
+<!-- DARK: identical markup, dark tokens -->
+<section class="th dark">
+<div class="mode">Dark</div>
+<span class="back"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>Food safety</span>
+<div class="ph"><div><h1>Fridge and freezer temperatures</h1><p>Readings for Oakmere House. Anything outside the limit asks for a corrective action.</p></div><div class="row"><span class="btn b-se">Export</span><span class="btn b-ac"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add reading</span></div></div>
+
+<div class="stack">
+<div class="card kpis">
+<div class="kpi"><span class="ki" style="background:var(--tint);color:var(--act)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/></svg></span><div><div class="kl">Readings today</div><div class="kv"><b>34</b><span class="pill p-ok">On time</span></div><div class="kf">Expected by now: <b>36</b></div></div></div>
+<div class="kpi"><span class="ki" style="background:color-mix(in srgb,var(--da) 12%,transparent);color:var(--da)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 9v4M12 17v.01M10.3 3.9L2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></span><div><div class="kl">Out of limit</div><div class="kv"><b>1</b><span class="pill p-da">Action open</span></div><div class="kf">Walk-in fridge, <b>6.8°C</b></div></div></div>
+</div>
+
+<div class="card">
+<div class="ch"><div><h2>Readings</h2><p>Newest first</p></div><span class="btn b-gh" style="height:32px;padding:0 10px">This week<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></span></div>
+<div class="cb">
+<div class="seg" style="margin-bottom:12px"><span class="on">All units</span><span>Fridges</span><span>Freezers</span></div>
+<div class="ul" style="margin-bottom:14px"><span class="on">All<em>34</em></span><span>Kitchen<em>22</em></span><span>Bar<em>12</em></span></div>
+<div class="inp ph2" style="margin-bottom:14px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Search by unit or person</div>
+<table>
+<thead><tr><th>Unit</th><th>Reading</th><th>Taken</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td><div class="it"><span class="ic" style="background:color-mix(in srgb,var(--da) 12%,transparent);color:var(--da)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/></svg></span><span><b>Walk-in fridge</b><small>Kitchen</small></span></div></td><td style="font-weight:600">6.8°C</td><td class="mut">14:08, Sam P.</td><td><span class="pill p-da">Out of limit</span></td></tr>
+<tr class="hv"><td><div class="it"><span class="ic" style="background:var(--tint);color:var(--act)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/></svg></span><span><b>Bar fridge 2</b><small>Bar</small></span></div></td><td style="font-weight:600">3.1°C</td><td class="mut">13:52, Jordan K.</td><td><span class="pill p-ok">In limit</span></td></tr>
+<tr><td><div class="it"><span class="ic" style="background:var(--sm);color:var(--mu)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span><b>Chest freezer</b><small>Kitchen</small></span></div></td><td class="mut">Not taken</td><td class="mut">Due 14:00</td><td><span class="pill p-wa">Overdue</span></td></tr>
+</tbody></table>
+</div></div>
+
+<div class="g2">
+<div class="card"><div class="cb">
+<div class="lbl">Buttons</div>
+<div class="row"><span class="btn b-pr">Save</span><span class="btn b-ac">Add reading</span><span class="btn b-ol">Customise</span><span class="btn b-se">Cancel</span><span class="btn b-gh">Skip</span><span class="btn b-de">Delete</span></div>
+<div class="lbl">Labels</div>
+<div class="row"><span class="pill p-da">Urgent</span><span class="pill p-wa">High</span><span class="pill p-ne">Normal</span><span class="pill p-ok">Done</span><span class="pill p-in">Draft</span><span class="pill p-le">On leave</span></div>
+</div></div>
+<div class="card"><div class="cb">
+<div class="fld" style="margin-bottom:12px"><label>Reading (°C)</label><div class="inp">6.8</div><span class="hint">Fridges should be 5°C or below.</span></div>
+<div class="fld"><label>Corrective action</label><div class="inp err" style="color:var(--mu)">Say what you did</div><span class="hint e">Add what you did before saving.</span></div>
+</div></div>
+</div>
+
+<div class="g2">
+<div class="card"><div class="empty"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg></i><b>Nothing waiting</b><p>New approvals will show here.</p><span class="btn b-ol" style="height:34px">Open the Action Centre</span></div></div>
+<div class="card"><div class="cb"><div class="alert a-wa"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 9v4M12 17v.01M10.3 3.9L2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span><b>Chest freezer reading is late.</b> It was due at 14:00.</span></div></div></div>
+</div>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1380}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

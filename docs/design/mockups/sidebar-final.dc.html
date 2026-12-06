@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Sidebar final grouping</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.g{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px 18px}
+.g h3{margin:0;font-size:16px;display:flex;gap:10px;align-items:center}
+.sw{width:12px;height:12px;border-radius:4px;flex:none}
+.g ul{margin:10px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.g li{display:flex;justify-content:space-between;gap:12px}
+.g li span{color:#5a6a7e;font-size:12px}
+.it{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:8px;font-size:13px;color:#172435}
+.on{background:#e3f4f2;color:#0f5f58;font-weight:600}
+.gh{padding:10px 10px 3px;font-size:12px;font-weight:600;color:#5a6a7e;display:flex;justify-content:space-between}
+.bd{margin-left:auto;background:#14263d;color:#fff;border-radius:10px;padding:0 7px;font-size:11px;font-weight:600}
+.opt{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid #e2e8f0;border-radius:12px}
+.opt.sel{border:2px solid #21a397;background:#f3fbfa}
+.dot{width:16px;height:16px;border-radius:50%;border:2px solid #94a3b8;flex:none;margin-top:2px}
+.sel .dot{border:5px solid #21a397}
+</style>
+</helmet>
+<div style="width:1440px;box-sizing:border-box;padding:40px;background:#f4f6f8;font-family:Inter,system-ui,sans-serif;color:#172435;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:36px">
+
+<div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+<div>
+<h1 style="margin:0;font-size:34px;line-height:1.1;letter-spacing:-0.02em">One set of groups, three ways to show it</h1>
+<p style="margin:8px 0 0;font-size:16px;color:#5a6a7e;max-width:640px">All 21 pages sorted by the job a manager is doing. Each manager picks the menu style they like; the groups stay the same, so the team can still point each other to "People, then Timesheets".</p>
+</div>
+
+<div class="g" style="border-color:#14263d">
+<h3><span class="sw" style="background:#14263d"></span>Always at the top</h3>
+<ul><li>Overview<span>your dashboard</span></li><li>Today<span>this shift, live</span></li><li>Approvals<span>leave, swaps, timesheets, allergen sign-off</span></li></ul>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px">
+<div class="g"><h3><span class="sw" style="background:#21a397"></span>Shift</h3>
+<ul><li>Checklists &amp; tasks</li><li>Briefings</li><li>Handovers &amp; issues</li></ul></div>
+<div class="g"><h3><span class="sw" style="background:#c2410c"></span>Safety</h3>
+<ul><li>Food safety<span>temperatures, cleaning</span></li><li>Allergens</li><li>Audits</li></ul></div>
+<div class="g"><h3><span class="sw" style="background:#4f6fd1"></span>People</h3>
+<ul><li>Rota &amp; leave</li><li>Clock in</li><li>Timesheets</li><li>Team</li></ul></div>
+<div class="g"><h3><span class="sw" style="background:#8a5cc2"></span>Property</h3>
+<ul><li>Repairs</li><li>Stock</li><li>Events</li></ul></div>
+<div class="g"><h3><span class="sw" style="background:#b08900"></span>Know-how</h3>
+<ul><li>SOPs &amp; knowledge</li><li>Assistant</li></ul></div>
+<div class="g"><h3><span class="sw" style="background:#5a6a7e"></span>Reports</h3>
+<ul><li>Reports<span>one page, tabs inside</span></li></ul></div>
+</div>
+
+<div class="g" style="background:#edf1f5;border-color:#edf1f5">
+<h3>At the foot of every style</h3>
+<ul><li>Properties &amp; departments</li><li>Settings &amp; permissions</li><li>Help</li></ul>
+</div>
+<p style="margin:0;font-size:14px;color:#36485e;line-height:1.5">Rules that keep it short: a group only appears when one of its modules is switched on and the person has permission for a page in it. A group with a single page shows as a plain link. Approval counts follow the page wherever it sits.</p>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:18px;min-width:0">
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start">
+
+<div style="display:flex;flex-direction:column;gap:8px"><b style="font-size:14px">List</b>
+<nav aria-label="List style" style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:10px 6px">
+<div class="it on">Overview</div><div class="it">Today</div><div class="it">Approvals<span class="bd">13</span></div>
+<div class="gh"><span>Shift</span><span aria-hidden="true">▾</span></div>
+<div class="it">Checklists &amp; tasks</div><div class="it">Briefings</div><div class="it">Handovers</div>
+<div class="gh"><span>Safety</span><span aria-hidden="true">▾</span></div>
+<div class="it">Food safety</div><div class="it">Allergens</div><div class="it">Audits</div>
+<div class="gh"><span>People</span><span aria-hidden="true">▸</span></div>
+<div class="gh"><span>Property</span><span aria-hidden="true">▸</span></div>
+<div class="gh"><span>Know-how</span><span aria-hidden="true">▸</span></div>
+<div class="it" style="margin-top:4px">Reports</div>
+</nav></div>
+
+<div style="display:flex;flex-direction:column;gap:8px"><b style="font-size:14px">Rail</b>
+<nav aria-label="Rail style" style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;display:flex;overflow:hidden;min-height:430px">
+<div style="width:52px;background:#14263d;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 0;font-size:10px;color:#d6e4f0">
+<div style="padding:7px 0">Home</div><div style="padding:7px 0">Shift</div><div style="padding:7px 0">Safety</div>
+<div style="padding:7px 4px;background:#21a397;color:#101a29;border-radius:8px;font-weight:700">People</div>
+<div style="padding:7px 0">Property</div><div style="padding:7px 0">Know</div><div style="padding:7px 0">Reports</div></div>
+<div style="flex:1;padding:10px 4px;min-width:0"><div style="font-weight:700;font-size:14px;padding:0 8px 6px">People</div>
+<div class="it on">Rota &amp; leave</div><div class="it">Clock in</div><div class="it">Timesheets</div><div class="it">Team</div></div>
+</nav></div>
+
+<div style="display:flex;flex-direction:column;gap:8px"><b style="font-size:14px">Search and shortcuts</b>
+<nav aria-label="Search style" style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:10px 6px">
+<div style="margin:0 4px 8px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;color:#5a6a7e">Jump to… Ctrl K</div>
+<div class="it on">Overview</div><div class="it">Today</div><div class="it">Approvals<span class="bd">13</span></div>
+<div class="gh"><span>My shortcuts</span><span style="color:#137a71">Edit</span></div>
+<div class="it">Rota &amp; leave</div><div class="it">Food safety</div><div class="it">Events</div>
+<div class="gh"><span>All tools</span></div>
+<div style="font-size:12px;color:#36485e;padding:2px 10px;line-height:1.7">Shift · Safety · People · Property · Know-how · Reports</div>
+</nav></div>
+</div>
+
+<section class="g" style="padding:22px">
+<h2 style="margin:0;font-size:20px">Where a manager chooses</h2>
+<p style="margin:4px 0 14px;font-size:14px;color:#5a6a7e">Settings, then My preferences, then Menu style. Saved to the person, on every device. New users start on List.</p>
+<div style="display:flex;flex-direction:column;gap:10px">
+<div class="opt sel"><span class="dot"></span><div><b>List</b><div style="font-size:13px;color:#5a6a7e">Everything visible, groups open and close. Best for new managers.</div></div></div>
+<div class="opt"><span class="dot"></span><div><b>Rail</b><div style="font-size:13px;color:#5a6a7e">Slim bar of groups; more room for the rota and reports.</div></div></div>
+<div class="opt"><span class="dot"></span><div><b>Search and shortcuts</b><div style="font-size:13px;color:#5a6a7e">Type to jump; pin the pages you use most.</div></div></div>
+</div>
+<p style="margin:14px 0 0;font-size:13px;color:#5a6a7e">Ctrl K search works in all three styles. On phones nothing changes: the bottom tabs stay as they are.</p>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
