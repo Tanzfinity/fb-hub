@@ -66,6 +66,10 @@
   --dept-amber: #a87500;
   --dept-green: #2f8a4c;
   --dept-slate: #64748b;
+
+  /* Landing page only: used on navy surfaces / the navy gradient */
+  --sea-glass: #8fd3cb;
+  --navy-deep: #0e1b2c;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -177,6 +181,8 @@
   --color-leave: var(--leave);
   --color-logo-plate: var(--logo-plate);
   --color-ring: var(--ring);
+  --color-sea-glass: var(--sea-glass);
+  --color-navy-deep: var(--navy-deep);
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
