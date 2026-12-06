@@ -1,0 +1,38 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { Card, CardContent, CardHeader, CardTitle } from "./card";
+
+describe("Card", () => {
+  it("has the new shape and depth", () => {
+    const html = renderToStaticMarkup(<Card>x</Card>);
+    expect(html).toContain("rounded-lg");
+    expect(html).toContain("border");
+    expect(html).toContain("shadow-md");
+  });
+
+  it("renders the action after the title block in the same row", () => {
+    const html = renderToStaticMarkup(
+      <CardHeader action={<button>Pick</button>}>
+        <CardTitle>Title</CardTitle>
+      </CardHeader>,
+    );
+    expect(html).toContain("flex-row");
+    expect(html).toContain("gap-3");
+    expect(html.indexOf("Title")).toBeLessThan(html.indexOf("Pick"));
+  });
+
+  it("does not add a row container without an action", () => {
+    const html = renderToStaticMarkup(
+      <CardHeader>
+        <CardTitle>Title</CardTitle>
+      </CardHeader>,
+    );
+    expect(html).not.toContain("flex-row");
+    expect(html).toContain("p-5");
+  });
+
+  it("styles title and content", () => {
+    expect(renderToStaticMarkup(<CardTitle>T</CardTitle>)).toContain("font-bold");
+    expect(renderToStaticMarkup(<CardContent>T</CardContent>)).toContain("px-5 pb-5");
+  });
+});

@@ -1,20 +1,21 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
-import { AlertTriangle, CheckCircle2, Info, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Info, XCircle, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { IconCircle } from "@/components/ui/icon-circle";
 
 const badgeVariants = cva(
-  "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2.5 py-0.5 text-xs font-medium [&_svg]:size-3.5",
+  "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-bold sm:text-xs [&_svg]:size-3.5",
   {
     variants: {
       tone: {
-        neutral: "bg-surface-muted text-muted-foreground",
-        success: "bg-success/12 text-success",
-        warning: "bg-warning/12 text-warning",
-        danger: "bg-danger/12 text-danger",
-        info: "bg-info/12 text-info",
-        leave: "bg-leave/12 text-leave",
-        accent: "bg-accent/15 text-foreground",
+        neutral: "border-border bg-surface-muted text-muted-foreground",
+        success: "border-success/28 bg-success/10 text-success",
+        warning: "border-warning/28 bg-warning/10 text-warning",
+        danger: "border-danger/28 bg-danger/10 text-danger",
+        info: "border-info/28 bg-info/10 text-info",
+        leave: "border-leave/28 bg-leave/10 text-leave",
+        accent: "border-accent/30 bg-tint text-tint-foreground",
       },
     },
     defaultVariants: { tone: "neutral" },
@@ -58,10 +59,10 @@ export function Alert({
 }) {
   const Icon = alertIcons[tone];
   const toneClass = {
-    info: "border-info/30 bg-info/8",
-    success: "border-success/30 bg-success/8",
-    warning: "border-warning/30 bg-warning/8",
-    danger: "border-danger/30 bg-danger/8",
+    info: "border-info/30 bg-info/9",
+    success: "border-success/30 bg-success/9",
+    warning: "border-warning/30 bg-warning/9",
+    danger: "border-danger/30 bg-danger/9",
   }[tone];
   const iconClass = {
     info: "text-info",
@@ -100,20 +101,16 @@ export function EmptyState({
   body,
   action,
 }: {
-  icon?: React.ComponentType<{ className?: string }>;
+  icon?: LucideIcon;
   title: string;
   body?: string;
   action?: React.ReactNode;
 }) {
   return (
     <div className="flex flex-col items-center gap-3 px-6 py-10 text-center">
-      {Icon ? (
-        <div className="bg-surface-muted flex size-12 items-center justify-center rounded-full">
-          <Icon className="text-muted-foreground size-6" />
-        </div>
-      ) : null}
-      <p className="font-medium">{title}</p>
-      {body ? <p className="text-muted-foreground max-w-sm text-sm">{body}</p> : null}
+      {Icon ? <IconCircle icon={Icon} size="lg" tone="accent" /> : null}
+      <p className="text-[15px] font-bold">{title}</p>
+      {body ? <p className="text-muted-foreground max-w-[36ch] text-sm">{body}</p> : null}
       {action}
     </div>
   );
