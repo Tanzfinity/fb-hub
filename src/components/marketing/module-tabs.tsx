@@ -19,13 +19,7 @@ export type ModuleTabGroup = {
  * Module groups as accessible tabs. Before hydration (and with JavaScript off) the tablist is
  * hidden and every group shows stacked with its heading; once mounted, one panel shows at a time.
  */
-export function ModuleTabs({
-  groups,
-  ariaLabel,
-}: {
-  groups: ModuleTabGroup[];
-  ariaLabel?: string;
-}) {
+export function ModuleTabs({ groups, ariaLabel }: { groups: ModuleTabGroup[]; ariaLabel: string }) {
   const [active, setActive] = useState(0);
   // false on the server and during hydration, true once mounted (no setState in an effect).
   const ready = useSyncExternalStore(

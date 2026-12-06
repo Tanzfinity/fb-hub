@@ -1,12 +1,12 @@
-/* Module tabs: fixed light-palette values so a saved dark theme never darkens the section. */
+/* Module tabs: pinned light-palette values so a saved dark theme never darkens the section. */
 .modTabs {
-  --tab-ink: #172435;
-  --tab-muted: #5a6a7e;
-  --tab-line: #e2e8f0;
-  --tab-accent: #21a397;
-  --tab-focus: #14263d;
-  --tab-num-bg: #14263d;
-  --tab-num-ink: #8fd3cb;
+  --tab-ink: #172435; /* = light --foreground */
+  --tab-muted: #5a6a7e; /* = light --muted-foreground */
+  --tab-line: #e2e8f0; /* = light --border */
+  --tab-accent: #137a71; /* = light --accent-text (5.2:1 on white) */
+  --tab-focus: #14263d; /* = light --ink */
+  --tab-num-bg: #14263d; /* = light --ink */
+  --tab-num-ink: var(--sea-glass);
 }
 
 /* Device drawings for the landing page. Hardware colours are named here and nowhere else. */

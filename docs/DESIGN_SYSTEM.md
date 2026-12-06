@@ -32,6 +32,8 @@ Nine colours a business can give each department: teal, blue, violet, pink, red,
 - **Text stays in `--foreground`**, so it never depends on the colour, and the department name is always shown with the colour (never colour alone).
 - Tints print, using `print-color-adjust: exact`.
 
+The landing page pins light-palette values as `--screen-*` and `--tab-*` in `landing.module.css` so a saved dark theme cannot darken it; device hardware uses `--hw-*`.
+
 ## B. Type, shape, theme (current)
 
 - Inter only, with system sans-serif fallback. Sizes: page title 26px/700, section 17px/600, card title 14px/600, body 14px, secondary 12px, table 13px, KPI 28px/700; staff mobile body 16px.
