@@ -46,7 +46,10 @@ export function StatTile({
   );
 }
 
-/** Lays tiles side by side with dividers between them (stacked below 640 px). */
+/**
+ * Lays tiles side by side with dividers between them (stacked below 640 px). It intentionally
+ * never wraps, so the dividers stay correct: use two rows for more than four tiles.
+ */
 export function StatTileRow({
   children,
   className,

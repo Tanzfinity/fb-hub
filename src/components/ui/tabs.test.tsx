@@ -31,8 +31,18 @@ describe("Tabs", () => {
     expect(html).toContain("Panel A");
   });
 
-  it("renders the count chip", () => {
-    expect(render("underline")).toContain(">3<");
+  it("renders the count chip with a readable separator", () => {
+    const html = render("underline");
+    expect(html).toContain('<span class="sr-only"> (</span>3<span class="sr-only">)</span>');
+  });
+
+  it("scrolls inside the list and uses the global focus ring", () => {
+    for (const v of ["segmented", "underline"] as const) {
+      const list = render(v).match(/<div[^>]*role="tablist"[^>]*>/)?.[0] ?? "";
+      expect(list).toContain("max-w-full");
+      expect(list).toContain("overflow-x-auto");
+    }
+    expect(render("segmented")).not.toContain("outline-ring");
   });
 
   it("styles the variants", () => {

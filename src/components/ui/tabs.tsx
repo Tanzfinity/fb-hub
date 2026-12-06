@@ -11,8 +11,8 @@ type Variant = "segmented" | "underline";
 const VariantContext = React.createContext<Variant>("segmented");
 
 const listStyles: Record<Variant, string> = {
-  segmented: "inline-flex gap-1",
-  underline: "border-border flex gap-6 border-b",
+  segmented: "inline-flex max-w-full gap-1 overflow-x-auto",
+  underline: "border-border flex max-w-full gap-6 overflow-x-auto border-b",
 };
 
 const triggerStyles: Record<Variant, string> = {
@@ -44,7 +44,7 @@ function TabsTrigger({
   return (
     <TabsPrimitive.Trigger
       className={cn(
-        "outline-ring inline-flex items-center gap-2 whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50",
+        "inline-flex items-center gap-2 whitespace-nowrap transition-colors disabled:opacity-50",
         triggerStyles[variant],
         className,
       )}
@@ -53,7 +53,9 @@ function TabsTrigger({
       {children}
       {count !== undefined ? (
         <span className="bg-surface-muted text-muted-foreground rounded-full px-2 py-0.5 text-xs font-bold">
+          <span className="sr-only"> (</span>
           {count}
+          <span className="sr-only">)</span>
         </span>
       ) : null}
     </TabsPrimitive.Trigger>
