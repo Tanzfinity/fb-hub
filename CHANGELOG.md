@@ -4,6 +4,15 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Events sheet fields and templates, final review fixes — 06/12/2026
+- Extra details are disabled, with a short "getting ready" note, until the page has loaded, so nothing typed before JavaScript runs can be silently lost (owner ruling: the section may need JavaScript). Applies to the booking form and the function sheet editor. Comments on the booking form and template picker corrected.
+- Saving a function sheet for a business with no extra fields no longer fails after the lines are saved ("Please check the details and try again."): a form with no extra details section has nothing to save. New pure helper `postedAnswers()` with Vitest tests.
+- The extra details hint now says not to put the organiser's personal details or guests' health information there. Compliance checklist 11.2 names who receives dietary data (sheet writers and readers, not only managers); 11.7 evidence corrected.
+- The restore button in Events settings > Extra fields is announced as "Use again: <name>", so its accessible name starts with its visible text (WCAG 2.5.3).
+- A sheet reader's back link on the function sheet goes to the events list (the event page sent them straight back to the sheet).
+- "Email sheet" wording now comes from the en-GB messages (`events.share.mail`); the note is unchanged.
+- Choosing sheet readers no longer notifies new readers while the event is reopened (enquiry or provisional), when they could not open the sheet; the permission check now runs before the event row is locked. Migration `20261206090000`; `events_sheets_test.sql` 21/21 (T16 extended).
+
 ### Events sheet fields and templates, step 12 — 05/12/2026
 - The issued function sheet shows an "Extra details" block (the booking's extra fields as frozen when issued) after the team notes, for readers and writers, and it prints with the sheet; older sheets without extra details look as before. Render tests cover both cases.
 - Help guide "Plan an event" now covers extra fields, templates, sheet writers, readers, emailing and printing, and attaching the menu. New end-to-end spec `e2e/events-sheets.spec.ts` (needs the E2E test accounts; not run in this environment). Decisions recorded in docs/ARCHITECTURE.md and docs/COMPLIANCE_CHECKLIST.md 11.7. No migration.

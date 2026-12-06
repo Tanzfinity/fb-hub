@@ -3,7 +3,7 @@
 -- T05 extra fields, T06 field answers, T07 templates, T08 priced lines locked for sheet writers,
 -- T09 stale line ids, T10 applying a template, T11 closed events, T12 extra fields on issued sheets,
 -- T13 named readers, T14 department readers, T15 who assigns readers and who reads the reader rows,
--- T16 reader notifications and removal, T17 share audit, T18 events.menu permission, T19 adding
+-- T16 reader notifications (none while reopened) and removal, T17 share audit, T18 events.menu permission, T19 adding
 -- menu versions, T20 who sees menus and their files, T21 menus on issued sheets and withdrawal.
 -- Self-rolling-back. success -> "EVENTS SHEETS TESTS PASSED (n/n)". Development database only.
 do $t$
@@ -800,6 +800,23 @@ begin
   select count(*) into v from public.ev_events where id = e7;
   reset role;
   if n <> 0 or v <> 1 then raise exception 'EVENTS SHEETS TEST FAILED: T16 after removal porter % / bar %', n, v; end if;
+  -- ...and while the event is reopened (provisional) a new reader is not told: they could not open it
+  select count(*) into sc_i from public.notifications where recipient_id = upo and kind = 'events.sheet_issued';
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  perform public.ev_set_status(org_a, e7, 'provisional', null);
+  perform set_config('request.jwt.claims', c_s, true);
+  perform public.ev_set_sheet_readers(org_a, e7, array[dk, dbar], array[upo]);
+  reset role;
+  select count(*) into n from public.notifications where recipient_id = upo and kind = 'events.sheet_issued';
+  if n <> sc_i then
+    raise exception 'EVENTS SHEETS TEST FAILED: T16 a reader added while provisional was notified (% -> %)', sc_i, n; end if;
+  -- Put e7 back as it was for the later tests: porter not a reader, event confirmed.
+  set local role authenticated;
+  perform public.ev_set_sheet_readers(org_a, e7, array[dk, dbar], null);
+  perform set_config('request.jwt.claims', c_m, true);
+  perform public.ev_set_status(org_a, e7, 'confirmed', null);
+  reset role;
   npass := npass + 1;
 
   -- T17 Each email or PDF press is audited: who, which event and version, how; never contents

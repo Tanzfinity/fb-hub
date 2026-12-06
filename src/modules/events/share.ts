@@ -10,7 +10,36 @@ export type SheetMailtoInput = {
   url: string;
 };
 
-const CLOSING = "Attach the PDF from Taventra Hub if needed.";
+/** The note's wording (from the en-GB messages, `events.share.mail`), passed in to keep this pure. */
+export type SheetMailText = {
+  subject: (v: { title: string; date: string; version: number }) => string;
+  greeting: string;
+  ready: (v: { title: string; version: number }) => string;
+  from: (v: { when: string }) => string;
+  to: (v: { when: string }) => string;
+  room: (v: { room: string }) => string;
+  guests: (v: { guests: number }) => string;
+  open: (v: { url: string }) => string;
+  closing: string;
+};
+
+type Translate = (key: string, values?: Record<string, string | number>) => string;
+
+/** Builds the wording from a translator for the `events.share.mail` messages. */
+export function sheetMailText(t: Translate): SheetMailText {
+  return {
+    subject: (v) => t("subject", v),
+    greeting: t("greeting"),
+    ready: (v) => t("ready", v),
+    from: (v) => t("from", v),
+    to: (v) => t("to", v),
+    room: (v) => t("room", v),
+    guests: (v) => t("guests", v),
+    open: (v) => t("open", v),
+    closing: t("closing"),
+  };
+}
+
 const MAX_TITLE = 120;
 
 /** Collapses line breaks and runs of spaces so a title cannot break the message layout. */
@@ -28,21 +57,22 @@ function stamp(iso: string): string {
  * email is not a secure channel, so the detail stays behind the sign-in. Dates are DD/MM/YYYY,
  * 24-hour, Europe/London.
  */
-export function sheetMailto(input: SheetMailtoInput): string {
+export function sheetMailto(input: SheetMailtoInput, text: SheetMailText): string {
   const title = oneLine(input.title);
-  const subject = `Function sheet: ${title}, ${formatDate(input.startsAt)}, version ${input.version}`;
+  const { version } = input;
+  const subject = text.subject({ title, date: formatDate(input.startsAt), version });
   const lines = [
-    "Hello,",
+    text.greeting,
     "",
-    `The function sheet for ${title} is ready (version ${input.version}).`,
-    `From: ${stamp(input.startsAt)}`,
-    `To: ${stamp(input.endsAt)}`,
-    ...(input.room ? [`Room: ${oneLine(input.room)}`] : []),
-    `Guests: ${input.guests}`,
+    text.ready({ title, version }),
+    text.from({ when: stamp(input.startsAt) }),
+    text.to({ when: stamp(input.endsAt) }),
+    ...(input.room ? [text.room({ room: oneLine(input.room) })] : []),
+    text.guests({ guests: input.guests }),
     "",
-    `Open it here (sign in required): ${input.url}`,
+    text.open({ url: input.url }),
     "",
-    CLOSING,
+    text.closing,
   ];
   const body = lines.join("\r\n");
   return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;

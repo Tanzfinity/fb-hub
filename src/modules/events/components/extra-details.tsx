@@ -1,13 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { Input, Label } from "@/components/ui/form-controls";
 import type { EventField } from "../fields";
 
+/** True once the page's JavaScript is running; false in the server HTML and while hydrating. */
+function useMounted(): boolean {
+  return useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
+}
+
 /**
  * Answers to the organisation's extra booking fields. The original answers travel in a hidden
- * field so the server saves only what changed.
+ * field so the server saves only what changed. The answers are sent from React state, so the
+ * section needs JavaScript: it stays disabled (and is not sent) until the page has loaded,
+ * which means nothing typed early can be silently lost.
  */
 export function ExtraDetails({
   fields,
@@ -23,10 +34,16 @@ export function ExtraDetails({
   const [answers, setAnswers] = useState<Record<string, string>>(() =>
     Object.fromEntries(fields.map((f) => [f.id, initial[f.id] ?? ""])),
   );
+  const ready = useMounted();
   return (
-    <fieldset className="flex flex-col gap-4">
+    <fieldset className="flex flex-col gap-4" disabled={!ready} aria-busy={!ready}>
       <legend className="mb-1 font-semibold">{t("extraDetails")}</legend>
       <p className="text-muted-foreground text-sm">{t("extraDetailsHint")}</p>
+      {ready ? null : (
+        <p className="text-muted-foreground text-sm" role="status">
+          {t("extraDetailsLoading")}
+        </p>
+      )}
       <input type="hidden" name="answers" value={JSON.stringify(answers)} />
       <input type="hidden" name="answersInitial" value={JSON.stringify(initial)} />
       <div className="grid gap-4 sm:grid-cols-2">

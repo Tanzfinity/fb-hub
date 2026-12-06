@@ -1,5 +1,12 @@
+import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
-import { sheetMailto } from "./share";
+import messages from "@/messages/en-GB.json";
+import { sheetMailText, sheetMailto as mailto, type SheetMailtoInput } from "./share";
+
+const text = sheetMailText(
+  createTranslator({ locale: "en-GB", messages, namespace: "events.share.mail" }) as never,
+);
+const sheetMailto = (input: SheetMailtoInput) => mailto(input, text);
 
 const base = {
   title: "Smith wedding",

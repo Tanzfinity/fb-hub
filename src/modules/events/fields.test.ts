@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changedAnswers, fieldsToShow, type EventField } from "./fields";
+import { changedAnswers, fieldsToShow, postedAnswers, type EventField } from "./fields";
 
 const f = (id: string, position: number, archived = false): EventField => ({
   id,
@@ -45,5 +45,38 @@ describe("fieldsToShow", () => {
       ["b", false],
       ["a", true],
     ]);
+  });
+});
+
+describe("postedAnswers", () => {
+  const form = (entries: Record<string, string>) => {
+    const fd = new FormData();
+    for (const [k, v] of Object.entries(entries)) fd.set(k, v);
+    return fd;
+  };
+
+  it("is null when the form had no extra details (nothing to save)", () => {
+    expect(postedAnswers(form({ eventId: "e" }))).toBeNull();
+  });
+
+  it("parses the answers and the originals when posted", () => {
+    expect(postedAnswers(form({ answers: '{"a":"x"}', answersInitial: '{"a":""}' }))).toEqual({
+      answers: { a: "x" },
+      answersInitial: { a: "" },
+    });
+  });
+
+  it("treats missing originals as empty", () => {
+    expect(postedAnswers(form({ answers: '{"a":"x"}' }))).toEqual({
+      answers: { a: "x" },
+      answersInitial: {},
+    });
+  });
+
+  it("passes unreadable JSON through as null so validation rejects it", () => {
+    expect(postedAnswers(form({ answers: "{oops" }))).toEqual({
+      answers: null,
+      answersInitial: {},
+    });
   });
 });

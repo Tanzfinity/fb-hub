@@ -38,7 +38,11 @@ export type EventFormValues = {
 
 const pounds = (p: number | null) => (p === null ? "" : (p / 100).toFixed(2));
 
-/** Take or change a booking, with the organiser's details (events managers). Works without JavaScript. */
+/**
+ * Take or change a booking, with the organiser's details (events managers). The booking itself
+ * saves without JavaScript; the extra details and the template suggestion need it (the extra
+ * details stay disabled until the page has loaded, so nothing typed is lost).
+ */
 export async function EventForm({
   orgSlug,
   values,

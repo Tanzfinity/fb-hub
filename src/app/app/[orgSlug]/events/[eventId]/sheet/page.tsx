@@ -13,7 +13,7 @@ import { FileText } from "lucide-react";
 import { IssuedSheet } from "@/modules/events/components/issued-sheet";
 import { sheetMenuState } from "@/modules/events/components/menu-section";
 import { SheetHeaderActions } from "@/modules/events/components/sheet-header-actions";
-import { sheetViewState } from "@/modules/events/reader-view";
+import { isReader, sheetBackHref, sheetViewState } from "@/modules/events/reader-view";
 import { guestsToCater, type SheetSnapshot } from "@/modules/events/constants";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -36,7 +36,15 @@ export default async function EventSheetPage({
   const org = ws.organisation.id;
   // Writers can email or save the sheet as a PDF (audited). Readers only read it, from the issued
   // snapshot and the event row: they cannot open the working tables.
-  const writer = can(ws, "events.manage") || can(ws, "events.sheets");
+  const manager = can(ws, "events.manage");
+  const sheets = can(ws, "events.sheets");
+  const writer = manager || sheets;
+  const reader = isReader({
+    manager,
+    sheets,
+    view: can(ws, "events.view"),
+    menu: can(ws, "events.menu"),
+  });
   const supabase = await createClient();
   const [{ data: event }, { data: versions }, people] = await Promise.all([
     supabase
@@ -78,7 +86,10 @@ export default async function EventSheetPage({
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <PageHeader
-        back={{ href: `${base}/${event.id}`, label: event.title }}
+        back={{
+          href: sheetBackHref(base, event.id, reader),
+          label: reader ? t("sharedWithYou.title") : event.title,
+        }}
         title={t("sheet.title")}
         actions={
           chosen && snap ? (

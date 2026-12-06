@@ -13,7 +13,7 @@ import { ExtraDetails } from "./extra-details";
 import { SheetLinesEditor } from "./sheet-lines-editor";
 import { applyTemplate, saveFieldValues, saveSheet } from "../actions";
 import { MAX_SHEET_ROWS, type DietaryNeed, type SheetLine } from "../constants";
-import type { EventField } from "../fields";
+import { postedAnswers, type EventField } from "../fields";
 import type { TemplateChoice } from "../data";
 import { draftsToPayload, linesToDrafts, toWhole, type LineDraft } from "../sheet-lines";
 
@@ -25,10 +25,13 @@ type DietaryDraft = {
   allergens: string[];
 };
 
-/** Saves the lines and dietary needs, then the changed extra-detail answers. */
+/**
+ * Saves the lines and dietary needs, then the changed extra-detail answers (only when the form
+ * has an extra details section: a business with no extra fields posts none).
+ */
 async function saveWorkingSheet(prev: ActionResult, fd: FormData): Promise<ActionResult> {
   const sheet = await saveSheet(prev, fd);
-  if (sheet.status === "error") return sheet;
+  if (sheet.status === "error" || !postedAnswers(fd)) return sheet;
   const details = await saveFieldValues(prev, fd);
   return details.status === "error" ? details : sheet;
 }

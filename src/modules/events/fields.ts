@@ -34,3 +34,24 @@ export function fieldsToShow(
     .map((f) => ({ ...f, retired: true }));
   return [...active, ...retired];
 }
+
+function readJson(value: FormDataEntryValue | null): unknown {
+  try {
+    return JSON.parse(String(value ?? ""));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The extra-detail answers a form posted, or null when it posted none (the business has no
+ * extra fields, so the form had no extra details section): there is then nothing to save.
+ * Unreadable JSON comes back as null for validation to reject.
+ */
+export function postedAnswers(
+  fd: Pick<FormData, "get">,
+): { answers: unknown; answersInitial: unknown } | null {
+  const answers = fd.get("answers");
+  if (answers === null) return null;
+  return { answers: readJson(answers), answersInitial: readJson(fd.get("answersInitial") ?? "{}") };
+}

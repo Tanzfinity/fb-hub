@@ -2,9 +2,10 @@
 
 import { useSyncExternalStore } from "react";
 import { Mail, Printer } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { buttonVariants } from "@/components/ui/button";
 import { logSheetShared } from "../actions";
-import { sheetMailto } from "../share";
+import { sheetMailText, sheetMailto } from "../share";
 
 type Props = {
   orgSlug: string;
@@ -33,6 +34,7 @@ async function record(orgSlug: string, eventId: string, version: number, via: "e
 /** Email sheet and Print or save as PDF, for sheet writers and managers only. */
 export function ShareSheetButtons(props: Props) {
   const { orgSlug, eventId, version } = props;
+  const text = sheetMailText(useTranslations("events.share.mail") as never);
   // The link carries this browser's address; empty until mounted so the server and first paint agree.
   const origin = useSyncExternalStore(
     () => () => {},
@@ -40,15 +42,18 @@ export function ShareSheetButtons(props: Props) {
     () => "",
   );
   const mailto = (base: string) =>
-    sheetMailto({
-      title: props.title,
-      startsAt: props.startsAt,
-      endsAt: props.endsAt,
-      room: props.room,
-      guests: props.guests,
-      version,
-      url: `${base}${props.sheetPath}`,
-    });
+    sheetMailto(
+      {
+        title: props.title,
+        startsAt: props.startsAt,
+        endsAt: props.endsAt,
+        room: props.room,
+        guests: props.guests,
+        version,
+        url: `${base}${props.sheetPath}`,
+      },
+      text,
+    );
   const cls = (v: "secondary") => buttonVariants({ variant: v }) + " print:hidden";
   return (
     <div className="flex flex-wrap gap-2 print:hidden">

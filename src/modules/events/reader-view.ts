@@ -18,6 +18,14 @@ export function eventHref(base: string, eventId: string, reader: boolean): strin
   return reader ? `${base}/${eventId}/sheet` : `${base}/${eventId}`;
 }
 
+/**
+ * The sheet page's back link. A reader goes back to the events list: the event page would only
+ * send them straight back to the sheet.
+ */
+export function sheetBackHref(base: string, eventId: string, reader: boolean): string {
+  return reader ? base : `${base}/${eventId}`;
+}
+
 /** What the sheet page shows: the issued sheet, or an empty state when nothing is issued yet. */
 export function sheetViewState(chosen: unknown | null): "sheet" | "empty" {
   return chosen ? "sheet" : "empty";

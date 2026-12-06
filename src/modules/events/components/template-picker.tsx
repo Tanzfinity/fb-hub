@@ -8,7 +8,8 @@ import { suggestedTemplateId } from "../template-choice";
 
 /**
  * Template choice for a new booking. Follows the event type select until the person picks a
- * template by hand. Without JavaScript it is a plain select that defaults to no template.
+ * template by hand. Without JavaScript it is a plain select that starts on the template suggested
+ * for the booking's initial type (or no template) and does not follow later type changes.
  */
 export function TemplatePicker({
   choices,

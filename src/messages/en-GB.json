@@ -5968,7 +5968,18 @@
       "email": "Email sheet",
       "pdf": "Print or save as PDF",
       "pdfHint": "In the print window, choose Save as PDF as the printer.",
-      "emailHint": "Opens your email app with a short note and a link. The sheet itself stays behind the sign-in."
+      "emailHint": "Opens your email app with a short note and a link. The sheet itself stays behind the sign-in.",
+      "mail": {
+        "subject": "Function sheet: {title}, {date}, version {version}",
+        "greeting": "Hello,",
+        "ready": "The function sheet for {title} is ready (version {version}).",
+        "from": "From: {when}",
+        "to": "To: {when}",
+        "room": "Room: {room}",
+        "guests": "Guests: {guests}",
+        "open": "Open it here (sign in required): {url}",
+        "closing": "Attach the PDF from Taventra Hub if needed."
+      }
     },
     "readers": {
       "title": "Who can read the sheet",
@@ -6123,7 +6134,8 @@
       "noTemplate": "No template",
       "templateHint": "Adds the template’s lines and starting details to the function sheet. Changing the type picks a matching template when there is only one.",
       "extraDetails": "Extra details",
-      "extraDetailsHint": "Your own booking details, shown on the function sheet.",
+      "extraDetailsHint": "Your own booking details, shown to the team on the function sheet. Do not put the organiser’s personal details or guests’ health information here.",
+      "extraDetailsLoading": "Getting the extra details ready. You can type in them in a moment.",
       "retiredField": "No longer used",
       "save": "Save booking",
       "create": "Add booking"
@@ -6300,7 +6312,7 @@
         "archivedTitle": "{count, plural, one {No longer used (# field)} other {No longer used (# fields)}}",
         "archivedHint": "Bookings that already have an answer keep showing it. New bookings do not ask for these.",
         "restore": "Use again",
-        "restoreName": "Use {name} again"
+        "restoreName": "Use again: {name}"
       },
       "templates": {
         "title": "Function sheet templates",

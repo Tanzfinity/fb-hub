@@ -16,7 +16,7 @@ import {
   SHEET_SECTIONS,
   parseWhole,
 } from "./constants";
-import { changedAnswers } from "./fields";
+import { changedAnswers, postedAnswers } from "./fields";
 import { pickSaveWarning, savedDestination } from "./save-warnings";
 
 const NS = "events";
@@ -179,8 +179,8 @@ export async function saveEvent(_: ActionResult, fd: FormData) {
             "salesNotes",
             "templateId",
           ]),
-          answers: parseJson(fd.get("answers") ?? "{}"),
-          answersInitial: parseJson(fd.get("answersInitial") ?? "{}"),
+          // No extra fields means no extra details section: nothing to save.
+          ...(postedAnswers(fd) ?? { answers: {}, answersInitial: {} }),
         });
       if (!parsed.success) return invalidInput();
       const d = parsed.data;
@@ -504,17 +504,18 @@ export async function moveField(_: ActionResult, fd: FormData) {
   );
 }
 
-/** Saves a booking's answers; only values that differ from when the form opened are sent. */
+/**
+ * Saves a booking's answers; only values that differ from when the form opened are sent. A form
+ * with no extra details section (the business has no extra fields) has nothing to save.
+ */
 export async function saveFieldValues(_: ActionResult, fd: FormData) {
   return runAction(fd, { namespace: NS, module: "events" }, async ({ ws, supabase }) => {
     requireSheetWriter(ws);
+    const posted = postedAnswers(fd);
+    if (!posted) return;
     const parsed = z
       .object({ eventId: z.uuid(), answers: answersSchema, answersInitial: answersSchema })
-      .safeParse({
-        eventId: fd.get("eventId"),
-        answers: parseJson(fd.get("answers")),
-        answersInitial: parseJson(fd.get("answersInitial") ?? "{}"),
-      });
+      .safeParse({ eventId: fd.get("eventId"), ...posted });
     if (!parsed.success) return invalidInput();
     const changes = changedAnswers(parsed.data.answersInitial, parsed.data.answers);
     if (changes.length === 0) return;

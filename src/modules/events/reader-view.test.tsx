@@ -1,10 +1,11 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { FileText } from "lucide-react";
+import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 import { EmptyState } from "@/components/ui/feedback";
 import messages from "@/messages/en-GB.json";
 import { SheetHeaderActions } from "./components/sheet-header-actions";
-import { eventHref, isReader, isWriter, sheetViewState } from "./reader-view";
+import { eventHref, isReader, isWriter, sheetBackHref, sheetViewState } from "./reader-view";
 
 vi.mock("./actions", () => ({ logSheetShared: vi.fn() }));
 
@@ -37,6 +38,10 @@ describe("reader access", () => {
     expect(isReader(menuOnly)).toBe(false);
     expect(eventHref("/app/o/events", "e1", isReader(menuOnly))).toBe("/app/o/events/e1");
   });
+  it("the sheet's back link takes a reader to the list (the event page would send them back)", () => {
+    expect(sheetBackHref("/app/o/events", "e1", true)).toBe("/app/o/events");
+    expect(sheetBackHref("/app/o/events", "e1", false)).toBe("/app/o/events/e1");
+  });
   it("reader list rows link to the sheet; others to the event", () => {
     expect(eventHref("/app/o/events", "e1", true)).toBe("/app/o/events/e1/sheet");
     expect(eventHref("/app/o/events", "e1", false)).toBe("/app/o/events/e1");
@@ -55,10 +60,15 @@ describe("reader sheet page", () => {
   });
   it("shows the share buttons to a writer", () => {
     const html = renderToStaticMarkup(
-      <SheetHeaderActions writer share={share} printLabel="Print" />,
+      <NextIntlClientProvider locale="en-GB" messages={messages} timeZone="Europe/London">
+        <SheetHeaderActions writer share={share} printLabel="Print" />
+      </NextIntlClientProvider>,
     );
     expect(html).toContain("Email sheet");
     expect(html).toContain("Print or save as PDF");
+    expect(html).toContain(
+      encodeURIComponent("Function sheet: Smith wedding, 19/12/2026, version 1"),
+    );
   });
   it("shows the issued sheet when there is a snapshot, otherwise the empty state", () => {
     expect(sheetViewState({ version: 1 })).toBe("sheet");
