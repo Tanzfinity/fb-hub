@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Events sheet fields and templates, step 12 — 05/12/2026
+- The issued function sheet shows an "Extra details" block (the booking's extra fields as frozen when issued) after the team notes, for readers and writers, and it prints with the sheet; older sheets without extra details look as before. Render tests cover both cases.
+- Help guide "Plan an event" now covers extra fields, templates, sheet writers, readers, emailing and printing, and attaching the menu. New end-to-end spec `e2e/events-sheets.spec.ts` (needs the E2E test accounts; not run in this environment). Decisions recorded in docs/ARCHITECTURE.md and docs/COMPLIANCE_CHECKLIST.md 11.7. No migration.
+
 ### Events sheet fields and templates, step 11 — 05/12/2026
 - Event page "Menu" card: the Head Chef (or an events manager) uploads a PDF, JPEG, PNG or WebP menu of up to 10 MB (checked in the browser first, and again by the database), replaces it with a new version, opens any version in a new tab through a 300-second signed link, and withdraws a version after confirming. Older and withdrawn versions sit under "Older versions". The issued sheet links to the menu version recorded when it was issued; if that version has since been withdrawn, people without a sheet or menu role see "Menu withdrawn" instead. A fixed note says the menu is for information and allergen information comes from the kitchen's allergen records. If the upload works but saving fails, the person is told nothing was saved.
 

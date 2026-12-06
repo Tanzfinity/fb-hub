@@ -5159,6 +5159,30 @@
             "title": "Issue the function sheet",
             "body": "Edit the working sheet <m>1</m> with the timings, menu and set-up. Press <b>Issue a new version</b> <m>2</m> so the team works from the latest one; earlier versions are kept. Add tasks with a due date and person <m>3</m> for anything to do before the day.",
             "alt": "The function sheet and tasks, with Edit the working sheet, Issue a new version and the new task field highlighted."
+          },
+          "fields": {
+            "title": "Ask for your own booking details",
+            "body": "In <b>Event settings</b>, add the extra details you want on every booking, such as a cake order or a band contact. They appear on the booking form and, once the sheet is issued, under <b>Extra details</b> on the function sheet. Answers are plain text, so keep personal details and guests' health information out of them."
+          },
+          "templates": {
+            "title": "Start from a template",
+            "body": "A template is a ready-made function sheet with lines, prices and starting answers, for the sheets you write again and again, such as a standard wedding breakfast. Choose one when you add a booking, or apply one from the sheet editor: it adds its lines after yours and fills only the details that are still empty. The template itself never changes."
+          },
+          "writers": {
+            "title": "Let team leads write the sheet",
+            "body": "In Settings, Roles, tick <b>Write function sheets</b> for a role to let its holders edit the working sheet and apply templates without being events managers. They never see prices, and a line with a price is locked for them: they cannot remove it or change its quantity. Only an events manager issues the sheet to the team."
+          },
+          "readers": {
+            "title": "Choose who can read the sheet",
+            "body": "On the event page, pick the departments (up to 20) and named people (up to 50) who may read the sheet. Readers see only the issued version of a confirmed or completed event: no prices, no organiser details and no working sheet. A role with <b>Attach event menu</b> also needs <b>View events</b> to open events."
+          },
+          "share": {
+            "title": "Email or print the sheet",
+            "body": "<b>Email sheet</b> opens your own email app with a short note and a link. The note has no dietary details, and the sheet stays behind the sign-in, so the person you send it to needs access. <b>Print or save as PDF</b> opens the print window: choose Save as PDF as the printer. Each press is recorded. A printed or saved copy is outside Taventra Hub, so keep it only as long as you need it."
+          },
+          "menu": {
+            "title": "Attach the menu",
+            "body": "Someone with <b>Attach event menu</b> (the Head Chef role has it) or an events manager can upload the menu on the event page as a PDF, JPEG, PNG or WebP of up to 10 MB. Each upload is a new version (up to 20). The issued sheet links the version that was current when it was issued. A withdrawn version shows as Menu withdrawn. The menu is for information: check allergens against your allergen records and with the guest."
           }
         }
       },
@@ -6210,6 +6234,7 @@
       "issuedBy": "by {name}",
       "changes": "Changes:",
       "notes": "Notes",
+      "extraDetails": "Extra details",
       "dietary": "{count, plural, =0 {Dietary needs} one {Dietary needs (# guest)} other {Dietary needs (# guests)}}",
       "dietGuests": "{count} guests",
       "avoid": "Avoid: {list}",

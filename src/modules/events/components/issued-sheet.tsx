@@ -93,6 +93,22 @@ export async function IssuedSheet({
         </section>
       ) : null}
 
+      {snapshot.fields?.length ? (
+        <section aria-labelledby="sheet-extra" className="flex break-inside-avoid flex-col gap-2">
+          <h3 id="sheet-extra" className="border-border border-b pb-1 font-semibold">
+            {t("extraDetails")}
+          </h3>
+          <dl className="grid gap-3 text-sm sm:grid-cols-2 print:grid-cols-2">
+            {snapshot.fields.map((f, i) => (
+              <div key={i}>
+                <dt className="text-muted-foreground">{f.name}</dt>
+                <dd className="font-medium whitespace-pre-line">{f.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ) : null}
+
       <MenuSection
         orgSlug={orgSlug}
         state={menu}

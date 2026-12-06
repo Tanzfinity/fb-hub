@@ -198,6 +198,7 @@ Suggested limits are only defaults the business can change. [V] FSA "Food hygien
 - **Stock:** stock_items, stock_categories, stock_movements, deliveries, waste_records, stocktakes.
 - **Maintenance:** equipment, maintenance_requests, maintenance_updates.
 - **Events:** events, event_requirements, event_tasks, function_sheets.
+- **Events function sheets (05/12/2026):** `ev_fields` (a business's extra booking questions, up to 50), `ev_event_field_values` (an event's answers, free text up to 500 characters; may hold personal data), `ev_sheet_templates` and its lines (ready-made sheets, up to 50), `ev_sheet_readers` (departments up to 20 and people up to 50 who may read the issued sheet), `ev_menus` (versioned menu files in the private `event-menus` bucket, up to 20 versions of 10 MB). `ev_sheet_versions.snapshot` also freezes `fields` (name and value of every answered field) and `menu` (id, version, file name). All are written only through `ev_*` functions; the Task 12 "Extra details" block on the issued sheet reads `snapshot.fields` and needs no new migration.
 - **Audits:** audit_templates (reuse checklist engine), audit_runs, audit_findings.
 
 ## 4. Storage buckets (`evidence` implemented in Phase 3; others planned)
