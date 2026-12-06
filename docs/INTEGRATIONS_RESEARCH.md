@@ -147,3 +147,38 @@ Unified-API aggregators (Codat, Chift, Apideck) exist and cover Lightspeed K-Ser
   - Lightspeed, Toast and Epos Now fee schedules
   - Staffology API pricing
   - Xero Payroll UK full timesheet endpoint list
+
+## Logo sources for /integrations (06/12/2026)
+
+Owner, 06/12/2026: official logos on the public `/integrations` page, accepting the trademark risk (LAUNCH_REMINDERS §3). Rules (spec §8.4): the vendor's own file only (press or brand kit first, then its website), saved unchanged in `public/integrations/`, no third-party logo sites. An entry with no official file shows a lettermark in design tokens. Fetched read-only with headless Chromium; no forms, no sign-ins.
+
+| Key | Logo | Source URL | Fetched | Licence or brand-guideline note |
+|---|---|---|---|---|
+| `opera_cloud` | `public/integrations/opera_cloud.svg` | https://www.oracle.com/hospitality/hotel-property-management/hotel-pms-software/ (the site header's inline `<svg class="u38-oicn">`, copied byte for byte from the page source; Oracle's brand-kit downloads need an Oracle account, so they were not used) | 06/12/2026 | https://www.oracle.com/legal/logos/: "Remember that you are generally not able to use Oracle logos unless you are specifically licensed or authorized to use them." and "You must have Oracle's written authorization to use the Oracle logo or O Tag." Also: "Third parties expressly licensed or authorized to use Oracle logos must not alter or modify them in any way." Shown by the owner's choice; request route: trademar_us@oracle.com. |
+
+Lettermarks (no file fetched). The sandbox proxy refused every one of these hosts ("no rule or network setting allows this host"), so no official file could be read:
+
+| Key | Hosts tried (all blocked) |
+|---|---|
+| `rezlynx` | www.guestline.com, www.guestline.co.uk, www.theaccessgroup.com |
+| `mews` | www.mews.com, mews.com, docs.mews.com |
+| `cloudbeds` | www.cloudbeds.com, cloudbeds.com, developers.cloudbeds.com |
+| `little_hotelier` | www.littlehotelier.com, www.siteminder.com, siteminder.com, developer.siteminder.com |
+| `apaleo` | apaleo.com, apaleo.dev |
+| `eviivo` | www.eviivo.com, eviivo.com |
+| `newbook` | www.newbook.cloud, newbook.cloud |
+| `square` | squareup.com, developer.squareup.com |
+| `zettle` | www.zettle.com, developer.zettle.com |
+| `sumup`, `sumup_pos` | www.sumup.com, sumup.co.uk, developer.sumup.com, support.thegoodtill.com |
+| `epos_now` | www.eposnow.com, eposnow.com |
+| `lightspeed` | www.lightspeedhq.com, lightspeedhq.co.uk |
+| `toast` | pos.toasttab.com, www.toasttab.com, toasttab.com |
+| `tevalis` | www.tevalis.com, tevalis.com |
+| `zonal` | www.zonal.co.uk, zonal.co.uk |
+| `vita_mojo` | vitamojo.com |
+| `xero` | www.xero.com, brand.xero.com, developer.xero.com |
+| `quickbooks` | quickbooks.intuit.com, developer.intuit.com |
+| `sage_accounting` | www.sage.com, developer.sage.com |
+| `payroll_csv` | none: a file export for several payroll products, so a lettermark by design |
+
+No brand guidelines were read for the blocked vendors. Read each one's brand or press page when its host is allowed, before adding its logo.

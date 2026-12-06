@@ -18,6 +18,7 @@ import {
   Package,
   PartyPopper,
   Play,
+  Plug,
   ShieldCheck,
   Sparkles,
   SprayCan,
@@ -261,6 +262,23 @@ export default async function HomePage() {
             ))}
           </ul>
           <p className="text-muted-foreground mt-6 text-sm">{t("modules.next")}</p>
+          <div className="border-border bg-surface mt-10 flex flex-col items-start gap-4 rounded-lg border p-6 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-4">
+              <span className="bg-accent/12 text-accent-text flex size-10 shrink-0 items-center justify-center rounded-md">
+                <Plug className="size-5" aria-hidden />
+              </span>
+              <div>
+                <h3 className="text-lg font-semibold">{t("integrations.title")}</h3>
+                <p className="text-muted-foreground mt-1 text-sm">{t("integrations.body")}</p>
+              </div>
+            </div>
+            <Button asChild size="lg" variant="primary" className="shrink-0">
+              <Link href="/integrations">
+                {t("integrations.button")}
+                <ArrowRight aria-hidden />
+              </Link>
+            </Button>
+          </div>
         </section>
 
         <section className="bg-surface border-border border-y">

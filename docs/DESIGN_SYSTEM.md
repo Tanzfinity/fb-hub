@@ -20,6 +20,7 @@ Full proposal with mock-ups: `docs/design/experience-proposal-2026-12.html`. The
 | accent-text | #137A71 | #3CC2B6 | Teal used as text or small icons |
 | ink (navigation) | #14263D | #0D1725 | Landing-page hero and dark bands (the app sidebar is white since 02/12/2026) |
 | success / warning / danger / info (text tones) | #127250 / #865810 / #B23B3B / #2B6399 (warning and info darkened 05/12/2026 to pass AA on their own tinted badges) | #4CC895 / #E8B45C / #F08585 / #79AEE3 | Status text, always with an icon and words |
+| logo-plate | #FFFFFF | #FFFFFF (same on purpose) | Plate behind vendor logos on /integrations, so dark logos stay readable in dark mode (06/12/2026). Always with a `border` edge |
 | leave (text tone) | #6B3FA8 | #B79AF0 | People on leave (rota, dashboard); badge tone `leave`, always with words. 6.0:1 on its 12% tint |
 
 The approved semantic fills (#16845B, #D99A32, #D65353, #4285C5) are too light for small text on white (2.4–4.0:1), so text uses the darker tones above. White text on teal is 3.4:1, so light-mode primary buttons are navy.

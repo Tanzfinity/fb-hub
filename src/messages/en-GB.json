@@ -179,7 +179,12 @@
       "body": "The demo opens a sample hotel with today's briefing, checks, an out-of-range fridge, reported issues, tasks, procedures and last night's handover."
     },
     "disclaimer": "Taventra Hub helps you keep records and run procedures. It does not guarantee food safety or legal compliance.",
-    "footer": "© {year} Tanzfinity LTD. All rights reserved."
+    "footer": "© {year} Tanzfinity LTD. All rights reserved.",
+    "integrations": {
+      "title": "Connect the systems you already use",
+      "body": "Hotel systems, tills, accounting and payroll: see which connections are in development and which are planned.",
+      "button": "Integrations"
+    }
   },
   "auth": {
     "email": "Email address",
@@ -6709,6 +6714,180 @@
       "occupancy": "Occupancy",
       "guests": "{guests, plural, one {# guest} other {# guests}}",
       "occupancyMissing": "–"
+    }
+  },
+  "integrations": {
+    "title": "Integrations",
+    "navLabel": "Get started",
+    "description": "The hotel systems, tills, accounting and payroll software Taventra Hub plans to connect to.",
+    "intro": "The systems Taventra Hub plans to connect to. Choose one to see what it will do.",
+    "topNote": "Connecting a system may need an account or approval from its supplier. Taventra Hub keeps only the figures it needs, not guest details.",
+    "ownersNote": "Logos and names belong to their owners. Showing them does not mean the owner endorses or partners with Taventra Hub.",
+    "categories": {
+      "pms": "Hotel systems (PMS)",
+      "epos": "Tills (EPOS)",
+      "accounting": "Accounting",
+      "payroll": "Payroll"
+    },
+    "status": {
+      "in_development": "In development",
+      "planned": "Planned"
+    },
+    "logoAlt": "{name} logo",
+    "back": "All integrations",
+    "detail": {
+      "summary": "What it will do",
+      "brings": "What comes into Taventra Hub",
+      "where": "Where you will see it",
+      "needs": "What your business needs"
+    },
+    "items": {
+      "rezlynx": {
+        "summary": "Brings each day's arrivals, departures, guests in house and occupancy from RezLynx into Taventra Hub, so the rota can follow how busy the hotel is.",
+        "brings": [
+          "Arrivals",
+          "Departures",
+          "Guests in house",
+          "Occupancy %, from the rooms you have to sell"
+        ],
+        "where": "Rota planning (the week plan and the board) and the Today screen, for the property you choose.",
+        "needs": "A Guestline RezLynx account. Guestline supplies the connection details (Site ID, Interface ID, user name and password); ask your Guestline representative."
+      },
+      "mews": {
+        "summary": "We plan to bring each day's arrivals, departures, guests in house and occupancy from Mews into Taventra Hub.",
+        "brings": ["Arrivals", "Departures", "Guests in house", "Occupancy %"],
+        "where": "We plan to show them in the same places as RezLynx: rota planning and the Today screen.",
+        "needs": "A Mews account. Mews publishes its Connector API openly; each integration goes through Mews's certification, and Mews's marketplace terms may apply."
+      },
+      "cloudbeds": {
+        "summary": "We plan to bring each day's arrivals, departures, guests in house and occupancy from Cloudbeds into Taventra Hub.",
+        "brings": ["Arrivals", "Departures", "Guests in house", "Occupancy %"],
+        "where": "We plan to show them in the same places as RezLynx: rota planning and the Today screen.",
+        "needs": "A Cloudbeds account. Cloudbeds includes API access in its Premium and Enterprise plans; on other plans it is a paid add-on from Cloudbeds. Integrations go through Cloudbeds's partner certification."
+      },
+      "little_hotelier": {
+        "summary": "We plan to bring each day's reservation counts from Little Hotelier into Taventra Hub: arrivals, departures and guests in house.",
+        "brings": [
+          "Arrivals",
+          "Departures",
+          "Guests in house",
+          "Occupancy %, from the rooms you have to sell"
+        ],
+        "where": "We plan to show them in the same places as RezLynx: rota planning and the Today screen.",
+        "needs": "A Little Hotelier account. Little Hotelier connects through SiteMinder's partner programme, which certifies each integration. SiteMinder shares reservations only (not availability or rates) for Little Hotelier properties."
+      },
+      "opera_cloud": {
+        "summary": "We plan to bring each day's arrivals, departures, guests in house and occupancy from Oracle OPERA Cloud into Taventra Hub.",
+        "brings": ["Arrivals", "Departures", "Guests in house", "Occupancy %"],
+        "where": "We plan to show them in the same places as RezLynx: rota planning and the Today screen.",
+        "needs": "An Oracle OPERA Cloud account. Any connection is subject to the supplier's access terms; we have not yet checked them."
+      },
+      "apaleo": {
+        "summary": "We plan to bring each day's arrivals, departures, guests in house and occupancy from apaleo into Taventra Hub.",
+        "brings": ["Arrivals", "Departures", "Guests in house", "Occupancy %"],
+        "where": "We plan to show them in the same places as RezLynx: rota planning and the Today screen.",
+        "needs": "An apaleo account. Any connection is subject to the supplier's access terms; we have not yet checked them."
+      },
+      "eviivo": {
+        "summary": "We plan to bring each day's arrivals, departures, guests in house and occupancy from eviivo into Taventra Hub.",
+        "brings": ["Arrivals", "Departures", "Guests in house", "Occupancy %"],
+        "where": "We plan to show them in the same places as RezLynx: rota planning and the Today screen.",
+        "needs": "An eviivo account. Any connection is subject to the supplier's access terms; we have not yet checked them."
+      },
+      "newbook": {
+        "summary": "We plan to bring each day's arrivals, departures, guests in house and occupancy from Newbook into Taventra Hub.",
+        "brings": ["Arrivals", "Departures", "Guests in house", "Occupancy %"],
+        "where": "We plan to show them in the same places as RezLynx: rota planning and the Today screen.",
+        "needs": "A Newbook account. Any connection is subject to the supplier's access terms; we have not yet checked them."
+      },
+      "square": {
+        "summary": "We plan to bring your Square sales into Taventra Hub, so you can see labour against sales.",
+        "brings": ["Sales by hour", "Items sold"],
+        "where": "We plan to show sales next to the rota, so you can compare labour against sales, and items sold in Stock.",
+        "needs": "A Square account. Square's APIs are free to developers, and a business connects by signing in to Square."
+      },
+      "zettle": {
+        "summary": "We plan to bring your Zettle sales into Taventra Hub, so you can see labour against sales.",
+        "brings": ["Sales (purchases)", "Products"],
+        "where": "We plan to show sales next to the rota, so you can compare labour against sales, and items sold in Stock.",
+        "needs": "A Zettle account. The business creates an API key in its own Zettle account and chooses what it can read, or connects by signing in to Zettle."
+      },
+      "sumup": {
+        "summary": "We plan to bring your SumUp card payment totals into Taventra Hub, as a guide to how busy each day was.",
+        "brings": ["Card payment totals (not itemised sales)"],
+        "where": "We plan to show them next to the rota, so you can compare labour against takings.",
+        "needs": "A SumUp account. A business connects with an API key or by signing in to SumUp."
+      },
+      "sumup_pos": {
+        "summary": "We plan to bring your SumUp POS sales into Taventra Hub, so you can see labour against sales and items sold.",
+        "brings": ["Itemised sales", "Items sold"],
+        "where": "We plan to show sales next to the rota, so you can compare labour against sales, and items sold in Stock.",
+        "needs": "A SumUp POS account. SumUp says all SumUp POS stores have access to its API; each business needs its own set of credentials."
+      },
+      "epos_now": {
+        "summary": "We plan to bring your Epos Now sales into Taventra Hub, so you can see labour against sales and items sold.",
+        "brings": ["Sales (transactions)", "Products and stock"],
+        "where": "We plan to show sales next to the rota, so you can compare labour against sales, and items sold in Stock.",
+        "needs": "An Epos Now account. The business sets up an API device in its Epos Now Back Office. Epos Now may charge the business for API access; we will confirm this before offering the connection."
+      },
+      "lightspeed": {
+        "summary": "We plan to bring your Lightspeed Restaurant sales into Taventra Hub, so you can see labour against sales.",
+        "brings": ["Sales", "Items sold"],
+        "where": "We plan to show sales next to the rota, so you can compare labour against sales, and items sold in Stock.",
+        "needs": "A Lightspeed Restaurant (K-Series) account. Lightspeed gives API access to approved partners, and its commercial terms are not published."
+      },
+      "toast": {
+        "summary": "We plan to bring your Toast orders into Taventra Hub, so you can see labour against sales.",
+        "brings": ["Orders (sales)", "Labour"],
+        "where": "We plan to show sales next to the rota, so you can compare labour against sales, and items sold in Stock.",
+        "needs": "A Toast account. Toast gives API access through a partner application and certification, and some venues need a Toast Partner Connect subscription."
+      },
+      "tevalis": {
+        "summary": "We plan to bring your Tevalis sales into Taventra Hub, so the rota can follow demand.",
+        "brings": ["Sales, if Tevalis makes them available"],
+        "where": "We plan to show sales next to the rota, so you can compare labour against sales, and items sold in Stock.",
+        "needs": "A Tevalis account. We found no public developer documentation; Tevalis connects through partners, so a connection depends on Tevalis's agreement."
+      },
+      "zonal": {
+        "summary": "We plan to bring your Zonal sales into Taventra Hub, so you can see labour against sales.",
+        "brings": ["Sales, if Zonal makes them available"],
+        "where": "We plan to show sales next to the rota, so you can compare labour against sales, and items sold in Stock.",
+        "needs": "A Zonal account. We found no public developer documentation; Zonal works with listed technology partners, so a connection depends on Zonal's agreement."
+      },
+      "vita_mojo": {
+        "summary": "We plan to bring your Vita Mojo orders into Taventra Hub, so you can see labour against sales.",
+        "brings": ["Orders (sales)"],
+        "where": "We plan to show sales next to the rota, so you can compare labour against sales, and items sold in Stock.",
+        "needs": "A Vita Mojo account. Its reporting API is reported to be for partners only, so a connection depends on Vita Mojo's agreement."
+      },
+      "xero": {
+        "summary": "We plan to send your stock and maintenance costs to Xero as bills, so they do not need typing in twice.",
+        "brings": [
+          "Your Xero suppliers (contacts) and tracking categories, to match costs to your accounts"
+        ],
+        "where": "We plan to add it to Stock and Maintenance, where you record supplier costs.",
+        "needs": "A Xero account. The business connects by signing in to Xero."
+      },
+      "quickbooks": {
+        "summary": "We plan to send your stock and maintenance costs to QuickBooks Online as bills, so they do not need typing in twice.",
+        "brings": ["Your QuickBooks suppliers and accounts, to match costs to your books"],
+        "where": "We plan to add it to Stock and Maintenance, where you record supplier costs.",
+        "needs": "A QuickBooks Online account. The business connects by signing in to QuickBooks; Intuit reviews each app before it can connect to real companies."
+      },
+      "sage_accounting": {
+        "summary": "We plan to send your stock and maintenance costs to Sage Accounting as purchase invoices, so they do not need typing in twice.",
+        "brings": ["Your Sage suppliers (contacts), to match costs to your accounts"],
+        "where": "We plan to add it to Stock and Maintenance, where you record supplier costs.",
+        "needs": "A Sage Accounting (cloud) account. The business connects by signing in to Sage."
+      },
+      "payroll_csv": {
+        "summary": "We plan to let you download approved hours as a file your payroll software can import.",
+        "brings": [
+          "Nothing comes in: Taventra Hub makes a file of approved hours for your payroll software"
+        ],
+        "where": "Time and attendance, next to the existing payroll export.",
+        "needs": "BrightPay, Sage 50 Payroll, Moneysoft Payroll Manager or IRIS Payroll Business. Each can import hours from a file; no supplier account or approval is needed."
+      }
     }
   }
 }

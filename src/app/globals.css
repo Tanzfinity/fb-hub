@@ -44,6 +44,9 @@
   --danger-foreground: #ffffff; /* text on danger fills */
   --info: #2b6399; /* 4.9:1 on its own tinted badge (8C) */
   --leave: #6b3fa8; /* people on leave (rota, dashboard) */
+  /* Plate behind vendor logos on /integrations: light in both themes so dark logos stay
+     readable. Not redefined in dark mode on purpose. */
+  --logo-plate: #ffffff;
 
   --ring: #1c9b91;
 
@@ -172,6 +175,7 @@
   --color-danger-foreground: var(--danger-foreground);
   --color-info: var(--info);
   --color-leave: var(--leave);
+  --color-logo-plate: var(--logo-plate);
   --color-ring: var(--ring);
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
