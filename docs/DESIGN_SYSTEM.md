@@ -81,24 +81,24 @@ All five sites were reviewed on 01/12/2026 with a headless browser (desktop 1440
 
 | Reference | What we took (principle) | How Taventra Hub expresses it |
 |---|---|---|
-| **glowsince.com** | Calm premium mood; dark hero; huge light-weight headline with one italic serif accent word; uppercase tracked eyebrows; wave transitions | Dark **ink** hero, `accent-word` in Instrument Serif italic, `.eyebrow`, wave divider |
-| **sirvoy.com** | Warm blush page background, charcoal text, coral highlight, pill buttons, large rounded cards, soft deep shadows | **Linen** background, ink text, **paprika** highlight (decorative only), pill buttons, 20 px card radius, layered shadows |
-| **hopsoftware.com** | Geometric sans with light + extra-bold weights mixed inside one headline; bright yellow angular band | **Plus Jakarta Sans** 300/800 mixed headlines, **saffron** diagonal ribbon |
-| **elinapms.com** | Clean Inter body text, crisp outlined inputs, soft tinted glow on cards | **Inter** body, 1.5 px input borders, teal-tinted glow on primary buttons |
-| **fusemetrix.com** | Bold uppercase statements, angled image tiles, wave divider | Uppercase extra-bold module pills, angled ribbon geometry, wave |
+| **glowsince.com** | Calm premium mood; dark hero; huge light-weight headline with one italic serif accent word; uppercase tracked eyebrows; wave transitions | Dark **ink** hero on the landing page, `.eyebrow` (the italic serif accent word and wave divider are no longer used) |
+| **sirvoy.com** | Warm blush page background, charcoal text, coral highlight, pill buttons, large rounded cards, soft deep shadows | Cool grey page background, ink text, 10 px buttons, 16 px card radius, a faint light-mode shadow (pill buttons, linen, paprika and 20 px cards were superseded 06/12/2026) |
+| **hopsoftware.com** | Geometric sans with light + extra-bold weights mixed inside one headline; bright yellow angular band | Bold page titles in Inter (Plus Jakarta Sans and the saffron ribbon were dropped) |
+| **elinapms.com** | Clean Inter body text, crisp outlined inputs, soft tinted glow on cards | **Inter** body, 1.5 px input borders (the button glow was dropped 06/12/2026) |
+| **fusemetrix.com** | Bold uppercase statements, angled image tiles, wave divider | Uppercase tracked eyebrows (angled ribbon geometry and the wave are no longer used in the app) |
 
 ## 2. Principles
 
 1. **Calm over busy.** Generous whitespace, few colours, one primary action per screen.
 2. **Readable in a kitchen.** Touch targets ≥ 44 px (48 px on employee flows), high contrast, short labels.
 3. **Status is never colour-only.** Every state pairs colour with an icon and words.
-4. **Dark for brand, light for work.** Ink is used for the marketing hero, auth panel, footer and app sidebar; work areas stay on light linen for legibility.
-5. **One accent word.** At most one italic serif word per headline.
-6. **Decoration is not information.** Saffron/paprika shapes are decorative; status uses the status palette only.
+4. **Dark for brand, light for work.** Ink is used for the marketing hero, auth panel, footer and app sidebar; work areas stay on a light surface for legibility (the app sidebar has been white since 02/12/2026).
+5. **Plain headlines.** Titles are bold Inter; the italic serif accent word is no longer used.
+6. **Decoration is not information.** Decorative shapes never carry status; status uses the status palette only.
 
 ## 3. Colour tokens
 
-Defined in `src/app/globals.css` (light + dark). All text/background pairs must meet **WCAG 2.2 AA**.
+Defined in `src/app/globals.css` (light + dark). All text/background pairs must meet **WCAG 2.2 AA**. The values in this older table are superseded: section A at the top of this file lists the current ones.
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
@@ -116,7 +116,7 @@ Defined in `src/app/globals.css` (light + dark). All text/background pairs must 
 
 ## 4. Typography
 
-Free Google Fonts, self-hosted via `next/font` (no runtime cost):
+Inter is the only font in the app (section B); the Plus Jakarta Sans and Instrument Serif rows are kept for history. Fonts are self-hosted via `next/font` (no runtime cost):
 
 | Role | Font | Weights | Notes |
 |---|---|---|---|
@@ -129,8 +129,8 @@ Free Google Fonts, self-hosted via `next/font` (no runtime cost):
 |---|---|---|
 | Marketing hero | 44 / 60 / 72 px (mobile / tablet / desktop) | Landing hero |
 | Section title | 36 px | Marketing sections |
-| Page title | 36 px | App pages |
-| Card title | 18 px semibold | Cards |
+| Page title | 26 px (28 px from `sm`), bold | App pages (`PageHeader`) |
+| Card title | 16 px bold | Cards |
 | Body / small / caption | 16 / 14 / 12 px | Text |
 
 ## 5. Shape, depth and motion
@@ -151,7 +151,7 @@ Everything lives in `src/components/ui` unless noted. Variant and tone names are
 |---|---|
 | `Button` | 10 px radius. Variants `primary` (navy in light, teal in dark), `accent`, `ink`, `inverse`, `secondary`, `ghost`, `destructive`, `link`, and `outline` (teal border and teal text): use `outline` for secondary actions such as "Customise" or the single action in an `EmptyState`. Sizes `sm`, `md` (44 px on phones, 40 px from the `sm` breakpoint), `lg` 48 px, `icon`. Outline text passes 4.5:1 in both themes |
 | `Card`, `CardHeader`, `CardTitle` | 16 px radius, hairline border, faint light-mode shadow. Title 16 px bold, header padding 20 px. `CardHeader` takes an optional `action` slot on the right (period picker, link). Group related content in one card rather than nesting cards |
-| `Input`, `Select`, `Textarea` | 10 px radius, 1.5 px border, 42–48 px high; border turns primary on focus and red on error, with the error message in text |
+| `Input`, `Select`, `Textarea` | 10 px radius, 1.5 px border, 44 px high (`Textarea` at least 112 px); border turns primary on focus and red on error, with the error message in text |
 | `Badge` | Pill with a tinted fill and matching border, bold 11–12 px, never wraps. Tones `neutral`, `success`, `warning`, `danger`, `info`, `leave`, `accent`. Always carries words |
 | `Alert` | 12 px radius, tinted fill and border, icon in the tone colour. Tones `info`, `success`, `warning`, `danger`. `live={false}` for stored messages that should not be announced on every visit |
 | `EmptyState` (`feedback.tsx`) | `icon` (a Lucide icon) in a soft teal `IconCircle`, one bold line, one sentence and at most one `outline` button. Use for lists with nothing in them yet; loading uses skeletons and errors use a plain-English `Alert` with a retry |

@@ -8,6 +8,7 @@ describe("Card", () => {
     expect(html).toContain("rounded-lg");
     expect(html).toMatch(/(^|\s|")border(\s|")/);
     expect(html).toContain("shadow-md");
+    expect(html).toContain('data-slot="card"');
   });
 
   it("renders the action after the title block in the same row", () => {

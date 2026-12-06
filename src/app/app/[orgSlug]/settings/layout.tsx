@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/app-shell/page-header";
 import { SettingsNav, type SettingsNavItem } from "@/components/app-shell/settings-nav";
 import { can, canSeeSettings, getWorkspace } from "@/core/tenancy";
 
@@ -30,10 +31,7 @@ export default async function SettingsLayout({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <p className="eyebrow">{workspace.organisation.name}</p>
-        <h1 className="text-[26px] font-bold tracking-tight sm:text-[28px]">{t("title")}</h1>
-      </div>
+      <PageHeader eyebrow={workspace.organisation.name} title={t("title")} />
       <SettingsNav items={items} label={t("title")} />
       {children}
     </div>

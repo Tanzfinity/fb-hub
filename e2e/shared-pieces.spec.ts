@@ -38,7 +38,7 @@ test("page title and cards use the shared sizes", async ({ page }) => {
   expect(titleSize).toBeGreaterThanOrEqual(26);
   expect(titleSize).toBeLessThanOrEqual(28);
 
-  const card = page.locator("div.rounded-lg.border.bg-surface").first();
+  const card = page.locator('[data-slot="card"]').first();
   await expect(card).toBeVisible();
   expect(await card.evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).toBe("16px");
 });
