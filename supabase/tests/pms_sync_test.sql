@@ -4,7 +4,8 @@
 -- queued job that only the service role can claim, once, within 5 minutes, while the
 -- connection is still enabled and live. Only the service role can claim, write or fail a
 -- job. The Edge Function address setting is removed for the block, so no network call is
--- made. Self-rolling-back. success → "PMS SYNC TESTS PASSED (10/10)". Development database only.
+-- made. Unfinished jobs are expired into an error (T11-T12). Self-rolling-back.
+-- success → "PMS SYNC TESTS PASSED (13/13)". Development database only.
 do $t$
 declare
   -- uo: owner of org A (practice property); ub: owner of org B (live property)
@@ -130,7 +131,7 @@ begin
   if exists (select 1 from pg_proc p join pg_namespace s on s.oid = p.pronamespace
              cross join unnest(array['anon', 'authenticated']) r(role_name)
              where ((s.nspname = 'public' and p.proname in ('pms_claim_job', 'pms_write_figures', 'pms_fail_job'))
-                    or (s.nspname = 'private' and p.proname in ('pms_queue_sync', 'pms_fill_practice', 'pms_alert_failures', 'pms_purge')))
+                    or (s.nspname = 'private' and p.proname in ('pms_queue_sync', 'pms_fill_practice', 'pms_alert_failures', 'pms_purge', 'pms_expire_jobs')))
                and has_function_privilege(r.role_name, p.oid, 'execute')) then
     raise exception 'PMS SYNC TEST FAILED: T03 a sync function is executable by signed-in users or anon';
   end if;
@@ -341,6 +342,109 @@ begin
   end if;
   npass := npass + 1;
 
-  raise exception 'PMS SYNC TESTS PASSED (%/10)', npass;
+  -- T11 A claimed job not finished within 15 minutes (the worker was killed) is expired by the
+  -- alert run: the job is finished, the connection shows error/timeout with a log row, and the
+  -- 3-hour alert then fires. A job claimed 5 minutes ago is left open.
+  update private.pms_sync_jobs set finished_at = now() where finished_at is null;
+  delete from private.pms_sync_alerts where connection_id = conn_b;
+  update public.pms_connections set last_status = 'ok', last_error_code = null,
+    last_synced_at = now() - interval '4 hours' where id = conn_b;
+  insert into private.pms_sync_jobs (connection_id, queued_at, claimed_at)
+  values (conn_b, now() - interval '20 minutes', now() - interval '16 minutes') returning id into job;
+  insert into private.pms_sync_jobs (connection_id, queued_at, claimed_at)
+  values (conn_b, now() - interval '6 minutes', now() - interval '5 minutes') returning id into job2;
+  select count(*) into n from public.notifications where organisation_id = org_b and kind = 'pms_sync_failed';
+  perform private.pms_alert_failures();
+  if (select last_status || '/' || last_error_code from public.pms_connections where id = conn_b) is distinct from 'error/timeout'
+     or (select finished_at from private.pms_sync_jobs where id = job) is null
+     or (select finished_at from private.pms_sync_jobs where id = job2) is not null
+     or (select count(*) from private.pms_sync_log where connection_id = conn_b and status = 'error'
+           and error_code = 'timeout' and ran_at = now()) <> 1 then
+    raise exception 'PMS SYNC TEST FAILED: T11 stale claimed job not expired as timeout';
+  end if;
+  if (select count(*) from public.notifications where organisation_id = org_b and kind = 'pms_sync_failed') <> n + m then
+    raise exception 'PMS SYNC TEST FAILED: T11 no alert after an unfinished sync';
+  end if;
+  npass := npass + 1;
+
+  -- T12 The hourly queue expires a job never claimed within 5 minutes (lost call, no function
+  -- address) as error/fault. A connection that synced well since its job was queued keeps its
+  -- status; practice and disabled connections are untouched; a job cannot be claimed for a
+  -- disabled, practice or module-off connection.
+  update private.pms_sync_jobs set finished_at = now() where finished_at is null;
+  update public.pms_connections set last_status = 'ok', last_error_code = null,
+    last_synced_at = now() - interval '4 hours' where id = conn_b;
+  insert into private.pms_sync_jobs (connection_id, queued_at) values (conn_b, now() - interval '6 minutes')
+  returning id into job;
+  perform private.pms_queue_sync();
+  if (select last_status || '/' || last_error_code from public.pms_connections where id = conn_b) is distinct from 'error/fault'
+     or (select finished_at from private.pms_sync_jobs where id = job) is null
+     or (select count(*) from private.pms_sync_log where connection_id = conn_b and status = 'error'
+           and error_code = 'fault' and ran_at = now()) <> 1
+     or (select count(*) from private.pms_sync_jobs where connection_id = conn_b and finished_at is null) <> 1 then
+    raise exception 'PMS SYNC TEST FAILED: T12 stale unclaimed job not expired as fault';
+  end if;
+  -- synced well since the job was queued: not overwritten
+  update private.pms_sync_jobs set finished_at = now() where finished_at is null;
+  update public.pms_connections set last_status = 'ok', last_error_code = null,
+    last_synced_at = now() - interval '1 minute' where id = conn_b;
+  insert into private.pms_sync_jobs (connection_id, queued_at, claimed_at)
+  values (conn_b, now() - interval '17 minutes', now() - interval '16 minutes') returning id into job;
+  select count(*) into n from private.pms_sync_log where status = 'error' and connection_id in (conn, conn_b);
+  perform private.pms_expire_jobs();
+  if (select last_status from public.pms_connections where id = conn_b) is distinct from 'ok'
+     or (select finished_at from private.pms_sync_jobs where id = job) is null then
+    raise exception 'PMS SYNC TEST FAILED: T12 a later good sync was overwritten';
+  end if;
+  -- practice and disabled connections
+  insert into private.pms_sync_jobs (connection_id, queued_at) values (conn, now() - interval '6 minutes');
+  update public.pms_connections set enabled = false, last_synced_at = now() - interval '4 hours' where id = conn_b;
+  insert into private.pms_sync_jobs (connection_id, queued_at) values (conn_b, now() - interval '6 minutes');
+  perform private.pms_expire_jobs();
+  if (select last_status from public.pms_connections where id = conn) is distinct from 'ok'
+     or (select last_status from public.pms_connections where id = conn_b) is distinct from 'ok'
+     or (select count(*) from private.pms_sync_log where status = 'error' and connection_id in (conn, conn_b)) <> n
+     or exists (select 1 from private.pms_sync_jobs where connection_id in (conn, conn_b) and finished_at is null) then
+    raise exception 'PMS SYNC TEST FAILED: T12 practice or disabled connection marked as failed';
+  end if;
+  -- claim refused: disabled, practice, module off
+  insert into private.pms_sync_jobs (connection_id) values (conn_b) returning id into job;
+  set local role service_role;
+  select count(*) into n from public.pms_claim_job(job);
+  reset role;
+  update public.pms_connections set enabled = true, mode = 'practice' where id = conn_b;
+  set local role service_role;
+  select count(*) into m from public.pms_claim_job(job);
+  reset role;
+  update public.pms_connections set mode = 'live' where id = conn_b;
+  update public.organisation_modules set disabled_at = now() where organisation_id = org_b and module_key = 'pms';
+  set local role service_role;
+  n := n + m + (select count(*) from public.pms_claim_job(job));
+  reset role;
+  update public.organisation_modules set disabled_at = null where organisation_id = org_b and module_key = 'pms';
+  if n <> 0 or (select claimed_at from private.pms_sync_jobs where id = job) is not null then
+    raise exception 'PMS SYNC TEST FAILED: T12 job claimed for a disabled, practice or module-off connection';
+  end if;
+  set local role service_role;
+  select count(*) into n from public.pms_claim_job(job);
+  reset role;
+  if n <> 1 then raise exception 'PMS SYNC TEST FAILED: T12 control claim failed'; end if;
+  npass := npass + 1;
+
+  -- T13 Setting rooms to sell on a practice property refills its figures within the new
+  -- ceiling, so occupancy never passes 100%
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  perform public.pms_set_rooms(loc, 48);
+  reset role;
+  perform set_config('request.jwt.claims', '{}', true);
+  if exists (select 1 from public.pms_daily_figures where location_id = loc and day >= today
+             and (occupancy_pct is null or occupancy_pct > 100 or inhouse_rooms > 48))
+     or (select count(*) from public.pms_daily_figures where location_id = loc and day >= today) <> 14 then
+    raise exception 'PMS SYNC TEST FAILED: T13 practice occupancy over 100%% after setting 48 rooms';
+  end if;
+  npass := npass + 1;
+
+  raise exception 'PMS SYNC TESTS PASSED (%/13)', npass;
 end;
 $t$;
