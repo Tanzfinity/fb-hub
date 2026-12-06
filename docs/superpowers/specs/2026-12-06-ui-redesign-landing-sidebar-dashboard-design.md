@@ -68,7 +68,9 @@ Device frames (owner, 06/12/2026: "make them realistic images (real iphone)"): e
 10. **Closing call to action** on navy: `cta.*` copy, both buttons.
 11. **Footer** on navy: name, `CompanyDetails`, the existing legal links.
 
-Motion rules: entrance animations run once on load (no scroll-triggered reveals), total under 3 s, only `opacity` and `transform` (and the counter custom property), all disabled under `prefers-reduced-motion`, with counters showing their final number. Hover lifts of 1-3 px on buttons and cards.
+Section typography (owner, 06/12/2026, "fit better and look cleaner"): section headings 30-42 px, line-height 1.12, at most 20 characters per line with balanced wrapping (no one-word last lines); lead text 17 px, at most 52 characters per line; feature lists use a small teal tick in a tinted circle instead of dashes, at most 50 characters per line; "How to get started" numbers sit in 44 px teal-outlined circles that fill on hover, with the teal rule above each step extending across on hover.
+
+Motion rules: hero entrance animations run once on load, total under 3 s. Below the hero, section headings, lead text, list items, the tablet, the team phones and the steps fade and rise once as they scroll into view, using CSS scroll-driven animations (`animation-timeline: view()`) only where the browser supports them; elsewhere they simply show. All motion uses only `opacity` and `transform` (and the counter custom property), all disabled under `prefers-reduced-motion`, with counters showing their final number. Hover lifts of 1-3 px on buttons and cards.
 
 Dark theme: the landing page uses the light marketing palette with navy bands in both themes (as now), with an explicit background.
 
