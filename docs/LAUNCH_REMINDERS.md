@@ -143,5 +143,5 @@ From PROGRESS.md §7:
 
 ## 6. Housekeeping
 
-- [ ] The showcase demo (Oakmere) is rebuilt only when the owner asks (last rebuilt 04/12/2026). Rebuild it before demos to customers.
+- [ ] The showcase demo (Oakmere) is rebuilt only when the owner asks (last rebuilt 06/12/2026). Rebuild it before demos to customers, then upload the wedding menu again and re-issue that sheet (docs/PROGRESS.md §4).
 - [ ] Delete leftover `e2e-` test businesses before handing over.

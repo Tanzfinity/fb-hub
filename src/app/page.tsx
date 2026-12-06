@@ -9,13 +9,17 @@ import {
   ChartColumn,
   Clock,
   ClipboardCheck,
+  ClipboardList,
   KeyRound,
   ListChecks,
   Megaphone,
   MessagesSquare,
   MonitorSmartphone,
+  Package,
+  PartyPopper,
   Play,
   ShieldCheck,
+  Sparkles,
   SprayCan,
   Thermometer,
   TriangleAlert,
@@ -23,6 +27,7 @@ import {
   Wallet,
   Wheat,
   WifiOff,
+  Wrench,
 } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
@@ -116,6 +121,11 @@ export default async function HomePage() {
     { icon: Wallet, key: "pay" },
     { icon: Wheat, key: "allergens" },
     { icon: SprayCan, key: "foodSafety" },
+    { icon: Wrench, key: "maintenance" },
+    { icon: ClipboardList, key: "audits" },
+    { icon: Package, key: "stock" },
+    { icon: PartyPopper, key: "events" },
+    { icon: Sparkles, key: "assistant" },
     { icon: ChartColumn, key: "reports" },
   ] as const;
   const steps = ["demo", "request", "setup"] as const;

@@ -129,6 +129,26 @@
           "title": "Cleaning and deliveries",
           "body": "Cleaning schedules, goods-in checks, photo evidence and records you can print for an inspection."
         },
+        "maintenance": {
+          "title": "Equipment and maintenance",
+          "body": "Report a fault with a photo, assign the repair to a person or a contractor, and keep each job's history and cost alongside planned services."
+        },
+        "audits": {
+          "title": "Audits and inspections",
+          "body": "Score walk-rounds and practice inspections from templates. Every failed point becomes an action with an owner and a due date."
+        },
+        "stock": {
+          "title": "Stock",
+          "body": "Record deliveries and waste, see what to reorder and run stocktakes that a manager signs off."
+        },
+        "events": {
+          "title": "Events and function sheets",
+          "body": "Take bookings, write function sheets from templates, choose who reads them and attach the menu, with every issued version kept."
+        },
+        "assistant": {
+          "title": "Assistant",
+          "body": "Staff ask questions in their own words and get answers from your published procedures, with the source to check. Managers can ask about records they can already see; nothing changes until a person acts."
+        },
         "reports": {
           "title": "Reports",
           "body": "Checks, tasks, issues and hours across your properties, including the rota against hours actually worked."
