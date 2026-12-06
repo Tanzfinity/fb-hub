@@ -1,3 +1,14 @@
+/* Module tabs: fixed light-palette values so a saved dark theme never darkens the section. */
+.modTabs {
+  --tab-ink: #172435;
+  --tab-muted: #5a6a7e;
+  --tab-line: #e2e8f0;
+  --tab-accent: #21a397;
+  --tab-focus: #14263d;
+  --tab-num-bg: #14263d;
+  --tab-num-ink: #8fd3cb;
+}
+
 /* Device drawings for the landing page. Hardware colours are named here and nowhere else. */
 .phone,
 .laptop,
@@ -991,5 +1002,129 @@
   }
   .count {
     --n: var(--to);
+  }
+}
+
+/* Module tabs by job */
+.modTablist {
+  display: none;
+  flex-wrap: wrap;
+  gap: 8px;
+  border-bottom: 1px solid var(--tab-line);
+}
+.modTabs[data-ready] .modTablist {
+  display: flex;
+}
+.modTab {
+  padding: 12px 16px;
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--tab-muted);
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    border-color 0.2s;
+}
+.modTab:hover {
+  color: var(--tab-ink);
+}
+.modTab[aria-selected="true"] {
+  color: var(--tab-ink);
+  border-bottom-color: var(--tab-accent);
+}
+.modTab:focus-visible {
+  outline: 2px solid var(--tab-focus);
+  outline-offset: 2px;
+}
+.modPanel {
+  margin-top: 8px;
+}
+.modPanel[hidden] {
+  display: none;
+}
+.modGroupHeading {
+  margin: 24px 0 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--tab-muted);
+}
+.modTabs[data-ready] .modGroupHeading {
+  display: none;
+}
+.modGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+}
+.modRow {
+  display: flex;
+  gap: 14px;
+  padding: 22px 22px 22px 0;
+  border-bottom: 1px solid var(--tab-line);
+}
+.modRow h4 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--tab-ink);
+}
+.modRow p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--tab-muted);
+}
+.modNum {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--tab-num-bg);
+  color: var(--tab-num-ink);
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.modTabs[data-ready] .modRow {
+  animation: modRowIn 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.modTabs[data-ready] .modRow:nth-child(2) {
+  animation-delay: 0.06s;
+}
+.modTabs[data-ready] .modRow:nth-child(3) {
+  animation-delay: 0.12s;
+}
+.modTabs[data-ready] .modRow:nth-child(4) {
+  animation-delay: 0.18s;
+}
+.modTabs[data-ready] .modRow:nth-child(5) {
+  animation-delay: 0.24s;
+}
+.modTabs[data-ready] .modRow:nth-child(n + 6) {
+  animation-delay: 0.3s;
+}
+@keyframes modRowIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modTabs[data-ready] .modRow {
+    animation: none;
+  }
+  .modTab {
+    transition: none;
   }
 }

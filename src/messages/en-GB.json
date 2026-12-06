@@ -180,6 +180,14 @@
     "modules": {
       "eyebrow": "What's included",
       "title": "Everything a shift needs, switched on as you need it.",
+      "kicker": "Twenty modules, five jobs",
+      "groups": {
+        "shift": "Run the shift",
+        "safety": "Food safety",
+        "people": "People and pay",
+        "property": "Property",
+        "knowhow": "Know-how and reports"
+      },
       "items": {
         "checklists": {
           "title": "Checklists",
