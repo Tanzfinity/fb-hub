@@ -11,6 +11,9 @@
   --background: #f4f6f8; /* = light --background */
   --surface: #ffffff; /* = light --surface */
   --surface-muted: #edf1f5; /* = light --surface-muted */
+  --table-head: #f4f7fa; /* = light --table-head */
+  --tint: #e7f5f3; /* = light --tint */
+  --tint-foreground: #0f5f58; /* = light --tint-foreground */
   --border: #e2e8f0; /* = light --border */
   --input: #7d8ca3; /* = light --input */
   --foreground: #172435; /* = light --foreground */
@@ -43,7 +46,7 @@
   --dept-green: #2f8a4c; /* = light --dept-green */
   --dept-slate: #64748b; /* = light --dept-slate */
   --shadow-sm: none; /* = light --shadow-sm */
-  --shadow-md: none; /* = light --shadow-md */
+  --shadow-md: 0 1px 2px rgb(11 26 46 / 0.05); /* = light --shadow-md */
   --shadow-lg:
     0 12px 32px rgb(20 38 61 / 0.12), 0 2px 6px rgb(20 38 61 / 0.06); /* = light --shadow-lg */
   --shadow-glow: none; /* = light --shadow-glow */

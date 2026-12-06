@@ -1,0 +1,80 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+import { contrastRatio, mixOver } from "./contrast";
+
+const globals = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+
+function tokens(selectorPattern: string): Map<string, string> {
+  const match = new RegExp(`${selectorPattern}\\s*\\{([^}]*)\\}`).exec(globals);
+  if (!match) throw new Error(`No block for ${selectorPattern}`);
+  const map = new Map<string, string>();
+  for (const m of match[1]
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
+    map.set(m[1], m[2].trim());
+  }
+  return map;
+}
+
+const themes = {
+  light: tokens("(?:^|\\n):root"),
+  dark: tokens(':root\\[data-theme="dark"\\]'),
+};
+
+function colour(theme: keyof typeof themes, name: string): string {
+  const value = themes[theme].get(`--${name}`);
+  if (!value || !/^#[0-9a-f]{6}$/i.test(value))
+    throw new Error(`${theme} ${name} is not a hex colour`);
+  return value;
+}
+
+describe("contrastRatio", () => {
+  it("matches the WCAG reference values", () => {
+    expect(contrastRatio("#ffffff", "#000000")).toBeCloseTo(21, 1);
+    expect(contrastRatio("#137a71", "#ffffff")).toBeGreaterThanOrEqual(5.1);
+  });
+
+  it("is symmetrical", () => {
+    expect(contrastRatio("#000000", "#ffffff")).toBeCloseTo(21, 1);
+  });
+});
+
+describe("mixOver", () => {
+  it("returns the share of the foreground over the background", () => {
+    expect(mixOver("#000000", "#ffffff", 0)).toBe("#ffffff");
+    expect(mixOver("#000000", "#ffffff", 1)).toBe("#000000");
+    expect(mixOver("#000000", "#ffffff", 0.5)).toBe("#808080");
+  });
+});
+
+describe.each(["light", "dark"] as const)("%s theme contrast", (theme) => {
+  it.each(["success", "warning", "danger", "info", "leave"])(
+    "%s tone is readable on its 10% tint",
+    (tone) => {
+      const fg = colour(theme, tone);
+      const tint = mixOver(fg, colour(theme, "surface"), 0.1);
+      expect(contrastRatio(fg, tint)).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
+  it("--tint-foreground is readable on --tint", () => {
+    expect(
+      contrastRatio(colour(theme, "tint-foreground"), colour(theme, "tint")),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("--accent-text is readable on --surface", () => {
+    expect(
+      contrastRatio(colour(theme, "accent-text"), colour(theme, "surface")),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("--muted-foreground is readable on --table-head", () => {
+    expect(
+      contrastRatio(colour(theme, "muted-foreground"), colour(theme, "table-head")),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+});
