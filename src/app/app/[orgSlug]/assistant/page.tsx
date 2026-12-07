@@ -8,6 +8,7 @@ import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { askSop } from "@/modules/assistant/actions";
 import { AskPanel } from "@/modules/assistant/components/ask-panel";
 import { ModeBanner } from "@/modules/assistant/components/mode-banner";
+import { linkedQuestion } from "@/modules/assistant/constants";
 import { loadSettings } from "@/modules/assistant/data";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -16,8 +17,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** Staff questions answered from the business's published SOPs. */
-export default async function AssistantSopPage({ params }: PageProps<"/app/[orgSlug]/assistant">) {
-  const { orgSlug } = await params;
+export default async function AssistantSopPage({
+  params,
+  searchParams,
+}: PageProps<"/app/[orgSlug]/assistant">) {
+  const [{ orgSlug }, sp] = await Promise.all([params, searchParams]);
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "assistant");
   const base = `/app/${ws.organisation.slug}/assistant`;
@@ -32,15 +36,18 @@ export default async function AssistantSopPage({ params }: PageProps<"/app/[orgS
     <div className="flex flex-col gap-6">
       <PageHeader title={t("title")} description={t("hint")} />
       <AssistantTabs ws={ws} />
-      <ModeBanner ws={ws} mode={settings.mode} />
       {can(ws, "assistant.ask") ? (
         <AskPanel
           orgSlug={ws.organisation.slug}
           kind="sop"
           ask={askSop}
           examples={[t("example1"), t("example2"), t("example3")]}
+          banner={<ModeBanner ws={ws} mode={settings.mode} />}
+          initialQuestion={linkedQuestion(sp.q)}
         />
-      ) : null}
+      ) : (
+        <ModeBanner ws={ws} mode={settings.mode} />
+      )}
     </div>
   );
 }

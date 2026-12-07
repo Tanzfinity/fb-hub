@@ -8,6 +8,7 @@ import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
 import { askCopilot, createSuggestedTask } from "@/modules/assistant/actions";
 import { AskPanel } from "@/modules/assistant/components/ask-panel";
 import { ModeBanner } from "@/modules/assistant/components/mode-banner";
+import { linkedQuestion } from "@/modules/assistant/constants";
 import { loadSettings } from "@/modules/assistant/data";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -18,8 +19,9 @@ export async function generateMetadata(): Promise<Metadata> {
 /** The Manager Copilot: questions about today's work, from records the manager can see. */
 export default async function CopilotPage({
   params,
+  searchParams,
 }: PageProps<"/app/[orgSlug]/assistant/copilot">) {
-  const { orgSlug } = await params;
+  const [{ orgSlug }, sp] = await Promise.all([params, searchParams]);
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "assistant");
   requirePermission(ws, "assistant.copilot");
@@ -36,13 +38,14 @@ export default async function CopilotPage({
         description={current ? t("hintProperty", { property: current.name }) : t("hint")}
       />
       <AssistantTabs ws={ws} />
-      <ModeBanner ws={ws} mode={settings.mode} />
       <AskPanel
         orgSlug={ws.organisation.slug}
         kind="copilot"
         ask={askCopilot}
         createTask={ws.enabledModules.has("tasks") ? createSuggestedTask : undefined}
         examples={[t("example1"), t("example2"), t("example3"), t("example4")]}
+        banner={<ModeBanner ws={ws} mode={settings.mode} />}
+        initialQuestion={linkedQuestion(sp.q)}
       />
     </div>
   );

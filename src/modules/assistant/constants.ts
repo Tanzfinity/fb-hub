@@ -27,6 +27,13 @@ export const DEFAULT_SETTINGS = {
 };
 
 export const MAX_QUESTION = 500;
+
+/** A question passed in a link (`?q=`): trimmed and cut to MAX_QUESTION; anything else is ignored. */
+export function linkedQuestion(q: string | string[] | undefined): string | undefined {
+  if (typeof q !== "string") return undefined;
+  const text = q.trim().slice(0, MAX_QUESTION);
+  return text || undefined;
+}
 /** Suggested tasks per answer. */
 export const MAX_SUGGESTIONS = 3;
 

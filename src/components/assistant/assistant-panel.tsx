@@ -14,6 +14,10 @@ export function SparkMark() {
   );
 }
 
+/** The assistant surface: the only gradient border in the app (see DESIGN_SYSTEM). */
+export const AI_SURFACE =
+  "rounded-(--radius-card-phone) border-[1.5px] border-transparent sm:rounded-lg [background:linear-gradient(var(--ai-surface),var(--ai-surface))_padding-box,var(--ai-border)_border-box]";
+
 /**
  * Manager Assistant panel: the only surface with a gradient border and the spark mark. Shows
  * the "Practice mode" label, `InsightLine`s (recorded facts with their source) as children and
@@ -41,11 +45,7 @@ export function AssistantPanel({
   return (
     <section
       aria-labelledby={`${id}-title`}
-      className={cn(
-        "flex flex-col gap-4 rounded-(--radius-card-phone) border-[1.5px] border-transparent p-4 sm:rounded-lg sm:p-6",
-        "[background:linear-gradient(var(--ai-surface),var(--ai-surface))_padding-box,var(--ai-border)_border-box]",
-        className,
-      )}
+      className={cn("flex flex-col gap-4 p-4 sm:p-6", AI_SURFACE, className)}
     >
       <div className="flex flex-wrap items-center gap-3">
         <SparkMark />

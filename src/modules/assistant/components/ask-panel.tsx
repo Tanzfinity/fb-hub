@@ -1,16 +1,18 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useFormStatus } from "react-dom";
 import { BookOpen, CheckCircle2, Loader2, Send, ShieldAlert, Sparkles } from "lucide-react";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
+import { AI_SURFACE, SparkMark } from "@/components/assistant/assistant-panel";
 import { Card, CardContent } from "@/components/ui/card";
 import { Alert, Badge } from "@/components/ui/feedback";
 import { Label, Textarea } from "@/components/ui/form-controls";
 import Link from "@/components/ui/link";
+import { cn } from "@/lib/utils";
 import type { ActionResult } from "@/core/action-result";
 import { MAX_QUESTION, type Answer } from "../constants";
 
@@ -26,16 +28,23 @@ export function AskPanel({
   ask,
   createTask,
   examples,
+  banner,
+  initialQuestion,
 }: {
   orgSlug: string;
   kind: "sop" | "copilot";
   ask: (state: ActionResult, fd: FormData) => Promise<ActionResult>;
   createTask?: (state: ActionResult, fd: FormData) => Promise<ActionResult>;
   examples: string[];
+  /** The mode note (`ModeBanner`), shown under the panel heading. */
+  banner?: React.ReactNode;
+  /** A question from a link (`?q=`): it fills the box and is never sent by itself. */
+  initialQuestion?: string;
 }) {
   const t = useTranslations("assistant");
+  const headingId = useId();
   const [history, setHistory] = useState<Asked[]>([]);
-  const [question, setQuestion] = useState("");
+  const [question, setQuestion] = useState((initialQuestion ?? "").slice(0, MAX_QUESTION));
   const formRef = useRef<HTMLFormElement>(null);
 
   const [state, action] = useActionState(async (prev: ActionResult, fd: FormData) => {
@@ -52,63 +61,72 @@ export function AskPanel({
 
   return (
     <div className="flex flex-col gap-6">
-      <Card>
-        <CardContent className="flex flex-col gap-4 pt-6">
-          <form ref={formRef} action={action} className="flex flex-col gap-3">
-            <input type="hidden" name="orgSlug" value={orgSlug} />
-            <Label htmlFor={`ask-${kind}`}>
-              {kind === "sop" ? t("sop.label") : t("copilot.label")}
-            </Label>
-            <Textarea
-              id={`ask-${kind}`}
-              name="question"
-              required
-              minLength={2}
-              maxLength={MAX_QUESTION}
-              rows={3}
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey && question.trim().length >= 2) {
-                  e.preventDefault();
-                  formRef.current?.requestSubmit();
-                }
-              }}
-              placeholder={kind === "sop" ? t("sop.placeholder") : t("copilot.placeholder")}
-              aria-describedby={`ask-${kind}-hint`}
-            />
-            <p id={`ask-${kind}-hint`} className="text-muted-foreground text-sm">
-              {t("enterHint", { max: MAX_QUESTION })}
-            </p>
-            {state.status === "error" && state.message ? (
-              <Alert tone="danger" key={state.at}>
-                {state.message}
-              </Alert>
-            ) : null}
-            <div className="flex flex-wrap items-center gap-2">
-              <AskButton label={t("ask")} />
-            </div>
-          </form>
-          {examples.length ? (
-            <div className="flex flex-col gap-2">
-              <span className="text-muted-foreground text-sm">{t("tryAsking")}</span>
-              <div className="flex flex-wrap gap-2">
-                {examples.map((ex) => (
-                  <Button
-                    key={ex}
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setQuestion(ex)}
-                  >
-                    {ex}
-                  </Button>
-                ))}
-              </div>
-            </div>
+      <section
+        aria-labelledby={headingId}
+        className={cn("flex flex-col gap-4 p-4 sm:p-6", AI_SURFACE)}
+      >
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center gap-3">
+            <SparkMark />
+            <h2 id={headingId} className="text-lg font-extrabold tracking-tight">
+              {t("panelTitle")}
+            </h2>
+          </div>
+          {banner}
+        </div>
+        <form ref={formRef} action={action} className="flex flex-col gap-3">
+          <input type="hidden" name="orgSlug" value={orgSlug} />
+          <Label htmlFor={`ask-${kind}`}>
+            {kind === "sop" ? t("sop.label") : t("copilot.label")}
+          </Label>
+          <Textarea
+            id={`ask-${kind}`}
+            name="question"
+            required
+            minLength={2}
+            maxLength={MAX_QUESTION}
+            rows={3}
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && question.trim().length >= 2) {
+                e.preventDefault();
+                formRef.current?.requestSubmit();
+              }
+            }}
+            placeholder={kind === "sop" ? t("sop.placeholder") : t("copilot.placeholder")}
+            aria-describedby={`ask-${kind}-hint`}
+          />
+          <p id={`ask-${kind}-hint`} className="text-muted-foreground text-sm">
+            {t("enterHint", { max: MAX_QUESTION })}
+          </p>
+          {state.status === "error" && state.message ? (
+            <Alert tone="danger" key={state.at}>
+              {state.message}
+            </Alert>
           ) : null}
-        </CardContent>
-      </Card>
+          <div className="flex flex-wrap items-center gap-2">
+            <AskButton label={t("ask")} />
+          </div>
+        </form>
+        {examples.length ? (
+          <div className="flex flex-col gap-2">
+            <span className="text-muted-foreground text-sm">{t("tryAsking")}</span>
+            <div className="flex flex-wrap gap-2">
+              {examples.map((ex) => (
+                <button
+                  key={ex}
+                  type="button"
+                  className="bg-tint text-tint-foreground focus-visible:outline-ring inline-flex min-h-11 items-center rounded-full px-4 text-left text-sm font-semibold hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 sm:min-h-9"
+                  onClick={() => setQuestion(ex)}
+                >
+                  {ex}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </section>
 
       <div aria-live="polite" className="flex flex-col gap-4">
         {history.map((h) => (
@@ -122,14 +140,14 @@ export function AskPanel({
 function AskButton({ label }: { label: string }) {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" disabled={pending} aria-busy={pending}>
+    <Button type="submit" variant="accent" disabled={pending} aria-busy={pending}>
       {pending ? <Loader2 className="animate-spin" aria-hidden /> : <Send aria-hidden />}
       {label}
     </Button>
   );
 }
 
-function AnswerCard({
+export function AnswerCard({
   asked,
   orgSlug,
   createTask,
@@ -166,7 +184,7 @@ function AnswerCard({
         )}
 
         {a.sections.map((s, i) => (
-          <section key={i} className="bg-muted/40 flex flex-col gap-2 rounded-md p-4">
+          <section key={i} className="bg-surface-muted flex flex-col gap-2 rounded-[16px] p-4">
             {s.heading ? <h3 className="font-semibold">{s.heading}</h3> : null}
             <ul className="flex list-disc flex-col gap-1 pl-5">
               {s.lines.map((line, j) => (
@@ -228,10 +246,13 @@ function AnswerCard({
         {a.sources.length ? (
           <div className="flex flex-col gap-1">
             <span className="text-muted-foreground text-sm">{t("sources")}</span>
-            <ul className="flex flex-wrap gap-x-4 gap-y-1">
+            <ul className="flex flex-wrap gap-2">
               {a.sources.map((s) => (
                 <li key={s.href}>
-                  <Link className="flex items-center gap-1 text-sm underline" href={s.href}>
+                  <Link
+                    className="bg-surface-muted text-primary hover:bg-tint inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold sm:min-h-9"
+                    href={s.href}
+                  >
                     {safety ? (
                       <ShieldAlert className="size-4" aria-hidden />
                     ) : (

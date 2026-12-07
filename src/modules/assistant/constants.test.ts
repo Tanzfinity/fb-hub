@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  linkedQuestion,
   clip,
   detectTopics,
   isAllergenSafetyQuestion,
@@ -75,5 +76,18 @@ describe("plainLine and clip", () => {
   it("clips without breaking a word", () => {
     expect(clip("The quick brown fox jumps", 12)).toBe("The quick…");
     expect(clip("short", 12)).toBe("short");
+  });
+});
+
+describe("linkedQuestion", () => {
+  it("takes a question from a link, trimmed and cut to the maximum length", () => {
+    expect(linkedQuestion("  Who is on shift?  ")).toBe("Who is on shift?");
+    expect(linkedQuestion("a".repeat(600))).toHaveLength(500);
+  });
+
+  it("ignores a missing, empty or repeated parameter", () => {
+    expect(linkedQuestion(undefined)).toBeUndefined();
+    expect(linkedQuestion("   ")).toBeUndefined();
+    expect(linkedQuestion(["one", "two"])).toBeUndefined();
   });
 });
