@@ -1,6 +1,6 @@
 # Page restyle to match the dashboard (design)
 
-Status: draft 07/12/2026, awaiting owner approval. Follows "Part 4: Shared pieces" of `2026-12-06-ui-redesign-landing-sidebar-dashboard-design.md`, which deferred page-by-page work.
+Status: decisions D1–D4 answered by the owner 07/12/2026 (all as recommended); plan next. Follows "Part 4: Shared pieces" of `2026-12-06-ui-redesign-landing-sidebar-dashboard-design.md`, which deferred page-by-page work.
 
 ## Intent and why
 
@@ -57,7 +57,7 @@ Also: the 3 uses of `bg-muted` (not a token) become `bg-surface-muted`; the rota
 
 Rota board grid and its menus and panels; rota build/leave/review dialogs; print views; kiosk and clocking screens; offline-capable forms (wrappers only); charts (only their "Show as a table" fallbacks). Pay and HR tables are checked with a two-step signed-in session before and after.
 
-## Decisions for the owner
+## Decisions (owner, 07/12/2026: all as recommended)
 
 - **D1 — business name above page titles.** Recommended: remove it (the dashboard has none; the sidebar and top bar already show the business and property). Alternative: keep it as a small muted line.
 - **D2 — one new shared piece, `LinkTabs`.** Needed because these filters are links, not in-page tabs. Recommended: yes.
