@@ -40,7 +40,6 @@ export function TopTabs({ model, labels }: { model: NavModel; labels: TopTabsLab
   const current = activeGroup(model, pathname);
   const [open, setOpen] = useState<string | null>(null);
   const root = useRef<HTMLElement>(null);
-  const buttons = useRef(new Map<string, HTMLButtonElement>());
 
   // Close on navigation.
   const [seenPath, setSeenPath] = useState(pathname);
@@ -57,7 +56,7 @@ export function TopTabs({ model, labels }: { model: NavModel; labels: TopTabsLab
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       setOpen(null);
-      buttons.current.get(open)?.focus();
+      document.getElementById(`${idBase}-${open}-tab`)?.focus();
     };
     document.addEventListener("pointerdown", onPointer);
     document.addEventListener("keydown", onKey);
@@ -65,13 +64,9 @@ export function TopTabs({ model, labels }: { model: NavModel; labels: TopTabsLab
       document.removeEventListener("pointerdown", onPointer);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [open, idBase]);
 
   const toggle = (key: string) => setOpen((o) => (o === key ? null : key));
-  const register = (key: string) => (el: HTMLButtonElement | null) => {
-    if (el) buttons.current.set(key, el);
-    else buttons.current.delete(key);
-  };
 
   const folding = model.entries.slice(VISIBLE_AT_LG);
   const moreCurrent = folding.some((e) => e.kind === "group" && e.key === current);
@@ -105,7 +100,7 @@ export function TopTabs({ model, labels }: { model: NavModel; labels: TopTabsLab
             <li key={entry.key} className={fold ? "hidden xl:block" : undefined}>
               <div className="relative">
                 <button
-                  ref={register(entry.key)}
+                  id={`${idBase}-${entry.key}-tab`}
                   type="button"
                   aria-expanded={isOpen}
                   aria-controls={panelId}
@@ -133,7 +128,7 @@ export function TopTabs({ model, labels }: { model: NavModel; labels: TopTabsLab
         {folding.length > 0 ? (
           <li className="relative xl:hidden">
             <button
-              ref={register("more")}
+              id={`${idBase}-more-tab`}
               type="button"
               aria-expanded={open === "more"}
               aria-controls={moreId}
