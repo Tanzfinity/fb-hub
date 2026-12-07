@@ -67,19 +67,16 @@ test("Phase 2: organisation setup, invitations, roles and access", async ({ brow
 
   await test.step("owner switches property and collapses the menu", async () => {
     await page.goto(`/app/${slug}`);
-    const selector = page.getByLabel("Current property");
+    // One picker per layout (phone header, desktop context row); use the one on screen.
+    const selector = page.getByLabel("Current property").filter({ visible: true });
     await expect(selector).toHaveValue(/.+/);
     await selector.selectOption({ label: "Second site" });
     await expect(page.locator('form[aria-busy="false"]').filter({ has: selector })).toBeVisible();
     await page.waitForLoadState("networkidle");
     await page.reload();
-    await expect(page.getByLabel("Current property").locator("option:checked")).toHaveText(
-      "Second site",
-    );
-    await page.getByRole("button", { name: "Collapse menu" }).click();
-    await expect(page.locator("html")).toHaveAttribute("data-sidebar", "collapsed");
-    await page.getByRole("button", { name: "Expand menu" }).click();
-    await expect(page.locator("html")).not.toHaveAttribute("data-sidebar", "collapsed");
+    await expect(
+      page.getByLabel("Current property").filter({ visible: true }).locator("option:checked"),
+    ).toHaveText("Second site");
     await selector.selectOption({ label: "Main site" });
   });
 

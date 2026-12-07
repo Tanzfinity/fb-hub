@@ -43,3 +43,25 @@ describe("JumpBox", () => {
     expect(markup).toMatch(new RegExp(`<ul [^>]*id="${listId}"[^>]*role="listbox"[^>]*hidden`));
   });
 });
+
+describe("SearchPopover", () => {
+  it("is a 44px button that discloses the same jump box", async () => {
+    const { SearchPopover } = await import("./jump-box");
+    const markup = renderToStaticMarkup(
+      <SearchPopover
+        buttonLabel="Search"
+        items={[{ label: "Timesheets", href: "/app/x/rota/timesheets", group: "People" }]}
+        searchAction="/app/x/search"
+        labels={labels}
+      />,
+    );
+    const button = markup.match(/<button[^>]*>/)?.[0] ?? "";
+    expect(button).toContain('aria-expanded="false"');
+    expect(button).toContain('aria-label="Search"');
+    expect(button).toContain("size-11");
+    const id = button.match(/aria-controls="([^"]+)"/)?.[1] ?? "missing";
+    const panel = markup.slice(markup.indexOf(`id="${id}"`) - 60);
+    expect(panel).toMatch(/^.*<div[^>]*hidden=""/);
+    expect(panel).toContain('role="combobox"');
+  });
+});

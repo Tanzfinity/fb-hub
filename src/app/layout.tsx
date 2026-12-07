@@ -21,11 +21,11 @@ const inter = Inter({
 });
 
 /**
- * Applies the saved theme ("light", "dark" or absent = follow the device) and
- * the collapsed sidebar before first paint (no flash). Tiny and dependency-free.
+ * Applies the saved theme ("light", "dark" or absent = follow the device)
+ * before first paint (no flash). Tiny and dependency-free.
  */
 // Light is the default. "dark" forces dark; "system" follows the device setting.
-const THEME_SCRIPT = `try{var d=document.documentElement,t=localStorage.getItem("fbhub-theme");if(t==="dark")d.dataset.theme="dark";else if(t==="system")delete d.dataset.theme;if(localStorage.getItem("fbhub-sidebar")==="collapsed")d.dataset.sidebar="collapsed"}catch(e){}`;
+const THEME_SCRIPT = `try{var d=document.documentElement,t=localStorage.getItem("fbhub-theme");if(t==="dark")d.dataset.theme="dark";else if(t==="system")delete d.dataset.theme}catch(e){}`;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("brand");

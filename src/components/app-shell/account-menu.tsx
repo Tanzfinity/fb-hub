@@ -5,6 +5,7 @@ import Link from "@/components/ui/link";
 import { LogOut, Plus, Scale, ShieldCheck } from "lucide-react";
 import { SignOutForm } from "@/components/push/sign-out-form";
 import { cn } from "@/lib/utils";
+import { TopPanelLink, type NavItem } from "./nav-link";
 import { ThemeSwitch } from "./theme-switch";
 
 export type AccountMenuLabels = {
@@ -32,6 +33,7 @@ export function AccountMenu({
   organisations,
   currentOrgId,
   showSecurity,
+  links = [],
   labels,
 }: {
   initials: string;
@@ -40,6 +42,8 @@ export function AccountMenu({
   organisations: { id: string; name: string; slug: string }[];
   currentOrgId: string;
   showSecurity: boolean;
+  /** Workspace pages kept out of the top tabs (properties, settings, help). */
+  links?: NavItem[];
   labels: AccountMenuLabels;
 }) {
   const [open, setOpen] = useState(false);
@@ -109,6 +113,18 @@ export function AccountMenu({
             <span className="sr-only"> {labels.newTab}</span>
           </span>
         </Link>
+        {links.length ? (
+          <>
+            <div aria-hidden className="bg-border mx-1.5 my-2 h-px" />
+            <ul>
+              {links.map((item) => (
+                <li key={item.href}>
+                  <TopPanelLink item={item} newTab={labels.newTab} />
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
         <div aria-hidden className="bg-border mx-1.5 my-2 h-px" />
         <p className="text-muted-foreground px-3 pb-1 text-xs font-semibold">
           {labels.switchBusiness}

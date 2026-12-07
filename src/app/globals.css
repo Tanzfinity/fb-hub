@@ -1,8 +1,5 @@
 @import "tailwindcss";
 
-/* Sidebar collapsed to icons (set on <html> before first paint). */
-@custom-variant collapsed (html[data-sidebar="collapsed"] &);
-
 /*
  * Taventra Hub design tokens — mint, turquoise and white (owner-approved 07/12/2026).
  * See docs/DESIGN_SYSTEM.md. Never use raw colours in components; use these

@@ -129,3 +129,15 @@ export function addDays(date: string, days: number): string {
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
+
+/** "Monday 7 December": today's date in words, in London, for the desktop context row. */
+export function formatLongDate(at: Date): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: LONDON,
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  })
+    .format(at)
+    .replace(",", "");
+}

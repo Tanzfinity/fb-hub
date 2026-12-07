@@ -40,11 +40,14 @@ export function JumpBox({
   searchAction,
   labels,
   className,
+  onNavigate,
 }: {
   items: JumpItem[];
   searchAction: string;
   labels: JumpBoxLabels;
   className?: string;
+  /** Called when a page is chosen (the search popover closes itself). */
+  onNavigate?: () => void;
 }) {
   const id = useId();
   const inputId = `${id}-input`;
@@ -94,6 +97,7 @@ export function JumpBox({
     close();
     setQ("");
     input.current?.blur();
+    onNavigate?.();
     router.push(option.href);
   };
 
@@ -211,5 +215,91 @@ export function JumpBox({
         ) : null}
       </div>
     </form>
+  );
+}
+
+/**
+ * The desktop top bar's search: a round 44px button disclosing the same jump
+ * box in a popover. Ctrl K (Cmd K) opens it and focuses the field; Escape or a
+ * click outside closes it and Escape returns focus to the button.
+ */
+export function SearchPopover({
+  buttonLabel,
+  className,
+  ...box
+}: {
+  buttonLabel: string;
+  className?: string;
+  items: JumpItem[];
+  searchAction: string;
+  labels: JumpBoxLabels;
+}) {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+  const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+
+  // Ctrl/Cmd K while closed; once open, the jump box's own shortcut takes over.
+  useEffect(() => {
+    if (open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== "k") return;
+      if (typingElsewhere(e.target, null)) return;
+      if (!button.current || button.current.offsetParent === null) return;
+      e.preventDefault();
+      setOpen(true);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    root.current?.querySelector<HTMLInputElement>("input[name=q]")?.focus();
+    const onPointer = (e: PointerEvent) => {
+      if (!root.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      // The jump box uses Escape first to close its list or clear the field.
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      setOpen(false);
+      button.current?.focus();
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div
+      ref={root}
+      className={cn("relative", className)}
+      onBlur={(e) => {
+        if (e.relatedTarget && !root.current?.contains(e.relatedTarget as Node)) setOpen(false);
+      }}
+    >
+      <button
+        ref={button}
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        aria-label={buttonLabel}
+        title={buttonLabel}
+        onClick={() => setOpen((o) => !o)}
+        className="text-foreground border-border bg-surface hover:bg-surface-muted flex size-11 shrink-0 items-center justify-center rounded-full border"
+      >
+        <Search className="size-4.5" aria-hidden />
+      </button>
+      <div
+        id={panelId}
+        hidden={!open}
+        className="bg-surface border-border absolute top-full right-0 z-30 mt-2 w-[420px] max-w-[calc(100vw-2rem)] rounded-lg border p-2 shadow-lg"
+      >
+        <JumpBox {...box} className="md:w-full" onNavigate={() => setOpen(false)} />
+      </div>
+    </div>
   );
 }

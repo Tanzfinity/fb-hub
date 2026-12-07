@@ -81,3 +81,12 @@ describe("contractEndInput", () => {
     expect(contractEndInput("2027-03-29T23:00:00+00:00")).toBe("2027-03-29");
   });
 });
+
+describe("formatLongDate", () => {
+  it("names the London day in words", async () => {
+    const { formatLongDate } = await import("./time");
+    expect(formatLongDate(new Date("2026-12-07T10:00:00Z"))).toBe("Monday 7 December");
+    // 23:30 UTC on 30 June is already 1 July in London (BST).
+    expect(formatLongDate(new Date("2026-06-30T23:30:00Z"))).toBe("Wednesday 1 July");
+  });
+});

@@ -39,22 +39,14 @@ describe("BottomTabLink", () => {
   });
 });
 
-const row = (variant?: "list") =>
+const row = () =>
   renderToStaticMarkup(
-    <SidebarLink
-      item={{ href: "/app/x/tasks", label: "Tasks", icon: "tasks", badge: 4 }}
-      variant={variant}
-    />,
+    <SidebarLink item={{ href: "/app/x/tasks", label: "Tasks", icon: "tasks", badge: 4 }} />,
   );
 
 describe("SidebarLink", () => {
-  it("collapses to an icon in the sidebar", () => {
-    expect(row()).toContain("collapsed:sr-only");
-    expect(row()).toContain("collapsed:hidden");
-  });
-
-  it("always shows the label and count as a page list (More, Me)", () => {
-    const html = row("list");
+  it("shows the label and count as a page list (More, Me), never icon-only", () => {
+    const html = row();
     expect(html).not.toContain("collapsed:");
     expect(html).toContain(">4</span>");
   });

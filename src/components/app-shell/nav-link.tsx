@@ -107,21 +107,8 @@ function ExternalNote({ item, newTab }: { item: NavItem; newTab?: string }) {
 const externalProps = (item: NavItem) =>
   item.external ? { target: "_blank", rel: "noopener" } : undefined;
 
-/**
- * A top-level row in the sidebar: pinned pages, one-page groups and the foot.
- * `variant="list"` is the same row on a page (More, Me): it never collapses to an icon,
- * because the collapsed-sidebar setting is kept for the whole device.
- */
-export function SidebarLink({
-  item,
-  newTab,
-  variant = "sidebar",
-}: {
-  item: NavItem;
-  newTab?: string;
-  variant?: "sidebar" | "list";
-}) {
-  const sidebar = variant === "sidebar";
+/** A page as a full-width row in a list (More, Me): icon, label and any count. */
+export function SidebarLink({ item, newTab }: { item: NavItem; newTab?: string }) {
   const active = useIsActive(item);
   const Icon = ICONS[item.icon];
   return (
@@ -129,9 +116,7 @@ export function SidebarLink({
       href={item.href}
       {...externalProps(item)}
       aria-current={active ? "page" : undefined}
-      title={item.label}
       className={cn(
-        sidebar && "collapsed:justify-center collapsed:px-0",
         "relative flex min-h-11 items-center gap-3 rounded-full px-3.5 py-2.5 text-[15px] leading-snug font-medium transition-colors",
         active ? CURRENT_PILL : "text-foreground hover:bg-surface-muted",
       )}
@@ -140,7 +125,7 @@ export function SidebarLink({
         className={cn("size-5 shrink-0", active ? "text-hero-foreground" : "text-muted-foreground")}
         aria-hidden
       />
-      <span className={cn("flex-1", sidebar && "collapsed:sr-only")}>
+      <span className="flex-1">
         {item.label}
         {item.badge ? <span className="sr-only"> ({item.badge})</span> : null}
         <ExternalNote item={item} newTab={newTab} />
@@ -148,50 +133,11 @@ export function SidebarLink({
       {item.badge ? (
         <span
           aria-hidden
-          className={cn(
-            sidebar && "collapsed:hidden",
-            "bg-ink text-ink-foreground min-w-6 rounded-full px-2 text-center text-xs leading-5 font-bold tabular-nums",
-          )}
+          className="bg-ink text-ink-foreground min-w-6 rounded-full px-2 text-center text-xs leading-5 font-bold tabular-nums"
         >
           {item.badge > 99 ? "99+" : item.badge}
         </span>
       ) : null}
-    </Link>
-  );
-}
-
-/**
- * A page inside a sidebar group: no icon, smaller text, on the group's guide line.
- * With the sidebar collapsed to icons it shows its group's icon instead.
- */
-export function SidebarChildLink({ item, groupIcon }: { item: NavItem; groupIcon: string }) {
-  const active = useIsActive(item);
-  const Icon = ICONS[groupIcon];
-  return (
-    <Link
-      href={item.href}
-      aria-current={active ? "page" : undefined}
-      title={item.label}
-      className={cn(
-        "collapsed:h-11 collapsed:justify-center collapsed:px-0 relative flex min-h-10 items-center rounded-full px-3.5 py-2 text-sm leading-snug transition-colors",
-        active
-          ? CURRENT_PILL
-          : "text-muted-foreground hover:bg-surface-muted hover:text-foreground font-medium",
-      )}
-    >
-      {Icon ? (
-        <Icon
-          className={cn(
-            "collapsed:block hidden size-5 shrink-0",
-            active ? "text-hero-foreground" : "text-muted-foreground",
-          )}
-          aria-hidden
-        />
-      ) : null}
-      <span className="collapsed:sr-only">
-        {item.label}
-        {item.badge ? <span className="sr-only"> ({item.badge})</span> : null}
-      </span>
     </Link>
   );
 }
@@ -227,12 +173,6 @@ export function BottomTabLink({ item }: { item: NavItem }) {
   );
 }
 
-/** One of the navigation icons by name, for pieces that are not links. */
-export function NavIcon({ name, className }: { name: string; className?: string }) {
-  const Icon = ICONS[name];
-  return Icon ? <Icon className={className} aria-hidden /> : null;
-}
-
 /** A pill in the desktop top tabs: pinned pages and one-page groups. */
 export function TopTabLink({ item }: { item: NavItem }) {
   const active = useIsActive(item);
@@ -262,12 +202,13 @@ export function TopTabLink({ item }: { item: NavItem }) {
 }
 
 /** A page inside a top-tab panel. */
-export function TopPanelLink({ item }: { item: NavItem }) {
+export function TopPanelLink({ item, newTab }: { item: NavItem; newTab?: string }) {
   const active = useIsActive(item);
   const Icon = ICONS[item.icon];
   return (
     <Link
       href={item.href}
+      {...externalProps(item)}
       aria-current={active ? "page" : undefined}
       className={cn(
         "flex min-h-10 items-center gap-3 rounded-full px-3.5 py-2 text-sm leading-snug transition-colors",
@@ -286,6 +227,7 @@ export function TopPanelLink({ item }: { item: NavItem }) {
       <span>
         {item.label}
         {item.badge ? <span className="sr-only"> ({item.badge})</span> : null}
+        <ExternalNote item={item} newTab={newTab} />
       </span>
     </Link>
   );

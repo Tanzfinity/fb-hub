@@ -487,7 +487,6 @@
       "help": "Help",
       "opensInNewTab": "(opens in a new tab)",
       "showGroup": "Show {group} pages",
-      "hideGroup": "Hide {group} pages",
       "mainLabel": "Main"
     },
     "allLocations": "All properties",
@@ -679,8 +678,6 @@
     "notFound": "We couldn't find that organisation, or you don't have access to it.",
     "newOrganisation": "New organisation",
     "notificationsLabel": "Notifications ({count} unread)",
-    "collapseMenu": "Collapse menu",
-    "expandMenu": "Expand menu",
     "propertySelect": "Current property",
     "noProperties": "No properties yet",
     "sectionTabs": {
