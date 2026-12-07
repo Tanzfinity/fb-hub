@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { DashCtx } from "./registry";
 import { buildCalendarMonth } from "./calendar-month";
 import { WEEKDAY_HEADS } from "./format";
+import { scopeKey } from "./gates";
 import { CalendarMonth } from "./calendar-view";
 
 /**
@@ -41,7 +42,9 @@ export async function CalendarCard({ ctx }: { ctx: DashCtx }) {
         <CardTitle>{t("title")}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
+        {/* Keyed on the scope: a property switch drops any month still loading for the old one. */}
         <CalendarMonth
+          key={scopeKey(scope)}
           initial={view}
           orgSlug={ws.organisation.slug}
           query={ctx.query}

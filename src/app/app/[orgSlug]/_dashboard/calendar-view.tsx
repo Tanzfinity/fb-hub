@@ -62,10 +62,17 @@ export function CalendarMonth({
   labels: { previous: string; next: string; loading: string; loadFailed: string };
 }) {
   const [state, setState] = React.useState({ from: initial, view: initial, error: false });
-  // A fresh server render (a property switch, a refresh) starts again from its month.
-  if (state.from !== initial) setState({ from: initial, view: initial, error: false });
   const [pending, setPending] = React.useState(false);
+  // A fresh server render (a refresh) starts again from its month ...
+  if (state.from !== initial) {
+    setState({ from: initial, view: initial, error: false });
+    setPending(false);
+  }
   const latest = React.useRef(0);
+  // ... and any month request from before it is ignored when it lands.
+  React.useEffect(() => {
+    latest.current += 1;
+  }, [initial]);
   const { view, error } = state;
 
   const href = (m: string) => {
@@ -76,10 +83,11 @@ export function CalendarMonth({
     if (!plainClick(e)) return;
     e.preventDefault();
     const id = ++latest.current;
+    const current = () => id === latest.current;
     setPending(true);
     loadCalendarMonth({ orgSlug, month: m })
       .then((r) => {
-        if (id !== latest.current) return;
+        if (!current()) return;
         if (r.status === "ok") {
           setState((s) => ({ ...s, view: r.view, error: false }));
           // Keep the month on reload and in shared links, without a server round trip.
@@ -87,10 +95,10 @@ export function CalendarMonth({
         } else setState((s) => ({ ...s, error: true }));
       })
       .catch(() => {
-        if (id === latest.current) setState((s) => ({ ...s, error: true }));
+        if (current()) setState((s) => ({ ...s, error: true }));
       })
       .finally(() => {
-        if (id === latest.current) setPending(false);
+        if (current()) setPending(false);
       });
   };
   const prev = shiftMonth(view.month, -1);

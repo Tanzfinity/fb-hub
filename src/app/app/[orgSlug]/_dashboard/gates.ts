@@ -44,3 +44,11 @@ export const gates = {
 export function labourScoped(scope: Pick<PropertyScope, "mode" | "current">): boolean {
   return scope.mode === "one" && !!scope.current;
 }
+
+/**
+ * Names what the overview covers ("all" or one property's id). Browser-side cards are keyed
+ * on it so a property switch (a refresh that keeps browser state) starts them again.
+ */
+export function scopeKey(scope: Pick<PropertyScope, "mode" | "current">): string {
+  return scope.mode === "all" ? "all" : `one:${scope.current?.id ?? "none"}`;
+}

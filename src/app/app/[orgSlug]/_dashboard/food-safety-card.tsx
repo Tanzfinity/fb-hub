@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import type { DashCtx } from "./registry";
 import { loadChecksToday, loadChecksWeek } from "./data";
 import { categoryToday } from "./shape";
-import { gates } from "./gates";
+import { gates, scopeKey } from "./gates";
 import { FoodSafetyFigures, type FoodSafetyRowView } from "./food-safety-figures";
 
 /**
@@ -59,7 +59,9 @@ export async function FoodSafetyCard({ ctx }: { ctx: DashCtx }) {
         <CardTitle>{t("title")}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-4">
+        {/* Keyed on the scope: after a property switch the figures load again for it. */}
         <FoodSafetyFigures
+          key={scopeKey(scope)}
           orgSlug={ws.organisation.slug}
           checks={onTime?.total ?? null}
           checkRows={rows}

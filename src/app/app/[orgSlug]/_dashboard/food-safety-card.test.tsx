@@ -21,6 +21,22 @@ const data = vi.hoisted(() => ({
 vi.mock("./data", () => data);
 
 const { FoodSafetyCard } = await import("./food-safety-card");
+const { FoodSafetyFigures } = await import("./food-safety-figures");
+
+type El = { type: unknown; key: string | null; props: { children?: unknown } };
+/** The first element of `type` in a rendered tree (server components already resolved). */
+function find(node: unknown, type: unknown): El | null {
+  if (Array.isArray(node)) {
+    for (const n of node) {
+      const hit = find(n, type);
+      if (hit) return hit;
+    }
+    return null;
+  }
+  if (!node || typeof node !== "object" || !("props" in node)) return null;
+  const el = node as El;
+  return el.type === type ? el : find(el.props.children, type);
+}
 
 const ws = (permissions: string[]) =>
   ({
@@ -35,7 +51,20 @@ const scope: PropertyScope = {
   properties: [{ id: "loc", name: "Oakmere House" }],
   locationIds: ["loc"],
 };
-const ctx = (w: Workspace) => ({ ws: w, scope, today: "2026-12-07", month: "2026-12", query: {} });
+const ctx = (w: Workspace, s: PropertyScope = scope) => ({
+  ws: w,
+  scope: s,
+  today: "2026-12-07",
+  month: "2026-12",
+  query: {},
+});
+const brasserie: PropertyScope = {
+  mode: "one",
+  current: { id: "loc2", name: "Brasserie" },
+  properties: [scope.current!, { id: "loc2", name: "Brasserie" }],
+  locationIds: ["loc2"],
+};
+const all: PropertyScope = { ...brasserie, mode: "all", locationIds: ["loc", "loc2"] };
 
 describe("FoodSafetyCard", () => {
   it("renders without the 7-day food safety report: that loads after the first paint", async () => {
@@ -66,5 +95,16 @@ describe("FoodSafetyCard", () => {
 
   it("is not shown without reports.view", async () => {
     expect(await FoodSafetyCard({ ctx: ctx(ws([])) })).toBeNull();
+  });
+
+  it("starts the figures again (a new load) when the property scope changes", async () => {
+    data.loadChecksToday.mockResolvedValue({ data: [], error: null });
+    data.loadChecksWeek.mockResolvedValue({ data: null, error: "hidden" });
+    const keyFor = async (s: PropertyScope) =>
+      find(await FoodSafetyCard({ ctx: ctx(ws(["reports.view"]), s) }), FoodSafetyFigures)?.key;
+    const keys = [await keyFor(scope), await keyFor(brasserie), await keyFor(all)];
+    expect(keys.every(Boolean)).toBe(true);
+    expect(new Set(keys).size).toBe(3);
+    expect(await keyFor({ ...scope })).toBe(keys[0]);
   });
 });
