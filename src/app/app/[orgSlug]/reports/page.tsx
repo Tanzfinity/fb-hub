@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Download } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { HeroCard } from "@/components/ui/hero-card";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/form-controls";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -430,6 +431,24 @@ export default async function ReportsPage({
         {t("sinceNote", { date: formatDate(since) })}
       </p>
 
+      {r && m.has("daily_operations") ? (
+        <HeroCard
+          title={t("hero.title")}
+          period={
+            period === "custom"
+              ? `${formatDate(from)} – ${formatDate(to)}`
+              : period === "all"
+                ? t("sinceStart")
+                : t("lastDays", { n: period })
+          }
+          value={pct(percent(r.checklists.completed, r.checklists.due))}
+          note={t("hero.note", { done: r.checklists.completed, due: r.checklists.due })}
+          href="#checklists"
+          linkLabel={t("hero.link")}
+          className="max-w-xl"
+        />
+      ) : null}
+
       {!r ? (
         <Alert tone="warning">{t("error")}</Alert>
       ) : (
@@ -465,18 +484,13 @@ export default async function ReportsPage({
             <EventsReportCard report={{ ...events, properties: mine(events.properties) ?? [] }} />
           ) : null}
           {m.has("daily_operations") ? (
-            <Card className="lg:col-span-2">
+            <Card id="checklists" className="scroll-mt-24 lg:col-span-2">
               <CardHeader>
                 <CardTitle>{t("checklists.title")}</CardTitle>
                 <CardDescription>{t("checklists.hint")}</CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-6">
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <Stat
-                    label={t("checklists.completed")}
-                    value={pct(percent(r.checklists.completed, r.checklists.due))}
-                    note={t("ofDue", { done: r.checklists.completed, due: r.checklists.due })}
-                  />
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   <Stat
                     label={t("checklists.onTime")}
                     value={pct(percent(r.checklists.on_time, r.checklists.due))}

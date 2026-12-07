@@ -3,6 +3,7 @@ import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
 import { ChevronRight, ClipboardList, Package, Plus, Trash2, Truck } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { HeroCard } from "@/components/ui/hero-card";
 import { StockTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -115,13 +116,18 @@ export default async function StockPage({
         ) : null}
       </div>
 
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <HeroCard
+        title={t("hero.title")}
+        value={lowCount}
+        unit={t("hero.of", { total: items.length })}
+        zeroNote={t("hero.none")}
+        href={href({ view: "low" })}
+        linkLabel={t("hero.link")}
+        className="max-w-xl"
+      />
+
+      <dl className="grid grid-cols-2 gap-3">
         <Stat label={t("stats.items")} value={String(items.length)} />
-        <Stat
-          label={t("stats.low")}
-          value={String(lowCount)}
-          tone={lowCount > 0 ? "warning" : undefined}
-        />
         {stockValue !== null ? (
           <Stat
             label={t("stats.value")}

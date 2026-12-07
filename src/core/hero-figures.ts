@@ -33,3 +33,30 @@ export function firstUnchecked(
 export function outOfRange(logs: { in_range: boolean }[]): number {
   return logs.filter((l) => !l.in_range).length;
 }
+
+/**
+ * Rows past their due date (before today, London dates) that are still active: the rule the
+ * Repairs and Audits row badges use. Order is kept, so the first is the first on the page.
+ */
+export function overdue<T>(
+  rows: T[],
+  today: string,
+  pick: (row: T) => { due: string | null; active: boolean },
+): T[] {
+  return rows.filter((r) => {
+    const { due, active } = pick(r);
+    return active && due !== null && due < today;
+  });
+}
+
+/** What the rota hero says: changes waiting to be published, a published week, or no shifts. */
+export function publishState(p: {
+  drafts: number;
+  changed: number;
+  removed: number;
+  published: number;
+}): { state: "changes" | "published" | "empty"; count: number } {
+  const count = p.drafts + p.changed + p.removed;
+  if (count > 0) return { state: "changes", count };
+  return { state: p.published > 0 ? "published" : "empty", count: 0 };
+}

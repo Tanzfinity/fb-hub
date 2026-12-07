@@ -3,6 +3,8 @@ import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
 import { ChevronRight, ClipboardList, Play } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { HeroCard } from "@/components/ui/hero-card";
+import { overdue } from "@/core/hero-figures";
 import { AuditsTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -80,6 +82,7 @@ export default async function AuditsPage({
     .filter((s) => !current || s.location_id === current.id)
     .filter((s) => s.in_progress_run || s.next_due_on <= soon)
     .sort((a, b) => a.next_due_on.localeCompare(b.next_due_on));
+  const late = overdue(due, today, (s) => ({ due: s.next_due_on, active: !s.in_progress_run }));
   const templateName = new Map((templates ?? []).map((tpl) => [tpl.id, tpl.name]));
   const site = new Map(properties.map((p) => [p.id, p.name]));
   const startable = (templates ?? []).filter((tpl) => !tpl.archived_at && tpl.current_version_id);
@@ -93,8 +96,23 @@ export default async function AuditsPage({
       />
       <AuditsTabs ws={ws} />
 
+      <HeroCard
+        title={t("hero.title")}
+        period={t("hero.period")}
+        value={due.length}
+        pill={
+          late.length
+            ? { label: t("hero.overdue", { count: late.length }), tone: "danger" }
+            : undefined
+        }
+        zeroNote={t("hero.none")}
+        href="#due"
+        linkLabel={t("hero.link")}
+        className="max-w-xl"
+      />
+
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
+        <Card id="due" className="scroll-mt-24">
           <CardHeader>
             <CardTitle>{t("dueTitle")}</CardTitle>
             <CardDescription>{t("dueHint")}</CardDescription>

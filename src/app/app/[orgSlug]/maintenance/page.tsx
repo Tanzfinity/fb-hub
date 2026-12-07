@@ -3,6 +3,8 @@ import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
 import { CalendarCog, ChevronRight, Wrench } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { HeroCard } from "@/components/ui/hero-card";
+import { overdue } from "@/core/hero-figures";
 import { MaintenanceTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -84,6 +86,7 @@ export default async function MaintenancePage({
             b.reported_at.localeCompare(a.reported_at),
         )
       : (jobs ?? []);
+  const late = overdue(sorted, today, (j) => ({ due: j.due_on, active: isOpen(j.status) }));
 
   return (
     <div className="flex flex-col gap-6">
@@ -132,6 +135,22 @@ export default async function MaintenancePage({
         ))}
       </nav>
 
+      {view === "open" ? (
+        <HeroCard
+          title={t("hero.title")}
+          value={sorted.length}
+          pill={
+            late.length
+              ? { label: t("hero.overdue", { count: late.length }), tone: "danger" }
+              : undefined
+          }
+          zeroNote={t("hero.none")}
+          href={late[0] ? `${base}/${late[0].id}` : "#jobs"}
+          linkLabel={late[0] ? t("hero.linkFirst") : t("hero.linkList")}
+          className="max-w-xl"
+        />
+      ) : null}
+
       {sorted.length === 0 ? (
         <EmptyState
           icon={Wrench}
@@ -139,7 +158,7 @@ export default async function MaintenancePage({
           body={t("noneBody")}
         />
       ) : (
-        <Card>
+        <Card id="jobs" className="scroll-mt-24">
           <CardContent className="p-0">
             <ul className="divide-border divide-y">
               {sorted.map((job) => {

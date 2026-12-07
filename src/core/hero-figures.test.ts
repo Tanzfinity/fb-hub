@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { checksLeft, firstUnchecked, largestKind, outOfRange } from "./hero-figures";
+import {
+  checksLeft,
+  firstUnchecked,
+  largestKind,
+  outOfRange,
+  overdue,
+  publishState,
+} from "./hero-figures";
 
 describe("checksLeft", () => {
   it("is the checklists not yet completed today", () => {
@@ -34,5 +41,40 @@ describe("outOfRange", () => {
   it("counts readings outside the limits", () => {
     expect(outOfRange([{ in_range: true }, { in_range: false }, { in_range: false }])).toBe(2);
     expect(outOfRange([])).toBe(0);
+  });
+});
+
+describe("overdue", () => {
+  const today = "2026-12-07";
+  it("keeps active rows due before today, in order (the row badges' rule)", () => {
+    const rows = [
+      { id: "a", due: "2026-12-06", active: true },
+      { id: "b", due: "2026-12-07", active: true },
+      { id: "c", due: "2026-12-01", active: false },
+      { id: "d", due: null, active: true },
+      { id: "e", due: "2026-11-30", active: true },
+    ];
+    expect(overdue(rows, today, (r) => r).map((r) => r.id)).toEqual(["a", "e"]);
+  });
+});
+
+describe("publishState", () => {
+  it("counts new, changed and removed shifts as changes to publish", () => {
+    expect(publishState({ drafts: 2, changed: 1, removed: 1, published: 9 })).toEqual({
+      state: "changes",
+      count: 4,
+    });
+  });
+  it("says the week is published when nothing is left and something was published", () => {
+    expect(publishState({ drafts: 0, changed: 0, removed: 0, published: 9 })).toEqual({
+      state: "published",
+      count: 0,
+    });
+  });
+  it("says the week is empty when it has no shifts at all", () => {
+    expect(publishState({ drafts: 0, changed: 0, removed: 0, published: 0 })).toEqual({
+      state: "empty",
+      count: 0,
+    });
   });
 });

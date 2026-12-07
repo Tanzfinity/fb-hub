@@ -1,5 +1,7 @@
 "use client";
 
+import { HeroCard } from "@/components/ui/hero-card";
+import { publishState } from "@/core/hero-figures";
 import {
   Fragment,
   memo,
@@ -1223,6 +1225,7 @@ export function RotaBoard(props: RotaBoardProps) {
 
   const pub = props.publish;
   const toPublish = pub ? pub.drafts + pub.changed + pub.removed : 0;
+  const hero = pub ? publishState(pub) : null;
   const weekState = !pub
     ? null
     : toPublish === 0
@@ -1235,8 +1238,20 @@ export function RotaBoard(props: RotaBoardProps) {
 
   return (
     <div className="flex flex-col gap-3">
+      {manager && pub && hero ? (
+        <HeroCard
+          title={tb(`hero.${hero.state}`)}
+          value={hero.count}
+          unit={tb("hero.unit", { count: hero.count })}
+          note={hero.count ? tb("publishSummary", pub) : undefined}
+          zeroNote={hero.state === "published" ? tb("hero.publishedNote") : tb("hero.emptyNote")}
+          href="#publish"
+          linkLabel={tb("hero.link")}
+          className="max-w-xl"
+        />
+      ) : null}
       {manager && pub ? (
-        <div className="flex flex-wrap items-center gap-2">
+        <div id="publish" className="flex scroll-mt-24 flex-wrap items-center gap-2">
           {weekState === "published" ? (
             <Badge tone="success">{tb("state.published")}</Badge>
           ) : weekState === "changed" ? (
@@ -1249,9 +1264,6 @@ export function RotaBoard(props: RotaBoardProps) {
               <Lock className="size-3" aria-hidden />
               {tb("lock.locked")}
             </Badge>
-          ) : null}
-          {toPublish ? (
-            <span className="text-muted-foreground text-xs">{tb("publishSummary", pub)}</span>
           ) : null}
           <span className="ml-auto flex flex-wrap gap-2">
             {editable && props.leaveTypes.length ? (

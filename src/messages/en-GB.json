@@ -2398,6 +2398,11 @@
       "none": "No events start in this period.",
       "byType": "By type (not counting cancelled)",
       "note": "Quoted values are as entered on each booking, before any changes agreed later. Guests use final numbers where recorded."
+    },
+    "hero": {
+      "title": "Checklists completed",
+      "note": "{done} of {due} due",
+      "link": "Go to the checklists section"
     }
   },
   "rota": {
@@ -3259,7 +3264,16 @@
       "weekPlanLink": "Budget, forecast and comments",
       "build": "Build week",
       "buildAdded": "{count, plural, one {# change added} other {# changes added}} to the board. Review and save when ready.",
-      "recordLeave": "Record leave"
+      "recordLeave": "Record leave",
+      "hero": {
+        "changes": "Changes to publish",
+        "published": "Week published",
+        "empty": "Nothing to publish yet",
+        "unit": "{count, plural, one {change} other {changes}}",
+        "publishedNote": "Everyone on this week's rota can see their shifts",
+        "emptyNote": "No shifts this week yet",
+        "link": "Go to the publish button"
+      }
     },
     "history": {
       "title": "Rota history",
@@ -5777,7 +5791,14 @@
     },
     "disclaimer": "A record-keeping aid. It does not replace statutory inspections and certificates (for example gas, electrical and fire safety), which must be done by qualified people.",
     "noLocations": "You don't have access to any properties yet.",
-    "jobsAt": "{count, plural, one {# job} other {# jobs}}"
+    "jobsAt": "{count, plural, one {# job} other {# jobs}}",
+    "hero": {
+      "title": "Open jobs",
+      "overdue": "{count} overdue",
+      "none": "No open jobs",
+      "linkFirst": "Open the first overdue job",
+      "linkList": "Go to the list"
+    }
   },
   "audits": {
     "title": "Audits",
@@ -6016,6 +6037,13 @@
       "addQuestion": "Add question",
       "versionHint": "Saving changed questions or a new pass mark creates a new version. Audits in progress keep the version they started with.",
       "save": "Save template"
+    },
+    "hero": {
+      "title": "Due this week",
+      "period": "Next 7 days",
+      "overdue": "{count} overdue",
+      "none": "No audits due in the next 7 days",
+      "link": "Go to audits due"
     }
   },
   "stock": {
@@ -6315,6 +6343,12 @@
       "delivery": "Check the delivery lines and try again.",
       "duplicateLine": "Each item can only appear once in a delivery.",
       "adjust": "Fill in the change, quantity, reason and what happened."
+    },
+    "hero": {
+      "title": "Low or out",
+      "of": "of {total} items",
+      "none": "Nothing is low or out",
+      "link": "Show low and out items"
     }
   },
   "events": {
@@ -6739,6 +6773,13 @@
         "save": "Save template",
         "loading": "Getting the template ready. You can change the answers and lines in a moment."
       }
+    },
+    "hero": {
+      "title": "Upcoming",
+      "next": "Next: {title}, {date}",
+      "none": "Nothing booked ahead",
+      "link": "Open the next event",
+      "linkViews": "Go to the other views"
     }
   },
   "assistant": {

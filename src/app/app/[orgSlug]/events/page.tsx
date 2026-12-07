@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { ChevronRight, PartyPopper, Plus } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { HeroCard } from "@/components/ui/hero-card";
 import { EventsTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -117,7 +118,23 @@ export default async function EventsPage({
       {reader ? null : <EventsTabs ws={ws} />}
       {error ? <Alert tone="danger">{t("loadError")}</Alert> : null}
 
-      <nav aria-label={t("views.label")} className="flex flex-wrap gap-2">
+      {view === "upcoming" && !reader && !error ? (
+        <HeroCard
+          title={t("hero.title")}
+          value={events.length}
+          note={
+            events[0]
+              ? t("hero.next", { title: events[0].title, date: formatDate(events[0].starts_at) })
+              : undefined
+          }
+          zeroNote={t("hero.none")}
+          href={events[0] ? eventHref(base, events[0].id, reader) : "#views"}
+          linkLabel={events[0] ? t("hero.link") : t("hero.linkViews")}
+          className="max-w-xl"
+        />
+      ) : null}
+
+      <nav id="views" aria-label={t("views.label")} className="flex scroll-mt-24 flex-wrap gap-2">
         {views.map((v) => (
           <Link
             key={v}
