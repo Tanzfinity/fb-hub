@@ -20,7 +20,11 @@
 :root {
   /* Surfaces */
   --background: #eef6f3; /* mint ground (flat fallback for --ground) */
-  --ground: linear-gradient(140deg, #dff5ee 0%, #eef6f3 45%, #f3f5ea 100%);
+  --ground: linear-gradient(135deg, #c9f3e7 0%, #e4f8ef 45%, #f5f8dc 100%);
+  --frame: #f6faf8; /* the floating app panel that holds the top bar and the page */
+  --card-edge: transparent; /* cards are borderless in light: the shadow carries them */
+  --shadow-card: 0 1px 2px rgb(16 48 43 / 0.04), 0 10px 30px rgb(16 48 43 / 0.06);
+  --shadow-frame: 0 30px 80px rgb(16 72 60 / 0.12);
   --surface: #ffffff;
   --surface-muted: #f3f8f6; /* soft surface: fields, table headers */
   --table-head: #f3f8f6;
@@ -92,7 +96,11 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --background: #081214;
-    --ground: linear-gradient(160deg, #0b1d20 0%, #081214 55%, #081214 100%);
+    --ground: linear-gradient(135deg, #071a17 0%, #0b201c 45%, #191f10 100%);
+    --frame: #0d1a18;
+    --card-edge: rgb(255 255 255 / 0.07); /* a faint edge so cards stay visible at night */
+    --shadow-card: 0 12px 30px -14px rgb(0 0 0 / 0.7);
+    --shadow-frame: 0 30px 80px rgb(0 0 0 / 0.5);
     --surface: #15262b;
     --surface-muted: #1b2e33;
     --table-head: #1b2e33;
@@ -151,7 +159,11 @@
 
 :root[data-theme="dark"] {
   --background: #081214;
-  --ground: linear-gradient(160deg, #0b1d20 0%, #081214 55%, #081214 100%);
+  --ground: linear-gradient(135deg, #071a17 0%, #0b201c 45%, #191f10 100%);
+  --frame: #0d1a18;
+  --card-edge: rgb(255 255 255 / 0.07); /* a faint edge so cards stay visible at night */
+  --shadow-card: 0 12px 30px -14px rgb(0 0 0 / 0.7);
+  --shadow-frame: 0 30px 80px rgb(0 0 0 / 0.5);
   --surface: #15262b;
   --surface-muted: #1b2e33;
   --table-head: #1b2e33;
@@ -209,6 +221,9 @@
 
 /* Public site: the navy identity approved on 06/12/2026, with Inter and its own radii. */
 .brand-navy {
+  --frame: #f4f6f8; /* = --background */
+  --card-edge: #e2e8f0; /* = --border: public pages keep bordered cards */
+  --shadow-card: 0 1px 2px rgb(11 26 46 / 0.05); /* = --shadow-md */
   --background: #f4f6f8;
   --surface: #ffffff;
   --surface-muted: #edf1f5;
@@ -258,6 +273,9 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .brand-navy {
     --background: #101a29;
+    --frame: #101a29;
+    --card-edge: #344357;
+    --shadow-card: none;
     --surface: #1b293b;
     --surface-muted: #22344b;
     --table-head: #22344b;
@@ -291,6 +309,9 @@
 
 :root[data-theme="dark"] .brand-navy {
   --background: #101a29;
+  --frame: #101a29;
+  --card-edge: #344357;
+  --shadow-card: none;
   --surface: #1b293b;
   --surface-muted: #22344b;
   --table-head: #22344b;
@@ -324,6 +345,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-surface: var(--surface);
+  --color-frame: var(--frame);
   --color-surface-muted: var(--surface-muted);
   --color-table-head: var(--table-head);
   --color-tint: var(--tint);
@@ -366,6 +388,8 @@
 
   --shadow-sm: var(--shadow-sm);
   --shadow-md: var(--shadow-md);
+  --shadow-card: var(--shadow-card);
+  --shadow-frame: var(--shadow-frame);
   --shadow-lg: var(--shadow-lg);
   --shadow-glow: var(--shadow-glow);
 }

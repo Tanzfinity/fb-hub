@@ -7,8 +7,10 @@ describe("Card", () => {
     const html = renderToStaticMarkup(<Card>x</Card>);
     expect(html).toContain("rounded-(--radius-card-phone)");
     expect(html).toContain("sm:rounded-lg");
-    expect(html).toMatch(/(^|\s|")border(\s|")/);
-    expect(html).toContain("shadow-md");
+    // Borderless in light (soft shadow only); a faint edge token keeps cards visible in dark.
+    expect(html).toContain("border-(--card-edge)");
+    expect(html).not.toContain("border-border");
+    expect(html).toContain("shadow-card");
     expect(html).toContain('data-slot="card"');
   });
 

@@ -104,7 +104,7 @@ describe.each(["light", "dark"] as const)("%s theme contrast", (theme) => {
       "warning",
       "success",
       "info",
-    ].flatMap((fg) => ["surface", "background", "surface-muted"].map((bg) => [fg, bg])),
+    ].flatMap((fg) => ["surface", "background", "surface-muted", "frame"].map((bg) => [fg, bg])),
   )("--%s text is readable on --%s", (fg, bg) => {
     expect(contrastRatio(colour(theme, fg), colour(theme, bg))).toBeGreaterThanOrEqual(4.5);
   });

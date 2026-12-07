@@ -10,7 +10,7 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
     <div
       data-slot="card"
       className={cn(
-        "border-border bg-surface rounded-(--radius-card-phone) border shadow-md [--card-pad:1rem] sm:rounded-lg sm:[--card-pad:1.5rem]",
+        "bg-surface shadow-card rounded-(--radius-card-phone) border border-(--card-edge) [--card-pad:1rem] sm:rounded-lg sm:[--card-pad:1.5rem]",
         className,
       )}
       {...props}

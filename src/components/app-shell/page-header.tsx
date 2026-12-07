@@ -32,7 +32,7 @@ export function PageHeader({
       ) : null}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="text-[28px] leading-tight font-extrabold tracking-tight sm:text-[32px]">
+          <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.025em] sm:text-[30px]">
             {title}
           </h1>
           {eyebrow ? (

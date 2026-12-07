@@ -7,8 +7,9 @@ describe("PageHeader", () => {
     const html = renderToStaticMarkup(<PageHeader title="Today" />);
     expect(html.match(/<h1/g)).toHaveLength(1);
     expect(html).not.toContain("text-4xl");
-    expect(html).toContain("font-extrabold");
-    expect(html).toContain("sm:text-[32px]");
+    expect(html).not.toContain("font-extrabold");
+    expect(html).toContain("font-semibold");
+    expect(html).toContain("sm:text-[30px]");
   });
 
   it("lays out in one row from lg with wrapping actions", () => {

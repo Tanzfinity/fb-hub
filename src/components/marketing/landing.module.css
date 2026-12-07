@@ -49,6 +49,9 @@
   --dept-slate: #64748b; /* = light --dept-slate */
   --shadow-sm: none; /* = light --shadow-sm */
   --shadow-md: 0 1px 2px rgb(11 26 46 / 0.05); /* = light --shadow-md */
+  --shadow-card: 0 1px 2px rgb(11 26 46 / 0.05); /* = light --shadow-card (--shadow-md) */
+  --frame: #f4f6f8; /* = light --frame (--background) */
+  --card-edge: #e2e8f0; /* = light --card-edge (--border) */
   --shadow-lg:
     0 12px 32px rgb(20 38 61 / 0.12), 0 2px 6px rgb(20 38 61 / 0.06); /* = light --shadow-lg */
   --shadow-glow: none; /* = light --shadow-glow */
