@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Mint redesign: Stage 5 approvals, Action Centre, tasks and issues — 07/12/2026 (awaiting owner approval)
+- **Action Centre:** an "Open items" hero (red urgent pill, arrow to the most urgent item); filter chips in the turquoise pill style; items on `ListRows` with solid red "Critical", "Overdue · N h late" and "Escalated" words; owner and snooze controls as pills; corrective actions and recently resolved on `ListRows`. The same rows appear in the Today page and staff home lists.
+- **Tasks:** a "My open tasks" hero on the Mine view (red overdue pill, arrow to the first overdue task); rows with priority word pills (urgent is the critical pill), overdue rows tinted red with how late, finished rows saying "Done" or "Cancelled"; the New task panel is a soft card. Task detail has the reading view, a soft details panel, priority and overdue pills and comments on `ListRows`.
+- **Issues:** an "Active issues" hero for managers (red critical pill, "1000+" at the read limit); rows with the severity word pill (critical solid red, high red, medium amber, low neutral) and status first in the meta line; a load-failed notice. Issue detail has the reading view, a soft details panel and the repair link as a pill.
+- **Approvals:** each kind is a headed section with a count and `ListRows`; decision buttons, notes and checkboxes unchanged, with 44px phone targets.
+- **No behaviour change:** no query, action, route, permission or SQL changed; list orders and limits kept. New helpers are tested (`late-by.test.ts`, `hero-figures.test.ts`, `action-centre.test.ts`, `tasks/row-view.test.ts`, `incidents/row-view.test.ts`).
+
 ### Mint redesign: Stage 4 assistant, briefings and handovers — 07/12/2026 (owner approved and merged 07/12/2026)
 - **Assistant:** Ask and Copilot use the gradient-bordered assistant panel with the spark and a "Manager Assistant" heading; the mode banner becomes one quiet line inside it (AI notice link and settings link kept); example questions are pills; answers have soft sections and source pills. The log is a `ListRow` list (icon by kind, outcome word kept); the settings mode choices are 44px tall.
 - **Linked questions:** `?q=` fills the Ask or Copilot question box (trimmed, at most 500 characters) and never sends it. A briefing offers "Ask the assistant about this briefing" to people who have the Copilot.
