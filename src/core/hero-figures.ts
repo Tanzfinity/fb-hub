@@ -119,3 +119,20 @@ export function urgentFigure(items: { severity: string }[], limit: number): numb
   const n = urgentCount(items);
   return items.length >= limit && n > 0 ? `${n}+` : n;
 }
+
+/**
+ * A work queue's hero (Action Centre, tasks, issues): how many items, how many are urgent by
+ * the page's rule, and the first item and first urgent item in list order (for the arrow).
+ */
+export function queueFigures<T>(
+  items: T[],
+  isUrgent: (item: T) => boolean,
+): { count: number; urgent: number; first: T | null; firstUrgent: T | null } {
+  const urgentItems = items.filter(isUrgent);
+  return {
+    count: items.length,
+    urgent: urgentItems.length,
+    first: items[0] ?? null,
+    firstUrgent: urgentItems[0] ?? null,
+  };
+}

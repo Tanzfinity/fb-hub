@@ -13,6 +13,7 @@ import {
   allLoaded,
   firstToRead,
   urgentFigure,
+  queueFigures,
 } from "./hero-figures";
 
 describe("checksLeft", () => {
@@ -185,5 +186,31 @@ describe("urgentFigure", () => {
   });
   it("reads N+ when the list is at its limit, as more may be urgent", () => {
     expect(urgentFigure(items(50, 12), 50)).toBe("12+");
+  });
+});
+
+describe("queueFigures", () => {
+  const items = [
+    { id: "a", sev: 2 },
+    { id: "b", sev: 1 },
+    { id: "c", sev: 1 },
+  ];
+  it("counts every item and the urgent ones, and finds the first urgent in list order", () => {
+    const f = queueFigures(items, (i) => i.sev === 1);
+    expect(f.count).toBe(3);
+    expect(f.urgent).toBe(2);
+    expect(f.firstUrgent?.id).toBe("b");
+    expect(f.first?.id).toBe("a");
+  });
+  it("is empty and has no links for an empty list", () => {
+    expect(queueFigures([], () => true)).toEqual({
+      count: 0,
+      urgent: 0,
+      first: null,
+      firstUrgent: null,
+    });
+  });
+  it("has no first urgent when nothing is urgent", () => {
+    expect(queueFigures(items, () => false).firstUrgent).toBeNull();
   });
 });

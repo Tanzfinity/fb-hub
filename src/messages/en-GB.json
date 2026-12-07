@@ -21,7 +21,12 @@
       "dark": "Dark",
       "system": "System"
     },
-    "security": "Two-step sign-in"
+    "security": "Two-step sign-in",
+    "late": {
+      "underHour": "under 1 h late",
+      "hours": "{n} h late",
+      "days": "{n, plural, one {# day} other {# days}} late"
+    }
   },
   "marketing": {
     "nav": {
