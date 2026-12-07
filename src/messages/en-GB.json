@@ -1608,7 +1608,12 @@
       "tasksOff": "Switch on Task Management to turn issues into tasks."
     },
     "reportAsFault": "Report as a fault",
-    "viewRepairJob": "View repair job"
+    "viewRepairJob": "View repair job",
+    "hero": {
+      "title": "Open issues",
+      "urgent": "{count} urgent",
+      "link": "See the open issues"
+    }
   },
   "sops": {
     "title": "Procedures",

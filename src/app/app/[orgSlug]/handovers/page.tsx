@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { ChevronRight, MessagesSquare, PenLine } from "lucide-react";
+import { CircleAlert, MessagesSquare, PenLine } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { IncidentTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { HeroCard } from "@/components/ui/hero-card";
+import { ListRow, ListRows } from "@/components/ui/list-row";
 import { Badge, EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { displayName, listPeople } from "@/core/people";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { cappedTotal, urgentCount } from "@/core/hero-figures";
 import { formatDateTime } from "@/core/time";
 import { getCurrentProperty } from "@/core/properties";
 
@@ -19,6 +21,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const SEVERITY_TONE = { normal: "neutral", important: "warning", urgent: "danger" } as const;
+/** The open-issues query stops at this many; the hero then reads "50+". */
+const OPEN_LIMIT = 50;
 
 export default async function HandoversPage({ params }: PageProps<"/app/[orgSlug]/handovers">) {
   const { orgSlug } = await params;
@@ -51,13 +55,15 @@ export default async function HandoversPage({ params }: PageProps<"/app/[orgSlug
             .eq("handovers.location_id", current.id)
             .order("created_at", { ascending: false })
             .order("id", { ascending: false })
-            .limit(50)
+            .limit(OPEN_LIMIT)
         : Promise.resolve({ data: [] }),
       supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id),
       listPeople(ws),
     ],
   );
   const site = new Map((locations ?? []).map((l) => [l.id, l.name]));
+  const open = openItems ?? [];
+  const urgent = urgentCount(open);
 
   return (
     <div className="flex flex-col gap-6">
@@ -78,73 +84,83 @@ export default async function HandoversPage({ params }: PageProps<"/app/[orgSlug
       />
       <IncidentTabs ws={ws} />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("openIssues")}</CardTitle>
-          <CardDescription>{t("openIssuesDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {!openItems?.length ? (
-            <p className="text-muted-foreground text-sm">{t("noOpenIssues")}</p>
-          ) : (
-            <ul className="flex flex-col gap-2">
-              {openItems.map((item) => (
-                <li key={item.id}>
-                  <Link
-                    href={`${base}/${item.handover_id}`}
-                    className="border-border bg-background hover:bg-surface-muted flex items-center gap-3 rounded-md border p-3"
-                  >
-                    <Badge tone={SEVERITY_TONE[item.severity as keyof typeof SEVERITY_TONE]}>
-                      {t(`kinds.${item.kind}`)}
-                    </Badge>
-                    <span className="min-w-0 flex-1 truncate text-sm">{item.body}</span>
-                    {item.converted_task_id ? <Badge tone="info">{t("taskCreated")}</Badge> : null}
-                    <span className="text-muted-foreground hidden text-xs sm:inline">
-                      {formatDateTime(item.created_at)}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
+      <HeroCard
+        title={t("hero.title")}
+        value={cappedTotal({ open: open.length }, { open: OPEN_LIMIT })}
+        pill={urgent ? { label: t("hero.urgent", { count: urgent }), tone: "danger" } : undefined}
+        zeroNote={t("noOpenIssues")}
+        href="#open-issues"
+        linkLabel={t("hero.link")}
+        className="max-w-xl"
+      />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("recent")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {!handovers?.length ? (
-            <EmptyState icon={MessagesSquare} title={t("none")} body={t("noneBody")} />
-          ) : (
-            <ul className="divide-border flex flex-col divide-y">
-              {handovers.map((h) => (
-                <li key={h.id}>
-                  <Link
-                    href={`${base}/${h.id}`}
-                    className="hover:bg-background -mx-3 flex items-center gap-3 rounded-md px-3 py-3"
-                  >
-                    <span className="flex min-w-0 flex-1 flex-col gap-1">
-                      <span className="font-semibold">
-                        {h.shift_label} · {site.get(h.location_id)}
-                      </span>
-                      <span className="text-muted-foreground truncate text-sm">
-                        {displayName(people, h.author_id)} · {formatDateTime(h.submitted_at)}
-                        {h.notes ? ` · ${h.notes}` : ""}
-                      </span>
-                    </span>
-                    <Badge tone={h.acknowledged_at ? "success" : "warning"}>
-                      {h.acknowledged_at ? t("acknowledgedBadge") : t("awaiting")}
-                    </Badge>
-                    <ChevronRight className="text-muted-foreground size-4" aria-hidden />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
+      <section
+        id="open-issues"
+        aria-labelledby="open-issues-title"
+        className="flex scroll-mt-24 flex-col gap-3"
+      >
+        <div className="flex flex-col gap-1">
+          <h2 id="open-issues-title" className="text-lg font-extrabold tracking-tight">
+            {t("openIssues")}
+          </h2>
+          <p className="text-muted-foreground text-sm">{t("openIssuesDescription")}</p>
+        </div>
+        {!open.length ? (
+          <p className="text-muted-foreground text-sm">{t("noOpenIssues")}</p>
+        ) : (
+          <ListRows>
+            {open.map((item) => {
+              const severity = item.severity as keyof typeof SEVERITY_TONE;
+              return (
+                <ListRow
+                  key={item.id}
+                  href={`${base}/${item.handover_id}`}
+                  icon={CircleAlert}
+                  tone={SEVERITY_TONE[severity]}
+                  title={item.body}
+                  meta={[
+                    t(`severities.${severity}`),
+                    t(`kinds.${item.kind}`),
+                    formatDateTime(item.created_at),
+                  ].join(" · ")}
+                  trailing={
+                    item.converted_task_id ? <Badge tone="info">{t("taskCreated")}</Badge> : null
+                  }
+                />
+              );
+            })}
+          </ListRows>
+        )}
+      </section>
+
+      <section aria-labelledby="recent-title" className="flex flex-col gap-3">
+        <h2 id="recent-title" className="text-lg font-extrabold tracking-tight">
+          {t("recent")}
+        </h2>
+        {!handovers?.length ? (
+          <EmptyState icon={MessagesSquare} title={t("none")} body={t("noneBody")} />
+        ) : (
+          <ListRows>
+            {handovers.map((h) => (
+              <ListRow
+                key={h.id}
+                href={`${base}/${h.id}`}
+                icon={MessagesSquare}
+                tone={h.acknowledged_at ? "accent" : "warning"}
+                title={`${h.shift_label} · ${site.get(h.location_id) ?? ""}`}
+                meta={`${displayName(people, h.author_id)} · ${formatDateTime(h.submitted_at)}${
+                  h.notes ? ` · ${h.notes}` : ""
+                }`}
+                trailing={
+                  <Badge tone={h.acknowledged_at ? "success" : "warning"}>
+                    {h.acknowledged_at ? t("acknowledgedBadge") : t("awaiting")}
+                  </Badge>
+                }
+              />
+            ))}
+          </ListRows>
+        )}
+      </section>
     </div>
   );
 }

@@ -3,7 +3,8 @@ import Link from "@/components/ui/link";
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const iconTone = {
+/** The tinted circle behind a row icon, per tone (also used by rows that need more than one line). */
+export const LIST_ICON_TONE = {
   accent: "bg-tint text-accent-text",
   danger: "bg-danger-tint text-danger",
   warning: "bg-warning-tint text-warning",
@@ -38,7 +39,7 @@ export function ListRow({
 }: {
   href?: string;
   icon: LucideIcon;
-  tone?: keyof typeof iconTone;
+  tone?: keyof typeof LIST_ICON_TONE;
   title: React.ReactNode;
   meta?: React.ReactNode;
   trailing?: React.ReactNode;
@@ -49,7 +50,7 @@ export function ListRow({
       <span
         className={cn(
           "inline-flex size-9 shrink-0 items-center justify-center rounded-full [&_svg]:size-4",
-          iconTone[tone],
+          LIST_ICON_TONE[tone],
         )}
       >
         <Icon aria-hidden />

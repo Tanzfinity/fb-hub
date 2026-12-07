@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { CheckCircle2, ListPlus, RotateCcw, Wrench } from "lucide-react";
+import { CheckCircle2, CircleAlert, ListPlus, RotateCcw, Wrench } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Alert, Badge } from "@/components/ui/feedback";
+import { LIST_ICON_TONE, ListRows } from "@/components/ui/list-row";
+import { cn } from "@/lib/utils";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
@@ -25,6 +27,14 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const SEVERITY_TONE = { normal: "neutral", important: "warning", urgent: "danger" } as const;
+const META_TONE = {
+  normal: "text-muted-foreground",
+  important: "text-warning font-semibold",
+  urgent: "text-danger font-semibold",
+} as const;
+/** Item actions: pills, 44px tall on phones. */
+const PILL_LINK =
+  "bg-surface-muted text-primary hover:bg-tint inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold sm:min-h-9";
 
 export default async function HandoverPage({
   params,
@@ -112,112 +122,119 @@ export default async function HandoverPage({
 
       {h.notes ? (
         <Card>
-          <CardHeader>
-            <CardTitle>{t("form.notes")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="whitespace-pre-wrap">{h.notes}</p>
+          <CardContent className="flex flex-col gap-2 pt-6">
+            <h2 className="text-lg font-extrabold tracking-tight">{t("form.notes")}</h2>
+            {/* Reading view: 16px text, lines no longer than 70 characters. */}
+            <p className="max-w-[70ch] text-base leading-7 whitespace-pre-wrap">{h.notes}</p>
           </CardContent>
         </Card>
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("form.itemsTitle")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {!items?.length ? (
-            <p className="text-muted-foreground text-sm">{t("noItems")}</p>
-          ) : (
-            <ul className="flex flex-col gap-3">
-              {items.map((item) => (
-                <li key={item.id} className="border-border rounded-md border p-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge tone={SEVERITY_TONE[item.severity as keyof typeof SEVERITY_TONE]}>
-                      {t(`kinds.${item.kind}`)}
-                    </Badge>
-                    {item.severity !== "normal" ? (
-                      <Badge tone={SEVERITY_TONE[item.severity as keyof typeof SEVERITY_TONE]}>
-                        {t(`severities.${item.severity}`)}
+      <section aria-labelledby="items-title" className="flex flex-col gap-3">
+        <h2 id="items-title" className="text-lg font-extrabold tracking-tight">
+          {t("form.itemsTitle")}
+        </h2>
+        {!items?.length ? (
+          <p className="text-muted-foreground text-sm">{t("noItems")}</p>
+        ) : (
+          <ListRows>
+            {items.map((item) => {
+              const severity = item.severity as keyof typeof SEVERITY_TONE;
+              const resolved = item.status === "resolved";
+              // A resolved issue no longer needs anyone: its icon goes quiet.
+              const tone = resolved ? "accent" : SEVERITY_TONE[severity];
+              return (
+                <li key={item.id} className="flex gap-3 px-4 py-3">
+                  <span
+                    className={cn(
+                      "inline-flex size-9 shrink-0 items-center justify-center rounded-full [&_svg]:size-4",
+                      LIST_ICON_TONE[tone],
+                    )}
+                  >
+                    {resolved ? <CheckCircle2 aria-hidden /> : <CircleAlert aria-hidden />}
+                  </span>
+                  <div className="flex min-w-0 flex-1 flex-col gap-1">
+                    <p className="text-base leading-7 break-words">{item.body}</p>
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
+                      <span className={META_TONE[severity]}>{t(`severities.${severity}`)}</span>
+                      <span className="text-muted-foreground">· {t(`kinds.${item.kind}`)}</span>
+                      <Badge tone={resolved ? "success" : "neutral"}>
+                        {t(`itemStatus.${item.status}`)}
                       </Badge>
-                    ) : null}
-                    <Badge tone={item.status === "resolved" ? "success" : "neutral"}>
-                      {t(`itemStatus.${item.status}`)}
-                    </Badge>
-                  </div>
-                  <p className="mt-2">{item.body}</p>
-                  {item.resolved_at ? (
-                    <p className="text-muted-foreground mt-1 text-xs">
-                      {t("resolvedBy", {
-                        name: displayName(people, item.resolved_by),
-                        time: formatDateTime(item.resolved_at),
-                      })}
                     </p>
-                  ) : null}
-                  {canWork ? (
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      <ActionForm action={setHandoverItemStatus}>
-                        <input type="hidden" name="orgSlug" value={slug} />
-                        <input type="hidden" name="itemId" value={item.id} />
-                        <input
-                          type="hidden"
-                          name="status"
-                          value={item.status === "open" ? "resolved" : "open"}
-                        />
-                        <SubmitButton variant="secondary" size="sm">
-                          {item.status === "open" ? (
-                            <CheckCircle2 aria-hidden />
+                    {item.resolved_at ? (
+                      <p className="text-muted-foreground text-xs">
+                        {t("resolvedBy", {
+                          name: displayName(people, item.resolved_by),
+                          time: formatDateTime(item.resolved_at),
+                        })}
+                      </p>
+                    ) : null}
+                    {canWork ? (
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <ActionForm action={setHandoverItemStatus}>
+                          <input type="hidden" name="orgSlug" value={slug} />
+                          <input type="hidden" name="itemId" value={item.id} />
+                          <input
+                            type="hidden"
+                            name="status"
+                            value={item.status === "open" ? "resolved" : "open"}
+                          />
+                          <SubmitButton variant="secondary" size="sm" className="h-11 sm:h-9">
+                            {item.status === "open" ? (
+                              <CheckCircle2 aria-hidden />
+                            ) : (
+                              <RotateCcw aria-hidden />
+                            )}
+                            {item.status === "open" ? t("resolve") : t("reopen")}
+                          </SubmitButton>
+                        </ActionForm>
+                        {tasksOn && item.status === "open" ? (
+                          item.converted_task_id ? (
+                            <Link
+                              href={`/app/${slug}/tasks/${item.converted_task_id}`}
+                              className={PILL_LINK}
+                            >
+                              {t("viewTask")}
+                            </Link>
                           ) : (
-                            <RotateCcw aria-hidden />
-                          )}
-                          {item.status === "open" ? t("resolve") : t("reopen")}
-                        </SubmitButton>
-                      </ActionForm>
-                      {tasksOn && item.status === "open" ? (
-                        item.converted_task_id ? (
-                          <Link
-                            href={`/app/${slug}/tasks/${item.converted_task_id}`}
-                            className="text-primary self-center text-sm font-semibold hover:underline"
-                          >
-                            {t("viewTask")}
-                          </Link>
-                        ) : (
-                          <ActionForm action={convertItemToTask}>
-                            <input type="hidden" name="orgSlug" value={slug} />
-                            <input type="hidden" name="itemId" value={item.id} />
-                            <SubmitButton variant="ghost" size="sm">
-                              <ListPlus aria-hidden />
-                              {t("makeTask")}
-                            </SubmitButton>
-                          </ActionForm>
-                        )
-                      ) : null}
-                      {maintenanceOn && item.kind === "maintenance" ? (
-                        jobFor.has(item.id) ? (
-                          <Link
-                            href={`/app/${slug}/maintenance/${jobFor.get(item.id)}`}
-                            className="text-primary self-center text-sm font-semibold hover:underline"
-                          >
-                            {t("viewRepairJob")}
-                          </Link>
-                        ) : item.status === "open" ? (
-                          <Link
-                            href={`/app/${slug}/maintenance/new?source=handover&sourceId=${item.id}`}
-                            className="text-primary inline-flex items-center gap-1.5 self-center text-sm font-semibold hover:underline"
-                          >
-                            <Wrench className="size-4" aria-hidden />
-                            {t("reportAsFault")}
-                          </Link>
-                        ) : null
-                      ) : null}
-                    </div>
-                  ) : null}
+                            <ActionForm action={convertItemToTask}>
+                              <input type="hidden" name="orgSlug" value={slug} />
+                              <input type="hidden" name="itemId" value={item.id} />
+                              <SubmitButton variant="ghost" size="sm" className="h-11 sm:h-9">
+                                <ListPlus aria-hidden />
+                                {t("makeTask")}
+                              </SubmitButton>
+                            </ActionForm>
+                          )
+                        ) : null}
+                        {maintenanceOn && item.kind === "maintenance" ? (
+                          jobFor.has(item.id) ? (
+                            <Link
+                              href={`/app/${slug}/maintenance/${jobFor.get(item.id)}`}
+                              className={PILL_LINK}
+                            >
+                              {t("viewRepairJob")}
+                            </Link>
+                          ) : item.status === "open" ? (
+                            <Link
+                              href={`/app/${slug}/maintenance/new?source=handover&sourceId=${item.id}`}
+                              className={PILL_LINK}
+                            >
+                              <Wrench className="size-4" aria-hidden />
+                              {t("reportAsFault")}
+                            </Link>
+                          ) : null
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </div>
                 </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
+              );
+            })}
+          </ListRows>
+        )}
+      </section>
     </div>
   );
 }
