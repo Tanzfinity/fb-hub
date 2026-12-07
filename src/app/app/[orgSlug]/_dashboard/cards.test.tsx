@@ -7,6 +7,7 @@ import type { PropertyScope } from "@/core/properties";
 import type { PermissionKey } from "@/core/permissions";
 import type { ModuleKey } from "@/core/modules";
 import type { NeedsLabels, NeedsRow } from "./needs-you-now-list";
+import { CalendarView } from "./calendar-view";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}) }));
@@ -246,5 +247,37 @@ describe("NeedsYouNowList", () => {
     expect(id).toBeTruthy();
     expect(html).toContain(`for="${id}"`);
     expect(html).toContain("Search by item, person or property");
+  });
+});
+
+describe("calendar count badge", () => {
+  it("can grow for a two-digit count (no fixed size, minimum width only)", () => {
+    const html = renderToStaticMarkup(
+      <CalendarView
+        weeks={[
+          [
+            {
+              day: "2026-12-07",
+              dayNumber: 7,
+              inMonth: true,
+              isToday: true,
+              count: 12,
+              ariaLabel: "07/12/2026, 12 items",
+            },
+          ],
+        ]}
+        days={{}}
+        initialDay="2026-12-07"
+        weekdays={[{ short: "Mon", long: "Monday" }]}
+        gridLabel="Calendar"
+      />,
+    );
+    const badge = html.match(/<span[^>]*class="([^"]*)"[^>]*>12<\/span>/);
+    expect(badge).not.toBeNull();
+    const classes = badge![1].split(/\s+/);
+    expect(classes).toContain("min-w-4.5");
+    expect(classes).toContain("h-4.5");
+    expect(classes).toContain("px-1");
+    expect(classes.some((c) => c.startsWith("size-"))).toBe(false);
   });
 });
