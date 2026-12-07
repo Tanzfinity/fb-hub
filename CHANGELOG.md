@@ -4,7 +4,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
-### Mint redesign: Stage 3 hero cards and turquoise touches — 07/12/2026 (branch `claude/mint-redesign`, awaiting owner review with Stages 2 and 2b)
+### Mint redesign: Stage 3 hero cards and turquoise touches — 07/12/2026 (owner approved and merged 07/12/2026, with Stages 2 and 2b)
 - **Hero cards:** a solid turquoise card with a notched corner and a round arrow link leads ten pages with their key number: Overview (Needs you now), Today, Approvals, Food safety, Rota, Reports, Maintenance, Stock, Events and Audits. Zero is said in words; overdue and urgent counts are red pills with the word.
 - **Overview:** an "Ask Manager Assistant" pill for people who have the Assistant; the date shows once; each key figure is its own card; the Needs you now list is borderless with solid red Critical pills; bars stand on pale tracks, the covers line is yellow, and the food safety score is a row of pills.
 - **Section tabs and periods:** section tabs are pills with the current one turquoise; chart periods are pale turquoise pills; the Reports period pills mark the chosen one in turquoise.
@@ -12,14 +12,14 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Owner follow-ups (07/12/2026):** the menu, Overview and section tab say "Maintenance" again instead of "Repairs" ("repair" stays only for a single job). The Overview gives the open count once, in the hero: the count sentence under the greeting is gone and the list is titled "Open items" without its own counts. Approvals shows "N+" when a kind reaches its list limit. Audits' card is "Audits to do" (due in the next 7 days, overdue or started); Food safety's is "Not checked yet" with the Today pill. Hero titles are headings. Section tabs leave room for the whole focus ring.
 - **No behaviour change:** figures come from data each page already loads (sums tested in `src/core/hero-figures.test.ts`); no query, action, route or permission changed.
 
-### Mint redesign: Stage 2b top tabs and the floating panel — 07/12/2026 (branch `claude/mint-redesign`, awaiting owner review with Stage 2)
+### Mint redesign: Stage 2b top tabs and the floating panel — 07/12/2026 (owner approved and merged 07/12/2026)
 - **Desktop navigation:** the sidebar is replaced by pill tabs across the top bar: Overview, Today and Approvals (with its count), then Shift, Safety, People, Property and Know-how as tabs that open a small panel of their pages, then Reports. Between 1024 and 1279px the last tabs fold into a "More" tab with the same pages. Group panels are disclosures: Escape closes and returns focus, a click outside closes.
 - **Frame:** the app sits in one rounded panel (up to 1320px, 32px corners, soft shadow) on a mint-to-pale-yellow ground; phones keep the edge-to-edge layout from Stage 2. Cards lose their border for a soft shadow (a faint edge in dark mode); page titles are 30px semi-bold.
 - **Top bar:** a round search button opens the jump box in a popover (Ctrl K / ⌘ K still works); the business picker and today's date move to a slim row under the top bar. Properties & departments, Settings & permissions and Help move into the account menu.
 - **Removed:** the sidebar, its collapse-to-icons setting and the remembered open groups (old `localStorage` keys are ignored).
 - **No behaviour change:** navigation entries, permissions, routes, actions and queries are unchanged.
 
-### Mint redesign: Stage 2 app layouts — 07/12/2026 (branch `claude/mint-redesign`, awaiting owner review)
+### Mint redesign: Stage 2 app layouts — 07/12/2026 (owner approved and merged 07/12/2026)
 - **Sidebar:** 44px pills with 15px text; the current page is a turquoise pill with dark ink; counts are ink pills; collapse to icons kept.
 - **Top bar and phone header:** pill search and property switch, round notifications (solid red count), account and sign-out buttons.
 - **Phone tab bar:** a floating rounded bar with the current tab as a turquoise pill; page content and toasts sit above it. Same five tabs and badges.
