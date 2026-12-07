@@ -8,6 +8,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Hero cards:** a solid turquoise card with a notched corner and a round arrow link leads ten pages with their key number: Overview (Needs you now), Today, Approvals, Food safety, Rota, Reports, Repairs, Stock, Events and Audits. Zero is said in words; overdue and urgent counts are red pills with the word.
 - **Overview:** an "Ask Manager Assistant" pill for people who have the Assistant; the date shows once; each key figure is its own card; the Needs you now list is borderless with solid red Critical pills; bars stand on pale tracks, the covers line is yellow, and the food safety score is a row of pills.
 - **Section tabs and periods:** section tabs are pills with the current one turquoise; chart periods are pale turquoise pills; the Reports period pills mark the chosen one in turquoise.
+- **Review fixes:** bars and gauge segments stand on a new `--chart-track` (lighter than `--tint`) so their edges keep 3:1 in both themes (measured in `contrast.test.ts`); the Repairs arrow lands on the list or its empty state; the Stock hero is hidden for archived items and when stock fails to load; on tablets an odd last key-figure card fills its row.
 - **No behaviour change:** figures come from data each page already loads (sums tested in `src/core/hero-figures.test.ts`); no query, action, route or permission changed.
 
 ### Mint redesign: Stage 2b top tabs and the floating panel — 07/12/2026 (branch `claude/mint-redesign`, awaiting owner review with Stage 2)

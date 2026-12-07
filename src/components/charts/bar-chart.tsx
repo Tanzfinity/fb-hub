@@ -60,7 +60,7 @@ export function BarChart({
               width={width}
               height={PLOT.bottom - PLOT.top}
               rx={5}
-              className="fill-tint"
+              className="fill-chart-track"
             />
           ))}
         </g>

@@ -44,7 +44,7 @@ describe("BarChart", () => {
 
   it("draws a pale ghost track behind every day, with or without a value", () => {
     expect(html.match(/data-track/g)).toHaveLength(7);
-    expect(html).toMatch(/<rect data-track[^>]*class="fill-tint"/);
+    expect(html).toMatch(/<rect data-track[^>]*class="fill-chart-track"/);
   });
 
   it("marks today with a turquoise label and shows the period", () => {

@@ -6,6 +6,7 @@ import {
   outOfRange,
   overdue,
   publishState,
+  stockHeroShown,
 } from "./hero-figures";
 
 describe("checksLeft", () => {
@@ -76,5 +77,14 @@ describe("publishState", () => {
       state: "empty",
       count: 0,
     });
+  });
+});
+
+describe("stockHeroShown", () => {
+  it("shows the low-stock figure only for live items that loaded", () => {
+    expect(stockHeroShown({ archived: false, failed: false })).toBe(true);
+    // Archived items are not stock on hand, and a failed load would read as "nothing is low".
+    expect(stockHeroShown({ archived: true, failed: false })).toBe(false);
+    expect(stockHeroShown({ archived: false, failed: true })).toBe(false);
   });
 });

@@ -90,6 +90,16 @@ describe.each(["light", "dark"] as const)("%s theme contrast", (theme) => {
     ).toBeGreaterThanOrEqual(3);
   });
 
+  // Bars and gauge segments sit on a pale ghost track, so their edge meets the track, not the card.
+  it.each(["chart-line", "chart-highlight"])(
+    "chart %s stands out on --chart-track (≥3:1)",
+    (name) => {
+      expect(
+        contrastRatio(colour(theme, name), colour(theme, "chart-track")),
+      ).toBeGreaterThanOrEqual(3);
+    },
+  );
+
   it.each(["chart-line", "chart-highlight", "chart-covers"])(
     "chart %s stands out on --surface (≥3:1)",
     (name) => {

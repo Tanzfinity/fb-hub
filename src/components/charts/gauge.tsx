@@ -59,7 +59,7 @@ export function Gauge({
             width={w}
             height={32}
             rx={w / 2}
-            className={i < on ? "fill-chart-line" : "fill-tint"}
+            className={i < on ? "fill-chart-line" : "fill-chart-track"}
           />
         ))}
       </svg>
@@ -82,7 +82,7 @@ export function Gauge({
         <path
           d="M24 120 A96 96 0 0 1 216 120"
           fill="none"
-          className="stroke-tint"
+          className="stroke-chart-track"
           strokeWidth={22}
           strokeLinecap="round"
         />
@@ -129,7 +129,7 @@ export function Gauge({
         cy={size / 2}
         r={r}
         fill="none"
-        className="stroke-tint"
+        className="stroke-chart-track"
         strokeWidth={stroke}
       />
       {pct ? (

@@ -60,3 +60,8 @@ export function publishState(p: {
   if (count > 0) return { state: "changes", count };
   return { state: p.published > 0 ? "published" : "empty", count: 0 };
 }
+
+/** Stock: the low-stock hero describes live items, so it is hidden for archived items and when the list failed to load. */
+export function stockHeroShown(s: { archived: boolean; failed: boolean }): boolean {
+  return !s.archived && !s.failed;
+}

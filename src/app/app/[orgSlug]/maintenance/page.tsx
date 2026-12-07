@@ -151,64 +151,72 @@ export default async function MaintenancePage({
         />
       ) : null}
 
-      {sorted.length === 0 ? (
-        <EmptyState
-          icon={Wrench}
-          title={view === "mine" ? t("noneMine") : view === "closed" ? t("noneClosed") : t("none")}
-          body={t("noneBody")}
-        />
-      ) : (
-        <Card id="jobs" className="scroll-mt-24">
-          <CardContent className="p-0">
-            <ul className="divide-border divide-y">
-              {sorted.map((job) => {
-                const overdue = isOpen(job.status) && job.due_on !== null && job.due_on < today;
-                return (
-                  <li key={job.id}>
-                    <Link
-                      href={`${base}/${job.id}`}
-                      className="hover:bg-surface-muted flex items-center gap-3 px-4 py-3 sm:px-6"
-                    >
-                      <div className="flex min-w-0 flex-1 flex-col gap-1">
-                        <span className="truncate font-semibold">{job.title}</span>
-                        <span className="flex flex-wrap items-center gap-1.5">
-                          <Badge tone={PRIORITY_TONE[job.priority]}>
-                            {t(`priorities.${job.priority}`)}
-                          </Badge>
-                          <Badge tone={STATUS_TONE[job.status]}>
-                            {t(`statuses.${job.status}`)}
-                          </Badge>
-                          <Badge>{t(`kinds.${job.kind}`)}</Badge>
-                          {overdue ? <Badge tone="danger">{t("overdue")}</Badge> : null}
-                        </span>
-                        <span className="text-muted-foreground text-xs">
-                          {[
-                            site.get(job.location_id),
-                            job.asset_id ? assetName.get(job.asset_id) : null,
-                            job.due_on
-                              ? t("dueOn", { date: formatDate(job.due_on) })
-                              : formatDateTime(job.reported_at),
-                            job.assigned_to
-                              ? t("withPerson", { name: displayName(people, job.assigned_to) })
-                              : job.contractor
-                                ? t("withContractor", { name: job.contractor })
-                                : isOpen(job.status)
-                                  ? t("unassigned")
-                                  : null,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </span>
-                      </div>
-                      <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </CardContent>
-        </Card>
-      )}
+      {/* The hero's arrow goes to #jobs, so the anchor wraps the list and its empty state alike. */}
+      <div id="jobs" className="scroll-mt-24">
+        {sorted.length === 0 ? (
+          <EmptyState
+            icon={Wrench}
+            title={
+              view === "mine" ? t("noneMine") : view === "closed" ? t("noneClosed") : t("none")
+            }
+            body={t("noneBody")}
+          />
+        ) : (
+          <Card>
+            <CardContent className="p-0">
+              <ul className="divide-border divide-y">
+                {sorted.map((job) => {
+                  const overdue = isOpen(job.status) && job.due_on !== null && job.due_on < today;
+                  return (
+                    <li key={job.id}>
+                      <Link
+                        href={`${base}/${job.id}`}
+                        className="hover:bg-surface-muted flex items-center gap-3 px-4 py-3 sm:px-6"
+                      >
+                        <div className="flex min-w-0 flex-1 flex-col gap-1">
+                          <span className="truncate font-semibold">{job.title}</span>
+                          <span className="flex flex-wrap items-center gap-1.5">
+                            <Badge tone={PRIORITY_TONE[job.priority]}>
+                              {t(`priorities.${job.priority}`)}
+                            </Badge>
+                            <Badge tone={STATUS_TONE[job.status]}>
+                              {t(`statuses.${job.status}`)}
+                            </Badge>
+                            <Badge>{t(`kinds.${job.kind}`)}</Badge>
+                            {overdue ? <Badge tone="danger">{t("overdue")}</Badge> : null}
+                          </span>
+                          <span className="text-muted-foreground text-xs">
+                            {[
+                              site.get(job.location_id),
+                              job.asset_id ? assetName.get(job.asset_id) : null,
+                              job.due_on
+                                ? t("dueOn", { date: formatDate(job.due_on) })
+                                : formatDateTime(job.reported_at),
+                              job.assigned_to
+                                ? t("withPerson", { name: displayName(people, job.assigned_to) })
+                                : job.contractor
+                                  ? t("withContractor", { name: job.contractor })
+                                  : isOpen(job.status)
+                                    ? t("unassigned")
+                                    : null,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
+                        </div>
+                        <ChevronRight
+                          className="text-muted-foreground size-4 shrink-0"
+                          aria-hidden
+                        />
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </CardContent>
+          </Card>
+        )}
+      </div>
       <p className="text-muted-foreground text-xs">{t("disclaimer")}</p>
     </div>
   );

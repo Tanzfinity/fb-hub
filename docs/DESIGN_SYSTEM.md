@@ -29,6 +29,7 @@ Every text pair below is measured in `src/lib/contrast.test.ts` (4.5:1 for text,
 | warning-tint, danger-tint | #FBF0DC, #FBE8EA | #3A2C12, #3B1A20 | Due soon and Overdue badges, rows outside a limit |
 | danger-solid | #C93D49, white text | #C2414D, white text | Critical badge |
 | chart-line / chart-highlight | #14A08A / #15212F | #14917C / #E7F1EF | Chart bars (striped) and lines / today's bar and the second series |
+| chart-track | #EEFAF7 | #143332 | Pale ghost track behind bars and gauge segments; both chart colours keep 3:1 on it |
 | sea-glass | #7FD6C6 | #5FE0CB | Third chart series (always with a legend and table) |
 | ring | #15212F | #5FE0CB | Focus outline, 3px, 2px offset |
 | logo-plate | #FFFFFF | #FFFFFF | Plate behind vendor logos on /integrations |
@@ -236,7 +237,7 @@ An automated review with axe-core 4.10.3 plus scripted keyboard checks in Chromi
 - **Where:** Overview (Needs you now: everything open in the Action Centre, urgent as a red pill), Today (Checks to do today), Approvals (Waiting for you, largest kind as the note), Food safety temperatures (Not checked yet today, out of range in the last 7 days), Rota (Changes to publish / Week published), Reports (Checklists completed for the chosen period), Repairs (Open jobs, overdue), Stock (Low or out), Events (Upcoming, next event), Audits (Due this week, overdue). Where the page had the same figure as a tile, the hero replaces it.
 - **Overview:** the greeting is weight 600; an "Ask Manager Assistant" turquoise pill sits beside it when the Assistant is in the person's menu (the same gate as the nav item); the date shows once, in the context row. The key figures row leads with the hero, then each figure as its own card. "Needs you now" rows are borderless, with Critical as a solid red pill.
 - **Section tabs:** pills; the current section is turquoise with dark ink and keeps `aria-current="page"`. Segmented switches (Open/Snoozed, the Reports property switch, list views) stay ink, so the two kinds look different.
-- **Charts:** periods ("Today", "Last 7 days") are pale turquoise pills (`bg-tint text-tint-foreground`); bars stand on pale ghost tracks; the covers line and its area use `--chart-covers` (yellow, at least 3:1 on the card in both themes); the food safety score is a row of ten pills (one per 10%) with the figure written above. The Reports period pills mark the chosen period in turquoise.
+- **Charts:** periods ("Today", "Last 7 days") are pale turquoise pills (`bg-tint text-tint-foreground`); bars stand on pale ghost tracks (`--chart-track`, never `--tint`, which is below 3:1 under `chart-line`); the covers line and its area use `--chart-covers` (yellow, at least 3:1 on the card in both themes); the food safety score is a row of ten pills (one per 10%) with the figure written above. The Reports period pills mark the chosen period in turquoise.
 
 ## Navigation and charts (plan 3, 06/12/2026)
 

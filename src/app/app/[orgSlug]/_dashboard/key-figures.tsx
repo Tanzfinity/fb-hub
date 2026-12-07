@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
 import { StatTile } from "@/components/ui/stat-tile";
 import { HeroCard } from "@/components/ui/hero-card";
+import { cn } from "@/lib/utils";
 import { getActionItems } from "@/components/action-centre/action-list";
 import { nowMs } from "@/core/time";
 import type { DashCtx } from "./registry";
@@ -135,6 +136,9 @@ export async function KeyFiguresCard({ ctx }: { ctx: DashCtx }) {
   const summary = items ? actionSummary(items, scope.locationIds, nowMs()) : null;
   const open = summary?.open.length ?? null;
 
+  // Two columns on tablets: an odd last card fills the row instead of leaving a gap beside it.
+  const lastSpans = (tiles.length + 1) % 2 === 1;
+  const SPAN = "sm:col-span-2 lg:col-span-1";
   return (
     <div
       className="grid h-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]"
@@ -153,9 +157,13 @@ export async function KeyFiguresCard({ ctx }: { ctx: DashCtx }) {
         zeroNote={t("heroNone")}
         href={`${base}/actions${scope.mode === "all" ? "?scope=all" : ""}`}
         linkLabel={t("heroLink")}
+        className={lastSpans && tiles.length === 0 ? SPAN : undefined}
       />
-      {tiles.map((tile) => (
-        <Card key={tile.key} className="min-w-0 overflow-hidden">
+      {tiles.map((tile, i) => (
+        <Card
+          key={tile.key}
+          className={cn("min-w-0 overflow-hidden", lastSpans && i === tiles.length - 1 && SPAN)}
+        >
           <Link
             href={tile.href}
             data-tile={tile.key}

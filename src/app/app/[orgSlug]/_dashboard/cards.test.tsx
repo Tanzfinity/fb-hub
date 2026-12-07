@@ -31,7 +31,7 @@ const pmsRow = {
   source: "practice",
   synced_at: "2026-12-06T06:00:00Z",
 };
-const hidden = { data: null, error: "hidden" };
+const hidden = { data: null, error: "hidden" as const };
 vi.mock("./data", () => ({
   loadPmsWindow: vi.fn(async () => ({ data: [pmsRow], error: null })),
   loadForecasts: vi.fn(async () => hidden),
@@ -178,6 +178,25 @@ describe("KeyFiguresCard", () => {
     );
     expect(html.indexOf("bg-hero")).toBeLessThan(html.indexOf("data-tile"));
     expect(html).toContain("shadow-card");
+  });
+
+  it("lets the last card fill the row on tablets when the cards don't pair up", async () => {
+    const SPAN = "sm:col-span-2 lg:col-span-1";
+    // Hero alone: it spans.
+    vi.mocked(data.loadPmsWindow).mockResolvedValueOnce(hidden);
+    const alone = renderToStaticMarkup(await KeyFiguresCard({ ctx: ctx(ws([], [])) }));
+    expect(alone).toMatch(new RegExp(`relative min-w-0 ${SPAN}`));
+    // Hero and one tile pair up: nothing spans.
+    const paired = renderToStaticMarkup(await KeyFiguresCard({ ctx: ctx(ws([], [])) }));
+    expect(paired).not.toContain("sm:col-span-2");
+    // Hero and two tiles: the last tile spans, the hero does not.
+    vi.mocked(data.loadForecasts).mockResolvedValueOnce({ data: [], error: null });
+    vi.mocked(data.loadEventsToday).mockResolvedValueOnce({ data: [], error: null });
+    const three = renderToStaticMarkup(await KeyFiguresCard({ ctx: ctx(ws([], [])) }));
+    expect(three.match(/sm:col-span-2/g)).toHaveLength(1);
+    expect(three.lastIndexOf("sm:col-span-2")).toBeGreaterThan(
+      three.lastIndexOf('data-tile="arrivals"'),
+    );
   });
 
   it("shows only the hotel tile when only the hotel figures are allowed, with occupancy", async () => {
