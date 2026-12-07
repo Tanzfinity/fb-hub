@@ -32,11 +32,12 @@ const pmsRow = {
 };
 const hidden = { data: null, error: "hidden" };
 vi.mock("./data", () => ({
-  loadPmsWindow: async () => ({ data: [pmsRow], error: null }),
-  loadForecasts: async () => hidden,
-  loadEventsToday: async () => hidden,
-  loadShiftsToday: async () => hidden,
+  loadPmsWindow: vi.fn(async () => ({ data: [pmsRow], error: null })),
+  loadForecasts: vi.fn(async () => hidden),
+  loadEventsToday: vi.fn(async () => hidden),
+  loadShiftsToday: vi.fn(async () => hidden),
 }));
+const data = await import("./data");
 
 const { DASHBOARD_CARDS } = await import("./registry");
 const { KeyFiguresCard } = await import("./key-figures");
@@ -122,6 +123,18 @@ describe("KeyFiguresCard", () => {
     expect(html).toContain("Arrivals");
     expect(html).toContain("72% occupied");
     expect(html).toContain("Departures: <b");
+  });
+
+  it("says so when today's events cannot be read, beside the covers tile", async () => {
+    vi.mocked(data.loadForecasts).mockResolvedValueOnce({ data: [], error: null });
+    vi.mocked(data.loadEventsToday).mockResolvedValueOnce({ data: null, error: "failed" });
+    const html = renderToStaticMarkup(
+      await KeyFiguresCard({
+        ctx: ctx(ws(["rota", "events"], ["rota.manage", "events.manage"])),
+      }),
+    );
+    expect(html).toContain('data-tile="covers"');
+    expect(html).toContain("Some key figures couldn&#x27;t be loaded");
   });
 
   it("never shows occupancy for all properties", async () => {

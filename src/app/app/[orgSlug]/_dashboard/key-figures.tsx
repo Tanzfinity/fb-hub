@@ -63,7 +63,7 @@ export async function KeyFiguresCard({ ctx }: { ctx: DashCtx }) {
   }
 
   if (forecasts.error !== "hidden") {
-    if (forecasts.error) failedAny = true;
+    if (forecasts.error || events.error === "failed") failedAny = true;
     const covers = forecasts.data ? coversByDay(forecasts.data, [today])[0].covers : null;
     const ev = events.data ? eventsToday(events.data) : null;
     tiles.push({

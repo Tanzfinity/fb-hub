@@ -28,7 +28,7 @@ export async function buildNav(ws: Workspace): Promise<NavModel> {
     can: (p) => can(ws, p),
     frontline: isFrontline(ws),
     approver,
-    approvalsBadge: approver ? await countApprovals(ws) : undefined,
+    approvalsBadge: approver ? ((await countApprovals(ws)) ?? undefined) : undefined,
     seeSettings: canSeeSettings(ws),
     t: (key) => t(key as Parameters<typeof t>[0]),
   });
@@ -110,7 +110,7 @@ export async function buildManagerTabs(ws: Workspace): Promise<NavItem[]> {
       href: `${base}/approvals`,
       label: t("approvals"),
       icon: "approvals",
-      badge: (await countApprovals(ws)) || undefined,
+      badge: (await countApprovals(ws)) || undefined, // null (read failed) or 0: no badge
     });
   if (m.has("tasks") || m.has("daily_operations"))
     tabs.push({

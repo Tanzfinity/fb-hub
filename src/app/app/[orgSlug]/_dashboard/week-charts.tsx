@@ -47,7 +47,7 @@ export async function ChecksWeekCard({ ctx }: { ctx: DashCtx }) {
   const t = await getTranslations("app.dashboard.charts");
   const week = await loadChecksWeek(ctx.ws, ctx.scope, ctx.today);
   if (week.error === "hidden") return null;
-  const title = week.data?.onTime ? t("checksOnTime") : t("checksDone");
+  const title = week.data && !week.data.onTime ? t("checksDone") : t("checksOnTime");
   if (!week.data)
     return (
       <ChartCard title={title} period={t("last7")}>
@@ -171,7 +171,7 @@ export async function RoomsWeekCard({ ctx }: { ctx: DashCtx }) {
     <ChartCard title={t("rooms")} period={t("next7")} subtitle={scopeName}>
       <GroupedBarChart
         series={[
-          { key: "occupied", label: t("occupied"), tone: "primary" },
+          { key: "occupied", label: t("occupied"), tone: "base" },
           { key: "arrivals", label: t("arrivals"), tone: "accent" },
           { key: "departures", label: t("departures"), tone: "sea" },
         ]}

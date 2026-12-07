@@ -3,7 +3,7 @@ import type { ChartLabels } from "./bar-chart";
 import { Grid, H, PLOT, W, XLabels, xOf, yOf } from "./frame";
 
 const TONE = {
-  primary: "fill-primary",
+  base: "fill-foreground",
   accent: "fill-accent",
   sea: "fill-sea-glass",
 } as const;

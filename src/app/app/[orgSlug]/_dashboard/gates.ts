@@ -15,7 +15,9 @@ export const gates = {
   pms: (ws: Workspace) => on(ws, "pms") && (can(ws, "pms.view") || can(ws, "pms.manage")),
   /** Covers forecasts are typed by rota managers. */
   covers: (ws: Workspace) => on(ws, "rota") && can(ws, "rota.manage"),
-  events: (ws: Workspace) => on(ws, "events"),
+  /** Today's events, for those who run events or their function sheets. */
+  events: (ws: Workspace) =>
+    on(ws, "events") && (can(ws, "events.manage") || can(ws, "events.sheets")),
   shifts: (ws: Workspace) => on(ws, "rota") && can(ws, "rota.view"),
   /** The team's clocking (who is late, on a break). */
   clocking: (ws: Workspace) => on(ws, "time_attendance") && can(ws, "time.manage"),

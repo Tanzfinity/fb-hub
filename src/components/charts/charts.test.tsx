@@ -33,6 +33,12 @@ describe("BarChart", () => {
     expect(html).toContain(">Today</text>");
   });
 
+  it("uses the tokens checked in contrast.test.ts: --foreground bars, --accent for today", () => {
+    expect(html.match(/class="fill-foreground"/g)).toHaveLength(5);
+    expect(html.match(/class="fill-accent"/g)).toHaveLength(1);
+    expect(html).not.toContain("fill-primary");
+  });
+
   it("has the figures as a table, with 'No data' rather than 0 for a missing day", () => {
     expect(html).toContain("<details");
     expect(html).toContain("Show as a table</summary>");
@@ -66,7 +72,7 @@ describe("LineChart and GroupedBarChart", () => {
     const html = renderToStaticMarkup(
       <GroupedBarChart
         series={[
-          { key: "o", label: "Occupied", tone: "primary" },
+          { key: "o", label: "Occupied", tone: "base" },
           { key: "a", label: "Arrivals", tone: "accent" },
           { key: "d", label: "Departures", tone: "sea" },
         ]}

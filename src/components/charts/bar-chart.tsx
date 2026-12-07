@@ -51,7 +51,7 @@ export function BarChart({
               width={width}
               height={Math.max(PLOT.bottom - yOf(d.value, max), d.value > 0 ? 2 : 0)}
               rx={5}
-              className={cn(d.highlight ? "fill-accent" : "fill-primary")}
+              className={cn(d.highlight ? "fill-accent" : "fill-foreground")}
             />
           ),
         )}

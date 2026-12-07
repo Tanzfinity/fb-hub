@@ -81,6 +81,18 @@ describe.each(["light", "dark"] as const)("%s theme contrast", (theme) => {
     ).toBeGreaterThanOrEqual(4.5);
   });
 
+  // Charts: ordinary bars and the "occupied" series use --foreground; today's bar and the
+  // "arrivals" series use --accent. They must stand apart from each other and from the card.
+  it("chart --foreground and --accent are distinguishable (≥3:1)", () => {
+    expect(
+      contrastRatio(colour(theme, "foreground"), colour(theme, "accent")),
+    ).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(["foreground", "accent"])("chart %s bars stand out on --surface (≥3:1)", (name) => {
+    expect(contrastRatio(colour(theme, name), colour(theme, "surface"))).toBeGreaterThanOrEqual(3);
+  });
+
   it("--muted-foreground is readable on --table-head", () => {
     expect(
       contrastRatio(colour(theme, "muted-foreground"), colour(theme, "table-head")),

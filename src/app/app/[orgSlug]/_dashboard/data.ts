@@ -10,7 +10,6 @@ import { addDays, londonLocalToIso, nowMs } from "@/core/time";
 import { countApprovals } from "@/components/approvals/approvals";
 import { getTodaysChecklists } from "@/components/overview/todays-checklists";
 import { getFigures, type PmsDailyFigures } from "@/modules/pms/queries";
-import type { Report } from "@/modules/reporting/report";
 import type { FoodSafetyRow } from "@/modules/reporting/insights";
 import { gates, labourScoped } from "./gates";
 import { weekWindow, type CalEvent, type CalLeave, type EntryRow, type ShiftRow } from "./shape";
@@ -242,7 +241,8 @@ export const loadChecksToday = cache(
 /** Decisions waiting (business-wide, the same number as the menu badge). */
 export const loadApprovals = cache(async (ws: Workspace): Promise<Loaded<number>> => {
   if (!gates.approvals(ws)) return HIDDEN;
-  return ok(await countApprovals(ws));
+  const count = await countApprovals(ws);
+  return count === null ? failed("approvals count") : ok(count);
 });
 
 /** Faults reported, assigned or waiting at the properties in scope. */
@@ -316,8 +316,9 @@ export type ChecksWeek = {
 type ChecksRow = { day: string; category: string; due: number; completed: number; on_time: number };
 
 /**
- * Checklists per day over the last 7 days. Uses `dashboard_checks_week` (checks on time, by
- * category) when the database has it, otherwise the operations report (checks done).
+ * Checklists per day over the last 7 days, from `dashboard_checks_week` (checks on time, by
+ * category). Only that function is read: until it exists, or when it fails, the card shows
+ * its warning rather than a different measure.
  */
 export const loadChecksWeek = cache(
   async (ws: Workspace, scope: PropertyScope, today: string): Promise<Loaded<ChecksWeek>> => {
@@ -325,10 +326,10 @@ export const loadChecksWeek = cache(
     const days = weekWindow(today, "back");
     const location = scope.mode === "one" ? (scope.current?.id ?? null) : null;
     if (scope.locationIds.length === 0)
-      return ok({ daily: [], onTime: false, categories: null, total: null });
+      return ok({ daily: [], onTime: true, categories: null, total: null });
     const supabase = await createClient();
 
-    // Not in the generated types until the optional migration is applied.
+    // Not in the generated types until its migration is applied.
     const untyped = supabase as unknown as {
       rpc: (
         fn: string,
@@ -341,49 +342,28 @@ export const loadChecksWeek = cache(
       p_from: days[0],
       p_to: days[6],
     });
-    if (!week.error && week.data) {
-      const daily = days.map((date) => {
-        const own = week.data!.filter((r) => r.day === date);
-        const sum = (k: "due" | "completed" | "on_time") =>
-          own.reduce((n, r) => n + Number(r[k]), 0);
-        return { date, due: sum("due"), completed: sum("completed"), on_time: sum("on_time") };
-      });
-      const cat = (c: string) => {
-        const own = week.data!.filter((r) => r.category === c);
-        return {
-          due: own.reduce((n, r) => n + Number(r.due), 0),
-          onTime: own.reduce((n, r) => n + Number(r.on_time), 0),
-        };
-      };
-      return ok({
-        daily,
-        onTime: true,
-        categories: { opening: cat("opening"), closing: cat("closing") },
-        total: {
-          due: daily.reduce((n, d) => n + d.due, 0),
-          onTime: daily.reduce((n, d) => n + (d.on_time ?? 0), 0),
-        },
-      });
-    }
-    if (week.error && week.error.code !== "PGRST202") return failed("checks week", week.error);
-
-    const { data, error } = await supabase.rpc("report_operations", {
-      p_organisation_id: ws.organisation.id,
-      p_from: days[0],
-      p_to: days[6],
-      p_location_id: location,
+    if (week.error || !week.data) return failed("checks week", week.error);
+    const rows = week.data;
+    const daily = days.map((date) => {
+      const own = rows.filter((r) => r.day === date);
+      const sum = (k: "due" | "completed" | "on_time") => own.reduce((n, r) => n + Number(r[k]), 0);
+      return { date, due: sum("due"), completed: sum("completed"), on_time: sum("on_time") };
     });
-    if (error || !data) return failed("operations report", error);
-    const report = data as unknown as Report;
-    const byDate = new Map(report.checklists.daily.map((d) => [d.date, d]));
+    const cat = (c: string) => {
+      const own = rows.filter((r) => r.category === c);
+      return {
+        due: own.reduce((n, r) => n + Number(r.due), 0),
+        onTime: own.reduce((n, r) => n + Number(r.on_time), 0),
+      };
+    };
     return ok({
-      daily: days.map((date) => {
-        const d = byDate.get(date);
-        return { date, due: d?.due ?? 0, completed: d?.completed ?? 0 };
-      }),
-      onTime: false,
-      categories: null,
-      total: null,
+      daily,
+      onTime: true,
+      categories: { opening: cat("opening"), closing: cat("closing") },
+      total: {
+        due: daily.reduce((n, d) => n + d.due, 0),
+        onTime: daily.reduce((n, d) => n + (d.on_time ?? 0), 0),
+      },
     });
   },
 );

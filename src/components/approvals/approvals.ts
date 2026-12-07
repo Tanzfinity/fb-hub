@@ -266,13 +266,17 @@ export const getApprovals = cache(async (ws: Workspace): Promise<Approvals> => {
 });
 
 /**
- * The number on the menu's Approvals badge: one database call
+ * The number on the menu's Approvals badge and the overview: one database call
  * (public.approvals_count, same gates and RLS as the inbox), not the whole inbox.
+ * Null when the count could not be read, so callers never show a misleading 0.
  */
-export const countApprovals = cache(async (ws: Workspace) => {
+export const countApprovals = cache(async (ws: Workspace): Promise<number | null> => {
   if (!canApprove(ws)) return 0;
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("approvals_count", { p_org: ws.organisation.id });
-  if (error) console.error("approvals_count failed", error.code, error.message);
+  if (error) {
+    console.error("approvals_count failed", error.code, error.message);
+    return null;
+  }
   return data ?? 0;
 });
