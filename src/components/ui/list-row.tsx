@@ -35,9 +35,12 @@ export function ListRow({
   title,
   meta,
   trailing,
+  fullTitle = false,
   className,
 }: {
   href?: string;
+  /** Wrap the title instead of cutting it to one line, for text that must be read in full. */
+  fullTitle?: boolean;
   icon: LucideIcon;
   tone?: keyof typeof LIST_ICON_TONE;
   title: React.ReactNode;
@@ -56,8 +59,21 @@ export function ListRow({
         <Icon aria-hidden />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-foreground truncate text-sm font-bold sm:text-[15px]">{title}</span>
-        {meta ? <span className={cn("truncate text-[13px]", metaTone[tone])}>{meta}</span> : null}
+        <span
+          className={cn(
+            "text-foreground text-sm font-bold sm:text-[15px]",
+            fullTitle ? "break-words" : "truncate",
+          )}
+        >
+          {title}
+        </span>
+        {meta ? (
+          <span
+            className={cn(fullTitle ? "break-words" : "truncate", "text-[13px]", metaTone[tone])}
+          >
+            {meta}
+          </span>
+        ) : null}
       </span>
       {trailing}
       {href ? <RowChevron /> : null}

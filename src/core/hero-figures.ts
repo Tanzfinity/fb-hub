@@ -76,15 +76,25 @@ export function cappedTotal<K extends string>(
   return keys.some((k) => counts[k] > 0 && counts[k] >= limits[k]) ? `${total}+` : total;
 }
 
-/** Briefings: the ones that need confirming and that the person has not read, in page order (the first is the hero's link). */
-export function unreadBriefings<T extends { id: string; requires_ack: boolean }>(
-  list: T[],
-  read: Set<string>,
-): T[] {
-  return list.filter((b) => b.requires_ack && !read.has(b.id));
+/**
+ * Briefings: the ones that need confirming and that the person has not read, in page order (the
+ * first is the hero's link). Their own briefings are left out: authors cannot confirm them, and
+ * the Action Centre leaves them out too.
+ */
+export function unreadBriefings<
+  T extends { id: string; requires_ack: boolean; published_by?: string | null },
+>(list: T[], read: Set<string>, userId?: string): T[] {
+  return list.filter(
+    (b) => b.requires_ack && !read.has(b.id) && (userId === undefined || b.published_by !== userId),
+  );
 }
 
 /** Handovers: open issues marked urgent, for the hero's red pill. */
 export function urgentCount(items: { severity: string }[]): number {
   return items.filter((i) => i.severity === "urgent").length;
+}
+
+/** A hero describes the data under it, so it is hidden when any read it depends on failed. */
+export function allLoaded(results: { error: unknown }[]): boolean {
+  return results.every((r) => !r.error);
 }

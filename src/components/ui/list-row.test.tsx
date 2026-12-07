@@ -5,6 +5,25 @@ import { describe, expect, it } from "vitest";
 import { ListRow, ListRows, RowChevron } from "./list-row";
 
 describe("ListRow", () => {
+  it("shows the whole title, wrapped, when it must be read in full", () => {
+    const long = "Why is the walk-in fridge reading 9°C after the delivery this morning?";
+    const html = renderToStaticMarkup(<ListRow icon={ClipboardCheck} title={long} fullTitle />);
+    expect(html).toMatch(new RegExp(`class="[^"]*break-words[^"]*"[^>]*>${long}`));
+    expect(html).not.toMatch(/class="[^"]*truncate[^"]*"[^>]*>Why is/);
+  });
+
+  it("wraps the meta line too when the title is shown in full", () => {
+    const html = renderToStaticMarkup(
+      <ListRow
+        icon={ClipboardCheck}
+        title="T"
+        meta="06/12/2026 · Alex Taylor · Copilot"
+        fullTitle
+      />,
+    );
+    expect(html).not.toMatch(/class="[^"]*truncate[^"]*"[^>]*>06\/12/);
+  });
+
   it("makes the whole row one link with title and meta", () => {
     const html = renderToStaticMarkup(
       <ListRow href="/a" icon={ClipboardCheck} title="Opening checks" meta="Done 07/12 08:40" />,

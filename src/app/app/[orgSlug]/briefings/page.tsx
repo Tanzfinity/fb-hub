@@ -9,7 +9,7 @@ import { ListRow, ListRows } from "@/components/ui/list-row";
 import { Badge, EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { unreadBriefings } from "@/core/hero-figures";
+import { allLoaded, unreadBriefings } from "@/core/hero-figures";
 import { addDays, formatDate, londonToday } from "@/core/time";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -27,10 +27,10 @@ export default async function BriefingsPage({ params }: PageProps<"/app/[orgSlug
   const today = londonToday();
 
   const supabase = await createClient();
-  const [{ data: briefings }, { data: mine }, { data: locations }] = await Promise.all([
+  const [briefingsRes, mineRes, { data: locations }] = await Promise.all([
     supabase
       .from("briefings")
-      .select("id, location_id, briefing_date, title, requires_ack, archived_at")
+      .select("id, location_id, briefing_date, title, requires_ack, archived_at, published_by")
       .eq("organisation_id", ws.organisation.id)
       .is("archived_at", null)
       .gte("briefing_date", addDays(today, -14))
@@ -47,7 +47,8 @@ export default async function BriefingsPage({ params }: PageProps<"/app/[orgSlug
       .limit(500),
     supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id),
   ]);
-  const read = new Set((mine ?? []).map((a) => a.briefing_id));
+  const briefings = briefingsRes.data;
+  const read = new Set((mineRes.data ?? []).map((a) => a.briefing_id));
   const site = new Map((locations ?? []).map((l) => [l.id, l.name]));
   const groups = [
     { key: "upcoming", items: (briefings ?? []).filter((b) => b.briefing_date > today) },
@@ -55,10 +56,14 @@ export default async function BriefingsPage({ params }: PageProps<"/app/[orgSlug
     { key: "earlier", items: (briefings ?? []).filter((b) => b.briefing_date < today) },
   ].filter((g) => g.items.length > 0);
   // The groups keep the query's order, so the first unread one is the first on the page.
+  // Authors cannot confirm their own briefings, so those are left out (as in the Action Centre).
   const toRead = unreadBriefings(
     groups.flatMap((g) => g.items),
     read,
+    ws.user.id,
   );
+  // Without both reads the figure would be wrong ("read every briefing", or all unread).
+  const heroShown = allLoaded([briefingsRes, mineRes]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -77,15 +82,17 @@ export default async function BriefingsPage({ params }: PageProps<"/app/[orgSlug
           ) : undefined
         }
       />
-      <HeroCard
-        title={t("hero.title")}
-        value={toRead.length}
-        note={t("hero.note")}
-        zeroNote={t("hero.none")}
-        href={toRead[0] ? `${base}/${toRead[0].id}` : "#briefings"}
-        linkLabel={toRead[0] ? t("hero.linkFirst") : t("hero.linkList")}
-        className="max-w-xl"
-      />
+      {heroShown ? (
+        <HeroCard
+          title={t("hero.title")}
+          value={toRead.length}
+          note={t("hero.note")}
+          zeroNote={t("hero.none")}
+          href={toRead[0] ? `${base}/${toRead[0].id}` : "#briefings"}
+          linkLabel={toRead[0] ? t("hero.linkFirst") : t("hero.linkList")}
+          className="max-w-xl"
+        />
+      ) : null}
       {/* The hero's arrow goes to #briefings, so the anchor wraps the lists and the empty state alike. */}
       <div id="briefings" className="flex scroll-mt-24 flex-col gap-6">
         {groups.length === 0 ? (
@@ -98,7 +105,8 @@ export default async function BriefingsPage({ params }: PageProps<"/app/[orgSlug
               </h2>
               <ListRows>
                 {g.items.map((b) => {
-                  const unread = b.requires_ack && !read.has(b.id);
+                  // The same rule as the hero: authors cannot confirm their own briefings.
+                  const unread = toRead.includes(b);
                   return (
                     <ListRow
                       key={b.id}

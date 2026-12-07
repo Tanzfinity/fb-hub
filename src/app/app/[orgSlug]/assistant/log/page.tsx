@@ -64,6 +64,7 @@ export default async function AssistantLogPage({
               icon={r.kind === "sop" ? BookOpen : Sparkles}
               tone={logRowTone(r.outcome)}
               title={r.question}
+              fullTitle
               meta={[
                 formatDateTime(r.created_at),
                 displayName(people, r.user_id),

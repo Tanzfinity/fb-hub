@@ -11,7 +11,7 @@ import { Badge, EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { displayName, listPeople } from "@/core/people";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { cappedTotal, urgentCount } from "@/core/hero-figures";
+import { allLoaded, cappedTotal, urgentCount } from "@/core/hero-figures";
 import { formatDateTime } from "@/core/time";
 import { getCurrentProperty } from "@/core/properties";
 
@@ -33,36 +33,37 @@ export default async function HandoversPage({ params }: PageProps<"/app/[orgSlug
 
   const supabase = await createClient();
   const { current } = await getCurrentProperty(ws);
-  const [{ data: handovers }, { data: openItems }, { data: locations }, people] = await Promise.all(
-    [
-      supabase
-        .from("handovers")
-        .select("id, location_id, shift_label, notes, author_id, submitted_at, acknowledged_at")
-        .eq("organisation_id", ws.organisation.id)
-        .in("location_id", current ? [current.id] : [])
-        .order("submitted_at", { ascending: false })
-        .limit(30),
-      // Open issues belong to a handover: keep those from the selected
-      // property's handovers (however old), newest 50.
-      current
-        ? supabase
-            .from("handover_items")
-            .select(
-              "id, handover_id, kind, body, severity, created_at, converted_task_id, handovers!inner(location_id)",
-            )
-            .eq("organisation_id", ws.organisation.id)
-            .eq("status", "open")
-            .eq("handovers.location_id", current.id)
-            .order("created_at", { ascending: false })
-            .order("id", { ascending: false })
-            .limit(OPEN_LIMIT)
-        : Promise.resolve({ data: [] }),
-      supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id),
-      listPeople(ws),
-    ],
-  );
+  const [{ data: handovers }, openRes, { data: locations }, people] = await Promise.all([
+    supabase
+      .from("handovers")
+      .select("id, location_id, shift_label, notes, author_id, submitted_at, acknowledged_at")
+      .eq("organisation_id", ws.organisation.id)
+      .in("location_id", current ? [current.id] : [])
+      .order("submitted_at", { ascending: false })
+      .limit(30),
+    // Open issues belong to a handover: keep those from the selected
+    // property's handovers (however old), newest 50.
+    current
+      ? supabase
+          .from("handover_items")
+          .select(
+            "id, handover_id, kind, body, severity, created_at, converted_task_id, handovers!inner(location_id)",
+          )
+          .eq("organisation_id", ws.organisation.id)
+          .eq("status", "open")
+          .eq("handovers.location_id", current.id)
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
+          .limit(OPEN_LIMIT)
+      : // No property chosen: nothing to load, so nothing failed.
+        Promise.resolve({ data: [], error: null }),
+    supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id),
+    listPeople(ws),
+  ]);
   const site = new Map((locations ?? []).map((l) => [l.id, l.name]));
-  const open = openItems ?? [];
+  const open = openRes.data ?? [];
+  // A failed read must not show "0 open issues".
+  const heroShown = allLoaded([openRes]);
   const urgent = urgentCount(open);
 
   return (
@@ -84,15 +85,17 @@ export default async function HandoversPage({ params }: PageProps<"/app/[orgSlug
       />
       <IncidentTabs ws={ws} />
 
-      <HeroCard
-        title={t("hero.title")}
-        value={cappedTotal({ open: open.length }, { open: OPEN_LIMIT })}
-        pill={urgent ? { label: t("hero.urgent", { count: urgent }), tone: "danger" } : undefined}
-        zeroNote={t("noOpenIssues")}
-        href="#open-issues"
-        linkLabel={t("hero.link")}
-        className="max-w-xl"
-      />
+      {heroShown ? (
+        <HeroCard
+          title={t("hero.title")}
+          value={cappedTotal({ open: open.length }, { open: OPEN_LIMIT })}
+          pill={urgent ? { label: t("hero.urgent", { count: urgent }), tone: "danger" } : undefined}
+          zeroNote={t("noOpenIssues")}
+          href="#open-issues"
+          linkLabel={t("hero.link")}
+          className="max-w-xl"
+        />
+      ) : null}
 
       <section
         id="open-issues"

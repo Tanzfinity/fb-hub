@@ -10,6 +10,7 @@ import {
   cappedTotal,
   unreadBriefings,
   urgentCount,
+  allLoaded,
 } from "./hero-figures";
 
 describe("checksLeft", () => {
@@ -124,5 +125,23 @@ describe("urgentCount", () => {
       urgentCount([{ severity: "urgent" }, { severity: "important" }, { severity: "urgent" }]),
     ).toBe(2);
     expect(urgentCount([{ severity: "normal" }])).toBe(0);
+  });
+});
+
+describe("unreadBriefings: the person's own briefings", () => {
+  it("leaves out briefings the person published (they cannot confirm their own)", () => {
+    const list = [
+      { id: "a", requires_ack: true, published_by: "me" },
+      { id: "b", requires_ack: true, published_by: "boss" },
+    ];
+    expect(unreadBriefings(list, new Set(), "me").map((x) => x.id)).toEqual(["b"]);
+  });
+});
+
+describe("allLoaded", () => {
+  it("is true only when every read came back without an error", () => {
+    expect(allLoaded([{ error: null }, { error: null }])).toBe(true);
+    expect(allLoaded([{ error: null }, { error: { message: "x" } }])).toBe(false);
+    expect(allLoaded([])).toBe(true);
   });
 });
