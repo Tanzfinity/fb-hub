@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Mint redesign: Stage 1 tokens and shared components — 07/12/2026 (branch `claude/mint-redesign`, awaiting owner review)
+- **Tokens:** mint, turquoise and white values under the existing names, in light and dark; new `hero`, `panel`, `ai-surface`/`ai-border`, `warning-tint`, `danger-tint`, `danger-solid`, `chart-line`, `chart-highlight` tokens; every text pair measured in `src/lib/contrast.test.ts`.
+- **Font:** Plus Jakarta Sans for the app; Inter only inside the public site.
+- **Public site unchanged:** `.brand-navy` keeps the navy colours, Inter and radii on help, legal, integrations and demo; the landing page pins the same values.
+- **Components:** pill buttons; `StatusBadge` and critical/draft/due-soon/overdue badge tones; 24px cards; `StatTile` hero variant and period label; fields with 16px phone text and a 2px error border; pill and underline tabs; new `LinkTabs`; page titles 32px extra-bold with the context line under the title; danger table rows; new `ListRow`; striped chart bars, today pill, limit line, period label; new presentational `AssistantPanel` and `InsightLine`.
+- **No behaviour change:** no SQL, server action, route, permission or integration changes.
+
 ### Mint redesign: Stage 0 baseline — 07/12/2026 (owner approved the staged plan)
 - **Branch and checkpoint:** redesign work moves to `claude/mint-redesign`; starting commit `d81e0cb` tagged `pre-mint-redesign` (local tag; this environment cannot push tags).
 - **Baseline:** format, lint, typecheck, 749/749 unit tests, build and the landing e2e (18/18) all pass; the other e2e specs need the E2E test accounts and were not run. All 138 routes checked at 1440 and 390 px, with 48 representative pages also captured in dark mode. Record: `docs/redesign/stage-0-baseline.md`.

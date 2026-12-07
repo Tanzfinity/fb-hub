@@ -1,34 +1,37 @@
-# Design System — "Modern Enterprise"
+# Design System — mint, turquoise and white
 
-_Last updated: 06/12/2026 · Status: **adopted** (owner approved the palette on 01/12/2026; implemented in `src/app/globals.css`, Stage A of the redesign)_
+_Last updated: 07/12/2026 · Status: **adopted** (owner approved the mint identity on 07/12/2026; tokens and shared components landed in Stage 1 of the mint redesign, `docs/superpowers/plans/2026-12-07-mint-redesign.md`). The visual reference is the approved design canvas (Rules board). The earlier "Modern Enterprise" navy palette now lives only in the public-site scope (see "Public site" below)._
 
-Full proposal with mock-ups: `docs/design/experience-proposal-2026-12.html`. The logo and product name are unchanged.
+The logo and product name are unchanged.
 
 ## A. Colour tokens (current)
 
+Every text pair below is measured in `src/lib/contrast.test.ts` (4.5:1 for text, 3:1 for field borders, the focus ring and chart marks), in both themes.
+
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| background | #F4F6F8 | #101A29 | Page |
-| surface | #FFFFFF | #1B293B | Cards, tables, inputs |
-| surface-muted | #EDF1F5 | #22344B | Hover, quiet fills |
-| border | #E2E8F0 | #344357 | Dividers, card edges |
-| input | #7D8CA3 | #6B7C93 | Form control edges (≥3:1, WCAG 1.4.11) |
-| foreground | #172435 | #F1F5F9 | Text |
-| muted-foreground | #5A6A7E | #A8B6C7 | Secondary text (#64748B fails 4.5:1 on #F4F6F8) |
-| primary | #14263D navy, white text | #2BB5A9 teal, #101A29 text (lightened from #1C9B91 on 05/12/2026 so teal text passes AA on dark cards) | Primary buttons, links |
-| accent | #21A397 (from #1C9B91, 05/12/2026: 4.9:1 as text on the navy band) | #1C9B91 | AI, active nav, focus ring, progress, highlights |
-| accent-text | #137A71 | #3CC2B6 | Teal used as text or small icons |
-| ink (navigation) | #14263D | #0D1725 | Landing-page hero and dark bands (the app sidebar is white since 02/12/2026) |
-| success / warning / danger / info (text tones) | #127250 / #865810 / #B23B3B / #2B6399 (warning and info darkened 05/12/2026 to pass AA on their own tinted badges) | #4CC895 / #E8B45C / #F08585 / #79AEE3 | Status text, always with an icon and words |
-| logo-plate | #FFFFFF | #FFFFFF (same on purpose) | Plate behind vendor logos on /integrations, so dark logos stay readable in dark mode (06/12/2026). Always with a `border` edge |
-| table-head | #F4F7FA | #22344B (= surface-muted) | Table header band (`TableHead`), 06/12/2026 |
-| tint | #E7F5F3 | #173A3E | Soft teal wash: active tabs, hovered table rows, round icon holders (`IconCircle`), 06/12/2026 |
-| tint-foreground | #0F5F58 | #8FE0D6 | Text and icons on `tint`; 4.5:1 or better in both themes (checked in `src/lib/contrast.ts` tests) |
-| leave (text tone) | #6B3FA8 | #B79AF0 | People on leave (rota, dashboard); badge tone `leave`, always with words. 6.4:1 on its 8% tint (5.7:1 over `--surface-muted`); every badge tone is tested at 4.5:1 or more on both surfaces in `src/lib/contrast.test.ts` |
-| sea-glass | #8FD3CB | #8FD3CB (same on purpose) | Landing page only, on navy surfaces (eyebrows, device accents); never on light backgrounds (06/12/2026) |
-| navy-deep | #0E1B2C | #0E1B2C (same on purpose) | Landing page only, the dark end of the navy gradient bands (06/12/2026) |
-
-The approved semantic fills (#16845B, #D99A32, #D65353, #4285C5) are too light for small text on white (2.4–4.0:1), so text uses the darker tones above. White text on teal is 3.4:1, so light-mode primary buttons are navy.
+| background / ground | #EEF6F3, gradient #DFF5EE → #EEF6F3 → #F3F5EA | #081214, gradient from #0B1D20 | Page wash (`--ground` on `body`) |
+| surface | #FFFFFF | #15262B | Cards, tables, inputs |
+| surface-muted, table-head | #F3F8F6 | #1B2E33 | Soft surface: table headers, quiet fills, pill-switch track |
+| border | #E0EAE7 | #2F4A51 | Dividers, card edges (dark: 2:1 against the ground) |
+| input | #7D928D | #6B8388 | Field borders (≥3:1) |
+| foreground | #15212F | #E7F1EF | Text |
+| muted-foreground | #5A6778 | #A9BABC | Secondary text |
+| primary | #0A7266 teal, white text | #2FD9BD turquoise, #04231E text | Primary buttons (one per view), links |
+| accent | #2FD9BD, #05302A text | #2FD9BD, #04231E text | Highlights only; never text on white, never white text on it (1.8:1) |
+| accent-text | #0A7266 | #5FE0CB | Teal used as text or small icons |
+| hero / hero-foreground | #2FD9BD / #05302A | #2FD9BD / #04231E | The one hero card per page, today's chart label, the avatar |
+| tint / tint-foreground | #DCF5EF / #06564C | #12403A / #9AF3E3 | Selected states, Done and On time badges, icon circles |
+| ink / ink-foreground | #15212F / #FFFFFF | #E7F1EF / #081214 | Selected chip of a pill switch (inverts in dark mode) |
+| panel / panel-foreground | #0E2A2F / #E7F1EF | same | Sign-in brand panel |
+| ai-surface, ai-border | #F6FCFA, gradient #2FD9BD → #BFEFE4 → #E0EAE7 | #12282C, gradient #2FD9BD → #1F6F63 → #2F4A51 | Manager Assistant panel only |
+| success / warning / danger / info / leave | #127250 / #8A5A12 / #B3323E / #2B6399 / #6B3FA8 | #4CC895 / #E8B45C / #FF8B95 / #79AEE3 / #B79AF0 | Status text, always with words |
+| warning-tint, danger-tint | #FBF0DC, #FBE8EA | #3A2C12, #3B1A20 | Due soon and Overdue badges, rows outside a limit |
+| danger-solid | #C93D49, white text | #C2414D, white text | Critical badge |
+| chart-line / chart-highlight | #14A08A / #15212F | #14917C / #E7F1EF | Chart bars (striped) and lines / today's bar and the second series |
+| sea-glass | #7FD6C6 | #5FE0CB | Third chart series (always with a legend and table) |
+| ring | #15212F | #5FE0CB | Focus outline, 3px, 2px offset |
+| logo-plate | #FFFFFF | #FFFFFF | Plate behind vendor logos on /integrations |
 
 ### Department colours (rota, 02/12/2026)
 Nine colours a business can give each department: teal, blue, violet, pink, red, orange, amber, green, slate (shown as "Grey").
@@ -37,20 +40,29 @@ Nine colours a business can give each department: teal, blue, violet, pink, red,
 - **Text stays in `--foreground`**, so it never depends on the colour, and the department name is always shown with the colour (never colour alone).
 - Tints print, using `print-color-adjust: exact`.
 
-### Landing page colours (06/12/2026)
-The landing page uses the light palette with navy bands in both themes. All of its colours are in `src/components/marketing/landing.module.css`:
-- **Page root (`.page`):** re-declares every themed token from `globals.css` with its exact light value, so a saved dark theme cannot darken the page. Shared components such as `Logo` and `Button` read these values inside the page. When a token changes in `globals.css`, change it here too.
-- **Device drawings:** hardware colours (graphite, black glass, aluminium) are `--hw-*`.
-- **Inside device screens:** fixed colours are `--screen-*`.
-- **Landing-only tokens:** `--sea-glass` and `--navy-deep` in `globals.css` (see the tokens table), used only on navy surfaces.
-- **Marketing devices:** the phone, laptop and tablet drawings on the landing page are CSS in `DeviceFrame` (`src/components/marketing/`), generic hardware with no logo or product name; the app screens inside them are live HTML.
+### Public site (navy, owner decision 07/12/2026)
+The landing page, `/help`, `/legal`, `/integrations` and `/demo` keep the navy identity approved on 06/12/2026 until they are redesigned separately:
+- **`.brand-navy`** in `globals.css` re-declares the navy colour values (light and dark), Inter (`--font-inter`, not preloaded) and the old radii (10/12/16/20px, buttons 10px). It is on the help layout, `PublicShell` (legal, integrations) and `/demo`.
+- **Landing page root (`.page`)** in `src/components/marketing/landing.module.css` pins the same light values, so a saved dark theme cannot darken it; `landing-palette.test.ts` checks it matches `.brand-navy`.
+- Device drawings use `--hw-*`, screens inside them `--screen-*`; `--navy-deep` and the navy `--sea-glass` exist only in these scopes.
 
 ## B. Type, shape, theme (current)
 
-- Inter only, with system sans-serif fallback. Sizes: page title 26px/700, section 17px/600, card title 16px/700, body 14px, secondary 12px, table 13px, KPI (`StatTile` value) 26px/700; staff mobile body 16px.
-- Radius (06/12/2026): `sm` 10px (inputs, buttons, tabs), `md` 12px (alerts, table header ends), `lg` 16px (cards), `xl` 20px (dialogs); `full` for labels and round icons. Cards have a 1px border and, in light mode only, `--shadow-md: 0 1px 2px rgb(11 26 46 / 0.05)`; dark mode uses the border alone (`--shadow-md: none`). Menus and modals have a stronger shadow.
-- Focus: 3px teal outline, 2px offset.
-- Theme: Light, Dark or System, chosen in the account menu (your initials, top right) or on the More page. It's saved on the device (localStorage `fbhub-theme`) and applied before first paint. Saving it to the user's profile comes later.
+- **Type:** Plus Jakarta Sans 400–800 (`--font-jakarta` via `next/font`). Page title 32px/800 (28px on phones); card title 18px/800; KPI value 28px/800 with tabular figures; body and table rows 15px on desktop, 14px on phones; labels 13px/700; badges and chart axes 12px. Sentence case everywhere; `.eyebrow` is a muted 13px context line, never capitals (`PageHeader` shows its `eyebrow` under the title).
+- **Shape:** fields 12px (`rounded-sm`), lists, tables and alerts 16px (`rounded-md`), cards 24px (`rounded-lg`; 20px below 640px via `--radius-card-phone`), dialogs 20px (`rounded-xl`); buttons, chips, badges and tabs are pills (`--radius-button`). 4px spacing grid, card padding 24px (16px on phones), touch targets at least 44px.
+- **Depth:** light cards have a 1px line and `--shadow-md` (a soft two-layer shadow); dark cards have the #2F4A51 edge, a faint top highlight and a deep shadow.
+- **Theme:** Light, Dark or System, chosen in the account menu or on the More page, saved on the device (`fbhub-theme`) and applied before first paint.
+
+### Shared components (Stage 1, 07/12/2026)
+- `Button`: pills. `primary` teal (dark: turquoise with dark text), `accent` turquoise for the assistant only, `secondary` outline with the field border, `ghost` teal text, `destructive` names the action.
+- `Badge` tones add `critical` (solid red), `draft`, `dueSoon`, `overdue`; `StatusBadge` shows a dot, the colour and the word (Done, On time, Due soon, Overdue, Critical, Draft).
+- `Card`: 24px radius, 24px padding; `StatTile` has `period` (Now, Today, Last 7 days…) and a `hero` variant (turquoise, once per page).
+- Fields: 16px text on phones (no iOS zoom), 15px from 640px, 2px red border when invalid, 13px bold labels above.
+- `TabsList` `segmented` is a pill switch with the selected chip in `ink`; `underline` has a 3px teal line. `LinkTabs` is the same pill switch made of links (changing the view of one page); `SectionTabList` (pages of one module) uses the underline look.
+- Tables: header band on the soft surface, bold 12px labels, tabular figures, `TableRow tone="danger"` for rows outside a limit (with a word in the row).
+- `ListRow` / `ListRows` / `RowChevron` (`src/components/ui/list-row.tsx`): the one list row for the dashboard, Action Centre and module lists; the whole row is the link; one icon per list, tinted by status.
+- Charts: striped `chart-line` bars, today's bar in `chart-highlight` with a turquoise "Today" pill, `LineChart` `limit` (dashed red line with its label), `period` caption on bar and line charts; ids are unique per chart.
+- `AssistantPanel` and `InsightLine` (`src/components/assistant/`): presentational; gradient border, spark mark, "Practice mode" label, recorded facts linked to their source, and a question box that opens the assistant page with `?q=`.
 
 ### Tables not yet on the shared parts
 
