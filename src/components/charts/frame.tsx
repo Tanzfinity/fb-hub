@@ -94,9 +94,11 @@ export function StripePattern({ id }: { id: string }) {
   );
 }
 
-/** The window the chart covers (Today, Last 7 days, Next 7 days). */
+/** The window the chart covers (Today, Last 7 days, Next 7 days), as a pale turquoise pill. */
 export function ChartPeriod({ period }: { period?: string }) {
   return period ? (
-    <p className="text-muted-foreground mb-1 text-xs font-semibold">{period}</p>
+    <p className="bg-tint text-tint-foreground mb-2 inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold">
+      {period}
+    </p>
   ) : null;
 }

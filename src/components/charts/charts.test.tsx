@@ -52,6 +52,11 @@ describe("BarChart", () => {
     expect(html).toContain("Last 7 days");
   });
 
+  it("shows the period as a pale turquoise pill", () => {
+    const pill = html.match(/<p class="([^"]*)">Last 7 days<\/p>/)?.[1].split(" ") ?? [];
+    for (const c of ["rounded-full", "bg-tint", "text-tint-foreground"]) expect(pill).toContain(c);
+  });
+
   it("has the figures as a table, with 'No data' rather than 0 for a missing day", () => {
     expect(html).toContain("<details");
     expect(html).toContain("Show as a table</summary>");

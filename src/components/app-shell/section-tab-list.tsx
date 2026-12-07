@@ -6,13 +6,17 @@ import { cn } from "@/lib/utils";
 
 export type SectionTab = { href: string; label: string; exact?: boolean };
 
-/** Underlined tabs linking the pages that share one navigation entry. */
+/**
+ * Pill tabs linking the pages that share one navigation entry. The current one is turquoise
+ * with dark ink (as the top tabs); the Open/Snoozed style segmented switch stays ink, so the
+ * two kinds of tab look different.
+ */
 export function SectionTabList({ tabs, label }: { tabs: SectionTab[]; label: string }) {
   const pathname = usePathname();
   if (tabs.length < 2) return null;
   return (
-    <nav aria-label={label} className="border-border -mt-2 overflow-x-auto border-b">
-      <ul className="flex gap-1">
+    <nav aria-label={label} className="-mt-2 overflow-x-auto">
+      <ul className="flex gap-1.5 py-0.5">
         {tabs.map((tab) => {
           const active = tab.exact
             ? pathname === tab.href
@@ -23,10 +27,10 @@ export function SectionTabList({ tabs, label }: { tabs: SectionTab[]; label: str
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "-mb-px flex h-11 items-center border-b-[3px] px-3 text-sm whitespace-nowrap",
+                  "flex h-11 items-center rounded-full px-4 text-sm whitespace-nowrap transition-colors sm:h-10",
                   active
-                    ? "border-primary text-foreground font-extrabold"
-                    : "text-muted-foreground hover:text-foreground border-transparent font-semibold",
+                    ? "bg-hero text-hero-foreground font-bold"
+                    : "text-foreground hover:bg-surface-muted font-medium",
                 )}
               >
                 {tab.label}

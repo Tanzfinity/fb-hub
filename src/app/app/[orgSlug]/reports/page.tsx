@@ -348,7 +348,7 @@ export default async function ReportsPage({
             className={cn(
               "border-border flex h-9 items-center rounded-full border px-4 text-sm font-medium",
               p === period
-                ? "bg-ink text-ink-foreground border-transparent"
+                ? "bg-hero text-hero-foreground border-transparent font-bold"
                 : "hover:bg-surface-muted",
             )}
           >
@@ -361,7 +361,7 @@ export default async function ReportsPage({
             className={cn(
               "border-border flex h-9 cursor-pointer list-none items-center rounded-full border px-4 text-sm font-medium [&::-webkit-details-marker]:hidden",
               period === "custom"
-                ? "bg-ink text-ink-foreground border-transparent"
+                ? "bg-hero text-hero-foreground border-transparent font-bold"
                 : "hover:bg-surface-muted",
             )}
           >
