@@ -1,14 +1,16 @@
 -- Taventra Hub · Faster Action Centre and escalation sweep (07/12/2026).
 -- private.action_items_for / action_centre_for with a list of kinds must return exactly the
 -- matching rows of the full Action Centre, in the same order, under the caller's own rules;
--- the sweep reads only the operational kinds and still alerts once.
+-- asking for any one kind gives exactly that kind's rows of the full list (every kind the
+-- function lists, read from its source); the sweep reads only the operational kinds and still
+-- alerts once.
 -- Self-rolling-back. success → "ACTION SWEEP TESTS PASSED (6/6)". Development database only.
 do $t$
 declare
   ua uuid := gen_random_uuid(); um uuid := gen_random_uuid(); us uuid := gen_random_uuid(); ub uuid := gen_random_uuid();
   sfx text := substr(md5(random()::text), 1, 8);
   org_a uuid; org_b uuid; loc uuid; ms uuid; task_old uuid; lr uuid; sh uuid;
-  n int; passed int := 0; h_full text; h_part text; c text;
+  n int; passed int := 0; h_full text; h_part text; c text; k text; kinds text[];
   c_a text := json_build_object('sub', ua, 'role', 'authenticated')::text;
   c_m text := json_build_object('sub', um, 'role', 'authenticated')::text;
   c_s text := json_build_object('sub', us, 'role', 'authenticated')::text;
@@ -61,12 +63,19 @@ begin
   returning id into lr;
   reset role;
   insert into public.shifts (organisation_id, location_id, membership_id, starts_at, ends_at, status, published_at, created_by)
-  values (org_a, loc, ms, now() - interval '40 minutes', now() + interval '4 hours', 'published', now() - interval '1 day', ua)
+  values (org_a, loc, ms, now() - interval '90 minutes', now() + interval '4 hours', 'published', now() - interval '1 day', ua)
   returning id into sh;
   update public.shifts set status = 'published', published_at = now() - interval '1 day' where id = sh;
 
   -- S1 For the owner, the manager and the team member: the operational-kinds list is exactly
-  --    the operational rows of the full Action Centre, in the same order
+  --    the operational rows of the full Action Centre, in the same order; and for every kind the
+  --    function lists, asking for that kind alone gives exactly the full list's rows of that kind
+  select array_agg(distinct m[1] order by m[1]) into kinds
+  from regexp_matches((select prosrc from pg_proc where oid = 'private.action_items_for(uuid, text[])'::regprocedure),
+                      '\(v_all or ''([a-z_]+)'' = any \(p_kinds\)\)', 'g') m;
+  if coalesce(cardinality(kinds), 0) < 30 or not kinds @> ops then
+    raise exception 'ACTION SWEEP TEST FAILED: S1 could not read the kinds (%)', kinds;
+  end if;
   foreach c in array array[c_a, c_m, c_s] loop
     perform set_config('request.jwt.claims', c, true);
     set local role authenticated;
@@ -78,11 +87,16 @@ begin
     from private.action_centre_for(org_a, ops) with ordinality x(kind, base_severity, severity, escalated, title, detail,
          due_at, link, ref_id, location_id, owner_id, owner_name, snoozed_until, snooze_note, o);
     if h_full <> h_part then raise exception 'ACTION SWEEP TEST FAILED: S1 lists differ for %', c; end if;
-    select md5(coalesce(string_agg(x::text, '|' order by o), '')) into h_full
-    from public.action_items(org_a) with ordinality x(kind, severity, title, detail, due_at, link, ref_id, location_id, o);
-    select md5(coalesce(string_agg(x::text, '|' order by o), '')) into h_part
-    from private.action_items_for(org_a, null) with ordinality x(kind, severity, title, detail, due_at, link, ref_id, location_id, o);
-    if h_full <> h_part then raise exception 'ACTION SWEEP TEST FAILED: S1 items differ for %', c; end if;
+    if exists (select 1 from private.action_items_for(org_a, null) x where not x.kind = any (kinds)) then
+      raise exception 'ACTION SWEEP TEST FAILED: S1 a kind missing from the list';
+    end if;
+    foreach k in array kinds loop
+      select count(*) || ':' || md5(coalesce(string_agg(x::text, '|' order by x::text), '')) into h_full
+      from private.action_items_for(org_a, null) x where x.kind = k;
+      select count(*) || ':' || md5(coalesce(string_agg(x::text, '|' order by x::text), '')) into h_part
+      from private.action_items_for(org_a, array[k]) x;
+      if h_full <> h_part then raise exception 'ACTION SWEEP TEST FAILED: S1 kind % differs for %', k, c; end if;
+    end loop;
     reset role;
   end loop;
   passed := passed + 1;
@@ -131,6 +145,9 @@ begin
   select count(*) into n from private.action_alerts where organisation_id = org_a and user_id = ua
    and ((kind = 'task_overdue' and ref_id = task_old));
   if n <> 1 then raise exception 'ACTION SWEEP TEST FAILED: S5 task not in the alert'; end if;
+  select count(*) into n from private.action_alerts where organisation_id = org_a and user_id = ua
+   and kind = 'clock_in_missing' and ref_id = sh;
+  if n <> 1 then raise exception 'ACTION SWEEP TEST FAILED: S5 missed clock-in not in the alert'; end if;
   select count(*) into n from private.action_alerts where organisation_id = org_a and kind = 'leave_pending';
   if n <> 0 then raise exception 'ACTION SWEEP TEST FAILED: S5 leave alerted'; end if;
   perform private.action_escalation_sweep();

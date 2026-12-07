@@ -64,7 +64,14 @@ export async function loadCopilotRecords(
           const s = (i as { snoozed_until?: string | null }).snoozed_until;
           return !s || Date.parse(s) <= Date.now();
         })
-        .sort((a, b) => a.severity - b.severity || (a.due_at ?? "").localeCompare(b.due_at ?? ""))
+        // kind and ref_id break ties, so the 12 kept never depend on the database's row order.
+        .sort(
+          (a, b) =>
+            a.severity - b.severity ||
+            (a.due_at ?? "").localeCompare(b.due_at ?? "") ||
+            a.kind.localeCompare(b.kind) ||
+            a.ref_id.localeCompare(b.ref_id),
+        )
         .slice(0, 12)
         .map(({ kind, severity, title, detail, due_at, link, ref_id }) => ({
           kind,
