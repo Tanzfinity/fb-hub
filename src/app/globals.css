@@ -69,7 +69,7 @@
   --ring: #15212f;
   --chart-line: #14a08a; /* chart bars and lines, 3.3:1 on white */
   --chart-highlight: #15212f; /* today's bar and the second series, 4.9:1 against --chart-line */
-  --sea-glass: #14a08a; /* second chart series */
+  --sea-glass: #7fd6c6; /* third chart series, always with a legend and table */
 
   --shadow-sm: none;
   --shadow-md: 0 1px 2px rgb(16 40 38 / 0.05), 0 8px 24px -12px rgb(16 60 52 / 0.12);

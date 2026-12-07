@@ -1,10 +1,12 @@
+import { useId } from "react";
 import { ChartTable } from "./chart-table";
 import type { ChartLabels } from "./bar-chart";
-import { Grid, H, PLOT, W, XLabels, xOf, yOf } from "./frame";
+import { ChartPeriod, Grid, H, PLOT, W, XLabels, xOf, yOf } from "./frame";
 
 /**
- * One value per day as a teal line with a soft area under it. Days with no value break the
- * line. An optional callout names one point (for example "202 today").
+ * One value per day as a line in the chart colour with a soft area under it. Days with no
+ * value break the line. An optional callout names one point (for example "202 today"); an
+ * optional limit draws a dashed red line with its label (for example "Limit 8°C").
  */
 export function LineChart({
   data,
@@ -16,6 +18,8 @@ export function LineChart({
   labels,
   area,
   callout,
+  limit,
+  period,
 }: {
   data: { label: string; value: number | null; highlight?: boolean }[];
   max: number;
@@ -26,7 +30,11 @@ export function LineChart({
   labels: ChartLabels;
   area?: true;
   callout?: { index: number; text: string };
+  limit?: { value: number; label: string };
+  /** The window shown, e.g. "Last 7 days". */
+  period?: string;
 }) {
+  const gradient = `line-area-${useId().replace(/:/g, "")}`;
   const pts = data.map((d, i) =>
     d.value === null ? null : { x: xOf(i, data.length), y: yOf(d.value, max), i },
   );
@@ -51,6 +59,7 @@ export function LineChart({
   const boxY = c ? Math.max(c.y - 30, 0) : 0;
   return (
     <div>
+      <ChartPeriod period={period} />
       <svg
         viewBox={`0 0 ${W} ${H}`}
         className="mx-auto block h-auto max-h-[260px] w-full"
@@ -58,12 +67,34 @@ export function LineChart({
         aria-label={summary}
       >
         <defs>
-          <linearGradient id="line-area" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="var(--accent)" stopOpacity={0.32} />
-            <stop offset="1" stopColor="var(--accent)" stopOpacity={0} />
+          <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="var(--chart-line)" stopOpacity={0.28} />
+            <stop offset="1" stopColor="var(--chart-line)" stopOpacity={0} />
           </linearGradient>
         </defs>
         <Grid ticks={ticks} max={max} format={format} />
+        {limit ? (
+          <g aria-hidden>
+            <line
+              data-limit
+              x1={PLOT.left}
+              x2={PLOT.right}
+              y1={yOf(limit.value, max)}
+              y2={yOf(limit.value, max)}
+              className="stroke-danger"
+              strokeWidth={1.5}
+              strokeDasharray="5 4"
+            />
+            <text
+              x={PLOT.right}
+              y={yOf(limit.value, max) - 4}
+              textAnchor="end"
+              className="fill-danger text-[10px] font-bold"
+            >
+              {limit.label}
+            </text>
+          </g>
+        ) : null}
         {runs
           .filter((r) => r.length > 0)
           .map((run, k) => (
@@ -71,10 +102,10 @@ export function LineChart({
               {area && run.length > 1 ? (
                 <path
                   d={`${curve(run)} L${run.at(-1)!.x} ${PLOT.bottom} L${run[0].x} ${PLOT.bottom}Z`}
-                  fill="url(#line-area)"
+                  fill={`url(#${gradient})`}
                 />
               ) : null}
-              <path d={curve(run)} fill="none" className="stroke-accent" strokeWidth={2.5} />
+              <path d={curve(run)} fill="none" className="stroke-chart-line" strokeWidth={2.5} />
             </g>
           ))}
         {pts.map((p) =>
@@ -85,7 +116,7 @@ export function LineChart({
               cx={p.x}
               cy={p.y}
               r={c && c.i === p.i ? 5 : 4}
-              className={c && c.i === p.i ? "fill-primary" : "fill-surface stroke-accent"}
+              className={c && c.i === p.i ? "fill-primary" : "fill-surface stroke-chart-line"}
               strokeWidth={2}
             />
           ) : null,

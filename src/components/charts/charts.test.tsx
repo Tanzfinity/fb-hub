@@ -23,6 +23,7 @@ describe("BarChart", () => {
       summary="Checks done each day over the last 7 days"
       table={{ caption: "Checks done, last 7 days", columns: ["Day", "Done"] }}
       labels={labels}
+      period="Last 7 days"
     />,
   );
 
@@ -33,10 +34,17 @@ describe("BarChart", () => {
     expect(html).toContain(">Today</text>");
   });
 
-  it("uses the tokens checked in contrast.test.ts: --foreground bars, --accent for today", () => {
-    expect(html.match(/class="fill-foreground"/g)).toHaveLength(5);
-    expect(html.match(/class="fill-accent"/g)).toHaveLength(1);
-    expect(html).not.toContain("fill-primary");
+  it("uses the tokens checked in contrast.test.ts: striped --chart-line bars, --chart-highlight for today", () => {
+    const pattern = /<pattern[^>]*id="([^"]+)"/.exec(html);
+    expect(pattern).not.toBeNull();
+    expect(html).toContain("fill-chart-line");
+    expect(html.match(new RegExp(`fill="url\\(#${pattern![1]}\\)"`, "g"))).toHaveLength(5);
+    expect(html.match(/class="fill-chart-highlight"/g)).toHaveLength(1);
+  });
+
+  it("marks today with a turquoise label and shows the period", () => {
+    expect(html).toContain("fill-hero");
+    expect(html).toContain("Last 7 days");
   });
 
   it("has the figures as a table, with 'No data' rather than 0 for a missing day", () => {
@@ -66,6 +74,48 @@ describe("LineChart and GroupedBarChart", () => {
     );
     expect(html.match(/data-point/g)).toHaveLength(6);
     expect(html).toContain("100 today");
+    expect(html).toContain("stroke-chart-line");
+  });
+
+  it("draws a dashed limit line with its label", () => {
+    const html = renderToStaticMarkup(
+      <LineChart
+        data={days.map((label) => ({ label, value: 4 }))}
+        max={10}
+        ticks={[0, 5, 10]}
+        format={String}
+        summary="Fridge readings"
+        table={{ caption: "Readings", columns: ["Day", "°C"] }}
+        labels={labels}
+        limit={{ value: 8, label: "Limit 8°C" }}
+      />,
+    );
+    expect(html).toMatch(/<line[^>]*data-limit[^>]*stroke-dasharray/);
+    expect(html).toContain("Limit 8°C");
+  });
+
+  it("gives each chart its own gradient id", () => {
+    const one = (
+      <LineChart
+        data={days.map((label) => ({ label, value: 4 }))}
+        max={10}
+        ticks={[0, 10]}
+        format={String}
+        summary="s"
+        table={{ caption: "c", columns: ["a", "b"] }}
+        labels={labels}
+        area
+      />
+    );
+    const html = renderToStaticMarkup(
+      <>
+        {one}
+        {one}
+      </>,
+    );
+    const ids = [...html.matchAll(/<linearGradient[^>]*id="([^"]+)"/g)].map((m) => m[1]);
+    expect(ids).toHaveLength(2);
+    expect(new Set(ids).size).toBe(2);
   });
 
   it("names every series in text", () => {

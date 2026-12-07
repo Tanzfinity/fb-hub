@@ -48,24 +48,55 @@ export function Grid({
   );
 }
 
-/** Day labels under the plot; the highlighted one (today) is bold and teal. */
+/** Day labels under the plot; the highlighted one (today) sits on a turquoise pill. */
 export function XLabels({ labels }: { labels: { label: string; highlight?: boolean }[] }) {
   return (
     <g aria-hidden>
-      {labels.map((l, i) => (
-        <text
-          key={i}
-          x={xOf(i, labels.length)}
-          y={H - 4}
-          textAnchor="middle"
-          className={cn(
-            "text-[10px]",
-            l.highlight ? "fill-accent-text font-bold" : "fill-muted-foreground",
-          )}
-        >
-          {l.label}
-        </text>
-      ))}
+      {labels.map((l, i) => {
+        const x = xOf(i, labels.length);
+        const w = l.label.length * 6 + 12;
+        return (
+          <g key={i}>
+            {l.highlight ? (
+              <rect x={x - w / 2} y={H - 16} width={w} height={15} rx={7.5} className="fill-hero" />
+            ) : null}
+            <text
+              x={x}
+              y={H - 5}
+              textAnchor="middle"
+              className={cn(
+                "text-[10px]",
+                l.highlight ? "fill-hero-foreground font-bold" : "fill-muted-foreground",
+              )}
+            >
+              {l.label}
+            </text>
+          </g>
+        );
+      })}
     </g>
   );
+}
+
+/** Diagonal stripes in the chart colour: the fill for ordinary bars. */
+export function StripePattern({ id }: { id: string }) {
+  return (
+    <pattern
+      id={id}
+      width={8}
+      height={8}
+      patternUnits="userSpaceOnUse"
+      patternTransform="rotate(45)"
+    >
+      <rect width={8} height={8} className="fill-chart-line" />
+      <rect width={2} height={8} className="fill-foreground" opacity={0.18} />
+    </pattern>
+  );
+}
+
+/** The window the chart covers (Today, Last 7 days, Next 7 days). */
+export function ChartPeriod({ period }: { period?: string }) {
+  return period ? (
+    <p className="text-muted-foreground mb-1 text-xs font-semibold">{period}</p>
+  ) : null;
 }

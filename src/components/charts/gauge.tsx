@@ -53,7 +53,7 @@ export function Gauge({
           <path
             d={`M24 120 A96 96 0 0 1 ${end.x.toFixed(1)} ${end.y.toFixed(1)}`}
             fill="none"
-            className="stroke-accent"
+            className="stroke-chart-line"
             strokeWidth={22}
             strokeLinecap="round"
           />
@@ -101,7 +101,7 @@ export function Gauge({
           cy={size / 2}
           r={r}
           fill="none"
-          className="stroke-accent"
+          className="stroke-chart-line"
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeDasharray={`${(length * pct) / 100} ${length}`}

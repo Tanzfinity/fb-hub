@@ -1,6 +1,6 @@
-import { cn } from "@/lib/utils";
+import { useId } from "react";
 import { ChartTable } from "./chart-table";
-import { Grid, H, PLOT, W, XLabels, xOf, yOf } from "./frame";
+import { ChartPeriod, Grid, H, PLOT, StripePattern, W, XLabels, xOf, yOf } from "./frame";
 
 export type ChartLabels = {
   /** "Show as a table". */
@@ -10,7 +10,7 @@ export type ChartLabels = {
 };
 
 /**
- * One value per day as bars (navy; today in teal). Server-rendered SVG with a summary for
+ * One value per day as bars (striped chart colour; today solid in the highlight colour). Server-rendered SVG with a summary for
  * screen readers and the same figures as a table.
  */
 export function BarChart({
@@ -21,6 +21,7 @@ export function BarChart({
   summary,
   table,
   labels,
+  period,
 }: {
   data: { label: string; value: number | null; highlight?: boolean }[];
   max: number;
@@ -29,17 +30,24 @@ export function BarChart({
   summary: string;
   table: { caption: string; columns: [string, string] };
   labels: ChartLabels;
+  /** The window shown, e.g. "Last 7 days". */
+  period?: string;
 }) {
+  const stripes = `bars-${useId().replace(/:/g, "")}`;
   const band = (PLOT.right - PLOT.left) / Math.max(data.length, 1);
   const width = Math.min(22, band * 0.56);
   return (
     <div>
+      <ChartPeriod period={period} />
       <svg
         viewBox={`0 0 ${W} ${H}`}
         className="mx-auto block h-auto max-h-[260px] w-full"
         role="img"
         aria-label={summary}
       >
+        <defs>
+          <StripePattern id={stripes} />
+        </defs>
         <Grid ticks={ticks} max={max} format={format} />
         {data.map((d, i) =>
           d.value === null ? null : (
@@ -51,7 +59,9 @@ export function BarChart({
               width={width}
               height={Math.max(PLOT.bottom - yOf(d.value, max), d.value > 0 ? 2 : 0)}
               rx={5}
-              className={cn(d.highlight ? "fill-accent" : "fill-foreground")}
+              {...(d.highlight
+                ? { className: "fill-chart-highlight" }
+                : { fill: `url(#${stripes})` })}
             />
           ),
         )}

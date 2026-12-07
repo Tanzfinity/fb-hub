@@ -3,8 +3,8 @@ import type { ChartLabels } from "./bar-chart";
 import { Grid, H, PLOT, W, XLabels, xOf, yOf } from "./frame";
 
 const TONE = {
-  base: "fill-foreground",
-  accent: "fill-accent",
+  base: "fill-chart-highlight",
+  accent: "fill-chart-line",
   sea: "fill-sea-glass",
 } as const;
 
