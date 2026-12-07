@@ -71,7 +71,7 @@ export function CalendarView({
                     {c.count > 0 ? (
                       <span
                         aria-hidden
-                        className="bg-primary text-primary-foreground flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-bold"
+                        className="bg-primary text-primary-foreground flex size-4.5 min-w-4.5 items-center justify-center rounded-full px-1 text-xs font-bold"
                       >
                         {c.count}
                       </span>

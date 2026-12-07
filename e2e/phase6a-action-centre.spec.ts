@@ -127,7 +127,10 @@ test("Phase 6A/6B: Action Centre owners, snooze, settings and the Today screen",
 
   await test.step("owner runs the day from the Today screen", async () => {
     await page.goto(`/app/${slug}`);
-    await page.getByRole("link", { name: "Today", exact: true }).first().click();
+    await page
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("link", { name: "Today", exact: true })
+      .click();
     await page.waitForURL(`**/app/${slug}/today`);
     await expect(page.getByRole("heading", { name: "Today at Main site" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Do now" })).toBeVisible();

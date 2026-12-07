@@ -1,4 +1,4 @@
-> **Pilot version 1.0** · Last updated 05/12/2026
+> **Pilot version 1.0** · Last updated 06/12/2026
 
 # Cookies and storage notice
 
@@ -19,7 +19,7 @@ When you sign in, we store a sign-in cookie on that browser. How long it lasts d
 
 **Why offer this?** Many people use Taventra Hub on their own phone at the start of each shift. Staying signed in means they do not have to type a password every time they clock in or check the rota. On a shared device you can leave the box unticked. Sensitive areas such as HR and pay also ask for two-step sign-in.
 
-**How to remove them: sign out.** Open the menu and choose **Sign out**. This deletes the sign-in cookie and the `fbhub-remember` cookie from that browser, and also ends your sessions on your other devices. You can also delete them by clearing this site's cookies in your browser settings.
+**How to remove them: sign out.** Open your account menu (your initials, top right) and choose **Sign out**. This deletes the sign-in cookie and the `fbhub-remember` cookie from that browser, and also ends your sessions on your other devices. You can also delete them by clearing this site's cookies in your browser settings.
 
 **On a shared device** (for example, a tablet in the kitchen), do not tick "Keep me signed in", and always sign out when you finish. Signing out also turns off notifications on that device.
 
@@ -35,6 +35,7 @@ The law that covers this is the Privacy and Electronic Communications Regulation
 | `fbhub-remember` | Taventra Hub (first party) | Remembers that you ticked "Keep me signed in", so your sign-in cookie is kept for 30 days instead of until you close your browser. It contains only the value "1". Your browser's scripts can read it | Strictly necessary: automatic authentication of the user, as part of the sign-in you chose (para 4(2)(e)(i)) | 30 days, renewed together with the sign-in cookie. Deleted when you sign out. Only set if you tick "Keep me signed in" |
 | `sb-ydqcnuypokrdcpplzaie-auth-token-code-verifier` (and related `…-code-verifier` cookies) | Taventra Hub (first party), Supabase sign-in library | A one-time security code that completes sign-up, email confirmation and password reset links securely | Strictly necessary: protecting information and secure authentication (para 4(2)(a) and (e)(i)) | Removed or replaced when the sign-up or reset is completed. If you abandon the process, it is removed when you close your browser |
 | `fbhub-property-` followed by your workspace's ID | Taventra Hub (first party) | Remembers which of your business's sites (properties) you chose to work in, so you see that site's information. One per workspace. It contains only the site's ID. Your browser's scripts cannot read it | Website functionality in line with your preference (para 6) | 365 days from when you last chose a site. It is not removed when you sign out |
+| `fbhub-scope-` followed by your workspace's ID | Taventra Hub (first party) | Remembers that you chose **All properties** on the Overview, so the Overview adds up all your sites. One per workspace. It contains only the word "all". Your browser's scripts cannot read it | Website functionality in line with your preference (para 6) | 365 days from when you last chose All properties. It is set only when you choose All properties and removed when you choose one site |
 
 ### Local storage (stored by your browser, no expiry date)
 
@@ -44,6 +45,7 @@ Local storage items stay until they are removed by the app or you clear this sit
 |---|---|---|---|---|
 | `fbhub-theme` | Taventra Hub (first party) | Remembers if you chose **Dark** or **System** colours. Nothing is stored while you use the standard Light colours | Appearance and functionality in line with your preference (para 6) | Until you choose Light (which deletes it) or clear site data |
 | `fbhub-sidebar` | Taventra Hub (first party) | Remembers that you collapsed the side menu. Nothing is stored while the menu is open | Appearance and functionality (para 6) | Until you open the menu again (which deletes it) or clear site data |
+| `fbhub-nav-groups` | Taventra Hub (first party) | Remembers which groups of the side menu (such as Safety or People) you have opened. It is written only when you open or close a group, and contains the names of the open groups | Appearance and functionality in line with your preference (para 6) | Until you clear site data |
 | `rota.statsOpen` | Taventra Hub (first party) | Remembers that you opened the statistics panel on the rota page. Nothing is stored while the panel is closed | Appearance and functionality (para 6) | Until you close the panel (which deletes it) or clear site data |
 | `fbhub.outbox.v1.`, `fbhub.fs-outbox.v1.` and `fbhub.audit-outbox.v1.`, each followed by your user ID | Taventra Hub (first party) | If you lose your connection while filling in a checklist, a food safety record or an audit, your entries are kept on the device and sent when the connection returns, with the time you made them. One list per person. They contain the entries you made | Strictly necessary: keeping a record of information you entered into the service (para 4(2)(e)(ii)) | Deleted as soon as the entries are sent. If they cannot be sent, until they are sent or you clear site data |
 
@@ -71,12 +73,13 @@ These are created **only if you turn on notifications** in Taventra Hub and your
 
 ## Your choices
 
-**Display choices (theme, side menu, rota statistics panel, chosen site).** The law lets us store these without asking first, as long as we tell you and give you a simple, free way to say no. To stop them:
+**Display choices (theme, side menu, open menu groups, rota statistics panel, chosen site, All properties).** The law lets us store these without asking first, as long as we tell you and give you a simple, free way to say no. To stop them:
 
 - **Theme:** choose **Light**. This deletes the stored setting, and nothing more is stored while Light is selected.
 - **Side menu:** open the menu. This deletes the stored setting.
+- **Open menu groups:** clear this site's data in your browser. This deletes the stored setting, and the menu then shows only the group of the page you are on.
 - **Rota statistics panel:** close the panel. This deletes the stored setting.
-- **Chosen site:** clear this site's cookies in your browser. This deletes the stored choice, and you will then see your first site by default.
+- **Chosen site and All properties:** clear this site's cookies in your browser. This deletes the stored choices, and you will then see your first site by default. Choosing one site removes the All properties setting.
 - **All display choices at once:** clear this site's cookies and site data in your browser. This also signs you out.
 
 **Sign-in (including the "Keep me signed in" choice), offline records and notifications** are needed for the service you are using, so there is no switch to refuse them while you use it. You control them by signing out, turning notifications off, or clearing this site's data. If you clear site data while you have unsent offline records, those records will be lost.
@@ -116,6 +119,8 @@ Questions about this notice: {{EMAIL}}. Our [privacy notice](/legal/privacy-noti
 - Sign-out: `supabase.auth.signOut()` (default scope `global`) after removing the device's push subscription (`src/app/(auth)/actions.ts`, `src/components/push/sign-out-form.tsx`). Property cookie and local storage are **not** cleared on sign-out.
 - `fbhub-property-<organisationId>`: httpOnly, SameSite=Lax, Secure in production, max-age 365 days (`src/core/property-actions.ts`, `src/core/properties.ts`).
 - `fbhub-theme`: removed for "light", set for "dark"/"system" (`src/components/app-shell/theme-switch.tsx`; read early in `src/app/layout.tsx`).
+- `fbhub-scope-<organisationId>`: value `all`, httpOnly, SameSite=Lax, Secure in production, max-age 365 days; set only when All properties is chosen, deleted when one property is chosen (`src/core/property-actions.ts`, `src/core/properties.ts`). [V] 06/12/2026
+- `fbhub-nav-groups`: written only when a menu group is opened or closed, inside `try/catch` (`src/components/app-shell/nav-groups-store.ts`). [V] 06/12/2026
 - `fbhub-sidebar`: set to "collapsed", removed on expand (`src/components/app-shell/shell-controls.tsx`).
 - `rota.statsOpen`: set to "1"/"0", never removed (`src/modules/rota/components/rota-board.tsx`).
 - Outbox prefixes `fbhub.outbox.v1.`, `fbhub.fs-outbox.v1.`, `fbhub.audit-outbox.v1.` + user ID; key removed when empty (`src/lib/outbox.ts`, `src/modules/{daily-operations,food-safety,audits}/outbox.ts`).

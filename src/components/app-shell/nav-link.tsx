@@ -126,10 +126,7 @@ export function SidebarLink({ item, newTab }: { item: NavItem; newTab?: string }
       )}
     >
       <Icon
-        className={cn(
-          "size-[18px] shrink-0",
-          active ? "text-accent-text" : "text-muted-foreground",
-        )}
+        className={cn("size-4.5 shrink-0", active ? "text-accent-text" : "text-muted-foreground")}
         aria-hidden
       />
       <span className="collapsed:sr-only flex-1">
@@ -171,7 +168,7 @@ export function SidebarChildLink({ item, groupIcon }: { item: NavItem; groupIcon
       {Icon ? (
         <Icon
           className={cn(
-            "collapsed:block hidden size-[18px] shrink-0",
+            "collapsed:block hidden size-4.5 shrink-0",
             active ? "text-accent-text" : "text-muted-foreground",
           )}
           aria-hidden

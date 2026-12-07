@@ -259,7 +259,7 @@ export function NeedsYouNowList({
           setArea("all");
         }}
       >
-        <TabsList aria-label={labels.status} className="-ml-[5px]">
+        <TabsList aria-label={labels.status} className="-ml-1.25">
           <TabsTrigger value="open" count={counts.open}>
             {labels.open}
           </TabsTrigger>

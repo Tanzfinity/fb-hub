@@ -103,7 +103,7 @@ export function PropertySelect({
       <div className="border-border bg-surface hover:bg-surface-muted relative flex h-10 min-w-0 items-center rounded-sm border">
         <span
           aria-hidden
-          className="bg-ink text-ink-foreground pointer-events-none absolute left-1.5 hidden size-7 items-center justify-center rounded-[7px] text-[11px] font-bold sm:flex"
+          className="bg-ink text-ink-foreground pointer-events-none absolute left-1.5 hidden size-7 items-center justify-center rounded-sm text-[11px] font-bold sm:flex"
         >
           {chip}
         </span>

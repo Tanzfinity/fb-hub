@@ -209,9 +209,11 @@ test("Phase 3: daily operations, procedures, handovers, tasks and the Action Cen
     await page.goto(`/app/${slug}/search?q=fryer`);
     await expect(page.getByRole("link", { name: /Deep clean the fryer/ })).toBeVisible();
     await page.goto(`/app/${slug}/tasks`);
-    await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText(
-      "Tasks & Workflows",
-    );
+    await expect(
+      page
+        .getByRole("navigation", { name: "Main" })
+        .getByRole("link", { name: "Checklists & tasks" }),
+    ).toHaveAttribute("aria-current", "page");
   });
 
   // Checked before the next step, whose 404 responses are expected.

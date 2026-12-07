@@ -98,12 +98,12 @@ export function AccountMenu({
         <ThemeSwitch className="mb-2" />
         {showSecurity ? (
           <Link href="/account/security" className={row}>
-            <ShieldCheck className="text-muted-foreground size-[18px]" aria-hidden />
+            <ShieldCheck className="text-muted-foreground size-4.5" aria-hidden />
             {labels.security}
           </Link>
         ) : null}
         <Link href="/legal" target="_blank" rel="noopener" className={row}>
-          <Scale className="text-muted-foreground size-[18px]" aria-hidden />
+          <Scale className="text-muted-foreground size-4.5" aria-hidden />
           <span>
             {labels.legal}
             <span className="sr-only"> {labels.newTab}</span>
@@ -135,7 +135,7 @@ export function AccountMenu({
         <div aria-hidden className="bg-border mx-1.5 my-2 h-px" />
         <SignOutForm>
           <button type="submit" className={row}>
-            <LogOut className="text-muted-foreground size-[18px]" aria-hidden />
+            <LogOut className="text-muted-foreground size-4.5" aria-hidden />
             {labels.signOut}
           </button>
         </SignOutForm>

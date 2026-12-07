@@ -167,7 +167,7 @@ export function JumpBox({
       />
       <kbd
         aria-hidden
-        className="border-border text-muted-foreground pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 rounded-[5px] border px-1.5 font-sans text-[11px] leading-[18px] font-semibold"
+        className="border-border text-muted-foreground pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 rounded-sm border px-1.5 font-sans text-[11px] leading-4.5 font-semibold"
       >
         {apple ? labels.shortcutApple : labels.shortcut}
       </kbd>

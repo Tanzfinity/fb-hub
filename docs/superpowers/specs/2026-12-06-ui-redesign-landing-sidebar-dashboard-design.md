@@ -1,6 +1,6 @@
 # UI redesign: landing page, sidebar and dashboard (design)
 
-Status: Part 1 (landing page) built 06/12/2026 and awaiting the owner's review; mockups approved by the owner on 06/12/2026 (landing, sidebar, dashboard); `Dashboard-Final` and Part 4 (shared pieces) added 06/12/2026 and await approval before planning; Part 4 built 06/12/2026 (shared pieces, plan 2).
+Status: Part 1 (landing page) built 06/12/2026 and awaiting the owner's review; mockups approved by the owner on 06/12/2026 (landing, sidebar, dashboard); `Dashboard-Final` and Part 4 (shared pieces) added 06/12/2026 and await approval before planning; Part 4 built 06/12/2026 (shared pieces, plan 2). Part 2 List style and the Part 3 layout (fixed) built 06/12/2026 (plan 3); Rail and Search styles, menu style choice, shortcuts and customise mode follow in plan 4 with `member_preferences`.
 Mockups: design canvas https://claude.ai/artifact/WW2Pa4nPJZcWFu2v5pUjZY (boards `Landing-Premium*`, `Sidebar-Final`, `Dashboard-Final` (layout, replaces `Dashboard-Combined` as the visual reference; customise mode is still as on `Dashboard-Combined`) and `Shared-Pieces`) and the full-page landing preview https://claude.ai/artifact/FFsUTo43A74zuciz54MU5M. The mockup HTML is the visual reference; this document is the specification.
 
 ## Intent and why
@@ -193,8 +193,8 @@ New migration(s):
 Four plans, shipped and presented one at a time:
 1. Landing page (no database change).
 2. Shared pieces (no database change; restyles the whole business account).
-3. Sidebar groups and menu styles (adds `member_preferences`).
-4. Dashboard in the `Dashboard-Final` layout with customise mode (adds layout columns and new cards).
+3. Sidebar List style and the `Dashboard-Final` layout, fixed (no database change; built 06/12/2026).
+4. Preferences: `member_preferences`, the Rail and Search menu styles, menu style choice, shortcuts and customise mode (adds layout columns and new cards).
 
 ## Left to the builder
 

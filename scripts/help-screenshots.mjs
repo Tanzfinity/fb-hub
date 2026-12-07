@@ -89,13 +89,11 @@ const SHOTS = [
       await settle(page);
     },
     markers: (page) => [
-      page.locator("aside summary").first(),
+      // 1 logo, 2 jump box, 3 property switch, 4 menu, 5 bell
+      page.locator("aside").getByRole("link").first(),
+      page.getByRole("combobox", { name: "Jump to a page or search" }),
       page.locator("select:visible").first(),
       page.getByRole("navigation", { name: "Main" }),
-      page
-        .getByRole("searchbox")
-        .or(page.getByPlaceholder(/Search/))
-        .first(),
       page
         .getByRole("link", { name: /Notifications/ })
         .or(page.getByRole("button", { name: /Notifications/ }))
@@ -110,11 +108,13 @@ const SHOTS = [
       await settle(page);
     },
     markers: (page) => [
+      // 1 the "Approvals waiting" glance item, 2 the "Needs you now" heading
       page
-        .locator("main a, main div")
-        .filter({ hasText: /^Waiting for you/ })
-        .last(),
-      page.getByRole("heading", { name: "Action Centre" }).locator("xpath=following::a[1]"),
+        .getByRole("list", { name: "Today at a glance" })
+        .getByRole("listitem")
+        .filter({ hasText: "Approvals waiting" })
+        .first(),
+      page.getByRole("heading", { name: "Needs you now" }),
     ],
   },
   {
@@ -123,14 +123,18 @@ const SHOTS = [
     async prepare(page) {
       await go(page, app());
       await settle(page);
+      // Open the account menu so its choices are on screen.
+      await page.getByRole("button", { name: "Your account" }).click();
+      await page.waitForTimeout(250);
     },
     markers: (page) => [
+      // 1 the theme choice, 2 Two-step sign-in, 3 Sign out (the open menu itself is the context)
       page
         .getByRole("radiogroup")
         .or(page.getByRole("group").filter({ hasText: "Light" }))
         .first(),
       page.getByRole("link", { name: "Two-step sign-in" }),
-      page.locator("aside").getByRole("button", { name: "Sign out" }),
+      page.getByRole("button", { name: "Sign out" }).last(),
     ],
   },
 
@@ -208,7 +212,7 @@ const SHOTS = [
       await chooseProperty(page, "Oakmere Brasserie");
     },
     markers: (page) => [
-      page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Rota & Leave" }),
+      page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Rota & leave" }),
       page.locator("select:visible").first(),
       page
         .getByRole("link", { name: "Next week" })

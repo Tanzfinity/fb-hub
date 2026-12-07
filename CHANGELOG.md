@@ -4,6 +4,32 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Sidebar and dashboard redesign (plan 3) — 06/12/2026
+- **Menu:** the side menu is now a grouped List: Overview, Today and Approvals stay at the top, then the groups Shift, Safety, People, Property, Know-how and Reports (a group opens when you select it; open groups are remembered in this browser under `fbhub-nav-groups`), with Properties & departments, Settings & permissions and Help at the foot. Every item keeps exactly its earlier module and permission condition. Phone tabs are unchanged.
+- **Renamed menu labels:** "Tasks & Workflows" is now "Checklists & tasks", "Incidents & Handovers" is "Handovers & issues", "Workforce" is "Team", "Rota & Leave" is "Rota & leave", "Reports & Performance" is "Reports", "Maintenance" is "Repairs", "Properties & Departments" is "Properties & departments" and "Settings" is "Settings & permissions". The breadcrumb trail is removed; the menu shows where you are (`aria-current`).
+- **Jump box** at the top: Ctrl K (⌘ K on a Mac) opens any page you can use, or searches everything; it works as a plain search form without JavaScript.
+- **Account menu** (your initials, top right): theme, Two-step sign-in, Legal and privacy, switch business, new business and Sign out moved here from the foot of the menu.
+- **All properties** on the overview: with two or more properties the property switch offers "All properties", which sums the figures on the overview only. It is a separate cookie `fbhub-scope-<workspace ID>` read only by the overview, so every other page keeps its single remembered property.
+- **Overview** rebuilt in the approved layout: header with the day's date and a "Dashboard settings" link (replaces "Customise"), key figures, Today at a glance, three week charts (server-rendered SVG with "Show as a table"), the Needs you now list with Open and Snoozed tabs, area tabs, search and sort, a calendar, and the food safety card. The old overview cards that are still switched on sit under "More for today". The staff home is unchanged. Charts use foreground, accent and sea-glass series (bars are foreground, today's bar accent) so the series stay distinct in dark mode.
+- **Figures replaced or dropped** (each card shows only what the person could already see; a failed read shows a warning, never 0):
+  - "8 checked in" is replaced by occupancy ("72% occupied"; "N rooms occupied" for All properties), because the hotel system gives no checked-in count.
+  - "Covers tonight" is relabelled "Covers (forecast today)": forecasts are per day, not per service.
+  - "Lunch today: 62" is replaced by "Events today: N, G guests".
+  - "Checks on time" per day is replaced by "Checks done" per day; it reads the SQL function `dashboard_checks_week`, which is not applied yet, so the card shows its warning until it is (pending Task 7).
+  - "Oakmere House, 48 rooms" is replaced by the scope name; rooms to sell need `pms.manage`.
+  - The Department column is replaced by Area, because action items carry no department.
+  - The "Done today" tab is dropped (items leave the list when done) and the row "assign" button is dropped (owner and snooze stay in the Action Centre).
+  - "Everything else is on track across both properties." is replaced by "{open} open in the Action Centre."
+  - The "Bar" tag on a leave item is dropped (the leave row has no department); it shows the leave type and dates.
+  - Deliveries bar is replaced by a line "N deliveries, M rejected or with an issue".
+  - Opening and Closing check bars are replaced by today's figure ("Opening today", "Closing today").
+  - The Labour tile shows for one property only (the pay function is per property) and only with `pay.manage` and a two-step session; All properties shows "Labour: choose a property".
+  - Covers and rooms charts look ahead (today to +6, forecasts); checks look back (last 7 days).
+- **Fixes found on the way:** a failed approvals read no longer shows "0" (it shows "—" and no menu badge); the events figures follow the events permission; sr-only tab counts no longer widen the page at 360 px.
+- **Help:** "Find your way around" and the rota, issue, reports and shifts guides use the new menu names and account menu. Their screenshots are stale until `scripts/help-screenshots.mjs` is re-run against the recovered database (guides: find-your-way-around, build-and-publish-the-rota; the image markers in the text follow the new order).
+- **Tests:** new `e2e/dashboard.spec.ts`; existing specs updated for the new menu (phase2, phase3, phase5a, phase5b, phase6a, stage-e). Unused messages removed (`app.workspaceSwitcher`, nine old overview strings, six `overview.*` strings). Arbitrary Tailwind sizes in the shell and overview replaced with scale values.
+- No database change, no new dependency, no new permission. Cookie notice and COMPLIANCE_CHECKLIST 1.14 updated for `fbhub-scope-` and `fbhub-nav-groups`.
+
 ### Shared pieces redesign (Part 4 of the UI redesign) — 06/12/2026
 - Every shared piece is restyled in place, so the whole business account changes with no page edits: 16 px cards with a hairline border and a faint light-mode shadow, 10 px buttons and inputs, an `outline` button variant, tinted pill badges, 12 px alerts, empty states with a soft teal icon circle and one outline button, and a 26 to 28 px bold page title.
 - New pieces in `src/components/ui`: `IconCircle`, `StatTile` and `StatTileRow`, `SearchField`, `Tabs` (segmented and underline, built on Radix) and the table parts (`Table`, `TableHeader`, `TableBody`, `TableRow`, `TableHead`, `TableRowHead`, `TableCell`, `ItemCell`). Tables inside `TableScroll` now use them; twelve plain tables are listed in DESIGN_SYSTEM.md for the page-by-page phase.

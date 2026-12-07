@@ -69,7 +69,7 @@ export async function AppShell({
       {/* Desktop sidebar */}
       <div className="bg-surface border-border collapsed:w-[72px] relative z-30 hidden w-64 shrink-0 border-r transition-[width] lg:block print:hidden">
         <aside className="text-foreground sticky top-0 flex h-dvh flex-col">
-          <div className="collapsed:justify-center collapsed:px-0 flex h-[76px] shrink-0 items-center px-6">
+          <div className="collapsed:justify-center collapsed:px-0 flex h-19 shrink-0 items-center px-6">
             <Link href={base} aria-label={workspace.organisation.name}>
               <span className="collapsed:hidden">
                 <Logo />
@@ -124,7 +124,7 @@ export async function AppShell({
           </div>
         ) : null}
         {/* Top bar */}
-        <header className="border-border bg-background/90 sticky top-0 z-20 flex h-16 items-center gap-3 border-b px-4 backdrop-blur sm:px-8 lg:h-[76px] lg:border-transparent print:hidden">
+        <header className="border-border bg-background/90 sticky top-0 z-20 flex h-16 items-center gap-3 border-b px-4 backdrop-blur sm:px-8 lg:h-19 lg:border-transparent print:hidden">
           <Link href={base} className="shrink-0 lg:hidden" aria-label={workspace.organisation.name}>
             <LogoMark />
           </Link>
@@ -174,10 +174,10 @@ export async function AppShell({
             className="text-foreground hover:bg-surface-muted border-border lg:bg-surface relative flex size-11 shrink-0 items-center justify-center rounded-sm lg:size-10 lg:border"
             aria-label={t("notificationsLabel", { count: unreadCount })}
           >
-            <Bell className="size-[18px]" aria-hidden />
+            <Bell className="size-4.5" aria-hidden />
             {unreadCount > 0 ? (
               <span
-                className="bg-danger text-danger-foreground absolute -top-1.5 -right-1.5 min-w-5 rounded-full px-1.5 text-center text-[10px] leading-5 font-bold"
+                className="bg-danger text-danger-foreground absolute -top-1.5 -right-1.5 min-w-5 rounded-full px-1.5 text-center text-xs leading-5 font-bold"
                 aria-hidden
               >
                 {unreadCount > 9 ? "9+" : unreadCount}

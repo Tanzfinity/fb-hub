@@ -82,7 +82,7 @@ export function SidebarNav({ model, labels }: { model: NavModel; labels: Sidebar
                 title={(open ? labels.hideGroup : labels.showGroup).replace("{group}", entry.label)}
                 className="text-foreground hover:bg-surface-muted collapsed:hidden flex min-h-10 w-full items-center gap-3 rounded-sm px-3 py-2 text-left text-sm leading-snug font-medium transition-colors"
               >
-                <NavIcon name={entry.icon} className="text-muted-foreground size-[18px] shrink-0" />
+                <NavIcon name={entry.icon} className="text-muted-foreground size-4.5 shrink-0" />
                 <span className="flex-1">{entry.label}</span>
                 <Chevron className="text-muted-foreground size-3.5 shrink-0" aria-hidden />
               </button>
@@ -91,7 +91,7 @@ export function SidebarNav({ model, labels }: { model: NavModel; labels: Sidebar
                 data-nav-panel
                 aria-label={entry.label}
                 className={cn(
-                  "border-border collapsed:ml-0 collapsed:flex collapsed:gap-0.5 collapsed:border-l-0 mb-1 ml-[41px] flex-col border-l",
+                  "border-border collapsed:ml-0 collapsed:flex collapsed:gap-0.5 collapsed:border-l-0 mb-1 ml-10 flex-col border-l",
                   open ? "flex" : "hidden",
                 )}
               >

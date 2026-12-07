@@ -50,7 +50,7 @@ The landing page uses the light palette with navy bands in both themes. All of i
 - Inter only, with system sans-serif fallback. Sizes: page title 26px/700, section 17px/600, card title 16px/700, body 14px, secondary 12px, table 13px, KPI (`StatTile` value) 26px/700; staff mobile body 16px.
 - Radius (06/12/2026): `sm` 10px (inputs, buttons, tabs), `md` 12px (alerts, table header ends), `lg` 16px (cards), `xl` 20px (dialogs); `full` for labels and round icons. Cards have a 1px border and, in light mode only, `--shadow-md: 0 1px 2px rgb(11 26 46 / 0.05)`; dark mode uses the border alone (`--shadow-md: none`). Menus and modals have a stronger shadow.
 - Focus: 3px teal outline, 2px offset.
-- Theme: Light, Dark or System, chosen in the sidebar footer or on the More page. It's saved on the device (localStorage `fbhub-theme`) and applied before first paint. Saving it to the user's profile comes later.
+- Theme: Light, Dark or System, chosen in the account menu (your initials, top right) or on the More page. It's saved on the device (localStorage `fbhub-theme`) and applied before first paint. Saving it to the user's profile comes later.
 
 ### Tables not yet on the shared parts
 
@@ -159,7 +159,7 @@ Everything lives in `src/components/ui` unless noted. Variant and tone names are
 | `IconCircle` | Round tinted icon holder, `tone` and `size` 34 / 44 / 52 px. The icon is decorative: pair it with visible text |
 | `StatTile`, `StatTileRow` | One figure with icon, label, optional qualifier, pill and footnote. Put a `StatTileRow` (four tiles at most, a single row that never wraps, stacked below 640 px) inside one `Card` with dividers |
 | `SearchField` | Input with a leading search icon and a visible label (visually hidden where the design shows none). The caller supplies the translated label |
-| `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent` | Built on Radix, so arrow keys, roles and focus are correct. `variant="segmented"` (soft teal active pill) for switching views; `variant="underline"` (teal underline) for page sections; `count` shows a number chip. No page uses `Tabs` yet: the dashboard plan adds the first, with the browser keyboard test |
+| `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent` | Built on Radix, so arrow keys, roles and focus are correct. `variant="segmented"` (soft teal active pill) for switching views; `variant="underline"` (teal underline) for page sections; `count` shows a number chip. The overview's Needs you now list uses both variants (Open and Snoozed, then the area tabs); the tab list is `relative` so the screen-reader-only counts stay inside it |
 | `Table`, `TableHeader`, `TableBody`, `TableRow`, `TableHead`, `TableRowHead`, `TableCell`, `ItemCell` (`data-table.tsx`) | Light header band with rounded ends, sentence-case 12 px headings, row dividers, soft teal hover. `ItemCell` is a round icon, a bold first line and a muted second line. Use inside `TableScroll`; use `TableRowHead` for a row's first cell so screen readers read the row header. Tables not yet converted are listed above |
 | `TableScroll` | Wraps wide tables so only the table scrolls sideways, never the page |
 | Sidebar (desktop) | White surface, nav items with a teal active mark; organisation switcher as an outlined control |
@@ -202,3 +202,11 @@ An automated review with axe-core 4.10.3 plus scripted keyboard checks in Chromi
 - Run the axe page scan (§8.1) in CI rather than by hand.
 - Validate employee mobile flows with real staff in Phase 3.
 - Trademark check of the "Taventra Hub" name and mark before launch.
+
+## Navigation and charts (plan 3, 06/12/2026)
+
+- **Side menu (List style):** pinned items (Overview, Today, Approvals), then groups as buttons with `aria-expanded` that open a list of pages (indented 40 px with a hairline left border), then the foot (Properties & departments, Settings & permissions, Help). Item text 13 px; icons `size-4.5` (18 px); the top row of the sidebar and the top bar are `h-19` (76 px) on desktop. Open groups are remembered in `localStorage` (`fbhub-nav-groups`); the page works without it.
+- **Jump box:** an ARIA 1.2 combobox in the top bar; Ctrl K (⌘ K) focuses it unless another field has focus; the key hint uses `rounded-sm`.
+- **Account menu:** a round ink button with initials opens a panel (theme, security, legal, switch business, sign out).
+- **Charts:** server-rendered SVG in `src/components/charts/` (bar, line, grouped bar, gauge), always with `role="img"`, an `aria-label` summary and a "Show as a table" `<details>`. Ordinary bars use `fill-foreground`, today's bar `fill-accent`; the rooms chart uses foreground, accent and sea-glass series. Foreground and accent are at least 3:1 on the surface in both themes (tested). Departures (sea-glass) against the other two series is not 3:1 in dark mode, so the legend, gaps and the table carry the difference. Never use colour alone: "Today" is written, values are text.
+- **Arbitrary sizes kept** (no scale equivalent): `text-[11px]` and `text-[13px]` (menu, badges, calendar and list text), `text-[26px]` and `sm:text-[28px]` page titles, `size-[30px]` calendar avatar, `ring-[5px]` glance halo, `w-[3px]` active marker, `w-[72px]` collapsed menu, `w-[360px]` jump box, `max-w-[240px]` gauge and `max-h-[260px]` chart.

@@ -66,7 +66,10 @@ test("Stage E: reports and CSV download", async ({ browser }) => {
 
   await test.step("the owner opens Reports from the menu and switches period", async () => {
     await page.goto(`/app/${slug}`);
-    await page.getByRole("link", { name: "Reports & Performance" }).click();
+    await page
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("link", { name: "Reports", exact: true })
+      .click();
     await page.waitForURL(`**/app/${slug}/reports`);
     await expect(page.getByRole("heading", { name: "Reports", exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Checklists and temperatures" })).toBeVisible();
@@ -90,7 +93,11 @@ test("Stage E: reports and CSV download", async ({ browser }) => {
   expect(consoleErrors).toEqual([]);
 
   await test.step("team members cannot see reports", async () => {
-    await expect(staffPage.getByRole("link", { name: "Reports & Performance" })).toHaveCount(0);
+    await expect(
+      staffPage
+        .getByRole("navigation", { name: "Main" })
+        .getByRole("link", { name: "Reports", exact: true }),
+    ).toHaveCount(0);
     await staffPage.goto(`/app/${slug}/reports`);
     await expect(staffPage.getByRole("heading", { name: "Page not found" })).toBeVisible();
     expect((await staffPage.request.get(`/app/${slug}/reports/export`)).status()).toBe(404);

@@ -82,7 +82,7 @@ export async function CalendarCard({ ctx }: { ctx: DashCtx }) {
           <ul className="text-muted-foreground flex gap-3 text-xs">
             {events.error !== "hidden" ? (
               <li className="flex items-center gap-1.5">
-                <span aria-hidden className="bg-primary size-2.5 rounded-[3px]" />
+                <span aria-hidden className="bg-primary size-2.5 rounded-xs" />
                 {t("events")}
               </li>
             ) : null}

@@ -490,7 +490,6 @@
       "hideGroup": "Hide {group} pages",
       "mainLabel": "Main"
     },
-    "workspaceSwitcher": "Switch organisation",
     "allLocations": "All properties",
     "noLocations": "No properties yet",
     "dashboard": {
@@ -499,10 +498,6 @@
         "afternoon": "afternoon",
         "evening": "evening"
       },
-      "intro": "Here's what needs doing today. Everything that needs your attention appears in the Action Centre, most urgent first.",
-      "actionCentreTitle": "Action Centre",
-      "actionCentreEmpty": "Nothing needs your attention right now.",
-      "actionCentreEmptyHint": "Overdue checks, outstanding acknowledgements and corrective actions will appear here, most urgent first.",
       "setupTitle": "Getting started",
       "setupOrg": "Organisation created",
       "setupLocation": "Add your first property",
@@ -513,11 +508,6 @@
       "stepToDo": "(to do)",
       "greetingLead": "Good {period},",
       "noDepartments": "No departments yet. Add them under Properties & Departments.",
-      "widgetEmpty": "Nothing to show yet.",
-      "widgetArrives": "Arrives with {module}.",
-      "overdueCount": "{count} overdue",
-      "noChecksToday": "No checklists are scheduled today.",
-      "openChecklists": "Open today's checklists",
       "openIssues": "{count, plural, one {# open issue} other {# open issues}}",
       "noHandovers": "No handovers yet.",
       "acknowledged": "Acknowledged",
@@ -2141,12 +2131,6 @@
     "declineSelected": "Decline selected"
   },
   "overview": {
-    "label": "Today at a glance",
-    "checks": "Checks today",
-    "tasks": "Open tasks",
-    "issues": "Open issues",
-    "approvals": "Waiting for you",
-    "overdue": "{count} overdue",
     "urgent": "{count} urgent",
     "departmentsTitle": "Departments today",
     "departmentsHint": "Open issues and tasks by department at this property.",
@@ -5053,19 +5037,19 @@
         "steps": {
           "layout": {
             "title": "Know the main screen",
-            "body": "After you sign in, you land on <b>Overview</b>. If you work for more than one business, switch between them with the business switcher <m>1</m>. The property picker <m>2</m> chooses which hotel, restaurant or bar you are looking at. The menu <m>3</m> takes you to each area; you only see the areas your role allows. Search <m>4</m> finds tasks, procedures and people, and the bell <m>5</m> shows your notifications.",
-            "alt": "The Overview screen on a computer, with the menu on the left, the property picker, search and notifications at the top, and today's figures and the Action Centre in the middle."
+            "body": "After you sign in, you land on <b>Overview</b>. The logo <m>1</m> always brings you back here. The jump box <m>2</m> opens any page you can use: press <b>Ctrl K</b> (<b>⌘ K</b> on a Mac), type a few letters and press Enter. The property switch <m>3</m> chooses which hotel, restaurant or bar you are looking at; with two or more properties, <b>All properties</b> adds them together on the Overview only. The menu <m>4</m> groups the pages by job: select a group such as <b>Safety</b> to open it, and you only see the pages your role allows. The bell <m>5</m> shows your notifications.",
+            "alt": "The Overview screen on a computer, with the logo, the grouped menu on the left, the jump box, the property switch and the notifications bell at the top, and today's figures and the Needs you now list in the middle."
           },
           "actionCentre": {
             "title": "Start with what needs you",
-            "body": "The cards at the top give today's figures. <b>Waiting for you</b> <m>1</m> counts everything that needs your attention. The Action Centre below lists those items, most urgent first: missed checklists, overdue tasks, handovers to acknowledge and open issues. Select an item <m>2</m> to open it and deal with it.",
-            "alt": "The Overview screen with the Waiting for you card and the first item in the Action Centre highlighted."
+            "body": "<b>Today at a glance</b> gives the day's figures, such as <b>Approvals waiting</b> <m>1</m>. The <b>Needs you now</b> list <m>2</m> shows what needs your attention, most urgent first: missed checklists, overdue tasks, handovers to acknowledge and open issues. Use the Open and Snoozed tabs and the area tabs to narrow it, then select an item to open it and deal with it.",
+            "alt": "The Overview screen with the Approvals waiting figure and the Needs you now heading highlighted."
           },
           "account": {
             "title": "Your account settings",
-            "body": "At the bottom of the menu, choose how the app looks <m>1</m>: Light, Dark or the same as your device. Set up two-step sign-in <m>2</m> to protect your account, and sign out <m>3</m> when you finish on a shared device.",
+            "body": "Select your initials at the top right to open your account menu. There you can choose how the app looks <m>1</m>: Light, Dark or the same as your device. Set up two-step sign-in <m>2</m> to protect your account, switch to another business, and sign out <m>3</m> when you finish on a shared device.",
             "tip": "Two-step sign-in is needed before anyone can see HR or pay details.",
-            "alt": "The bottom of the menu, with the Light, Dark and System choice, the Two-step sign-in link and the Sign out button highlighted."
+            "alt": "The open account menu, with the account button, the Light, Dark and System choice, the Two-step sign-in link and the Sign out button highlighted."
           }
         }
       },
@@ -5102,8 +5086,8 @@
         "steps": {
           "open": {
             "title": "Open the rota for the right week",
-            "body": "Choose <b>Rota & Leave</b> <m>1</m> in the menu and check the property <m>2</m>. Use the arrows <m>3</m> to move between weeks. <b>Week</b> <m>4</m>, <b>Day</b>, <b>2 weeks</b> and <b>Month</b> change the view.",
-            "alt": "The rota on a computer, with Rota & Leave in the menu, the property picker, the next week arrow and the Week view highlighted."
+            "body": "Choose <b>People</b>, then <b>Rota & leave</b> <m>1</m> in the menu, and check the property <m>2</m>. Use the arrows <m>3</m> to move between weeks. <b>Week</b> <m>4</m>, <b>Day</b>, <b>2 weeks</b> and <b>Month</b> change the view.",
+            "alt": "The rota on a computer, with Rota & leave in the menu, the property switch, the next week arrow and the Week view highlighted."
           },
           "add": {
             "title": "Add a shift",
@@ -5140,7 +5124,7 @@
         "steps": {
           "open": {
             "title": "Open two-step sign-in",
-            "body": "Choose <b>Two-step sign-in</b> at the bottom of the side menu, or on your phone under <b>More</b>. Then press <b>Set up an authenticator app</b> <m>1</m>. You need an authenticator app on your phone first, for example Google Authenticator, Microsoft Authenticator or 1Password.",
+            "body": "Open your account menu (your initials, top right) and choose <b>Two-step sign-in</b>, or on your phone choose it under <b>More</b>. Then press <b>Set up an authenticator app</b> <m>1</m>. You need an authenticator app on your phone first, for example Google Authenticator, Microsoft Authenticator or 1Password.",
             "alt": "The two-step sign-in page, with the Set up an authenticator app button highlighted."
           },
           "scan": {
@@ -5160,7 +5144,7 @@
         "steps": {
           "property": {
             "title": "Add a property",
-            "body": "Go to <b>Settings</b> and open <b>Properties</b> <m>1</m>. A property is a hotel, restaurant, bar or other venue. Type its name <m>2</m> and address, then press <b>Add property</b> <m>3</m>.",
+            "body": "Go to <b>Properties & departments</b> in the menu and open <b>Properties</b> <m>1</m>. A property is a hotel, restaurant, bar or other venue. Type its name <m>2</m> and address, then press <b>Add property</b> <m>3</m>.",
             "alt": "Settings, Properties, with the Properties tab, the property name field and the Add property button highlighted."
           },
           "departments": {
@@ -5182,7 +5166,7 @@
         "steps": {
           "invite": {
             "title": "Create an invitation link",
-            "body": "Go to <b>Settings</b>, <b>People</b>. Type the person's email address <m>1</m>, choose their role <m>2</m> and the property where they work <m>3</m>, then press <b>Create invitation link</b> <m>4</m>.",
+            "body": "Go to <b>Settings & permissions</b>, then <b>People</b>. Type the person's email address <m>1</m>, choose their role <m>2</m> and the property where they work <m>3</m>, then press <b>Create invitation link</b> <m>4</m>.",
             "alt": "The Invite someone form, with the email address, role, property and Create invitation link button highlighted."
           },
           "send": {
@@ -5244,7 +5228,7 @@
         "steps": {
           "what": {
             "title": "Choose the kind of issue",
-            "body": "Open <b>Incidents & Handovers</b> under <b>More</b> and choose <b>Report an issue</b>. Pick the kind of issue <m>1</m>, for example Food safety, Maintenance or Guest complaint.",
+            "body": "Open <b>Handovers & issues</b> under <b>More</b> and choose <b>Report an issue</b>. Pick the kind of issue <m>1</m>, for example Food safety, Maintenance or Guest complaint.",
             "alt": "The Report an issue form on a phone, with the Food safety option highlighted."
           },
           "details": {
@@ -5301,7 +5285,7 @@
         "steps": {
           "team": {
             "title": "Find a team member",
-            "body": "Open <b>Workforce</b>. The tabs <m>1</m> lead to the skills matrix, onboarding steps, pay and payroll, and reports. Choose a person <m>2</m> to open their profile.",
+            "body": "Open <b>People</b>, then <b>Team</b>. The tabs <m>1</m> lead to the skills matrix, onboarding steps, pay and payroll, and reports. Choose a person <m>2</m> to open their profile.",
             "alt": "The Team page, with the tabs and a team member highlighted."
           },
           "profile": {
@@ -5387,7 +5371,7 @@
         "steps": {
           "overview": {
             "title": "Choose the period and properties",
-            "body": "Open <b>Reports & Performance</b>. Choose a period <m>1</m>, or your own dates, and one property or all of yours <m>2</m>. <b>Download CSV</b> <m>3</m> gives the same figures as a spreadsheet. The first section compares the period with the one before <m>4</m>.",
+            "body": "Open <b>Reports</b> in the menu. Choose a period <m>1</m>, or your own dates, and one property or all of yours <m>2</m>. <b>Download CSV</b> <m>3</m> gives the same figures as a spreadsheet. The first section compares the period with the one before <m>4</m>.",
             "alt": "Reports, with the period links, the property choice, Download CSV and the comparison heading highlighted."
           },
           "sections": {
@@ -5558,7 +5542,7 @@
         "steps": {
           "shifts": {
             "title": "See your shifts",
-            "body": "Open <b>Rota & Leave</b> and <b>My shifts</b>. <b>Upcoming shifts</b> <m>1</m> lists when and where you are working. <b>My time</b> <m>2</m> shows the time you clocked for the last two weeks.",
+            "body": "Open <b>People</b>, then <b>Rota & leave</b>, and <b>My shifts</b>. <b>Upcoming shifts</b> <m>1</m> lists when and where you are working. <b>My time</b> <m>2</m> shows the time you clocked for the last two weeks.",
             "alt": "My shifts on a phone, with Upcoming shifts and My time highlighted."
           },
           "leave": {

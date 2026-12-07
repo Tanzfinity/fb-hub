@@ -112,7 +112,14 @@ test("Phase 5a: Head Chef keeps allergens; everyone else reads, confirms and pri
     await grantAllModules(page, slug);
     await page.goto(`/app/${slug}`);
     // Recommended for restaurants, so it is switched on with the workspace.
-    await expect(page.getByRole("link", { name: "Allergens" }).first()).toBeVisible();
+    // Safety is a menu group: open it first (it may already be open).
+    const safetyGroup = page
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("button", { name: "Safety" });
+    if ((await safetyGroup.getAttribute("aria-expanded")) !== "true") await safetyGroup.click();
+    await expect(
+      page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Allergens" }),
+    ).toBeVisible();
 
     await page.goto(`/app/${slug}/allergens`);
     await expect(page.getByText("Only the Head Chef changes allergen information")).toBeVisible();

@@ -49,7 +49,14 @@ test("Phase 5b: temperatures, deliveries, cleaning, issues and inspection record
     await page.waitForURL(`**/app/${slug}`);
     await grantAllModules(page, slug);
     await page.goto(`/app/${slug}`);
-    await expect(page.getByRole("link", { name: "Food safety" }).first()).toBeVisible();
+    // Safety is a menu group: open it first (it may already be open).
+    const safetyGroup = page
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("button", { name: "Safety" });
+    if ((await safetyGroup.getAttribute("aria-expanded")) !== "true") await safetyGroup.click();
+    await expect(
+      page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Food safety" }),
+    ).toBeVisible();
   });
 
   await test.step("add a fridge with the suggested limit", async () => {
