@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
-import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { ChevronRight, Plus, Repeat, SquareCheckBig } from "lucide-react";
+import { CheckCircle2, Plus, SquareCheckBig } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { SettingsNav } from "@/components/app-shell/settings-nav";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { HeroCard } from "@/components/ui/hero-card";
+import { ListRow, ListRows } from "@/components/ui/list-row";
+import { queueFigures } from "@/core/hero-figures";
+import { formatLate } from "@/core/late-by";
+import { taskRowView } from "@/modules/tasks/row-view";
 import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
@@ -22,13 +25,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-const PRIORITY_TONE = {
-  low: "neutral",
-  normal: "info",
-  high: "warning",
-  urgent: "danger",
-} as const;
-
 export default async function TasksPage({
   params,
   searchParams,
@@ -37,7 +33,7 @@ export default async function TasksPage({
   const { view: viewParam } = await searchParams;
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "tasks");
-  const t = await getTranslations("tasks");
+  const [t, tc] = await Promise.all([getTranslations("tasks"), getTranslations("common")]);
   const manager = can(ws, "tasks.manage");
   const view = viewParam === "done" ? "done" : viewParam === "team" && manager ? "team" : "mine";
   const base = `/app/${ws.organisation.slug}/tasks`;
@@ -97,6 +93,9 @@ export default async function TasksPage({
   const roleName = new Map((roles ?? []).map((r) => [r.id, r.name]));
   const site = new Map((locations ?? []).map((l) => [l.id, l.name]));
   const now = nowMs();
+  // The hero counts the "Mine" list exactly as shown (open tasks only; that list has no row limit).
+  const hero = queueFigures(visible, (task) => taskRowView(task, now).overdue);
+  const heroTarget = hero.firstUrgent;
 
   const tabs = [
     { href: `${base}?view=mine`, label: t("views.mine") },
@@ -113,13 +112,28 @@ export default async function TasksPage({
       />
       <WorkflowTabs ws={ws} />
       {tasksError ? <Alert tone="warning">{t("loadFailed")}</Alert> : null}
+      {view === "mine" && !tasksError ? (
+        <HeroCard
+          title={t("hero.title")}
+          value={hero.count}
+          pill={
+            hero.urgent
+              ? { label: t("hero.overdue", { count: hero.urgent }), tone: "danger" }
+              : undefined
+          }
+          zeroNote={t("hero.none")}
+          href={heroTarget ? `${base}/${heroTarget.id}` : "#task-list"}
+          linkLabel={heroTarget ? t("hero.linkOverdue") : t("hero.linkList")}
+          className="max-w-xl"
+        />
+      ) : null}
 
-      <details className="group bg-surface border-border rounded-lg border shadow-md">
-        <summary className="flex cursor-pointer list-none items-center gap-2 p-5 font-semibold [&::-webkit-details-marker]:hidden">
+      <details className="group bg-surface-muted rounded-2xl">
+        <summary className="text-primary flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-2xl px-5 py-3 font-semibold [&::-webkit-details-marker]:hidden">
           <Plus className="size-5" aria-hidden />
           {t("newTask")}
         </summary>
-        <div className="border-border border-t p-5">
+        <div className="border-border border-t px-5 pt-4 pb-5">
           <ActionForm action={createTask} className="grid gap-4 sm:grid-cols-2">
             <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
             <div className="sm:col-span-2">
@@ -210,72 +224,59 @@ export default async function TasksPage({
 
       <SettingsNav items={tabs.map((tab) => ({ ...tab, exact: true }))} label={t("title")} />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t(`views.${view}`)}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {visible.length === 0 ? (
-            <EmptyState icon={SquareCheckBig} title={t(`empty.${view}`)} />
-          ) : (
-            <ul className="divide-border flex flex-col divide-y">
-              {visible.map((task) => {
-                const overdue =
-                  task.status === "open" && task.due_at && new Date(task.due_at).getTime() < now;
-                const who = task.assignee_id
-                  ? displayName(people, task.assignee_id)
-                  : task.assigned_role_id
-                    ? t("anyone", { role: roleName.get(task.assigned_role_id) ?? "" })
-                    : t("unassigned");
-                return (
-                  <li key={task.id}>
-                    <Link
-                      href={`${base}/${task.id}`}
-                      className="hover:bg-background -mx-3 flex items-center gap-3 rounded-md px-3 py-3"
-                    >
-                      <span className="flex min-w-0 flex-1 flex-col gap-1">
-                        <span
-                          className={
-                            task.status !== "open"
-                              ? "text-muted-foreground font-semibold line-through"
-                              : "font-semibold"
-                          }
-                        >
-                          {task.title}
-                        </span>
-                        <span className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-sm">
-                          {who}
-                          {task.location_id ? <span>· {site.get(task.location_id)}</span> : null}
-                          {task.due_at ? (
-                            <span className={overdue ? "text-danger font-medium" : undefined}>
-                              · {formatDateTime(task.due_at)}
-                            </span>
-                          ) : null}
-                          {task.recurrence !== "none" ? (
-                            <span className="inline-flex items-center gap-1">
-                              · <Repeat className="size-3.5" aria-hidden />
-                              {t(`recurrences.${task.recurrence}`)}
-                            </span>
-                          ) : null}
-                        </span>
-                      </span>
-                      {overdue ? <Badge tone="danger">{t("overdue")}</Badge> : null}
-                      <Badge
-                        tone={
-                          PRIORITY_TONE[task.priority as keyof typeof PRIORITY_TONE] ?? "neutral"
-                        }
-                      >
-                        {t(`priorities.${task.priority}`)}
-                      </Badge>
-                      <ChevronRight className="text-muted-foreground size-4" aria-hidden />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
+      <section
+        id="task-list"
+        aria-labelledby="task-list-title"
+        className="flex scroll-mt-24 flex-col gap-3"
+      >
+        <h2 id="task-list-title" className="text-lg font-extrabold tracking-tight">
+          {t(`views.${view}`)}
+        </h2>
+        {visible.length === 0 ? (
+          <EmptyState icon={SquareCheckBig} title={t(`empty.${view}`)} />
+        ) : (
+          <ListRows>
+            {visible.map((task) => {
+              const row = taskRowView(task, now);
+              const who = task.assignee_id
+                ? displayName(people, task.assignee_id)
+                : task.assigned_role_id
+                  ? t("anyone", { role: roleName.get(task.assigned_role_id) ?? "" })
+                  : t("unassigned");
+              const meta = [
+                row.late ? `${t("overdue")} · ${formatLate(row.late, tc)}` : null,
+                who,
+                task.location_id ? site.get(task.location_id) : null,
+                task.due_at ? formatDateTime(task.due_at) : null,
+                task.recurrence !== "none" ? t(`recurrences.${task.recurrence}`) : null,
+              ]
+                .filter(Boolean)
+                .join(" · ");
+              return (
+                <ListRow
+                  key={task.id}
+                  href={`${base}/${task.id}`}
+                  icon={row.done ? CheckCircle2 : SquareCheckBig}
+                  tone={row.tone}
+                  fullTitle
+                  title={task.title}
+                  meta={meta}
+                  className={row.overdue ? "bg-danger/8" : undefined}
+                  trailing={
+                    <span className="flex shrink-0 flex-wrap justify-end gap-1.5">
+                      {row.done ? (
+                        <Badge tone="neutral">{t(`statuses.${task.status}`)}</Badge>
+                      ) : (
+                        <Badge tone={row.pill}>{t(`priorities.${task.priority}`)}</Badge>
+                      )}
+                    </span>
+                  }
+                />
+              );
+            })}
+          </ListRows>
+        )}
+      </section>
     </div>
   );
 }

@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { CheckCircle2, MessageSquare, RotateCcw, XCircle } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ListRows } from "@/components/ui/list-row";
+import { formatLate } from "@/core/late-by";
+import { taskRowView } from "@/modules/tasks/row-view";
 import { Badge } from "@/components/ui/feedback";
 import { Field, Textarea } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
@@ -12,7 +14,7 @@ import { createClient } from "@/lib/supabase/server";
 import { displayName, listPeople } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { formatDateTime } from "@/core/time";
+import { formatDateTime, nowMs } from "@/core/time";
 import { addTaskComment, setTaskStatus } from "@/modules/tasks/actions";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -25,7 +27,7 @@ export default async function TaskPage({ params }: PageProps<"/app/[orgSlug]/tas
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "tasks");
   if (!uuidSchema.safeParse(taskId).success) notFound();
-  const t = await getTranslations("tasks");
+  const [t, tc] = await Promise.all([getTranslations("tasks"), getTranslations("common")]);
 
   const supabase = await createClient();
   const { data: task } = await supabase
@@ -51,6 +53,7 @@ export default async function TaskPage({ params }: PageProps<"/app/[orgSlug]/tas
       : Promise.resolve({ data: null }),
   ]);
 
+  const row = taskRowView(task, nowMs());
   const isAssignee = task.assignee_id === ws.user.id || task.assigned_role_id === ws.role.id;
   const canChange = can(ws, "tasks.manage") || isAssignee;
   const details: [string, string][] = [
@@ -110,6 +113,10 @@ export default async function TaskPage({ params }: PageProps<"/app/[orgSlug]/tas
         >
           {t(`statuses.${task.status}`)}
         </Badge>
+        {row.done ? null : <Badge tone={row.pill}>{t(`priorities.${task.priority}`)}</Badge>}
+        {row.late ? (
+          <Badge tone="danger">{`${t("overdue")} · ${formatLate(row.late, tc)}`}</Badge>
+        ) : null}
         {canChange && task.status === "open"
           ? statusForm("done", t("markDone"), "primary", CheckCircle2)
           : null}
@@ -121,54 +128,53 @@ export default async function TaskPage({ params }: PageProps<"/app/[orgSlug]/tas
           : null}
       </div>
 
-      <Card>
-        <CardContent className="pt-5 sm:pt-6">
-          {task.description ? <p className="mb-4 whitespace-pre-wrap">{task.description}</p> : null}
-          <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[auto_1fr]">
-            {details.map(([k, v]) => (
-              <div key={k} className="contents">
-                <dt className="text-muted-foreground">{k}</dt>
-                <dd className="font-medium">{v}</dd>
-              </div>
-            ))}
-          </dl>
-        </CardContent>
-      </Card>
+      {task.description ? (
+        <p className="max-w-[70ch] text-base leading-7 break-words whitespace-pre-wrap">
+          {task.description}
+        </p>
+      ) : null}
+      <dl className="bg-surface-muted grid gap-x-6 gap-y-3 rounded-2xl p-5 text-sm sm:grid-cols-[auto_1fr]">
+        {details.map(([k, v]) => (
+          <div key={k} className="contents">
+            <dt className="text-muted-foreground">{k}</dt>
+            <dd className="font-semibold break-words">{v}</dd>
+          </div>
+        ))}
+      </dl>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <MessageSquare className="size-5" aria-hidden />
-            {t("comments")}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          {comments?.length ? (
-            <ul className="flex flex-col gap-3">
-              {comments.map((c) => (
-                <li key={c.id} className="bg-background rounded-md p-3">
-                  <p className="text-muted-foreground text-xs">
-                    {displayName(people, c.author_id)} · {formatDateTime(c.created_at)}
-                  </p>
-                  <p className="mt-1 text-sm whitespace-pre-wrap">{c.body}</p>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-muted-foreground text-sm">{t("noComments")}</p>
-          )}
-          <ActionForm action={addTaskComment}>
-            <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
-            <input type="hidden" name="taskId" value={task.id} />
-            <Field id="comment" label={t("addComment")}>
-              <Textarea name="body" required maxLength={2000} className="min-h-20" />
-            </Field>
-            <SubmitButton variant="secondary" size="md" className="self-start">
-              {t("postComment")}
-            </SubmitButton>
-          </ActionForm>
-        </CardContent>
-      </Card>
+      <section aria-labelledby="comments-title" className="flex flex-col gap-3">
+        <h2
+          id="comments-title"
+          className="flex items-center gap-2 text-lg font-extrabold tracking-tight"
+        >
+          <MessageSquare className="text-accent-text size-5" aria-hidden />
+          {t("comments")}
+        </h2>
+        {comments?.length ? (
+          <ListRows>
+            {comments.map((c) => (
+              <li key={c.id} className="flex flex-col gap-1 px-4 py-3">
+                <p className="text-muted-foreground text-[13px]">
+                  {displayName(people, c.author_id)} · {formatDateTime(c.created_at)}
+                </p>
+                <p className="max-w-[70ch] text-sm break-words whitespace-pre-wrap">{c.body}</p>
+              </li>
+            ))}
+          </ListRows>
+        ) : (
+          <p className="text-muted-foreground text-sm">{t("noComments")}</p>
+        )}
+        <ActionForm action={addTaskComment}>
+          <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
+          <input type="hidden" name="taskId" value={task.id} />
+          <Field id="comment" label={t("addComment")}>
+            <Textarea name="body" required maxLength={2000} className="min-h-20" />
+          </Field>
+          <SubmitButton variant="secondary" size="md" className="self-start">
+            {t("postComment")}
+          </SubmitButton>
+        </ActionForm>
+      </section>
     </div>
   );
 }

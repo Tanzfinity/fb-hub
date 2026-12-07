@@ -1540,7 +1540,14 @@
       "comment": "Comments can be up to 2,000 characters."
     },
     "wholeProperty": "{name} (whole property)",
-    "loadFailed": "Some of this page couldn't be loaded just now, so it may be incomplete. Refresh the page to try again."
+    "loadFailed": "Some of this page couldn't be loaded just now, so it may be incomplete. Refresh the page to try again.",
+    "hero": {
+      "title": "My open tasks",
+      "overdue": "{count} overdue",
+      "none": "Nothing assigned to you",
+      "linkOverdue": "Open the first overdue task",
+      "linkList": "See my tasks"
+    }
   },
   "handovers": {
     "title": "Shift handovers",
