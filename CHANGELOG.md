@@ -4,7 +4,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
-### Mint redesign: Stage 1 tokens and shared components — 07/12/2026 (branch `claude/mint-redesign`, awaiting owner review)
+### Mint redesign: Stage 1 tokens and shared components — 07/12/2026 (owner approved and merged 07/12/2026)
 - **Tokens:** mint, turquoise and white values under the existing names, in light and dark; new `hero`, `panel`, `ai-surface`/`ai-border`, `warning-tint`, `danger-tint`, `danger-solid`, `chart-line`, `chart-highlight` tokens; every text pair measured in `src/lib/contrast.test.ts`.
 - **Font:** Plus Jakarta Sans for the app; Inter only inside the public site.
 - **Public site unchanged:** `.brand-navy` keeps the navy colours, Inter and radii on help, legal, integrations and demo; the landing page pins the same values.
