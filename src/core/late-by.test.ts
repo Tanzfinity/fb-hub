@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lateBy } from "./late-by";
+import { formatLate, lateBy } from "./late-by";
 
 const now = Date.parse("2026-12-07T12:00:00Z");
 const ago = (ms: number) => new Date(now - ms).toISOString();
@@ -21,5 +21,13 @@ describe("lateBy", () => {
   it("counts whole days from 48 hours", () => {
     expect(lateBy(ago(48 * H), now)).toEqual({ unit: "days", n: 2 });
     expect(lateBy(ago(80 * H), now)).toEqual({ unit: "days", n: 3 });
+  });
+});
+
+describe("formatLate", () => {
+  it("passes the unit and number to the message", () => {
+    const t = (key: string, v: { n: number }) => `${key}:${v.n}`;
+    expect(formatLate({ unit: "days", n: 3 }, t)).toBe("late.days:3");
+    expect(formatLate({ unit: "underHour", n: 0 }, t)).toBe("late.underHour:0");
   });
 });

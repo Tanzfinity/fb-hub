@@ -1280,7 +1280,14 @@
     "stocktakeWhat": "{category, select, food {Food} soft_drinks {Soft drinks} alcohol {Alcohol} cleaning {Cleaning} packaging {Packaging} other {Everything}}",
     "eventSheetWhat": "{state, select, changed {Changed since it was issued} other {Not issued yet}}",
     "eventNumbersWhere": "{property}: final guest numbers not recorded",
-    "eventTaskFor": "For {event}"
+    "eventTaskFor": "For {event}",
+    "hero": {
+      "title": "Open items",
+      "urgent": "{count} urgent",
+      "none": "Nothing needs you",
+      "linkFirst": "Open the most urgent item",
+      "linkList": "See the list"
+    }
   },
   "notifications": {
     "title": "Notifications",

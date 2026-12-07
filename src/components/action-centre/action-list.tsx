@@ -1,24 +1,19 @@
 import { cache } from "react";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { ChevronRight, ListChecks } from "lucide-react";
-import { ActionIcon, actionIcon } from "./action-icons";
+import { ListChecks } from "lucide-react";
+import { actionIcon } from "./action-icons";
 import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { AssigneesProvider, ManagePanel } from "./manage-panel";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
-import { formatDateTime } from "@/core/time";
+import { formatDateTime, nowMs } from "@/core/time";
 import type { Workspace } from "@/core/tenancy";
-import { hoursOpen, type ActionItem } from "@/core/action-centre";
+import { actionRowView, hoursOpen, type ActionItem } from "@/core/action-centre";
+import { ListRow, ListRows } from "@/components/ui/list-row";
+import { formatLate } from "@/core/late-by";
 
 export { actionIcon };
-import { cn } from "@/lib/utils";
-
-const SEVERITY = {
-  1: { tone: "danger", bar: "border-l-danger" },
-  2: { tone: "warning", bar: "border-l-warning" },
-  3: { tone: "info", bar: "border-l-info" },
-} as const;
 
 /**
  * Everything that needs the signed-in person's attention, with priority, owner
@@ -74,39 +69,37 @@ export function actionDetail(item: ActionItem, t: T) {
   return item.detail;
 }
 
-function ItemLink({ item, base, t }: { item: ActionItem; base: string; t: T }) {
-  const sev = SEVERITY[item.severity as 1 | 2 | 3] ?? SEVERITY[3];
+type TC = Awaited<ReturnType<typeof getTranslations<"common">>>;
+
+/**
+ * One item as a list row, with the Overview's urgent treatment: critical or overdue rows are
+ * red, important amber. Status is always in words: the priority pill, "Escalated" and how late.
+ */
+function ItemLink({ item, base, t, tc }: { item: ActionItem; base: string; t: T; tc: TC }) {
+  const view = actionRowView(item, nowMs());
   const hours = item.escalated ? hoursOpen(item.due_at) : 0;
   return (
-    <Link
+    <ListRow
       href={`${base}${item.link}`}
-      className={cn(
-        "border-border bg-background hover:bg-surface-muted flex items-center gap-3 rounded-md border border-l-4 p-3",
-        sev.bar,
-      )}
-    >
-      <ActionIcon kind={item.kind} className="text-muted-foreground size-5 shrink-0" aria-hidden />
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-sm font-semibold">
-          {t(`kinds.${item.kind}`)}: {item.title}
+      icon={actionIcon(item.kind)}
+      tone={view.tone}
+      fullTitle
+      title={`${t(`kinds.${item.kind}`)}: ${item.title}`}
+      meta={[
+        view.late ? formatLate(view.late, tc) : null,
+        actionDetail(item, t),
+        item.due_at ? formatDateTime(item.due_at) : null,
+        item.owner_name ? t("ownedBy", { name: item.owner_name }) : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")}
+      trailing={
+        <span className="flex shrink-0 flex-wrap justify-end gap-1.5">
+          {item.escalated ? <Badge tone="danger">{t("escalated", { hours })}</Badge> : null}
+          <Badge tone={view.pill}>{t(`severity.${item.severity}`)}</Badge>
         </span>
-        <span className="text-muted-foreground truncate text-xs">
-          {[
-            actionDetail(item, t),
-            item.due_at ? formatDateTime(item.due_at) : null,
-            item.owner_name ? t("ownedBy", { name: item.owner_name }) : null,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </span>
-      </span>
-      {item.escalated ? <Badge tone="danger">{t("escalated", { hours })}</Badge> : null}
-      <span className="sr-only sm:hidden">{t(`severity.${item.severity}`)}</span>
-      <Badge tone={sev.tone} className="hidden sm:inline-flex">
-        {t(`severity.${item.severity}`)}
-      </Badge>
-      <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden />
-    </Link>
+      }
+    />
   );
 }
 
@@ -127,7 +120,7 @@ export async function ActionList({
   /** Only this property (items without a property still show). */
   locationId?: string;
 }) {
-  const t = await getTranslations("actionCentre");
+  const [t, tc] = await Promise.all([getTranslations("actionCentre"), getTranslations("common")]);
   // action_centre() only returns snoozed_until while the snooze is still running.
   const all = await getActionItems(ws);
   if (!all) return <Alert tone="warning">{t("loadFailed")}</Alert>;
@@ -146,13 +139,11 @@ export async function ActionList({
 
   return (
     <div className="flex flex-col gap-3">
-      <ul className="flex flex-col gap-2">
+      <ListRows>
         {shown.map((item) => (
-          <li key={`${item.kind}-${item.ref_id}`}>
-            <ItemLink item={item} base={base} t={t} />
-          </li>
+          <ItemLink key={`${item.kind}-${item.ref_id}`} item={item} base={base} t={t} tc={tc} />
         ))}
-      </ul>
+      </ListRows>
       {limit && items.length > limit ? (
         <Link
           href={`${base}/actions`}
@@ -181,7 +172,7 @@ export async function ManagedActionList({
   meId: string;
   emptyTitle?: string;
 }) {
-  const t = await getTranslations("actionCentre");
+  const [t, tc] = await Promise.all([getTranslations("actionCentre"), getTranslations("common")]);
   const base = `/app/${ws.organisation.slug}`;
   const slug = ws.organisation.slug;
 
@@ -191,34 +182,36 @@ export async function ManagedActionList({
 
   return (
     <AssigneesProvider assignees={assignees}>
-      <ul className="flex flex-col gap-2">
+      <ListRows>
         {items.map((item) => {
           const key = `${item.kind}-${item.ref_id}`;
           const snoozed = !!item.snoozed_until;
           return (
-            <li key={key} className="flex flex-col gap-1">
-              <ItemLink item={item} base={base} t={t} />
+            <li key={key} className="flex flex-col">
+              <ItemLink item={item} base={base} t={t} tc={tc} />
               {snoozed ? (
-                <p className="text-muted-foreground px-1 text-xs">
+                <p className="text-muted-foreground px-4 pb-2 text-xs">
                   {t("snoozedUntil", { when: formatDateTime(item.snoozed_until!) })}
                   {item.snooze_note ? ` · ${item.snooze_note}` : ""}
                 </p>
               ) : null}
               {manage ? (
-                <ManagePanel
-                  slug={slug}
-                  kind={item.kind}
-                  refId={item.ref_id}
-                  title={item.title}
-                  ownerId={item.owner_id}
-                  meId={meId}
-                  snoozed={snoozed}
-                />
+                <div className="px-4 pb-3">
+                  <ManagePanel
+                    slug={slug}
+                    kind={item.kind}
+                    refId={item.ref_id}
+                    title={item.title}
+                    ownerId={item.owner_id}
+                    meId={meId}
+                    snoozed={snoozed}
+                  />
+                </div>
               ) : null}
             </li>
           );
         })}
-      </ul>
+      </ListRows>
     </AssigneesProvider>
   );
 }

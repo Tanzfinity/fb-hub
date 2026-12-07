@@ -12,3 +12,11 @@ export function lateBy(dueIso: string | null, now: number): Late | null {
   const hours = Math.floor(ms / HOUR);
   return hours < 48 ? { unit: "hours", n: hours } : { unit: "days", n: Math.floor(hours / 24) };
 }
+
+/** The words for how late ("3 h late", "2 days late"), from the `common.late` messages. */
+export function formatLate(
+  late: Late,
+  t: (key: `late.${Late["unit"]}`, values: { n: number }) => string,
+): string {
+  return t(`late.${late.unit}`, { n: late.n });
+}

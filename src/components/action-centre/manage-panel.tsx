@@ -64,8 +64,8 @@ export function ManagePanel({
     </>
   );
   return (
-    <details className="group px-1" onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary className="text-primary w-fit cursor-pointer text-xs font-semibold">
+    <details className="group" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary className="bg-surface-muted text-primary hover:bg-tint inline-flex min-h-11 w-fit cursor-pointer list-none items-center rounded-full px-3.5 text-sm font-semibold sm:min-h-9 [&::-webkit-details-marker]:hidden">
         {t("manage")}
         <span className="sr-only">: {title}</span>
       </summary>
@@ -74,14 +74,14 @@ export function ManagePanel({
           {ownerId === meId ? (
             <ActionForm action={releaseActionItem} className="gap-2">
               {hidden}
-              <SubmitButton size="sm" variant="secondary">
+              <SubmitButton size="sm" variant="secondary" className="h-11 sm:h-9">
                 {t("release")}
               </SubmitButton>
             </ActionForm>
           ) : (
             <ActionForm action={takeActionItem} className="gap-2">
               {hidden}
-              <SubmitButton size="sm" variant="secondary">
+              <SubmitButton size="sm" variant="secondary" className="h-11 sm:h-9">
                 {t("take")}
               </SubmitButton>
             </ActionForm>
@@ -90,7 +90,12 @@ export function ManagePanel({
             <ActionForm action={assignActionItem} className="flex-row items-end gap-2">
               {hidden}
               <Field id={`owner-${key}`} label={t("giveTo")}>
-                <Select name="owner" required defaultValue={ownerId ?? ""} className="h-9 text-sm">
+                <Select
+                  name="owner"
+                  required
+                  defaultValue={ownerId ?? ""}
+                  className="h-11 text-sm sm:h-9"
+                >
                   <option value="" disabled>
                     {t("choosePerson")}
                   </option>
@@ -101,7 +106,7 @@ export function ManagePanel({
                   ))}
                 </Select>
               </Field>
-              <SubmitButton size="sm" variant="secondary">
+              <SubmitButton size="sm" variant="secondary" className="h-11 sm:h-9">
                 {t("give")}
               </SubmitButton>
             </ActionForm>
@@ -109,7 +114,7 @@ export function ManagePanel({
           {snoozed ? (
             <ActionForm action={unsnoozeActionItem} className="gap-2">
               {hidden}
-              <SubmitButton size="sm" variant="secondary">
+              <SubmitButton size="sm" variant="secondary" className="h-11 sm:h-9">
                 {t("unsnooze")}
               </SubmitButton>
             </ActionForm>
@@ -117,16 +122,16 @@ export function ManagePanel({
             <ActionForm action={snoozeActionItem} className="flex-row flex-wrap items-end gap-2">
               {hidden}
               <Field id={`for-${key}`} label={t("snoozeFor")}>
-                <Select name="for" defaultValue="1" className="h-9 text-sm">
+                <Select name="for" defaultValue="1" className="h-11 text-sm sm:h-9">
                   <option value="1">{t("snoozeOptions.1")}</option>
                   <option value="4">{t("snoozeOptions.4")}</option>
                   <option value="tomorrow">{t("snoozeOptions.tomorrow")}</option>
                 </Select>
               </Field>
               <Field id={`note-${key}`} label={t("snoozeNote")}>
-                <Input name="note" maxLength={200} className="h-9 text-sm" />
+                <Input name="note" maxLength={200} className="h-11 text-sm sm:h-9" />
               </Field>
-              <SubmitButton size="sm" variant="secondary">
+              <SubmitButton size="sm" variant="secondary" className="h-11 sm:h-9">
                 {t("snooze")}
               </SubmitButton>
             </ActionForm>

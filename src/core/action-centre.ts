@@ -1,3 +1,4 @@
+import { lateBy, type Late } from "./late-by";
 /**
  * Action Centre helpers shared by the page, the overview widget and the staff
  * home. Pure functions (no database) so they can be unit-tested.
@@ -109,4 +110,23 @@ export function countByArea(items: ActionItem[], now = Date.now()): Record<Actio
 export function hoursOpen(dueAt: string | null, now = Date.now()): number {
   if (!dueAt) return 0;
   return Math.max(0, Math.floor((now - Date.parse(dueAt)) / 3_600_000));
+}
+
+/**
+ * How an item row looks (the Overview's urgent treatment): critical or overdue rows are red,
+ * important rows amber, the rest the accent. The pill gives the priority as a word; `late`
+ * says how late an overdue item is. The words themselves come from the messages file.
+ */
+export function actionRowView(
+  item: Pick<ActionItem, "severity" | "due_at">,
+  now: number,
+): {
+  tone: "danger" | "warning" | "accent";
+  pill: "critical" | "warning" | "neutral";
+  late: Late | null;
+} {
+  const late = lateBy(item.due_at, now);
+  const pill = item.severity === 1 ? "critical" : item.severity === 2 ? "warning" : "neutral";
+  const tone = item.severity === 1 || late ? "danger" : item.severity === 2 ? "warning" : "accent";
+  return { tone, pill, late };
 }

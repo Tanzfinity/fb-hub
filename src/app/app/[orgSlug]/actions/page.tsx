@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import Link from "@/components/ui/link";
 import { getActionItems, ManagedActionList } from "@/components/action-centre/action-list";
 import { CheckboxTile } from "@/components/ui/checkbox-tile";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { HeroCard } from "@/components/ui/hero-card";
+import { LIST_ICON_TONE, ListRow, ListRows } from "@/components/ui/list-row";
+import { queueFigures } from "@/core/hero-figures";
 import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { Field, Input, Textarea } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
@@ -26,12 +29,13 @@ import {
 import { saveActionSettings } from "@/core/action-centre-actions";
 import { cn } from "@/lib/utils";
 
+/** Filter chips in the section-tab pill style: the chosen one turquoise with dark ink. */
 function chipClass(active: boolean) {
   return cn(
-    "rounded-full border px-3 py-1.5 text-sm font-semibold",
+    "flex h-11 items-center rounded-full px-4 text-sm whitespace-nowrap transition-colors sm:h-10",
     active
-      ? "border-primary bg-primary text-primary-foreground"
-      : "border-border bg-surface text-foreground hover:bg-surface-muted",
+      ? "bg-hero text-hero-foreground font-bold"
+      : "bg-surface-muted text-foreground hover:bg-tint font-medium",
   );
 }
 
@@ -105,6 +109,12 @@ export default async function ActionCentrePage({
     area,
     ownerId: mine ? ws.user.id : null,
   });
+  // The hero counts everything open at this property scope, whatever area or owner is chosen.
+  const hero = queueFigures(
+    filterActionItems(items ?? [], { locationId, area: null, ownerId: null }).open,
+    (i) => i.severity === 1,
+  );
+  const heroTarget = hero.firstUrgent ?? hero.first;
   const href = (over: Record<string, string | null>) => {
     const q = new URLSearchParams();
     const next = { scope: all ? "all" : null, area, owner: mine ? "me" : null, ...over };
@@ -122,144 +132,181 @@ export default async function ActionCentrePage({
       />
       <WorkflowTabs ws={ws} />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("needsAttention")}</CardTitle>
-          {manage ? <CardDescription>{t("manageHint")}</CardDescription> : null}
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <nav aria-label={t("filters.label")} className="flex flex-col gap-2">
-            {properties.length > 1 ? (
-              <div className="flex flex-wrap gap-2">
-                <Link
-                  href={href({ scope: null })}
-                  className={chipClass(!all)}
-                  aria-current={!all ? "true" : undefined}
-                >
-                  {current?.name ?? t("filters.thisProperty")}
-                </Link>
-                <Link
-                  href={href({ scope: "all" })}
-                  className={chipClass(all)}
-                  aria-current={all ? "true" : undefined}
-                >
-                  {t("filters.allProperties")}
-                </Link>
-              </div>
-            ) : null}
+      {loadFailed ? null : (
+        <HeroCard
+          title={t("hero.title")}
+          value={hero.count}
+          pill={
+            hero.urgent
+              ? { label: t("hero.urgent", { count: hero.urgent }), tone: "danger" }
+              : undefined
+          }
+          zeroNote={t("hero.none")}
+          href={heroTarget ? `/app/${orgSlug}${heroTarget.link}` : "#needs-attention"}
+          linkLabel={heroTarget ? t("hero.linkFirst") : t("hero.linkList")}
+          className="max-w-xl"
+        />
+      )}
+      <section
+        id="needs-attention"
+        aria-labelledby="needs-attention-title"
+        className="flex scroll-mt-24 flex-col gap-4"
+      >
+        <div className="flex flex-col gap-1">
+          <h2 id="needs-attention-title" className="text-lg font-extrabold tracking-tight">
+            {t("needsAttention")}
+          </h2>
+          {manage ? <p className="text-muted-foreground text-sm">{t("manageHint")}</p> : null}
+        </div>
+        <nav aria-label={t("filters.label")} className="flex flex-col gap-2">
+          {properties.length > 1 ? (
             <div className="flex flex-wrap gap-2">
               <Link
-                href={href({ area: null })}
-                className={chipClass(!area)}
-                aria-current={!area ? "true" : undefined}
+                href={href({ scope: null })}
+                className={chipClass(!all)}
+                aria-current={!all ? "true" : undefined}
               >
-                {t("filters.everything")}
+                {current?.name ?? t("filters.thisProperty")}
               </Link>
-              {ACTION_AREAS.map((a) => (
-                <Link
-                  key={a}
-                  href={href({ area: a })}
-                  className={chipClass(area === a)}
-                  aria-current={area === a ? "true" : undefined}
-                >
-                  {t(`areas.${a}`)} ({counts[a]})
-                </Link>
-              ))}
-              {manage ? (
-                <Link
-                  href={href({ owner: mine ? null : "me" })}
-                  className={chipClass(mine)}
-                  aria-current={mine ? "true" : undefined}
-                >
-                  {t("filters.givenToMe")}
-                </Link>
-              ) : null}
+              <Link
+                href={href({ scope: "all" })}
+                className={chipClass(all)}
+                aria-current={all ? "true" : undefined}
+              >
+                {t("filters.allProperties")}
+              </Link>
             </div>
-          </nav>
-          {loadFailed ? (
-            <Alert tone="warning">{t("loadFailed")}</Alert>
-          ) : (
-            <ManagedActionList
-              ws={ws}
-              items={openItems}
-              manage={manage}
-              assignees={assignees}
-              meId={ws.user.id}
-              emptyTitle={area || mine ? t("emptyFiltered") : undefined}
-            />
-          )}
-        </CardContent>
-      </Card>
+          ) : null}
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href={href({ area: null })}
+              className={chipClass(!area)}
+              aria-current={!area ? "true" : undefined}
+            >
+              {t("filters.everything")}
+            </Link>
+            {ACTION_AREAS.map((a) => (
+              <Link
+                key={a}
+                href={href({ area: a })}
+                className={chipClass(area === a)}
+                aria-current={area === a ? "true" : undefined}
+              >
+                {t(`areas.${a}`)} ({counts[a]})
+              </Link>
+            ))}
+            {manage ? (
+              <Link
+                href={href({ owner: mine ? null : "me" })}
+                className={chipClass(mine)}
+                aria-current={mine ? "true" : undefined}
+              >
+                {t("filters.givenToMe")}
+              </Link>
+            ) : null}
+          </div>
+        </nav>
+        {loadFailed ? (
+          <Alert tone="warning">{t("loadFailed")}</Alert>
+        ) : (
+          <ManagedActionList
+            ws={ws}
+            items={openItems}
+            manage={manage}
+            assignees={assignees}
+            meId={ws.user.id}
+            emptyTitle={area || mine ? t("emptyFiltered") : undefined}
+          />
+        )}
+      </section>
 
       {snoozed.length ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("snoozedTitle", { count: snoozed.length })}</CardTitle>
-            <CardDescription>{t("snoozedDescription")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ManagedActionList
-              ws={ws}
-              items={snoozed}
-              manage={manage}
-              assignees={assignees}
-              meId={ws.user.id}
-            />
-          </CardContent>
-        </Card>
+        <section aria-labelledby="snoozed-title" className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1">
+            <h2 id="snoozed-title" className="text-lg font-extrabold tracking-tight">
+              {t("snoozedTitle", { count: snoozed.length })}
+            </h2>
+            <p className="text-muted-foreground text-sm">{t("snoozedDescription")}</p>
+          </div>
+          <ManagedActionList
+            ws={ws}
+            items={snoozed}
+            manage={manage}
+            assignees={assignees}
+            meId={ws.user.id}
+          />
+        </section>
       ) : null}
 
-      <Card id="corrective-actions">
-        <CardHeader>
-          <CardTitle>{t("correctiveTitle")}</CardTitle>
-          <CardDescription>{t("correctiveDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          {!open?.length ? (
-            <EmptyState icon={AlertTriangle} title={t("noOpenCorrective")} />
-          ) : (
-            open.map((ca) => (
-              <div
-                key={ca.id}
-                className="border-border border-l-danger rounded-md border border-l-4 p-4"
-              >
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="font-semibold">{ca.title}</p>
-                  <Badge tone="danger">{t("open")}</Badge>
+      <section
+        id="corrective-actions"
+        aria-labelledby="corrective-title"
+        className="flex scroll-mt-24 flex-col gap-3"
+      >
+        <div className="flex flex-col gap-1">
+          <h2 id="corrective-title" className="text-lg font-extrabold tracking-tight">
+            {t("correctiveTitle")}
+          </h2>
+          <p className="text-muted-foreground text-sm">{t("correctiveDescription")}</p>
+        </div>
+        {!open?.length ? (
+          <EmptyState icon={AlertTriangle} title={t("noOpenCorrective")} />
+        ) : (
+          <ListRows>
+            {open.map((ca) => (
+              <li key={ca.id} className="flex gap-3 px-4 py-3">
+                <span
+                  className={cn(
+                    "inline-flex size-9 shrink-0 items-center justify-center rounded-full [&_svg]:size-4",
+                    LIST_ICON_TONE.danger,
+                  )}
+                >
+                  <AlertTriangle aria-hidden />
+                </span>
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-bold break-words">{ca.title}</p>
+                    <Badge tone="danger">{t("open")}</Badge>
+                  </div>
+                  <p className="text-muted-foreground text-[13px]">
+                    {[
+                      ca.location_id ? site.get(ca.location_id) : null,
+                      formatDateTime(ca.created_at),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                  {ca.details ? (
+                    <p className="max-w-[70ch] text-sm break-words">{ca.details}</p>
+                  ) : null}
+                  {canResolve ? (
+                    <ActionForm action={resolveCorrectiveAction} className="mt-2">
+                      <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
+                      <input type="hidden" name="actionId" value={ca.id} />
+                      <Field
+                        id={`res-${ca.id}`}
+                        label={t("resolutionLabel")}
+                        hint={t("resolutionHint")}
+                      >
+                        <Textarea
+                          name="resolution"
+                          required
+                          minLength={3}
+                          maxLength={2000}
+                          className="min-h-20"
+                        />
+                      </Field>
+                      <SubmitButton size="md" className="self-start">
+                        {t("resolve")}
+                      </SubmitButton>
+                    </ActionForm>
+                  ) : null}
                 </div>
-                <p className="text-muted-foreground mt-1 text-sm">
-                  {[ca.location_id ? site.get(ca.location_id) : null, formatDateTime(ca.created_at)]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
-                {ca.details ? <p className="mt-2 text-sm">{ca.details}</p> : null}
-                {canResolve ? (
-                  <ActionForm action={resolveCorrectiveAction} className="mt-3">
-                    <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
-                    <input type="hidden" name="actionId" value={ca.id} />
-                    <Field
-                      id={`res-${ca.id}`}
-                      label={t("resolutionLabel")}
-                      hint={t("resolutionHint")}
-                    >
-                      <Textarea
-                        name="resolution"
-                        required
-                        minLength={3}
-                        maxLength={2000}
-                        className="min-h-20"
-                      />
-                    </Field>
-                    <SubmitButton size="md" className="self-start">
-                      {t("resolve")}
-                    </SubmitButton>
-                  </ActionForm>
-                ) : null}
-              </div>
-            ))
-          )}
-        </CardContent>
-      </Card>
+              </li>
+            ))}
+          </ListRows>
+        )}
+      </section>
 
       {canSettings ? (
         <Card id="escalation">
@@ -306,23 +353,22 @@ export default async function ActionCentrePage({
       ) : null}
 
       {resolved?.length ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("recentlyResolved")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="divide-border flex flex-col divide-y">
-              {resolved.map((ca) => (
-                <li key={ca.id} className="py-3 text-sm">
-                  <p className="font-medium">{ca.title}</p>
-                  <p className="text-muted-foreground">
-                    {ca.resolution} · {formatDateTime(ca.resolved_at)}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
+        <section aria-labelledby="resolved-title" className="flex flex-col gap-3">
+          <h2 id="resolved-title" className="text-lg font-extrabold tracking-tight">
+            {t("recentlyResolved")}
+          </h2>
+          <ListRows>
+            {resolved.map((ca) => (
+              <ListRow
+                key={ca.id}
+                icon={CheckCircle2}
+                fullTitle
+                title={ca.title}
+                meta={[ca.resolution, formatDateTime(ca.resolved_at)].filter(Boolean).join(" · ")}
+              />
+            ))}
+          </ListRows>
+        </section>
       ) : null}
     </div>
   );

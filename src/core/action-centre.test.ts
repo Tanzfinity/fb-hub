@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  actionRowView,
   areaOf,
   countByArea,
   filterActionItems,
@@ -63,5 +64,35 @@ describe("Action Centre filters", () => {
     expect(hoursOpen("2026-12-04T06:30:00Z", NOW)).toBe(5);
     expect(hoursOpen("2026-12-05T06:30:00Z", NOW)).toBe(0);
     expect(hoursOpen(null, NOW)).toBe(0);
+  });
+});
+
+describe("actionRowView", () => {
+  const now = Date.parse("2026-12-07T12:00:00Z");
+  const H = 3_600_000;
+  it("critical items are a red row with the solid Critical pill", () => {
+    expect(actionRowView({ severity: 1, due_at: null }, now)).toEqual({
+      tone: "danger",
+      pill: "critical",
+      late: null,
+    });
+  });
+  it("an overdue item is red and says how late, whatever its priority", () => {
+    const v = actionRowView({ severity: 3, due_at: new Date(now - 3 * H).toISOString() }, now);
+    expect(v.tone).toBe("danger");
+    expect(v.pill).toBe("neutral");
+    expect(v.late).toEqual({ unit: "hours", n: 3 });
+  });
+  it("important items not yet due are amber; the rest are the accent", () => {
+    const later = new Date(now + H).toISOString();
+    expect(actionRowView({ severity: 2, due_at: later }, now)).toMatchObject({
+      tone: "warning",
+      pill: "warning",
+      late: null,
+    });
+    expect(actionRowView({ severity: 3, due_at: later }, now)).toMatchObject({
+      tone: "accent",
+      pill: "neutral",
+    });
   });
 });
