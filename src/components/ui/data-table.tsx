@@ -6,7 +6,10 @@ import { IconCircle } from "@/components/ui/icon-circle";
 export function Table({ className, ...props }: React.TableHTMLAttributes<HTMLTableElement>) {
   return (
     <table
-      className={cn("w-full border-separate border-spacing-0 text-sm", className)}
+      className={cn(
+        "w-full border-separate border-spacing-0 text-sm tabular-nums sm:text-[15px]",
+        className,
+      )}
       {...props}
     />
   );
@@ -20,11 +23,22 @@ export function TableBody(props: React.HTMLAttributes<HTMLTableSectionElement>) 
   return <tbody {...props} />;
 }
 
-/** Body rows highlight on hover; the last row's cells have no bottom border. */
-export function TableRow({ className, ...props }: React.HTMLAttributes<HTMLTableRowElement>) {
+/**
+ * Body rows highlight on hover; the last row's cells have no bottom border. `tone="danger"`
+ * tints a row outside a limit: pair it with a word in the row, never colour alone.
+ */
+export function TableRow({
+  className,
+  tone,
+  ...props
+}: React.HTMLAttributes<HTMLTableRowElement> & { tone?: "danger" }) {
   return (
     <tr
-      className={cn("hover:bg-tint/45 [&:last-child>:is(td,th)]:border-b-0", className)}
+      className={cn(
+        "hover:bg-tint/45 [&:last-child>:is(td,th)]:border-b-0",
+        tone === "danger" && "bg-danger-tint hover:bg-danger-tint",
+        className,
+      )}
       {...props}
     />
   );
@@ -39,7 +53,7 @@ export function TableHead({
     <th
       scope={scope}
       className={cn(
-        "bg-table-head text-muted-foreground px-3 py-[11px] text-left text-xs font-semibold first:rounded-l-md last:rounded-r-md",
+        "bg-table-head text-muted-foreground px-3 py-[11px] text-left text-xs font-bold first:rounded-l-md last:rounded-r-md",
         className,
       )}
       {...props}
@@ -56,7 +70,7 @@ export function TableRowHead({
   return (
     <th
       scope={scope}
-      className={cn("border-border border-b px-3 py-3 text-left font-medium", className)}
+      className={cn("border-border border-b px-3 py-3 text-left font-semibold", className)}
       {...props}
     />
   );

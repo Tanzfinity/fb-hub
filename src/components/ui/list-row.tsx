@@ -1,0 +1,98 @@
+import * as React from "react";
+import Link from "@/components/ui/link";
+import { ChevronRight, type LucideIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+const iconTone = {
+  accent: "bg-tint text-accent-text",
+  danger: "bg-danger-tint text-danger",
+  warning: "bg-warning-tint text-warning",
+  neutral: "bg-surface-muted text-muted-foreground",
+} as const;
+
+const metaTone = {
+  accent: "text-muted-foreground",
+  danger: "text-danger font-semibold",
+  warning: "text-warning font-semibold",
+  neutral: "text-muted-foreground",
+} as const;
+
+/** The teal chevron at the end of a linked row. Decorative: the row's text names the link. */
+export function RowChevron({ className }: { className?: string }) {
+  return <ChevronRight aria-hidden className={cn("text-accent-text size-4 shrink-0", className)} />;
+}
+
+/**
+ * The one list row used on the dashboard, the Action Centre and module lists: a status-tinted
+ * icon, a bold title, a meta line and (when linked) a chevron. With `href` the whole row is the
+ * link. Use one icon per list; the tone carries the status, the meta text says it in words.
+ */
+export function ListRow({
+  href,
+  icon: Icon,
+  tone = "accent",
+  title,
+  meta,
+  trailing,
+  className,
+}: {
+  href?: string;
+  icon: LucideIcon;
+  tone?: keyof typeof iconTone;
+  title: React.ReactNode;
+  meta?: React.ReactNode;
+  trailing?: React.ReactNode;
+  className?: string;
+}) {
+  const body = (
+    <>
+      <span
+        className={cn(
+          "inline-flex size-9 shrink-0 items-center justify-center rounded-full [&_svg]:size-4",
+          iconTone[tone],
+        )}
+      >
+        <Icon aria-hidden />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-foreground truncate text-sm font-bold sm:text-[15px]">{title}</span>
+        {meta ? <span className={cn("truncate text-[13px]", metaTone[tone])}>{meta}</span> : null}
+      </span>
+      {trailing}
+      {href ? <RowChevron /> : null}
+    </>
+  );
+  const rowClass = cn("flex min-h-14 items-center gap-3 px-4 py-3", className);
+  if (!href) return <div className={rowClass}>{body}</div>;
+  return (
+    <Link
+      href={href}
+      className={cn(rowClass, "hover:bg-surface-muted focus-visible:outline-offset-[-3px]")}
+    >
+      {body}
+    </Link>
+  );
+}
+
+/** Frame for a list of `ListRow`s: 16px corners, a line border and dividers. */
+export function ListRows({
+  label,
+  className,
+  children,
+}: {
+  label?: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <ul
+      aria-label={label}
+      className={cn(
+        "border-border bg-surface divide-border divide-y overflow-hidden rounded-md border",
+        className,
+      )}
+    >
+      {children}
+    </ul>
+  );
+}

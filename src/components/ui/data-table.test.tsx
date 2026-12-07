@@ -83,3 +83,33 @@ describe("table parts", () => {
     expect(head).not.toContain("py-[11px]");
   });
 });
+
+describe("table look", () => {
+  it("gives the header band 12px bold labels and rows 15px text", () => {
+    const head = renderToStaticMarkup(
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>When</TableHead>
+          </TableRow>
+        </TableHeader>
+      </Table>,
+    );
+    expect(head).toContain("text-xs");
+    expect(head).toContain("font-bold");
+    expect(head).toContain("sm:text-[15px]");
+  });
+
+  it("tints a row outside a limit", () => {
+    const row = renderToStaticMarkup(
+      <table>
+        <tbody>
+          <TableRow tone="danger">
+            <TableCell>9.1°C</TableCell>
+          </TableRow>
+        </tbody>
+      </table>,
+    );
+    expect(row).toContain("bg-danger-tint");
+  });
+});

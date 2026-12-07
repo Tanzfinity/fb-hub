@@ -1,0 +1,54 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { ClipboardCheck } from "lucide-react";
+import { describe, expect, it } from "vitest";
+import { ListRow, ListRows, RowChevron } from "./list-row";
+
+describe("ListRow", () => {
+  it("makes the whole row one link with title and meta", () => {
+    const html = renderToStaticMarkup(
+      <ListRow href="/a" icon={ClipboardCheck} title="Opening checks" meta="Done 07/12 08:40" />,
+    );
+    expect(html.match(/<a /g)).toHaveLength(1);
+    expect(html).toMatch(/<a [^>]*href="\/a"[^>]*>[\s\S]*Opening checks[\s\S]*Done 07\/12 08:40/);
+  });
+
+  it("is a plain row without a link or chevron when there is no href", () => {
+    const html = renderToStaticMarkup(<ListRow icon={ClipboardCheck} title="T" />);
+    expect(html).not.toContain("<a ");
+    expect(html).not.toContain("m9 18 6-6-6-6");
+  });
+
+  it("colours the icon and meta for danger", () => {
+    const html = renderToStaticMarkup(
+      <ListRow href="/a" icon={ClipboardCheck} tone="danger" title="T" meta="Overdue" />,
+    );
+    expect(html).toContain("bg-danger-tint");
+    expect(html).toMatch(/class="[^"]*text-danger[^"]*"[^>]*>Overdue/);
+  });
+
+  it("renders trailing content before the chevron", () => {
+    const html = renderToStaticMarkup(
+      <ListRow href="/a" icon={ClipboardCheck} title="T" trailing={<span>Badge</span>} />,
+    );
+    expect(html.indexOf("Badge")).toBeLessThan(html.lastIndexOf("<svg"));
+  });
+});
+
+describe("RowChevron", () => {
+  it("is decorative", () => {
+    expect(renderToStaticMarkup(<RowChevron />)).toMatch(/<svg[^>]*aria-hidden="true"/);
+  });
+});
+
+describe("ListRows", () => {
+  it("is a list with 16px corners and dividers", () => {
+    const html = renderToStaticMarkup(
+      <ListRows label="Due today">
+        <li>a</li>
+      </ListRows>,
+    );
+    expect(html).toMatch(/<ul[^>]*aria-label="Due today"/);
+    expect(html).toContain("rounded-md");
+    expect(html).toContain("divide-y");
+  });
+});
