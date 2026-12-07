@@ -19,9 +19,10 @@ function tokens(selectorPattern: string): Map<string, string> {
   return map;
 }
 
+const lightTokens = tokens("(?:^|\\n):root");
 const themes = {
-  light: tokens("(?:^|\\n):root"),
-  dark: tokens(':root\\[data-theme="dark"\\]'),
+  light: lightTokens,
+  dark: new Map([...lightTokens, ...tokens(':root\\[data-theme="dark"\\]')]),
 };
 
 function colour(theme: keyof typeof themes, name: string): string {
@@ -81,21 +82,67 @@ describe.each(["light", "dark"] as const)("%s theme contrast", (theme) => {
     ).toBeGreaterThanOrEqual(4.5);
   });
 
-  // Charts: ordinary bars and the "occupied" series use --foreground; today's bar and the
-  // "arrivals" series use --accent. They must stand apart from each other and from the card.
-  it("chart --foreground and --accent are distinguishable (≥3:1)", () => {
+  // Charts: ordinary bars and the first series use --chart-line; today's bar and the second
+  // series use --chart-highlight. They must stand apart from each other and from the card.
+  it("chart --chart-line and --chart-highlight are distinguishable (≥3:1)", () => {
     expect(
-      contrastRatio(colour(theme, "foreground"), colour(theme, "accent")),
+      contrastRatio(colour(theme, "chart-line"), colour(theme, "chart-highlight")),
     ).toBeGreaterThanOrEqual(3);
   });
 
-  it.each(["foreground", "accent"])("chart %s bars stand out on --surface (≥3:1)", (name) => {
+  it.each(["chart-line", "chart-highlight"])("chart %s stands out on --surface (≥3:1)", (name) => {
     expect(contrastRatio(colour(theme, name), colour(theme, "surface"))).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(
+    [
+      "foreground",
+      "muted-foreground",
+      "primary",
+      "accent-text",
+      "danger",
+      "warning",
+      "success",
+      "info",
+    ].flatMap((fg) => ["surface", "background", "surface-muted"].map((bg) => [fg, bg])),
+  )("--%s text is readable on --%s", (fg, bg) => {
+    expect(contrastRatio(colour(theme, fg), colour(theme, bg))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each([
+    ["primary-foreground", "primary"],
+    ["accent-foreground", "accent"],
+    ["hero-foreground", "hero"],
+    ["danger", "danger-tint"],
+    ["warning", "warning-tint"],
+    ["danger-solid-foreground", "danger-solid"],
+    ["danger-foreground", "danger"],
+    ["ink-foreground", "ink"],
+    ["panel-foreground", "panel"],
+  ])("--%s is readable on --%s", (fg, bg) => {
+    expect(contrastRatio(colour(theme, fg), colour(theme, bg))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each([
+    ["input", "surface"],
+    ["input", "surface-muted"],
+    ["ring", "surface"],
+    ["ring", "background"],
+  ])("--%s on --%s is at least 3:1 (borders, focus)", (fg, bg) => {
+    expect(contrastRatio(colour(theme, fg), colour(theme, bg))).toBeGreaterThanOrEqual(3);
   });
 
   it("--muted-foreground is readable on --table-head", () => {
     expect(
       contrastRatio(colour(theme, "muted-foreground"), colour(theme, "table-head")),
     ).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("dark blocks", () => {
+  it("the device-preference block matches the forced dark block", () => {
+    expect([...tokens(':root:not\\(\\[data-theme="light"\\]\\)')]).toEqual([
+      ...tokens(':root\\[data-theme="dark"\\]'),
+    ]);
   });
 });

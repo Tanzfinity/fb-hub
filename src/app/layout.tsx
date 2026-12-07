@@ -1,12 +1,24 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { headers } from "next/headers";
 import { getMessages, getTranslations } from "next-intl/server";
 import { pickClientMessages } from "@/i18n/client-namespaces";
 import "./globals.css";
 
-const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
+const jakarta = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
+});
+// Inter is the public site's typeface (.brand-navy). Not preloaded: only those pages use it.
+const inter = Inter({
+  variable: "--font-inter",
+  subsets: ["latin"],
+  display: "swap",
+  preload: false,
+});
 
 /**
  * Applies the saved theme ("light", "dark" or absent = follow the device) and
@@ -27,8 +39,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f4f6f8" },
-    { media: "(prefers-color-scheme: dark)", color: "#101a29" },
+    { media: "(prefers-color-scheme: light)", color: "#eef6f3" },
+    { media: "(prefers-color-scheme: dark)", color: "#081214" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -44,7 +56,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en-GB"
       data-theme="light"
-      className={`${inter.variable} h-full antialiased`}
+      className={`${jakarta.variable} ${inter.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>

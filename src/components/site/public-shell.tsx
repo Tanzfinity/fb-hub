@@ -16,7 +16,7 @@ export async function PublicShell({
   const t = await getTranslations("legal");
   const Icon = section.icon;
   return (
-    <div className="bg-background flex min-h-full flex-1 flex-col">
+    <div className="brand-navy bg-background flex min-h-full flex-1 flex-col">
       <header className="border-border bg-surface border-b">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-8">
           <div className="flex min-w-0 items-center gap-3">

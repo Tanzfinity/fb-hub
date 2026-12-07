@@ -23,7 +23,7 @@ function tokens(body: string): Map<string, string> {
   return map;
 }
 
-const light = tokens(block(globals, "(?:^|\\n):root"));
+const light = tokens(block(globals, "(?:^|\\n)\\.brand-navy"));
 const pinned = tokens(block(landing, "(?:^|\\n)\\.page"));
 
 /** Every `--token` declared inside any dark-theme block of globals.css. */

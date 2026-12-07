@@ -1,10 +1,12 @@
-/* Landing page: the light marketing palette, pinned so a saved dark theme never darkens it.
-   Every themed token in globals.css is re-declared here with its exact light value, so shared
-   components (Logo, Button, badges) read light values inside the page. Keep in step with globals.css. */
+/* Landing page: the light navy palette, pinned so a saved dark theme never darkens it.
+   Every token of the light .brand-navy scope in globals.css is re-declared here with its exact
+   value, so shared components (Logo, Button, badges) read navy values inside the page. Keep in
+   step with globals.css (landing-palette.test.ts checks it). */
 /* Landing route only: keep the overscroll area light under a saved dark theme. */
 :global(html):has(.page),
 :global(body):has(.page) {
   background: #f4f6f8; /* = light --background */
+  background-image: none;
   color-scheme: light;
 }
 .page {
@@ -50,6 +52,16 @@
   --shadow-lg:
     0 12px 32px rgb(20 38 61 / 0.12), 0 2px 6px rgb(20 38 61 / 0.06); /* = light --shadow-lg */
   --shadow-glow: none; /* = light --shadow-glow */
+  --sea-glass: #8fd3cb; /* = .brand-navy --sea-glass */
+  --navy-deep: #0e1b2c; /* = .brand-navy --navy-deep */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --radius-sm: 10px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  font-family: var(--font-sans);
 
   /* Page box */
   --header-h: 84px;
