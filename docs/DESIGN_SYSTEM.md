@@ -215,6 +215,13 @@ An automated review with axe-core 4.10.3 plus scripted keyboard checks in Chromi
 - Validate employee mobile flows with real staff in Phase 3.
 - Trademark check of the "Taventra Hub" name and mark before launch.
 
+### App layout (Stage 2, 07/12/2026)
+- **Sidebar:** white, 248px (72px collapsed to icons, kept). Items are 44px pills with 15px text and 20px icons; the current page is a turquoise pill (`bg-hero text-hero-foreground`, bold), never white text on turquoise; counts are ink pills. Group pages sit on a hairline guide as smaller pills. The 3px edge marker is gone.
+- **Top bar (desktop):** 44px pill jump box with the field border, property pill with a round ink initials chip, round 44px notifications button with a solid red count (`danger-solid`), round ink account button.
+- **Phone header:** white band with a line under it; the property pill takes the free width; search, notifications and sign-out are round 44px buttons.
+- **Phone tab bar:** floats 12px in from the sides and 14px above the bottom (plus the safe area), 66px high, 22px corners, deep shadow; the current tab is a turquoise pill; counts are ink pills. Page content and toasts sit above it (`main` bottom padding and the notice stack use `6.5rem` plus the safe area).
+- **Shell pages:** More, Search, Notifications and Me have no business-name line under the title; lists sit in 16px frames with 44px rows and teal chevrons; the theme switch is a pill track with the choice in ink.
+
 ## Navigation and charts (plan 3, 06/12/2026)
 
 - **Side menu (List style):** pinned items (Overview, Today, Approvals), then groups as buttons with `aria-expanded` that open a list of pages (indented 40 px with a hairline left border), then the foot (Properties & departments, Settings & permissions, Help). Item text 13 px; icons `size-4.5` (18 px); the top row of the sidebar and the top bar are `h-19` (76 px) on desktop. Open groups are remembered in `localStorage` (`fbhub-nav-groups`); the page works without it.

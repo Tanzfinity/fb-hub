@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Mint redesign: Stage 2 app layouts — 07/12/2026 (branch `claude/mint-redesign`, awaiting owner review)
+- **Sidebar:** 44px pills with 15px text; the current page is a turquoise pill with dark ink; counts are ink pills; collapse to icons kept.
+- **Top bar and phone header:** pill search and property switch, round notifications (solid red count), account and sign-out buttons.
+- **Phone tab bar:** a floating rounded bar with the current tab as a turquoise pill; page content and toasts sit above it. Same five tabs and badges.
+- **More, Search, Notifications, Me:** no business-name line under the title; list rows and links in the Stage 1 style; pill theme switch.
+- **No behaviour change:** navigation entries, permissions, routes, actions and queries are unchanged.
+
 ### Mint redesign: Stage 1 tokens and shared components — 07/12/2026 (owner approved and merged 07/12/2026)
 - **Tokens:** mint, turquoise and white values under the existing names, in light and dark; new `hero`, `panel`, `ai-surface`/`ai-border`, `warning-tint`, `danger-tint`, `danger-solid`, `chart-line`, `chart-highlight` tokens; every text pair measured in `src/lib/contrast.test.ts`.
 - **Font:** Plus Jakarta Sans for the app; Inter only inside the public site.
