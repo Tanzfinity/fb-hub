@@ -563,3 +563,9 @@ body:has(.brand-navy) {
     print-color-adjust: exact;
   }
 }
+
+/* Hero card: a round notch cut from the top-right corner for its arrow link (44px, centred 24px in). */
+.hero-notch {
+  -webkit-mask: radial-gradient(circle at calc(100% - 24px) 24px, transparent 31px, #000 32px);
+  mask: radial-gradient(circle at calc(100% - 24px) 24px, transparent 31px, #000 32px);
+}
