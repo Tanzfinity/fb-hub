@@ -68,7 +68,7 @@ export default async function AssistantSettingsPage({
             <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
             <fieldset className="flex flex-col gap-3">
               <legend className="mb-2 text-sm font-medium">{t("modeLabel")}</legend>
-              <label className="flex items-start gap-3">
+              <label className="flex min-h-11 items-start gap-3">
                 <input
                   type="radio"
                   name="mode"
@@ -81,7 +81,7 @@ export default async function AssistantSettingsPage({
                   <span className="text-muted-foreground text-sm">{t("modePracticeHint")}</span>
                 </span>
               </label>
-              <label className="flex items-start gap-3">
+              <label className="flex min-h-11 items-start gap-3">
                 <input
                   type="radio"
                   name="mode"
