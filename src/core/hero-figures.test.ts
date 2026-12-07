@@ -8,6 +8,8 @@ import {
   publishState,
   stockHeroShown,
   cappedTotal,
+  unreadBriefings,
+  urgentCount,
 } from "./hero-figures";
 
 describe("checksLeft", () => {
@@ -95,5 +97,32 @@ describe("cappedTotal", () => {
     expect(cappedTotal({ leave: 3, swaps: 2 }, { leave: 50, swaps: 50 })).toBe(5);
     expect(cappedTotal({ leave: 50, swaps: 2 }, { leave: 50, swaps: 50 })).toBe("52+");
     expect(cappedTotal({ leave: 0, swaps: 0 }, { leave: 50, swaps: 50 })).toBe(0);
+  });
+});
+
+describe("unreadBriefings", () => {
+  const b = (id: string, requires_ack = true) => ({ id, requires_ack });
+  it("is zero with no briefings", () => {
+    expect(unreadBriefings([], new Set())).toEqual([]);
+  });
+  it("keeps the briefings that need confirming and are not read, in page order", () => {
+    const list = [b("a"), b("b"), b("c"), b("d")];
+    expect(unreadBriefings(list, new Set(["b"])).map((x) => x.id)).toEqual(["a", "c", "d"]);
+  });
+  it("is empty when every briefing is read", () => {
+    expect(unreadBriefings([b("a"), b("b")], new Set(["a", "b"]))).toEqual([]);
+  });
+  it("ignores briefings that do not need confirming", () => {
+    expect(unreadBriefings([b("a", false), b("b")], new Set()).map((x) => x.id)).toEqual(["b"]);
+  });
+});
+
+describe("urgentCount", () => {
+  it("counts urgent items only", () => {
+    expect(urgentCount([])).toBe(0);
+    expect(
+      urgentCount([{ severity: "urgent" }, { severity: "important" }, { severity: "urgent" }]),
+    ).toBe(2);
+    expect(urgentCount([{ severity: "normal" }])).toBe(0);
   });
 });

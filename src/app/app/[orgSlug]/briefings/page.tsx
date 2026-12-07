@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { CheckCircle2, ChevronRight, Megaphone, PenLine } from "lucide-react";
+import { CheckCircle2, Megaphone, PenLine } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { HeroCard } from "@/components/ui/hero-card";
+import { ListRow, ListRows } from "@/components/ui/list-row";
 import { Badge, EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { unreadBriefings } from "@/core/hero-figures";
 import { addDays, formatDate, londonToday } from "@/core/time";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -52,6 +54,11 @@ export default async function BriefingsPage({ params }: PageProps<"/app/[orgSlug
     { key: "today", items: (briefings ?? []).filter((b) => b.briefing_date === today) },
     { key: "earlier", items: (briefings ?? []).filter((b) => b.briefing_date < today) },
   ].filter((g) => g.items.length > 0);
+  // The groups keep the query's order, so the first unread one is the first on the page.
+  const toRead = unreadBriefings(
+    groups.flatMap((g) => g.items),
+    read,
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -70,48 +77,58 @@ export default async function BriefingsPage({ params }: PageProps<"/app/[orgSlug
           ) : undefined
         }
       />
-      {groups.length === 0 ? (
-        <EmptyState icon={Megaphone} title={t("none")} body={t("noneBody")} />
-      ) : (
-        groups.map((g) => (
-          <Card key={g.key}>
-            <CardHeader>
-              <CardTitle>{t(`groups.${g.key}`)}</CardTitle>
-            </CardHeader>
-            <CardContent className="p-0">
-              <ul className="divide-border divide-y">
-                {g.items.map((b) => (
-                  <li key={b.id}>
-                    <Link
+      <HeroCard
+        title={t("hero.title")}
+        value={toRead.length}
+        note={t("hero.note")}
+        zeroNote={t("hero.none")}
+        href={toRead[0] ? `${base}/${toRead[0].id}` : "#briefings"}
+        linkLabel={toRead[0] ? t("hero.linkFirst") : t("hero.linkList")}
+        className="max-w-xl"
+      />
+      {/* The hero's arrow goes to #briefings, so the anchor wraps the lists and the empty state alike. */}
+      <div id="briefings" className="flex scroll-mt-24 flex-col gap-6">
+        {groups.length === 0 ? (
+          <EmptyState icon={Megaphone} title={t("none")} body={t("noneBody")} />
+        ) : (
+          groups.map((g) => (
+            <section key={g.key} aria-labelledby={`group-${g.key}`} className="flex flex-col gap-3">
+              <h2 id={`group-${g.key}`} className="text-lg font-extrabold tracking-tight">
+                {t(`groups.${g.key}`)}
+              </h2>
+              <ListRows>
+                {g.items.map((b) => {
+                  const unread = b.requires_ack && !read.has(b.id);
+                  return (
+                    <ListRow
+                      key={b.id}
                       href={`${base}/${b.id}`}
-                      className="hover:bg-surface-muted flex items-center gap-3 px-4 py-3 sm:px-6"
-                    >
-                      <div className="flex min-w-0 flex-1 flex-col gap-1">
-                        <span className="truncate font-semibold">{b.title}</span>
-                        <span className="text-muted-foreground text-xs">
-                          {formatDate(b.briefing_date)} ·{" "}
-                          {b.location_id ? site.get(b.location_id) : t("everyProperty")}
-                        </span>
-                      </div>
-                      {b.requires_ack ? (
-                        read.has(b.id) ? (
-                          <Badge tone="success">
-                            <CheckCircle2 aria-hidden />
-                            {t("read")}
-                          </Badge>
-                        ) : (
-                          <Badge tone="warning">{t("unread")}</Badge>
-                        )
-                      ) : null}
-                      <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
-        ))
-      )}
+                      icon={Megaphone}
+                      tone={unread ? "warning" : "accent"}
+                      title={b.title}
+                      meta={`${formatDate(b.briefing_date)} · ${
+                        b.location_id ? (site.get(b.location_id) ?? "") : t("everyProperty")
+                      }`}
+                      trailing={
+                        b.requires_ack ? (
+                          unread ? (
+                            <Badge tone="warning">{t("unread")}</Badge>
+                          ) : (
+                            <Badge tone="success">
+                              <CheckCircle2 aria-hidden />
+                              {t("read")}
+                            </Badge>
+                          )
+                        ) : null
+                      }
+                    />
+                  );
+                })}
+              </ListRows>
+            </section>
+          ))
+        )}
+      </div>
     </div>
   );
 }

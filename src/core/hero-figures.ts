@@ -75,3 +75,16 @@ export function cappedTotal<K extends string>(
   const total = keys.reduce((n, k) => n + counts[k], 0);
   return keys.some((k) => counts[k] > 0 && counts[k] >= limits[k]) ? `${total}+` : total;
 }
+
+/** Briefings: the ones that need confirming and that the person has not read, in page order (the first is the hero's link). */
+export function unreadBriefings<T extends { id: string; requires_ack: boolean }>(
+  list: T[],
+  read: Set<string>,
+): T[] {
+  return list.filter((b) => b.requires_ack && !read.has(b.id));
+}
+
+/** Handovers: open issues marked urgent, for the hero's red pill. */
+export function urgentCount(items: { severity: string }[]): number {
+  return items.filter((i) => i.severity === "urgent").length;
+}

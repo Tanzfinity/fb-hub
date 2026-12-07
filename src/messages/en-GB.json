@@ -2023,7 +2023,16 @@
       "title": "Give the briefing a headline (3 to 120 characters).",
       "body": "Write the briefing (up to 4,000 characters).",
       "generic": "Please check the briefing details."
-    }
+    },
+    "hero": {
+      "title": "To read",
+      "note": "Briefings you need to confirm you've read",
+      "none": "You've read every briefing",
+      "linkFirst": "Open the first briefing to read",
+      "linkList": "See the briefings"
+    },
+    "askAssistant": "Ask the assistant about this briefing",
+    "askQuestion": "What do I need to know about “{title}”?"
   },
   "staffHome": {
     "reportIssue": "Report an issue",

@@ -42,6 +42,8 @@ export const gates = {
   assistant: (ws: Workspace) =>
     on(ws, "assistant") &&
     (can(ws, "assistant.ask") || can(ws, "assistant.copilot") || can(ws, "assistant.manage")),
+  /** The Copilot page itself: the module on and the Copilot permission (as its menu item). */
+  copilot: (ws: Workspace) => on(ws, "assistant") && can(ws, "assistant.copilot"),
 } as const;
 
 /** Labour is per property: in "All properties" the tile asks for one. */

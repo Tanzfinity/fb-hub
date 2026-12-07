@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { Archive } from "lucide-react";
+import { Archive, CheckCircle2, Sparkles } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
+import Link from "@/components/ui/link";
+import { ListRow, ListRows } from "@/components/ui/list-row";
 import { Alert } from "@/components/ui/feedback";
 import { RichText } from "@/components/ui/rich-text";
 import { ActionForm } from "@/components/forms/action-form";
@@ -13,6 +15,7 @@ import { displayName, listPeople } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, formatDateTime } from "@/core/time";
+import { gates } from "../../_dashboard/gates";
 import { archiveBriefing } from "@/modules/briefings/actions";
 import { BriefingAck } from "@/modules/briefings/components/briefing-ack";
 
@@ -57,6 +60,8 @@ export default async function BriefingPage({
     listPeople(ws),
   ]);
   const myAck = (acks ?? []).find((a) => a.user_id === ws.user.id);
+  // The same rule as the Copilot's menu item; the Copilot page checks it again.
+  const copilot = gates.copilot(ws);
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
@@ -79,10 +84,23 @@ export default async function BriefingPage({
       {b.archived_at ? <Alert tone="info">{t("archivedNotice")}</Alert> : null}
 
       <Card>
-        <CardContent className="pt-6">
+        {/* Reading view: 16px text, lines no longer than 70 characters. */}
+        <CardContent className="max-w-[70ch] pt-6 text-base leading-7">
           <RichText text={b.body} />
         </CardContent>
       </Card>
+
+      {copilot ? (
+        <Link
+          href={`/app/${slug}/assistant/copilot?q=${encodeURIComponent(
+            t("askQuestion", { title: b.title }),
+          )}`}
+          className="bg-tint text-tint-foreground inline-flex min-h-11 items-center gap-2 self-start rounded-full px-4 text-sm font-semibold hover:brightness-95"
+        >
+          <Sparkles className="size-4" aria-hidden />
+          {t("askAssistant")}
+        </Link>
+      ) : null}
 
       {b.requires_ack && !b.archived_at && b.published_by !== ws.user.id ? (
         <BriefingAck
@@ -93,37 +111,35 @@ export default async function BriefingPage({
       ) : null}
 
       {publisher ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("readBy", { count: (acks ?? []).length })}</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            {acks?.length ? (
-              <ul className="flex flex-col gap-1 text-sm">
-                {acks.map((a) => (
-                  <li key={a.user_id} className="flex justify-between gap-3">
-                    <span className="font-medium">{displayName(people, a.user_id)}</span>
-                    <span className="text-muted-foreground">
-                      {formatDateTime(a.acknowledged_at)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-muted-foreground text-sm">{t("noReadsYet")}</p>
-            )}
-            {!b.archived_at ? (
-              <ActionForm action={archiveBriefing}>
-                <input type="hidden" name="orgSlug" value={slug} />
-                <input type="hidden" name="briefingId" value={b.id} />
-                <SubmitButton variant="secondary" size="sm" className="self-start">
-                  <Archive aria-hidden />
-                  {t("archive")}
-                </SubmitButton>
-              </ActionForm>
-            ) : null}
-          </CardContent>
-        </Card>
+        <section aria-labelledby="read-by" className="flex flex-col gap-3">
+          <h2 id="read-by" className="text-lg font-extrabold tracking-tight">
+            {t("readBy", { count: (acks ?? []).length })}
+          </h2>
+          {acks?.length ? (
+            <ListRows>
+              {acks.map((a) => (
+                <ListRow
+                  key={a.user_id}
+                  icon={CheckCircle2}
+                  title={displayName(people, a.user_id)}
+                  meta={formatDateTime(a.acknowledged_at)}
+                />
+              ))}
+            </ListRows>
+          ) : (
+            <p className="text-muted-foreground text-sm">{t("noReadsYet")}</p>
+          )}
+          {!b.archived_at ? (
+            <ActionForm action={archiveBriefing}>
+              <input type="hidden" name="orgSlug" value={slug} />
+              <input type="hidden" name="briefingId" value={b.id} />
+              <SubmitButton variant="secondary" size="sm" className="self-start">
+                <Archive aria-hidden />
+                {t("archive")}
+              </SubmitButton>
+            </ActionForm>
+          ) : null}
+        </section>
       ) : null}
     </div>
   );
