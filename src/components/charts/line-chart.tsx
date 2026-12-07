@@ -6,7 +6,8 @@ import { ChartPeriod, Grid, H, PLOT, W, XLabels, xOf, yOf } from "./frame";
 /**
  * One value per day as a line in the chart colour with a soft area under it. Days with no
  * value break the line. An optional callout names one point (for example "202 today"); an
- * optional limit draws a dashed red line with its label (for example "Limit 8°C").
+ * optional limit draws a dashed red line with its label (for example "Limit 8°C"). The line is
+ * decorative, so the `summary` must state the limit in words.
  */
 export function LineChart({
   data,
@@ -89,7 +90,7 @@ export function LineChart({
               x={PLOT.right}
               y={yOf(limit.value, max) - 4}
               textAnchor="end"
-              className="fill-danger text-[10px] font-bold"
+              className="fill-danger text-[12px] font-bold"
             >
               {limit.label}
             </text>

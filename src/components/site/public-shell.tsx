@@ -32,7 +32,12 @@ export async function PublicShell({
             </Link>
           </div>
           <nav aria-label={section.navLabel} className="flex items-center gap-2">
-            <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
+            <Button
+              asChild
+              variant="ghost"
+              size="sm"
+              className="text-foreground hover:bg-surface-muted hidden font-semibold sm:inline-flex"
+            >
               <Link href="/sign-in">{t("nav.signIn")}</Link>
             </Button>
             <Button asChild variant="primary" size="sm">

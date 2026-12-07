@@ -9,6 +9,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Font:** Plus Jakarta Sans for the app; Inter only inside the public site.
 - **Public site unchanged:** `.brand-navy` keeps the navy colours, Inter and radii on help, legal, integrations and demo; the landing page pins the same values.
 - **Components:** pill buttons; `StatusBadge` and critical/draft/due-soon/overdue badge tones; 24px cards; `StatTile` hero variant and period label; fields with 16px phone text and a 2px error border; pill and underline tabs; new `LinkTabs`; page titles 32px extra-bold with the context line under the title; danger table rows; new `ListRow`; striped chart bars, today pill, limit line, period label; new presentational `AssistantPanel` and `InsightLine`.
+- **Review fixes:** card padding comes from one `--card-pad` value so `p-0` and `pb-2` on a card's header or content work at every width; the sign-in panel shows a turquoise focus ring; the help, legal and integrations headers keep their navy ghost buttons; the hero stat tile's pill is opaque; segmented tabs are 44px high on phones; `ListRows` wraps each row in a list item; the chart limit label is 12px; navy pages have a navy page background behind them.
 - **No behaviour change:** no SQL, server action, route, permission or integration changes.
 
 ### Mint redesign: Stage 0 baseline — 07/12/2026 (owner approved the staged plan)

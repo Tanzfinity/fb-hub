@@ -74,7 +74,7 @@ export function ListRow({
   );
 }
 
-/** Frame for a list of `ListRow`s: 16px corners, a line border and dividers. */
+/** Frame for a list of `ListRow`s: 16px corners, a line border and dividers. Each child is put in its own `<li>`. */
 export function ListRows({
   label,
   className,
@@ -92,7 +92,9 @@ export function ListRows({
         className,
       )}
     >
-      {children}
+      {React.Children.map(children, (child) =>
+        React.isValidElement(child) && child.type === "li" ? child : <li>{child}</li>,
+      )}
     </ul>
   );
 }

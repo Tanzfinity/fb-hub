@@ -24,7 +24,12 @@ export default async function HelpLayout({ children }: LayoutProps<"/help">) {
             </Link>
           </div>
           <nav aria-label={t("nav.label")} className="flex items-center gap-2">
-            <Button asChild variant="ghost" size="sm">
+            <Button
+              asChild
+              variant="ghost"
+              size="sm"
+              className="text-foreground hover:bg-surface-muted font-semibold"
+            >
               <Link href="/sign-in">{t("nav.signIn")}</Link>
             </Button>
             <Button asChild variant="primary" size="sm">

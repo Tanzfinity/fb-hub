@@ -1,12 +1,16 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
+/**
+ * Padding comes from `--card-pad` (16px, 24px from 640px) so one class such as `p-0` or `pb-2`
+ * on a header or content block overrides it at every width.
+ */
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       data-slot="card"
       className={cn(
-        "border-border bg-surface rounded-(--radius-card-phone) border shadow-md sm:rounded-lg",
+        "border-border bg-surface rounded-(--radius-card-phone) border shadow-md [--card-pad:1rem] sm:rounded-lg sm:[--card-pad:1.5rem]",
         className,
       )}
       {...props}
@@ -26,7 +30,7 @@ export function CardHeader({
   if (action) {
     return (
       <div
-        className={cn("flex flex-row flex-wrap items-start gap-3 p-4 sm:p-6", className)}
+        className={cn("flex flex-row flex-wrap items-start gap-3 p-(--card-pad)", className)}
         {...props}
       >
         <div className="flex min-w-0 flex-1 basis-48 flex-col gap-1">{children}</div>
@@ -35,7 +39,7 @@ export function CardHeader({
     );
   }
   return (
-    <div className={cn("flex flex-col gap-1 p-4 sm:p-6", className)} {...props}>
+    <div className={cn("flex flex-col gap-1 p-(--card-pad)", className)} {...props}>
       {children}
     </div>
   );
@@ -55,5 +59,5 @@ export function CardDescription({
 }
 
 export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("px-4 pb-4 sm:px-6 sm:pb-6", className)} {...props} />;
+  return <div className={cn("px-(--card-pad) pb-(--card-pad)", className)} {...props} />;
 }

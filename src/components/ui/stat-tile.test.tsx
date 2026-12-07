@@ -34,6 +34,19 @@ describe("StatTile", () => {
     expect(html).toContain("Now");
   });
 
+  it("gives the pill an opaque background on the hero tile", () => {
+    const html = renderToStaticMarkup(
+      <StatTile
+        icon={Users}
+        label="Needs you now"
+        value="4"
+        variant="hero"
+        pill={{ text: "Up", tone: "danger" }}
+      />,
+    );
+    expect(html).toMatch(/<span[^>]*bg-surface[^>]*>Up</);
+  });
+
   it("shows a period label on a plain tile", () => {
     const html = renderToStaticMarkup(
       <StatTile icon={Users} label="Covers" value="80" period="Last 7 days" />,

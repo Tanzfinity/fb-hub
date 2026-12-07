@@ -1,3 +1,4 @@
+import { Wrench } from "lucide-react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ClipboardCheck } from "lucide-react";
 import { describe, expect, it } from "vitest";
@@ -50,5 +51,15 @@ describe("ListRows", () => {
     expect(html).toMatch(/<ul[^>]*aria-label="Due today"/);
     expect(html).toContain("rounded-md");
     expect(html).toContain("divide-y");
+  });
+
+  it("wraps each row in a list item", () => {
+    const html = renderToStaticMarkup(
+      <ListRows>
+        <ListRow icon={Wrench} title="One" />
+        <ListRow icon={Wrench} title="Two" />
+      </ListRows>,
+    );
+    expect(html.match(/<li/g)).toHaveLength(2);
   });
 });

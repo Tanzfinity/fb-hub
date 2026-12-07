@@ -64,7 +64,11 @@ export function StatTile({
           >
             {value}
           </span>
-          {pill ? <Badge tone={pill.tone}>{pill.text}</Badge> : null}
+          {pill ? (
+            <Badge tone={pill.tone} className={hero ? "bg-surface" : undefined}>
+              {pill.text}
+            </Badge>
+          ) : null}
         </p>
         {footnote || period ? (
           <p className={cn("mt-0.5 text-xs", !hero && "text-muted-foreground")}>

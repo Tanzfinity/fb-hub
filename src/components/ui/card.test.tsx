@@ -40,13 +40,23 @@ describe("Card", () => {
       </CardHeader>,
     );
     expect(html).not.toContain("flex-row");
-    expect(html).toContain("p-4 sm:p-6");
+    expect(html).toContain("p-(--card-pad)");
+  });
+
+  it("lets a page clear or trim the padding at every width", () => {
+    const content = renderToStaticMarkup(<CardContent className="p-0">T</CardContent>);
+    expect(content).not.toMatch(/sm:p[xb]?-/);
+    expect(content).toContain("p-0");
+    const header = renderToStaticMarkup(<CardHeader className="pb-2">T</CardHeader>);
+    expect(header).not.toMatch(/sm:p-/);
+    expect(header).toContain("pb-2");
   });
 
   it("styles title and content", () => {
     expect(renderToStaticMarkup(<CardTitle>T</CardTitle>)).toContain("font-extrabold");
     expect(renderToStaticMarkup(<CardContent>T</CardContent>)).toContain(
-      "px-4 pb-4 sm:px-6 sm:pb-6",
+      "px-(--card-pad) pb-(--card-pad)",
     );
+    expect(renderToStaticMarkup(<Card>T</Card>)).toContain("sm:[--card-pad:1.5rem]");
   });
 });

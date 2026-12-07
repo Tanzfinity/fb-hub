@@ -17,7 +17,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
   return (
     <div className="flex min-h-full flex-1">
       {/* Brand panel (desktop): real hospitality photos and the app on a phone. */}
-      <aside className="bg-panel text-panel-foreground sticky top-0 hidden h-dvh w-[44%] flex-col gap-6 overflow-hidden p-10 lg:flex xl:gap-8 xl:p-12">
+      <aside className="bg-panel text-panel-foreground sticky top-0 hidden h-dvh w-[44%] flex-col gap-6 overflow-hidden p-10 [--ring:var(--accent)] lg:flex xl:gap-8 xl:p-12">
         <div
           className="pointer-events-none absolute -top-40 -right-40 size-[32rem] rounded-full bg-[radial-gradient(circle,rgb(28_155_145/0.25),transparent_65%)]"
           aria-hidden

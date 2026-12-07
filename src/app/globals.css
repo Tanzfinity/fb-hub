@@ -7,7 +7,7 @@
  * Taventra Hub design tokens — mint, turquoise and white (owner-approved 07/12/2026).
  * See docs/DESIGN_SYSTEM.md. Never use raw colours in components; use these
  * tokens via Tailwind classes (bg-background, text-foreground, bg-primary, …).
- * Every text pair is measured in src/app/tokens-contrast.test.ts.
+ * Every text pair is measured in src/lib/contrast.test.ts.
  *
  * Theme: Light by default (data-theme="light" on <html>). "dark" forces dark; with
  * no attribute ("System" choice) the device preference decides. Set before first
@@ -422,6 +422,19 @@
       transition-duration: 0.01ms !important;
     }
   }
+}
+
+/* Public pages: the page behind a .brand-navy page (overscroll) is navy, not the mint ground. */
+body:has(.brand-navy) {
+  background: #f4f6f8;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body:has(.brand-navy) {
+    background: #101a29;
+  }
+}
+:root[data-theme="dark"] body:has(.brand-navy) {
+  background: #101a29;
 }
 
 @layer components {

@@ -56,6 +56,7 @@ describe("Tabs", () => {
     expect(render("underline")).toContain("border-b");
     expect(listOf("segmented")).toContain("rounded-full");
     expect(render("segmented")).toContain("data-[state=active]:bg-ink");
+    expect(render("segmented")).toMatch(/min-h-11 .*sm:min-h-9/);
     expect(render("underline")).toContain("shadow-[inset_0_-3px_var(--primary)]");
   });
 });
