@@ -1998,7 +1998,15 @@
       "other": "Other food safety"
     },
     "createRepairJob": "Create a repair job",
-    "viewRepairJob": "View repair job"
+    "viewRepairJob": "View repair job",
+    "hero": {
+      "title": "Active issues",
+      "critical": "{count} critical",
+      "none": "No open issues here",
+      "linkCritical": "Open the first critical issue",
+      "linkList": "See the issues"
+    },
+    "loadFailed": "Some of this page couldn't be loaded just now, so it may be incomplete. Refresh the page to try again."
   },
   "briefings": {
     "title": "Daily briefings",

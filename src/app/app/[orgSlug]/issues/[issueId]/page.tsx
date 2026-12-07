@@ -14,12 +14,8 @@ import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime } from "@/core/time";
 import { updateIssue } from "@/modules/incidents/actions";
-import {
-  INCIDENT_SEVERITIES,
-  INCIDENT_STATUSES,
-  SEVERITY_TONE,
-  STATUS_TONE,
-} from "@/modules/incidents/constants";
+import { INCIDENT_SEVERITIES, INCIDENT_STATUSES, STATUS_TONE } from "@/modules/incidents/constants";
+import { issueRowView } from "@/modules/incidents/row-view";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("incidents");
@@ -90,10 +86,8 @@ export default async function IssuePage({
       />
       {reported ? <Alert tone="success">{t("reported")}</Alert> : null}
 
-      <div className="flex flex-wrap gap-2">
-        <Badge tone={SEVERITY_TONE[issue.severity as keyof typeof SEVERITY_TONE]}>
-          {t(`severities.${issue.severity}`)}
-        </Badge>
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge tone={issueRowView(issue).pill}>{t(`severities.${issue.severity}`)}</Badge>
         <Badge tone={STATUS_TONE[issue.status as keyof typeof STATUS_TONE]}>
           {t(`statuses.${issue.status}`)}
         </Badge>
@@ -109,60 +103,62 @@ export default async function IssuePage({
                 ? `/app/${slug}/maintenance/${repairJob.id}`
                 : `/app/${slug}/maintenance/new?source=incident&sourceId=${issue.id}`
             }
-            className="text-primary self-center text-sm font-semibold hover:underline"
+            className="bg-surface-muted text-primary hover:bg-tint inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold sm:min-h-9"
           >
             {repairJob ? t("viewRepairJob") : t("createRepairJob")}
           </Link>
         ) : null}
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("details")}</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          {issue.description ? (
-            <p className="whitespace-pre-wrap">{issue.description}</p>
-          ) : (
-            <p className="text-muted-foreground text-sm">{t("noDescription")}</p>
-          )}
-          {photoUrl ? (
-            <a href={photoUrl} target="_blank" rel="noreferrer" className="self-start">
-              {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL */}
-              <img
-                src={photoUrl}
-                alt={t("photoAlt", { title: issue.title })}
-                className="border-border max-h-80 rounded-md border object-contain"
-              />
-            </a>
-          ) : null}
-          <dl className="grid gap-3 text-sm sm:grid-cols-2">
+      <section aria-labelledby="details-title" className="flex flex-col gap-4">
+        <h2 id="details-title" className="text-lg font-extrabold tracking-tight">
+          {t("details")}
+        </h2>
+        {issue.description ? (
+          <p className="max-w-[70ch] text-base leading-7 break-words whitespace-pre-wrap">
+            {issue.description}
+          </p>
+        ) : (
+          <p className="text-muted-foreground text-sm">{t("noDescription")}</p>
+        )}
+        {photoUrl ? (
+          <a href={photoUrl} target="_blank" rel="noreferrer" className="self-start">
+            {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL */}
+            <img
+              src={photoUrl}
+              alt={t("photoAlt", { title: issue.title })}
+              className="border-border max-h-80 rounded-2xl border object-contain"
+            />
+          </a>
+        ) : null}
+        <dl className="bg-surface-muted grid gap-3 rounded-2xl p-5 text-sm sm:grid-cols-2">
+          <div>
+            <dt className="text-muted-foreground">{t("owner")}</dt>
+            <dd className="font-semibold">
+              {issue.assigned_to ? displayName(people, issue.assigned_to) : t("unassigned")}
+            </dd>
+          </div>
+          {issue.resolved_at ? (
             <div>
-              <dt className="text-muted-foreground">{t("owner")}</dt>
-              <dd className="font-medium">
-                {issue.assigned_to ? displayName(people, issue.assigned_to) : t("unassigned")}
+              <dt className="text-muted-foreground">{t("statuses.resolved")}</dt>
+              <dd className="font-semibold">
+                {t("resolvedBy", {
+                  name: displayName(people, issue.resolved_by),
+                  time: formatDateTime(issue.resolved_at),
+                })}
               </dd>
             </div>
-            {issue.resolved_at ? (
-              <div>
-                <dt className="text-muted-foreground">{t("statuses.resolved")}</dt>
-                <dd className="font-medium">
-                  {t("resolvedBy", {
-                    name: displayName(people, issue.resolved_by),
-                    time: formatDateTime(issue.resolved_at),
-                  })}
-                </dd>
-              </div>
-            ) : null}
-          </dl>
+          ) : null}
           {issue.resolution_notes ? (
-            <div className="bg-surface-muted rounded-md p-3 text-sm">
-              <p className="font-semibold">{t("form.resolutionNotes")}</p>
-              <p className="mt-1 whitespace-pre-wrap">{issue.resolution_notes}</p>
+            <div className="sm:col-span-2">
+              <dt className="text-muted-foreground">{t("form.resolutionNotes")}</dt>
+              <dd className="max-w-[70ch] break-words whitespace-pre-wrap">
+                {issue.resolution_notes}
+              </dd>
             </div>
           ) : null}
-        </CardContent>
-      </Card>
+        </dl>
+      </section>
 
       {canUpdate ? (
         <Card>

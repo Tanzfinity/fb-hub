@@ -1,19 +1,21 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { ChevronRight, Megaphone, TriangleAlert } from "lucide-react";
+import { Megaphone, TriangleAlert } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { IncidentTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge, EmptyState } from "@/components/ui/feedback";
+import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
+import { HeroCard } from "@/components/ui/hero-card";
+import { ListRow, ListRows } from "@/components/ui/list-row";
+import { cappedTotal, queueFigures } from "@/core/hero-figures";
 import { createClient } from "@/lib/supabase/server";
 import { displayName, listPeople } from "@/core/people";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime } from "@/core/time";
 import { getCurrentProperty } from "@/core/properties";
 import { cn } from "@/lib/utils";
-import { SEVERITY_TONE, STATUS_TONE } from "@/modules/incidents/constants";
+import { issueRowView } from "@/modules/incidents/row-view";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("incidents");
@@ -21,6 +23,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const VIEWS = ["active", "resolved", "mine"] as const;
+/** The Active view reads at most this many issues (see the query). */
+const ACTIVE_LIMIT = 1000;
 type View = (typeof VIEWS)[number];
 
 export default async function IssuesPage({
@@ -52,14 +56,14 @@ export default async function IssuesPage({
     .order("reported_at", { ascending: false })
     // Active issues are re-sorted by severity, so read enough that an older
     // critical issue cannot fall outside the window.
-    .limit(view === "active" ? 1000 : 100);
+    .limit(view === "active" ? ACTIVE_LIMIT : 100);
   if (view === "mine") {
     query = query.or(`reported_by.eq.${ws.user.id},assigned_to.eq.${ws.user.id}`);
   } else {
     if (current) query = query.eq("location_id", current.id);
     query = view === "resolved" ? query.eq("status", "resolved") : query.neq("status", "resolved");
   }
-  const [{ data: issues }, people, { data: locations }] = await Promise.all([
+  const [{ data: issues, error: issuesError }, people, { data: locations }] = await Promise.all([
     query,
     listPeople(ws),
     supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id),
@@ -74,6 +78,9 @@ export default async function IssuesPage({
             b.reported_at.localeCompare(a.reported_at),
         )
       : (issues ?? []);
+  // The hero summarises the Active list exactly as shown: unresolved issues at this property.
+  const hero = queueFigures(sorted, (i) => i.severity === "critical");
+  const heroShown = manager && view === "active" && !issuesError;
 
   return (
     <div className="flex flex-col gap-6">
@@ -94,6 +101,23 @@ export default async function IssuesPage({
       />
       <IncidentTabs ws={ws} />
 
+      {heroShown ? (
+        <HeroCard
+          title={t("hero.title")}
+          value={cappedTotal({ active: hero.count }, { active: ACTIVE_LIMIT })}
+          pill={
+            hero.urgent
+              ? { label: t("hero.critical", { count: hero.urgent }), tone: "danger" }
+              : undefined
+          }
+          zeroNote={t("hero.none")}
+          href={hero.firstUrgent ? `${base}/${hero.firstUrgent.id}` : "#issue-list"}
+          linkLabel={hero.firstUrgent ? t("hero.linkCritical") : t("hero.linkList")}
+          className="max-w-xl"
+        />
+      ) : null}
+      {issuesError ? <Alert tone="warning">{t("loadFailed")}</Alert> : null}
+
       {manager ? (
         <nav aria-label={t("viewsLabel")} className="flex flex-wrap gap-2">
           {VIEWS.map((v) => (
@@ -102,7 +126,7 @@ export default async function IssuesPage({
               href={v === "active" ? base : `${base}?view=${v}`}
               aria-current={v === view ? "page" : undefined}
               className={cn(
-                "border-border flex h-9 items-center rounded-full border px-4 text-sm font-medium",
+                "border-border flex h-11 items-center rounded-full border px-4 text-sm font-medium sm:h-9",
                 v === view
                   ? "bg-ink text-ink-foreground border-transparent"
                   : "hover:bg-surface-muted",
@@ -114,59 +138,47 @@ export default async function IssuesPage({
         </nav>
       ) : null}
 
-      {sorted.length === 0 ? (
-        <EmptyState
-          icon={TriangleAlert}
-          title={view === "mine" ? t("noneMine") : t("none")}
-          body={t("noneBody")}
-        />
-      ) : (
-        <Card>
-          <CardContent className="p-0">
-            <ul className="divide-border divide-y">
-              {sorted.map((issue) => (
-                <li key={issue.id}>
-                  <Link
-                    href={`${base}/${issue.id}`}
-                    className="hover:bg-surface-muted flex items-center gap-3 px-4 py-3 sm:px-6"
-                  >
-                    <div className="flex min-w-0 flex-1 flex-col gap-1">
-                      <span className="truncate font-semibold">{issue.title}</span>
-                      <span className="flex flex-wrap items-center gap-1.5">
-                        <Badge tone={SEVERITY_TONE[issue.severity as keyof typeof SEVERITY_TONE]}>
-                          {t(`severities.${issue.severity}`)}
-                        </Badge>
-                        <Badge tone={STATUS_TONE[issue.status as keyof typeof STATUS_TONE]}>
-                          {t(`statuses.${issue.status}`)}
-                        </Badge>
-                        <Badge>
-                          {issue.food_category
-                            ? `${t(`kinds.${issue.kind}`)} · ${t(`foodCategories.${issue.food_category}`)}`
-                            : t(`kinds.${issue.kind}`)}
-                        </Badge>
-                      </span>
-                      <span className="text-muted-foreground text-xs">
-                        {[
-                          site.get(issue.location_id),
-                          formatDateTime(issue.reported_at),
-                          issue.assigned_to
-                            ? t("ownerShort", { name: displayName(people, issue.assigned_to) })
-                            : manager
-                              ? t("unassigned")
-                              : null,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </span>
-                    </div>
-                    <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
-      )}
+      <div id="issue-list" className="scroll-mt-24">
+        {sorted.length === 0 ? (
+          <EmptyState
+            icon={TriangleAlert}
+            title={view === "mine" ? t("noneMine") : t("none")}
+            body={t("noneBody")}
+          />
+        ) : (
+          <ListRows>
+            {sorted.map((issue) => {
+              const row = issueRowView(issue);
+              return (
+                <ListRow
+                  key={issue.id}
+                  href={`${base}/${issue.id}`}
+                  icon={TriangleAlert}
+                  tone={row.tone}
+                  fullTitle
+                  title={issue.title}
+                  meta={[
+                    t(`statuses.${issue.status}`),
+                    issue.food_category
+                      ? `${t(`kinds.${issue.kind}`)} (${t(`foodCategories.${issue.food_category}`)})`
+                      : t(`kinds.${issue.kind}`),
+                    site.get(issue.location_id),
+                    formatDateTime(issue.reported_at),
+                    issue.assigned_to
+                      ? t("ownerShort", { name: displayName(people, issue.assigned_to) })
+                      : manager
+                        ? t("unassigned")
+                        : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  trailing={<Badge tone={row.pill}>{t(`severities.${issue.severity}`)}</Badge>}
+                />
+              );
+            })}
+          </ListRows>
+        )}
+      </div>
     </div>
   );
 }
