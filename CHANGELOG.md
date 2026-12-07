@@ -4,9 +4,17 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Overview: final review fixes (plan 3) — 07/12/2026
+- **Lighter overview:** the calendar's previous/next month now loads just that month through a server action (`loadCalendarMonth`: workspace → events/leave gate → month YYYY-MM checked → read), with a loading state; the `?month=` links still work without JavaScript. The food safety card's 7-day figures (`report_food_safety`, allergen counts) load through `loadFoodSafetyFigures` once the card comes near the screen, not with the page; it keeps its warning on failure. Its checks rows reuse the page's request-cached reads, so `dashboard_checks_week` runs once per page view. No cache spans requests.
+- **More for today** says "At {property}" under "All properties", because its cards show one property.
+- **Jump box:** one character that matches no page no longer opens an empty popup.
+- **Menu groups:** a successful save after a failed one is no longer overridden by the toggle kept in memory.
+- **Docs:** the cookie notice says sign-out is also on the phone under More, and that `fbhub-nav-groups` stores true/false per group; UAT scripts (CHK-01, PEOPLE-01..03, HR-01/06/07, REP-04) and two help guides use the current menu names.
+- Tests: Vitest for the two actions, the food safety card, More for today, the jump box popup and the menu groups store (now isolated per test); `dashboard_checks_test.sql` gains D8 (a member of another business with the module on) and D9 (null dates), 9/9, not yet run.
+
 ### Overview: checks on time (database) — 07/12/2026
 - New SQL function `dashboard_checks_week` (migration `20261207014158_dashboard_checks_week`): scheduled checklists due, completed and completed on time per day and category, for one property or all properties the person can see. It uses the same due and on-time rules as the operations report (today's checklists count only once due or done; on time means completed by the due time, UK time) and the person's own access to properties. The overview's "Checks on time" chart and the opening and closing checks bars (last 7 days) now read it instead of showing their warning.
-- Tests: new `supabase/tests/dashboard_checks_test.sql` (7/7).
+- Tests: new `supabase/tests/dashboard_checks_test.sql` (7/7; 9/9 from 07/12/2026).
 
 ### Sidebar and dashboard redesign (plan 3) — 06/12/2026
 - **Menu:** the side menu is now a grouped List: Overview, Today and Approvals stay at the top, then the groups Shift, Safety, People, Property, Know-how and Reports (a group opens when you select it; open groups are remembered in this browser under `fbhub-nav-groups`), with Properties & departments, Settings & permissions and Help at the foot. Every item keeps exactly its earlier module and permission condition. Phone tabs are unchanged.

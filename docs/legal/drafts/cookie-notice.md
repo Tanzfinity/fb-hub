@@ -1,4 +1,4 @@
-> **Pilot version 1.0** · Last updated 06/12/2026
+> **Pilot version 1.0** · Last updated 07/12/2026
 
 # Cookies and storage notice
 
@@ -19,7 +19,7 @@ When you sign in, we store a sign-in cookie on that browser. How long it lasts d
 
 **Why offer this?** Many people use Taventra Hub on their own phone at the start of each shift. Staying signed in means they do not have to type a password every time they clock in or check the rota. On a shared device you can leave the box unticked. Sensitive areas such as HR and pay also ask for two-step sign-in.
 
-**How to remove them: sign out.** Open your account menu (your initials, top right) and choose **Sign out**. This deletes the sign-in cookie and the `fbhub-remember` cookie from that browser, and also ends your sessions on your other devices. You can also delete them by clearing this site's cookies in your browser settings.
+**How to remove them: sign out.** Open your account menu (your initials, top right), or on your phone under **More**, and choose **Sign out**. This deletes the sign-in cookie and the `fbhub-remember` cookie from that browser, and also ends your sessions on your other devices. You can also delete them by clearing this site's cookies in your browser settings.
 
 **On a shared device** (for example, a tablet in the kitchen), do not tick "Keep me signed in", and always sign out when you finish. Signing out also turns off notifications on that device.
 
@@ -45,7 +45,7 @@ Local storage items stay until they are removed by the app or you clear this sit
 |---|---|---|---|---|
 | `fbhub-theme` | Taventra Hub (first party) | Remembers if you chose **Dark** or **System** colours. Nothing is stored while you use the standard Light colours | Appearance and functionality in line with your preference (para 6) | Until you choose Light (which deletes it) or clear site data |
 | `fbhub-sidebar` | Taventra Hub (first party) | Remembers that you collapsed the side menu. Nothing is stored while the menu is open | Appearance and functionality (para 6) | Until you open the menu again (which deletes it) or clear site data |
-| `fbhub-nav-groups` | Taventra Hub (first party) | Remembers which groups of the side menu (such as Safety or People) you have opened. It is written only when you open or close a group, and contains the names of the open groups | Appearance and functionality in line with your preference (para 6) | Until you clear site data |
+| `fbhub-nav-groups` | Taventra Hub (first party) | Remembers which groups of the side menu (such as Safety or People) you have opened. It is written only when you open or close a group, and stores true (open) or false (closed) for each group you have opened or closed | Appearance and functionality in line with your preference (para 6) | Until you clear site data |
 | `rota.statsOpen` | Taventra Hub (first party) | Remembers that you opened the statistics panel on the rota page. Nothing is stored while the panel is closed | Appearance and functionality (para 6) | Until you close the panel (which deletes it) or clear site data |
 | `fbhub.outbox.v1.`, `fbhub.fs-outbox.v1.` and `fbhub.audit-outbox.v1.`, each followed by your user ID | Taventra Hub (first party) | If you lose your connection while filling in a checklist, a food safety record or an audit, your entries are kept on the device and sent when the connection returns, with the time you made them. One list per person. They contain the entries you made | Strictly necessary: keeping a record of information you entered into the service (para 4(2)(e)(ii)) | Deleted as soon as the entries are sent. If they cannot be sent, until they are sent or you clear site data |
 
