@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "@/components/ui/link";
+import { usePathname } from "next/navigation";
 import { LogOut, Plus, Scale, ShieldCheck } from "lucide-react";
 import { SignOutForm } from "@/components/push/sign-out-form";
 import { cn } from "@/lib/utils";
@@ -48,6 +49,13 @@ export function AccountMenu({
 }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
+  // Close after its links navigate (Settings, Properties are in-app pages).
+  const pathname = usePathname();
+  const [seenPath, setSeenPath] = useState(pathname);
+  if (seenPath !== pathname) {
+    setSeenPath(pathname);
+    setOpen(false);
+  }
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
 

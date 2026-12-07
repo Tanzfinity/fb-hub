@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { TopPanelLink, TopTabLink } from "./nav-link";
-import { activeGroup, type NavEntry, type NavModel } from "./nav-model";
+import { activeGroup, isNavItemActive, type NavEntry, type NavModel } from "./nav-model";
 
 export type TopTabsLabels = {
   main: string;
@@ -69,7 +69,9 @@ export function TopTabs({ model, labels }: { model: NavModel; labels: TopTabsLab
   const toggle = (key: string) => setOpen((o) => (o === key ? null : key));
 
   const folding = model.entries.slice(VISIBLE_AT_LG);
-  const moreCurrent = folding.some((e) => e.kind === "group" && e.key === current);
+  const moreCurrent = folding.some((e) =>
+    e.kind === "group" ? e.key === current : isNavItemActive(e.item, pathname),
+  );
   const moreId = `${idBase}-more`;
 
   return (
@@ -104,6 +106,8 @@ export function TopTabs({ model, labels }: { model: NavModel; labels: TopTabsLab
                   type="button"
                   aria-expanded={isOpen}
                   aria-controls={panelId}
+                  // The current page's link sits in a closed panel: the tab says it holds it.
+                  aria-current={entry.key === current ? "true" : undefined}
                   title={labels.showGroup.replace("{group}", entry.label)}
                   onClick={() => toggle(entry.key)}
                   className={cn(TAB, entry.key === current ? CURRENT : IDLE)}
@@ -132,6 +136,7 @@ export function TopTabs({ model, labels }: { model: NavModel; labels: TopTabsLab
               type="button"
               aria-expanded={open === "more"}
               aria-controls={moreId}
+              aria-current={moreCurrent ? "true" : undefined}
               onClick={() => toggle("more")}
               className={cn(TAB, moreCurrent ? CURRENT : IDLE)}
             >

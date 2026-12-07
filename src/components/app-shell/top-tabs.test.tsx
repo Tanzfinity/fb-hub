@@ -4,7 +4,8 @@ import type { PermissionKey } from "@/core/permissions";
 import { navItemsFor, shapeNav } from "./nav-model";
 import { TopTabs, VISIBLE_AT_LG } from "./top-tabs";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/app/x/rota" }));
+let pathname = "/app/x/rota";
+vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
 
 const model = shapeNav(
   navItemsFor({
@@ -87,7 +88,8 @@ describe("TopTabs", () => {
     const people = buttonFor(markup, "People");
     expect(people).toContain("bg-hero");
     expect(people).toContain("text-hero-foreground");
-    expect(people).not.toContain("aria-current");
+    // The panel is closed, so the tab itself tells screen readers it holds the current page.
+    expect(people).toContain('aria-current="true"');
     expect(buttonFor(markup, "Safety")).not.toContain("bg-hero");
   });
 
@@ -119,6 +121,19 @@ describe("TopTabs", () => {
     ];
     for (const item of all) expect(markup).toContain(`href="${item.href}"`);
     expect(markup).toMatch(/class="hidden xl:block"/);
+  });
+
+  it("lights More when the current page is a folded one-page tab", () => {
+    pathname = "/app/x/reports";
+    try {
+      const folded = folding.some((e) => e.kind === "link" && e.item.href === "/app/x/reports");
+      expect(folded).toBe(true);
+      const more = buttonFor(html(), "More");
+      expect(more).toContain("bg-hero");
+      expect(more).toContain('aria-current="true"');
+    } finally {
+      pathname = "/app/x/rota";
+    }
   });
 
   it("keeps footer pages out of the tabs (they live in the account menu)", () => {

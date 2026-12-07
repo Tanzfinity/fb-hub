@@ -93,17 +93,14 @@ test("Dashboard: menu groups, jump box, overview, small screen and accessibility
     await page.goto(`/app/${slug}`);
   });
 
-  await test.step("the Safety group opens by click and stays open after a reload", async () => {
+  await test.step("the Safety tab opens its panel and Escape closes it", async () => {
     const safety = menu.getByRole("button", { name: "Safety" });
-    if ((await safety.getAttribute("aria-expanded")) !== "true") await safety.click();
+    await safety.click();
     await expect(safety).toHaveAttribute("aria-expanded", "true");
     await expect(menu.getByRole("link", { name: "Food safety" })).toBeVisible();
-    await page.reload();
-    await expect(menu.getByRole("button", { name: "Safety" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
-    await expect(menu.getByRole("link", { name: "Food safety" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(safety).toHaveAttribute("aria-expanded", "false");
+    await expect(safety).toBeFocused();
   });
 
   await test.step("ArrowRight on the Open tab selects Snoozed", async () => {
