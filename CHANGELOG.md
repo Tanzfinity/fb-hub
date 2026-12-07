@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Mint redesign: Stage 0 baseline — 07/12/2026 (owner approved the staged plan)
+- **Branch and checkpoint:** redesign work moves to `claude/mint-redesign`; starting commit `d81e0cb` tagged `pre-mint-redesign` (local tag; this environment cannot push tags).
+- **Baseline:** format, lint, typecheck, 749/749 unit tests, build and the landing e2e (18/18) all pass; the other e2e specs need the E2E test accounts and were not run. All 138 routes checked at 1440 and 390 px, with 48 representative pages also captured in dark mode. Record: `docs/redesign/stage-0-baseline.md`.
+- **Found, not changed:** sideways scroll at 390 px on three pages (rota clocking, rota planning, settings locations); database statement timeouts under load (`action_centre`, `approvals_count`, escalation sweep on the smallest compute size); see the baseline record for the owner's options.
+
 ### Database speed: review follow-ups — 07/12/2026 (owner: "go ahead and fix the 6 small points")
 - **Escalation sweep in one file:** migration `escalation_sweep_full_body` writes the live `private.action_escalation_sweep()` out in full (byte-identical to live; no change in behaviour), so the next change starts from the current body rather than the slower p6a one.
 - **Fewer checks for the sweep:** migration `action_items_lazy_checks`: `private.action_items_for()` now works out each permission, module, date and membership check only when every kind is asked for or a listed kind needs it. Same rows: compared in one rolled-back transaction for the demo owner, general manager, department manager and a team member (all kinds and the 11 operational kinds; same counts and row hashes). Rolled-back sweep run 56 ms → 37 ms (single runs on a small, busy database; treat as indicative).
