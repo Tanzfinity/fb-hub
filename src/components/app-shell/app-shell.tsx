@@ -67,9 +67,9 @@ export async function AppShell({
   return (
     <div className="flex min-h-full flex-1">
       {/* Desktop sidebar */}
-      <div className="bg-surface border-border collapsed:w-[72px] relative z-30 hidden w-64 shrink-0 border-r transition-[width] lg:block print:hidden">
+      <div className="bg-surface border-border collapsed:w-[72px] relative z-30 hidden w-62 shrink-0 border-r transition-[width] lg:block print:hidden">
         <aside className="text-foreground sticky top-0 flex h-dvh flex-col">
-          <div className="collapsed:justify-center collapsed:px-0 flex h-19 shrink-0 items-center px-6">
+          <div className="collapsed:justify-center collapsed:px-0 flex h-19 shrink-0 items-center px-5">
             <Link href={base} aria-label={workspace.organisation.name}>
               <span className="collapsed:hidden">
                 <Logo />

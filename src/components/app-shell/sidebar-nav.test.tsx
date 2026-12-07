@@ -89,8 +89,11 @@ describe("SidebarNav", () => {
     const current = markup.match(/<a [^>]*aria-current="page"[^>]*>/g) ?? [];
     expect(current).toHaveLength(1);
     expect(current[0]).toContain('href="/app/x/rota"');
-    expect(current[0]).toContain("bg-tint");
-    expect(markup).toMatch(/<span [^>]*class="[^"]*bg-primary[^"]*"[^>]*>13<\/span>/);
+    expect(current[0]).toContain("bg-hero");
+    expect(current[0]).toContain("text-hero-foreground");
+    expect(current[0]).toContain("rounded-full");
+    expect(markup).toMatch(/<span [^>]*class="[^"]*bg-ink[^"]*"[^>]*>13<\/span>/);
+    expect(markup).not.toContain("after:w-[3px]");
     expect(markup).toContain('<span class="sr-only"> (13)</span>');
   });
 

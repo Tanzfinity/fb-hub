@@ -97,9 +97,8 @@ function useIsActive(item: NavItem) {
   return isNavItemActive(item, usePathname());
 }
 
-/** The 3 px teal edge bar that marks the current page, on the sidebar's right edge. */
-const CURRENT_BAR =
-  "after:bg-accent after:absolute after:top-1.5 after:-right-3 after:bottom-1.5 after:w-[3px] after:rounded-full";
+/** The current page: a turquoise pill with dark ink (never white text on turquoise). */
+const CURRENT_PILL = "bg-hero text-hero-foreground font-bold";
 
 function ExternalNote({ item, newTab }: { item: NavItem; newTab?: string }) {
   return item.external && newTab ? <span className="sr-only"> {newTab}</span> : null;
@@ -119,14 +118,12 @@ export function SidebarLink({ item, newTab }: { item: NavItem; newTab?: string }
       aria-current={active ? "page" : undefined}
       title={item.label}
       className={cn(
-        "collapsed:justify-center collapsed:px-0 relative flex min-h-10 items-center gap-3 rounded-sm px-3 py-2 text-sm leading-snug font-medium transition-colors",
-        active
-          ? cn("bg-tint text-tint-foreground font-semibold", CURRENT_BAR)
-          : "text-foreground hover:bg-surface-muted",
+        "collapsed:justify-center collapsed:px-0 relative flex min-h-11 items-center gap-3 rounded-full px-3.5 py-2.5 text-[15px] leading-snug font-medium transition-colors",
+        active ? CURRENT_PILL : "text-foreground hover:bg-surface-muted",
       )}
     >
       <Icon
-        className={cn("size-4.5 shrink-0", active ? "text-accent-text" : "text-muted-foreground")}
+        className={cn("size-5 shrink-0", active ? "text-hero-foreground" : "text-muted-foreground")}
         aria-hidden
       />
       <span className="collapsed:sr-only flex-1">
@@ -137,7 +134,7 @@ export function SidebarLink({ item, newTab }: { item: NavItem; newTab?: string }
       {item.badge ? (
         <span
           aria-hidden
-          className="collapsed:hidden bg-primary text-primary-foreground min-w-6 rounded-full px-2 text-center text-[11px] leading-5 font-bold"
+          className="collapsed:hidden bg-ink text-ink-foreground min-w-6 rounded-full px-2 text-center text-xs leading-5 font-bold tabular-nums"
         >
           {item.badge > 99 ? "99+" : item.badge}
         </span>
@@ -159,17 +156,17 @@ export function SidebarChildLink({ item, groupIcon }: { item: NavItem; groupIcon
       aria-current={active ? "page" : undefined}
       title={item.label}
       className={cn(
-        "collapsed:h-10 collapsed:justify-center collapsed:px-0 collapsed:text-sm relative flex min-h-[34px] items-center rounded-sm px-3 py-[7px] text-[13px] leading-snug transition-colors",
+        "collapsed:h-11 collapsed:justify-center collapsed:px-0 relative flex min-h-10 items-center rounded-full px-3.5 py-2 text-sm leading-snug transition-colors",
         active
-          ? cn("bg-tint text-tint-foreground font-semibold", CURRENT_BAR)
-          : "text-muted-foreground hover:bg-surface-muted hover:text-foreground",
+          ? CURRENT_PILL
+          : "text-muted-foreground hover:bg-surface-muted hover:text-foreground font-medium",
       )}
     >
       {Icon ? (
         <Icon
           className={cn(
-            "collapsed:block hidden size-4.5 shrink-0",
-            active ? "text-accent-text" : "text-muted-foreground",
+            "collapsed:block hidden size-5 shrink-0",
+            active ? "text-hero-foreground" : "text-muted-foreground",
           )}
           aria-hidden
         />
