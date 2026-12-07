@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { Bell, ChevronRight } from "lucide-react";
+import { Bell } from "lucide-react";
+import { RowChevron } from "@/components/ui/list-row";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/feedback";
@@ -36,7 +37,6 @@ export default async function NotificationsPage({
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <PageHeader
-        eyebrow={ws.organisation.name}
         title={t("title")}
         description={t("unreadCount", { count: unread })}
         actions={
@@ -61,12 +61,12 @@ export default async function NotificationsPage({
                   <Link
                     href={`/app/${ws.organisation.slug}/notifications/${n.id}`}
                     prefetch={false}
-                    className="hover:bg-background -mx-3 flex items-center gap-3 rounded-md px-3 py-3"
+                    className="hover:bg-surface-muted -mx-3 flex min-h-14 items-center gap-3 rounded-md px-3 py-3"
                   >
                     <span
                       className={cn(
                         "size-2.5 shrink-0 rounded-full",
-                        n.read_at ? "bg-transparent" : "bg-accent",
+                        n.read_at ? "bg-transparent" : "bg-primary",
                       )}
                       aria-hidden
                     />
@@ -74,7 +74,7 @@ export default async function NotificationsPage({
                       <span
                         className={cn(
                           "relative truncate",
-                          n.read_at ? "text-muted-foreground" : "font-semibold",
+                          n.read_at ? "text-muted-foreground font-medium" : "font-bold",
                         )}
                       >
                         {n.title}
@@ -83,11 +83,11 @@ export default async function NotificationsPage({
                       {n.body ? (
                         <span className="text-muted-foreground truncate text-sm">{n.body}</span>
                       ) : null}
-                      <span className="text-muted-foreground text-xs">
+                      <span className="text-muted-foreground text-[13px] tabular-nums">
                         {formatDateTime(n.created_at)}
                       </span>
                     </span>
-                    <ChevronRight className="text-muted-foreground size-4" aria-hidden />
+                    <RowChevron />
                   </Link>
                 </li>
               ))}

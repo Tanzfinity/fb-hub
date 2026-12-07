@@ -27,29 +27,29 @@ export default async function MorePage({ params }: PageProps<"/app/[orgSlug]/mor
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow={ws.organisation.name} title={t("more")} />
+      <PageHeader title={t("more")} />
       {ws.user.isAnonymous ? null : <PushToggle />}
       <nav
         aria-label={t("more")}
-        className="bg-surface border-border flex flex-col gap-1 rounded-lg border p-3"
+        className="bg-surface border-border flex flex-col gap-0.5 rounded-md border p-2 shadow-md"
       >
         {items.map((item) => (
           <SidebarLink key={item.href} item={item} />
         ))}
         <Link
           href="/help"
-          className="text-muted-foreground hover:bg-surface-muted hover:text-foreground flex h-11 w-full items-center gap-3 rounded-md px-3 text-sm font-semibold"
+          className="text-foreground hover:bg-surface-muted flex min-h-11 w-full items-center gap-3 rounded-full px-3.5 text-[15px] font-medium"
         >
-          <LifeBuoy className="size-5" aria-hidden />
+          <LifeBuoy className="text-muted-foreground size-5" aria-hidden />
           {th("appLink")}
         </Link>
         <ThemeSwitch className="my-2" />
         <SignOutForm>
           <button
             type="submit"
-            className="text-muted-foreground hover:bg-surface-muted hover:text-foreground flex h-11 w-full items-center gap-3 rounded-md px-3 text-sm font-semibold"
+            className="text-foreground hover:bg-surface-muted flex min-h-11 w-full items-center gap-3 rounded-full px-3.5 text-[15px] font-medium"
           >
-            <LogOut className="size-5" aria-hidden />
+            <LogOut className="text-muted-foreground size-5" aria-hidden />
             {tc("signOut")}
           </button>
         </SignOutForm>

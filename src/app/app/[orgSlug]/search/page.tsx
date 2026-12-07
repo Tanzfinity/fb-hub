@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { ChevronRight, Search } from "lucide-react";
+import { Search } from "lucide-react";
+import { RowChevron } from "@/components/ui/list-row";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/feedback";
@@ -120,7 +121,7 @@ export default async function SearchPage({
           {t("label")}
         </label>
         <Search
-          className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2"
+          className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2"
           aria-hidden
         />
         <input
@@ -132,7 +133,7 @@ export default async function SearchPage({
           maxLength={80}
           autoFocus={!q}
           placeholder={t("placeholder")}
-          className="border-input bg-surface focus-visible:border-primary h-12 w-full rounded-sm border-[1.5px] pr-4 pl-11 text-base"
+          className="border-input bg-surface focus-visible:border-primary h-12 w-full rounded-full border pr-5 pl-12 text-base sm:text-[15px]"
         />
       </form>
       {q.length < 2 ? (
@@ -153,13 +154,13 @@ export default async function SearchPage({
                   <li key={h.href + h.title}>
                     <Link
                       href={h.href}
-                      className="hover:bg-background -mx-3 flex items-center gap-3 rounded-md px-3 py-2.5"
+                      className="hover:bg-surface-muted -mx-3 flex min-h-11 items-center gap-3 rounded-md px-3 py-2.5"
                     >
-                      <span className="min-w-0 flex-1 truncate font-medium">{h.title}</span>
+                      <span className="min-w-0 flex-1 truncate font-bold">{h.title}</span>
                       {h.detail ? (
                         <span className="text-muted-foreground text-sm">{h.detail}</span>
                       ) : null}
-                      <ChevronRight className="text-muted-foreground size-4" aria-hidden />
+                      <RowChevron />
                     </Link>
                   </li>
                 ))}

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { ChevronRight, IdCard, LogOut, ShieldCheck } from "lucide-react";
+import { IdCard, LogOut, ShieldCheck } from "lucide-react";
+import { RowChevron } from "@/components/ui/list-row";
 import { buildNavItems } from "@/components/app-shell/nav-items";
 import { SidebarLink } from "@/components/app-shell/nav-link";
 import { ThemeSwitch } from "@/components/app-shell/theme-switch";
@@ -58,13 +59,13 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
       <Card>
         <CardContent className="flex items-center gap-4 pt-6">
           <span
-            className="bg-ink text-ink-foreground flex size-16 shrink-0 items-center justify-center rounded-full text-xl font-bold"
+            className="bg-ink text-ink-foreground flex size-16 shrink-0 items-center justify-center rounded-full text-xl font-extrabold"
             aria-hidden
           >
             {initials}
           </span>
           <div className="min-w-0">
-            <h1 className="truncate text-2xl font-extrabold">{name}</h1>
+            <h1 className="truncate text-2xl font-extrabold tracking-tight">{name}</h1>
             <p className="text-muted-foreground truncate text-sm">{ws.user.email}</p>
             <p className="text-sm">
               {ws.role.name} · {ws.organisation.name}
@@ -136,36 +137,36 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
       {ws.enabledModules.has("staff") ? (
         <Link
           href={`/app/${ws.organisation.slug}/staff/${ws.membershipId}`}
-          className="border-border bg-surface hover:bg-surface-muted flex items-center gap-3 rounded-lg border p-4"
+          className="border-border bg-surface hover:bg-surface-muted flex min-h-16 items-center gap-3 rounded-md border p-4 shadow-md"
         >
           <IdCard className="text-accent-text size-6" aria-hidden />
           <span className="flex-1">
-            <span className="block font-semibold">{t("record")}</span>
+            <span className="block font-bold">{t("record")}</span>
             <span className="text-muted-foreground text-sm">{t("recordHint")}</span>
           </span>
-          <ChevronRight className="text-muted-foreground size-4" aria-hidden />
+          <RowChevron />
         </Link>
       ) : null}
 
       {ws.user.isAnonymous ? null : (
         <Link
           href={`/account/security?next=${encodeURIComponent(`/app/${ws.organisation.slug}/me`)}`}
-          className="border-border bg-surface hover:bg-surface-muted flex items-center gap-3 rounded-lg border p-4"
+          className="border-border bg-surface hover:bg-surface-muted flex min-h-16 items-center gap-3 rounded-md border p-4 shadow-md"
         >
           <ShieldCheck className="text-accent-text size-6" aria-hidden />
           <span className="flex-1">
-            <span className="block font-semibold">{t("security")}</span>
+            <span className="block font-bold">{t("security")}</span>
             <span className="text-muted-foreground text-sm">{t("securityHint")}</span>
           </span>
-          <ChevronRight className="text-muted-foreground size-4" aria-hidden />
+          <RowChevron />
         </Link>
       )}
 
       <nav
         aria-label={t("everything")}
-        className="bg-surface border-border flex flex-col gap-1 rounded-lg border p-3"
+        className="bg-surface border-border flex flex-col gap-0.5 rounded-md border p-2 shadow-md"
       >
-        <p className="text-muted-foreground px-3 pb-1 text-[11px] font-semibold tracking-wider uppercase">
+        <p className="text-muted-foreground px-3.5 pt-1 pb-1.5 text-[13px] font-semibold">
           {t("everything")}
         </p>
         {items.map((item) => (
@@ -175,9 +176,9 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
         <SignOutForm>
           <button
             type="submit"
-            className="text-muted-foreground hover:bg-surface-muted hover:text-foreground flex h-11 w-full items-center gap-3 rounded-md px-3 text-sm font-semibold"
+            className="text-foreground hover:bg-surface-muted flex min-h-11 w-full items-center gap-3 rounded-full px-3.5 text-[15px] font-medium"
           >
-            <LogOut className="size-5" aria-hidden />
+            <LogOut className="text-muted-foreground size-5" aria-hidden />
             {tc("signOut")}
           </button>
         </SignOutForm>

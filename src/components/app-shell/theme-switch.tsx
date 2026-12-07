@@ -49,7 +49,7 @@ export function ThemeSwitch({ className }: { className?: string }) {
     <div
       role="radiogroup"
       aria-label={t("label")}
-      className={cn("border-border flex gap-1 rounded-md border p-1", className)}
+      className={cn("border-border bg-surface-muted flex gap-1 rounded-full border p-1", className)}
     >
       {OPTIONS.map(({ value, icon: Icon }) => (
         <button
@@ -58,7 +58,7 @@ export function ThemeSwitch({ className }: { className?: string }) {
           role="radio"
           aria-checked={theme === value}
           onClick={() => apply(value)}
-          className="text-muted-foreground hover:text-foreground aria-checked:bg-surface-muted aria-checked:text-foreground flex h-9 flex-1 items-center justify-center gap-1.5 rounded-md text-xs font-semibold"
+          className="text-muted-foreground hover:text-foreground aria-checked:bg-ink aria-checked:text-ink-foreground flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full text-[13px] font-bold"
         >
           <Icon className="size-4" aria-hidden />
           {t(value)}

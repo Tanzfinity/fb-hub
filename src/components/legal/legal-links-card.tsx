@@ -18,9 +18,9 @@ export async function LegalLinksCard() {
   return (
     <section
       aria-labelledby="legal-links-title"
-      className="bg-surface border-border flex flex-col gap-2 rounded-lg border p-4"
+      className="bg-surface border-border flex flex-col gap-2 rounded-md border p-4"
     >
-      <h2 id="legal-links-title" className="flex items-center gap-2 text-sm font-semibold">
+      <h2 id="legal-links-title" className="flex items-center gap-2 text-[15px] font-bold">
         <Scale className="text-muted-foreground size-4" aria-hidden />
         {t("appCard.title")}
       </h2>
@@ -30,7 +30,7 @@ export async function LegalLinksCard() {
             <Link
               href={legalPaths[key]}
               target="_blank"
-              className="text-primary inline-flex min-h-8 items-center gap-1.5 underline-offset-2 hover:underline"
+              className="text-accent-text inline-flex min-h-9 items-center gap-1.5 font-semibold underline-offset-2 hover:underline"
             >
               {t(`footerLinks.${key}`)}
               <ExternalLink className="size-3.5" aria-hidden />
