@@ -541,6 +541,7 @@
       "allergenUnapproved": "{count, plural, one {# dish} other {# dishes}} not approved yet.",
       "openAllergens": "Open allergens",
       "greeting": "Good {period}, {name}.",
+      "askAssistant": "Ask Manager Assistant",
       "greetingNoName": "Good {period}.",
       "needsYou": "{count, plural, one {# thing needs you.} other {# things need you.}}",
       "openInCentre": "{count} open in the Action Centre.",
@@ -563,7 +564,13 @@
         "now": "(now)",
         "late": "{count} late",
         "onRota": "On the rota today: <b>{count}</b>",
-        "loadFailed": "Some key figures couldn't be loaded. Refresh the page to try again."
+        "loadFailed": "Some key figures couldn't be loaded. Refresh the page to try again.",
+        "heroTitle": "Needs you now",
+        "heroUrgent": "{count} urgent",
+        "heroNote": "Open items in the Action Centre",
+        "heroNone": "Nothing needs you right now",
+        "heroLink": "Open the Action Centre",
+        "heroFailed": "The Action Centre couldn't be loaded. Refresh the page to try again."
       },
       "glance": {
         "title": "Today at a glance",

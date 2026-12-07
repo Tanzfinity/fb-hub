@@ -7,7 +7,8 @@ import { ChartPeriod, Grid, H, PLOT, W, XLabels, xOf, yOf } from "./frame";
  * One value per day as a line in the chart colour with a soft area under it. Days with no
  * value break the line. An optional callout names one point (for example "202 today"); an
  * optional limit draws a dashed red line with its label (for example "Limit 8°C"). The line is
- * decorative, so the `summary` must state the limit in words.
+ * decorative, so the `summary` must state the limit in words. `tone="covers"` draws it in the
+ * covers yellow (the mock-up's covers chart).
  */
 export function LineChart({
   data,
@@ -21,6 +22,7 @@ export function LineChart({
   callout,
   limit,
   period,
+  tone = "line",
 }: {
   data: { label: string; value: number | null; highlight?: boolean }[];
   max: number;
@@ -34,7 +36,9 @@ export function LineChart({
   limit?: { value: number; label: string };
   /** The window shown, e.g. "Last 7 days". */
   period?: string;
+  tone?: "line" | "covers";
 }) {
+  const colour = tone === "covers" ? "chart-covers" : "chart-line";
   const gradient = `line-area-${useId().replace(/:/g, "")}`;
   const pts = data.map((d, i) =>
     d.value === null ? null : { x: xOf(i, data.length), y: yOf(d.value, max), i },
@@ -69,8 +73,12 @@ export function LineChart({
       >
         <defs>
           <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="var(--chart-line)" stopOpacity={0.28} />
-            <stop offset="1" stopColor="var(--chart-line)" stopOpacity={0} />
+            <stop
+              offset="0"
+              stopColor={`var(--${colour})`}
+              stopOpacity={tone === "covers" ? 0.4 : 0.28}
+            />
+            <stop offset="1" stopColor={`var(--${colour})`} stopOpacity={0} />
           </linearGradient>
         </defs>
         <Grid ticks={ticks} max={max} format={format} />
@@ -106,7 +114,12 @@ export function LineChart({
                   fill={`url(#${gradient})`}
                 />
               ) : null}
-              <path d={curve(run)} fill="none" className="stroke-chart-line" strokeWidth={2.5} />
+              <path
+                d={curve(run)}
+                fill="none"
+                className={tone === "covers" ? "stroke-chart-covers" : "stroke-chart-line"}
+                strokeWidth={2.5}
+              />
             </g>
           ))}
         {pts.map((p) =>
@@ -117,7 +130,13 @@ export function LineChart({
               cx={p.x}
               cy={p.y}
               r={c && c.i === p.i ? 5 : 4}
-              className={c && c.i === p.i ? "fill-primary" : "fill-surface stroke-chart-line"}
+              className={
+                c && c.i === p.i
+                  ? "fill-primary"
+                  : tone === "covers"
+                    ? "fill-surface stroke-chart-covers"
+                    : "fill-surface stroke-chart-line"
+              }
               strokeWidth={2}
             />
           ) : null,

@@ -19,11 +19,11 @@ function dayPeriod(date: Date): "morning" | "afternoon" | "evening" {
   return "evening";
 }
 
-/** Below 768 px everything is one column, urgent work first. */
+/** Below 768 px everything is one column, urgent work first (the Needs you now card, then its list). */
 const PHONE_ORDER: Record<DashCard["key"], string> = {
   header: "order-0",
-  needs_you_now: "order-1",
-  key_figures: "order-2",
+  key_figures: "order-1",
+  needs_you_now: "order-2",
   today_glance: "order-3",
   food_safety: "order-4",
   calendar: "order-5",
@@ -36,7 +36,7 @@ const PHONE_ORDER: Record<DashCard["key"], string> = {
 /** The height each card will have, so streaming in does not shift the page. */
 const SKELETON: Record<DashCard["key"], string> = {
   header: "h-16",
-  key_figures: "h-[150px]",
+  key_figures: "h-[176px]",
   today_glance: "h-[150px]",
   checks_week: "h-[300px]",
   covers_week: "h-[300px]",

@@ -38,6 +38,10 @@ export const gates = {
   inspectionPack: (ws: Workspace) => on(ws, "food_safety") && can(ws, "food_safety.manage"),
   tasks: (ws: Workspace) => on(ws, "tasks"),
   settings: (ws: Workspace) => can(ws, "org.manage"),
+  /** The same rule as the Assistant's place in the menu. */
+  assistant: (ws: Workspace) =>
+    on(ws, "assistant") &&
+    (can(ws, "assistant.ask") || can(ws, "assistant.copilot") || can(ws, "assistant.manage")),
 } as const;
 
 /** Labour is per property: in "All properties" the tile asks for one. */

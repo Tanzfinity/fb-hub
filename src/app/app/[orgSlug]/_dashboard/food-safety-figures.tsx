@@ -104,7 +104,7 @@ export function FoodSafetyFigures({
       </p>
       {loading ? (
         <>
-          <Skeleton className="mx-auto h-[130px] w-full max-w-[240px] rounded-lg" />
+          <Skeleton className="h-[120px] w-full max-w-[280px] rounded-lg" />
           <Skeleton className="h-24 w-full rounded-lg" />
         </>
       ) : (
@@ -116,8 +116,8 @@ export function FoodSafetyFigures({
               noDataLabel={labels.noData}
               caption={labels.doneOnTime}
               size={240}
-              shape="semi"
-              className="mx-auto w-full max-w-[240px]"
+              shape="pill"
+              className="w-full max-w-[280px]"
             />
           ) : null}
           {rows.length ? (

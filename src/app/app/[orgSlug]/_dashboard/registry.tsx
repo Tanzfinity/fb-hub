@@ -51,7 +51,8 @@ export const DASHBOARD_CARDS: DashCard[] = [
   {
     key: "key_figures",
     slot: "row1-main",
-    visible: ({ ws }) => gates.pms(ws) || gates.covers(ws) || gates.shifts(ws),
+    // Always: the turquoise "Needs you now" card leads the row.
+    visible: always,
     Card: KeyFiguresCard,
   },
   {

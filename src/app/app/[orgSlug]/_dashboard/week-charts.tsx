@@ -128,6 +128,7 @@ export async function CoversWeekCard({ ctx }: { ctx: DashCtx }) {
         table={{ caption: t("coversTable"), columns: [t("day"), t("forecast")] }}
         labels={labelsOf(t)}
         area
+        tone="covers"
         callout={
           todayValue === null
             ? undefined

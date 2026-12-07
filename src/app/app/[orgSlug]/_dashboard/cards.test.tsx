@@ -40,9 +40,32 @@ vi.mock("./data", () => ({
 }));
 const data = await import("./data");
 
+const item = (ref: string, severity: number) => ({
+  kind: "task_overdue",
+  base_severity: severity,
+  severity,
+  escalated: false,
+  title: `Item ${ref}`,
+  detail: "",
+  due_at: null,
+  link: "/",
+  ref_id: ref,
+  location_id: null,
+  owner_id: null,
+  owner_name: null,
+  snoozed_until: null,
+  snooze_note: null,
+});
+vi.mock("@/components/action-centre/action-list", async (orig) => ({
+  ...(await orig<object>()),
+  getActionItems: vi.fn(async () => [item("a", 1), item("b", 3)]),
+}));
+const actionList = await import("@/components/action-centre/action-list");
+
 const { DASHBOARD_CARDS } = await import("./registry");
 const { KeyFiguresCard } = await import("./key-figures");
 const { NeedsYouNowList } = await import("./needs-you-now-list");
+const { DashboardHeader } = await import("./header");
 
 function ws(modules: ModuleKey[], permissions: PermissionKey[], aal = "aal1"): Workspace {
   return {
@@ -110,12 +133,53 @@ describe("DASHBOARD_CARDS", () => {
     );
     expect(visible("food_safety", ws(["food_safety"], ["reports.view"]))).toBe(false);
     expect(visible("calendar", ws([], []))).toBe(false);
-    expect(visible("key_figures", ws([], []))).toBe(false);
+    // The hero "Needs you now" card leads the row, so the row always shows.
+    expect(visible("key_figures", ws([], []))).toBe(true);
     expect(visible("needs_you_now", ws([], []))).toBe(true);
   });
 });
 
 describe("KeyFiguresCard", () => {
+  it("leads with the turquoise Needs you now card: open count, urgent pill and a named link", async () => {
+    const html = renderToStaticMarkup(await KeyFiguresCard({ ctx: ctx(ws([], [])) }));
+    const hero = html.indexOf("bg-hero");
+    expect(hero).toBeGreaterThan(-1);
+    expect(html).toContain("Needs you now");
+    // The figure is everything open; the urgent ones are a red pill beside the note.
+    expect(html).toMatch(/tabular-nums[^"]*">2<\/span>/);
+    expect(html).toMatch(/bg-danger-solid[^"]*">1 urgent<\/span>/);
+    expect(html).toContain("Open items in the Action Centre");
+    expect(html).toContain('href="/app/x/actions"');
+    expect(html).toContain('aria-label="Open the Action Centre"');
+  });
+
+  it("links the hero to every property's items in All properties", async () => {
+    const html = renderToStaticMarkup(await KeyFiguresCard({ ctx: ctx(ws([], []), "all") }));
+    expect(html).toContain('href="/app/x/actions?scope=all"');
+  });
+
+  it("says so in words when nothing needs the person", async () => {
+    vi.mocked(actionList.getActionItems).mockResolvedValueOnce([]);
+    const html = renderToStaticMarkup(await KeyFiguresCard({ ctx: ctx(ws([], [])) }));
+    expect(html).toContain("Nothing needs you right now");
+    expect(html).not.toContain("urgent");
+  });
+
+  it("shows a dash and says so when the Action Centre cannot be read", async () => {
+    vi.mocked(actionList.getActionItems).mockResolvedValueOnce(null);
+    const html = renderToStaticMarkup(await KeyFiguresCard({ ctx: ctx(ws([], [])) }));
+    expect(html).toMatch(/tabular-nums[^"]*">—<\/span>/);
+    expect(html).toContain("couldn&#x27;t be loaded");
+  });
+
+  it("puts the hero first, then each figure as its own card", async () => {
+    const html = renderToStaticMarkup(
+      await KeyFiguresCard({ ctx: ctx(ws(["pms"], ["pms.view"])) }),
+    );
+    expect(html.indexOf("bg-hero")).toBeLessThan(html.indexOf("data-tile"));
+    expect(html).toContain("shadow-card");
+  });
+
   it("shows only the hotel tile when only the hotel figures are allowed, with occupancy", async () => {
     const html = renderToStaticMarkup(
       await KeyFiguresCard({ ctx: ctx(ws(["pms"], ["pms.view"])) }),
@@ -247,6 +311,61 @@ describe("NeedsYouNowList", () => {
     expect(id).toBeTruthy();
     expect(html).toContain(`for="${id}"`);
     expect(html).toContain("Search by item, person or property");
+  });
+});
+
+describe("NeedsYouNowList rows", () => {
+  const html = renderToStaticMarkup(
+    <NeedsYouNowList
+      open={[row(0, { severity: 1, severityLabel: "Critical", tone: "danger" }), row(1)]}
+      snoozed={[]}
+      counts={{
+        open: 2,
+        snoozed: 0,
+        byArea: {
+          open: { food_safety: 0, rota: 0, work: 2, people: 0 },
+          snoozed: { food_safety: 0, rota: 0, work: 0, people: 0 },
+        },
+      }}
+      labels={labels}
+      newTaskHref="/app/x/tasks"
+      seeAllHref="/app/x/actions"
+    />,
+  );
+
+  it("draws no lines between rows", () => {
+    const rows = html.match(/<tr[^>]*data-row[^>]*>.*?<\/tr>/g) ?? [];
+    expect(rows.length).toBe(2);
+    for (const r of rows) expect(r).not.toMatch(/class="[^"]*\bborder-b(?![-\w])/);
+    expect(html).not.toContain("divide-y");
+  });
+
+  it("shows Critical as a solid red pill", () => {
+    expect(html).toMatch(/<span class="[^"]*bg-danger-solid[^"]*">Critical<\/span>/);
+  });
+});
+
+describe("DashboardHeader", () => {
+  it("offers the Ask Manager Assistant pill when the Assistant is in the menu", async () => {
+    const html = renderToStaticMarkup(
+      await DashboardHeader({ ctx: ctx(ws(["assistant"], ["assistant.ask"])) }),
+    );
+    const pill = html.match(/<a[^>]*href="\/app\/x\/assistant"[^>]*>/)?.[0] ?? "";
+    expect(pill).toContain("bg-hero");
+    expect(pill).toContain("text-hero-foreground");
+    expect(html).toContain("Ask Manager Assistant");
+  });
+
+  it("leaves the pill out without the Assistant module or its permission", async () => {
+    for (const w of [ws([], ["assistant.ask"]), ws(["assistant"], [])]) {
+      const html = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(w) }));
+      expect(html).not.toContain("/assistant");
+    }
+  });
+
+  it("shows the date once: the context row has it, so the header has no date or clock", async () => {
+    const html = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
+    expect(html).not.toContain("<time");
   });
 });
 

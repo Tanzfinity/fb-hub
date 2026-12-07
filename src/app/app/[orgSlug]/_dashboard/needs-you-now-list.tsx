@@ -72,7 +72,10 @@ export type NeedsLabels = {
   noMatch: string;
 };
 
-const PRIORITY_TONE = { 1: "danger", 2: "warning", 3: "neutral" } as const;
+/** Critical is a solid red pill (as on the mock-up); the word is always there too. */
+const PRIORITY_TONE = { 1: "critical", 2: "warning", 3: "neutral" } as const;
+/** Borderless rows: the cells drop the table's lines, hover still tints the row. */
+const CELL = "border-b-0";
 
 type Status = "open" | "snoozed";
 type AreaFilter = "all" | ActionArea;
@@ -154,7 +157,7 @@ export function NeedsYouNowList({
             <TableBody>
               {rows.map((r) => (
                 <TableRow key={r.id} data-row>
-                  <TableCell>
+                  <TableCell className={CELL}>
                     <ItemCell
                       icon={actionIcon(r.icon)}
                       tone={r.tone}
@@ -162,18 +165,18 @@ export function NeedsYouNowList({
                       subtitle={r.subtitle}
                     />
                   </TableCell>
-                  <TableCell>{r.property}</TableCell>
-                  <TableCell className="text-muted-foreground hidden lg:table-cell">
+                  <TableCell className={CELL}>{r.property}</TableCell>
+                  <TableCell className={`${CELL} text-muted-foreground hidden lg:table-cell`}>
                     {r.areaLabel}
                   </TableCell>
-                  <TableCell className="whitespace-nowrap">
+                  <TableCell className={`${CELL} whitespace-nowrap`}>
                     <Due row={r} overdue={labels.overdue} />
                   </TableCell>
-                  <TableCell>{r.owner}</TableCell>
-                  <TableCell>
+                  <TableCell className={CELL}>{r.owner}</TableCell>
+                  <TableCell className={CELL}>
                     <Badge tone={PRIORITY_TONE[r.severity]}>{r.severityLabel}</Badge>
                   </TableCell>
-                  <TableCell className="w-12 text-right">
+                  <TableCell className={`${CELL} w-12 text-right`}>
                     <Link
                       href={r.href}
                       aria-label={labels.openItem[r.id]}
@@ -187,7 +190,7 @@ export function NeedsYouNowList({
             </TableBody>
           </Table>
         </div>
-        <ul className="divide-border flex flex-col divide-y md:hidden">
+        <ul className="flex flex-col gap-1 md:hidden">
           {rows.map((r) => (
             <li key={r.id}>
               <Link

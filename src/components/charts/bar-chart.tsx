@@ -10,7 +10,8 @@ export type ChartLabels = {
 };
 
 /**
- * One value per day as bars (striped chart colour; today solid in the highlight colour). Server-rendered SVG with a summary for
+ * One value per day as bars over pale ghost tracks (striped chart colour; today solid in the
+ * highlight colour). Server-rendered SVG with a summary for
  * screen readers and the same figures as a table.
  */
 export function BarChart({
@@ -49,6 +50,20 @@ export function BarChart({
           <StripePattern id={stripes} />
         </defs>
         <Grid ticks={ticks} max={max} format={format} />
+        <g aria-hidden>
+          {data.map((_, i) => (
+            <rect
+              key={i}
+              data-track
+              x={xOf(i, data.length) - width / 2}
+              y={PLOT.top}
+              width={width}
+              height={PLOT.bottom - PLOT.top}
+              rx={5}
+              className="fill-tint"
+            />
+          ))}
+        </g>
         {data.map((d, i) =>
           d.value === null ? null : (
             <rect

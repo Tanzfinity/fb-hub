@@ -1,8 +1,9 @@
 import { cn } from "@/lib/utils";
 
 /**
- * A percentage as a ring (small, for "Today at a glance") or a half circle (the food safety
- * score). The figure is always written inside as text; with no figure it shows "—".
+ * A percentage as a ring (small, for "Today at a glance"), a half circle, or a row of ten
+ * pills (the food safety score, as on the mock-up: one pill per 10%). The figure is always
+ * written as text; with no figure it shows "—".
  */
 export function Gauge({
   value,
@@ -20,14 +21,50 @@ export function Gauge({
   noDataLabel: string;
   /** Width in CSS pixels. */
   size: number;
-  shape?: "ring" | "semi";
-  /** Small text above the number (half circle only), e.g. "Done on time". */
+  shape?: "ring" | "semi" | "pill";
+  /** Small text above the number (half circle and pills), e.g. "Done on time". */
   caption?: string;
   className?: string;
 }) {
   const pct = value === null ? null : Math.min(Math.max(value, 0), 100);
   const text = pct === null ? "—" : `${Math.round(pct)}%`;
   const aria = pct === null ? `${label}: ${noDataLabel}` : `${label}: ${text}`;
+
+  if (shape === "pill") {
+    const on = pct === null ? 0 : Math.round(pct / 10);
+    const gap = 6;
+    const w = (240 - gap * 9) / 10;
+    return (
+      <svg
+        viewBox="0 0 240 104"
+        width={size}
+        className={cn("block h-auto max-w-full", className)}
+        role="img"
+        aria-label={aria}
+      >
+        {caption ? (
+          <text x={0} y={14} className="fill-muted-foreground text-[12px]">
+            {caption}
+          </text>
+        ) : null}
+        <text x={0} y={caption ? 52 : 40} className="fill-foreground text-[34px] font-semibold">
+          {text}
+        </text>
+        {Array.from({ length: 10 }, (_, i) => (
+          <rect
+            key={i}
+            data-segment={i < on ? "on" : "off"}
+            x={i * (w + gap)}
+            y={68}
+            width={w}
+            height={32}
+            rx={w / 2}
+            className={i < on ? "fill-chart-line" : "fill-tint"}
+          />
+        ))}
+      </svg>
+    );
+  }
 
   if (shape === "semi") {
     // Half circle from the left end (0%) over the top to the right end (100%).

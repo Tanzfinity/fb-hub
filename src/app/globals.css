@@ -70,6 +70,7 @@
   --ring: #15212f;
   --chart-line: #14a08a; /* chart bars and lines, 3.3:1 on white */
   --chart-highlight: #15212f; /* today's bar and the second series, 4.9:1 against --chart-line */
+  --chart-covers: #b8860b; /* the covers line and its area (mock-up yellow), 3.2:1 on white */
   --sea-glass: #7fd6c6; /* third chart series, always with a legend and table */
 
   --shadow-sm: none;
@@ -136,6 +137,7 @@
     --ring: #5fe0cb;
     --chart-line: #14917c;
     --chart-highlight: #e7f1ef;
+    --chart-covers: #f2c14e;
     --sea-glass: #5fe0cb;
     --dept-teal: #3cc2b6;
     --dept-blue: #79aee3;
@@ -199,6 +201,7 @@
   --ring: #5fe0cb;
   --chart-line: #14917c;
   --chart-highlight: #e7f1ef;
+  --chart-covers: #f2c14e;
   --sea-glass: #5fe0cb;
   --dept-teal: #3cc2b6;
   --dept-blue: #79aee3;
@@ -379,6 +382,7 @@
   --color-logo-plate: var(--logo-plate);
   --color-ring: var(--ring);
   --color-chart-line: var(--chart-line);
+  --color-chart-covers: var(--chart-covers);
   --color-chart-highlight: var(--chart-highlight);
   --color-sea-glass: var(--sea-glass);
   --color-navy-deep: var(--navy-deep);

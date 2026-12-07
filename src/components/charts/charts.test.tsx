@@ -42,6 +42,11 @@ describe("BarChart", () => {
     expect(html.match(/class="fill-chart-highlight"/g)).toHaveLength(1);
   });
 
+  it("draws a pale ghost track behind every day, with or without a value", () => {
+    expect(html.match(/data-track/g)).toHaveLength(7);
+    expect(html).toMatch(/<rect data-track[^>]*class="fill-tint"/);
+  });
+
   it("marks today with a turquoise label and shows the period", () => {
     expect(html).toContain("fill-hero");
     expect(html).toContain("Last 7 days");
@@ -155,5 +160,47 @@ describe("Gauge", () => {
     );
     expect(html).toContain(">92%</text>");
     expect(html).toContain('aria-label="Done on time: 92%"');
+  });
+});
+
+describe("LineChart covers tone", () => {
+  const html = renderToStaticMarkup(
+    <LineChart
+      data={days.map((label, i) => ({ label, value: 100 + i }))}
+      max={200}
+      ticks={[0, 100, 200]}
+      format={String}
+      summary="Covers"
+      table={{ caption: "Covers", columns: ["Day", "Covers"] }}
+      labels={labels}
+      area
+      tone="covers"
+    />,
+  );
+
+  it("draws the line and its area in the yellow covers colour", () => {
+    expect(html).toContain("stroke-chart-covers");
+    expect(html).not.toContain("stroke-chart-line");
+    expect(html).toContain('stop-color="var(--chart-covers)"');
+  });
+});
+
+describe("Gauge pill", () => {
+  it("fills one segment per 10% and writes the figure as text", () => {
+    const html = renderToStaticMarkup(
+      <Gauge value={72} label="Done on time" noDataLabel="No data" size={240} shape="pill" />,
+    );
+    expect(html.match(/data-segment/g)).toHaveLength(10);
+    expect(html.match(/data-segment="on"/g)).toHaveLength(7);
+    expect(html).toContain("72%");
+    expect(html).toContain('aria-label="Done on time: 72%"');
+  });
+
+  it("shows no filled segment and a dash with no figure", () => {
+    const html = renderToStaticMarkup(
+      <Gauge value={null} label="Done on time" noDataLabel="No data" size={240} shape="pill" />,
+    );
+    expect(html).not.toContain('data-segment="on"');
+    expect(html).toContain("—");
   });
 });
