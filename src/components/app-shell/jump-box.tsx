@@ -136,7 +136,7 @@ export function JumpBox({
         {labels.label}
       </label>
       <Search
-        className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2"
+        className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2"
         aria-hidden
       />
       <input
@@ -162,17 +162,17 @@ export function JumpBox({
         onFocus={() => setOpen(true)}
         onBlur={close}
         onKeyDown={onKeyDown}
-        className="border-border bg-surface placeholder:text-muted-foreground focus-visible:border-primary h-10 w-full rounded-sm border pr-16 pl-10 text-sm [&::-webkit-search-cancel-button]:hidden"
+        className="border-input bg-surface placeholder:text-muted-foreground focus-visible:border-primary h-11 w-full rounded-full border pr-18 pl-11 text-sm [&::-webkit-search-cancel-button]:hidden"
       />
       <kbd
         aria-hidden
-        className="border-border text-muted-foreground pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 rounded-sm border px-1.5 font-sans text-[11px] leading-4.5 font-semibold"
+        className="border-border text-muted-foreground pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 rounded-md border px-1.5 font-sans text-xs leading-5 font-bold"
       >
         {apple ? labels.shortcutApple : labels.shortcut}
       </kbd>
       <div
         className={cn(
-          "bg-surface border-border absolute inset-x-0 top-full z-30 mt-2 rounded-md border p-1 shadow-lg",
+          "bg-surface border-border absolute inset-x-0 top-full z-30 mt-2 rounded-md border p-1.5 shadow-lg",
           !showPopup && "hidden",
         )}
       >
@@ -187,7 +187,7 @@ export function JumpBox({
               onMouseMove={() => setActive(i)}
               onClick={() => choose(i)}
               className={cn(
-                "flex min-h-10 cursor-pointer items-center justify-between gap-3 rounded-sm px-3 py-2 text-sm",
+                "flex min-h-10 cursor-pointer items-center justify-between gap-3 rounded-full px-3.5 py-2 text-sm",
                 i === current && "bg-tint text-tint-foreground",
                 !option.href && "font-semibold",
               )}

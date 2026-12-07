@@ -100,10 +100,10 @@ export function PropertySelect({
       <label htmlFor="property-select" className="sr-only">
         {label}
       </label>
-      <div className="border-border bg-surface hover:bg-surface-muted relative flex h-10 min-w-0 items-center rounded-sm border">
+      <div className="border-border bg-surface-muted hover:bg-tint lg:bg-surface lg:hover:bg-surface-muted relative flex h-11 min-w-0 items-center rounded-full border">
         <span
           aria-hidden
-          className="bg-ink text-ink-foreground pointer-events-none absolute left-1.5 hidden size-7 items-center justify-center rounded-sm text-[11px] font-bold sm:flex"
+          className="bg-ink text-ink-foreground pointer-events-none absolute left-1.5 hidden size-8 items-center justify-center rounded-full text-xs font-extrabold sm:flex"
         >
           {chip}
         </span>
@@ -113,7 +113,7 @@ export function PropertySelect({
           name="propertyId"
           defaultValue={value}
           onChange={() => form.current?.requestSubmit()}
-          className="text-foreground h-full max-w-60 min-w-0 cursor-pointer appearance-none truncate rounded-sm bg-transparent pr-9 pl-3 text-sm font-semibold sm:pl-11"
+          className="text-foreground h-full max-w-64 min-w-0 cursor-pointer appearance-none truncate rounded-full bg-transparent pr-9 pl-4 text-sm font-bold sm:pl-12"
         >
           {offerAll ? <option value={ALL}>{allLabel}</option> : null}
           {properties.map((p) => (

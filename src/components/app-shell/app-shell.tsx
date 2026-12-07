@@ -124,7 +124,7 @@ export async function AppShell({
           </div>
         ) : null}
         {/* Top bar */}
-        <header className="border-border bg-background/90 sticky top-0 z-20 flex h-16 items-center gap-3 border-b px-4 backdrop-blur sm:px-8 lg:h-19 lg:border-transparent print:hidden">
+        <header className="border-border bg-surface lg:bg-background/90 sticky top-0 z-20 flex h-16 items-center gap-2 border-b px-4 backdrop-blur sm:gap-3 sm:px-8 lg:h-19 lg:border-transparent print:hidden">
           <Link href={base} className="shrink-0 lg:hidden" aria-label={workspace.organisation.name}>
             <LogoMark />
           </Link>
@@ -164,20 +164,20 @@ export async function AppShell({
           />
           <Link
             href={`${base}/search`}
-            className="text-muted-foreground hover:bg-surface-muted flex size-11 shrink-0 items-center justify-center rounded-md md:hidden"
+            className="text-foreground border-border bg-surface hover:bg-surface-muted flex size-11 shrink-0 items-center justify-center rounded-full border md:hidden"
             aria-label={t("search.label")}
           >
             <Search className="size-5" aria-hidden />
           </Link>
           <Link
             href={`${base}/notifications`}
-            className="text-foreground hover:bg-surface-muted border-border lg:bg-surface relative flex size-11 shrink-0 items-center justify-center rounded-sm lg:size-10 lg:border"
+            className="text-foreground border-border bg-surface hover:bg-surface-muted relative flex size-11 shrink-0 items-center justify-center rounded-full border"
             aria-label={t("notificationsLabel", { count: unreadCount })}
           >
             <Bell className="size-4.5" aria-hidden />
             {unreadCount > 0 ? (
               <span
-                className="bg-danger text-danger-foreground absolute -top-1.5 -right-1.5 min-w-5 rounded-full px-1.5 text-center text-xs leading-5 font-bold"
+                className="bg-danger-solid text-danger-solid-foreground absolute -top-1.5 -right-1.5 min-w-5 rounded-full px-1.5 text-center text-xs leading-5 font-extrabold tabular-nums"
                 aria-hidden
               >
                 {unreadCount > 9 ? "9+" : unreadCount}
@@ -206,7 +206,7 @@ export async function AppShell({
           <SignOutForm className="lg:hidden">
             <button
               type="submit"
-              className="text-muted-foreground hover:bg-surface-muted flex size-11 items-center justify-center rounded-md"
+              className="text-foreground border-border bg-surface hover:bg-surface-muted flex size-11 items-center justify-center rounded-full border"
               aria-label={tc("signOut")}
             >
               <LogOut className="size-5" aria-hidden />

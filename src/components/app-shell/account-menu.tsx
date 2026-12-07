@@ -82,7 +82,7 @@ export function AccountMenu({
         aria-label={labels.account}
         title={name}
         onClick={() => setOpen((o) => !o)}
-        className="bg-hero text-hero-foreground border-border flex size-11 items-center justify-center rounded-full border text-sm font-bold"
+        className="bg-ink text-ink-foreground flex size-11 items-center justify-center rounded-full text-sm font-extrabold"
       >
         <span aria-hidden>{initials}</span>
       </button>
