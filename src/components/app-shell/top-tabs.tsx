@@ -21,7 +21,7 @@ export type TopTabsLabels = {
 export const VISIBLE_AT_LG = 3;
 
 const TAB =
-  "inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-sm whitespace-nowrap transition-colors";
+  "inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-sm whitespace-nowrap transition-colors";
 const CURRENT = "bg-hero text-hero-foreground font-bold";
 const IDLE = "text-foreground hover:bg-surface-muted font-medium";
 const PANEL =
@@ -80,7 +80,7 @@ export function TopTabs({ model, labels }: { model: NavModel; labels: TopTabsLab
         if (e.relatedTarget && !root.current?.contains(e.relatedTarget as Node)) setOpen(null);
       }}
     >
-      <ul className="flex items-center gap-1">
+      <ul className="flex items-center gap-0.5">
         {model.pinned.map((item) => (
           <li key={item.href}>
             <TopTabLink item={item} />

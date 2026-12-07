@@ -181,7 +181,7 @@ export function TopTabLink({ item }: { item: NavItem }) {
       href={item.href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm whitespace-nowrap transition-colors",
+        "inline-flex h-10 items-center gap-2 rounded-full px-3 text-sm whitespace-nowrap transition-colors",
         active ? CURRENT_PILL : "text-foreground hover:bg-surface-muted font-medium",
       )}
     >

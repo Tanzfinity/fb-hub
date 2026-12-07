@@ -127,15 +127,15 @@ export async function AppShell({
         {/* Top bar */}
         <header className="border-border bg-surface lg:bg-frame/90 sticky top-0 z-20 flex h-16 items-center gap-2 border-b px-4 backdrop-blur sm:gap-3 sm:px-8 lg:h-20 lg:gap-4 lg:rounded-t-[32px] lg:border-transparent lg:px-6 print:hidden">
           <Link href={base} className="shrink-0" aria-label={workspace.organisation.name}>
-            <span className="xl:hidden">
+            <span className="2xl:hidden">
               <LogoMark />
             </span>
-            <span className="hidden xl:inline">
+            <span className="hidden 2xl:inline">
               <Logo />
             </span>
           </Link>
           <div className="flex min-w-0 flex-1 items-center lg:hidden">{propertyPicker}</div>
-          <div className="hidden min-w-0 flex-1 justify-center lg:flex">
+          <div className="hidden min-w-0 flex-1 justify-center-safe lg:flex">
             <TopTabs
               model={nav}
               labels={{
