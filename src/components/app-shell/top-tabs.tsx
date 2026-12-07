@@ -1,0 +1,178 @@
+"use client";
+
+import { useEffect, useId, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { ChevronDown } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { TopPanelLink, TopTabLink } from "./nav-link";
+import { activeGroup, type NavEntry, type NavModel } from "./nav-model";
+
+export type TopTabsLabels = {
+  main: string;
+  more: string;
+  /** "Show {group} pages": a template, filled in here (functions cannot cross to the client). */
+  showGroup: string;
+};
+
+/**
+ * How many group tabs show at 1024–1279px; the rest fold into "More".
+ * Fixed in classes, not measured: from 1280px every tab shows.
+ */
+export const VISIBLE_AT_LG = 3;
+
+const TAB =
+  "inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-sm whitespace-nowrap transition-colors";
+const CURRENT = "bg-hero text-hero-foreground font-bold";
+const IDLE = "text-foreground hover:bg-surface-muted font-medium";
+const PANEL =
+  "bg-surface text-foreground border-border absolute top-full left-0 z-30 mt-2 min-w-60 rounded-lg border p-2 shadow-lg";
+
+const entryKey = (e: NavEntry) => (e.kind === "group" ? e.key : e.item.href);
+
+/**
+ * The desktop navigation: pill tabs across the top bar. Pinned pages and
+ * one-page groups are links; each group is a disclosure (button + list of
+ * links), not an ARIA menu. Escape closes and returns focus to the tab.
+ */
+export function TopTabs({ model, labels }: { model: NavModel; labels: TopTabsLabels }) {
+  const pathname = usePathname();
+  const idBase = useId();
+  const current = activeGroup(model, pathname);
+  const [open, setOpen] = useState<string | null>(null);
+  const root = useRef<HTMLElement>(null);
+  const buttons = useRef(new Map<string, HTMLButtonElement>());
+
+  // Close on navigation.
+  const [seenPath, setSeenPath] = useState(pathname);
+  if (seenPath !== pathname) {
+    setSeenPath(pathname);
+    setOpen(null);
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (e: PointerEvent) => {
+      if (!root.current?.contains(e.target as Node)) setOpen(null);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(null);
+      buttons.current.get(open)?.focus();
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const toggle = (key: string) => setOpen((o) => (o === key ? null : key));
+  const register = (key: string) => (el: HTMLButtonElement | null) => {
+    if (el) buttons.current.set(key, el);
+    else buttons.current.delete(key);
+  };
+
+  const folding = model.entries.slice(VISIBLE_AT_LG);
+  const moreCurrent = folding.some((e) => e.kind === "group" && e.key === current);
+  const moreId = `${idBase}-more`;
+
+  return (
+    <nav
+      ref={root}
+      aria-label={labels.main}
+      onBlur={(e) => {
+        if (e.relatedTarget && !root.current?.contains(e.relatedTarget as Node)) setOpen(null);
+      }}
+    >
+      <ul className="flex items-center gap-1">
+        {model.pinned.map((item) => (
+          <li key={item.href}>
+            <TopTabLink item={item} />
+          </li>
+        ))}
+        {model.entries.map((entry, i) => {
+          const fold = i >= VISIBLE_AT_LG;
+          if (entry.kind === "link")
+            return (
+              <li key={entry.item.href} className={fold ? "hidden xl:block" : undefined}>
+                <TopTabLink item={entry.item} />
+              </li>
+            );
+          const panelId = `${idBase}-${entry.key}`;
+          const isOpen = open === entry.key;
+          return (
+            <li key={entry.key} className={fold ? "hidden xl:block" : undefined}>
+              <div className="relative">
+                <button
+                  ref={register(entry.key)}
+                  type="button"
+                  aria-expanded={isOpen}
+                  aria-controls={panelId}
+                  title={labels.showGroup.replace("{group}", entry.label)}
+                  onClick={() => toggle(entry.key)}
+                  className={cn(TAB, entry.key === current ? CURRENT : IDLE)}
+                >
+                  <span>{entry.label}</span>
+                  <ChevronDown
+                    className={cn("size-3.5 transition-transform", isOpen && "rotate-180")}
+                    aria-hidden
+                  />
+                </button>
+                <ul id={panelId} hidden={!isOpen} aria-label={entry.label} className={PANEL}>
+                  {entry.items.map((item) => (
+                    <li key={item.href}>
+                      <TopPanelLink item={item} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </li>
+          );
+        })}
+        {folding.length > 0 ? (
+          <li className="relative xl:hidden">
+            <button
+              ref={register("more")}
+              type="button"
+              aria-expanded={open === "more"}
+              aria-controls={moreId}
+              onClick={() => toggle("more")}
+              className={cn(TAB, moreCurrent ? CURRENT : IDLE)}
+            >
+              <span>{labels.more}</span>
+              <ChevronDown
+                className={cn("size-3.5 transition-transform", open === "more" && "rotate-180")}
+                aria-hidden
+              />
+            </button>
+            <div id={moreId} hidden={open !== "more"} className={cn(PANEL, "w-64")}>
+              {folding.map((entry) =>
+                entry.kind === "link" ? (
+                  <ul key={entryKey(entry)}>
+                    <li>
+                      <TopPanelLink item={entry.item} />
+                    </li>
+                  </ul>
+                ) : (
+                  <section key={entryKey(entry)} aria-label={entry.label}>
+                    <p className="text-muted-foreground px-3.5 pt-2 pb-1 text-xs font-semibold">
+                      {entry.label}
+                    </p>
+                    <ul>
+                      {entry.items.map((item) => (
+                        <li key={item.href}>
+                          <TopPanelLink item={item} />
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ),
+              )}
+            </div>
+          </li>
+        ) : null}
+      </ul>
+    </nav>
+  );
+}

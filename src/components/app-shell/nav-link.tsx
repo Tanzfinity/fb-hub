@@ -232,3 +232,61 @@ export function NavIcon({ name, className }: { name: string; className?: string 
   const Icon = ICONS[name];
   return Icon ? <Icon className={className} aria-hidden /> : null;
 }
+
+/** A pill in the desktop top tabs: pinned pages and one-page groups. */
+export function TopTabLink({ item }: { item: NavItem }) {
+  const active = useIsActive(item);
+  return (
+    <Link
+      href={item.href}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm whitespace-nowrap transition-colors",
+        active ? CURRENT_PILL : "text-foreground hover:bg-surface-muted font-medium",
+      )}
+    >
+      <span>
+        {item.short ?? item.label}
+        {item.badge ? <span className="sr-only"> ({item.badge})</span> : null}
+      </span>
+      {item.badge ? (
+        <span
+          aria-hidden
+          className="bg-ink text-ink-foreground min-w-6 rounded-full px-2 text-center text-xs leading-5 font-bold tabular-nums"
+        >
+          {item.badge > 99 ? "99+" : item.badge}
+        </span>
+      ) : null}
+    </Link>
+  );
+}
+
+/** A page inside a top-tab panel. */
+export function TopPanelLink({ item }: { item: NavItem }) {
+  const active = useIsActive(item);
+  const Icon = ICONS[item.icon];
+  return (
+    <Link
+      href={item.href}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "flex min-h-10 items-center gap-3 rounded-full px-3.5 py-2 text-sm leading-snug transition-colors",
+        active ? CURRENT_PILL : "text-foreground hover:bg-surface-muted font-medium",
+      )}
+    >
+      {Icon ? (
+        <Icon
+          className={cn(
+            "size-4.5 shrink-0",
+            active ? "text-hero-foreground" : "text-muted-foreground",
+          )}
+          aria-hidden
+        />
+      ) : null}
+      <span>
+        {item.label}
+        {item.badge ? <span className="sr-only"> ({item.badge})</span> : null}
+      </span>
+    </Link>
+  );
+}
