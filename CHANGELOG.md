@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Mint redesign: Stage 3 hero cards and turquoise touches — 07/12/2026 (branch `claude/mint-redesign`, awaiting owner review with Stages 2 and 2b)
+- **Hero cards:** a solid turquoise card with a notched corner and a round arrow link leads ten pages with their key number: Overview (Needs you now), Today, Approvals, Food safety, Rota, Reports, Repairs, Stock, Events and Audits. Zero is said in words; overdue and urgent counts are red pills with the word.
+- **Overview:** an "Ask Manager Assistant" pill for people who have the Assistant; the date shows once; each key figure is its own card; the Needs you now list is borderless with solid red Critical pills; bars stand on pale tracks, the covers line is yellow, and the food safety score is a row of pills.
+- **Section tabs and periods:** section tabs are pills with the current one turquoise; chart periods are pale turquoise pills; the Reports period pills mark the chosen one in turquoise.
+- **No behaviour change:** figures come from data each page already loads (sums tested in `src/core/hero-figures.test.ts`); no query, action, route or permission changed.
+
 ### Mint redesign: Stage 2b top tabs and the floating panel — 07/12/2026 (branch `claude/mint-redesign`, awaiting owner review with Stage 2)
 - **Desktop navigation:** the sidebar is replaced by pill tabs across the top bar: Overview, Today and Approvals (with its count), then Shift, Safety, People, Property and Know-how as tabs that open a small panel of their pages, then Reports. Between 1024 and 1279px the last tabs fold into a "More" tab with the same pages. Group panels are disclosures: Escape closes and returns focus, a click outside closes.
 - **Frame:** the app sits in one rounded panel (up to 1320px, 32px corners, soft shadow) on a mint-to-pale-yellow ground; phones keep the edge-to-edge layout from Stage 2. Cards lose their border for a soft shadow (a faint edge in dark mode); page titles are 30px semi-bold.
