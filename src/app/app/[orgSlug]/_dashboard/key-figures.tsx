@@ -137,7 +137,7 @@ export async function KeyFiguresCard({ ctx }: { ctx: DashCtx }) {
 
   return (
     <div
-      className="grid h-full grid-cols-1 gap-4 sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]"
+      className="grid h-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]"
       aria-label={t("label")}
       role="group"
     >
