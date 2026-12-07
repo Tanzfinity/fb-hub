@@ -25,7 +25,8 @@
     "late": {
       "underHour": "under 1 h late",
       "hours": "{n} h late",
-      "days": "{n, plural, one {# day} other {# days}} late"
+      "days": "{n, plural, one {# day} other {# days}} late",
+      "overdue": "Overdue · {late}"
     }
   },
   "marketing": {
@@ -1218,7 +1219,7 @@
     "recentlyResolved": "Recently resolved",
     "timesheetsCount": "{count, plural, one {# timesheet} other {# timesheets}} waiting",
     "ownedBy": "With {name}",
-    "escalated": "Open {hours} h",
+    "escalated": "Escalated · open {hours} h",
     "manage": "Owner and snooze",
     "manageHint": "Items rise in priority the longer they stay open. Take an item or give it to someone so everyone knows who is dealing with it.",
     "take": "I'll deal with it",

@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { CheckCircle2, MessageSquare, RotateCcw, XCircle } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { ListRows } from "@/components/ui/list-row";
-import { formatLate } from "@/core/late-by";
+import { overdueLabel } from "@/core/late-by";
 import { taskRowView } from "@/modules/tasks/row-view";
 import { Badge } from "@/components/ui/feedback";
 import { Field, Textarea } from "@/components/ui/form-controls";
@@ -114,9 +114,7 @@ export default async function TaskPage({ params }: PageProps<"/app/[orgSlug]/tas
           {t(`statuses.${task.status}`)}
         </Badge>
         {row.done ? null : <Badge tone={row.pill}>{t(`priorities.${task.priority}`)}</Badge>}
-        {row.late ? (
-          <Badge tone="danger">{`${t("overdue")} · ${formatLate(row.late, tc)}`}</Badge>
-        ) : null}
+        {row.late ? <Badge tone="danger">{overdueLabel(row.late, tc)}</Badge> : null}
         {canChange && task.status === "open"
           ? statusForm("done", t("markDone"), "primary", CheckCircle2)
           : null}

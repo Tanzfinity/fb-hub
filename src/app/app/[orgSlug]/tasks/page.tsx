@@ -6,7 +6,7 @@ import { SettingsNav } from "@/components/app-shell/settings-nav";
 import { HeroCard } from "@/components/ui/hero-card";
 import { ListRow, ListRows } from "@/components/ui/list-row";
 import { queueFigures } from "@/core/hero-figures";
-import { formatLate } from "@/core/late-by";
+import { overdueLabel } from "@/core/late-by";
 import { taskRowView } from "@/modules/tasks/row-view";
 import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
@@ -244,7 +244,7 @@ export default async function TasksPage({
                   ? t("anyone", { role: roleName.get(task.assigned_role_id) ?? "" })
                   : t("unassigned");
               const meta = [
-                row.late ? `${t("overdue")} · ${formatLate(row.late, tc)}` : null,
+                row.late ? overdueLabel(row.late, tc) : null,
                 who,
                 task.location_id ? site.get(task.location_id) : null,
                 task.due_at ? formatDateTime(task.due_at) : null,

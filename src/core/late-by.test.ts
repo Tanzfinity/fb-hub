@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { formatLate, lateBy } from "./late-by";
+import { formatLate, lateBy, overdueLabel } from "./late-by";
+import messages from "@/messages/en-GB.json";
 
 const now = Date.parse("2026-12-07T12:00:00Z");
 const ago = (ms: number) => new Date(now - ms).toISOString();
@@ -29,5 +30,18 @@ describe("formatLate", () => {
     const t = (key: string, v: { n: number }) => `${key}:${v.n}`;
     expect(formatLate({ unit: "days", n: 3 }, t)).toBe("late.days:3");
     expect(formatLate({ unit: "underHour", n: 0 }, t)).toBe("late.underHour:0");
+  });
+});
+
+describe("overdueLabel", () => {
+  it("leads with the word Overdue, then how late", () => {
+    const t = (key: string, v: Record<string, string | number>) =>
+      key === "late.overdue"
+        ? messages.common.late.overdue.replace("{late}", String(v.late))
+        : `${v.n} h late`;
+    expect(overdueLabel({ unit: "hours", n: 3 }, t)).toBe("Overdue · 3 h late");
+  });
+  it("the Action Centre escalation pill says Escalated in words", () => {
+    expect(messages.actionCentre.escalated).toMatch(/^Escalated/);
   });
 });

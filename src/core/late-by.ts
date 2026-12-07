@@ -20,3 +20,14 @@ export function formatLate(
 ): string {
   return t(`late.${late.unit}`, { n: late.n });
 }
+
+/** "Overdue · 3 h late": the word first, so a red row always says why it is red. */
+export function overdueLabel(
+  late: Late,
+  t: (
+    key: `late.${Late["unit"]}` | "late.overdue",
+    values: { n: number } | { late: string },
+  ) => string,
+): string {
+  return t("late.overdue", { late: formatLate(late, (k, v) => t(k, v)) });
+}

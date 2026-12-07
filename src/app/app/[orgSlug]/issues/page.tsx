@@ -139,7 +139,7 @@ export default async function IssuesPage({
       ) : null}
 
       <div id="issue-list" className="scroll-mt-24">
-        {sorted.length === 0 ? (
+        {issuesError ? null : sorted.length === 0 ? (
           <EmptyState
             icon={TriangleAlert}
             title={view === "mine" ? t("noneMine") : t("none")}

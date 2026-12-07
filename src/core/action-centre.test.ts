@@ -71,28 +71,65 @@ describe("actionRowView", () => {
   const now = Date.parse("2026-12-07T12:00:00Z");
   const H = 3_600_000;
   it("critical items are a red row with the solid Critical pill", () => {
-    expect(actionRowView({ severity: 1, due_at: null }, now)).toEqual({
+    expect(actionRowView({ kind: "incident_open", severity: 1, due_at: null }, now)).toEqual({
       tone: "danger",
       pill: "critical",
       late: null,
     });
   });
   it("an overdue item is red and says how late, whatever its priority", () => {
-    const v = actionRowView({ severity: 3, due_at: new Date(now - 3 * H).toISOString() }, now);
+    const v = actionRowView(
+      { kind: "task_overdue", severity: 3, due_at: new Date(now - 3 * H).toISOString() },
+      now,
+    );
     expect(v.tone).toBe("danger");
     expect(v.pill).toBe("neutral");
     expect(v.late).toEqual({ unit: "hours", n: 3 });
   });
   it("important items not yet due are amber; the rest are the accent", () => {
     const later = new Date(now + H).toISOString();
-    expect(actionRowView({ severity: 2, due_at: later }, now)).toMatchObject({
+    expect(actionRowView({ kind: "task_overdue", severity: 2, due_at: later }, now)).toMatchObject({
       tone: "warning",
       pill: "warning",
       late: null,
     });
-    expect(actionRowView({ severity: 3, due_at: later }, now)).toMatchObject({
+    expect(actionRowView({ kind: "task_overdue", severity: 3, due_at: later }, now)).toMatchObject({
       tone: "accent",
       pill: "neutral",
     });
+  });
+  it("never calls an item late when its time is when it started, not a deadline", () => {
+    const past = new Date(now - 4 * 24 * H).toISOString();
+    for (const kind of [
+      "sop_review",
+      "swap_pending",
+      "briefing_unread",
+      "incident_open",
+    ] as const) {
+      const v = actionRowView({ kind, severity: 2, due_at: past }, now);
+      expect(v.late, kind).toBeNull();
+      expect(v.tone, kind).toBe("warning");
+    }
+  });
+  it("says how late for every kind whose time is a real deadline", () => {
+    const past = new Date(now - 2 * H).toISOString();
+    for (const kind of [
+      "checklist_overdue",
+      "corrective_action",
+      "task_overdue",
+      "cleaning_missed",
+      "temperature_missing",
+      "clock_in_missing",
+      "maintenance_overdue",
+      "service_due",
+      "audit_action_overdue",
+      "audit_due",
+      "event_numbers_due",
+    ] as const) {
+      expect(actionRowView({ kind, severity: 3, due_at: past }, now).late, kind).toEqual({
+        unit: "hours",
+        n: 2,
+      });
+    }
   });
 });

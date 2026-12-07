@@ -259,7 +259,7 @@ An automated review with axe-core 4.10.3 plus scripted keyboard checks in Chromi
 
 ### Work queues: Action Centre, tasks, issues and approvals (Stage 5, 07/12/2026)
 - **Urgent rows** (Overview treatment): critical is the solid red `critical` Badge; an overdue row has a red icon tone, a `bg-danger/8` tint on task rows and the words "Overdue · 3 h late"; "Escalated" and "Done" are always words. Colour is never the only signal.
-- **How late:** `lateBy(due, now)` in `src/core/late-by.ts` gives "under 1 h" below an hour, whole hours below 48, then days; nothing when not overdue or with no due time. `formatLate` turns it into words from `common.late`.
+- **How late:** `lateBy(due, now)` in `src/core/late-by.ts` gives "under 1 h" below an hour, whole hours below 48, then days; nothing when not overdue or with no due time. `overdueLabel` turns it into "Overdue · 3 h late" from `common.late`. In the Action Centre only kinds whose time is a real deadline (`DEADLINE_KINDS` in `src/core/action-centre.ts`) can be late; for the rest the time is when the item started, so it is never called late.
 - **Row helpers:** `actionRowView` (Action Centre), `taskRowView` (`src/modules/tasks/row-view.ts`) and `issueRowView` (`src/modules/incidents/row-view.ts`) decide tone and pill in one tested place.
 - **Heroes:** Action Centre "Open items" (property scope, red "N urgent" for severity 1); Tasks "My open tasks" (Mine view, red "N overdue"); Issues "Active issues" (manager Active view, "N critical", "1000+" at the read limit). All come from `queueFigures` and hide when their read failed. Detail and form pages have no hero.
 - **Filter chips** use the section-tab pill style (chosen one turquoise, `aria-current` kept, chips wrap). Issues keeps the ink segmented switch.

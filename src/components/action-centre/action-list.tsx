@@ -11,7 +11,7 @@ import { formatDateTime, nowMs } from "@/core/time";
 import type { Workspace } from "@/core/tenancy";
 import { actionRowView, hoursOpen, type ActionItem } from "@/core/action-centre";
 import { ListRow, ListRows } from "@/components/ui/list-row";
-import { formatLate } from "@/core/late-by";
+import { overdueLabel } from "@/core/late-by";
 
 export { actionIcon };
 
@@ -86,7 +86,7 @@ function ItemLink({ item, base, t, tc }: { item: ActionItem; base: string; t: T;
       fullTitle
       title={`${t(`kinds.${item.kind}`)}: ${item.title}`}
       meta={[
-        view.late ? formatLate(view.late, tc) : null,
+        view.late ? overdueLabel(view.late, tc) : null,
         actionDetail(item, t),
         item.due_at ? formatDateTime(item.due_at) : null,
         item.owner_name ? t("ownedBy", { name: item.owner_name }) : null,

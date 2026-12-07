@@ -117,15 +117,33 @@ export function hoursOpen(dueAt: string | null, now = Date.now()): number {
  * important rows amber, the rest the accent. The pill gives the priority as a word; `late`
  * says how late an overdue item is. The words themselves come from the messages file.
  */
+/**
+ * Kinds whose `due_at` is a real deadline. For every other kind it is when the item started
+ * (submitted, published, reported or created), so it is never shown as "late".
+ */
+export const DEADLINE_KINDS: ReadonlySet<string> = new Set([
+  "checklist_overdue",
+  "corrective_action",
+  "task_overdue",
+  "cleaning_missed",
+  "temperature_missing",
+  "clock_in_missing",
+  "maintenance_overdue",
+  "service_due",
+  "audit_action_overdue",
+  "audit_due",
+  "event_numbers_due",
+]);
+
 export function actionRowView(
-  item: Pick<ActionItem, "severity" | "due_at">,
+  item: Pick<ActionItem, "kind" | "severity" | "due_at">,
   now: number,
 ): {
   tone: "danger" | "warning" | "accent";
   pill: "critical" | "warning" | "neutral";
   late: Late | null;
 } {
-  const late = lateBy(item.due_at, now);
+  const late = DEADLINE_KINDS.has(item.kind) ? lateBy(item.due_at, now) : null;
   const pill = item.severity === 1 ? "critical" : item.severity === 2 ? "warning" : "neutral";
   const tone = item.severity === 1 || late ? "danger" : item.severity === 2 ? "warning" : "accent";
   return { tone, pill, late };
