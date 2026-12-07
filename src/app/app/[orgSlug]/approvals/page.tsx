@@ -15,6 +15,8 @@ import {
   UserCheck,
 } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { HeroCard } from "@/components/ui/hero-card";
+import { largestKind } from "@/core/hero-figures";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge, EmptyState } from "@/components/ui/feedback";
 import { Input, Label, Textarea } from "@/components/ui/form-controls";
@@ -58,14 +60,19 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
     supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id),
   ]);
   const site = new Map((locations ?? []).map((l) => [l.id, l.name]));
-  const total =
-    a.sops.length +
-    a.handovers.length +
-    a.issues.length +
-    a.leave.length +
-    a.claims.length +
-    a.swaps.length +
-    a.availability.length;
+  const counts = {
+    sops: a.sops.length,
+    handovers: a.handovers.length,
+    issues: a.issues.length,
+    leave: a.leave.length,
+    claims: a.claims.length,
+    swaps: a.swaps.length,
+    availability: a.availability.length,
+  };
+  const total = Object.values(counts).reduce((n, c) => n + c, 0);
+  const largest = largestKind(counts);
+  // The sections are listed in this order, so the first non-empty one is the first on the page.
+  const first = (Object.keys(counts) as (keyof typeof counts)[]).find((k) => counts[k] > 0);
   const member = new Map(team.map((m) => [m.membershipId, m.name]));
   const local = (iso: string) => isoToLondonLocal(iso);
 
@@ -77,10 +84,19 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
         description={total ? t("waiting", { count: total }) : t("description")}
       />
 
+      <HeroCard
+        title={t("hero.title")}
+        value={total}
+        note={largest ? t(`hero.kinds.${largest.kind}`, { count: largest.count }) : undefined}
+        zeroNote={t("hero.none")}
+        href={first ? `#${first}` : `${base}/actions`}
+        linkLabel={first ? t("hero.link") : t("hero.linkActions")}
+      />
+
       {total === 0 ? <EmptyState icon={Inbox} title={t("empty")} body={t("emptyBody")} /> : null}
 
       {a.sops.length ? (
-        <Card>
+        <Card id="sops" className="scroll-mt-24">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <BookOpenCheck className="text-accent-text size-5" aria-hidden />
@@ -149,7 +165,7 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
       ) : null}
 
       {a.handovers.length ? (
-        <Card>
+        <Card id="handovers" className="scroll-mt-24">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <MessagesSquare className="text-accent-text size-5" aria-hidden />
@@ -194,7 +210,7 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
       ) : null}
 
       {a.issues.length ? (
-        <Card>
+        <Card id="issues" className="scroll-mt-24">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <TriangleAlert className="text-accent-text size-5" aria-hidden />
@@ -236,7 +252,7 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
       ) : null}
 
       {a.leave.length ? (
-        <Card>
+        <Card id="leave" className="scroll-mt-24">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <CalendarDays className="text-accent-text size-5" aria-hidden />
@@ -288,7 +304,7 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
       ) : null}
 
       {a.claims.length ? (
-        <Card>
+        <Card id="claims" className="scroll-mt-24">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <CalendarPlus className="text-accent-text size-5" aria-hidden />
@@ -336,7 +352,7 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
       ) : null}
 
       {a.swaps.length ? (
-        <Card>
+        <Card id="swaps" className="scroll-mt-24">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Repeat className="text-accent-text size-5" aria-hidden />
@@ -389,7 +405,7 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
       ) : null}
 
       {a.availability.length ? (
-        <Card>
+        <Card id="availability" className="scroll-mt-24">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <CalendarClock className="text-accent-text size-5" aria-hidden />

@@ -3,6 +3,8 @@ import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
 import { Thermometer } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { HeroCard } from "@/components/ui/hero-card";
+import { firstUnchecked, outOfRange } from "@/core/hero-figures";
 import { FoodSafetyTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -111,6 +113,8 @@ export default async function TemperaturesPage({
     if (!lastToday.has(l.equipment_id) && isoToLondonLocal(l.recorded_at).startsWith(today))
       lastToday.set(l.equipment_id, l);
   }
+  const unchecked = firstUnchecked(equipment ?? [], new Set(lastToday.keys()));
+  const outCount = outOfRange(logs ?? []);
 
   return (
     <div className="flex flex-col gap-6">
@@ -119,11 +123,32 @@ export default async function TemperaturesPage({
       <p className="text-muted-foreground text-sm">{t("disclaimer")}</p>
 
       {(equipment ?? []).length ? (
+        <HeroCard
+          title={t("temperatures.hero.title")}
+          period={t("temperatures.hero.period")}
+          value={unchecked.count}
+          unit={t("temperatures.hero.of", { total: (equipment ?? []).length })}
+          pill={
+            outCount
+              ? { label: t("temperatures.hero.outOfRange", { count: outCount }), tone: "danger" }
+              : undefined
+          }
+          note={outCount ? t("temperatures.hero.outOfRangeNote") : undefined}
+          zeroNote={outCount ? undefined : t("temperatures.hero.allChecked")}
+          href={unchecked.firstId ? `#equipment-${unchecked.firstId}` : "#recent"}
+          linkLabel={
+            unchecked.firstId ? t("temperatures.hero.link") : t("temperatures.hero.linkRecent")
+          }
+          className="max-w-xl"
+        />
+      ) : null}
+
+      {(equipment ?? []).length ? (
         <div className="grid gap-4 md:grid-cols-2">
           {(equipment ?? []).map((e) => {
             const last = lastToday.get(e.id);
             return (
-              <Card key={e.id}>
+              <Card key={e.id} id={`equipment-${e.id}`} className="scroll-mt-24">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <Thermometer className="text-accent-text size-5" aria-hidden />
@@ -179,7 +204,7 @@ export default async function TemperaturesPage({
         </Card>
       )}
 
-      <Card>
+      <Card id="recent" className="scroll-mt-24">
         <CardHeader>
           <CardTitle>{t("temperatures.recentTitle")}</CardTitle>
           <CardDescription>{t("temperatures.recentDescription")}</CardDescription>

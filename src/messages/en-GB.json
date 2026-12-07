@@ -2135,7 +2135,22 @@
     "availabilityHint": "Times people say they can't work. Untick anything you don't want to include, then approve or decline the rest together.",
     "availabilityDates": "Dates: {from} to {to}",
     "approveSelected": "Approve selected",
-    "declineSelected": "Decline selected"
+    "declineSelected": "Decline selected",
+    "hero": {
+      "title": "Waiting for you",
+      "none": "Nothing is waiting for you",
+      "link": "Go to the first request",
+      "kinds": {
+        "sops": "{count, plural, one {# procedure to approve} other {# procedures to approve}}",
+        "handovers": "{count, plural, one {# handover to read} other {# handovers to read}}",
+        "issues": "{count, plural, one {# issue to review} other {# issues to review}}",
+        "leave": "{count, plural, one {# leave request} other {# leave requests}}",
+        "claims": "{count, plural, one {# shift claim} other {# shift claims}}",
+        "swaps": "{count, plural, one {# shift swap} other {# shift swaps}}",
+        "availability": "{count, plural, one {# availability change} other {# availability changes}}"
+      },
+      "linkActions": "Open the Action Centre"
+    }
   },
   "overview": {
     "urgent": "{count} urgent",
@@ -4702,7 +4717,17 @@
       "noEquipment": "No equipment at this property yet.",
       "recentTitle": "Last 7 days",
       "recentDescription": "Readings at this property. Records cannot be changed or deleted.",
-      "noRecent": "No readings in the last 7 days."
+      "noRecent": "No readings in the last 7 days.",
+      "hero": {
+        "title": "Not checked yet today",
+        "of": "of {total}",
+        "period": "Today",
+        "outOfRange": "{count} out of range",
+        "outOfRangeNote": "in the last 7 days",
+        "allChecked": "Every item has a reading today",
+        "link": "Go to the first item without a reading",
+        "linkRecent": "See recent readings"
+      }
     },
     "deliveries": {
       "title": "Deliveries",
@@ -4950,7 +4975,16 @@
     "acknowledged": "Acknowledged",
     "awaiting": "Waiting",
     "writeHandover": "Write a handover",
-    "loadFailed": "Some of this page couldn't be loaded just now, so it may be incomplete. Refresh the page to try again."
+    "loadFailed": "Some of this page couldn't be loaded just now, so it may be incomplete. Refresh the page to try again.",
+    "hero": {
+      "title": "Checks to do today",
+      "of": "of {total}",
+      "period": "Today",
+      "overdue": "{count} overdue",
+      "allDone": "All of today's checklists are done",
+      "noneDue": "No checklists due today",
+      "link": "Open checklists"
+    }
   },
   "help": {
     "meta": {

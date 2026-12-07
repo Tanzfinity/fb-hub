@@ -3,7 +3,6 @@ import { Suspense } from "react";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
 import {
-  ClipboardCheck,
   ListChecks,
   MessagesSquare,
   SprayCan,
@@ -16,6 +15,8 @@ import {
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, Badge, Skeleton } from "@/components/ui/feedback";
+import { HeroCard } from "@/components/ui/hero-card";
+import { checksLeft } from "@/core/hero-figures";
 import { ActionList, getActionItems } from "@/components/action-centre/action-list";
 import { WorkingToday } from "@/modules/rota/components/working-today";
 import { ClockFeed } from "@/modules/time/components/clock-feed";
@@ -263,8 +264,26 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
         </div>
       ) : null}
 
+      {m.has("daily_operations") ? (
+        <HeroCard
+          title={t("hero.title")}
+          period={t("hero.period")}
+          value={checksLeft(checkSum)}
+          unit={t("hero.of", { total: checkSum.total })}
+          pill={
+            checkSum.problem
+              ? { label: t("hero.overdue", { count: checkSum.problem }), tone: "danger" }
+              : undefined
+          }
+          zeroNote={checkSum.total ? t("hero.allDone") : t("hero.noneDue")}
+          href={`${base}/checklists`}
+          linkLabel={t("hero.link")}
+          className="max-w-xl"
+        />
+      ) : null}
+
       <ul
-        className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6"
+        className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5"
         aria-label={t("summary")}
       >
         <Suspense
@@ -280,15 +299,6 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
         >
           <UrgentStat ws={ws} loc={loc} label={t("stats.urgent")} href={`${base}/actions`} />
         </Suspense>
-        {m.has("daily_operations") ? (
-          <Stat
-            icon={ClipboardCheck}
-            label={t("stats.checks")}
-            sum={checkSum}
-            problemLabel={t("stats.overdue", { count: checkSum.problem })}
-            href={`${base}/checklists`}
-          />
-        ) : null}
         {fsOn ? (
           <Stat
             icon={Thermometer}
