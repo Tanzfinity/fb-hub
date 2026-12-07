@@ -1,15 +1,16 @@
 -- Taventra Hub · Overview "Checks on time" tests: public.dashboard_checks_week.
--- Isolation between organisations, nothing for anon, module gating, on-time counting,
--- today's checklists not counted before they are due, property-limited managers and the
--- 31-day period limit.
--- Self-rolling-back. success → "DASHBOARD CHECKS TESTS PASSED (7/7)". Development database only.
+-- Isolation between organisations (an outsider, and a member of another business with the
+-- module on), nothing for anon, module gating, on-time counting, today's checklists not
+-- counted before they are due, property-limited managers, the 31-day period limit and
+-- missing dates.
+-- Self-rolling-back. success → "DASHBOARD CHECKS TESTS PASSED (9/9)". Development database only.
 do $t$
 declare
-  -- uo: owner of A; um: manager at Site A1 only; ux: signed in, not a member of A
-  -- (one business only: the remote database is slow, and each extra business costs seconds)
+  -- uo: owner of A; um: manager at Site A1 only; ux: signed in, not a member of A (from D8
+  -- the owner of business B, which has Daily operations on too)
   uo uuid := gen_random_uuid(); um uuid := gen_random_uuid(); ux uuid := gen_random_uuid();
   sfx text := substr(md5(random()::text), 1, 8);
-  org_a uuid; loc1 uuid; loc2 uuid; mm uuid; t_open uuid; t_close uuid; v_open uuid; v_close uuid;
+  org_a uuid; org_b uuid; loc1 uuid; loc2 uuid; mm uuid; t_open uuid; t_close uuid; v_open uuid; v_close uuid;
   today date; d date; n int; ok boolean; passed int := 0;
   r_due int; r_done int; r_on int;
   c_o text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal1')::text;
@@ -148,5 +149,50 @@ begin
   if not ok or n = 0 then raise exception 'DASHBOARD CHECKS TEST FAILED: D7 period limits (31-day rows %)', n; end if;
   passed := passed + 1;
 
-  raise exception 'DASHBOARD CHECKS TESTS PASSED (%/7) (all changes rolled back)', passed;
+  -- D8 The owner of another business with Daily operations on gets nothing for business A
+  perform set_config('request.jwt.claims', c_x, true);
+  set local role authenticated;
+  select id into org_b from public.create_organisation('DC Org B', 'dc-b-' || sfx, '{restaurant}', 'Site B1');
+  reset role;
+  insert into public.subscription_entitlements (organisation_id, kind, module_key, source)
+  values (org_b, 'module', 'daily_operations', 'manual');
+  insert into public.organisation_modules (organisation_id, module_key)
+  values (org_b, 'daily_operations') on conflict do nothing;
+  perform set_config('request.jwt.claims', c_x, true);
+  set local role authenticated;
+  -- Their own business answers (the module is on for them) ...
+  perform public.dashboard_checks_week(org_b, null, d, today);
+  -- ... business A does not, for all properties or for one of A's properties.
+  ok := false;
+  begin
+    select count(*) into n from public.dashboard_checks_week(org_a, null, d, today);
+    ok := n = 0;
+  exception when insufficient_privilege then ok := true; end;
+  if ok then
+    ok := false;
+    begin
+      select count(*) into n from public.dashboard_checks_week(org_a, loc1, d, today);
+      ok := n = 0;
+    exception when insufficient_privilege then ok := true; end;
+  end if;
+  reset role;
+  if not ok then raise exception 'DASHBOARD CHECKS TEST FAILED: D8 member of business B saw business A (% rows)', n; end if;
+  passed := passed + 1;
+
+  -- D9 A missing start or end date is refused (no unbounded period)
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  ok := false;
+  begin perform public.dashboard_checks_week(org_a, null, null, today);
+  exception when raise_exception then ok := true; end;
+  if ok then
+    ok := false;
+    begin perform public.dashboard_checks_week(org_a, null, today, null);
+    exception when raise_exception then ok := true; end;
+  end if;
+  reset role;
+  if not ok then raise exception 'DASHBOARD CHECKS TEST FAILED: D9 a null date was accepted'; end if;
+  passed := passed + 1;
+
+  raise exception 'DASHBOARD CHECKS TESTS PASSED (%/9) (all changes rolled back)', passed;
 end $t$;

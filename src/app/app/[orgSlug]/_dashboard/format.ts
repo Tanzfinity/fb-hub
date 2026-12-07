@@ -40,13 +40,16 @@ export const WEEKDAY_HEADS = [
   long: WEEKDAY_LONG.format(noon(d)),
 }));
 
+/** A calendar month the overview accepts: YYYY-MM between 2000 and 2100. */
+export function isMonth(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(value)) return false;
+  const year = Number(value.slice(0, 4));
+  return year >= 2000 && year <= 2100;
+}
+
 /** A valid YYYY-MM from the query string, otherwise this month. */
 export function parseMonth(value: unknown, today: string): string {
-  if (typeof value === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(value)) {
-    const year = Number(value.slice(0, 4));
-    if (year >= 2000 && year <= 2100) return value;
-  }
-  return today.slice(0, 7);
+  return isMonth(value) ? value : today.slice(0, 7);
 }
 
 /** The month before or after YYYY-MM. */

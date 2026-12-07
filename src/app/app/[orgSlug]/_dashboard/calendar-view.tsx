@@ -1,7 +1,12 @@
 "use client";
 
 import * as React from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import Link from "@/components/ui/link";
+import { Alert } from "@/components/ui/feedback";
 import { cn } from "@/lib/utils";
+import { loadCalendarMonth } from "./actions";
+import { shiftMonth } from "./format";
 
 export type CalendarCellView = {
   day: string;
@@ -18,6 +23,114 @@ export type CalendarDayView = {
   countText: string;
   items: { id: string; kind: "event" | "leave"; initials: string; title: string; line: string }[];
 };
+
+/** One month of the calendar as the server built it (all strings already translated). */
+export type CalendarMonthView = {
+  /** YYYY-MM. */
+  month: string;
+  /** "December 2026". */
+  title: string;
+  cells: CalendarCellView[][];
+  days: Record<string, CalendarDayView>;
+  initialDay: string;
+  showEvents: boolean;
+  showLeave: boolean;
+  /** Events or leave could not be read for this month. */
+  failed: boolean;
+};
+
+const plainClick = (e: React.MouseEvent) =>
+  e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+
+/**
+ * The calendar's month switcher, grid and day list. Previous and next are links to
+ * `?month=` (they work without JavaScript); with JavaScript they load just that month
+ * through a server action instead of re-rendering the whole overview.
+ */
+export function CalendarMonth({
+  initial,
+  orgSlug,
+  query,
+  weekdays,
+  labels,
+}: {
+  initial: CalendarMonthView;
+  orgSlug: string;
+  /** Other query parameters to keep on the month links. */
+  query: Record<string, string>;
+  weekdays: { short: string; long: string }[];
+  labels: { previous: string; next: string; loading: string; loadFailed: string };
+}) {
+  const [state, setState] = React.useState({ from: initial, view: initial, error: false });
+  // A fresh server render (a property switch, a refresh) starts again from its month.
+  if (state.from !== initial) setState({ from: initial, view: initial, error: false });
+  const [pending, setPending] = React.useState(false);
+  const latest = React.useRef(0);
+  const { view, error } = state;
+
+  const href = (m: string) => {
+    const q = new URLSearchParams({ ...query, month: m });
+    return `/app/${orgSlug}?${q.toString()}`;
+  };
+  const go = (m: string) => (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (!plainClick(e)) return;
+    e.preventDefault();
+    const id = ++latest.current;
+    setPending(true);
+    loadCalendarMonth({ orgSlug, month: m })
+      .then((r) => {
+        if (id !== latest.current) return;
+        if (r.status === "ok") {
+          setState((s) => ({ ...s, view: r.view, error: false }));
+          // Keep the month on reload and in shared links, without a server round trip.
+          window.history.replaceState(null, "", href(m));
+        } else setState((s) => ({ ...s, error: true }));
+      })
+      .catch(() => {
+        if (id === latest.current) setState((s) => ({ ...s, error: true }));
+      })
+      .finally(() => {
+        if (id === latest.current) setPending(false);
+      });
+  };
+  const prev = shiftMonth(view.month, -1);
+  const next = shiftMonth(view.month, 1);
+  const navClass =
+    "text-muted-foreground hover:bg-surface-muted flex size-9 items-center justify-center rounded-md";
+
+  return (
+    <>
+      {view.failed || error ? <Alert tone="warning">{labels.loadFailed}</Alert> : null}
+      <div className="flex items-center justify-between md:w-[calc((100%-1.25rem)*1.35/2.35)]">
+        <Link
+          href={href(prev)}
+          aria-label={labels.previous}
+          onClick={go(prev)}
+          className={navClass}
+        >
+          <ChevronLeft className="size-4" aria-hidden />
+        </Link>
+        <h3 className="text-sm font-bold">{view.title}</h3>
+        <Link href={href(next)} aria-label={labels.next} onClick={go(next)} className={navClass}>
+          <ChevronRight className="size-4" aria-hidden />
+        </Link>
+      </div>
+      <p role="status" className="sr-only">
+        {pending ? labels.loading : ""}
+      </p>
+      <div aria-busy={pending} className={cn("transition-opacity", pending && "opacity-60")}>
+        <CalendarView
+          key={view.month}
+          weeks={view.cells}
+          days={view.days}
+          initialDay={view.initialDay}
+          weekdays={weekdays}
+          gridLabel={view.title}
+        />
+      </div>
+    </>
+  );
+}
 
 /**
  * The month grid and the chosen day's list. Only switches the chosen day: every item for

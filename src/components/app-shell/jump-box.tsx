@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react"
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { filterPages, type JumpItem } from "./jump-filter";
+import { filterPages, jumpPopup, type JumpItem } from "./jump-filter";
 
 export type JumpBoxLabels = {
   label: string;
@@ -65,8 +65,7 @@ export function JumpBox({
       ? [{ key: "search", label: labels.searchFor.replace("{q}", query) }]
       : []),
   ];
-  const showPopup = open && query.length > 0;
-  const expanded = showPopup && options.length > 0;
+  const { showPopup, expanded } = jumpPopup(open, query, options.length);
   const current = expanded ? Math.min(active, options.length - 1) : -1;
 
   useEffect(() => {

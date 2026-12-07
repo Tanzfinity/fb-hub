@@ -58,7 +58,10 @@ export const serverOpenGroups = () => EMPTY;
 
 export function writeOpenGroup(key: string, open: boolean) {
   try {
+    // readOpenGroups() includes any unsaved toggles, so they are saved too and memory can go.
     localStorage.setItem(KEY, JSON.stringify({ ...readOpenGroups(), [key]: open }));
+    memory = EMPTY;
+    merged = null;
   } catch {
     // Storage unavailable: the choice lasts until the next page load.
     memory = { ...memory, [key]: open };

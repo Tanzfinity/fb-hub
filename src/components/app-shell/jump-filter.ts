@@ -22,3 +22,17 @@ export function filterPages(items: JumpItem[], query: string, limit = 8): JumpIt
     .slice(0, limit)
     .map((r) => r.item);
 }
+
+/**
+ * Whether the jump box's popup shows, and whether its list is expanded. One character
+ * opens it only when a page matches; from two characters it always opens, with the
+ * "search everything" option or the no-pages hint.
+ */
+export function jumpPopup(
+  open: boolean,
+  query: string,
+  optionCount: number,
+): { showPopup: boolean; expanded: boolean } {
+  const showPopup = open && query.length > 0 && (optionCount > 0 || query.length >= 2);
+  return { showPopup, expanded: showPopup && optionCount > 0 };
+}

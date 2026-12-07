@@ -649,6 +649,7 @@
         "leaveLine": "{type}, {range}",
         "leaveType": "Leave",
         "eventInitials": "EV",
+        "loading": "Loading the month…",
         "loadFailed": "Part of the calendar couldn't be loaded. Refresh the page to try again."
       },
       "foodSafety": {
@@ -666,10 +667,12 @@
         "deliveries": "{total, plural, one {# delivery} other {# deliveries}}, {problems} rejected or with an issue",
         "dishes": "Dishes approved: {approved} of {total}",
         "inspectionPack": "Open the inspection pack",
+        "loading": "Loading food safety figures…",
         "loadFailed": "Food safety figures couldn't be loaded. Refresh the page to try again."
       },
       "more": {
-        "title": "More for today"
+        "title": "More for today",
+        "atProperty": "At {property}"
       },
       "allProperties": "All properties"
     },
@@ -5467,7 +5470,7 @@
           },
           "writers": {
             "title": "Let team leads write the sheet",
-            "body": "In Settings, Roles, tick <b>Write function sheets</b> for a role to let its holders edit the working sheet and apply templates without being events managers. They never see prices, and a line with a price is locked for them: they cannot remove it or change its quantity. Only an events manager issues the sheet to the team."
+            "body": "In <b>Settings & permissions</b>, <b>Roles</b>, tick <b>Write function sheets</b> for a role to let its holders edit the working sheet and apply templates without being events managers. They never see prices, and a line with a price is locked for them: they cannot remove it or change its quantity. Only an events manager issues the sheet to the team."
           },
           "readers": {
             "title": "Choose who can read the sheet",
@@ -5505,7 +5508,7 @@
         "steps": {
           "open": {
             "title": "Open Integrations",
-            "body": "Go to <b>Settings</b> and choose <b>Integrations</b>. You see it when the Hotel PMS module is on and you can manage the hotel system connection (owners, admins and general managers). Each property has its own card under <b>Hotel PMS</b>."
+            "body": "Go to <b>Settings & permissions</b> and choose <b>Integrations</b>. You see it when the Hotel PMS module is on and you can manage the hotel system connection (owners, admins and general managers). Each property has its own card under <b>Hotel PMS</b>."
           },
           "practice": {
             "title": "Try it with practice figures",

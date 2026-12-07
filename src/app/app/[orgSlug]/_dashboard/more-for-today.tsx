@@ -24,18 +24,27 @@ function CardSkeleton() {
 
 /**
  * "More for today": the existing smaller cards, unchanged inside. Getting started, shift
- * handovers and allergen changes keep their switches in Settings → Dashboard.
+ * handovers and allergen changes keep their switches in Settings → Dashboard. Most of these
+ * cards read the current property only, so under "All properties" the section names it.
  */
 export async function MoreForToday({ ctx }: { ctx: DashCtx }) {
-  const { ws } = ctx;
+  const { ws, scope } = ctx;
   const t = await getTranslations("app.dashboard.more");
   const widgets = new Set(ws.organisation.dashboard_widgets.filter(isWidgetKey));
   const m = ws.enabledModules;
   return (
     <section aria-labelledby="more-for-today" className="flex flex-col gap-4">
-      <h2 id="more-for-today" className="text-lg font-bold">
-        {t("title")}
-      </h2>
+      <div className="flex flex-col gap-0.5">
+        <h2 id="more-for-today" className="text-lg font-bold">
+          {t("title")}
+        </h2>
+        {/* These cards show one property: say which while the overview covers all of them. */}
+        {scope.mode === "all" && scope.current ? (
+          <p className="text-muted-foreground text-sm">
+            {t("atProperty", { property: scope.current.name })}
+          </p>
+        ) : null}
+      </div>
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
         {widgets.has("getting_started") ? (
           <Suspense fallback={<CardSkeleton />}>

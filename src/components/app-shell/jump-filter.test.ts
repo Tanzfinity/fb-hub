@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterPages, type JumpItem } from "./jump-filter";
+import { filterPages, jumpPopup, type JumpItem } from "./jump-filter";
 
 const items: JumpItem[] = [
   { label: "Overview", href: "/o" },
@@ -44,5 +44,25 @@ describe("filterPages", () => {
   it("returns nothing for an empty query", () => {
     expect(filterPages(items, "")).toEqual([]);
     expect(filterPages(items, "   ")).toEqual([]);
+  });
+});
+
+describe("jumpPopup", () => {
+  it("stays closed after one character that matches no page", () => {
+    expect(jumpPopup(true, "z", 0)).toEqual({ showPopup: false, expanded: false });
+  });
+
+  it("opens for one character that matches a page", () => {
+    expect(jumpPopup(true, "t", 3)).toEqual({ showPopup: true, expanded: true });
+  });
+
+  it("opens from two characters even with no page (search and the no-pages hint)", () => {
+    expect(jumpPopup(true, "zz", 1)).toEqual({ showPopup: true, expanded: true });
+    expect(jumpPopup(true, "zz", 0)).toEqual({ showPopup: true, expanded: false });
+  });
+
+  it("stays closed while not focused or empty", () => {
+    expect(jumpPopup(false, "time", 2)).toEqual({ showPopup: false, expanded: false });
+    expect(jumpPopup(true, "", 0)).toEqual({ showPopup: false, expanded: false });
   });
 });

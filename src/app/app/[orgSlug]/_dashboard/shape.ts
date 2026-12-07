@@ -273,13 +273,30 @@ export function foodSafetyScore(
   const tDue = sum("equipment_days");
   const cDone = sum("cleaning_done");
   const cDue = sum("cleaning_due");
+  const temperatures = { done: tDone, due: tDue, pct: pctOf(tDone, tDue) };
+  const cleaning = { done: cDone, due: cDue, pct: pctOf(cDone, cDue) };
   return {
-    pct: pctOf(tDone + cDone + (checks?.onTime ?? 0), tDue + cDue + (checks?.due ?? 0)),
-    temperatures: { done: tDone, due: tDue, pct: pctOf(tDone, tDue) },
-    cleaning: { done: cDone, due: cDue, pct: pctOf(cDone, cDue) },
+    pct: foodSafetyPct({ temperatures, cleaning }, checks),
+    temperatures,
+    cleaning,
     deliveries: {
       total: sum("deliveries"),
       problems: sum("deliveries_rejected") + sum("deliveries_with_issue"),
     },
   };
+}
+
+/**
+ * The food safety figure from its parts: temperatures, cleaning and (when known) checks on
+ * time, all done over all due. The overview works it out in the browser once the
+ * temperatures and cleaning arrive, with the checks the page already read.
+ */
+export function foodSafetyPct(
+  parts: { temperatures: Ratio; cleaning: Ratio },
+  checks?: { due: number; onTime: number } | null,
+): number | null {
+  return pctOf(
+    parts.temperatures.done + parts.cleaning.done + (checks?.onTime ?? 0),
+    parts.temperatures.due + parts.cleaning.due + (checks?.due ?? 0),
+  );
 }

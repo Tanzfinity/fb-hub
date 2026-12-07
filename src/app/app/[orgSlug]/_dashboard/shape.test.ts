@@ -10,6 +10,7 @@ import {
   checksPercent,
   coversByDay,
   eventsToday,
+  foodSafetyPct,
   foodSafetyScore,
   pmsByDay,
   pmsToday,
@@ -369,5 +370,23 @@ describe("foodSafetyScore", () => {
       onTime: 1,
     });
     expect(out.pct).toBe(70);
+  });
+});
+
+describe("foodSafetyPct", () => {
+  const parts = {
+    temperatures: { done: 6, due: 7, pct: 86 },
+    cleaning: { done: 8, due: 9, pct: 89 },
+  };
+
+  it("matches the score's own figure, with or without checks", () => {
+    expect(foodSafetyPct(parts)).toBe(88);
+    expect(foodSafetyPct(parts, { due: 4, onTime: 2 })).toBe(80);
+    expect(foodSafetyPct(parts, null)).toBe(88);
+  });
+
+  it("is null when nothing was due", () => {
+    const none = { done: 0, due: 0, pct: null };
+    expect(foodSafetyPct({ temperatures: none, cleaning: none })).toBeNull();
   });
 });
