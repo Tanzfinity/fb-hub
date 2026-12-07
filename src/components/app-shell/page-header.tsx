@@ -1,7 +1,11 @@
 import Link from "@/components/ui/link";
 import { ArrowLeft } from "lucide-react";
 
-/** Consistent page heading: eyebrow, title, optional description, actions and back link. */
+/**
+ * Consistent page heading: title, optional context line, description, actions and back link.
+ * `eyebrow` is shown as a quiet line under the title (place, date, version); the business
+ * name is already in the top bar, so pages should not pass it.
+ */
 export function PageHeader({
   eyebrow,
   title,
@@ -28,8 +32,12 @@ export function PageHeader({
       ) : null}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="flex min-w-0 flex-col gap-1">
-          {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
-          <h1 className="text-[26px] font-bold tracking-tight sm:text-[28px]">{title}</h1>
+          <h1 className="text-[28px] leading-tight font-extrabold tracking-tight sm:text-[32px]">
+            {title}
+          </h1>
+          {eyebrow ? (
+            <p className="text-muted-foreground text-[13px] font-semibold">{eyebrow}</p>
+          ) : null}
           {description ? <p className="text-muted-foreground max-w-2xl">{description}</p> : null}
         </div>
         {actions ? (

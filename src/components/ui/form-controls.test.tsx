@@ -9,6 +9,13 @@ describe("form controls", () => {
     expect(html).toContain("h-11");
   });
 
+  it("Input uses 16px text on phones and a stronger error border", () => {
+    const html = renderToStaticMarkup(<Input />);
+    expect(html).toContain("text-base");
+    expect(html).toContain("sm:text-[15px]");
+    expect(html).toContain("aria-invalid:border-2");
+  });
+
   it("Select is rounded-sm and 44px high", () => {
     const html = renderToStaticMarkup(<Select />);
     expect(html).toContain("rounded-sm");

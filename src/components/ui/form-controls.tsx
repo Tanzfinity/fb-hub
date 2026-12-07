@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 export function Label({ className, ...props }: React.ComponentProps<typeof LabelPrimitive.Root>) {
   return (
     <LabelPrimitive.Root
-      className={cn("text-foreground text-sm font-medium", className)}
+      className={cn("text-foreground text-[13px] font-bold", className)}
       {...props}
     />
   );
@@ -15,7 +15,7 @@ export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInp
   return (
     <input
       className={cn(
-        "border-input bg-surface text-foreground placeholder:text-muted-foreground aria-invalid:border-danger focus-visible:border-primary flex h-11 w-full rounded-sm border-[1.5px] px-4 text-base transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+        "border-input bg-surface text-foreground placeholder:text-muted-foreground aria-invalid:border-danger focus-visible:border-primary flex h-11 w-full rounded-sm border-[1.5px] px-4 text-base transition-colors disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-2 sm:text-[15px]",
         className,
       )}
       {...props}
@@ -62,7 +62,7 @@ export function Field({
         </p>
       ) : null}
       {error ? (
-        <p id={errorId} className="text-danger text-sm" role="alert">
+        <p id={errorId} className="text-danger text-sm font-semibold" role="alert">
           {error}
         </p>
       ) : null}
@@ -74,7 +74,7 @@ export function Select({ className, ...props }: React.SelectHTMLAttributes<HTMLS
   return (
     <select
       className={cn(
-        "border-input bg-surface text-foreground focus-visible:border-primary flex h-11 w-full appearance-none rounded-sm border-[1.5px] bg-[length:16px] bg-[right_0.9rem_center] bg-no-repeat px-4 pr-10 text-base disabled:cursor-not-allowed disabled:opacity-50",
+        "border-input bg-surface text-foreground focus-visible:border-primary flex h-11 w-full appearance-none rounded-sm border-[1.5px] bg-[length:16px] bg-[right_0.9rem_center] bg-no-repeat px-4 pr-10 text-base disabled:cursor-not-allowed disabled:opacity-50 sm:text-[15px]",
         "bg-[url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f6b70' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")]",
         className,
       )}
@@ -90,7 +90,7 @@ export function Textarea({
   return (
     <textarea
       className={cn(
-        "border-input bg-surface text-foreground placeholder:text-muted-foreground focus-visible:border-primary aria-invalid:border-danger flex min-h-28 w-full rounded-sm border-[1.5px] px-4 py-3 text-base disabled:cursor-not-allowed disabled:opacity-50",
+        "border-input bg-surface text-foreground placeholder:text-muted-foreground focus-visible:border-primary aria-invalid:border-danger flex min-h-28 w-full rounded-sm border-[1.5px] px-4 py-3 text-base disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-2 sm:text-[15px]",
         className,
       )}
       {...props}

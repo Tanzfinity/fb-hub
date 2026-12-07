@@ -46,15 +46,16 @@ describe("Tabs", () => {
       expect(list).toContain("max-w-full");
       expect(list).toContain("overflow-x-auto");
     }
-    expect(listOf("segmented")).toContain("p-[5px]");
-    expect(listOf("underline")).not.toContain("p-[5px]");
+    expect(listOf("segmented")).toContain("p-1");
+    expect(listOf("underline")).not.toContain("p-1");
     expect(render("underline")).toContain("focus-visible:outline-offset-[-3px]");
     expect(render("segmented")).not.toContain("outline-ring");
   });
 
   it("styles the variants", () => {
     expect(render("underline")).toContain("border-b");
-    expect(render("segmented")).toContain("data-[state=active]:bg-tint");
-    expect(render("underline")).toContain("shadow-[inset_0_-2px_var(--accent)]");
+    expect(listOf("segmented")).toContain("rounded-full");
+    expect(render("segmented")).toContain("data-[state=active]:bg-ink");
+    expect(render("underline")).toContain("shadow-[inset_0_-3px_var(--primary)]");
   });
 });

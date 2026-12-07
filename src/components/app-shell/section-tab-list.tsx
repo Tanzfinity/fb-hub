@@ -23,10 +23,10 @@ export function SectionTabList({ tabs, label }: { tabs: SectionTab[]; label: str
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "-mb-px flex h-10 items-center border-b-2 px-3 text-sm font-medium whitespace-nowrap",
+                  "-mb-px flex h-11 items-center border-b-[3px] px-3 text-sm whitespace-nowrap",
                   active
-                    ? "border-accent text-foreground"
-                    : "text-muted-foreground hover:text-foreground border-transparent",
+                    ? "border-primary text-foreground font-extrabold"
+                    : "text-muted-foreground hover:text-foreground border-transparent font-semibold",
                 )}
               >
                 {tab.label}
