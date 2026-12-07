@@ -14,7 +14,7 @@ import type { ActionResult } from "@/core/action-result";
 import { ForbiddenError, isPermissionKey, type PermissionKey } from "@/core/permissions";
 import { MODULE_KEYS, type ModuleKey } from "@/core/modules";
 import { departmentModulesToSave } from "@/core/department-modules";
-import { isWidgetKey, WIDGET_KEYS } from "@/core/widgets";
+import { isWidgetKey, LISTED_WIDGETS, mergeWidgetSelection } from "@/core/widgets";
 import { getWorkspace, requirePermission, type Workspace } from "@/core/tenancy";
 import {
   departmentSchema,
@@ -116,8 +116,12 @@ export async function updateDashboardWidgets(_: ActionResult, fd: FormData) {
       fd.getAll("widgets").filter((w): w is string => typeof w === "string"),
     );
     if ([...selected].some((w) => !isWidgetKey(w))) invalid(t);
-    // Keep catalogue order; the Action Centre is always shown first.
-    const widgets = WIDGET_KEYS.filter((w) => w === "action_centre" || selected.has(w));
+    // Listed cards follow the form; other saved keys are kept. Catalogue order, Action Centre first.
+    const widgets = mergeWidgetSelection(
+      ws.organisation.dashboard_widgets,
+      [...selected],
+      LISTED_WIDGETS,
+    );
     const { error } = await supabase
       .from("organisations")
       .update({ dashboard_widgets: widgets })

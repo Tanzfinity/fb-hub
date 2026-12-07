@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { recommendedWidgets } from "./widgets";
+import { LISTED_WIDGETS, mergeWidgetSelection, recommendedWidgets } from "./widgets";
 
 const templates = [
   {
@@ -48,5 +48,21 @@ describe("recommendedWidgets", () => {
   it("ignores unknown widget keys", () => {
     const withJunk = [{ business_type: "pub", dashboard_widgets: ["nope"], sort_order: 1 }];
     expect(recommendedWidgets(["pub"], withJunk)).toEqual(["action_centre", "getting_started"]);
+  });
+});
+
+describe("mergeWidgetSelection", () => {
+  it("follows the form for listed cards and keeps every other saved key", () => {
+    expect(
+      mergeWidgetSelection(
+        ["action_centre", "todays_checks", "handovers"],
+        ["getting_started"],
+        LISTED_WIDGETS,
+      ),
+    ).toEqual(["action_centre", "getting_started", "todays_checks"]);
+  });
+
+  it("always keeps the Action Centre, first", () => {
+    expect(mergeWidgetSelection([], [], LISTED_WIDGETS)).toEqual(["action_centre"]);
   });
 });

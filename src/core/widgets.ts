@@ -48,3 +48,30 @@ export function recommendedWidgets(
     .map(([w]) => w);
   return ["action_centre", "getting_started", ...rest];
 }
+
+/**
+ * The switches Settings → Dashboard offers: the extra cards under the overview. Every other
+ * card shows automatically when its module and permission allow.
+ */
+export const LISTED_WIDGETS = [
+  "action_centre",
+  "getting_started",
+  "handovers",
+  "allergen_changes",
+] as const satisfies readonly WidgetKey[];
+
+/**
+ * The saved widget list after the settings form: listed keys follow the form, every other
+ * saved key is kept (a later plan still reads them). Catalogue order, Action Centre first.
+ */
+export function mergeWidgetSelection(
+  saved: readonly string[],
+  selected: readonly string[],
+  listed: readonly WidgetKey[],
+): WidgetKey[] {
+  const keep = new Set(saved);
+  const chosen = new Set(selected);
+  return WIDGET_KEYS.filter(
+    (w) => w === "action_centre" || (listed.includes(w) ? chosen.has(w) : keep.has(w)),
+  );
+}

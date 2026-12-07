@@ -8,7 +8,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { BUSINESS_TYPES } from "@/core/modules";
-import { recommendedWidgets, WIDGET_KEYS, WIDGETS } from "@/core/widgets";
+import { LISTED_WIDGETS, recommendedWidgets, WIDGETS } from "@/core/widgets";
 import { can, getWorkspace } from "@/core/tenancy";
 import { updateDashboardWidgets, updateOrganisation } from "./actions";
 
@@ -80,7 +80,7 @@ export default async function OrganisationSettingsPage({
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="dashboard" className="scroll-mt-24">
         <CardHeader>
           <CardTitle>{t("dashboard.title")}</CardTitle>
           <CardDescription>{t("dashboard.description")}</CardDescription>
@@ -90,7 +90,7 @@ export default async function OrganisationSettingsPage({
             <input type="hidden" name="orgSlug" value={org.slug} />
             <fieldset className="grid gap-2" disabled={!editable}>
               <legend className="sr-only">{t("dashboard.title")}</legend>
-              {WIDGET_KEYS.map((key) => {
+              {LISTED_WIDGETS.map((key) => {
                 const moduleKey = WIDGETS[key].module;
                 return (
                   <div key={key} className="relative">
@@ -121,9 +121,11 @@ export default async function OrganisationSettingsPage({
           {editable ? (
             <ActionForm action={updateDashboardWidgets} hideSuccess>
               <input type="hidden" name="orgSlug" value={org.slug} />
-              {recommended.map((w) => (
-                <input key={w} type="hidden" name="widgets" value={w} />
-              ))}
+              {recommended
+                .filter((w) => (LISTED_WIDGETS as readonly string[]).includes(w))
+                .map((w) => (
+                  <input key={w} type="hidden" name="widgets" value={w} />
+                ))}
               <SubmitButton variant="secondary" size="md">
                 {t("dashboard.useRecommended")}
               </SubmitButton>

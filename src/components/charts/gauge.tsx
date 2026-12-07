@@ -1,0 +1,122 @@
+import { cn } from "@/lib/utils";
+
+/**
+ * A percentage as a ring (small, for "Today at a glance") or a half circle (the food safety
+ * score). The figure is always written inside as text; with no figure it shows "—".
+ */
+export function Gauge({
+  value,
+  label,
+  noDataLabel,
+  size,
+  shape = "ring",
+  caption,
+  className,
+}: {
+  value: number | null;
+  /** Names the figure for screen readers, e.g. "Checks done". */
+  label: string;
+  /** Said instead of a number when there is none, e.g. "No data". */
+  noDataLabel: string;
+  /** Width in CSS pixels. */
+  size: number;
+  shape?: "ring" | "semi";
+  /** Small text above the number (half circle only), e.g. "Done on time". */
+  caption?: string;
+  className?: string;
+}) {
+  const pct = value === null ? null : Math.min(Math.max(value, 0), 100);
+  const text = pct === null ? "—" : `${Math.round(pct)}%`;
+  const aria = pct === null ? `${label}: ${noDataLabel}` : `${label}: ${text}`;
+
+  if (shape === "semi") {
+    // Half circle from the left end (0%) over the top to the right end (100%).
+    const r = 96;
+    const angle = Math.PI * (1 - (pct ?? 0) / 100);
+    const end = { x: 120 + r * Math.cos(angle), y: 120 - r * Math.sin(angle) };
+    return (
+      <svg
+        viewBox="0 0 240 132"
+        width={size}
+        className={cn("block h-auto max-w-full", className)}
+        role="img"
+        aria-label={aria}
+      >
+        <path
+          d="M24 120 A96 96 0 0 1 216 120"
+          fill="none"
+          className="stroke-tint"
+          strokeWidth={22}
+          strokeLinecap="round"
+        />
+        {pct ? (
+          <path
+            d={`M24 120 A96 96 0 0 1 ${end.x.toFixed(1)} ${end.y.toFixed(1)}`}
+            fill="none"
+            className="stroke-accent"
+            strokeWidth={22}
+            strokeLinecap="round"
+          />
+        ) : null}
+        {caption ? (
+          <text x={120} y={86} textAnchor="middle" className="fill-muted-foreground text-[12px]">
+            {caption}
+          </text>
+        ) : null}
+        <text
+          x={120}
+          y={116}
+          textAnchor="middle"
+          className="fill-foreground text-[30px] font-extrabold"
+        >
+          {text}
+        </text>
+      </svg>
+    );
+  }
+
+  const stroke = 6;
+  const r = (size - stroke) / 2;
+  const length = 2 * Math.PI * r;
+  return (
+    <svg
+      viewBox={`0 0 ${size} ${size}`}
+      width={size}
+      height={size}
+      className={cn("block shrink-0", className)}
+      role="img"
+      aria-label={aria}
+    >
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={r}
+        fill="none"
+        className="stroke-tint"
+        strokeWidth={stroke}
+      />
+      {pct ? (
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          className="stroke-accent"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={`${(length * pct) / 100} ${length}`}
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
+        />
+      ) : null}
+      <text
+        x="50%"
+        y="50%"
+        dominantBaseline="central"
+        textAnchor="middle"
+        className="fill-foreground text-[15px] font-bold"
+      >
+        {text}
+      </text>
+    </svg>
+  );
+}
