@@ -170,7 +170,7 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
           {t("everything")}
         </p>
         {items.map((item) => (
-          <SidebarLink key={item.href} item={item} />
+          <SidebarLink key={item.href} item={item} variant="list" />
         ))}
         <ThemeSwitch className="my-2" />
         <SignOutForm>

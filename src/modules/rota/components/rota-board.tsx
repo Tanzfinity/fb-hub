@@ -1497,7 +1497,9 @@ export function RotaBoard(props: RotaBoardProps) {
           <div
             className={cn(
               "overflow-auto",
-              full ? "max-h-[calc(100dvh-4.5rem)]" : "max-h-[calc(100dvh-6rem)]",
+              full
+                ? "max-h-[calc(100dvh-4.5rem)]"
+                : "max-h-[calc(100dvh-10rem-env(safe-area-inset-bottom))] lg:max-h-[calc(100dvh-6rem)]",
             )}
           >
             <table className="w-full min-w-[900px] table-fixed border-separate border-spacing-0 text-sm">
@@ -1920,7 +1922,9 @@ export function RotaBoard(props: RotaBoardProps) {
           aria-label={tb("saveBar")}
           className={cn(
             "border-border bg-surface z-50 flex flex-wrap items-center gap-2 rounded-lg border p-3 shadow-lg",
-            full ? "fixed inset-x-3 bottom-3" : "sticky bottom-3",
+            full
+              ? "fixed inset-x-3 bottom-3"
+              : "sticky bottom-[calc(6.5rem+env(safe-area-inset-bottom))] lg:bottom-3",
           )}
         >
           <span className="text-sm font-semibold">{tb("unsavedCount", { n: summary.total })}</span>

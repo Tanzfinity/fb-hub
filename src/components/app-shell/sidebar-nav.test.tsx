@@ -91,10 +91,21 @@ describe("SidebarNav", () => {
     expect(current[0]).toContain('href="/app/x/rota"');
     expect(current[0]).toContain("bg-hero");
     expect(current[0]).toContain("text-hero-foreground");
-    expect(current[0]).toContain("rounded-full");
+    const others = markup.match(/<a [^>]*>/g)?.filter((a) => !a.includes("aria-current")) ?? [];
+    expect(others.length).toBeGreaterThan(0);
+    for (const a of others) expect(a).not.toContain("font-bold");
     expect(markup).toMatch(/<span [^>]*class="[^"]*bg-ink[^"]*"[^>]*>13<\/span>/);
     expect(markup).not.toContain("after:w-[3px]");
     expect(markup).toContain('<span class="sr-only"> (13)</span>');
+  });
+
+  it("keeps the icon-only rules for the collapsed sidebar", () => {
+    const current = html().match(/<a [^>]*aria-current="page"[^>]*>/)?.[0] ?? "";
+    expect(current).toContain("collapsed:justify-center");
+    expect(current).toContain("collapsed:px-0");
+    const markup = html();
+    expect(markup).toContain("collapsed:sr-only");
+    expect(markup).toMatch(/class="collapsed:hidden bg-ink/);
   });
 
   it("opens Help in a new tab and says so", () => {

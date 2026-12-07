@@ -100,7 +100,7 @@ export function PropertySelect({
       <label htmlFor="property-select" className="sr-only">
         {label}
       </label>
-      <div className="border-border bg-surface-muted hover:bg-tint lg:bg-surface lg:hover:bg-surface-muted relative flex h-11 min-w-0 items-center rounded-full border">
+      <div className="border-input bg-surface-muted hover:bg-tint lg:bg-surface lg:hover:bg-surface-muted relative flex h-11 min-w-0 items-center rounded-full border">
         <span
           aria-hidden
           className="bg-ink text-ink-foreground pointer-events-none absolute left-1.5 hidden size-8 items-center justify-center rounded-full text-xs font-extrabold sm:flex"

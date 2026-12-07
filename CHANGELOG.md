@@ -9,6 +9,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Top bar and phone header:** pill search and property switch, round notifications (solid red count), account and sign-out buttons.
 - **Phone tab bar:** a floating rounded bar with the current tab as a turquoise pill; page content and toasts sit above it. Same five tabs and badges.
 - **More, Search, Notifications, Me:** no business-name line under the title; list rows and links in the Stage 1 style; pill theme switch.
+- **Review fixes:** phone tab labels are 11px with the side padding removed so "Approvals" and "Overview" are no longer cut off at 360–390px; More and Me keep their labels and counts when the desktop sidebar is collapsed (`SidebarLink variant="list"`); theme switch options are 44px; the property pill on phones has the 3:1 field border; the rota save bar and grid scroll area sit above the floating tab bar on phones; tests now check the collapsed-sidebar rules and that only the current link is bold; design notes brought up to date. The Overview "Needs you now" table scrolls inside its card instead of widening the page at 1024px (found once the Action Centre loaded in the browser pass).
 - **No behaviour change:** navigation entries, permissions, routes, actions and queries are unchanged.
 
 ### Mint redesign: Stage 1 tokens and shared components — 07/12/2026 (owner approved and merged 07/12/2026)

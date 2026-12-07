@@ -34,7 +34,7 @@ export default async function MorePage({ params }: PageProps<"/app/[orgSlug]/mor
         className="bg-surface border-border flex flex-col gap-0.5 rounded-md border p-2 shadow-md"
       >
         {items.map((item) => (
-          <SidebarLink key={item.href} item={item} />
+          <SidebarLink key={item.href} item={item} variant="list" />
         ))}
         <Link
           href="/help"

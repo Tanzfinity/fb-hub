@@ -58,7 +58,7 @@ export function ThemeSwitch({ className }: { className?: string }) {
           role="radio"
           aria-checked={theme === value}
           onClick={() => apply(value)}
-          className="text-muted-foreground hover:text-foreground aria-checked:bg-ink aria-checked:text-ink-foreground flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full text-[13px] font-bold"
+          className="text-muted-foreground hover:text-foreground aria-checked:bg-ink aria-checked:text-ink-foreground flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full text-[13px] font-bold"
         >
           <Icon className="size-4" aria-hidden />
           {t(value)}

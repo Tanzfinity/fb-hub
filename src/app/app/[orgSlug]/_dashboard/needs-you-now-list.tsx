@@ -136,55 +136,57 @@ export function NeedsYouNowList({
       </p>
     ) : (
       <>
-        <Table className="hidden md:table">
-          <TableHeader>
-            <tr>
-              <TableHead>{labels.item}</TableHead>
-              <TableHead>{labels.property}</TableHead>
-              <TableHead className="hidden lg:table-cell">{labels.area}</TableHead>
-              <TableHead>{labels.due}</TableHead>
-              <TableHead>{labels.owner}</TableHead>
-              <TableHead>{labels.priority}</TableHead>
-              <TableHead>
-                <span className="sr-only">{labels.action}</span>
-              </TableHead>
-            </tr>
-          </TableHeader>
-          <TableBody>
-            {rows.map((r) => (
-              <TableRow key={r.id} data-row>
-                <TableCell>
-                  <ItemCell
-                    icon={actionIcon(r.icon)}
-                    tone={r.tone}
-                    title={r.title}
-                    subtitle={r.subtitle}
-                  />
-                </TableCell>
-                <TableCell>{r.property}</TableCell>
-                <TableCell className="text-muted-foreground hidden lg:table-cell">
-                  {r.areaLabel}
-                </TableCell>
-                <TableCell className="whitespace-nowrap">
-                  <Due row={r} overdue={labels.overdue} />
-                </TableCell>
-                <TableCell>{r.owner}</TableCell>
-                <TableCell>
-                  <Badge tone={PRIORITY_TONE[r.severity]}>{r.severityLabel}</Badge>
-                </TableCell>
-                <TableCell className="w-12 text-right">
-                  <Link
-                    href={r.href}
-                    aria-label={labels.openItem[r.id]}
-                    className="border-accent/40 text-accent-text hover:bg-tint inline-flex size-9 items-center justify-center rounded-full border"
-                  >
-                    <ChevronRight className="size-4" aria-hidden />
-                  </Link>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <div className="hidden overflow-x-auto md:block">
+          <Table>
+            <TableHeader>
+              <tr>
+                <TableHead>{labels.item}</TableHead>
+                <TableHead>{labels.property}</TableHead>
+                <TableHead className="hidden lg:table-cell">{labels.area}</TableHead>
+                <TableHead>{labels.due}</TableHead>
+                <TableHead>{labels.owner}</TableHead>
+                <TableHead>{labels.priority}</TableHead>
+                <TableHead>
+                  <span className="sr-only">{labels.action}</span>
+                </TableHead>
+              </tr>
+            </TableHeader>
+            <TableBody>
+              {rows.map((r) => (
+                <TableRow key={r.id} data-row>
+                  <TableCell>
+                    <ItemCell
+                      icon={actionIcon(r.icon)}
+                      tone={r.tone}
+                      title={r.title}
+                      subtitle={r.subtitle}
+                    />
+                  </TableCell>
+                  <TableCell>{r.property}</TableCell>
+                  <TableCell className="text-muted-foreground hidden lg:table-cell">
+                    {r.areaLabel}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    <Due row={r} overdue={labels.overdue} />
+                  </TableCell>
+                  <TableCell>{r.owner}</TableCell>
+                  <TableCell>
+                    <Badge tone={PRIORITY_TONE[r.severity]}>{r.severityLabel}</Badge>
+                  </TableCell>
+                  <TableCell className="w-12 text-right">
+                    <Link
+                      href={r.href}
+                      aria-label={labels.openItem[r.id]}
+                      className="border-accent/40 text-accent-text hover:bg-tint inline-flex size-9 items-center justify-center rounded-full border"
+                    >
+                      <ChevronRight className="size-4" aria-hidden />
+                    </Link>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
         <ul className="divide-border flex flex-col divide-y md:hidden">
           {rows.map((r) => (
             <li key={r.id}>

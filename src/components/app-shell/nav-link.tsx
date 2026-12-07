@@ -107,8 +107,21 @@ function ExternalNote({ item, newTab }: { item: NavItem; newTab?: string }) {
 const externalProps = (item: NavItem) =>
   item.external ? { target: "_blank", rel: "noopener" } : undefined;
 
-/** A top-level row in the sidebar: pinned pages, one-page groups and the foot. */
-export function SidebarLink({ item, newTab }: { item: NavItem; newTab?: string }) {
+/**
+ * A top-level row in the sidebar: pinned pages, one-page groups and the foot.
+ * `variant="list"` is the same row on a page (More, Me): it never collapses to an icon,
+ * because the collapsed-sidebar setting is kept for the whole device.
+ */
+export function SidebarLink({
+  item,
+  newTab,
+  variant = "sidebar",
+}: {
+  item: NavItem;
+  newTab?: string;
+  variant?: "sidebar" | "list";
+}) {
+  const sidebar = variant === "sidebar";
   const active = useIsActive(item);
   const Icon = ICONS[item.icon];
   return (
@@ -118,7 +131,8 @@ export function SidebarLink({ item, newTab }: { item: NavItem; newTab?: string }
       aria-current={active ? "page" : undefined}
       title={item.label}
       className={cn(
-        "collapsed:justify-center collapsed:px-0 relative flex min-h-11 items-center gap-3 rounded-full px-3.5 py-2.5 text-[15px] leading-snug font-medium transition-colors",
+        sidebar && "collapsed:justify-center collapsed:px-0",
+        "relative flex min-h-11 items-center gap-3 rounded-full px-3.5 py-2.5 text-[15px] leading-snug font-medium transition-colors",
         active ? CURRENT_PILL : "text-foreground hover:bg-surface-muted",
       )}
     >
@@ -126,7 +140,7 @@ export function SidebarLink({ item, newTab }: { item: NavItem; newTab?: string }
         className={cn("size-5 shrink-0", active ? "text-hero-foreground" : "text-muted-foreground")}
         aria-hidden
       />
-      <span className="collapsed:sr-only flex-1">
+      <span className={cn("flex-1", sidebar && "collapsed:sr-only")}>
         {item.label}
         {item.badge ? <span className="sr-only"> ({item.badge})</span> : null}
         <ExternalNote item={item} newTab={newTab} />
@@ -134,7 +148,10 @@ export function SidebarLink({ item, newTab }: { item: NavItem; newTab?: string }
       {item.badge ? (
         <span
           aria-hidden
-          className="collapsed:hidden bg-ink text-ink-foreground min-w-6 rounded-full px-2 text-center text-xs leading-5 font-bold tabular-nums"
+          className={cn(
+            sidebar && "collapsed:hidden",
+            "bg-ink text-ink-foreground min-w-6 rounded-full px-2 text-center text-xs leading-5 font-bold tabular-nums",
+          )}
         >
           {item.badge > 99 ? "99+" : item.badge}
         </span>
@@ -187,7 +204,7 @@ export function BottomTabLink({ item }: { item: NavItem }) {
       href={item.href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 text-xs",
+        "flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-0.5",
         active ? CURRENT_PILL : "text-muted-foreground hover:text-foreground font-semibold",
       )}
     >
@@ -202,7 +219,7 @@ export function BottomTabLink({ item }: { item: NavItem }) {
           </span>
         ) : null}
       </span>
-      <span className="relative max-w-full truncate px-1">
+      <span className="relative max-w-full truncate text-[11px] leading-4">
         {item.short ?? item.label}
         {item.badge ? <span className="sr-only"> ({item.badge})</span> : null}
       </span>

@@ -224,7 +224,7 @@ export async function AppShell({
         {/* Mobile bottom navigation */}
         <nav
           aria-label={t("nav.mainLabel")}
-          className="border-border bg-surface fixed inset-x-3 bottom-[calc(0.875rem+env(safe-area-inset-bottom))] z-20 flex h-[66px] items-stretch gap-1 rounded-[22px] border p-1.5 shadow-lg lg:hidden print:hidden"
+          className="border-border bg-surface fixed inset-x-3 bottom-[calc(0.875rem+env(safe-area-inset-bottom))] z-20 flex h-[66px] items-stretch gap-0.5 rounded-[22px] border p-1 shadow-lg lg:hidden print:hidden"
         >
           {mobileItems.map((item) => (
             <BottomTabLink key={item.href} item={item} />
