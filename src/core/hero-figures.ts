@@ -36,7 +36,7 @@ export function outOfRange(logs: { in_range: boolean }[]): number {
 
 /**
  * Rows past their due date (before today, London dates) that are still active: the rule the
- * Repairs and Audits row badges use. Order is kept, so the first is the first on the page.
+ * Maintenance and Audits row badges use. Order is kept, so the first is the first on the page.
  */
 export function overdue<T>(
   rows: T[],
@@ -64,4 +64,14 @@ export function publishState(p: {
 /** Stock: the low-stock hero describes live items, so it is hidden for archived items and when the list failed to load. */
 export function stockHeroShown(s: { archived: boolean; failed: boolean }): boolean {
   return !s.archived && !s.failed;
+}
+
+/** Approvals: the lists stop at a limit per kind, so a kind at its limit may have more; the total then reads "N+". */
+export function cappedTotal<K extends string>(
+  counts: Record<K, number>,
+  limits: Record<K, number>,
+): number | string {
+  const keys = Object.keys(counts) as K[];
+  const total = keys.reduce((n, k) => n + counts[k], 0);
+  return keys.some((k) => counts[k] > 0 && counts[k] >= limits[k]) ? `${total}+` : total;
 }

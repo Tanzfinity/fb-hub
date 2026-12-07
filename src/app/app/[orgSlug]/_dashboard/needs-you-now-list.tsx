@@ -43,7 +43,6 @@ export type NeedsRow = {
 export type NeedsLabels = {
   title: string;
   /** "(7 open, 3 urgent)". */
-  counts: string;
   status: string;
   open: string;
   snoozed: string;
@@ -220,12 +219,7 @@ export function NeedsYouNowList({
 
   const heading = (
     <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
-      <h2 className="text-base leading-6 font-bold">
-        {labels.title}
-        <span className="text-muted-foreground ml-1.5 text-[13px] font-medium">
-          {labels.counts}
-        </span>
-      </h2>
+      <h2 className="text-base leading-6 font-bold">{labels.title}</h2>
       {counts.open + counts.snoozed > 0 ? (
         <div>
           <label htmlFor={sortId} className="sr-only">

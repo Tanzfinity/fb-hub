@@ -114,7 +114,7 @@
       "labour": "Labour vs budget",
       "labourValue": "£610 of £720",
       "approvals": "Approvals waiting",
-      "repairs": "Repairs open",
+      "repairs": "Maintenance jobs open",
       "events": "Events this week",
       "description": "A tablet showing two property cards: Oakmere House needs attention, with 85% occupancy and 2 of 7 checklists done, and Brasserie is on track, with 140 covers and labour at £610 of £720."
     },
@@ -460,7 +460,7 @@
         "rota": "Rota",
         "allergens": "Allergens",
         "foodSafety": "Food safety",
-        "maintenance": "Repairs",
+        "maintenance": "Maintenance",
         "audits": "Audits",
         "stock": "Stock",
         "events": "Events",
@@ -479,7 +479,7 @@
       "timesheets": "Timesheets",
       "allergens": "Allergens",
       "foodSafety": "Food safety",
-      "maintenance": "Repairs",
+      "maintenance": "Maintenance",
       "audits": "Audits",
       "stock": "Stock",
       "events": "Events",
@@ -543,9 +543,6 @@
       "greeting": "Good {period}, {name}.",
       "askAssistant": "Ask Manager Assistant",
       "greetingNoName": "Good {period}.",
-      "needsYou": "{count, plural, one {# thing needs you.} other {# things need you.}}",
-      "openInCentre": "{count} open in the Action Centre.",
-      "nothingNeedsYou": "Nothing needs you right now.",
       "settingsLink": "Dashboard settings",
       "keyFigures": {
         "label": "Key figures",
@@ -577,7 +574,7 @@
         "checksDone": "Checks done",
         "noChecks": "No checks due",
         "approvals": "Approvals waiting",
-        "repairs": "Repairs open",
+        "repairs": "Maintenance jobs open",
         "labourOf": "Labour of {budget}",
         "noBudget": "Labour, no budget set",
         "chooseProperty": "Labour: choose a property",
@@ -615,8 +612,7 @@
         "loadFailed": "This chart couldn't be loaded. Refresh the page to try again."
       },
       "needs": {
-        "title": "Needs you now",
-        "counts": "({open} open, {urgent} urgent)",
+        "title": "Open items",
         "sort": "Sort",
         "mostUrgent": "Most urgent first",
         "dueSoonest": "Due soonest",
@@ -715,7 +711,7 @@
       "fsEquipment": "Equipment",
       "fsRecords": "Records for an inspection",
       "maintenanceLabel": "Maintenance",
-      "mtJobs": "Repair jobs",
+      "mtJobs": "Maintenance jobs",
       "mtEquipment": "Equipment",
       "auditsLabel": "Audits",
       "auAudits": "Audits",
@@ -4733,7 +4729,7 @@
       "recentDescription": "Readings at this property. Records cannot be changed or deleted.",
       "noRecent": "No readings in the last 7 days.",
       "hero": {
-        "title": "Not checked yet today",
+        "title": "Not checked yet",
         "of": "of {total}",
         "period": "Today",
         "outOfRange": "{count} out of range",
@@ -6039,11 +6035,11 @@
       "save": "Save template"
     },
     "hero": {
-      "title": "Due this week",
-      "period": "Next 7 days",
+      "title": "Audits to do",
       "overdue": "{count} overdue",
       "none": "No audits due in the next 7 days",
-      "link": "Go to audits due"
+      "link": "Go to audits due",
+      "note": "Due in the next 7 days, overdue or started"
     }
   },
   "stock": {

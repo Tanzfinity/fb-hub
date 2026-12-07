@@ -231,8 +231,7 @@ describe("KeyFiguresCard", () => {
 });
 
 const labels: NeedsLabels = {
-  title: "Needs you now",
-  counts: "(9 open, 1 urgent)",
+  title: "Open items",
   status: "Open or snoozed",
   open: "Open",
   snoozed: "Snoozed",
@@ -313,6 +312,10 @@ describe("NeedsYouNowList", () => {
     />,
   );
 
+  it("titles the list Open items, without repeating the counts the hero and tabs give", () => {
+    expect(html).toMatch(/<h2[^>]*>Open items<\/h2>/);
+  });
+
   it("has Open and Snoozed tabs with counts", () => {
     expect(html).toContain('role="tablist"');
     expect(html).toMatch(/role="tab"[^>]*>Open<span[^>]*><span class="sr-only"> \(<\/span>10/);
@@ -380,6 +383,13 @@ describe("DashboardHeader", () => {
       const html = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(w) }));
       expect(html).not.toContain("/assistant");
     }
+  });
+
+  it("leaves the count to the Needs you now card: no count sentence under the greeting", async () => {
+    const html = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
+    // The sentence streamed in after the greeting, so its loading bar was the only trace here.
+    expect(html).not.toContain("animate-pulse");
+    expect(html).not.toContain("open in the Action Centre");
   });
 
   it("shows the date once: the context row has it, so the header has no date or clock", async () => {

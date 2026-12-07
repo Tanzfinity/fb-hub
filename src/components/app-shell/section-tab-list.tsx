@@ -15,8 +15,8 @@ export function SectionTabList({ tabs, label }: { tabs: SectionTab[]; label: str
   const pathname = usePathname();
   if (tabs.length < 2) return null;
   return (
-    <nav aria-label={label} className="-mt-2 overflow-x-auto">
-      <ul className="flex gap-1.5 py-0.5">
+    <nav aria-label={label} className="-mt-3 -mb-1 overflow-x-auto">
+      <ul className="flex gap-1.5 py-1.5">
         {tabs.map((tab) => {
           const active = tab.exact
             ? pathname === tab.href

@@ -83,7 +83,6 @@ export async function NeedsYouNowCard({ ctx }: { ctx: DashCtx }) {
 
   const labels: NeedsLabels = {
     title: t("title"),
-    counts: t("counts", { open: summary.open.length, urgent: summary.urgent }),
     status: t("status"),
     open: t("open"),
     snoozed: t("snoozed"),

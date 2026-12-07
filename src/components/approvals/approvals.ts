@@ -84,6 +84,9 @@ export function canApprove(ws: Workspace) {
  * handovers to acknowledge and issues nobody owns yet. Every query runs under
  * the person's own RLS, so property and department scoping apply.
  */
+/** How many of each kind the Approvals page reads; a kind at its limit may have more. */
+export const APPROVAL_LIMITS = { each: 50, availability: 100 } as const;
+
 export const getApprovals = cache(async (ws: Workspace): Promise<Approvals> => {
   const supabase = await createClient();
   const m = ws.enabledModules;
@@ -100,7 +103,7 @@ export const getApprovals = cache(async (ws: Workspace): Promise<Approvals> => {
             .eq("organisation_id", org)
             .eq("status", "in_review")
             .order("submitted_at", { ascending: true })
-            .limit(50)
+            .limit(APPROVAL_LIMITS.each)
         : Promise.resolve({ data: [] as never[] }),
       m.has("handovers") && can(ws, "handovers.acknowledge")
         ? supabase
@@ -111,7 +114,7 @@ export const getApprovals = cache(async (ws: Workspace): Promise<Approvals> => {
             .neq("author_id", ws.user.id)
             .gte("submitted_at", since)
             .order("submitted_at", { ascending: true })
-            .limit(50)
+            .limit(APPROVAL_LIMITS.each)
         : Promise.resolve({ data: [] as never[] }),
       m.has("incidents") && can(ws, "incidents.manage")
         ? supabase
@@ -121,7 +124,7 @@ export const getApprovals = cache(async (ws: Workspace): Promise<Approvals> => {
             .is("assigned_to", null)
             .neq("status", "resolved")
             .order("reported_at", { ascending: true })
-            .limit(50)
+            .limit(APPROVAL_LIMITS.each)
         : Promise.resolve({ data: [] as never[] }),
       rota
         ? supabase
@@ -131,7 +134,7 @@ export const getApprovals = cache(async (ws: Workspace): Promise<Approvals> => {
             .eq("status", "pending")
             .neq("membership_id", ws.membershipId)
             .order("starts_on", { ascending: true })
-            .limit(50)
+            .limit(APPROVAL_LIMITS.each)
         : Promise.resolve({ data: [] as never[] }),
       rota
         ? supabase
@@ -141,7 +144,7 @@ export const getApprovals = cache(async (ws: Workspace): Promise<Approvals> => {
             .eq("status", "pending")
             .neq("membership_id", ws.membershipId)
             .order("created_at", { ascending: true })
-            .limit(50)
+            .limit(APPROVAL_LIMITS.each)
         : Promise.resolve({ data: [] as never[] }),
       rota
         ? supabase
@@ -152,7 +155,7 @@ export const getApprovals = cache(async (ws: Workspace): Promise<Approvals> => {
             .neq("from_membership_id", ws.membershipId)
             .neq("taker_membership_id", ws.membershipId)
             .order("created_at", { ascending: true })
-            .limit(50)
+            .limit(APPROVAL_LIMITS.each)
         : Promise.resolve({ data: [] as never[] }),
       rota
         ? supabase.from("leave_types").select("id, name").eq("organisation_id", org)
@@ -165,7 +168,7 @@ export const getApprovals = cache(async (ws: Workspace): Promise<Approvals> => {
             .eq("status", "pending")
             .neq("membership_id", ws.membershipId)
             .order("created_at", { ascending: true })
-            .limit(100)
+            .limit(APPROVAL_LIMITS.availability)
         : Promise.resolve({ data: [] as never[] }),
     ]);
   const leaveTypeName = new Map((leaveTypes.data ?? []).map((lt) => [lt.id, lt.name]));

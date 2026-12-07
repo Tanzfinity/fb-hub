@@ -16,13 +16,13 @@ import {
 } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { HeroCard } from "@/components/ui/hero-card";
-import { largestKind } from "@/core/hero-figures";
+import { cappedTotal, largestKind } from "@/core/hero-figures";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge, EmptyState } from "@/components/ui/feedback";
 import { Input, Label, Textarea } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { canApprove, getApprovals } from "@/components/approvals/approvals";
+import { APPROVAL_LIMITS, canApprove, getApprovals } from "@/components/approvals/approvals";
 import { createClient } from "@/lib/supabase/server";
 import { displayName, listPeople, listTeam } from "@/core/people";
 import { getWorkspace } from "@/core/tenancy";
@@ -86,7 +86,15 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
 
       <HeroCard
         title={t("hero.title")}
-        value={total}
+        value={cappedTotal(counts, {
+          sops: APPROVAL_LIMITS.each,
+          handovers: APPROVAL_LIMITS.each,
+          issues: APPROVAL_LIMITS.each,
+          leave: APPROVAL_LIMITS.each,
+          claims: APPROVAL_LIMITS.each,
+          swaps: APPROVAL_LIMITS.each,
+          availability: APPROVAL_LIMITS.availability,
+        })}
         note={largest ? t(`hero.kinds.${largest.kind}`, { count: largest.count }) : undefined}
         zeroNote={t("hero.none")}
         href={first ? `#${first}` : `${base}/actions`}

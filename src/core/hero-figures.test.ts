@@ -7,6 +7,7 @@ import {
   overdue,
   publishState,
   stockHeroShown,
+  cappedTotal,
 } from "./hero-figures";
 
 describe("checksLeft", () => {
@@ -86,5 +87,13 @@ describe("stockHeroShown", () => {
     // Archived items are not stock on hand, and a failed load would read as "nothing is low".
     expect(stockHeroShown({ archived: true, failed: false })).toBe(false);
     expect(stockHeroShown({ archived: false, failed: true })).toBe(false);
+  });
+});
+
+describe("cappedTotal", () => {
+  it("adds the kinds up, with a plus when any list stopped at its limit", () => {
+    expect(cappedTotal({ leave: 3, swaps: 2 }, { leave: 50, swaps: 50 })).toBe(5);
+    expect(cappedTotal({ leave: 50, swaps: 2 }, { leave: 50, swaps: 50 })).toBe("52+");
+    expect(cappedTotal({ leave: 0, swaps: 0 }, { leave: 50, swaps: 50 })).toBe(0);
   });
 });

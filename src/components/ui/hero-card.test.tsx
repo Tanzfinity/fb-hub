@@ -30,6 +30,10 @@ describe("HeroCard", () => {
     expect(markup).toContain("49 open in the Action Centre");
   });
 
+  it("titles the card as a heading, so screen readers can jump to it", () => {
+    expect(html()).toMatch(/<h2[^>]*>Needs you now<\/h2>/);
+  });
+
   it("has a named arrow link to its page", () => {
     const link = html().match(/<a [^>]*>/)?.[0] ?? "";
     expect(link).toContain('href="/app/x/actions"');

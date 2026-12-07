@@ -98,7 +98,7 @@ export default async function AuditsPage({
 
       <HeroCard
         title={t("hero.title")}
-        period={t("hero.period")}
+        note={t("hero.note")}
         value={due.length}
         pill={
           late.length

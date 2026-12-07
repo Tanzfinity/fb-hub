@@ -32,6 +32,10 @@ describe("SectionTabList", () => {
     expect(html.indexOf(">Waste<")).toBeLessThan(html.indexOf(">Order<"));
   });
 
+  it("leaves room above and below the pills for the whole focus ring (3px outline, 2px offset)", () => {
+    expect(html).toMatch(/<ul class="[^"]*py-1\.5/);
+  });
+
   it("keeps a 44px target on phones", () => {
     expect(link("Order")).toContain("h-11");
   });
