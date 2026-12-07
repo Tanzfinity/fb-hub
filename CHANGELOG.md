@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Mint redesign: Stage 4 assistant, briefings and handovers — 07/12/2026 (awaiting owner approval)
+- **Assistant:** Ask and Copilot use the gradient-bordered assistant panel with the spark and a "Manager Assistant" heading; the mode banner becomes one quiet line inside it (AI notice link and settings link kept); example questions are pills; answers have soft sections and source pills. The log is a `ListRow` list (icon by kind, outcome word kept); the settings mode choices are 44px tall.
+- **Linked questions:** `?q=` fills the Ask or Copilot question box (trimmed, at most 500 characters) and never sends it. A briefing offers "Ask the assistant about this briefing" to people who have the Copilot.
+- **Briefings:** a "To read" hero (arrow to the first briefing to read), grouped lists on `ListRows` with the "To read"/"Read" words, a 16px reading view of at most 70 characters a line, and "Read by" on `ListRows`.
+- **Handovers:** an "Open issues" hero ("50+" at the list's limit, red urgent pill, arrow to the list); open issues and recent handovers on `ListRows` with the severity or acknowledgement word; the summary in the reading style; issue actions as pills.
+- **No behaviour change** beyond the approved `?q=` fill: no query, action, route, permission or SQL changed; the assistant stays in Practice mode. Figures are tested in `src/core/hero-figures.test.ts`, the Copilot gate in `gates.test.ts`.
+
 ### Mint redesign: Stage 3 hero cards and turquoise touches — 07/12/2026 (owner approved and merged 07/12/2026, with Stages 2 and 2b)
 - **Hero cards:** a solid turquoise card with a notched corner and a round arrow link leads ten pages with their key number: Overview (Needs you now), Today, Approvals, Food safety, Rota, Reports, Maintenance, Stock, Events and Audits. Zero is said in words; overdue and urgent counts are red pills with the word.
 - **Overview:** an "Ask Manager Assistant" pill for people who have the Assistant; the date shows once; each key figure is its own card; the Needs you now list is borderless with solid red Critical pills; bars stand on pale tracks, the covers line is yellow, and the food safety score is a row of pills.
