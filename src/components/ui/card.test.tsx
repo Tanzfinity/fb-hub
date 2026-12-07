@@ -5,7 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "./card";
 describe("Card", () => {
   it("has the new shape and depth", () => {
     const html = renderToStaticMarkup(<Card>x</Card>);
-    expect(html).toContain("rounded-lg");
+    expect(html).toContain("rounded-(--radius-card-phone)");
+    expect(html).toContain("sm:rounded-lg");
     expect(html).toMatch(/(^|\s|")border(\s|")/);
     expect(html).toContain("shadow-md");
     expect(html).toContain('data-slot="card"');
@@ -39,11 +40,13 @@ describe("Card", () => {
       </CardHeader>,
     );
     expect(html).not.toContain("flex-row");
-    expect(html).toContain("p-5");
+    expect(html).toContain("p-4 sm:p-6");
   });
 
   it("styles title and content", () => {
-    expect(renderToStaticMarkup(<CardTitle>T</CardTitle>)).toContain("font-bold");
-    expect(renderToStaticMarkup(<CardContent>T</CardContent>)).toContain("px-5 pb-5");
+    expect(renderToStaticMarkup(<CardTitle>T</CardTitle>)).toContain("font-extrabold");
+    expect(renderToStaticMarkup(<CardContent>T</CardContent>)).toContain(
+      "px-4 pb-4 sm:px-6 sm:pb-6",
+    );
   });
 });

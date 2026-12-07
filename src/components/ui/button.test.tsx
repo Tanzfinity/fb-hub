@@ -3,11 +3,22 @@ import { describe, expect, it } from "vitest";
 import { Button } from "./button";
 
 describe("Button", () => {
-  it("defaults to rounded-sm with a 44px phone and 40px desktop height", () => {
+  it("is a pill (radius token) with a 44px phone and 40px desktop height", () => {
     const html = renderToStaticMarkup(<Button>Go</Button>);
-    expect(html).toContain("rounded-sm");
+    expect(html).toContain("rounded-(--radius-button)");
     expect(html).toContain("h-11");
     expect(html).toContain("sm:h-10");
+  });
+
+  it("has a teal primary and a turquoise accent with dark text", () => {
+    expect(renderToStaticMarkup(<Button>a</Button>)).toContain("bg-primary");
+    const accent = renderToStaticMarkup(<Button variant="accent">a</Button>);
+    expect(accent).toContain("bg-accent");
+    expect(accent).toContain("text-accent-foreground");
+  });
+
+  it("has a secondary outline pill with a field-strength border", () => {
+    expect(renderToStaticMarkup(<Button variant="secondary">a</Button>)).toContain("border-input");
   });
 
   it("has an outline variant with a teal border", () => {

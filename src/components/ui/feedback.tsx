@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { IconCircle } from "@/components/ui/icon-circle";
 
 const badgeVariants = cva(
-  "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-bold sm:text-xs [&_svg]:size-3.5",
+  "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-bold [&_svg]:size-3.5",
   {
     variants: {
       tone: {
@@ -15,7 +15,12 @@ const badgeVariants = cva(
         danger: "border-danger/28 bg-danger/8 text-danger",
         info: "border-info/28 bg-info/8 text-info",
         leave: "border-leave/28 bg-leave/8 text-leave",
-        accent: "border-accent/30 bg-tint text-tint-foreground",
+        accent: "border-transparent bg-tint text-tint-foreground",
+        /** Solid red: the most urgent items only. */
+        critical: "border-transparent bg-danger-solid text-danger-solid-foreground",
+        draft: "border-border bg-surface-muted text-muted-foreground",
+        dueSoon: "border-transparent bg-warning-tint text-warning",
+        overdue: "border-transparent bg-danger-tint text-danger",
       },
     },
     defaultVariants: { tone: "neutral" },
@@ -29,6 +34,38 @@ export function Badge({
   ...props
 }: React.HTMLAttributes<HTMLSpanElement> & VariantProps<typeof badgeVariants>) {
   return <span className={cn(badgeVariants({ tone }), className)} {...props} />;
+}
+
+const statusTone = {
+  done: "accent",
+  onTime: "accent",
+  dueSoon: "dueSoon",
+  overdue: "overdue",
+  critical: "critical",
+  draft: "draft",
+} as const;
+
+export type Status = keyof typeof statusTone;
+
+/**
+ * Status pill from the design rules: a dot, a colour and always a word (Done, On time,
+ * Due soon, Overdue, Critical, Draft). Pass the translated word as `label`.
+ */
+export function StatusBadge({
+  status,
+  label,
+  className,
+}: {
+  status: Status;
+  label: string;
+  className?: string;
+}) {
+  return (
+    <span className={cn(badgeVariants({ tone: statusTone[status] }), "py-1", className)}>
+      <span aria-hidden className="size-1.5 rounded-full bg-current" />
+      {label}
+    </span>
+  );
 }
 
 const alertIcons = {

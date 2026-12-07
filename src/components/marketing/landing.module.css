@@ -61,6 +61,8 @@
   --radius-md: 12px;
   --radius-lg: 16px;
   --radius-xl: 20px;
+  --radius-button: 10px;
+  --radius-card-phone: 16px;
   font-family: var(--font-sans);
 
   /* Page box */

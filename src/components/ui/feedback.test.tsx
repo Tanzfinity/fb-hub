@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { Bell } from "lucide-react";
 import { describe, expect, it } from "vitest";
-import { Alert, Badge, EmptyState } from "./feedback";
+import { Alert, Badge, EmptyState, StatusBadge } from "./feedback";
 
 describe("Badge", () => {
   it("is a pill with a border and tone text", () => {
@@ -11,12 +11,42 @@ describe("Badge", () => {
     expect(html).toContain("text-danger");
   });
 
-  it.each(["neutral", "success", "warning", "danger", "info", "leave", "accent"] as const)(
-    "renders %s children",
-    (tone) => {
-      expect(renderToStaticMarkup(<Badge tone={tone}>Label</Badge>)).toContain("Label");
-    },
-  );
+  it("has a solid critical tone and a draft tone", () => {
+    expect(renderToStaticMarkup(<Badge tone="critical">Critical</Badge>)).toContain(
+      "bg-danger-solid",
+    );
+    expect(renderToStaticMarkup(<Badge tone="draft">Draft</Badge>)).toContain("bg-surface-muted");
+  });
+
+  it.each([
+    "neutral",
+    "success",
+    "warning",
+    "danger",
+    "info",
+    "leave",
+    "accent",
+    "critical",
+    "draft",
+  ] as const)("renders %s children", (tone) => {
+    expect(renderToStaticMarkup(<Badge tone={tone}>Label</Badge>)).toContain("Label");
+  });
+});
+
+describe("StatusBadge", () => {
+  it.each([
+    ["done", "bg-tint"],
+    ["onTime", "bg-tint"],
+    ["dueSoon", "bg-warning-tint"],
+    ["overdue", "bg-danger-tint"],
+    ["critical", "bg-danger-solid"],
+    ["draft", "bg-surface-muted"],
+  ] as const)("shows the word and the %s colour", (status, cls) => {
+    const html = renderToStaticMarkup(<StatusBadge status={status} label="Word" />);
+    expect(html).toContain("Word");
+    expect(html).toContain(cls);
+    expect(html).toContain("rounded-full");
+  });
 });
 
 describe("Alert", () => {

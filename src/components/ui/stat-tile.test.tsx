@@ -20,8 +20,26 @@ describe("StatTile", () => {
     expect(html).toContain("12");
     expect(html).toContain("Up");
     expect(html).toContain("of 20 staff");
-    expect(html).toContain("text-[26px]");
+    expect(html).toContain("text-[28px]");
+    expect(html).toContain("tabular-nums");
     expect(html).toMatch(/<svg[^>]*aria-hidden="true"/);
+  });
+
+  it("has a turquoise hero variant with a period label", () => {
+    const html = renderToStaticMarkup(
+      <StatTile icon={Users} label="Needs you now" value="4" variant="hero" period="Now" />,
+    );
+    expect(html).toContain("bg-hero");
+    expect(html).toContain("text-hero-foreground");
+    expect(html).toContain("Now");
+  });
+
+  it("shows a period label on a plain tile", () => {
+    const html = renderToStaticMarkup(
+      <StatTile icon={Users} label="Covers" value="80" period="Last 7 days" />,
+    );
+    expect(html).toContain("Last 7 days");
+    expect(html).not.toContain("bg-hero");
   });
 
   it("omits the pill and footnote when not given", () => {

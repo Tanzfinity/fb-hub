@@ -4,19 +4,19 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-sm text-sm font-semibold transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-5 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-(--radius-button) text-sm font-bold transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-5 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
         primary: "bg-primary text-primary-foreground hover:bg-primary-hover",
-        accent: "bg-accent text-accent-foreground shadow-sm hover:brightness-105",
+        accent: "bg-accent text-accent-foreground hover:brightness-105",
         ink: "bg-ink text-ink-foreground hover:opacity-90",
         inverse: "border border-ink-foreground/30 text-ink-foreground hover:bg-ink-foreground/10",
-        secondary: "border border-foreground/15 bg-surface text-foreground hover:bg-surface-muted",
-        outline: "border border-accent bg-surface text-accent-text hover:bg-tint",
-        ghost: "text-foreground hover:bg-surface-muted",
-        destructive: "bg-danger text-danger-foreground shadow-sm hover:opacity-90",
-        link: "text-primary underline-offset-4 hover:underline",
+        secondary: "border border-input bg-surface text-foreground hover:bg-surface-muted",
+        outline: "border border-accent-text bg-surface text-accent-text hover:bg-tint",
+        ghost: "text-accent-text hover:bg-tint",
+        destructive: "bg-danger text-danger-foreground hover:opacity-90",
+        link: "text-accent-text underline-offset-4 hover:underline",
       },
       size: {
         sm: "h-9 px-4",
