@@ -29,21 +29,18 @@ export const getActionItems = cache(async (ws: Workspace): Promise<ActionItem[] 
   const supabase = await createClient();
   // Every page of the list (a large group can pass the 1,000-row limit), in the same
   // order as the function: most urgent first, then by due time.
-  const load = () =>
-    fetchAll((from, to) =>
-      supabase
-        .rpc("action_centre", { p_org: ws.organisation.id })
-        .order("severity")
-        .order("escalated", { ascending: false })
-        .order("due_at", { nullsFirst: false })
-        .order("kind")
-        .order("ref_id")
-        .range(from, to),
-    );
-  let { data, error } = await load();
-  // One retry after a statement timeout (57014): a brief spike on the database
-  // should not leave a manager without their list.
-  if (error?.code === "57014") ({ data, error } = await load());
+  // No retry on a statement timeout: a second attempt doubled the load on a database that
+  // was already struggling (07/12/2026). A failed read shows "could not load" instead.
+  const { data, error } = await fetchAll((from, to) =>
+    supabase
+      .rpc("action_centre", { p_org: ws.organisation.id })
+      .order("severity")
+      .order("escalated", { ascending: false })
+      .order("due_at", { nullsFirst: false })
+      .order("kind")
+      .order("ref_id")
+      .range(from, to),
+  );
   // Never show "nothing needs attention" when the list could not be loaded.
   if (error) {
     console.error("action_centre failed", error.code, error.message);
