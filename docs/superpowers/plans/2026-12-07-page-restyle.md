@@ -1,5 +1,7 @@
 # Page restyle Implementation Plan
 
+> **Superseded on 07/12/2026** by `docs/superpowers/plans/2026-12-07-mint-redesign.md` (mint redesign). Owner decisions D1–D4 here are carried over.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Give every business-account page the dashboard's look by replacing 13 old visual patterns everywhere they appear. Page structure, content and behaviour stay the same.

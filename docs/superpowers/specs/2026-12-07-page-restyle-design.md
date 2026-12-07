@@ -1,5 +1,7 @@
 # Page restyle to match the dashboard (design)
 
+> **Superseded on 07/12/2026** by `docs/superpowers/plans/2026-12-07-mint-redesign.md` (mint redesign). Owner decisions D1–D4 here are carried over.
+
 Status: decisions D1–D4 answered by the owner 07/12/2026 (all as recommended); plan next. Follows "Part 4: Shared pieces" of `2026-12-06-ui-redesign-landing-sidebar-dashboard-design.md`, which deferred page-by-page work.
 
 ## Intent and why
