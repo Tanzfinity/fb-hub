@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Overview: checks on time (database) — 07/12/2026
+- New SQL function `dashboard_checks_week` (migration `20261207014158_dashboard_checks_week`): scheduled checklists due, completed and completed on time per day and category, for one property or all properties the person can see. It uses the same due and on-time rules as the operations report (today's checklists count only once due or done; on time means completed by the due time, UK time) and the person's own access to properties. The overview's "Checks on time" chart and the opening and closing checks bars (last 7 days) now read it instead of showing their warning.
+- Tests: new `supabase/tests/dashboard_checks_test.sql` (7/7).
+
 ### Sidebar and dashboard redesign (plan 3) — 06/12/2026
 - **Menu:** the side menu is now a grouped List: Overview, Today and Approvals stay at the top, then the groups Shift, Safety, People, Property, Know-how and Reports (a group opens when you select it; open groups are remembered in this browser under `fbhub-nav-groups`), with Properties & departments, Settings & permissions and Help at the foot. Every item keeps exactly its earlier module and permission condition. Phone tabs are unchanged.
 - **Renamed menu labels:** "Tasks & Workflows" is now "Checklists & tasks", "Incidents & Handovers" is "Handovers & issues", "Workforce" is "Team", "Rota & Leave" is "Rota & leave", "Reports & Performance" is "Reports", "Maintenance" is "Repairs", "Properties & Departments" is "Properties & departments" and "Settings" is "Settings & permissions". The breadcrumb trail is removed; the menu shows where you are (`aria-current`).

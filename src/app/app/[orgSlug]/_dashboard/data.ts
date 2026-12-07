@@ -313,8 +313,6 @@ export type ChecksWeek = {
   total: { due: number; onTime: number } | null;
 };
 
-type ChecksRow = { day: string; category: string; due: number; completed: number; on_time: number };
-
 /**
  * Checklists per day over the last 7 days, from `dashboard_checks_week` (checks on time, by
  * category). Only that function is read: until it exists, or when it fails, the card shows
@@ -328,15 +326,7 @@ export const loadChecksWeek = cache(
     if (scope.locationIds.length === 0)
       return ok({ daily: [], onTime: true, categories: null, total: null });
     const supabase = await createClient();
-
-    // Not in the generated types until its migration is applied.
-    const untyped = supabase as unknown as {
-      rpc: (
-        fn: string,
-        args: Record<string, unknown>,
-      ) => PromiseLike<{ data: ChecksRow[] | null; error: PostgrestError | null }>;
-    };
-    const week = await untyped.rpc("dashboard_checks_week", {
+    const week = await supabase.rpc("dashboard_checks_week", {
       p_org: ws.organisation.id,
       p_location: location,
       p_from: days[0],

@@ -1753,6 +1753,10 @@ export type Database = {
         Args: { p_org: string; p_from: string; p_to: string; p_location?: string | null };
         Returns: Json;
       };
+      dashboard_checks_week: {
+        Args: { p_org: string; p_location: string | null; p_from: string; p_to: string };
+        Returns: { day: string; category: string; due: number; completed: number; on_time: number }[];
+      };
       workspace_context: { Args: { p_slug: string }; Returns: Json };
       clock_status: { Args: { p_org: string; p_location: string }; Returns: Json };
       my_suspended_workspace: { Args: { p_slug: string }; Returns: Json };
