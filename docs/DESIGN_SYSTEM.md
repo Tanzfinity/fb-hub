@@ -104,7 +104,7 @@ All five sites were reviewed on 01/12/2026 with a headless browser (desktop 1440
 1. **Calm over busy.** Generous whitespace, few colours, one primary action per screen.
 2. **Readable in a kitchen.** Touch targets ≥ 44 px (48 px on employee flows), high contrast, short labels.
 3. **Status is never colour-only.** Every state pairs colour with an icon and words.
-4. **Dark for brand, light for work.** Ink is used for the marketing hero, auth panel, footer and app sidebar; work areas stay on a light surface for legibility (the app sidebar has been white since 02/12/2026).
+4. **Dark for brand, light for work.** Ink is used for the marketing hero, auth panel and footer; work areas stay on a light surface for legibility (the app has no sidebar since Stage 2b, 07/12/2026).
 5. **Plain headlines.** Titles are bold Inter; the italic serif accent word is no longer used.
 6. **Decoration is not information.** Decorative shapes never carry status; status uses the status palette only.
 
@@ -123,7 +123,7 @@ Defined in `src/app/globals.css` (light + dark). All text/background pairs must 
 | `primary` | `#1F5C55` harbour teal | `#6FC3B4` | Primary actions, links, focus |
 | `accent` | `#F2B33D` saffron | `#F4C262` | Brand accent, accent CTA on dark, active-nav marker |
 | `highlight` | `#E8684A` paprika | `#F08A70` | Decorative shapes only — never status |
-| `ink` / `ink-foreground` / `ink-muted` | `#16201F` / `#F4EFE9` / `#9AA7A5` | darker | Dark sections and sidebar |
+| `ink` / `ink-foreground` / `ink-muted` | `#16201F` / `#F4EFE9` / `#9AA7A5` | darker | Dark sections, counts, account button |
 | `success` · `warning` · `danger` · `info` | `#23794B` · `#9A5B00` · `#B42318` · `#2B5C8A` | lighter variants | Status, always with icon + text |
 
 ## 4. Typography
@@ -174,7 +174,7 @@ Everything lives in `src/components/ui` unless noted. Variant and tone names are
 | `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent` | Built on Radix, so arrow keys, roles and focus are correct. `variant="segmented"` (soft teal active pill) for switching views; `variant="underline"` (teal underline) for page sections; `count` shows a number chip. The overview's Needs you now list uses both variants (Open and Snoozed, then the area tabs); the tab list is `relative` so the screen-reader-only counts stay inside it |
 | `Table`, `TableHeader`, `TableBody`, `TableRow`, `TableHead`, `TableRowHead`, `TableCell`, `ItemCell` (`data-table.tsx`) | Light header band with rounded ends, sentence-case 12 px headings, row dividers, soft teal hover. `ItemCell` is a round icon, a bold first line and a muted second line. Use inside `TableScroll`; use `TableRowHead` for a row's first cell so screen readers read the row header. Tables not yet converted are listed above |
 | `TableScroll` | Wraps wide tables so only the table scrolls sideways, never the page |
-| Sidebar (desktop) | White surface, nav items with a teal active mark; organisation switcher as an outlined control |
+| Top tabs (desktop) | Pill tabs in the top bar; the current page (or the group holding it) is a turquoise pill; groups open a panel of pages (see App layout, Stage 2b) |
 | Bottom tabs (mobile) | Floating surface bar, max 5 items, current tab a turquoise pill (see App layout, Stage 2) |
 | Auth pages | Split screen on desktop: ink brand panel with a headline, form card beside it; single column on mobile |
 | Action item | Left colour bar + status icon + title + meta + status badge |
@@ -216,16 +216,25 @@ An automated review with axe-core 4.10.3 plus scripted keyboard checks in Chromi
 - Trademark check of the "Taventra Hub" name and mark before launch.
 
 ### App layout (Stage 2, 07/12/2026)
-- **Sidebar:** white, 248px (72px collapsed to icons, kept). Items are 44px pills with 15px text and 20px icons; the current page is a turquoise pill (`bg-hero text-hero-foreground`, bold), never white text on turquoise; counts are ink pills. Group pages sit on a hairline guide as smaller pills. The 3px edge marker is gone.
-- **Top bar (desktop):** 44px pill jump box with the field border, property pill with a round ink initials chip, round 44px notifications button with a solid red count (`danger-solid`), round ink account button.
+- **Sidebar:** replaced by top tabs in Stage 2b (below).
+- **Top bar (desktop):** see Stage 2b. The 44px pill jump box stays in the top bar from 768 to 1023px; notifications are a round 44px button with a solid red count (`danger-solid`).
 - **Phone header:** white band with a line under it; the property pill takes the free width; search, notifications and sign-out are round 44px buttons.
 - **Phone tab bar:** floats 12px in from the sides and 14px above the bottom (plus the safe area), 66px high, 22px corners, deep shadow; the current tab is a turquoise pill; counts are ink pills. Tab labels are 11px with no side padding so "Approvals" and "Overview" fit at 360px. The rota save bar sits above the tab bar on phones. Page content and toasts sit above it (`main` bottom padding and the notice stack use `6.5rem` plus the safe area).
-- **Shell pages:** More, Search, Notifications and Me have no business-name line under the title. Search and Notifications list rows sit in 16px frames with 44px rows and teal chevrons; the unread dot is `bg-primary` (teal, 5.8:1, since turquoise on white is under 3:1) with the word "unread" for screen readers. More and Me reuse the sidebar's 44px pill rows in a 16px frame (`SidebarLink variant="list"`, which never collapses to icons). The theme switch is a pill track of 44px options with the choice in ink.
+- **Shell pages:** More, Search, Notifications and Me have no business-name line under the title. Search and Notifications list rows sit in 16px frames with 44px rows and teal chevrons; the unread dot is `bg-primary` (teal, 5.8:1, since turquoise on white is under 3:1) with the word "unread" for screen readers. More and Me use 44px pill rows in a 16px frame (`SidebarLink`). The theme switch is a pill track of 44px options with the choice in ink.
+
+### App layout (Stage 2b, 07/12/2026): top tabs and the floating panel
+- **Ground and panel:** the page ground is `--ground` (light: mint to pale yellow at 135°; dark: green-black to deep olive). From 1024px the app sits in one panel: `bg-frame`, up to 1320px wide, 32px corners, `shadow-frame`, 16px from the window edge (24px from 1280px). Phones have no panel. Cards are borderless with `shadow-card`; dark mode keeps a faint `--card-edge`. `PageHeader` titles are 30px (26px on phones), weight 600, −0.025em.
+- **Top bar (desktop, 80px):** logo mark (full logo from 1536px), the tabs centred, then a round 44px search button, notifications and the account button.
+- **Tabs:** 40px pills with 14px text and 12px side padding. Pinned pages (Overview, Today, Approvals with an ink count pill), then each group (Shift, Safety, People, Property, Know-how) as a button with a chevron, then one-page groups (Reports) as links. The current page's tab, or the group tab holding it, is a turquoise pill with dark ink; `aria-current="page"` sits on the link itself. Group panels are disclosures (`aria-expanded`, `aria-controls`, a list of links with icons), not ARIA menus: one opens at a time, Escape closes it and returns focus to its tab, a click outside or tabbing away closes it.
+- **1024–1279px:** the first three group tabs show; the rest fold into a "More" tab whose panel lists their pages under the group names (`VISIBLE_AT_LG`). From 1280px every tab shows.
+- **Search:** the round search button opens the jump box in a 420px popover; Ctrl K (⌘ K) opens it and focuses the field. Escape first closes the list or clears the field, then closes the popover.
+- **Context row:** under the top bar on desktop: today's date in words (London) on the left, the business picker on the right. Phones keep the picker in the header.
+- **Account menu:** theme, security, legal, then Properties & departments, Settings & permissions and Help (moved from the old sidebar foot), then switch business and sign out.
 
 ## Navigation and charts (plan 3, 06/12/2026)
 
-- **Side menu (List style):** pinned items (Overview, Today, Approvals), then groups as buttons with `aria-expanded` that open a list of pages (on a hairline left guide, `ml-6 pl-2`), then the foot (Properties & departments, Settings & permissions, Help). Item text 15 px (group pages 14 px); icons `size-5` (20 px); the top row of the sidebar and the top bar are `h-19` (76 px) on desktop. Open groups are remembered in `localStorage` (`fbhub-nav-groups`); the page works without it.
-- **Jump box:** an ARIA 1.2 combobox in the top bar; Ctrl K (⌘ K) focuses it unless another field has focus; the key hint uses `rounded-sm`.
-- **Account menu:** a round ink button with initials opens a panel (theme, security, legal, switch business, sign out).
+- **Side menu:** replaced by top tabs (Stage 2b, above).
+- **Jump box:** an ARIA 1.2 combobox; Ctrl K (⌘ K) focuses it unless another field has focus; the key hint uses `rounded-sm`.
+- **Account menu:** a round ink button with initials opens a panel (theme, security, legal, workspace pages, switch business, sign out).
 - **Charts:** server-rendered SVG in `src/components/charts/` (bar, line, grouped bar, gauge), always with `role="img"`, an `aria-label` summary and a "Show as a table" `<details>`. Ordinary bars use `fill-foreground`, today's bar `fill-accent`; the rooms chart uses foreground, accent and sea-glass series. Foreground and accent are at least 3:1 on the surface in both themes (tested). Departures (sea-glass) against the other two series is not 3:1 in dark mode, so the legend, gaps and the table carry the difference. Never use colour alone: "Today" is written, values are text.
-- **Arbitrary sizes kept** (no scale equivalent): `text-[11px]` and `text-[13px]` (menu, badges, calendar and list text), `text-[26px]` and `sm:text-[28px]` page titles, `size-[30px]` calendar avatar, `ring-[5px]` glance halo, `w-[72px]` collapsed menu, `w-[360px]` jump box, `max-w-[240px]` gauge and `max-h-[260px]` chart.
+- **Arbitrary sizes kept** (no scale equivalent): `text-[11px]` and `text-[13px]` (menu, badges, calendar and list text), `text-[26px]` and `sm:text-[28px]` page titles, `size-[30px]` calendar avatar, `ring-[5px]` glance halo, `w-[360px]` jump box, `w-[420px]` search popover, `max-w-[1320px]` and `rounded-[32px]` app panel, `max-w-[240px]` gauge and `max-h-[260px]` chart.

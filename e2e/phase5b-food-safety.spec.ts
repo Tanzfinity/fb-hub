@@ -49,7 +49,7 @@ test("Phase 5b: temperatures, deliveries, cleaning, issues and inspection record
     await page.waitForURL(`**/app/${slug}`);
     await grantAllModules(page, slug);
     await page.goto(`/app/${slug}`);
-    // Safety is a menu group: open it first (it may already be open).
+    // Safety is a top tab that opens a panel of its pages.
     const safetyGroup = page
       .getByRole("navigation", { name: "Main" })
       .getByRole("button", { name: "Safety" });

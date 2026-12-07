@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Mint redesign: Stage 2b top tabs and the floating panel — 07/12/2026 (branch `claude/mint-redesign`, awaiting owner review with Stage 2)
+- **Desktop navigation:** the sidebar is replaced by pill tabs across the top bar: Overview, Today and Approvals (with its count), then Shift, Safety, People, Property and Know-how as tabs that open a small panel of their pages, then Reports. Between 1024 and 1279px the last tabs fold into a "More" tab with the same pages. Group panels are disclosures: Escape closes and returns focus, a click outside closes.
+- **Frame:** the app sits in one rounded panel (up to 1320px, 32px corners, soft shadow) on a mint-to-pale-yellow ground; phones keep the edge-to-edge layout from Stage 2. Cards lose their border for a soft shadow (a faint edge in dark mode); page titles are 30px semi-bold.
+- **Top bar:** a round search button opens the jump box in a popover (Ctrl K / ⌘ K still works); the business picker and today's date move to a slim row under the top bar. Properties & departments, Settings & permissions and Help move into the account menu.
+- **Removed:** the sidebar, its collapse-to-icons setting and the remembered open groups (old `localStorage` keys are ignored).
+- **No behaviour change:** navigation entries, permissions, routes, actions and queries are unchanged.
+
 ### Mint redesign: Stage 2 app layouts — 07/12/2026 (branch `claude/mint-redesign`, awaiting owner review)
 - **Sidebar:** 44px pills with 15px text; the current page is a turquoise pill with dark ink; counts are ink pills; collapse to icons kept.
 - **Top bar and phone header:** pill search and property switch, round notifications (solid red count), account and sign-out buttons.
