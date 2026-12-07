@@ -11,6 +11,8 @@ import {
   unreadBriefings,
   urgentCount,
   allLoaded,
+  firstToRead,
+  urgentFigure,
 } from "./hero-figures";
 
 describe("checksLeft", () => {
@@ -143,5 +145,45 @@ describe("allLoaded", () => {
     expect(allLoaded([{ error: null }, { error: null }])).toBe(true);
     expect(allLoaded([{ error: null }, { error: { message: "x" } }])).toBe(false);
     expect(allLoaded([])).toBe(true);
+  });
+});
+
+describe("firstToRead", () => {
+  const b = (id: string, briefing_date: string) => ({ id, briefing_date });
+  const today = "2026-12-07";
+  it("picks today's briefing before earlier and upcoming ones", () => {
+    const list = [
+      b("next-week", "2026-12-14"),
+      b("tomorrow", "2026-12-08"),
+      b("today", today),
+      b("yesterday", "2026-12-06"),
+    ];
+    expect(firstToRead(list, today)?.id).toBe("today");
+  });
+  it("then the most recent earlier one", () => {
+    const list = [
+      b("tomorrow", "2026-12-08"),
+      b("yesterday", "2026-12-06"),
+      b("last-week", "2026-11-30"),
+    ];
+    expect(firstToRead(list, today)?.id).toBe("yesterday");
+  });
+  it("then the soonest upcoming one", () => {
+    const list = [b("next-week", "2026-12-14"), b("tomorrow", "2026-12-08")];
+    expect(firstToRead(list, today)?.id).toBe("tomorrow");
+  });
+  it("is null when there is nothing to read", () => {
+    expect(firstToRead([], today)).toBeNull();
+  });
+});
+
+describe("urgentFigure", () => {
+  const items = (n: number, urgent: number) =>
+    Array.from({ length: n }, (_, i) => ({ severity: i < urgent ? "urgent" : "normal" }));
+  it("is the urgent count below the list's limit", () => {
+    expect(urgentFigure(items(10, 3), 50)).toBe(3);
+  });
+  it("reads N+ when the list is at its limit, as more may be urgent", () => {
+    expect(urgentFigure(items(50, 12), 50)).toBe("12+");
   });
 });

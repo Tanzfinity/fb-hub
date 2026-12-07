@@ -4,12 +4,13 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
-### Mint redesign: Stage 4 assistant, briefings and handovers — 07/12/2026 (awaiting owner approval)
+### Mint redesign: Stage 4 assistant, briefings and handovers — 07/12/2026 (owner approved and merged 07/12/2026)
 - **Assistant:** Ask and Copilot use the gradient-bordered assistant panel with the spark and a "Manager Assistant" heading; the mode banner becomes one quiet line inside it (AI notice link and settings link kept); example questions are pills; answers have soft sections and source pills. The log is a `ListRow` list (icon by kind, outcome word kept); the settings mode choices are 44px tall.
 - **Linked questions:** `?q=` fills the Ask or Copilot question box (trimmed, at most 500 characters) and never sends it. A briefing offers "Ask the assistant about this briefing" to people who have the Copilot.
 - **Briefings:** a "To read" hero (arrow to the first briefing to read), grouped lists on `ListRows` with the "To read"/"Read" words, a 16px reading view of at most 70 characters a line, and "Read by" on `ListRows`.
 - **Handovers:** an "Open issues" hero ("50+" at the list's limit, red urgent pill, arrow to the list); open issues and recent handovers on `ListRows` with the severity or acknowledgement word; the summary in the reading style; issue actions as pills.
 - **Review fixes:** briefings you published no longer count as "To read" (you cannot confirm your own, and the Action Centre already left them out; the list reads one more column, `published_by`); the Briefings and Handovers heroes are hidden when their data failed to load; long questions in the assistant log wrap instead of being cut to one line.
+- **Small fixes (owner, 07/12/2026):** the To read arrow opens today's briefing first, then the latest missed one, then the next upcoming one; the urgent pill reads "N+ urgent" when the open-issues list is at its 50 limit; a new linked question on the same page replaces the old one; a briefing for an unknown site no longer shows a stray separator; a test ties the 50 limit to the open-issues query.
 - **No behaviour change** beyond the approved `?q=` fill: no query, action, route, permission or SQL changed; the assistant stays in Practice mode. Figures are tested in `src/core/hero-figures.test.ts`, the Copilot gate in `gates.test.ts`.
 
 ### Mint redesign: Stage 3 hero cards and turquoise touches — 07/12/2026 (owner approved and merged 07/12/2026, with Stages 2 and 2b)

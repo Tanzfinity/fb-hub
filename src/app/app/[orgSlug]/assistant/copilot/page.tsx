@@ -39,6 +39,8 @@ export default async function CopilotPage({
       />
       <AssistantTabs ws={ws} />
       <AskPanel
+        // A new linked question (?q=) on the same page starts a fresh box.
+        key={linkedQuestion(sp.q) ?? ""}
         orgSlug={ws.organisation.slug}
         kind="copilot"
         ask={askCopilot}

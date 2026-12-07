@@ -38,6 +38,8 @@ export default async function AssistantSopPage({
       <AssistantTabs ws={ws} />
       {can(ws, "assistant.ask") ? (
         <AskPanel
+          // A new linked question (?q=) on the same page starts a fresh box.
+          key={linkedQuestion(sp.q) ?? ""}
           orgSlug={ws.organisation.slug}
           kind="sop"
           ask={askSop}

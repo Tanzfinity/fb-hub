@@ -11,7 +11,7 @@ import { Badge, EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { displayName, listPeople } from "@/core/people";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { allLoaded, cappedTotal, urgentCount } from "@/core/hero-figures";
+import { allLoaded, cappedTotal, urgentFigure } from "@/core/hero-figures";
 import { formatDateTime } from "@/core/time";
 import { getCurrentProperty } from "@/core/properties";
 
@@ -64,7 +64,7 @@ export default async function HandoversPage({ params }: PageProps<"/app/[orgSlug
   const open = openRes.data ?? [];
   // A failed read must not show "0 open issues".
   const heroShown = allLoaded([openRes]);
-  const urgent = urgentCount(open);
+  const urgent = urgentFigure(open, OPEN_LIMIT);
 
   return (
     <div className="flex flex-col gap-6">

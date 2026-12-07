@@ -98,3 +98,24 @@ export function urgentCount(items: { severity: string }[]): number {
 export function allLoaded(results: { error: unknown }[]): boolean {
   return results.every((r) => !r.error);
 }
+
+/**
+ * Briefings: where the hero's arrow goes. Today's first, then the most recent earlier one (a
+ * missed briefing), then the soonest upcoming one. Dates are London `YYYY-MM-DD` strings.
+ */
+export function firstToRead<T extends { briefing_date: string }>(
+  list: T[],
+  today: string,
+): T | null {
+  const by = (a: T, b: T) => a.briefing_date.localeCompare(b.briefing_date);
+  const todays = list.filter((b) => b.briefing_date === today);
+  const earlier = list.filter((b) => b.briefing_date < today).sort((a, b) => by(b, a));
+  const upcoming = list.filter((b) => b.briefing_date > today).sort(by);
+  return todays[0] ?? earlier[0] ?? upcoming[0] ?? null;
+}
+
+/** Handovers: the urgent count for the hero's pill; at the list's limit more may be urgent, so "N+". */
+export function urgentFigure(items: { severity: string }[], limit: number): number | string {
+  const n = urgentCount(items);
+  return items.length >= limit && n > 0 ? `${n}+` : n;
+}

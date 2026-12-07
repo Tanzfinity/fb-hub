@@ -9,7 +9,7 @@ import { ListRow, ListRows } from "@/components/ui/list-row";
 import { Badge, EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { allLoaded, unreadBriefings } from "@/core/hero-figures";
+import { allLoaded, firstToRead, unreadBriefings } from "@/core/hero-figures";
 import { addDays, formatDate, londonToday } from "@/core/time";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -64,6 +64,7 @@ export default async function BriefingsPage({ params }: PageProps<"/app/[orgSlug
   );
   // Without both reads the figure would be wrong ("read every briefing", or all unread).
   const heroShown = allLoaded([briefingsRes, mineRes]);
+  const first = firstToRead(toRead, today);
 
   return (
     <div className="flex flex-col gap-6">
@@ -88,8 +89,8 @@ export default async function BriefingsPage({ params }: PageProps<"/app/[orgSlug
           value={toRead.length}
           note={t("hero.note")}
           zeroNote={t("hero.none")}
-          href={toRead[0] ? `${base}/${toRead[0].id}` : "#briefings"}
-          linkLabel={toRead[0] ? t("hero.linkFirst") : t("hero.linkList")}
+          href={first ? `${base}/${first.id}` : "#briefings"}
+          linkLabel={first ? t("hero.linkFirst") : t("hero.linkList")}
           className="max-w-xl"
         />
       ) : null}
@@ -114,9 +115,12 @@ export default async function BriefingsPage({ params }: PageProps<"/app/[orgSlug
                       icon={Megaphone}
                       tone={unread ? "warning" : "accent"}
                       title={b.title}
-                      meta={`${formatDate(b.briefing_date)} · ${
-                        b.location_id ? (site.get(b.location_id) ?? "") : t("everyProperty")
-                      }`}
+                      meta={[
+                        formatDate(b.briefing_date),
+                        b.location_id ? site.get(b.location_id) : t("everyProperty"),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
                       trailing={
                         b.requires_ack ? (
                           unread ? (
