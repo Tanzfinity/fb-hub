@@ -216,7 +216,7 @@ export async function AppShell({
 
         <main
           id="main"
-          className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-24 sm:px-8 lg:pb-10"
+          className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:px-8 lg:pb-10"
         >
           {children}
         </main>
@@ -224,7 +224,7 @@ export async function AppShell({
         {/* Mobile bottom navigation */}
         <nav
           aria-label={t("nav.mainLabel")}
-          className="border-border bg-surface fixed inset-x-0 bottom-0 z-20 flex border-t pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden"
+          className="border-border bg-surface fixed inset-x-3 bottom-[calc(0.875rem+env(safe-area-inset-bottom))] z-20 flex h-[66px] items-stretch gap-1 rounded-[22px] border p-1.5 shadow-lg lg:hidden print:hidden"
         >
           {mobileItems.map((item) => (
             <BottomTabLink key={item.href} item={item} />

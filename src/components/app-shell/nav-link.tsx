@@ -187,15 +187,15 @@ export function BottomTabLink({ item }: { item: NavItem }) {
       href={item.href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium",
-        active ? "text-primary" : "text-muted-foreground",
+        "flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 text-xs",
+        active ? CURRENT_PILL : "text-muted-foreground hover:text-foreground font-semibold",
       )}
     >
       <span className="relative">
-        <Icon className="size-6" aria-hidden />
+        <Icon className="size-5" aria-hidden />
         {item.badge ? (
           <span
-            className="bg-accent text-accent-foreground absolute -top-1.5 -right-2.5 min-w-5 rounded-full px-1 text-center text-[11px] leading-5 font-bold"
+            className="bg-ink text-ink-foreground absolute -top-1.5 -right-3 min-w-5 rounded-full px-1 text-center text-[11px] leading-5 font-extrabold tabular-nums"
             aria-hidden
           >
             {item.badge > 99 ? "99+" : item.badge}
