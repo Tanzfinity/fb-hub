@@ -45,6 +45,7 @@ Every text pair below is measured in `src/lib/contrast.test.ts` (4.5:1 for text,
 Deviations from the boards (contrast): warning text is #945A00 (board #B26A00 was 3.8:1 on its tint); light chart-line is #0B8F7D (board bar #14BFA6 was under 3:1); dark chart-line is #16997F (board #2BBFA9 is too close to the light highlight bar); light ring is navy (turquoise is 1.7:1 on white).
 
 ### Department colours (rota, 02/12/2026)
+Department colours are a categorical set that businesses pick by name, so they are exempt from the navy/turquoise brand palette rule; none may equal a status colour (tested).
 Nine colours a business can give each department: teal, blue, violet, pink, red, orange, amber, green, slate (shown as "Grey").
 - **Tokens:** `--dept-<name>` in `globals.css`, with lighter values in dark mode. Light values have at least 3:1 contrast against white.
 - **Use them only for edges, bars, swatches and light tints** (the `.dept-<name>` class plus `dept-edge`, `dept-tint` or `dept-swatch`).
@@ -61,7 +62,7 @@ The landing page, `/help`, `/legal`, `/integrations` and `/demo` keep the navy i
 
 - **Type:** Plus Jakarta Sans 400–800 (`--font-jakarta` via `next/font`). Page title 32px/800 (28px on phones); card title 18px/800; KPI value 28px/800 with tabular figures; body and table rows 15px on desktop, 14px on phones; labels 13px/700; badges and chart axes 12px. Sentence case everywhere; `.eyebrow` is a muted 13px context line, never capitals (`PageHeader` shows its `eyebrow` under the title).
 - **Shape:** fields 12px (`rounded-sm`), lists, tables and alerts 16px (`rounded-md`), cards 24px today (`rounded-lg`; 20px below 640px via `--radius-card-phone`); the navy boards use 20px, which changes with the Card radius in Stage N1.2, dialogs 20px (`rounded-xl`); buttons, chips, badges and tabs are pills (`--radius-button`). 4px spacing grid, card padding 24px (16px on phones), touch targets at least 44px.
-- **Depth:** light cards have a 1px line and `--shadow-md` (a soft two-layer shadow); dark cards have the #2F4A51 edge, a faint top highlight and a deep shadow.
+- **Depth:** light cards have a 1px line and `--shadow-md` (a soft two-layer shadow); dark cards have a 1px #1D3D55 edge (`--card-edge`) and no shadow (`--shadow-card: none`).
 - **Theme:** Light, Dark or System, chosen in the account menu or on the More page, saved on the device (`fbhub-theme`) and applied before first paint.
 
 ### Shared components (Stage 1, 07/12/2026)

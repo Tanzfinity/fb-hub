@@ -158,6 +158,14 @@ describe.each(["light", "dark"] as const)("%s theme contrast", (theme) => {
     expect(contrastRatio(colour(theme, fg), colour(theme, bg))).toBeGreaterThanOrEqual(4.5);
   });
 
+  // Department colours are a categorical set: none may be mistaken for a status colour.
+  it("no --dept-* colour equals --warning, --danger or --success", () => {
+    const status = ["warning", "danger", "success"].map((n) => colour(theme, n).toLowerCase());
+    for (const [name, value] of themes[theme]) {
+      if (name.startsWith("--dept-")) expect(status).not.toContain(value.toLowerCase());
+    }
+  });
+
   it("--ground is a flat colour, not a gradient", () => {
     expect(colour(theme, "ground")).toBe(colour(theme, "background"));
   });
