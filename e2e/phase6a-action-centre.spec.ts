@@ -56,7 +56,9 @@ test("Phase 6A/6B: Action Centre owners, snooze, settings and the Today screen",
     await page.goto(`/app/${slug}/settings/people`);
     await page.getByLabel("Their email address").fill(staff.email);
     await page.getByLabel("Role").selectOption({ label: "Team member" });
-    await page.getByLabel("Property", { exact: true }).selectOption({ label: "Main site" });
+    await page
+      .getByRole("combobox", { name: "Property", exact: true })
+      .selectOption({ label: "Main site" });
     await page.getByRole("button", { name: "Create invitation link" }).click();
     const invite = await page.getByLabel("Invitation link").inputValue();
 

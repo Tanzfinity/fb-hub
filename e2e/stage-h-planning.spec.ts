@@ -108,7 +108,9 @@ test("Stage H1b: rota planning, templates, swaps and leave balance", async ({ br
     await page.goto(`/app/${slug}/settings/people`);
     await page.getByLabel("Their email address").fill(staff.email);
     await page.getByLabel("Role").selectOption({ label: "Team member" });
-    await page.getByLabel("Property", { exact: true }).selectOption({ label: "Main site" });
+    await page
+      .getByRole("combobox", { name: "Property", exact: true })
+      .selectOption({ label: "Main site" });
     await page.getByRole("button", { name: "Create invitation link" }).click();
     const invite = await page.getByLabel("Invitation link").inputValue();
     await signIn(phone, staff, `/sign-in?next=${encodeURIComponent(new URL(invite).pathname)}`);

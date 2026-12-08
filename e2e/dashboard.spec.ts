@@ -103,6 +103,20 @@ test("Dashboard: menu groups, jump box, overview, small screen and accessibility
     await expect(safety).toBeFocused();
   });
 
+  await test.step("an overdue task puts an item in Needs you now", async () => {
+    // The redesigned list only shows its Open/Snoozed tabs when something is waiting.
+    const d = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const yesterday = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T09:00`;
+    await page.goto(`/app/${slug}/tasks`);
+    await page.getByText("New task").click();
+    await page.getByLabel("Task", { exact: true }).fill("Check the cellar cooler");
+    await page.getByLabel(/^Due/).fill(yesterday);
+    await page.getByRole("button", { name: "Create task" }).click();
+    await page.waitForURL(`**/tasks/*`);
+    await page.goto(`/app/${slug}`);
+  });
+
   await test.step("ArrowRight on the Open tab selects Snoozed", async () => {
     const open = page.getByRole("tab", { name: /^Open/ }).first();
     await open.focus();

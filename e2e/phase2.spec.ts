@@ -48,7 +48,8 @@ test("Phase 2: organisation setup, invitations, roles and access", async ({ brow
     await grantAllModules(page, slug);
     await page.goto(`/app/${slug}`);
     await expect(page.getByRole("heading", { name: "Getting started" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Maintenance" })).toBeVisible();
+    // The redesigned overview shows Maintenance as a figure in "Today at a glance".
+    await expect(page.getByRole("link", { name: /Maintenance jobs open/ })).toBeVisible();
   });
 
   await test.step("owner adds a department, an outlet and a second location", async () => {
@@ -107,7 +108,9 @@ test("Phase 2: organisation setup, invitations, roles and access", async ({ brow
     await page.goto(`/app/${slug}/settings/people`);
     await page.getByLabel("Their email address").fill(staff.email);
     await page.getByLabel("Role").selectOption({ label: "Team member" });
-    await page.getByLabel("Property", { exact: true }).selectOption({ label: "Main site" });
+    await page
+      .getByRole("combobox", { name: "Property", exact: true })
+      .selectOption({ label: "Main site" });
     await page.getByRole("button", { name: "Create invitation link" }).click();
     const linkInput = page.getByLabel("Invitation link");
     await expect(linkInput).toBeVisible();
