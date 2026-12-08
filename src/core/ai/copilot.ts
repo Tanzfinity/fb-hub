@@ -1,8 +1,16 @@
 import type { Supabase, Translate } from "@/core/server-action";
+import type { Logger } from "@/lib/log/logger";
 import { guardStatements, type Statement } from "./answer";
-import { AiRunRefused, type AiAuditStore, type RunMode, type RunOutcome } from "./audit";
+import {
+  AiRunRefused,
+  type AiAuditStore,
+  type RunFinish,
+  type RunMode,
+  type RunOutcome,
+} from "./audit";
 import { composeStatements, type ToolPayload } from "./compose";
-import { effectiveLevel, liveAvailable, type AuthorityLevel } from "./flags";
+import { effectiveLevel, type AuthorityLevel } from "./flags";
+import { decideLive, type LiveDecision } from "./gate";
 import { AiGateway, type GatewayOptions } from "./gateway";
 import {
   orchestrate,
@@ -37,8 +45,18 @@ export type CopilotDeps = {
   liveProvider?: () => AiProvider;
   /** Test hook: overrides the global flags check. */
   liveAvailable?: boolean;
+  /**
+   * The live gate's decision, when the caller has already made it (so the request log and
+   * the run agree). Otherwise the Copilot asks the gate itself.
+   */
+  decision?: LiveDecision;
   gateway?: Partial<GatewayOptions>;
+  /** Structured logger (the request's); failures are logged here, never swallowed. */
+  log?: Pick<Logger, "error">;
 };
+
+/** What a live model used in a run, for the assistant's request log. */
+export type CopilotUsage = { model: string; inputTokens: number; outputTokens: number };
 
 export type CopilotResult = {
   outcome: RunOutcome;
@@ -53,21 +71,48 @@ export type CopilotResult = {
   runId: string | null;
   /** Shown instead of an answer when the run could not start. */
   refusal: string | null;
+  /** Live model use (null when no live model answered). */
+  usage: CopilotUsage | null;
 };
 
 const LIMIT_TO_TOOLS = (r: OrchestratorResult, toolStatuses: string[]): RunOutcome =>
   r.removedUntraced > 0 || toolStatuses.some((s) => s !== "ok") ? "partial" : "answered";
 
-async function chooseMode(deps: CopilotDeps): Promise<{ mode: RunMode; remaining: number }> {
-  const flagsOk = deps.liveAvailable ?? liveAvailable();
-  if (!flagsOk || !deps.liveProvider) return { mode: "practice", remaining: 0 };
+const noLog: Pick<Logger, "error"> = { error: () => {} };
+
+/** Every live call goes through the one gate (./gate.ts). */
+export async function copilotDecision(deps: CopilotDeps, question: string): Promise<LiveDecision> {
+  if (deps.decision) return deps.decision;
+  return decideLive(() => deps.audit.status(), { question, flags: deps.liveAvailable });
+}
+
+async function chooseMode(
+  deps: CopilotDeps,
+  question: string,
+): Promise<{ mode: RunMode; remaining: number }> {
+  if (!deps.liveProvider) return { mode: "practice", remaining: 0 };
+  const d = await copilotDecision(deps, question);
+  return d.live
+    ? { mode: "live", remaining: d.remainingMillipence }
+    : { mode: "practice", remaining: 0 };
+}
+
+/**
+ * Closes the run. A failure is logged and thrown, never swallowed: an answer whose cost and
+ * audit could not be recorded is not shown.
+ */
+async function finish(deps: CopilotDeps, runId: string, f: RunFinish) {
   try {
-    const s = await deps.audit.status();
-    const remaining = s.monthlyBudgetPence * 1000 - s.usedMillipence;
-    if (!s.liveMode || s.paused || remaining <= 0) return { mode: "practice", remaining: 0 };
-    return { mode: "live", remaining };
-  } catch {
-    return { mode: "practice", remaining: 0 };
+    await deps.audit.finishRun(runId, f);
+  } catch (e) {
+    (deps.log ?? noLog).error("ai.run_finish_failed", {
+      runId,
+      outcome: f.outcome,
+      provider: f.provider,
+      usage: { input: f.inputTokens, output: f.outputTokens, costMillipence: f.costMillipence },
+      error: (e as Error)?.name,
+    });
+    throw e;
   }
 }
 
@@ -109,6 +154,7 @@ function refused(e: AiRunRefused, mode: RunMode): CopilotResult {
     payloads: [],
     runId: null,
     refusal: e.message,
+    usage: null,
   };
 }
 
@@ -119,7 +165,7 @@ export async function askManagerCopilot(
   options: { requestId?: string | null } = {},
 ): Promise<CopilotResult> {
   const level = effectiveLevel(deps.requestedLevel);
-  const chosen = await chooseMode(deps);
+  const chosen = await chooseMode(deps, question);
   let runId: string;
   let mode: RunMode;
   try {
@@ -136,10 +182,13 @@ export async function askManagerCopilot(
     throw e;
   }
 
-  const executor = new ToolExecutor({ scope: deps.scope, db: deps.db }, deps.registry, level, {
-    store: deps.audit,
-    runId,
-  });
+  const executor = new ToolExecutor(
+    { scope: deps.scope, db: deps.db },
+    deps.registry,
+    level,
+    { store: deps.audit, runId },
+    deps.log,
+  );
   const practice = new AiGateway(new PracticeProvider(deps.t, deps.scope.today, question));
   let gateway = practice;
   let fallback = mode === "practice" && chosen.mode === "live";
@@ -167,7 +216,7 @@ export async function askManagerCopilot(
       executor.records.map((r) => r.result.status),
     );
   } catch (e) {
-    console.error("[ai] copilot run failed", { kind: (e as Error)?.name });
+    (deps.log ?? noLog).error("ai.copilot_run_failed", { runId, error: (e as Error)?.name });
     result = {
       statements: [{ text: deps.t("statements.error"), label: "unknown", sources: [] }],
       removedUntraced: 0,
@@ -182,19 +231,17 @@ export async function askManagerCopilot(
     statements.push({ text: deps.t("statements.removed"), label: "unknown", sources: [] });
   }
   const live = gateway !== practice;
-  await deps.audit
-    .finishRun(runId, {
-      outcome,
-      provider: fallback || !live ? "practice" : gateway.provider.id,
-      model: live ? gateway.lastModel : null,
-      inputTokens: live ? gateway.usage.inputTokens : 0,
-      outputTokens: live ? gateway.usage.outputTokens : 0,
-      costMillipence: live ? gateway.usage.costMillipence : 0,
-      fallback,
-      guardRemoved: result.removedUntraced,
-      answer: statements.map((s) => ({ label: s.label, sources: s.sources })),
-    })
-    .catch(() => console.error("[ai] run audit failed"));
+  await finish(deps, runId, {
+    outcome,
+    provider: fallback || !live ? "practice" : gateway.provider.id,
+    model: live ? gateway.lastModel : null,
+    inputTokens: live ? gateway.usage.inputTokens : 0,
+    outputTokens: live ? gateway.usage.outputTokens : 0,
+    costMillipence: live ? gateway.usage.costMillipence : 0,
+    fallback,
+    guardRemoved: result.removedUntraced,
+    answer: statements.map((s) => ({ label: s.label, sources: s.sources })),
+  });
 
   return {
     outcome,
@@ -207,6 +254,14 @@ export async function askManagerCopilot(
     payloads: executor.payloads(),
     runId,
     refusal: null,
+    usage:
+      live && gateway.lastModel
+        ? {
+            model: gateway.lastModel,
+            inputTokens: gateway.usage.inputTokens,
+            outputTokens: gateway.usage.outputTokens,
+          }
+        : null,
   };
 }
 
@@ -235,13 +290,17 @@ export async function dailyBriefing(deps: CopilotDeps): Promise<CopilotResult> {
     if (e instanceof AiRunRefused) return refused(e, "practice");
     throw e;
   }
-  const executor = new ToolExecutor({ scope: deps.scope, db: deps.db }, deps.registry, level, {
-    store: deps.audit,
-    runId,
-  });
+  const executor = new ToolExecutor(
+    { scope: deps.scope, db: deps.db },
+    deps.registry,
+    level,
+    { store: deps.audit, runId },
+    deps.log,
+  );
   const allowed = new Set(permittedTools(deps.registry, deps.scope, level).map((t) => t.name));
   let statements: Statement[];
   let outcome: RunOutcome = "answered";
+  let removed = 0;
   try {
     const payloads = [];
     for (const name of BRIEFING_TOOLS) {
@@ -250,31 +309,29 @@ export async function dailyBriefing(deps: CopilotDeps): Promise<CopilotResult> {
         name === "labour_summary" ? { from: deps.scope.today, to: deps.scope.today } : {};
       payloads.push(await executor.call(name, input));
     }
-    const guarded = guardStatements(
-      composeStatements(deps.t, payloads),
-      executor.allowedNumbers(""),
-      new Set(executor.sources().map((s) => s.id)),
-    );
+    const guarded = guardStatements(composeStatements(deps.t, payloads), executor.guardContext(""));
     statements = guarded.statements;
-    if (guarded.removedUntraced || payloads.some((p) => p.status !== "ok")) outcome = "partial";
+    removed = guarded.removedUntraced;
+    if (removed) {
+      statements.push({ text: deps.t("statements.removed"), label: "unknown", sources: [] });
+    }
+    if (removed || payloads.some((p) => p.status !== "ok")) outcome = "partial";
   } catch (e) {
-    console.error("[ai] briefing failed", { kind: (e as Error)?.name });
+    (deps.log ?? noLog).error("ai.briefing_failed", { runId, error: (e as Error)?.name });
     statements = [{ text: deps.t("statements.error"), label: "unknown", sources: [] }];
     outcome = "error";
   }
-  await deps.audit
-    .finishRun(runId, {
-      outcome,
-      provider: "practice",
-      model: null,
-      inputTokens: 0,
-      outputTokens: 0,
-      costMillipence: 0,
-      fallback: false,
-      guardRemoved: 0,
-      answer: statements.map((s) => ({ label: s.label, sources: s.sources })),
-    })
-    .catch(() => console.error("[ai] run audit failed"));
+  await finish(deps, runId, {
+    outcome,
+    provider: "practice",
+    model: null,
+    inputTokens: 0,
+    outputTokens: 0,
+    costMillipence: 0,
+    fallback: false,
+    guardRemoved: removed,
+    answer: statements.map((s) => ({ label: s.label, sources: s.sources })),
+  });
   return {
     outcome,
     mode: "practice",
@@ -286,5 +343,6 @@ export async function dailyBriefing(deps: CopilotDeps): Promise<CopilotResult> {
     payloads: executor.payloads(),
     runId,
     refusal: null,
+    usage: null,
   };
 }

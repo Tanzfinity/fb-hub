@@ -15,8 +15,9 @@ import {
  * (see ./policy.ts). Results are small summaries, with display dates in London time so an
  * answer can quote them exactly, and source references for citations.
  *
- * Data minimisation: no HR & pay, no health. Incident descriptions are never read, and the
- * titles of accident reports are replaced (they can describe an injury).
+ * Data minimisation: no HR & pay, no health. Incident descriptions are never read; the titles
+ * of accident, guest and food safety reports, and of Action Centre items about people or
+ * incidents, are withheld (shown by kind only), so no names or health details reach a model.
  */
 
 const locationInput = z
@@ -45,13 +46,30 @@ type ActionRow = {
   link: string;
   ref_id: string;
   location_id: string | null;
-  snoozed_until?: string | null;
+  snoozed_until: string | null;
 };
+
+/**
+ * Action Centre kinds whose title or detail names a person or can describe someone's health
+ * or an injury: incidents (any kind, accidents and guest illness included), leave, missed
+ * clock-ins, claims, swaps, availability, timesheets and certificates. Their title and detail
+ * are never passed on; the item is shown by its kind only (aiCore.maskedItems.<kind>).
+ */
+export const MASKED_ACTION_KINDS: ReadonlySet<string> = new Set([
+  "incident_open",
+  "certificate_expiring",
+  "clock_in_missing",
+  "leave_pending",
+  "claim_pending",
+  "swap_pending",
+  "availability_pending",
+  "timesheets_to_approve",
+]);
 
 export const actionCentreTool = defineTool({
   name: "action_centre_items",
   description:
-    "Open items in the Action Centre that this person can act on: overdue checks, failed temperatures, open issues, waiting approvals. Severity 1 is urgent.",
+    "Open items in the Action Centre that this person can act on: overdue checks, failed temperatures, open issues, waiting approvals. Severity 1 is urgent. Snoozed items are left out. Items about people or incidents are shown by kind only (title null, masked true).",
   input: locationInput,
   modules: [],
   permission: "assistant.copilot",
@@ -60,9 +78,10 @@ export const actionCentreTool = defineTool({
   maxLevel: 1,
   async run(ctx, input) {
     const loc = locationOf(ctx, input);
+    // action_centre(): the Action Centre as the person sees it (raised priority, snoozes).
     const rows = unwrap(
-      await ctx.db.rpc("action_items", { p_organisation_id: ctx.scope.organisationId }),
-    ) as ActionRow[];
+      await ctx.db.rpc("action_centre", { p_org: ctx.scope.organisationId }),
+    ) as unknown as ActionRow[];
     const now = Date.now();
     const items = rows
       .filter((i) => !loc || !i.location_id || i.location_id === loc)
@@ -78,14 +97,18 @@ export const actionCentreTool = defineTool({
       data: {
         open_items: items.length,
         urgent_items: items.filter((i) => i.severity === 1).length,
-        items: items.slice(0, 10).map((i) => ({
-          kind: i.kind,
-          severity: i.severity,
-          title: i.title,
-          detail: i.detail,
-          due: i.due_at ? formatDateTime(i.due_at) : null,
-          link: i.link,
-        })),
+        items: items.slice(0, 10).map((i) => {
+          const masked = MASKED_ACTION_KINDS.has(i.kind);
+          return {
+            kind: i.kind,
+            severity: i.severity,
+            title: masked ? null : i.title,
+            detail: masked ? null : i.detail,
+            masked,
+            due: i.due_at ? formatDateTime(i.due_at) : null,
+            link: i.link,
+          };
+        }),
       },
       sources: [
         {
@@ -461,6 +484,13 @@ export const approvalsWaitingTool = defineTool({
   },
 });
 
+/** Incident kinds whose titles can carry health information (shown by kind only). */
+export const MASKED_INCIDENT_KINDS: ReadonlySet<string> = new Set([
+  "accident",
+  "guest",
+  "food_safety",
+]);
+
 export const incidentsOpenTool = defineTool({
   name: "incidents_open",
   description:
@@ -495,8 +525,10 @@ export const incidentsOpenTool = defineTool({
         high_or_critical: rows.filter((r) => r.severity === "high" || r.severity === "critical")
           .length,
         incidents: rows.slice(0, 10).map((r) => ({
-          // An accident title can describe an injury (health data): never passed on.
-          title: r.kind === "accident" ? "Accident report" : r.title,
+          // Accident, guest and food safety titles can describe an injury or someone's
+          // illness or allergic reaction (health data): never passed on.
+          title: MASKED_INCIDENT_KINDS.has(r.kind) ? null : r.title,
+          masked: MASKED_INCIDENT_KINDS.has(r.kind),
           kind: r.kind,
           severity: r.severity,
           status: r.status,

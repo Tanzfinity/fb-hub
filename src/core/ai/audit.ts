@@ -41,9 +41,26 @@ export type RunFinish = {
 export type CoreStatus = {
   paused: boolean;
   liveMode: boolean;
-  monthlyBudgetPence: number;
-  usedMillipence: number;
+  /** This month's estimated live spend is below the business's budget. */
+  budgetLeft: boolean;
+  /** Budget and spend: only returned to assistant managers (null for anyone else). */
+  monthlyBudgetPence: number | null;
+  usedMillipence: number | null;
 };
+
+/** The per-run limit the database enforces on a recorded cost (20p). */
+export const RUN_COST_LIMIT_MILLIPENCE = 20_000;
+
+/** An audit write the server made was refused or failed. Never swallowed. */
+export class AiAuditError extends Error {
+  constructor(
+    public readonly step: "tool_call" | "finish",
+    public readonly code: string | null,
+  ) {
+    super(`ai audit ${step} failed`);
+    this.name = "AiAuditError";
+  }
+}
 
 /** Why a run could not start. `message` is written for the person (from the database). */
 export class AiRunRefused extends Error {
@@ -77,7 +94,14 @@ export function auditInput(input: unknown): Record<string, unknown> {
   return text.length <= 1500 ? (input as Record<string, unknown>) : { truncated: true };
 }
 
+/**
+ * The database store. ai_run_begin returns a per-run key with the run id; the key stays in
+ * this object (server memory) for the run and is never sent to the browser. The database
+ * accepts tool calls and the closing of a run only with that key, so a person cannot write
+ * into, or close, a run the server started.
+ */
 export function supabaseAuditStore(db: Supabase, organisationId: string): AiAuditStore {
+  const keys = new Map<string, string>();
   return {
     async status() {
       const { data, error } = await db.rpc("ai_core_status", {
@@ -88,8 +112,9 @@ export function supabaseAuditStore(db: Supabase, organisationId: string): AiAudi
       return {
         paused: s.paused,
         liveMode: s.live_mode,
+        budgetLeft: s.budget_left,
         monthlyBudgetPence: s.monthly_budget_pence,
-        usedMillipence: Number(s.used_millipence),
+        usedMillipence: s.used_millipence === null ? null : Number(s.used_millipence),
       };
     },
     async beginRun(run) {
@@ -105,28 +130,34 @@ export function supabaseAuditStore(db: Supabase, organisationId: string): AiAudi
       if (error) {
         throw new AiRunRefused(error.code === "42501" ? "forbidden" : "limit", error.message);
       }
-      return data as string;
+      const row = data?.[0];
+      if (!row) throw new AiRunRefused("forbidden", "");
+      keys.set(row.run_id, row.run_key);
+      return row.run_id;
     },
     async recordToolCall(runId, c) {
+      // Sensitivity and access class come from the database's own tool list.
       const { error } = await db.rpc("ai_run_tool_call", {
         p_organisation_id: organisationId,
         p_run_id: runId,
+        p_run_key: keys.get(runId) ?? "",
         p_seq: c.seq,
         p_tool: c.tool,
         p_status: c.status,
         p_reason: c.reason,
-        p_sensitivity: c.sensitivity,
-        p_access: c.access,
         p_input: c.input as Json,
         p_sources: c.sources as Json,
         p_duration_ms: c.durationMs,
       });
-      if (error) throw new Error("ai_run_tool_call failed");
+      if (error) throw new AiAuditError("tool_call", error.code ?? null);
     },
     async finishRun(runId, f) {
+      const key = keys.get(runId) ?? "";
+      keys.delete(runId);
       const { error } = await db.rpc("ai_run_finish", {
         p_organisation_id: organisationId,
         p_run_id: runId,
+        p_run_key: key,
         p_outcome: f.outcome,
         p_provider: f.provider,
         p_model: f.model,
@@ -137,10 +168,18 @@ export function supabaseAuditStore(db: Supabase, organisationId: string): AiAudi
         p_guard_removed: f.guardRemoved,
         p_answer: f.answer as Json,
       });
-      if (error) throw new Error("ai_run_finish failed");
+      if (error) throw new AiAuditError("finish", error.code ?? null);
     },
   };
 }
+
+/** Settings of the in-memory store (what the database holds for a business). */
+export type MemorySettings = {
+  paused: boolean;
+  liveMode: boolean;
+  monthlyBudgetPence: number;
+  usedMillipence: number;
+};
 
 /**
  * An in-memory store with the same rules as the database functions (rate limit, pause,
@@ -155,17 +194,26 @@ export class MemoryAuditStore implements AiAuditStore {
   private n = 0;
 
   constructor(
-    public settings: CoreStatus = {
+    public settings: MemorySettings = {
       paused: false,
       liveMode: false,
       monthlyBudgetPence: 500,
       usedMillipence: 0,
     },
     private readonly rateLimitPerHour = 30,
+    /** Whether the caller is an assistant manager (sees budget and spend figures). */
+    private readonly manager = true,
   ) {}
 
-  async status() {
-    return { ...this.settings };
+  async status(): Promise<CoreStatus> {
+    const s = this.settings;
+    return {
+      paused: s.paused,
+      liveMode: s.liveMode,
+      budgetLeft: s.usedMillipence < s.monthlyBudgetPence * 1000,
+      monthlyBudgetPence: this.manager ? s.monthlyBudgetPence : null,
+      usedMillipence: this.manager ? s.usedMillipence : null,
+    };
   }
 
   async beginRun(run: Parameters<AiAuditStore["beginRun"]>[0]) {
@@ -189,19 +237,28 @@ export class MemoryAuditStore implements AiAuditStore {
 
   async recordToolCall(runId: string, call: ToolCallAudit) {
     const run = this.runs.get(runId);
-    if (!run || run.closed) throw new Error("run closed");
-    if (call.seq < 1 || call.seq > 8) throw new Error("seq out of range");
+    if (!run || run.closed) throw new AiAuditError("tool_call", "42501");
+    const last = this.toolCalls.filter((c) => c.runId === runId).length;
+    if (call.seq !== last + 1 || call.seq > 8) throw new AiAuditError("tool_call", "P0001");
     if (call.sensitivity === "hr_pay" || call.sensitivity === "health") {
-      throw new Error("forbidden sensitivity");
+      throw new AiAuditError("tool_call", "23514");
     }
     this.toolCalls.push({ runId, call });
   }
 
   async finishRun(runId: string, finish: RunFinish) {
     const run = this.runs.get(runId);
-    if (!run || run.closed) throw new Error("run closed");
+    if (!run || run.closed) throw new AiAuditError("finish", "42501");
+    if (run.mode === "practice" && finish.provider === "anthropic") {
+      throw new AiAuditError("finish", "P0001");
+    }
     run.closed = true;
-    run.finish = finish;
-    if (run.mode === "live") this.settings.usedMillipence += finish.costMillipence;
+    // As the database: practice runs cost nothing; a recorded cost is capped per run.
+    const cost =
+      run.mode === "practice"
+        ? 0
+        : Math.min(Math.max(finish.costMillipence, 0), RUN_COST_LIMIT_MILLIPENCE);
+    run.finish = { ...finish, costMillipence: cost };
+    if (run.mode === "live") this.settings.usedMillipence += cost;
   }
 }

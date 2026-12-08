@@ -12,8 +12,8 @@ import {
   type Translate,
 } from "@/core/server-action";
 import { can } from "@/core/tenancy";
-import { askManagerCopilot, dailyBriefing } from "@/core/ai/copilot";
-import { liveAvailable } from "@/core/ai/flags";
+import { supabaseAuditStore, type RunOutcome } from "@/core/ai/audit";
+import { askManagerCopilot, copilotDecision, dailyBriefing } from "@/core/ai/copilot";
 import { addDays, londonLocalToIso, londonToday } from "@/core/time";
 import {
   AUTOMATION_LEVELS,
@@ -30,7 +30,13 @@ import {
   type Suggestion,
 } from "./constants";
 import { copilotDeps, coreAnswerParts, suggestionsFromCore } from "./core";
-import { isLiveConfigured, LiveDeclined, liveSopAnswer, type LiveUsage } from "./live";
+import {
+  isLiveConfigured,
+  LiveDeclined,
+  liveSopAnswer,
+  sopLiveDecision,
+  type LiveUsage,
+} from "./live";
 import { practiceCopilotAnswer, practiceSopAnswer } from "./practice";
 import { loadCopilotRecords } from "./records";
 
@@ -44,13 +50,12 @@ async function settingsFor(ctx: ActionContext) {
     .eq("organisation_id", ctx.ws.organisation.id)
     .maybeSingle();
   const s = data ?? DEFAULT_SETTINGS;
-  // Live answers need both the business's choice and a key on the server.
-  const mode: Mode = s.mode === "live" && isLiveConfigured() ? "live" : "practice";
-  return {
-    mode,
-    chosenLive: s.mode === "live",
-    automation: s.automation_level as AutomationLevel,
-  };
+  return { automation: s.automation_level as AutomationLevel };
+}
+
+/** The request log's outcome for an AI Core run (the log has no "partial"). */
+function requestOutcome(o: RunOutcome): Exclude<Outcome, "pending"> {
+  return o === "refused" ? "declined" : o === "partial" ? "answered" : o;
 }
 
 async function begin(
@@ -132,7 +137,11 @@ export async function askSop(_: ActionResult, fd: FormData): Promise<ActionResul
         return { status: "success", message: "", data: safetyAnswer(t, base, ctx, "sop") };
       }
 
-      const { mode } = await settingsFor(ctx);
+      // The AI Core's one gate: global switches, the business's live mode, pause and budget.
+      const decision = await sopLiveDecision(() =>
+        supabaseAuditStore(supabase, ws.organisation.id).status(),
+      );
+      const mode: Mode = decision.live ? "live" : "practice";
       const id = await begin(ctx, "sop", locationId, q, mode);
       const { data: hits, error } = await supabase.rpc("assistant_search_sops", {
         p_organisation_id: ws.organisation.id,
@@ -224,16 +233,14 @@ export async function askCopilot(_: ActionResult, fd: FormData): Promise<ActionR
         return { status: "success", message: "", data: safetyAnswer(t, base, ctx, "copilot") };
       }
 
-      const { automation, chosenLive } = await settingsFor(ctx);
-      // The request log counts live use only when the AI Core may really call a model.
-      const mode: Mode = chosenLive && liveAvailable() ? "live" : "practice";
-      const id = await begin(ctx, "copilot", locationId, q, mode);
+      const { automation } = await settingsFor(ctx);
       const today = londonToday();
-      const result = await askManagerCopilot(
-        await copilotDeps(ctx, current, automation, today),
-        q,
-        { requestId: id },
-      );
+      const deps = await copilotDeps(ctx, current, automation, today);
+      // One gate decision, shared by the request log and the AI Core run.
+      deps.decision = await copilotDecision(deps, q);
+      const mode: Mode = deps.decision.live ? "live" : "practice";
+      const id = await begin(ctx, "copilot", locationId, q, mode);
+      const result = await askManagerCopilot(deps, q, { requestId: id });
       if (result.refusal) {
         await finish(ctx, id, "declined", null, []);
         throw new ActionError(result.refusal);
@@ -262,7 +269,8 @@ export async function askCopilot(_: ActionResult, fd: FormData): Promise<ActionR
       // Automation level: suggest = text only; draft = the person creates each task;
       // routine = tasks for the person asking are created now (never for anyone else).
       const tasksOn = ws.enabledModules.has("tasks");
-      let suggestions = tasksOn && automation !== "suggest" ? suggestionsFromCore(t, result) : [];
+      let suggestions =
+        tasksOn && automation !== "suggest" ? await suggestionsFromCore(t, result) : [];
       let created = 0;
       if (automation === "routine" && suggestions.length) {
         suggestions = await createOwnTasks(ctx, locationId, suggestions);
@@ -272,14 +280,7 @@ export async function askCopilot(_: ActionResult, fd: FormData): Promise<ActionR
         ...result.sources.map((s) => ({ type: s.name, id: s.id })),
         ...legacy.map((topic) => ({ type: topic })),
       ];
-      await finish(
-        ctx,
-        id,
-        result.outcome === "error" ? "error" : "answered",
-        null,
-        sourceLog,
-        created,
-      );
+      await finish(ctx, id, requestOutcome(result.outcome), result.usage, sourceLog, created);
       return {
         status: "success",
         message: "",

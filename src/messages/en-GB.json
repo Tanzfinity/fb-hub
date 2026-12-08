@@ -7430,6 +7430,21 @@
       "incidents": "{open} open issues and incidents, {high} of them high or critical.",
       "incidentsNone": "There are no open issues or incidents.",
       "incident": "{title} ({severity})"
+    },
+    "maskedItems": {
+      "incident_open": "An open incident report",
+      "certificate_expiring": "A certificate expiring",
+      "clock_in_missing": "A missed clock-in",
+      "leave_pending": "A leave request waiting",
+      "claim_pending": "A shift claim waiting",
+      "swap_pending": "A shift swap waiting",
+      "availability_pending": "An availability change waiting",
+      "timesheets_to_approve": "Timesheets to approve"
+    },
+    "maskedIncidents": {
+      "accident": "Accident report",
+      "guest": "Guest report",
+      "food_safety": "Food safety report"
     }
   }
 }

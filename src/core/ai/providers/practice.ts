@@ -2,6 +2,8 @@ import type { Translate } from "@/core/server-action";
 import { addDays } from "@/core/time";
 import type { Statement } from "../answer";
 import { composeStatements, type ToolPayload } from "../compose";
+import { unfenceToolData } from "../orchestrator";
+import { PROTECTED_TOPIC } from "../topics";
 import type { AiMessage, AiProvider, AiRequest, AiResponse, AiToolCallBlock } from "../types";
 
 /**
@@ -30,9 +32,7 @@ export const TOOL_KEYWORDS: Record<string, RegExp> = {
 const BRIEFING =
   /\b(brief\w*|summary|summari[sz]e|overview|round[- ]?up|how are we|what'?s happening|everything)\b/i;
 
-/** Questions about data the assistant never sees. */
-export const PROTECTED_TOPIC =
-  /\b(pay|paid|wages?|salar\w*|payroll|hourly rate|pay rates?|national insurance|ni number|bank details?|tax code|sick\w*|medical|health|injur\w*|disabilit\w*|pregnan\w*|disciplinar\w*|grievance|dismiss\w*)\b/i;
+export { PROTECTED_TOPIC };
 
 /** The labour period a question asks about (Monday-to-Sunday weeks, London dates). */
 export function periodFor(question: string, today: string): { from: string; to: string } {
@@ -91,7 +91,7 @@ function toolPayloads(messages: AiMessage[]): ToolPayload[] {
     for (const b of m.content) {
       if (b.type !== "tool_result") continue;
       try {
-        out.push(JSON.parse(b.content) as ToolPayload);
+        out.push(JSON.parse(unfenceToolData(b.content)) as ToolPayload);
       } catch {
         // A malformed result is skipped; the guard reports what is missing.
       }

@@ -7,6 +7,7 @@ import { AnthropicProvider } from "@/core/ai/providers/anthropic";
 import { copilotRegistry } from "@/core/ai/tools/operational";
 import type { ActionContext, Translate } from "@/core/server-action";
 import { formatDate } from "@/core/time";
+import { getLogger } from "@/lib/log";
 import {
   clip,
   MAX_SUGGESTIONS,
@@ -49,8 +50,9 @@ export async function copilotDeps(
       today,
     },
     requestedLevel: levelForAutomation(automation),
-    // Constructed only when the flags, the key and the business's own setting all allow it.
+    // Constructed only when the AI Core's gate allows a live call (src/core/ai/gate.ts).
     liveProvider: () => new AnthropicProvider(),
+    log: getLogger().child({ organisationId: ws.organisation.id, area: "ai_core" }),
   };
 }
 
@@ -79,21 +81,30 @@ export async function coreAnswerParts(base: string, r: CopilotResult): Promise<C
   return { statements: r.statements, sources, fallback: r.fallback };
 }
 
-/** Follow-up tasks for the urgent Action Centre items the Copilot read (draft level). */
-export function suggestionsFromCore(t: Translate, r: CopilotResult): Suggestion[] {
+/**
+ * Follow-up tasks for the urgent Action Centre items the Copilot read (draft level). Items
+ * about people or incidents are named by kind only, as the Copilot saw them.
+ */
+export async function suggestionsFromCore(t: Translate, r: CopilotResult): Promise<Suggestion[]> {
   const ac = r.payloads.find((p) => p.tool === "action_centre_items" && p.status === "ok");
   const items = (ac?.data?.items ?? []) as {
     kind: string;
     severity: number;
-    title: string;
-    detail: string;
+    title: string | null;
+    detail: string | null;
+    masked?: boolean;
+    link?: string;
   }[];
+  const ai = (await getTranslations("aiCore")) as unknown as Translate;
   return items
     .filter((i) => i.severity === 1)
     .slice(0, MAX_SUGGESTIONS)
-    .map((i) => ({
-      key: `${i.kind}:${i.title}`,
-      title: clip(t("copilot.followUp", { title: i.title }), 190),
-      detail: i.detail ? clip(i.detail, 500) : null,
-    }));
+    .map((i) => {
+      const title = i.masked || !i.title ? ai(`maskedItems.${i.kind}`) : i.title;
+      return {
+        key: `${i.kind}:${i.masked ? (i.link ?? "") : title}`,
+        title: clip(t("copilot.followUp", { title }), 190),
+        detail: i.detail ? clip(i.detail, 500) : null,
+      };
+    });
 }

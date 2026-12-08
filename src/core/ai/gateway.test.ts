@@ -2,11 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { guardStatements, numbersIn, parseModelAnswer } from "./answer";
+import { guardStatements, parseModelAnswer } from "./answer";
 import { MemoryAuditStore } from "./audit";
 import { askManagerCopilot, type CopilotDeps } from "./copilot";
 import { effectiveLevel, killSwitchOn, levelForAutomation, liveAvailable } from "./flags";
-import { AiGateway } from "./gateway";
+import { AiGateway, estimateInputTokens } from "./gateway";
 import { estimateCostMillipence, knownModelIds, MODELS, ROUTING, tierFor } from "./models";
 import { mock, MockProvider } from "./providers/mock";
 import { copilotRegistry } from "./tools/operational";
@@ -64,7 +64,10 @@ describe("Gateway", () => {
 
   it("stops a run at its cost cap and at the month's remaining budget", async () => {
     const big = { ...mock.text("x"), usage: { inputTokens: 1_000_000, outputTokens: 0 } };
-    const g = new AiGateway(new MockProvider([big, big]), { ...noSleep, runCostCapMillipence: 1 });
+    const g = new AiGateway(new MockProvider([big, big]), {
+      ...noSleep,
+      runCostCapMillipence: 1000,
+    });
     await g.generate("copilot", req);
     await expect(g.generate("copilot", req)).rejects.toMatchObject({ kind: "budget_exhausted" });
     const g2 = new AiGateway(new MockProvider([big]), {
@@ -72,6 +75,34 @@ describe("Gateway", () => {
       monthlyRemainingMillipence: 0,
     });
     await expect(g2.generate("copilot", req)).rejects.toMatchObject({ kind: "budget_exhausted" });
+  });
+
+  it("refuses a call whose most possible cost would pass the cap (review M6)", async () => {
+    const p = new MockProvider([mock.text("never")]);
+    // 100,000 output tokens on the mid tier could cost about 80p; the cap is 20p.
+    const g = new AiGateway(p, noSleep);
+    await expect(g.generate("copilot", { ...req, maxTokens: 100_000 })).rejects.toMatchObject({
+      kind: "budget_exhausted",
+    });
+    expect(p.requests).toHaveLength(0);
+  });
+
+  it("meters an attempt that timed out at its most possible cost (review M6)", async () => {
+    const slow: AiProvider = {
+      id: "mock",
+      deterministic: false,
+      generate: (r) =>
+        new Promise((_, reject) =>
+          r.signal?.addEventListener("abort", () => reject(new AiProviderError("aborted"))),
+        ),
+    };
+    const g = new AiGateway(slow, { ...noSleep, timeoutMs: 5, maxAttempts: 2 });
+    await expect(g.generate("copilot", req)).rejects.toMatchObject({ kind: "timeout" });
+    const one = estimateCostMillipence(MODELS[ROUTING.copilot], {
+      inputTokens: estimateInputTokens(req),
+      outputTokens: req.maxTokens,
+    });
+    expect(g.usage).toMatchObject({ timedOut: 2, calls: 2, costMillipence: 2 * one });
   });
 });
 
@@ -110,19 +141,6 @@ describe("Flags", () => {
 });
 
 describe("Faithfulness guard", () => {
-  it("extracts and normalises numbers, ignoring ids", () => {
-    expect(numbersIn("08/12/2026 at 14:05, 1,200 covers, 3.50")).toEqual([
-      "8",
-      "12",
-      "2026",
-      "14",
-      "5",
-      "1200",
-      "3.5",
-    ]);
-    expect(numbersIn("job 0a0a0a0a-0000-4000-8000-000000000001")).toEqual([]);
-  });
-
   it("removes untraced figures, downgrades uncited facts and drops unknown source ids", () => {
     const g = guardStatements(
       [
@@ -131,8 +149,11 @@ describe("Faithfulness guard", () => {
         { text: "Things look busy.", label: "verified", sources: [] },
         { text: "Review approvals.", label: "recommendation", sources: [] },
       ],
-      new Set(["4"]),
-      new Set(["S1"]),
+      {
+        sources: new Map([["S1", { approvals_waiting: 4 }]]),
+        question: "Anything waiting?",
+        today: "2026-12-08",
+      },
     );
     expect(g.statements).toEqual([
       { text: "There are 4 approvals.", label: "verified", sources: ["S1"] },

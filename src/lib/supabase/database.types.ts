@@ -1360,27 +1360,29 @@ export type Database = {
           p_organisation_id: string; p_kind: string; p_location_id: string | null; p_question: string | null;
           p_mode: string; p_authority_level: number; p_request_id: string | null;
         };
-        Returns: string;
+        Returns: { run_id: string; run_key: string }[];
       };
       ai_run_tool_call: {
         Args: {
-          p_organisation_id: string; p_run_id: string; p_seq: number; p_tool: string; p_status: string;
-          p_reason: string | null; p_sensitivity: string | null; p_access: string | null; p_input: Json;
-          p_sources: Json; p_duration_ms: number;
+          p_organisation_id: string; p_run_id: string; p_run_key: string; p_seq: number; p_tool: string;
+          p_status: string; p_reason: string | null; p_input: Json; p_sources: Json; p_duration_ms: number;
         };
         Returns: undefined;
       };
       ai_run_finish: {
         Args: {
-          p_organisation_id: string; p_run_id: string; p_outcome: string; p_provider: string;
-          p_model: string | null; p_input_tokens: number; p_output_tokens: number; p_cost_millipence: number;
-          p_fallback: boolean; p_guard_removed: number; p_answer: Json;
+          p_organisation_id: string; p_run_id: string; p_run_key: string; p_outcome: string;
+          p_provider: string; p_model: string | null; p_input_tokens: number; p_output_tokens: number;
+          p_cost_millipence: number; p_fallback: boolean; p_guard_removed: number; p_answer: Json;
         };
         Returns: undefined;
       };
       ai_core_status: {
         Args: { p_organisation_id: string };
-        Returns: { paused: boolean; live_mode: boolean; monthly_budget_pence: number; used_millipence: number }[];
+        Returns: {
+          paused: boolean; live_mode: boolean; budget_left: boolean;
+          monthly_budget_pence: number | null; used_millipence: number | null;
+        }[];
       };
       assistant_search_sops: {
         Args: { p_organisation_id: string; p_query: string; p_limit?: number };

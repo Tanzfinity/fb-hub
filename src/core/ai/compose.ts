@@ -60,10 +60,11 @@ export function composeStatements(t: Translate, payloads: ToolPayload[]): Statem
         const urgent = num(d.urgent_items);
         fact(open ? t("statements.actions", { open, urgent }) : t("statements.actionsNone"));
         for (const i of rows(d.items).slice(0, 3)) {
+          const title = i.masked ? t(`maskedItems.${str(i.kind)}`) : str(i.title);
           fact(
             i.due
-              ? t("statements.itemDue", { title: str(i.title), due: str(i.due) })
-              : t("statements.item", { title: str(i.title) }),
+              ? t("statements.itemDue", { title, due: str(i.due) })
+              : t("statements.item", { title }),
           );
         }
         if (urgent) fact(t("statements.recUrgent"), "recommendation");
@@ -197,7 +198,8 @@ export function composeStatements(t: Translate, payloads: ToolPayload[]): Statem
             : t("statements.incidentsNone"),
         );
         for (const i of rows(d.incidents).slice(0, 3)) {
-          fact(t("statements.incident", { title: str(i.title), severity: str(i.severity) }));
+          const title = i.masked ? t(`maskedIncidents.${str(i.kind)}`) : str(i.title);
+          fact(t("statements.incident", { title, severity: str(i.severity) }));
         }
         break;
       }

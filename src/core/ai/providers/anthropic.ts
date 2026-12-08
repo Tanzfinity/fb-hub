@@ -18,17 +18,18 @@ import {
  * and the owner has not approved live use or spend. The gateway also checks the
  * organisation's own setting, pause and budget before it ever constructs this provider.
  *
- * The existing assistant answers (src/modules/assistant/live.ts) use the same client and key
- * check from here, so there is one connection point to the AI service.
+ * The assistant's SOP answers (src/modules/assistant/live.ts) use the same client from here,
+ * so there is one connection point to the AI service and one set of switches.
  */
 
-/** True when the provider key is on the server. The key itself is never read here. */
-export function isAnthropicConfigured(): boolean {
-  return Boolean(process.env.ANTHROPIC_API_KEY);
-}
-
-/** The SDK client. Reads ANTHROPIC_API_KEY from the server environment. */
+/**
+ * The SDK client, the only way any code reaches the provider. It refuses (not_configured)
+ * unless the kill switch is off, AI_CORE_LIVE=1 and the key is present, so no caller can skip
+ * the global switches. Per-business checks (live mode, pause, budget) are the caller's,
+ * through the one gate in ../gate.ts. Reads ANTHROPIC_API_KEY from the server environment.
+ */
 export function anthropicClient(options: { maxRetries?: number; timeoutMs?: number } = {}) {
+  if (!liveAvailable()) throw new AiProviderError("not_configured");
   return new Anthropic({
     maxRetries: options.maxRetries ?? 1,
     timeout: options.timeoutMs ?? 45_000,
@@ -91,7 +92,6 @@ export class AnthropicProvider implements AiProvider {
   readonly deterministic = false;
 
   async generate(request: AiRequest): Promise<AiResponse> {
-    if (!liveAvailable()) throw new AiProviderError("not_configured");
     try {
       // The gateway owns retries and the timeout (via the abort signal).
       const response = await anthropicClient({ maxRetries: 0 }).messages.create(

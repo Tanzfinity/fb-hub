@@ -40,10 +40,29 @@ export type Metered = {
   outputTokens: number;
   costMillipence: number;
   calls: number;
+  /** Attempts that timed out; their cost is counted at the most they could have cost. */
+  timedOut: number;
 };
 
+/** A rough, generous token count for a request (about 3 characters a token). */
+export function estimateInputTokens(
+  request: Pick<AiRequest, "system" | "messages" | "tools">,
+): number {
+  const chars =
+    request.system.length +
+    JSON.stringify(request.messages).length +
+    JSON.stringify(request.tools).length;
+  return Math.ceil(chars / 3);
+}
+
 export class AiGateway {
-  readonly usage: Metered = { inputTokens: 0, outputTokens: 0, costMillipence: 0, calls: 0 };
+  readonly usage: Metered = {
+    inputTokens: 0,
+    outputTokens: 0,
+    costMillipence: 0,
+    calls: 0,
+    timedOut: 0,
+  };
   lastModel: string | null = null;
   private readonly options: GatewayOptions;
 
@@ -59,12 +78,21 @@ export class AiGateway {
     request: Omit<AiRequest, "model" | "signal" | "taskClass">,
   ): Promise<AiResponse> {
     const model = modelFor(taskClass);
+    // The most this call can cost: the request's size (about 3 characters a token, rounded
+    // up) and every output token it may produce. Used to refuse a call that could pass the
+    // cap, and to meter an attempt that timed out (the provider may still bill it).
+    const projected = estimateCostMillipence(model, {
+      inputTokens: estimateInputTokens(request),
+      outputTokens: request.maxTokens,
+    });
     if (!this.provider.deterministic) {
       const cap = Math.min(
         this.options.runCostCapMillipence,
         this.options.monthlyRemainingMillipence,
       );
-      if (this.usage.costMillipence >= cap) throw new AiProviderError("budget_exhausted");
+      if (this.usage.costMillipence + projected > cap) {
+        throw new AiProviderError("budget_exhausted");
+      }
     }
     const sleep = this.options.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)));
     let lastError: AiProviderError = new AiProviderError("unavailable");
@@ -104,7 +132,20 @@ export class AiGateway {
           : e instanceof AiProviderError
             ? e
             : new AiProviderError("unavailable");
+        if (timedOut && !this.provider.deterministic) {
+          // Counted at its most: the request may have been processed and billed.
+          this.usage.calls += 1;
+          this.usage.timedOut += 1;
+          this.usage.costMillipence += projected;
+        }
         if (!lastError.retryable || attempt === this.options.maxAttempts) break;
+        if (
+          !this.provider.deterministic &&
+          this.usage.costMillipence + projected >
+            Math.min(this.options.runCostCapMillipence, this.options.monthlyRemainingMillipence)
+        ) {
+          break;
+        }
         await sleep(this.options.backoffMs * attempt);
       } finally {
         if (timer) clearTimeout(timer);
