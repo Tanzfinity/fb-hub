@@ -46,15 +46,13 @@ function CandidateList({
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t("search")}
           aria-label={t("search")}
-          className="h-8 text-sm"
+          className="h-11 text-base sm:h-8 sm:text-sm"
         />
       ) : null}
       {shown.length === 0 ? <p className="text-muted-foreground text-xs">{empty}</p> : null}
       {shown.map((g) => (
         <div key={g.title} className="flex flex-col">
-          <p className="text-muted-foreground px-2 pb-1 text-[11px] font-semibold uppercase">
-            {g.title}
-          </p>
+          <p className="text-muted-foreground px-2 pb-1 text-xs font-semibold">{g.title}</p>
           <ul className="flex flex-col">
             {g.people.map((p) => (
               <li key={p.membershipId}>
@@ -143,7 +141,7 @@ export function AddPersonMenu({
           {t("add")}
         </span>
       }
-      className="text-primary hover:text-primary h-8 w-full justify-start px-2"
+      className="text-primary hover:text-primary h-11 w-full justify-start px-2 sm:h-8"
     >
       <p className="text-xs font-semibold">{t("addTitle")}</p>
       <p className="text-muted-foreground text-xs">{t("addHelp")}</p>

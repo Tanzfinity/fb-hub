@@ -30,7 +30,9 @@ export default async function VerifyPage({ searchParams }: PageProps<"/verify">)
         <Logo />
       </Link>
       <main id="main" className="flex w-full max-w-sm flex-col gap-4">
-        <h1 className="text-3xl font-extrabold">{t("title")}</h1>
+        <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.025em] sm:text-[30px]">
+          {t("title")}
+        </h1>
         <p className="text-muted-foreground">{t("intro")}</p>
         <VerifyForm factorId={factor.id} next={next} />
         <p className="text-muted-foreground text-sm">{t("lostPhone")}</p>

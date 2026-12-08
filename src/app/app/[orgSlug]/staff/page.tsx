@@ -104,7 +104,7 @@ export default async function StaffPage({ params }: PageProps<"/app/[orgSlug]/st
                   <li key={m.membershipId}>
                     <Link
                       href={`${base}/${m.membershipId}`}
-                      className="hover:bg-background -mx-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md px-3 py-3"
+                      className="hover:bg-surface-muted -mx-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md px-3 py-3"
                     >
                       <span className="flex min-w-0 flex-1 flex-col">
                         <span className="truncate font-semibold">{m.name}</span>

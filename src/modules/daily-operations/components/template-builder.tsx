@@ -212,7 +212,7 @@ export function TemplateBuilder({
                       onClick={() =>
                         setWeekdays((w) => (on ? w.filter((x) => x !== d) : [...w, d].sort()))
                       }
-                      className="border-foreground/15 aria-pressed:bg-ink aria-pressed:text-ink-foreground h-11 min-w-14 rounded-md border px-4 text-sm font-semibold"
+                      className="border-input hover:bg-surface-muted aria-pressed:bg-accent aria-pressed:text-accent-foreground aria-pressed:border-foreground h-11 min-w-14 rounded-full border px-4 text-sm font-semibold"
                     >
                       {tc(`weekdaysShort.${d}`)}
                     </button>
@@ -345,7 +345,14 @@ export function TemplateBuilder({
           </ol>
           <div className="flex flex-wrap gap-2">
             {CHECK_KINDS.map((k) => (
-              <Button key={k} type="button" variant="secondary" size="sm" onClick={() => add(k)}>
+              <Button
+                key={k}
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="h-11 sm:h-9"
+                onClick={() => add(k)}
+              >
                 <Plus aria-hidden />
                 {tc(`kinds.${k}`)}
               </Button>

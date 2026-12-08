@@ -122,7 +122,7 @@ function Figure({ label, children }: { label: string; children: React.ReactNode 
 }
 
 function Value({ children }: { children: React.ReactNode }) {
-  return <span className="text-2xl font-extrabold tabular-nums">{children}</span>;
+  return <span className="text-2xl font-bold tabular-nums">{children}</span>;
 }
 
 function Sub({ children }: { children: React.ReactNode }) {

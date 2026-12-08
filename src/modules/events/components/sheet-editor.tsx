@@ -220,7 +220,7 @@ export function SheetEditor({
           ) : (
             <ol className="flex flex-col gap-3">
               {dietary.map((d, i) => (
-                <li key={d.key} className="border-border rounded-lg border p-3">
+                <li key={d.key} className="border-border rounded-md border p-3">
                   <fieldset className="grid gap-3 sm:grid-cols-12">
                     <legend className="sr-only">{t("dietaryLegend", { n: i + 1 })}</legend>
                     <div className="flex flex-col gap-1 sm:col-span-4">
@@ -277,7 +277,7 @@ export function SheetEditor({
                     type="button"
                     size="sm"
                     variant="ghost"
-                    className="mt-2"
+                    className="mt-2 h-11 sm:h-9"
                     onClick={() => {
                       setDietary((ds) => ds.filter((x) => x.key !== d.key));
                       setDirty(true);
@@ -294,7 +294,7 @@ export function SheetEditor({
             type="button"
             variant="secondary"
             size="sm"
-            className="self-start"
+            className="h-11 self-start sm:h-9"
             disabled={dietary.length >= MAX_SHEET_ROWS}
             onClick={() => {
               setDietary((ds) => [

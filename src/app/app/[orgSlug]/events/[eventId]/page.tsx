@@ -307,6 +307,7 @@ export default async function EventPage({
                     <input type="hidden" name="status" value={s} />
                     <SubmitButton
                       size="sm"
+                      className="h-11 sm:h-9"
                       variant={s === "confirmed" || s === "completed" ? "primary" : "secondary"}
                     >
                       {t(`moveTo.${s}`)}
@@ -315,7 +316,7 @@ export default async function EventPage({
                 ))}
             </div>
             {NEXT_STATUSES[e.status].includes("cancelled") ? (
-              <details className="border-border rounded-lg border p-3">
+              <details className="border-border rounded-md border p-3">
                 <summary className="cursor-pointer text-sm font-medium">
                   {t("cancel.title")}
                 </summary>
@@ -335,7 +336,7 @@ export default async function EventPage({
                     />
                   </div>
                   <p className="text-muted-foreground text-xs">{t("cancel.hint")}</p>
-                  <SubmitButton size="sm" variant="destructive" className="self-start">
+                  <SubmitButton size="sm" variant="destructive" className="h-11 self-start sm:h-9">
                     {t("cancel.confirm")}
                   </SubmitButton>
                 </ActionForm>
@@ -356,7 +357,7 @@ export default async function EventPage({
                       defaultValue={e.final_guests ?? ""}
                     />
                   </div>
-                  <SubmitButton size="sm" variant="secondary">
+                  <SubmitButton size="sm" className="h-11 sm:h-9" variant="secondary">
                     {t("saveFinalNumbers")}
                   </SubmitButton>
                 </div>
@@ -434,7 +435,7 @@ export default async function EventPage({
                 </div>
               ) : null}
               <p className="text-muted-foreground text-xs">{t("sheet.issueHint")}</p>
-              <SubmitButton size="sm" className="self-start">
+              <SubmitButton size="sm" className="h-11 self-start sm:h-9">
                 {e.sheet_version > 0 ? t("sheet.issueNew") : t("sheet.issue")}
               </SubmitButton>
             </ActionForm>
@@ -580,7 +581,11 @@ export default async function EventPage({
                         <input type="hidden" name="orgSlug" value={slug} />
                         <input type="hidden" name="taskId" value={task.id} />
                         <input type="hidden" name="done" value={task.done_at ? "0" : "1"} />
-                        <SubmitButton size="sm" variant={task.done_at ? "ghost" : "secondary"}>
+                        <SubmitButton
+                          size="sm"
+                          className="h-11 sm:h-9"
+                          variant={task.done_at ? "ghost" : "secondary"}
+                        >
                           {task.done_at ? t("tasks.reopen") : t("tasks.markDone")}
                         </SubmitButton>
                       </ActionForm>
@@ -589,7 +594,7 @@ export default async function EventPage({
                       <ActionForm action={deleteTask}>
                         <input type="hidden" name="orgSlug" value={slug} />
                         <input type="hidden" name="taskId" value={task.id} />
-                        <SubmitButton size="sm" variant="ghost">
+                        <SubmitButton size="sm" className="h-11 sm:h-9" variant="ghost">
                           {t("tasks.delete")}
                         </SubmitButton>
                       </ActionForm>
@@ -634,7 +639,7 @@ export default async function EventPage({
                   </Select>
                 </div>
               </div>
-              <SubmitButton size="sm" variant="secondary" className="self-start">
+              <SubmitButton size="sm" variant="secondary" className="h-11 self-start sm:h-9">
                 {t("tasks.add")}
               </SubmitButton>
             </ActionForm>

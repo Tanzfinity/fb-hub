@@ -56,7 +56,10 @@ test("Hotel PMS: practice figures, Sync now and the figures on Today and the rot
     await page.getByRole("button", { name: "Sync now" }).click();
     await expect(page.getByText("Wait a minute before syncing again")).toBeVisible();
 
-    await page.getByLabel("Rooms to sell", { exact: true }).last().fill("48");
+    await page
+      .getByLabel(/^Rooms to sell/)
+      .last()
+      .fill("48");
     await page.getByRole("button", { name: "Save rooms" }).click();
     await expect(page.getByText("Rooms to sell saved.")).toBeVisible();
   });

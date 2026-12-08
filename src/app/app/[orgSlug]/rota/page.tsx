@@ -309,7 +309,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
         <ActionForm action={claimShift}>
           <input type="hidden" name="orgSlug" value={slug} />
           <input type="hidden" name="shiftId" value={s.id} />
-          <SubmitButton size="sm" variant="secondary" className="h-8 w-full text-xs">
+          <SubmitButton size="sm" variant="secondary" className="h-11 w-full text-xs sm:h-8">
             {t("claim")}
           </SubmitButton>
         </ActionForm>
@@ -548,7 +548,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button asChild variant="secondary" size="sm">
+        <Button asChild variant="secondary" size="sm" className="h-11 sm:h-9">
           <Link
             href={link({ week: addDays(monday, -7), day: addDays(selectedDay, -7) })}
             aria-label={t("previousWeek")}
@@ -560,7 +560,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
           <CalendarDays className="size-4" aria-hidden />
           {t("weekOf", { start: formatDate(days[0]), end: formatDate(days[6]) })}
         </p>
-        <Button asChild variant="secondary" size="sm">
+        <Button asChild variant="secondary" size="sm" className="h-11 sm:h-9">
           <Link
             href={link({ week: addDays(monday, 7), day: addDays(selectedDay, 7) })}
             aria-label={t("nextWeek")}

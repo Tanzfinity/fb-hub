@@ -71,7 +71,7 @@ export default async function EventsSettingsPage({
             <p className="text-muted-foreground text-sm">{tt("description")}</p>
           </div>
           {active.length < MAX_TEMPLATES ? (
-            <Button asChild size="sm" className="self-start">
+            <Button asChild size="sm" className="h-11 self-start sm:h-9">
               <Link href={`${base}/templates/new`}>
                 <Plus aria-hidden />
                 {tt("new")}
@@ -83,7 +83,7 @@ export default async function EventsSettingsPage({
           {active.length === 0 ? (
             <EmptyState icon={FileText} title={tt("noneTitle")} body={tt("none")} />
           ) : (
-            <ul className="divide-border border-border divide-y rounded-lg border">
+            <ul className="divide-border border-border divide-y rounded-md border">
               {active.map((x) => (
                 <li key={x.id} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center">
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -105,6 +105,7 @@ export default async function EventsSettingsPage({
                       <input type="hidden" name="templateId" value={x.id} />
                       <SubmitButton
                         size="sm"
+                        className="h-11 sm:h-9"
                         variant="secondary"
                         aria-label={tt("duplicateName", { name: x.name })}
                       >
@@ -117,6 +118,7 @@ export default async function EventsSettingsPage({
                       <input type="hidden" name="archived" value="1" />
                       <SubmitButton
                         size="sm"
+                        className="h-11 sm:h-9"
                         variant="ghost"
                         aria-label={tt("archiveName", { name: x.name })}
                       >
@@ -130,7 +132,7 @@ export default async function EventsSettingsPage({
           )}
 
           {archived.length ? (
-            <details className="border-border rounded-lg border">
+            <details className="border-border rounded-md border">
               <summary className="cursor-pointer px-3 py-2 text-sm font-semibold">
                 {tt("archivedTitle", { count: archived.length })}
               </summary>
@@ -150,6 +152,7 @@ export default async function EventsSettingsPage({
                       <input type="hidden" name="archived" value="0" />
                       <SubmitButton
                         size="sm"
+                        className="h-11 sm:h-9"
                         variant="secondary"
                         aria-label={tt("restoreName", { name: x.name })}
                       >

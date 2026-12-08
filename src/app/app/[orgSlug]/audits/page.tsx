@@ -9,6 +9,7 @@ import { AuditsTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge, EmptyState } from "@/components/ui/feedback";
+import { LinkTabs } from "@/components/ui/link-tabs";
 import { Label, Select } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
 import { ClientIdField } from "@/components/forms/client-id-field";
@@ -18,7 +19,6 @@ import { displayName, listPeople } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { addDays, formatDate, formatDateTime, londonToday } from "@/core/time";
-import { cn } from "@/lib/utils";
 import { startAudit } from "@/modules/audits/actions";
 import { RUN_STATUS_TONE } from "@/modules/audits/constants";
 import { ScoreBadge } from "@/modules/audits/components/score-badge";
@@ -153,7 +153,7 @@ export default async function AuditsPage({
                         </span>
                       </div>
                       {s.in_progress_run ? (
-                        <Button asChild size="sm" variant="secondary">
+                        <Button asChild size="sm" className="h-11 sm:h-9" variant="secondary">
                           <Link href={`${base}/runs/${s.in_progress_run}`}>{t("open")}</Link>
                         </Button>
                       ) : (
@@ -162,7 +162,7 @@ export default async function AuditsPage({
                           <input type="hidden" name="templateId" value={s.template_id} />
                           <input type="hidden" name="locationId" value={s.location_id} />
                           <ClientIdField />
-                          <SubmitButton size="sm">
+                          <SubmitButton size="sm" className="h-11 sm:h-9">
                             <Play aria-hidden />
                             {t("start")}
                           </SubmitButton>
@@ -235,23 +235,14 @@ export default async function AuditsPage({
         </Card>
       </div>
 
-      <nav aria-label={t("viewsLabel")} className="flex flex-wrap gap-2">
-        {VIEWS.map((v) => (
-          <Link
-            key={v}
-            href={v === "recent" ? base : `${base}?view=${v}`}
-            aria-current={v === view ? "page" : undefined}
-            className={cn(
-              "border-border flex h-9 items-center rounded-full border px-4 text-sm font-medium",
-              v === view
-                ? "bg-ink text-ink-foreground border-transparent"
-                : "hover:bg-surface-muted",
-            )}
-          >
-            {t(`views.${v}`)}
-          </Link>
-        ))}
-      </nav>
+      <LinkTabs
+        label={t("viewsLabel")}
+        tabs={VIEWS.map((v) => ({
+          href: v === "recent" ? base : `${base}?view=${v}`,
+          label: t(`views.${v}`),
+          active: v === view,
+        }))}
+      />
 
       {(runRows ?? []).length === 0 ? (
         <EmptyState icon={ClipboardList} title={t(`none.${view}`)} body={t("noneBody")} />

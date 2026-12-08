@@ -100,7 +100,7 @@ export function IssueForm({
             return (
               <label
                 key={k}
-                className="border-input bg-surface has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:outline-ring relative flex min-h-20 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md border-[1.5px] p-3 text-center text-sm font-medium has-focus-visible:outline-2"
+                className="border-input bg-surface has-checked:border-primary has-checked:bg-tint has-focus-visible:outline-ring relative flex min-h-20 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md border-[1.5px] p-3 text-center text-sm font-medium has-focus-visible:outline-2"
               >
                 <input
                   type="radio"
@@ -126,7 +126,7 @@ export function IssueForm({
             {FOOD_CATEGORIES.map((c) => (
               <label
                 key={c}
-                className="border-input bg-surface has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:outline-ring relative flex min-h-12 cursor-pointer items-center justify-center rounded-md border-[1.5px] px-3 text-center text-sm font-medium has-focus-visible:outline-2"
+                className="border-input bg-surface has-checked:border-primary has-checked:bg-tint has-focus-visible:outline-ring relative flex min-h-12 cursor-pointer items-center justify-center rounded-md border-[1.5px] px-3 text-center text-sm font-medium has-focus-visible:outline-2"
               >
                 <input type="radio" name="foodCategory" value={c} required className="sr-only" />
                 {t(`foodCategories.${c}`)}
@@ -193,7 +193,7 @@ export function IssueForm({
           {INCIDENT_SEVERITIES.map((s) => (
             <label
               key={s}
-              className="border-input bg-surface has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:outline-ring relative flex min-h-12 cursor-pointer items-center justify-center rounded-md border-[1.5px] px-3 text-sm font-medium has-focus-visible:outline-2"
+              className="border-input bg-surface has-checked:border-primary has-checked:bg-tint has-focus-visible:outline-ring relative flex min-h-12 cursor-pointer items-center justify-center rounded-md border-[1.5px] px-3 text-sm font-medium has-focus-visible:outline-2"
             >
               <input
                 type="radio"
@@ -222,7 +222,13 @@ export function IssueForm({
               alt={t("form.photoPreview")}
               className="border-border size-28 rounded-md border object-cover"
             />
-            <Button type="button" variant="ghost" size="sm" onClick={() => setPhoto(null)}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-11 sm:h-9"
+              onClick={() => setPhoto(null)}
+            >
               <X aria-hidden />
               {t("form.removePhoto")}
             </Button>

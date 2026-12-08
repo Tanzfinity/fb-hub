@@ -1185,7 +1185,15 @@ export type Database = {
       certificates: Tbl<{
         id: string; organisation_id: string; membership_id: string; name: string; issuer: string | null;
         issued_on: string | null; expires_on: string | null; source: "manual" | "training"; source_id: string | null;
-        created_by: string | null; created_at: string;
+        created_by: string | null; created_at: string; qualification_type_id: string | null;
+      }>;
+      qualification_types: Tbl<{
+        id: string; organisation_id: string; name: string; description: string | null; archived_at: string | null;
+        created_by: string | null; created_at: string; updated_at: string;
+      }>;
+      qualification_requirements: Tbl<{
+        id: string; organisation_id: string; qualification_type_id: string; role_id: string | null;
+        department_id: string | null; created_by: string | null; created_at: string;
       }>;
       skills: Tbl<{ id: string; organisation_id: string; name: string; archived_at: string | null; created_at: string }>;
       staff_skills: Tbl<{
@@ -1307,6 +1315,16 @@ export type Database = {
         status: "proposed" | "approved" | "rejected" | "expired" | "executed" | "failed";
         decided_by: string | null; decided_at: string | null; undo: Json | null; created_at: string;
       }>;
+      business_events: Tbl<{
+        id: string; organisation_id: string; location_id: string | null; department_id: string | null;
+        occurred_at: string; recorded_at: string; kind: string; entity_type: string; entity_id: string | null;
+        actor_membership_id: string | null; subject_membership_id: string | null;
+        sensitivity: "operational" | "personal" | "restricted"; payload: Json;
+      }>;
+      metrics_daily: Tbl<{
+        organisation_id: string; location_id: string; day: string; metric: string; value: number;
+        computed_at: string;
+      }>;
     };
     Views: {
       [_ in never]: never;
@@ -1331,6 +1349,37 @@ export type Database = {
       pms_request_sync: {
         Args: { p_location: string };
         Returns: undefined;
+      };
+      integration_save_connection: {
+        Args: { p_org: string; p_location: string | null; p_provider: string; p_config: Json };
+        Returns: string;
+      };
+      integration_set_status: {
+        Args: { p_connection: string; p_status: string };
+        Returns: undefined;
+      };
+      integration_set_credential: {
+        Args: { p_connection: string; p_secret: string };
+        Returns: undefined;
+      };
+      integration_rotate_webhook_secret: {
+        Args: { p_connection: string };
+        Returns: string;
+      };
+      integration_delete_connection: {
+        Args: { p_connection: string };
+        Returns: undefined;
+      };
+      integration_request_sync: {
+        Args: { p_connection: string };
+        Returns: string;
+      };
+      integration_webhook_intake: {
+        Args: {
+          p_provider: string; p_connection: string; p_delivery_id: string; p_timestamp: number;
+          p_signature: string; p_event_type: string | null; p_body: string;
+        };
+        Returns: string;
       };
       ai_save_settings: {
         Args: { p_organisation_id: string; p_mode: string; p_automation_level: string; p_monthly_limit: number };
@@ -1773,6 +1822,20 @@ export type Database = {
         Returns: { user_id: string; name: string }[];
       };
       log_export: { Args: { p_org: string; p_kind: string; p_detail: Json }; Returns: undefined };
+      competency_compliance_items: {
+        Args: { p_org: string; p_within_days?: number };
+        Returns: {
+          membership_id: string; qualification_type_id: string; qualification_name: string;
+          status: "valid" | "expiring" | "expired" | "missing"; certificate_id: string | null; expires_on: string | null;
+        }[];
+      };
+      competency_compliance: {
+        Args: { p_org: string; p_within_days?: number };
+        Returns: {
+          membership_id: string; required: number; valid: number; expiring: number; expired: number;
+          missing: number; compliant: boolean;
+        }[];
+      };
       todays_checklists: {
         Args: { p_organisation_id: string };
         Returns: {

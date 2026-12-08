@@ -71,7 +71,7 @@ export default async function AllergenIngredientsPage({
                 <li key={i.id}>
                   <Link
                     href={`${base}/ingredients/${i.id}`}
-                    className="hover:bg-background -mx-3 flex items-center gap-3 rounded-md px-3 py-3"
+                    className="hover:bg-surface-muted -mx-3 flex items-center gap-3 rounded-md px-3 py-3"
                   >
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="font-semibold">{i.name}</span>

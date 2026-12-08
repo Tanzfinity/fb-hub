@@ -89,7 +89,7 @@ export default async function ClockingSetupPage({
               ).map(([m, Icon]) => (
                 <label
                   key={m}
-                  className="border-input bg-surface has-checked:border-primary has-checked:bg-primary/5 flex cursor-pointer gap-3 rounded-md border-[1.5px] p-4"
+                  className="border-input bg-surface has-checked:border-primary has-checked:bg-tint flex cursor-pointer gap-3 rounded-md border-[1.5px] p-4"
                 >
                   <input
                     type="radio"
@@ -182,13 +182,13 @@ export default async function ClockingSetupPage({
           </CardHeader>
           <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-start">
             <div
-              className="w-48 shrink-0 rounded-md bg-white p-2"
+              className="paper w-48 shrink-0 rounded-md p-2"
               role="img"
               aria-label={t("qrAlt", { place: current.name })}
               dangerouslySetInnerHTML={{ __html: qrSvg }}
             />
             <div className="flex flex-col gap-3">
-              <Button asChild variant="secondary" size="sm">
+              <Button asChild variant="secondary" size="sm" className="h-11 sm:h-9">
                 <Link href={`/app/${slug}/rota/clocking/poster`} target="_blank">
                   <Printer aria-hidden />
                   {t("printPoster")}
@@ -197,7 +197,7 @@ export default async function ClockingSetupPage({
               <ActionForm action={rotateQr}>
                 <input type="hidden" name="orgSlug" value={slug} />
                 <input type="hidden" name="locationId" value={current.id} />
-                <SubmitButton size="sm" variant="ghost">
+                <SubmitButton size="sm" className="h-11 sm:h-9" variant="ghost">
                   {t("rotate")}
                 </SubmitButton>
               </ActionForm>

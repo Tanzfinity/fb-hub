@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import Link from "@/components/ui/link";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, Badge } from "@/components/ui/feedback";
 import { Label, Select, Textarea } from "@/components/ui/form-controls";
@@ -111,9 +112,7 @@ export default async function IssuePage({
       </div>
 
       <section aria-labelledby="details-title" className="flex flex-col gap-4">
-        <h2 id="details-title" className="text-lg font-extrabold tracking-tight">
-          {t("details")}
-        </h2>
+        <SectionHeading id="details-title" title={t("details")} />
         {issue.description ? (
           <p className="max-w-[70ch] text-base leading-7 break-words whitespace-pre-wrap">
             {issue.description}
@@ -127,11 +126,11 @@ export default async function IssuePage({
             <img
               src={photoUrl}
               alt={t("photoAlt", { title: issue.title })}
-              className="border-border max-h-80 rounded-2xl border object-contain"
+              className="border-border max-h-80 rounded-[20px] border object-contain"
             />
           </a>
         ) : null}
-        <dl className="bg-surface-muted grid gap-3 rounded-2xl p-5 text-sm sm:grid-cols-2">
+        <dl className="bg-surface-muted grid gap-3 rounded-[20px] p-5 text-sm sm:grid-cols-2">
           <div>
             <dt className="text-muted-foreground">{t("owner")}</dt>
             <dd className="font-semibold">

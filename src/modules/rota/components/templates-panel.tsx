@@ -21,7 +21,7 @@ export async function TemplatesPanel({
 }) {
   const t = await getTranslations("rota.templates");
   return (
-    <details className="border-border bg-surface rounded-lg border">
+    <details className="bg-surface shadow-card rounded-[20px] border border-(--card-edge)">
       <summary className="flex cursor-pointer items-center gap-2 p-4 font-semibold">
         <LayoutTemplate className="size-4" aria-hidden />
         {t("title")}
@@ -53,7 +53,7 @@ export async function TemplatesPanel({
               required
               placeholder={t("nameHint")}
             />
-            <SubmitButton size="sm" variant="secondary" className="self-start">
+            <SubmitButton size="sm" variant="secondary" className="h-11 self-start sm:h-9">
               {t("save")}
             </SubmitButton>
           </ActionForm>

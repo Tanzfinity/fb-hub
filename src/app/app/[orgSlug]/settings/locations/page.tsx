@@ -123,7 +123,7 @@ export default async function LocationsPage({
                       <ActionForm action={archiveLocation} hideSuccess>
                         <input type="hidden" name="orgSlug" value={slug} />
                         <input type="hidden" name="locationId" value={loc.id} />
-                        <SubmitButton variant="ghost" size="sm">
+                        <SubmitButton variant="ghost" size="sm" className="h-11 sm:h-9">
                           {t("archive")}
                         </SubmitButton>
                       </ActionForm>
@@ -187,7 +187,7 @@ export default async function LocationsPage({
                                       name="colour"
                                       defaultValue={d.colour}
                                       aria-label={t("locations.colourFor", { name: d.name })}
-                                      className="h-9 w-32 text-sm"
+                                      className="h-11 w-32 text-base sm:h-9 sm:text-sm"
                                     >
                                       {DEPARTMENT_COLOURS.map((c) => (
                                         <option key={c} value={c}>
@@ -201,7 +201,11 @@ export default async function LocationsPage({
                                   <ActionForm action={archiveDepartment} hideSuccess>
                                     <input type="hidden" name="orgSlug" value={slug} />
                                     <input type="hidden" name="departmentId" value={d.id} />
-                                    <SubmitButton variant="link" size="sm" className="h-8 px-2">
+                                    <SubmitButton
+                                      variant="link"
+                                      size="sm"
+                                      className="h-11 px-2 sm:h-8"
+                                    >
                                       {t("remove")}
                                     </SubmitButton>
                                   </ActionForm>
@@ -248,7 +252,11 @@ export default async function LocationsPage({
                                 ))}
                               </Select>
                             </div>
-                            <SubmitButton variant="secondary" size="sm" className="self-start">
+                            <SubmitButton
+                              variant="secondary"
+                              size="sm"
+                              className="h-11 self-start sm:h-9"
+                            >
                               <Plus aria-hidden />
                               {t("locations.addDepartment")}
                             </SubmitButton>
@@ -280,7 +288,11 @@ export default async function LocationsPage({
                                   <ActionForm action={archiveOutlet} hideSuccess>
                                     <input type="hidden" name="orgSlug" value={slug} />
                                     <input type="hidden" name="outletId" value={o.id} />
-                                    <SubmitButton variant="link" size="sm" className="h-8 px-2">
+                                    <SubmitButton
+                                      variant="link"
+                                      size="sm"
+                                      className="h-11 px-2 sm:h-8"
+                                    >
                                       {t("remove")}
                                     </SubmitButton>
                                   </ActionForm>
@@ -300,7 +312,11 @@ export default async function LocationsPage({
                               placeholder={t("locations.outletPlaceholder")}
                               aria-label={t("locations.outletName")}
                             />
-                            <SubmitButton variant="secondary" size="sm" className="self-start">
+                            <SubmitButton
+                              variant="secondary"
+                              size="sm"
+                              className="h-11 self-start sm:h-9"
+                            >
                               <Plus aria-hidden />
                               {t("locations.addOutlet")}
                             </SubmitButton>
@@ -331,7 +347,7 @@ export default async function LocationsPage({
                       <input type="hidden" name="orgSlug" value={slug} />
                       <input type="hidden" name="locationId" value={loc.id} />
                       <input type="hidden" name="archive" value="false" />
-                      <SubmitButton variant="secondary" size="sm">
+                      <SubmitButton variant="secondary" size="sm" className="h-11 sm:h-9">
                         {t("restore")}
                       </SubmitButton>
                     </ActionForm>

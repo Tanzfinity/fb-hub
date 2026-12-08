@@ -22,7 +22,7 @@ export function CheckboxTile({
   return (
     <label
       className={cn(
-        "group border-input bg-surface has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:outline-ring flex min-h-12 cursor-pointer items-center gap-3 rounded-sm border-[1.5px] px-3 py-2 has-focus-visible:outline-2 has-disabled:cursor-not-allowed has-disabled:opacity-60",
+        "group border-input bg-surface has-checked:border-primary has-checked:bg-tint has-focus-visible:outline-ring flex min-h-12 cursor-pointer items-center gap-3 rounded-sm border-[1.5px] px-3 py-2 has-focus-visible:outline-2 has-disabled:cursor-not-allowed has-disabled:opacity-60",
         className,
       )}
     >

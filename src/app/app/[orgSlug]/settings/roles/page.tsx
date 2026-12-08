@@ -92,7 +92,7 @@ export default async function RolesPage({ params }: PageProps<"/app/[orgSlug]/se
               <li key={r.id}>
                 <Link
                   href={`${base}/${r.id}`}
-                  className="hover:bg-background -mx-3 flex items-center gap-3 rounded-md px-3 py-3"
+                  className="hover:bg-surface-muted -mx-3 flex items-center gap-3 rounded-md px-3 py-3"
                 >
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="flex flex-wrap items-center gap-2 font-medium">

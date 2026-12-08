@@ -97,7 +97,7 @@ export default async function HistoryPage({
                 <li key={r.id}>
                   <Link
                     href={`${base}/runs/${r.id}`}
-                    className="hover:bg-background -mx-3 flex items-center gap-3 rounded-md px-3 py-3"
+                    className="hover:bg-surface-muted -mx-3 flex items-center gap-3 rounded-md px-3 py-3"
                   >
                     <span className="flex min-w-0 flex-1 flex-col gap-1">
                       <span className="font-semibold">{name.get(r.template_id) ?? "—"}</span>

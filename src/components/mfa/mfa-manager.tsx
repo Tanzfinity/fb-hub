@@ -91,6 +91,7 @@ export function MfaManager({
                   type="button"
                   variant="secondary"
                   size="sm"
+                  className="h-11 sm:h-9"
                   disabled={busy}
                   onClick={() => remove(f.id)}
                 >
@@ -115,7 +116,7 @@ export function MfaManager({
             alt={t("qrAlt")}
             width={192}
             height={192}
-            className="rounded-md border bg-white p-2"
+            className="paper rounded-md border p-2"
           />
           <p className="text-sm">
             {t("secretLabel")}{" "}

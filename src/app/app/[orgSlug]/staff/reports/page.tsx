@@ -284,17 +284,17 @@ export default async function WorkforceReportsPage({
 
       <form
         method="get"
-        className="border-border bg-surface flex flex-wrap items-end gap-3 rounded-lg border p-3"
+        className="bg-surface shadow-card flex flex-wrap items-end gap-3 rounded-[20px] border border-(--card-edge) p-3"
       >
         <div className="flex flex-col gap-1">
           <Label htmlFor="wr-from">{t("from")}</Label>
-          <Input id="wr-from" name="from" type="date" defaultValue={from} className="h-9" />
+          <Input id="wr-from" name="from" type="date" defaultValue={from} className="sm:h-9" />
         </div>
         <div className="flex flex-col gap-1">
           <Label htmlFor="wr-to">{t("to")}</Label>
-          <Input id="wr-to" name="to" type="date" defaultValue={to} className="h-9" />
+          <Input id="wr-to" name="to" type="date" defaultValue={to} className="sm:h-9" />
         </div>
-        <Button type="submit" size="sm">
+        <Button type="submit" size="sm" className="h-11 sm:h-9">
           {t("show")}
         </Button>
         <p className="text-muted-foreground text-sm">
@@ -632,7 +632,9 @@ export default async function WorkforceReportsPage({
               <ul className="divide-border flex flex-col divide-y text-sm">
                 {(downloads.data ?? []).map((r) => {
                   const c = (r.changes ?? {}) as Record<string, string | number | undefined>;
-                  const kind = ["rota", "timesheets", "payroll"].includes(String(c.kind))
+                  const kind = ["rota", "timesheets", "payroll", "competency"].includes(
+                    String(c.kind),
+                  )
                     ? String(c.kind)
                     : "other";
                   const period = c.week

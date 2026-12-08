@@ -1,6 +1,7 @@
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { CalendarDays, CalendarRange, Calendar, ChevronDown, Printer } from "lucide-react";
+import { ChevronDown, Printer } from "lucide-react";
+import { LinkTabs } from "@/components/ui/link-tabs";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/form-controls";
 import { AutoSubmitSelect } from "@/components/forms/auto-submit-select";
@@ -53,45 +54,27 @@ export async function ViewToolbar({
   const href = (over: Record<string, string>) =>
     `${base}?${new URLSearchParams({ week, view, day, dept, group, sort, ...over }).toString()}`;
   return (
-    <div className="border-border bg-surface flex flex-col gap-3 rounded-lg border p-3 print:hidden">
+    <div className="bg-surface shadow-card flex flex-col gap-3 rounded-[20px] border border-(--card-edge) p-3 print:hidden">
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1">
-          <span className="text-muted-foreground text-xs font-medium">{t("show")}</span>
-          <div
-            className="border-border flex overflow-hidden rounded-md border"
-            role="group"
-            aria-label={t("show")}
-          >
-            {(
-              [
-                ["week", CalendarRange],
-                ["day", CalendarDays],
-              ] as const
-            ).map(([v, Icon]) => (
-              <Link
-                key={v}
-                href={href({ view: v })}
-                aria-current={view === v ? "true" : undefined}
-                className={cn(
-                  "flex h-9 items-center gap-1.5 px-2 text-sm font-semibold sm:px-3",
-                  view === v ? "bg-primary text-primary-foreground" : "hover:bg-surface-muted",
-                )}
-              >
-                <Icon className="hidden size-4 sm:block" aria-hidden />
-                {t(v)}
-              </Link>
-            ))}
-            {(["fortnight", "month"] as const).map((span) => (
-              <Link
-                key={span}
-                href={`${base}/range?${new URLSearchParams({ start: week, span, dept }).toString()}`}
-                className="hover:bg-surface-muted border-border flex h-9 items-center gap-1.5 border-l px-2 text-sm font-semibold sm:px-3"
-              >
-                <Calendar className="hidden size-4 sm:block" aria-hidden />
-                {t(span)}
-              </Link>
-            ))}
-          </div>
+          <span className="text-muted-foreground text-xs font-medium" aria-hidden>
+            {t("show")}
+          </span>
+          <LinkTabs
+            label={t("show")}
+            tabs={[
+              ...(["week", "day"] as const).map((v) => ({
+                href: href({ view: v }),
+                label: t(v),
+                active: view === v,
+              })),
+              ...(["fortnight", "month"] as const).map((span) => ({
+                href: `${base}/range?${new URLSearchParams({ start: week, span, dept }).toString()}`,
+                label: t(span),
+                active: false,
+              })),
+            ]}
+          />
         </div>
         <form action={base} method="get" className="flex flex-wrap items-end gap-3">
           <input type="hidden" name="week" value={week} />
@@ -104,7 +87,7 @@ export async function ViewToolbar({
             <details key={dept} className="group/dept relative">
               <summary
                 aria-labelledby="rota-dept-label rota-dept-value"
-                className="border-border bg-surface flex h-9 w-56 cursor-pointer list-none items-center justify-between gap-2 rounded-md border px-3 text-sm [&::-webkit-details-marker]:hidden"
+                className="border-border bg-surface flex h-11 w-56 cursor-pointer list-none items-center justify-between gap-2 rounded-md border px-3 text-base sm:h-9 sm:text-sm [&::-webkit-details-marker]:hidden"
               >
                 <span id="rota-dept-value" className="truncate">
                   {selectedNames.length === 0
@@ -148,11 +131,11 @@ export async function ViewToolbar({
                 <div className="border-border flex items-center justify-between gap-2 border-t pt-2">
                   <Link
                     href={href({ dept: "all" })}
-                    className="text-primary text-xs font-semibold hover:underline"
+                    className="text-primary flex min-h-11 items-center text-xs font-semibold hover:underline sm:min-h-0"
                   >
                     {t("showAllDepartments")}
                   </Link>
-                  <Button type="submit" size="sm">
+                  <Button type="submit" size="sm" className="h-11 sm:h-9">
                     {t("apply")}
                   </Button>
                 </div>
@@ -168,7 +151,7 @@ export async function ViewToolbar({
                 id="rota-group"
                 name="group"
                 defaultValue={group}
-                className="h-9 w-48 text-sm"
+                className="h-11 w-48 text-base sm:h-9 sm:text-sm"
               >
                 <option value="staff">{t("groups.staff")}</option>
                 <option value="department">{t("groups.department")}</option>
@@ -189,7 +172,7 @@ export async function ViewToolbar({
                 id="rota-sort"
                 name="sort"
                 defaultValue={sort}
-                className="h-9 w-44 text-sm"
+                className="h-11 w-44 text-base sm:h-9 sm:text-sm"
               >
                 <option value="name">{t("sorts.name")}</option>
                 <option value="hours">{t("sorts.hours")}</option>
@@ -200,12 +183,12 @@ export async function ViewToolbar({
             <input type="hidden" name="sort" value={sort} />
           )}
           <noscript>
-            <Button type="submit" size="sm" variant="secondary">
+            <Button type="submit" size="sm" variant="secondary" className="h-11 sm:h-9">
               {t("apply")}
             </Button>
           </noscript>
         </form>
-        <Button asChild variant="secondary" size="sm" className="sm:ml-auto">
+        <Button asChild variant="secondary" size="sm" className="h-11 sm:ml-auto sm:h-9">
           <Link href={printHref}>
             <Printer aria-hidden />
             {t("print")}

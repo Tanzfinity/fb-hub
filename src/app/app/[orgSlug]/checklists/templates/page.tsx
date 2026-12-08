@@ -78,7 +78,7 @@ export default async function TemplatesPage({
                 <li key={tpl.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center">
                   <Link
                     href={`${base}/templates/${tpl.id}`}
-                    className="hover:bg-background -mx-3 flex min-w-0 flex-1 items-center gap-3 rounded-md px-3 py-1"
+                    className="hover:bg-surface-muted -mx-3 flex min-w-0 flex-1 items-center gap-3 rounded-md px-3 py-1"
                   >
                     <span className="flex min-w-0 flex-1 flex-col gap-1">
                       <span className="font-semibold">{tpl.name}</span>
@@ -97,7 +97,7 @@ export default async function TemplatesPage({
                   <ActionForm action={archiveChecklistTemplate}>
                     <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
                     <input type="hidden" name="templateId" value={tpl.id} />
-                    <SubmitButton variant="ghost" size="sm">
+                    <SubmitButton variant="ghost" size="sm" className="h-11 sm:h-9">
                       {t("archive")}
                     </SubmitButton>
                   </ActionForm>
@@ -122,7 +122,7 @@ export default async function TemplatesPage({
                     <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
                     <input type="hidden" name="templateId" value={tpl.id} />
                     <input type="hidden" name="archive" value="false" />
-                    <SubmitButton variant="secondary" size="sm">
+                    <SubmitButton variant="secondary" size="sm" className="h-11 sm:h-9">
                       {t("restore")}
                     </SubmitButton>
                   </ActionForm>

@@ -185,6 +185,7 @@ export function MenuCard({
           <Button
             type="button"
             size="sm"
+            className="h-11 sm:h-9"
             variant="ghost"
             aria-label={t("withdrawVersion", { version: m.version })}
             data-withdraw-id={m.id}
@@ -207,6 +208,7 @@ export function MenuCard({
               <Button
                 type="button"
                 size="sm"
+                className="h-11 sm:h-9"
                 variant="destructive"
                 disabled={withdrawing}
                 aria-busy={withdrawing}
@@ -217,6 +219,7 @@ export function MenuCard({
               <Button
                 type="button"
                 size="sm"
+                className="h-11 sm:h-9"
                 variant="ghost"
                 disabled={withdrawing}
                 onClick={() => {
@@ -255,7 +258,7 @@ export function MenuCard({
         <p className="text-muted-foreground text-sm">{t("none")}</p>
       )}
       {older.length ? (
-        <details className="border-border rounded-lg border px-3">
+        <details className="border-border rounded-md border px-3">
           <summary className="cursor-pointer py-2 text-sm font-medium">
             {t("older", { count: older.length })}
           </summary>

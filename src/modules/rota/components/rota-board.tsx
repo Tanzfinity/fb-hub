@@ -1144,7 +1144,7 @@ export function RotaBoard(props: RotaBoardProps) {
       tb("statsView.warnings"),
     ];
     return (
-      <div className="border-border bg-surface min-w-0 flex-1 overflow-x-auto rounded-lg border">
+      <div className="bg-surface shadow-card min-w-0 flex-1 overflow-x-auto rounded-[20px] border border-(--card-edge)">
         <table className="w-full min-w-[760px] text-sm">
           <caption className="sr-only">{tb("statsView.caption")}</caption>
           <thead>
@@ -1269,6 +1269,7 @@ export function RotaBoard(props: RotaBoardProps) {
             {editable && props.leaveTypes.length ? (
               <Button
                 size="sm"
+                className="h-11 sm:h-9"
                 variant="secondary"
                 onClick={() =>
                   setLeaveFor({
@@ -1281,7 +1282,12 @@ export function RotaBoard(props: RotaBoardProps) {
               </Button>
             ) : null}
             {editable ? (
-              <Button size="sm" variant="secondary" onClick={() => setBuilding(true)}>
+              <Button
+                size="sm"
+                className="h-11 sm:h-9"
+                variant="secondary"
+                onClick={() => setBuilding(true)}
+              >
                 <Hammer aria-hidden />
                 {tb("build")}
               </Button>
@@ -1289,6 +1295,7 @@ export function RotaBoard(props: RotaBoardProps) {
             {pub.changed + pub.removed + pub.drafts > 0 ? (
               <Button
                 size="sm"
+                className="h-11 sm:h-9"
                 variant="secondary"
                 disabled={dirty || reverting || props.locked}
                 title={dirty ? tb("saveFirst") : undefined}
@@ -1311,6 +1318,7 @@ export function RotaBoard(props: RotaBoardProps) {
             ) : null}
             <Button
               size="sm"
+              className="h-11 sm:h-9"
               disabled={dirty || toPublish === 0 || props.locked}
               title={dirty ? tb("saveFirst") : undefined}
               onClick={() => setPublishing(true)}
@@ -1321,6 +1329,7 @@ export function RotaBoard(props: RotaBoardProps) {
             {props.canLock ? (
               <Button
                 size="sm"
+                className="h-11 sm:h-9"
                 variant="secondary"
                 disabled={dirty || locking}
                 title={dirty ? tb("saveFirst") : undefined}
@@ -1393,7 +1402,7 @@ export function RotaBoard(props: RotaBoardProps) {
                 aria-pressed={mode === m}
                 onClick={() => setMode(m)}
                 className={cn(
-                  "flex h-9 items-center gap-1.5 px-3 text-sm font-semibold",
+                  "flex h-11 items-center gap-1.5 px-3 text-sm font-semibold sm:h-9",
                   mode === m ? "bg-primary text-primary-foreground" : "hover:bg-surface-muted",
                 )}
               >
@@ -1405,7 +1414,7 @@ export function RotaBoard(props: RotaBoardProps) {
           <Button
             size="sm"
             variant="secondary"
-            className="h-9"
+            className="h-11 sm:h-9"
             onClick={() => {
               setMode("grid");
               setFull(true);
@@ -1426,7 +1435,7 @@ export function RotaBoard(props: RotaBoardProps) {
               id="rota-spotlight"
               value={spotlight}
               onChange={(e) => setSpotlight(e.target.value)}
-              className="border-border bg-surface h-9 w-56 rounded-md border px-2 text-sm"
+              className="border-border bg-surface h-11 w-56 rounded-md border px-2 text-base sm:h-9 sm:text-sm"
             >
               <option value="">{tb("spotlight.none")}</option>
               <optgroup label={tb("spotlight.people")}>
@@ -1492,7 +1501,12 @@ export function RotaBoard(props: RotaBoardProps) {
       >
         {full ? (
           <div className="flex w-full justify-end">
-            <Button size="sm" variant="secondary" onClick={() => setFull(false)}>
+            <Button
+              size="sm"
+              className="h-11 sm:h-9"
+              variant="secondary"
+              onClick={() => setFull(false)}
+            >
               <Minimize2 aria-hidden />
               {tb("exitFullScreen")}
             </Button>
@@ -1502,7 +1516,7 @@ export function RotaBoard(props: RotaBoardProps) {
         {/* Desktop and tablet: the grid */}
         <div
           className={cn(
-            "border-border bg-surface isolate hidden min-w-0 flex-1 rounded-lg border",
+            "bg-surface shadow-card isolate hidden min-w-0 flex-1 rounded-[20px] border border-(--card-edge)",
             mode === "grid" && "md:block",
           )}
         >
@@ -1714,7 +1728,10 @@ export function RotaBoard(props: RotaBoardProps) {
                 )
                 .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
               return (
-                <section key={d.date} className="border-border bg-surface rounded-lg border p-3">
+                <section
+                  key={d.date}
+                  className="bg-surface shadow-card rounded-[20px] border border-(--card-edge) p-3"
+                >
                   <h3
                     className={cn(
                       "mb-2 text-sm font-semibold",
@@ -1765,7 +1782,7 @@ export function RotaBoard(props: RotaBoardProps) {
         {manager ? (
           <aside
             className={cn(
-              "border-border bg-surface flex flex-col gap-3 rounded-lg border p-3 text-sm lg:sticky",
+              "bg-surface shadow-card flex flex-col gap-3 rounded-[20px] border border-(--card-edge) p-3 text-sm lg:sticky",
               // Below the top bar on the page; at the top of the full-screen board's own scroll.
               full ? "lg:top-4" : "lg:top-[calc(var(--app-header-h)+1rem)]",
               statsOpen ? "lg:w-72" : "lg:w-auto",
@@ -1918,7 +1935,7 @@ export function RotaBoard(props: RotaBoardProps) {
 
       {/* With the stats panel closed, the planning links stay in reach under the board. */}
       {manager && !statsOpen && props.tools ? (
-        <div className="rota-tools-row border-border bg-surface rounded-lg border px-3 py-2 text-sm">
+        <div className="rota-tools-row bg-surface shadow-card rounded-[20px] border border-(--card-edge) px-3 py-2 text-sm">
           {props.tools}
         </div>
       ) : null}
@@ -1953,12 +1970,19 @@ export function RotaBoard(props: RotaBoardProps) {
             })}
           </span>
           <span className="ml-auto flex flex-wrap gap-2">
-            <Button size="sm" variant="secondary" onClick={undo} disabled={!ops.length}>
+            <Button
+              size="sm"
+              className="h-11 sm:h-9"
+              variant="secondary"
+              onClick={undo}
+              disabled={!ops.length}
+            >
               <Undo2 aria-hidden />
               {tb("undo")}
             </Button>
             <Button
               size="sm"
+              className="h-11 sm:h-9"
               variant="secondary"
               onClick={() => {
                 if (confirm(tb("discardConfirm"))) setOps([]);
@@ -1967,7 +1991,12 @@ export function RotaBoard(props: RotaBoardProps) {
               <X aria-hidden />
               {tb("discard")}
             </Button>
-            <Button size="sm" onClick={() => setReviewing(true)} disabled={!dirty}>
+            <Button
+              size="sm"
+              className="h-11 sm:h-9"
+              onClick={() => setReviewing(true)}
+              disabled={!dirty}
+            >
               <Save aria-hidden />
               {tb("reviewSave")}
             </Button>

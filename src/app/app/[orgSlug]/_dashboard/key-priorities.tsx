@@ -13,6 +13,8 @@ import { actionSummary } from "./shape";
 const TOP = 3;
 /** Critical red, important amber, the rest neutral (the board's three row tones). */
 const TONE = { 1: "danger", 2: "warning", 3: "neutral" } as const;
+/** The priority word as a pill, so the row tone is never the only signal (Critical is solid red). */
+const PILL = { 1: "critical", 2: "warning", 3: "neutral" } as const;
 
 /**
  * Key Priorities (approved boards, 08/12/2026): the first three open Action Centre items in
@@ -59,6 +61,7 @@ export async function KeyPrioritiesCard({ ctx }: { ctx: DashCtx }) {
                   href={`${base}${i.link}`}
                   icon={actionIcon(i.kind)}
                   tone={TONE[severity]}
+                  status={{ label: ta(`severity.${severity}`), tone: PILL[severity] }}
                   title={i.title}
                   meta={[ta(`kinds.${i.kind}` as never), detail].filter(Boolean).join(" · ")}
                   className="-mx-2 rounded-xl px-2"

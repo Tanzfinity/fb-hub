@@ -163,7 +163,7 @@ export function CountSheet({
       {groups.map(([area, list]) => (
         <section
           key={area || "_none"}
-          className="border-border bg-surface rounded-md border shadow-sm"
+          className="bg-surface shadow-card rounded-[20px] border border-(--card-edge)"
         >
           <h3 className="border-border border-b px-4 py-2 text-sm font-semibold sm:px-6">
             {area || t("count.noArea")}
@@ -236,7 +236,7 @@ export function CountSheet({
         <p className="text-muted-foreground text-sm">{t("count.noMatch")}</p>
       ) : null}
 
-      <section className="border-border bg-surface flex flex-col gap-3 rounded-md border p-4 shadow-sm sm:p-6">
+      <section className="bg-surface shadow-card flex flex-col gap-3 rounded-[20px] border border-(--card-edge) p-4 sm:p-6">
         <h3 className="font-semibold">{t("count.finish")}</h3>
         <p className="text-muted-foreground text-sm">{t("count.finishHint")}</p>
         {error ? <Alert tone="danger">{error}</Alert> : null}

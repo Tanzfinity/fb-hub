@@ -282,6 +282,7 @@
           "body": "Staff ask questions in their own words and get answers from your published procedures, with the source to check. Managers can ask about records they can already see; nothing changes until a person acts."
         },
         "reports": {
+          "scopeLabel": "Which properties to include",
           "title": "Reports",
           "body": "Checks, tasks, issues and hours across your properties, including the rota against hours actually worked."
         }
@@ -1175,7 +1176,8 @@
     "stock": "Stock",
     "events": "Events and banqueting",
     "assistant": "Assistant",
-    "pms": "Hotel system (rooms and guests)"
+    "pms": "Hotel system (rooms and guests)",
+    "integrations": "Integrations with other systems"
   },
   "actions": {
     "saved": "Saved.",
@@ -1234,7 +1236,9 @@
       "stocktake_open": "Stocktake still open",
       "event_numbers_due": "Final numbers due",
       "event_sheet_unissued": "Function sheet to issue",
-      "event_task_mine": "Event task for you"
+      "event_task_mine": "Event task for you",
+      "qualification_missing": "Required qualification missing",
+      "qualification_expired": "Required qualification expired"
     },
     "correctiveTitle": "Corrective actions",
     "correctiveDescription": "Raised automatically when a reading is outside its safe range. Record what was done so there is a complete record.",
@@ -4379,6 +4383,7 @@
         "rota": "downloaded the rota",
         "timesheets": "downloaded timesheets",
         "payroll": "downloaded the payroll export",
+        "competency": "downloaded the qualification compliance matrix",
         "other": "downloaded a file"
       },
       "week": "week of {date}",
@@ -7445,6 +7450,129 @@
       "accident": "Accident report",
       "guest": "Guest report",
       "food_safety": "Food safety report"
+    }
+  },
+  "competency": {
+    "title": "Qualification compliance",
+    "description": "Who holds the qualifications their role or department requires: valid, expiring soon, expired or missing.",
+    "tab": "Compliance",
+    "setupLink": "Set up requirements",
+    "filters": {
+      "location": "Property",
+      "department": "Department",
+      "role": "Role",
+      "all": "All",
+      "days": "Expiring within",
+      "daysOption": "{days} days",
+      "gapsOnly": "Only people with gaps",
+      "show": "Show"
+    },
+    "summary": {
+      "people": "People listed",
+      "compliant": "Fully compliant",
+      "missing": "Missing",
+      "expired": "Expired",
+      "expiring": "Expiring within {days} days"
+    },
+    "status": {
+      "valid": "Valid",
+      "expiring": "Expiring soon",
+      "expired": "Expired",
+      "missing": "Missing",
+      "notRequired": "Not required"
+    },
+    "matrixCaption": "Required qualifications for each person and their status",
+    "person": "Person",
+    "overall": "Overall",
+    "compliant": "Compliant",
+    "gaps": "{count, plural, one {# gap} other {# gaps}}",
+    "export": "Download CSV",
+    "loadError": "Some compliance information could not be loaded. Please try again.",
+    "disclaimer": "Taventra Hub keeps records of qualifications obtained elsewhere and flags gaps. It doesn't verify certificates, provide training or confirm that legal requirements are met.",
+    "csv": {
+      "person": "Person",
+      "role": "Role",
+      "qualification": "Qualification",
+      "status": "Status",
+      "expiresOn": "Expires on"
+    },
+    "empty": {
+      "noTypes": "No qualification types set up yet.",
+      "noRequirements": "No qualifications are required yet.",
+      "setUpHint": "Add the qualifications your business recognises, then say which roles or departments need them.",
+      "askManager": "A manager can set up which qualifications each role or department needs.",
+      "noMatch": "Nobody matches these filters.",
+      "nobody": "Nobody you can see has a required qualification."
+    },
+    "setup": {
+      "title": "Qualification requirements",
+      "description": "The qualifications your business recognises and who needs them. Certificates recorded on each person's profile count towards these.",
+      "back": "Qualification compliance",
+      "typesTitle": "Qualification types",
+      "typesDescription": "Qualifications and certifications people obtain elsewhere, such as Level 2 Food Hygiene, First Aid at Work or a Personal Licence.",
+      "typeName": "Name",
+      "typeNamePlaceholder": "e.g. Level 2 Food Hygiene and Safety",
+      "typeDescription": "Notes",
+      "optional": "optional",
+      "addType": "Add qualification type",
+      "archive": "Archive",
+      "archiveLabel": "Archive {name}",
+      "restore": "Restore",
+      "restoreLabel": "Restore {name}",
+      "archived": "Archived",
+      "archivedHint": "Archived types are no longer required and can't be chosen for new certificates.",
+      "noTypes": "No qualification types yet.",
+      "requirementsTitle": "Who needs what",
+      "requirementsDescription": "Leave role or department as \"Any\" to require a qualification more widely. Leaving both as \"Any\" requires it of everyone.",
+      "scopeNote": "Requirements for the whole business, and archiving or restoring a qualification type, need access to every department. Other managers can add and remove requirements for their own departments, or for every department at a property where they work across the whole property.",
+      "type": "Qualification",
+      "role": "Role",
+      "department": "Department",
+      "anyRole": "Any role",
+      "anyDepartment": "Any department",
+      "everyone": "Everyone",
+      "addRequirement": "Add requirement",
+      "remove": "Remove requirement: {name}",
+      "noRequirements": "Nothing is required yet.",
+      "typeAdded": "Qualification type added.",
+      "typeArchived": "Qualification type archived.",
+      "typeRestored": "Qualification type restored.",
+      "requirementAdded": "Requirement added.",
+      "requirementRemoved": "Requirement removed."
+    },
+    "member": {
+      "title": "Required qualifications",
+      "description": "What this person's role and departments require, checked against their certificates.",
+      "none": "Nothing is required for this person.",
+      "expires": "expires {date}",
+      "typeLabel": "Counts as",
+      "typeHint": "Link the certificate to a qualification type so it counts towards a requirement. Unlinked certificates count when the name matches.",
+      "noType": "Not linked"
+    },
+    "errors": {
+      "typeName": "Enter a name between 2 and 120 characters.",
+      "requirement": "Choose a qualification.",
+      "notYours": "You can only remove requirements for your own departments.",
+      "allDepartments": "Only managers with access to every department can archive or restore a qualification type."
+    }
+  },
+  "notifyChannels": {
+    "templates": {
+      "integrationSyncFailed": {
+        "subject": "{system} has not updated for {hours} hours",
+        "body": "Figures from {system} for {property} have not updated for {hours} hours. Check the connection in Settings, Integrations.\n\nTaventra Hub",
+        "sms": "Taventra Hub: {system} for {property} has not updated for {hours} hours. Check the connection in Settings."
+      },
+      "taskOverdue": {
+        "subject": "Overdue: {task}",
+        "body": "The task “{task}” at {property} was due at {due} and is not done yet.\n\nTaventra Hub",
+        "sms": "Taventra Hub: “{task}” at {property} was due at {due} and is not done yet."
+      },
+      "shiftChanged": {
+        "subject": "Your shift on {date} has changed",
+        "body": "Your shift on {date} at {property} is now {start} to {end}. Open Taventra Hub to see your rota.\n\nTaventra Hub",
+        "sms": "Taventra Hub: your shift on {date} at {property} is now {start} to {end}."
+      }
     }
   }
 }

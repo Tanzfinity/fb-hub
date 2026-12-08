@@ -154,7 +154,7 @@ export default async function DeliveriesPage({
                     {(["yes", "no"] as const).map((v) => (
                       <label
                         key={v}
-                        className="border-input bg-surface has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:outline-ring relative flex min-h-11 cursor-pointer items-center justify-center rounded-md border-[1.5px] px-5 text-sm font-medium has-focus-visible:outline-2"
+                        className="border-input bg-surface has-checked:border-primary has-checked:bg-tint has-focus-visible:outline-ring relative flex min-h-11 cursor-pointer items-center justify-center rounded-md border-[1.5px] px-5 text-sm font-medium has-focus-visible:outline-2"
                       >
                         <input
                           type="radio"
