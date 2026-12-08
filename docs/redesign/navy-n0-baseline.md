@@ -226,3 +226,86 @@ Columns: stage that redesigns the route; layout family; screenshots taken ("4 vi
 | 136 | `/integrations/[key]` | Out of scope | X | light, desktop + phone | Guestline RezLynx | 0 tbl, 0 form, 0 fld, 0 btn, 0 chart | 1 s | OK |
 | 137 | `/legal` | Out of scope | X | light, desktop + phone | Legal information | 0 tbl, 0 form, 0 fld, 0 btn, 0 chart | 1 s | OK |
 | 138 | `/legal/[slug]` | Out of scope | X | 4 views | Company information | 2 tbl, 0 form, 0 fld, 0 btn, 0 chart | 1 s | OK |
+
+## 8. Test baseline
+
+Run on 08/12/2026 on branch `claude/mint-redesign` at commit `e6bf9bc`, before any navy change. The application code is the same as at `1d87856`; only documents changed since. No application, test, database or configuration file was changed to produce these results.
+
+### 8.1 Automated checks
+
+| Check                                      | Result                                           | Time |
+| ------------------------------------------ | ------------------------------------------------ | ---- |
+| `pnpm format:check`                        | Pass                                             | 11 s |
+| `pnpm lint`                                | Pass, no warnings                                | 30 s |
+| `pnpm typecheck`                           | Pass                                             | 4 s  |
+| `pnpm test` (Vitest)                       | Pass: 129 files, 983 tests                       | 11 s |
+| `rm -rf .next && pnpm build` (normal)      | Pass                                             | 50 s |
+| Build for the test database (public env)   | Pass                                             | 48 s |
+
+### 8.2 End-to-end specs (Playwright, desktop project, 28 spec files, one test each)
+
+The 15 specs marked "run" were run on 08/12/2026 against the test database only (Supabase project "F&B Hub app", Ireland), in batches of at most 4, with the test organisations cleared before each batch. The 13 marked "passed earlier" passed on 08/12/2026 on the same application code and were not re-run.
+
+| Spec                    | Result | Pass/fail | Date run   |
+| ----------------------- | ------ | --------- | ---------- |
+| access                  | Pass   | 1/0       | 08/12/2026 (earlier run) |
+| landing                 | Pass   | 1/0       | 08/12/2026 (earlier run) |
+| dashboard               | Pass   | 1/0       | 08/12/2026 (earlier run) |
+| phase2                  | Pass   | 1/0       | 08/12/2026 (earlier run) |
+| phase3                  | Pass   | 1/0       | 08/12/2026 (earlier run) |
+| phase4                  | Pass   | 1/0       | 08/12/2026 (earlier run) |
+| phase5a-allergens       | Pass   | 1/0       | 08/12/2026 (earlier run) |
+| phase5b-food-safety     | Pass   | 1/0       | 08/12/2026 (earlier run) |
+| phase5c-food-safety     | Pass   | 1/0       | 08/12/2026 (earlier run) |
+| platform-admin          | Pass   | 1/0       | 08/12/2026 (earlier run) |
+| events-sheets           | Pass   | 1/0       | 08/12/2026 (earlier run) |
+| module-plans            | Pass   | 1/0       | 08/12/2026 (earlier run) |
+| shared-pieces           | Pass   | 1/0       | 08/12/2026 (earlier run) |
+| rota-quick              | Fail   | 0/1       | 08/12/2026 |
+| rota-timesheets         | Fail   | 0/1       | 08/12/2026 |
+| stage-c                 | Pass   | 1/0       | 08/12/2026 |
+| stage-d                 | Pass   | 1/0       | 08/12/2026 |
+| stage-e                 | Pass   | 1/0       | 08/12/2026 |
+| stage-h-planning        | Pass   | 1/0       | 08/12/2026 |
+| stage-h-views           | Fail   | 0/1       | 08/12/2026 |
+| stage-h                 | Fail   | 0/1       | 08/12/2026 |
+| stage-h2                | Pass   | 1/0       | 08/12/2026 |
+| stage-h3                | Pass   | 1/0       | 08/12/2026 |
+| stage-h3c               | Pass   | 1/0       | 08/12/2026 |
+| stage-h4                | Pass   | 1/0       | 08/12/2026 |
+| stage-i                 | Fail   | 0/1       | 08/12/2026 |
+| phase6a-action-centre   | Fail   | 0/1       | 08/12/2026 |
+| pms                     | Fail   | 0/1       | 08/12/2026 |
+
+Total: 21 pass, 7 fail.
+
+### 8.3 Failures
+
+Nothing was fixed. Causes are classed (a) spec out of date, (b) real application bug, (c) test data or environment, (d) timing. "Proven" means the error output, the page snapshot and the code agree; "probable" means they point one way but the failure could not be reproduced in a browser.
+
+| Spec | Test | Error | Cause | Class |
+| ---- | ---- | ----- | ----- | ----- |
+| stage-h-views | print the Bar rota for the week | `getByLabel("Page")` matched 5 elements (strict mode violation) at `e2e/stage-h-views.spec.ts:192` | Playwright matches labels by substring. The jump box added on 06/12/2026 (commit `b50f696`, label "Jump to a **page** or search", present twice) now matches "Page" as well as the print form's "Page" select. Proven. | (a) |
+| pms | Settings, Integrations: switch on practice figures and sync | `getByLabel("Rooms to sell", { exact: true })` not found, test timeout at `e2e/pms.spec.ts:59` | The field's label reads "Rooms to sell (optional)" (`Field` with `optionalLabel`), so an exact match never succeeds. The page snapshot shows `spinbutton "Rooms to sell(optional)"`. Proven. | (a) |
+| phase6a-action-centre | owner takes, snoozes, brings back and hands back the item | After "I'll deal with it", `/actions?owner=me` shows "The Action Centre couldn't be loaded just now" and the item is not found (`e2e/phase6a-action-centre.spec.ts:101`) | `action_centre` returned Postgres error 57014 (statement timeout); the server logged `action_centre failed 57014` 13 times and `approvals_count failed 57014` once during the runs. The restored test database is slower than the live one. The code already shows the "could not load" message rather than an empty list by design. Proven for the mechanism; the slowness itself is the test database. Worth remembering for the live database: the same function timed out there on 07/12/2026 (see the comment in `src/components/action-centre/action-list.tsx`). | (c) |
+| rota-quick | a normal drag moves the shift; Discard puts it back | After the mouse drag, the shift is still on Monday and no draft change exists (`e2e/rota-quick.spec.ts:153`) | The drag starts (the "Move shift" ghost is shown) but the drop registers no change. The drop target is found with `document.elementFromPoint()` at the pointer (`src/modules/rota/components/rota-board.tsx`, `cellAt`); if the point is not over a `[data-cell]` the drop is ignored. The spec aims at the foot of the cell (`b.y + b.height - 6`) using the cell's box without scrolling it into view. Stage 3 added a hero card above the board (commit `0782dbb`, 07/12/2026), which moves the rows down the page. Probable, not reproduced. | (a), probable |
+| rota-timesheets | owner adds last week's shift for Sam and moves it by touch | After the press-and-hold touch drag, the shift is not on Wednesday (`e2e/rota-timesheets.spec.ts:151`) | Same drop path as above (touch end over the target cell's centre). Probable, not reproduced. | (a), probable |
+| stage-h | owner drafts next week, sees a Working Time warning and publishes | `Add shift` button still `disabled`, `aria-busy="true"` after 10 s (`e2e/stage-h.spec.ts:62`, reached from line 139, the second shift) | The spec first waits for the text "Shift added as a draft." using `.last()`, which is already on screen from the first shift, so it moves on at once and then waits only 10 s for the second server action to finish. On the slow test database the action took longer. Probable, not reproduced. | (d), probable |
+| stage-i | the next sign-in asks for a code | The two-step page showed "That code did not work" for the code the spec generated (`e2e/stage-i.spec.ts:304`) | The spec's own authenticator code was refused at the second sign-in. The earlier enrolment step with the same secret worked. Most likely a clock or window-edge timing issue between the sandbox and Supabase. Not reproduced (see 8.4). | (d), probable |
+
+### 8.4 Re-runs and what was not run
+
+- A re-run of rota-quick, rota-timesheets, stage-h and phase6a-action-centre was attempted once. It could not give an answer: stage-i failed before its last step ("remove the authenticator app"), which left a verified two-step factor on the shared test owner account, so every later sign-in stopped at "Enter your code" and each spec timed out at the first form. Those four re-run results are not evidence either way and are not counted above.
+- Removing that factor needs a delete on `auth.mfa_factors`, which is outside the deletes this task allows, so it was not done. **Before any further e2e run, the factor on the test owner account must be removed** (owner decision).
+- Not re-run, because the owner-account lock made it impossible: stage-h, stage-i, pms and phase6a-action-centre for the timing check, and a browser reproduction of the two rota drag failures.
+- Because the batch script's `pkill -f "next start"` does not match the running `next-server` process, one server started in the first batch kept serving every later batch (same build, same test database). It was stopped by hand at the end. Results are not affected, but the script should also kill `next-server`.
+- The 13 specs marked "passed earlier" were not re-run, as agreed.
+- The mobile project and the axe checks inside specs were not run separately; only the desktop project was.
+
+### 8.5 Clean-up
+
+- Test organisations cleared (`delete from public.organisations;`) before every batch and again at the end, on the test project only.
+- `private.platform_admins` held one row, the e2e owner account (`e2e-owner@fbhub.test`); removed with `delete from private.platform_admins;`, test project only.
+- No server left running (checked with `pgrep`).
+- `.next` rebuilt normally, without the test environment variables (pass, 48 s).
+- Nothing was written to the live project or any other project, and no migration was applied.
