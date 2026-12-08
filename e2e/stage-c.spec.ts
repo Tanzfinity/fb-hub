@@ -106,9 +106,10 @@ test("Stage C: staff home, briefings and issue reporting", async ({ browser }) =
       phone.getByRole("link", { name: "Busy lunch: two large parties", exact: true }),
     ).toBeVisible();
     const tabs = phone.getByRole("navigation", { name: "Main" }).last();
-    for (const name of ["Home", "Tasks", "Rota", "Me"])
+    for (const name of ["Overview", "Briefing", "Tasks", "More"])
       await expect(tabs.getByRole("link", { name, exact: true })).toBeVisible();
-    await expect(tabs.getByRole("link", { name: /^Alerts/ })).toBeVisible();
+    await expect(tabs.getByRole("link", { name: /^Approvals/ })).toHaveCount(0);
+    await expect(phone.getByRole("link", { name: /^Notifications/ })).toBeVisible();
     await shot(phone, "c1-staff-home");
     await phone.getByRole("button", { name: "I've read this" }).click();
     await expect(phone.getByText(/You marked this as read at/)).toBeVisible();
@@ -159,11 +160,9 @@ test("Stage C: staff home, briefings and issue reporting", async ({ browser }) =
   expect(consoleErrors).toEqual([]);
 
   await test.step("the Me page offers notifications on this device", async () => {
-    await phone
-      .getByRole("navigation", { name: "Main" })
-      .last()
-      .getByRole("link", { name: "Me", exact: true })
-      .click();
+    // Phones have no Me tab: the person's own page is in the account menu.
+    await phone.getByRole("button", { name: "Your account" }).click();
+    await phone.getByRole("link", { name: "Me", exact: true }).click();
     await phone.waitForURL(`**/app/${slug}/me`);
     await expect(
       phone.getByRole("heading", { name: "Notifications on this device" }),

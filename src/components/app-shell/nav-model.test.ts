@@ -1,18 +1,15 @@
 import { describe, expect, it } from "vitest";
-import type { PermissionKey } from "@/core/permissions";
 import {
   activeGroup,
   flattenNav,
   isNavItemActive,
   NAV_GROUPS,
-  navItemsFor,
-  shapeNav,
   type NavGroupKey,
   type NavModel,
 } from "./nav-model";
+import { buildNavFixture, NAV_FIXTURES, type NavFixture as Fixture } from "./test-nav-model";
 
 const base = "/app/x";
-const t = (key: string) => key;
 const groupLabels: Record<NavGroupKey, string> = {
   briefing: "groups.briefing",
   operations: "groups.operations",
@@ -21,52 +18,6 @@ const groupLabels: Record<NavGroupKey, string> = {
   rooms: "groups.rooms",
   safety: "groups.safety",
 };
-
-const ALL_MODULES = [
-  "tasks",
-  "daily_operations",
-  "briefings",
-  "incidents",
-  "handovers",
-  "food_safety",
-  "allergens",
-  "audits",
-  "rota",
-  "time_attendance",
-  "staff",
-  "maintenance",
-  "stock",
-  "events",
-  "sop_library",
-  "assistant",
-  "reporting",
-];
-
-type Fixture = {
-  modules: string[];
-  perms: string[];
-  frontline: boolean;
-  approver: boolean;
-  approvalsBadge?: number;
-  seeSettings: boolean;
-};
-
-function build(f: Fixture): NavModel {
-  const perms = new Set(f.perms);
-  return shapeNav(
-    navItemsFor({
-      base,
-      modules: new Set(f.modules),
-      can: (p: PermissionKey) => perms.has(p),
-      frontline: f.frontline,
-      approver: f.approver,
-      approvalsBadge: f.approvalsBadge,
-      seeSettings: f.seeSettings,
-      t,
-    }),
-    groupLabels,
-  );
-}
 
 /**
  * The six module and permission mixes. `before` is what the menu offered before the
@@ -78,22 +29,7 @@ const FIXTURES: Record<
   { fixture: Fixture; before: string[]; after: string[]; added: string[] }
 > = {
   "(a) everything on, owner": {
-    fixture: {
-      modules: ALL_MODULES,
-      perms: [
-        "audits.manage",
-        "stock.manage",
-        "time.clock",
-        "time.manage",
-        "assistant.manage",
-        "reports.view",
-        "locations.manage",
-      ],
-      frontline: false,
-      approver: true,
-      approvalsBadge: 13,
-      seeSettings: true,
-    },
+    fixture: NAV_FIXTURES["(a) everything on, owner"],
     before: [
       "/",
       "/today",
@@ -146,23 +82,7 @@ const FIXTURES: Record<
     added: ["/checklists", "/handovers", "/actions"],
   },
   "(b) frontline staff with a few modules": {
-    fixture: {
-      modules: [
-        "tasks",
-        "daily_operations",
-        "briefings",
-        "rota",
-        "time_attendance",
-        "allergens",
-        "sop_library",
-        "assistant",
-        "stock",
-      ],
-      perms: ["time.clock", "assistant.ask", "stock.count"],
-      frontline: true,
-      approver: false,
-      seeSettings: false,
-    },
+    fixture: NAV_FIXTURES["(b) frontline staff with a few modules"],
     before: [
       "/",
       "/tasks",
@@ -190,25 +110,13 @@ const FIXTURES: Record<
     added: ["/checklists", "/actions"],
   },
   "(c) events on, no events permission": {
-    fixture: {
-      modules: ["events", "rota"],
-      perms: [],
-      frontline: false,
-      approver: false,
-      seeSettings: false,
-    },
+    fixture: NAV_FIXTURES["(c) events on, no events permission"],
     before: ["/", "/today", "/actions", "/rota", "/events"],
     after: ["/", "/today", "/actions", "/rota", "/events"],
     added: [],
   },
   "(d) time_attendance without rota": {
-    fixture: {
-      modules: ["time_attendance", "staff"],
-      perms: ["time.clock", "time.manage"],
-      frontline: false,
-      approver: true,
-      seeSettings: true,
-    },
+    fixture: NAV_FIXTURES["(d) time_attendance without rota"],
     before: [
       "/",
       "/today",
@@ -232,25 +140,13 @@ const FIXTURES: Record<
     added: [],
   },
   "(e) one module only": {
-    fixture: {
-      modules: ["daily_operations"],
-      perms: [],
-      frontline: false,
-      approver: false,
-      seeSettings: false,
-    },
+    fixture: NAV_FIXTURES["(e) one module only"],
     before: ["/", "/today", "/checklists"],
     after: ["/", "/today", "/checklists", "/actions"],
     added: ["/actions"],
   },
   "(f) no optional modules (core only)": {
-    fixture: {
-      modules: [],
-      perms: ["locations.manage"],
-      frontline: false,
-      approver: true,
-      seeSettings: true,
-    },
+    fixture: NAV_FIXTURES["(f) no optional modules (core only)"],
     before: ["/", "/today", "/approvals", "/actions", "/settings/locations", "/settings"],
     after: ["/", "/today", "/actions", "/approvals", "/settings/locations", "/settings"],
     added: [],
@@ -263,6 +159,7 @@ const SPLIT_OUT = ["/tasks", "/checklists", "/actions", "/handovers"];
 const rel = (href: string) => (href === base ? "/" : href.slice(base.length));
 const hrefsOf = (model: NavModel) => flattenNav(model).map((i) => rel(i.href));
 const labels = (items: { label: string }[]) => items.map((i) => i.label);
+const build = (f: Fixture): NavModel => buildNavFixture(f, groupLabels);
 const everythingFixture = (): Fixture => FIXTURES["(a) everything on, owner"].fixture;
 const everything = () => build(everythingFixture());
 

@@ -26,15 +26,21 @@ export function LogoMark({ className }: { className?: string }) {
 export function Logo({
   className,
   tone = "default",
+  compact,
 }: {
   className?: string;
   tone?: "default" | "sidebar";
+  /** A smaller wordmark (the phone header). */
+  compact?: boolean;
 }) {
   return (
     <span className={cn("inline-flex items-center gap-2.5", className)}>
       <LogoMark />
       <span
-        className={cn("font-display tracking-tight", tone === "sidebar" ? "text-2xl" : "text-xl")}
+        className={cn(
+          "font-display tracking-tight",
+          compact ? "text-lg" : tone === "sidebar" ? "text-2xl" : "text-xl",
+        )}
       >
         <span className="font-extrabold">Taventra</span>{" "}
         <span className={tone === "sidebar" ? "text-accent font-bold" : "font-light"}>Hub</span>

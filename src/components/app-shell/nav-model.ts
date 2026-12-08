@@ -13,7 +13,7 @@ export type NavGroupKey = "briefing" | "operations" | "people" | "fnb" | "rooms"
 export type NavPlacement = "pinned" | NavGroupKey | "single" | "footer";
 export type PlacedItem = NavItem & { placement: NavPlacement; external?: boolean };
 export type NavEntry =
-  | { kind: "link"; item: NavItem }
+  | { kind: "link"; key: NavGroupKey; item: NavItem }
   | { kind: "group"; key: NavGroupKey; label: string; icon: string; items: NavItem[] };
 export type NavModel = {
   pinned: NavItem[];
@@ -232,7 +232,7 @@ export function shapeNav(items: PlacedItem[], groupLabels: Record<NavGroupKey, s
   const entries: NavEntry[] = [];
   for (const key of NAV_GROUPS) {
     const inGroup = items.filter((i) => i.placement === key).map(strip);
-    if (inGroup.length === 1) entries.push({ kind: "link", item: inGroup[0] });
+    if (inGroup.length === 1) entries.push({ kind: "link", key, item: inGroup[0] });
     else if (inGroup.length > 1)
       entries.push({
         kind: "group",

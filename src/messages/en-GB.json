@@ -459,7 +459,6 @@
         "safety": "Safety & Compliance"
       },
       "short": {
-        "workflows": "Tasks",
         "workforce": "Team",
         "knowledge": "SOPs",
         "issues": "Issues",
@@ -475,11 +474,8 @@
       },
       "briefings": "Briefings",
       "briefing": "Briefing",
-      "alerts": "Alerts",
       "me": "Me",
-      "home": "Home",
       "approvals": "Approvals",
-      "overviewShort": "Overview",
       "reports": "Reports",
       "rota": "Rota",
       "clock": "Clock in",

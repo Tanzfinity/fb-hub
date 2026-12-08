@@ -35,6 +35,7 @@ export function AccountMenu({
   currentOrgId,
   showSecurity,
   links = [],
+  buttonClassName,
   labels,
 }: {
   initials: string;
@@ -45,6 +46,8 @@ export function AccountMenu({
   showSecurity: boolean;
   /** Extra workspace pages to list (the shell shows Properties, Settings and Help in the sidebar foot instead). */
   links?: NavItem[];
+  /** Replaces the round ink button's colours (the navy phone header uses an outlined one). */
+  buttonClassName?: string;
   labels: AccountMenuLabels;
 }) {
   const [open, setOpen] = useState(false);
@@ -94,7 +97,10 @@ export function AccountMenu({
         aria-label={labels.account}
         title={name}
         onClick={() => setOpen((o) => !o)}
-        className="bg-ink text-ink-foreground flex size-11 items-center justify-center rounded-full text-sm font-extrabold"
+        className={cn(
+          "flex size-11 items-center justify-center rounded-full text-sm font-extrabold",
+          buttonClassName ?? "bg-ink text-ink-foreground",
+        )}
       >
         <span aria-hidden>{initials}</span>
       </button>

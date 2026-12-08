@@ -1,20 +1,22 @@
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { Bell, CalendarDays, LogOut, Search } from "lucide-react";
-import { LogoMark } from "@/components/brand/logo";
+import { CalendarDays } from "lucide-react";
 import { SignOutForm } from "@/components/push/sign-out-form";
-import { isFrontline, type OrganisationSummary, type Workspace } from "@/core/tenancy";
+import type { OrganisationSummary, Workspace } from "@/core/tenancy";
 import type { Property } from "@/core/properties";
 import { formatDateTime, formatLongDate } from "@/core/time";
 import { AccountMenu } from "./account-menu";
 import { SearchPopover } from "./jump-box";
-import { buildManagerTabs, buildNav, buildStaffTabs } from "./nav-items";
+import { buildNav } from "./nav-items";
 import { flattenNav } from "./nav-model";
 import { initialsOf } from "./initials";
 import { PropertyName, PropertySelect } from "./shell-controls";
 import { Sidebar } from "./sidebar";
 import { NavRail } from "./nav-rail";
-import { BottomTabLink, type NavItem } from "./nav-link";
+import { NotificationsLink } from "./notifications-link";
+import { NAVY_ICON_BUTTON, PhoneContext, PhoneHeader } from "./phone-header";
+import { PhoneTabBar } from "./phone-bar";
+import { phoneTabs } from "./phone-tabs";
 
 /**
  * Authenticated workspace chrome. Navigation is derived from the user's
@@ -46,11 +48,15 @@ export async function AppShell({
   const base = `/app/${workspace.organisation.slug}`;
 
   const nav = await buildNav(workspace);
-  // Phones: frontline staff get Home, Tasks, Briefing, Alerts and Me; managers get
-  // Overview, Briefing, Approvals, Tasks and More (which lists everything).
-  const mobileItems: NavItem[] = isFrontline(workspace)
-    ? await buildStaffTabs(workspace, unreadCount)
-    : await buildManagerTabs(workspace);
+  // Phones: Overview, Briefing, Tasks (or the Action Centre), Approvals and More, from the menu.
+  const tabs = phoneTabs(nav, base, {
+    overview: t("nav.overview"),
+    briefing: t("nav.briefing"),
+    tasks: t("nav.tasks"),
+    actionCentre: t("nav.actions"),
+    approvals: t("nav.approvals"),
+    more: t("nav.more"),
+  });
 
   // Pages for the jump box, with their group's name so "safety" finds Allergens.
   const groupOf = new Map(
@@ -73,9 +79,10 @@ export async function AppShell({
     searchFor: t.raw("jump.searchFor") as string,
     noPages: t("jump.noPages"),
   };
-  const propertyPicker =
+  const propertyPicker = (tone?: "navy") =>
     properties.length > 1 && property ? (
       <PropertySelect
+        tone={tone}
         orgSlug={workspace.organisation.slug}
         current={property.id}
         properties={properties}
@@ -86,8 +93,35 @@ export async function AppShell({
         overviewHref={base}
       />
     ) : (
-      <PropertyName name={property?.name ?? t("noProperties")} />
+      <PropertyName name={property?.name ?? t("noProperties")} tone={tone} />
     );
+  const accountMenu = (phone?: boolean) => (
+    <AccountMenu
+      initials={initialsOf(displayName)}
+      name={displayName}
+      roleName={workspace.role.name}
+      organisations={organisations}
+      currentOrgId={workspace.organisation.id}
+      showSecurity={!workspace.user.isAnonymous}
+      // Phones have no Me tab: the person's own page is in the account menu.
+      links={phone ? [{ href: `${base}/me`, label: t("nav.me"), icon: "profile" }] : undefined}
+      buttonClassName={phone ? NAVY_ICON_BUTTON : undefined}
+      labels={{
+        account: t("account.label"),
+        security: tc("security"),
+        legal: tl("appCard.sidebar"),
+        newTab: t("nav.opensInNewTab"),
+        switchBusiness: t("account.switchBusiness"),
+        newBusiness: t("account.newBusiness"),
+        signOut: tc("signOut"),
+      }}
+    />
+  );
+  const notifications = {
+    href: `${base}/notifications`,
+    label: t("notificationsLabel", { count: unreadCount }),
+    count: unreadCount,
+  };
 
   return (
     // Phones: edge-to-edge ground with a bottom bar. 768 px up: the navy rail (to 1279 px) or the
@@ -135,13 +169,16 @@ export async function AppShell({
             </SignOutForm>
           </div>
         ) : null}
-        {/* Top bar. Phones: logo, property, search, alerts, sign out. 768 px up (board): property,
-            today's date, search, alerts and the account menu. */}
-        <header className="border-border bg-surface sticky top-0 z-20 flex h-16 items-center gap-2 border-b px-4 sm:gap-3 sm:px-8 md:h-20 md:gap-4 print:hidden">
-          <Link href={base} className="shrink-0 md:hidden" aria-label={workspace.organisation.name}>
-            <LogoMark />
-          </Link>
-          <div className="flex min-w-0 flex-1 items-center">{propertyPicker}</div>
+        <PhoneHeader
+          home={base}
+          search={{ href: `${base}/search`, label: t("search.label") }}
+          notifications={notifications}
+          account={accountMenu(true)}
+        />
+        <PhoneContext>{propertyPicker("navy")}</PhoneContext>
+        {/* Top bar from 768 px (board): property, today's date, search, alerts and the account menu. */}
+        <header className="border-border bg-surface sticky top-0 z-20 hidden h-16 items-center gap-2 border-b px-4 sm:gap-3 sm:px-8 md:flex md:h-20 md:gap-4 print:hidden">
+          <div className="flex min-w-0 flex-1 items-center">{propertyPicker()}</div>
           <p className="text-foreground hidden shrink-0 items-center gap-2 text-sm font-semibold whitespace-nowrap md:flex">
             <CalendarDays className="text-muted-foreground size-5" aria-hidden />
             {formatLongDate(new Date())}
@@ -153,56 +190,11 @@ export async function AppShell({
             searchAction={`${base}/search`}
             labels={jumpLabels}
           />
-          <Link
-            href={`${base}/search`}
-            className="text-foreground border-border bg-surface hover:bg-surface-muted flex size-11 shrink-0 items-center justify-center rounded-full border md:hidden"
-            aria-label={t("search.label")}
-          >
-            <Search className="size-5" aria-hidden />
-          </Link>
-          <Link
-            href={`${base}/notifications`}
-            className="text-foreground border-border bg-surface hover:bg-surface-muted relative flex size-11 shrink-0 items-center justify-center rounded-full border"
-            aria-label={t("notificationsLabel", { count: unreadCount })}
-          >
-            <Bell className="size-4.5" aria-hidden />
-            {unreadCount > 0 ? (
-              <span
-                className="bg-danger-solid text-danger-solid-foreground absolute -top-1.5 -right-1.5 min-w-5 rounded-full px-1.5 text-center text-xs leading-5 font-extrabold tabular-nums"
-                aria-hidden
-              >
-                {unreadCount > 9 ? "9+" : unreadCount}
-              </span>
-            ) : null}
-          </Link>
-          <div className="hidden md:block">
-            <AccountMenu
-              initials={initialsOf(displayName)}
-              name={displayName}
-              roleName={workspace.role.name}
-              organisations={organisations}
-              currentOrgId={workspace.organisation.id}
-              showSecurity={!workspace.user.isAnonymous}
-              labels={{
-                account: t("account.label"),
-                security: tc("security"),
-                legal: tl("appCard.sidebar"),
-                newTab: t("nav.opensInNewTab"),
-                switchBusiness: t("account.switchBusiness"),
-                newBusiness: t("account.newBusiness"),
-                signOut: tc("signOut"),
-              }}
-            />
-          </div>
-          <SignOutForm className="md:hidden">
-            <button
-              type="submit"
-              className="text-foreground border-border bg-surface hover:bg-surface-muted flex size-11 items-center justify-center rounded-full border"
-              aria-label={tc("signOut")}
-            >
-              <LogOut className="size-5" aria-hidden />
-            </button>
-          </SignOutForm>
+          <NotificationsLink
+            {...notifications}
+            className="text-foreground border-border bg-surface hover:bg-surface-muted border"
+          />
+          {accountMenu()}
         </header>
 
         <main
@@ -213,16 +205,8 @@ export async function AppShell({
         </main>
       </div>
 
-      {/* Phone bottom navigation (below 768 px) */}
-      <nav
-        data-bottom-bar
-        aria-label={t("nav.mainLabel")}
-        className="border-border bg-surface fixed inset-x-3 bottom-[calc(0.875rem+env(safe-area-inset-bottom))] z-20 flex h-[66px] items-stretch gap-0.5 rounded-[22px] border p-1 shadow-lg md:hidden print:hidden"
-      >
-        {mobileItems.map((item) => (
-          <BottomTabLink key={item.href} item={item} />
-        ))}
-      </nav>
+      {/* Phone bottom navigation (below 768 px); the page above is padded clear of it. */}
+      <PhoneTabBar tabs={tabs} label={t("nav.mainLabel")} />
     </div>
   );
 }

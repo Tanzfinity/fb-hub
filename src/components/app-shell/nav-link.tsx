@@ -149,37 +149,6 @@ export function SidebarLink({ item, newTab }: { item: NavItem; newTab?: string }
   );
 }
 
-export function BottomTabLink({ item }: { item: NavItem }) {
-  const active = useIsActive(item);
-  const Icon = ICONS[item.icon];
-  return (
-    <Link
-      href={item.href}
-      aria-current={active ? "page" : undefined}
-      className={cn(
-        "flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-0.5",
-        active ? CURRENT_PILL : "text-muted-foreground hover:text-foreground font-semibold",
-      )}
-    >
-      <span className="relative">
-        <Icon className="size-5" aria-hidden />
-        {item.badge ? (
-          <span
-            className="bg-ink text-ink-foreground absolute -top-1.5 -right-3 min-w-5 rounded-full px-1 text-center text-[11px] leading-5 font-extrabold tabular-nums"
-            aria-hidden
-          >
-            {item.badge > 99 ? "99+" : item.badge}
-          </span>
-        ) : null}
-      </span>
-      <span className="relative max-w-full truncate text-[11px] leading-4">
-        {item.short ?? item.label}
-        {item.badge ? <span className="sr-only"> ({item.badge})</span> : null}
-      </span>
-    </Link>
-  );
-}
-
 /** A page inside a pop-up panel (the account menu, a rail fly-out). */
 export function TopPanelLink({ item, newTab }: { item: NavItem; newTab?: string }) {
   const active = useIsActive(item);

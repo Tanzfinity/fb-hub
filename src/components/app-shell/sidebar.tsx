@@ -6,6 +6,7 @@ import { ChevronDown } from "lucide-react";
 import Link from "@/components/ui/link";
 import { Logo } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
+import { CountPill } from "./count-pill";
 import { ExternalNote, externalProps, NavIcon, type NavItem } from "./nav-link";
 import { activeGroup, isNavItemActive, type NavGroupKey, type NavModel } from "./nav-model";
 
@@ -21,17 +22,6 @@ const ROW =
 /** The current page: a turquoise pill with navy text and icon (never white on turquoise). */
 const ACTIVE = "bg-sidebar-active text-sidebar-active-foreground font-bold";
 const IDLE = "text-sidebar-foreground hover:bg-sidebar-foreground/10 font-medium";
-
-function Badge({ count }: { count?: number }) {
-  return count ? (
-    <span
-      aria-hidden
-      className="bg-danger-solid text-danger-solid-foreground min-w-6 rounded-full px-2 text-center text-xs leading-5 font-bold tabular-nums"
-    >
-      {count > 99 ? "99+" : count}
-    </span>
-  ) : null;
-}
 
 /** The compact foot rows: 36 px (above the 24 px WCAG 2.2 minimum; desktop pointers only). */
 const FOOT_ROW = "min-h-9 gap-2.5 rounded-lg py-1.5 text-sm";
@@ -72,7 +62,7 @@ function SideLink({
         {item.badge ? <span className="sr-only"> ({item.badge})</span> : null}
         <ExternalNote item={item} newTab={newTab} />
       </span>
-      <Badge count={item.badge} />
+      <CountPill count={item.badge} />
     </Link>
   );
 }

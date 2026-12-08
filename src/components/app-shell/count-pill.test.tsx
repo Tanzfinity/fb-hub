@@ -1,0 +1,32 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { CountPill, countText } from "./count-pill";
+
+describe("countText", () => {
+  it("caps counts above 99", () => {
+    expect(countText(1)).toBe("1");
+    expect(countText(99)).toBe("99");
+    expect(countText(100)).toBe("99+");
+    expect(countText(1234)).toBe("99+");
+  });
+});
+
+describe("CountPill", () => {
+  it("is a red pill hidden from screen readers (the link says the count in words)", () => {
+    const html = renderToStaticMarkup(<CountPill count={13} />);
+    expect(html).toMatch(/^<span aria-hidden="true" class="[^"]*bg-danger-solid[^"]*">13<\/span>$/);
+    expect(html).toContain("text-danger-solid-foreground");
+  });
+
+  it("shows nothing for no count", () => {
+    expect(renderToStaticMarkup(<CountPill count={0} />)).toBe("");
+    expect(renderToStaticMarkup(<CountPill />)).toBe("");
+  });
+
+  it("sits on an icon's corner when asked", () => {
+    const html = renderToStaticMarkup(<CountPill count={120} corner className="-top-1 -right-1" />);
+    expect(html).toContain("absolute");
+    expect(html).toContain("-top-1 -right-1");
+    expect(html).toContain(">99+<");
+  });
+});

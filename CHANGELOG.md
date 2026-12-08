@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Navy redesign: Stage N2.3 navy phone header and bottom bar: 08/12/2026
+- Below 768px the header is navy, from the approved phone board: the current logo mark with "Taventra Hub" (turquoise "Hub"), search, notifications and the account menu, with the property picker on a navy strip under it. The sign-out button moves into the account menu, which on phones also links to Me.
+- The bottom bar has five tabs for everyone, built from the menu model (`phoneTabs` in `phone-tabs.ts`): Overview, Briefing (Today, otherwise Briefings, otherwise Manager Assistant; hidden when empty), Tasks (or "Action Centre" without the Tasks module), Approvals (approvers only, with its count) and More. It replaces the separate staff tabs (Home, Tasks, Rota/Briefing, Alerts, Me) and manager tabs; `buildStaffTabs`, `buildManagerTabs`, `BottomTabLink` and the unused `app.nav.home`, `alerts`, `overviewShort` and `short.workflows` messages are removed.
+- The bar sits flush with the bottom edge (72px plus the safe area); tabs are at least 44px (60px tall); the current tab is teal (`--primary`) with its own foreground and `aria-current`, and pages without a tab light More. The page's bottom padding keeps the last item above the bar.
+- One shared `CountPill` (`count-pill.tsx`, with a test for the "99+" cap) replaces the three copies in the sidebar, the rail and the phone bar. The six N2.1 menu fixtures move to `test-nav-model.ts`; link entries in `NavModel` now carry their group key.
+- `e2e/design-reference.spec.ts` checks the phone bar's tabs, 44px targets and current-tab contrast (light and dark), the navy header, that the last focusable element of a long page sits above the bar at 390 and 360px, and no sideways scroll at 430, 390 and 360px. `e2e/stage-c.spec.ts` follows the new staff tabs and opens Me from the account menu.
+
 ### Navy redesign: Stage N2.2 navy sidebar, icon rail and top bar: 08/12/2026
 - From 1280px the app has the navy sidebar from the approved boards (262px): the Taventra Hub brand with a turquoise "Hub", Overview, the expandable menu groups (the current page's group starts open), Tasks, Approvals (with its count) and Reports, and a foot that stays put with Properties, Settings, Help and the signed-in person's name and role while the menu scrolls. The current page is a turquoise pill with navy text.
 - From 768 to 1279px the sidebar becomes a 72px icon rail with tooltips and group fly-outs that work from the keyboard (Enter opens, arrows move, Escape closes and returns focus).

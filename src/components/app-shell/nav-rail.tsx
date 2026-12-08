@@ -6,6 +6,7 @@ import { Popover, Tooltip } from "radix-ui";
 import Link from "@/components/ui/link";
 import { LogoMark } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
+import { CountPill } from "./count-pill";
 import { externalProps, ExternalNote, NavIcon, TopPanelLink, type NavItem } from "./nav-link";
 import { activeGroup, isNavItemActive, type NavEntry, type NavModel } from "./nav-model";
 
@@ -55,14 +56,7 @@ function RailLink({ item, newTab }: { item: NavItem; newTab?: string }) {
           {item.badge ? <span className="sr-only"> ({item.badge})</span> : null}
           <ExternalNote item={item} newTab={newTab} />
         </span>
-        {item.badge ? (
-          <span
-            aria-hidden
-            className="bg-danger-solid text-danger-solid-foreground absolute -top-1 -right-1 min-w-5 rounded-full px-1 text-center text-[11px] leading-5 font-extrabold tabular-nums"
-          >
-            {item.badge > 99 ? "99+" : item.badge}
-          </span>
-        ) : null}
+        <CountPill count={item.badge} corner className="-top-1 -right-1" />
       </Link>
     </Tip>
   );

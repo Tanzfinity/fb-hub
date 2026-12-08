@@ -5,7 +5,8 @@ import { expect, test, type Page } from "@playwright/test";
  * computed styles: the navy sidebar (262 px), the turquoise active item with navy text, the page
  * ground, card corners, the typeface and the page title size; the 72 px icon rail at 768–1279 px
  * with keyboard fly-outs; the sidebar menu scrolling on its own while the foot stays visible; and no
- * sideways scroll at the desktop and tablet widths.
+ * sideways scroll at the desktop and tablet widths; and, below 768 px, the navy phone header and
+ * the bottom bar (five tabs, 44 px targets, a readable current tab) that never covers the page.
  *
  * Signs in as E2E_OWNER_* and only browses, so it can run against the demo account. With
  * E2E_READ_ONLY=1 every test that writes data is skipped.
@@ -247,7 +248,7 @@ test("long property name truncates with a title at 360 px", async ({ page }) => 
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto(base);
     const shown = page
-      .locator("header [title]")
+      .locator("[data-phone-context] [title]")
       .filter({ hasText: long.slice(0, 10) })
       .first();
     await expect(shown).toHaveAttribute("title", long);
@@ -260,5 +261,110 @@ test("long property name truncates with a title at 360 px", async ({ page }) => 
     await again.getByLabel("Property name").fill(original);
     await again.getByRole("button", { name: "Save" }).click();
     await expect(page.getByText(original).first()).toBeVisible();
+  }
+});
+
+/** WCAG contrast ratio of two computed rgb() colours. */
+function contrast(a: string, b: string) {
+  const lum = (rgb: string) => {
+    const [r, g, bl] = (rgb.match(/\d+(\.\d+)?/g) ?? []).slice(0, 3).map(Number);
+    const ch = (c: number) => {
+      const v = c / 255;
+      return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(bl);
+  };
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+for (const dark of [false, true])
+  test(`phone bar has Overview, Briefing, Tasks, Approvals, More with 44 px targets (${dark ? "dark" : "light"})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const base = await signIn(page, { dark });
+    await page.goto(base);
+    const bar = page.locator("[data-bottom-bar]");
+    await expect(bar).toBeVisible();
+    const tabs = bar.getByRole("link");
+    // Approvals' text also holds its count pill, so it is matched loosely.
+    await expect(tabs).toHaveText(["Overview", "Briefing", "Tasks", /Approvals/, "More"]);
+    await expect(bar.getByRole("link", { name: /^Approvals( \(\d+\))?$/ })).toBeVisible();
+    for (const tab of await tabs.all()) {
+      const box = await tab.boundingBox();
+      expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    }
+    // The current tab: one, Overview here, and its text reads at 4.5:1 or more on its fill.
+    const current = bar.locator('[aria-current="page"]');
+    await expect(current).toHaveCount(1);
+    await expect(current).toHaveText("Overview");
+    const { bg, fg } = await current.evaluate((el) => ({
+      bg: getComputedStyle(el).backgroundColor,
+      fg: getComputedStyle(el).color,
+    }));
+    expect(contrast(bg, fg)).toBeGreaterThanOrEqual(4.5);
+
+    // The navy header: the brand, notifications and the account menu; the sidebar and rail are hidden.
+    const header = page.locator("[data-phone-header]");
+    await expect(header).toBeVisible();
+    expect(await css(page, "[data-phone-header]", "background-color")).toBe(
+      dark ? NAVY_DARK : NAVY,
+    );
+    await expect(header.getByRole("link", { name: "Taventra Hub" })).toBeVisible();
+    await expect(header.getByRole("link", { name: /^Notifications/ })).toBeVisible();
+    await expect(header.getByRole("link", { name: "Search" })).toBeVisible();
+    await expect(header.getByRole("button", { name: "Your account" })).toBeVisible();
+    await expect(page.locator("[data-sidebar]")).toBeHidden();
+    await expect(page.locator("[data-rail]")).toBeHidden();
+  });
+
+for (const width of [390, 360])
+  test(`at ${width} px the bottom bar never covers the end of a long page`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    const base = await signIn(page);
+    for (const path of ["", "/settings", "/rota"]) {
+      await page.goto(base + path);
+      await expect(page.locator("h1").first()).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      const { last, barTop, padding, barHeight } = await page.evaluate(() => {
+        const focusable = [
+          ...document.querySelectorAll<HTMLElement>(
+            "main a[href], main button, main input, main select, main textarea, main [tabindex]",
+          ),
+        ].filter(
+          // Reachable by Tab: shown, and not inside a closed disclosure.
+          (el) =>
+            el.tabIndex >= 0 &&
+            el.checkVisibility({ visibilityProperty: true }) &&
+            !el.closest("details:not([open]) > :not(summary)"),
+        );
+        const bar = document.querySelector("[data-bottom-bar]")!.getBoundingClientRect();
+        return {
+          last: focusable.at(-1)!.getBoundingClientRect().bottom,
+          barTop: bar.top,
+          barHeight: bar.height,
+          padding: parseFloat(getComputedStyle(document.querySelector("main")!).paddingBottom),
+        };
+      });
+      expect(last, path || "/").toBeLessThanOrEqual(barTop);
+      // The page keeps the bar's height free below its content (plus the safe area on phones
+      // with a home indicator, which the padding adds through env(safe-area-inset-bottom)).
+      expect(padding).toBeGreaterThanOrEqual(barHeight);
+    }
+  });
+
+test("no sideways scroll at 430, 390 and 360 px", async ({ page }) => {
+  test.setTimeout(240_000);
+  const base = await signIn(page);
+  for (const width of [430, 390, 360]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const path of ["", "/settings", "/approvals"]) {
+      await page.goto(base + path);
+      await expect(page.locator("h1").first()).toBeVisible();
+      await noSidewaysScroll(page);
+    }
   }
 });

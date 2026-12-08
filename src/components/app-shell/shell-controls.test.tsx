@@ -38,3 +38,35 @@ describe("long property names", () => {
     );
   });
 });
+
+describe("on the navy phone header", () => {
+  it("the property name is light text, not muted grey", () => {
+    const markup = renderToStaticMarkup(<PropertyName name="Oakmere House" tone="navy" />);
+    expect(markup).toContain("text-sidebar-foreground");
+    expect(markup).not.toContain("text-muted-foreground");
+  });
+
+  it("the picker is light text on a translucent pill, with readable options", () => {
+    const markup = renderToStaticMarkup(
+      <PropertySelect
+        orgSlug="x"
+        current="a"
+        properties={[
+          { id: "a", name: "Annexe" },
+          { id: "b", name: "Main" },
+        ]}
+        label="Property"
+        allLabel="All properties"
+        allInitials="AP"
+        scopeAll={false}
+        overviewHref="/app/x"
+        tone="navy"
+      />,
+    );
+    const select = markup.match(/<select[^>]*>/)?.[0] ?? "";
+    expect(select).toContain("text-sidebar-foreground");
+    // Native options open on a light list: they keep the page's text colour.
+    expect(select).toContain("[&amp;_option]:text-foreground");
+    expect(markup).not.toContain("text-muted-foreground");
+  });
+});
