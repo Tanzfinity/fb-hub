@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { DashCtx } from "./registry";
 import { buildCalendarMonth } from "./calendar-month";
-import { WEEKDAY_HEADS } from "./format";
+import { CALENDAR_ANCHOR, WEEKDAY_HEADS } from "./format";
 import { scopeKey } from "./gates";
 import { CalendarMonth } from "./calendar-view";
 
@@ -19,7 +19,8 @@ export async function CalendarCard({ ctx }: { ctx: DashCtx }) {
   if (!view) return null;
 
   return (
-    <Card className="h-full">
+    // Today's Plan links here ("View calendar"); scroll-margin keeps the title clear of the top bar.
+    <Card id={CALENDAR_ANCHOR} className="h-full scroll-mt-24">
       <CardHeader
         className="pb-2"
         action={

@@ -38,7 +38,8 @@ export async function ManagerAssistantCard({ ctx }: { ctx: DashCtx }) {
     if (approvals.data !== null) sentences.push(t("summaryApprovals", { count: approvals.data }));
     sentences.push(briefing ? t("offerBriefing") : t("offerAsk"));
   } else {
-    sentences.push(t("fallback"));
+    // Only people with the Briefings page are offered a briefing.
+    sentences.push(briefing ? t("fallback") : t("offerAsk"));
   }
 
   const ask = (

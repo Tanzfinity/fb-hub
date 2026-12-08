@@ -1,0 +1,33 @@
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}) }));
+
+const { PHONE_ORDER, SKELETON } = await import("./layout");
+
+/** The cards in phone order (the number in each `order-N`). */
+const phoneOrder = () =>
+  Object.entries(PHONE_ORDER)
+    .sort(([, a], [, b]) => Number(a.replace("order-", "")) - Number(b.replace("order-", "")))
+    .map(([key]) => key);
+
+describe("phone order", () => {
+  it("follows the phone board: hero, Operational Health, Key Priorities, then the Manager Assistant", () => {
+    expect(phoneOrder().slice(0, 4)).toEqual(["header", "health", "priorities", "assistant"]);
+  });
+
+  it("gives every card its own place", () => {
+    const orders = Object.values(PHONE_ORDER);
+    expect(new Set(orders).size).toBe(orders.length);
+  });
+});
+
+describe("loading placeholders", () => {
+  it("keep the phone hero's height (about 250 px) and a short desktop band", () => {
+    const header = SKELETON.header.split(" ");
+    const phone = header.find((c) => /^h-\[\d+px\]$/.test(c));
+    expect(phone).toBeDefined();
+    expect(Number(phone!.match(/\d+/)![0])).toBeGreaterThanOrEqual(230);
+    expect(header.some((c) => c.startsWith("md:h-"))).toBe(true);
+  });
+});

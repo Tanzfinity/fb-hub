@@ -6,7 +6,10 @@ import { DashboardHeader } from "./header";
 import { ManagerAssistantCard } from "./assistant-card";
 import { KeyFiguresCard } from "./key-figures";
 import { TodayGlanceCard } from "./today-glance";
-import { ChecksWeekCard, CoversWeekCard, RoomsWeekCard } from "./week-charts";
+import { ChecksWeekCard, CoversForecastCard, RoomsWeekCard } from "./week-charts";
+import { HealthByArea, HealthPanel, healthAreas } from "./health-panel";
+import { KeyPrioritiesCard } from "./key-priorities";
+import { TodaysPlanCard } from "./todays-plan";
 import { NeedsYouNowCard } from "./needs-you-now";
 import { CalendarCard } from "./calendar-card";
 import { FoodSafetyCard } from "./food-safety-card";
@@ -27,10 +30,14 @@ export type DashCard = {
   key:
     | "header"
     | "assistant"
+    | "health"
     | "key_figures"
+    | "priorities"
+    | "plan"
+    | "health_areas"
+    | "covers_forecast"
     | "today_glance"
     | "checks_week"
-    | "covers_week"
     | "rooms_week"
     | "needs_you_now"
     | "calendar"
@@ -39,8 +46,12 @@ export type DashCard = {
   slot:
     | "head"
     | "assistant"
-    | "row1-main"
-    | "row1-side"
+    | "kpi-main"
+    | "kpi-side"
+    | "plan-main"
+    | "plan-side"
+    | "insight-main"
+    | "insight-side"
     | "charts"
     | "wide"
     | "row4-main"
@@ -54,8 +65,9 @@ export type DashCard = {
 const always = () => true;
 
 /**
- * The overview's cards in their fixed order (the approved Dashboard-Final layout). The page
- * maps each slot to the grid. A later plan swaps this order for saved layouts.
+ * The overview's cards in their fixed order: the approved navy boards (08/12/2026) first, then
+ * the existing cards that are not on the boards. The page maps each slot to the grid (and
+ * `layout.ts` gives the phone order). Every gate is the one the card's loaders use.
  */
 export const DASHBOARD_CARDS: DashCard[] = [
   { key: "header", slot: "head", visible: always, Card: DashboardHeader },
@@ -66,16 +78,37 @@ export const DASHBOARD_CARDS: DashCard[] = [
     visible: ({ ws }) => gates.assistant(ws),
     Card: ManagerAssistantCard,
   },
+  // Operational Health: "Not calculated yet" until its calculation is approved (no data read).
   {
-    key: "key_figures",
-    slot: "row1-main",
-    // Always: the turquoise "Needs you now" card leads the row.
+    key: "health",
+    slot: "kpi-main",
     visible: always,
-    Card: KeyFiguresCard,
+    Card: async () => HealthPanel({ state: "notCalculated" }),
+  },
+  // Always: a figure the person cannot see says so in words ("Not connected", "No data").
+  { key: "key_figures", slot: "kpi-side", visible: always, Card: KeyFiguresCard },
+  { key: "priorities", slot: "plan-main", visible: always, Card: KeyPrioritiesCard },
+  {
+    key: "plan",
+    slot: "plan-side",
+    visible: ({ ws }) => gates.checksToday(ws) || gates.events(ws) || gates.shifts(ws),
+    Card: TodaysPlanCard,
+  },
+  {
+    key: "health_areas",
+    slot: "insight-main",
+    visible: ({ ws }) => healthAreas(ws).length > 0,
+    Card: async ({ ctx }) => HealthByArea({ ws: ctx.ws }),
+  },
+  {
+    key: "covers_forecast",
+    slot: "insight-side",
+    visible: ({ ws }) => gates.covers(ws),
+    Card: CoversForecastCard,
   },
   {
     key: "today_glance",
-    slot: "row1-side",
+    slot: "charts",
     visible: ({ ws }) =>
       gates.checksToday(ws) || gates.approvals(ws) || gates.repairs(ws) || gates.labour(ws),
     Card: TodayGlanceCard,
@@ -85,12 +118,6 @@ export const DASHBOARD_CARDS: DashCard[] = [
     slot: "charts",
     visible: ({ ws }) => gates.checksWeek(ws),
     Card: ChecksWeekCard,
-  },
-  {
-    key: "covers_week",
-    slot: "charts",
-    visible: ({ ws }) => gates.covers(ws),
-    Card: CoversWeekCard,
   },
   { key: "rooms_week", slot: "charts", visible: ({ ws }) => gates.pms(ws), Card: RoomsWeekCard },
   { key: "needs_you_now", slot: "wide", visible: always, Card: NeedsYouNowCard },

@@ -92,6 +92,8 @@ export const loadForecasts = cache(
 
 export type EventToday = {
   id: string;
+  title: string;
+  starts_at: string;
   event_type: string;
   guests: number;
   final_guests: number | null;
@@ -107,7 +109,8 @@ export const loadEventsToday = cache(
     const supabase = await createClient();
     const { data, error } = await supabase
       .from("ev_events")
-      .select("id, event_type, guests, final_guests, status")
+      // The same read as before; the title and start time are for Today's Plan.
+      .select("id, title, starts_at, event_type, guests, final_guests, status")
       .eq("organisation_id", ws.organisation.id)
       .in("location_id", scope.locationIds)
       .gte("starts_at", from)
@@ -221,10 +224,18 @@ export const loadShiftsToday = cache(
   },
 );
 
+/** One row of `todays_checklists` (the function returns all of these; nothing is re-read). */
 export type ChecklistToday = {
+  template_id: string;
+  template_name: string;
   location_id: string;
+  location_name: string;
   category: string;
+  due_time: string | null;
+  run_id: string | null;
   run_status: string | null;
+  is_overdue: boolean;
+  version_id: string;
 };
 
 /** Today's checklists at the properties in scope (shared with the food safety card). */

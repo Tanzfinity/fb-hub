@@ -44,6 +44,7 @@ vi.mock("./data", () => ({
   loadEventsToday: vi.fn(async () => hidden),
   loadShiftsToday: vi.fn(async () => hidden),
   loadApprovals: vi.fn(async () => hidden),
+  loadChecksToday: vi.fn(async () => hidden),
 }));
 const data = await import("./data");
 
@@ -71,6 +72,9 @@ const actionList = await import("@/components/action-centre/action-list");
 
 const { DASHBOARD_CARDS } = await import("./registry");
 const { KeyFiguresCard } = await import("./key-figures");
+const { KeyPrioritiesCard } = await import("./key-priorities");
+const { TodaysPlanCard } = await import("./todays-plan");
+const { CoversForecastCard } = await import("./week-charts");
 const { NeedsYouNowList } = await import("./needs-you-now-list");
 const { DashboardHeader } = await import("./header");
 const { ManagerAssistantCard } = await import("./assistant-card");
@@ -115,10 +119,14 @@ describe("DASHBOARD_CARDS", () => {
     expect(DASHBOARD_CARDS.map((c) => [c.key, c.slot])).toEqual([
       ["header", "head"],
       ["assistant", "assistant"],
-      ["key_figures", "row1-main"],
-      ["today_glance", "row1-side"],
+      ["health", "kpi-main"],
+      ["key_figures", "kpi-side"],
+      ["priorities", "plan-main"],
+      ["plan", "plan-side"],
+      ["health_areas", "insight-main"],
+      ["covers_forecast", "insight-side"],
+      ["today_glance", "charts"],
       ["checks_week", "charts"],
-      ["covers_week", "charts"],
       ["rooms_week", "charts"],
       ["needs_you_now", "wide"],
       ["calendar", "row4-main"],
@@ -132,110 +140,254 @@ describe("DASHBOARD_CARDS", () => {
       ["pms", "rota", "reporting", "daily_operations", "food_safety", "events"],
       ["pms.view", "rota.manage", "rota.view", "reports.view"],
     );
-    for (const key of ["rooms_week", "covers_week", "checks_week", "food_safety", "calendar"])
+    for (const key of ["rooms_week", "covers_forecast", "checks_week", "food_safety", "calendar"])
       expect(visible(key, everything)).toBe(true);
     expect(visible("rooms_week", ws(["rota"], ["pms.view"]))).toBe(false);
     expect(visible("rooms_week", ws(["pms"], []))).toBe(false);
-    expect(visible("covers_week", ws(["rota"], ["rota.view"]))).toBe(false);
+    expect(visible("covers_forecast", ws(["rota"], ["rota.view"]))).toBe(false);
     expect(visible("checks_week", ws(["reporting", "daily_operations"], ["rota.manage"]))).toBe(
       false,
     );
     expect(visible("food_safety", ws(["food_safety"], ["reports.view"]))).toBe(false);
     expect(visible("calendar", ws([], []))).toBe(false);
-    // The hero "Needs you now" card leads the row, so the row always shows.
+    // The KPI row always shows: a figure the person cannot see says so in words.
     expect(visible("key_figures", ws([], []))).toBe(true);
+    expect(visible("health", ws([], []))).toBe(true);
+    expect(visible("priorities", ws([], []))).toBe(true);
     expect(visible("needs_you_now", ws([], []))).toBe(true);
+    // Today's Plan needs one of its sources; the by-area panel one of its areas.
+    expect(visible("plan", ws([], []))).toBe(false);
+    expect(visible("plan", ws(["daily_operations"], []))).toBe(true);
+    expect(visible("plan", ws(["rota"], ["rota.view"]))).toBe(true);
+    expect(visible("plan", ws(["events"], ["events.manage"]))).toBe(true);
+    expect(visible("health_areas", ws([], []))).toBe(false);
+    expect(visible("health_areas", ws(["maintenance"], []))).toBe(true);
   });
 });
 
+/** The markup of one KPI tile. */
+const tileOf = (html: string, key: string) => {
+  const start = html.lastIndexOf("<", html.indexOf(`data-tile="${key}"`));
+  const next = html.indexOf("data-tile=", start + 20);
+  return html.slice(start, next === -1 ? undefined : html.lastIndexOf("<", next));
+};
+const textOf = (html: string) => html.replace(/<[^>]*>/g, " ");
+
 describe("KeyFiguresCard", () => {
-  it("leads with the turquoise Needs you now card: open count, urgent pill and a named link", async () => {
+  it("shows the four board tiles in order: Arrivals, Departures, Covers, On Shift", async () => {
     const html = renderToStaticMarkup(await KeyFiguresCard({ ctx: ctx(ws([], [])) }));
-    const hero = html.indexOf("bg-hero");
-    expect(hero).toBeGreaterThan(-1);
-    expect(html).toContain("Needs you now");
-    // The figure is everything open; the urgent ones are a red pill beside the note.
-    expect(html).toMatch(/tabular-nums[^"]*">2<\/span>/);
-    expect(html).toMatch(/bg-danger-solid[^"]*">1 urgent<\/span>/);
-    expect(html).toContain("Open items in the Action Centre");
-    expect(html).toContain('href="/app/x/actions"');
-    expect(html).toContain('aria-label="Open the Action Centre"');
+    const keys = [...html.matchAll(/data-tile="([^"]+)"/g)].map((m) => m[1]);
+    expect(keys).toEqual(["arrivals", "departures", "covers", "onShift"]);
   });
 
-  it("links the hero to every property's items in All properties", async () => {
-    const html = renderToStaticMarkup(await KeyFiguresCard({ ctx: ctx(ws([], []), "all") }));
+  it("rooms tile shows Not connected when PMS is off, with no digit and no Set up link", async () => {
+    vi.mocked(data.loadPmsWindow).mockResolvedValueOnce(hidden);
+    const html = renderToStaticMarkup(
+      await KeyFiguresCard({ ctx: ctx(ws(["rota"], ["pms.manage"])) }),
+    );
+    for (const key of ["arrivals", "departures"]) {
+      const tile = tileOf(html, key);
+      expect(tile).toContain("Not connected");
+      expect(textOf(tile)).not.toMatch(/\d/);
+      expect(tile).not.toContain("settings/integrations");
+    }
+  });
+
+  it("shows today's hotel figures when the PMS gate is open, linking to Today", async () => {
+    const html = renderToStaticMarkup(
+      await KeyFiguresCard({ ctx: ctx(ws(["pms"], ["pms.view"])) }),
+    );
+    expect(tileOf(html, "arrivals")).toMatch(/tabular-nums[^"]*">23<\/span>/);
+    expect(tileOf(html, "departures")).toMatch(/tabular-nums[^"]*">18<\/span>/);
+    expect(tileOf(html, "arrivals")).toMatch(/^<a[^>]*href="\/app\/x\/today"/);
+  });
+
+  it("offers Set up to PMS managers when the gate is open but there are no figures today", async () => {
+    vi.mocked(data.loadPmsWindow).mockResolvedValueOnce({ data: [], error: null });
+    const html = renderToStaticMarkup(
+      await KeyFiguresCard({ ctx: ctx(ws(["pms"], ["pms.manage"])) }),
+    );
+    const tile = tileOf(html, "arrivals");
+    expect(tile).toContain("Not connected");
+    expect(tile).toContain('href="/app/x/settings/integrations"');
+    // No link inside a link: the tile itself is not a link when it holds Set up.
+    expect(html).not.toMatch(/<a[^>]*data-tile="arrivals"/);
+  });
+
+  it("labels covers as a forecast, and says No data without one", async () => {
+    vi.mocked(data.loadForecasts).mockResolvedValueOnce({
+      data: [{ location_id: "l1", day: "2026-12-06", covers: 138 }],
+      error: null,
+    });
+    const html = renderToStaticMarkup(
+      await KeyFiguresCard({ ctx: ctx(ws(["rota"], ["rota.manage"])) }),
+    );
+    expect(tileOf(html, "covers")).toContain("(forecast)");
+    expect(tileOf(html, "covers")).toMatch(/tabular-nums[^"]*">138<\/span>/);
+    const none = renderToStaticMarkup(await KeyFiguresCard({ ctx: ctx(ws([], [])) }));
+    expect(tileOf(none, "covers")).toContain("No data");
+    expect(textOf(tileOf(none, "covers"))).not.toMatch(/\d/);
+  });
+
+  it("shows On Shift as on now / rostered, with the words for screen readers", async () => {
+    vi.mocked(data.loadShiftsToday).mockResolvedValueOnce({
+      data: {
+        now: "2026-12-06T12:00:00Z",
+        timeOn: false,
+        shifts: [
+          {
+            id: "s1",
+            membership_id: "m1",
+            starts_at: "2026-12-06T09:00:00Z",
+            ends_at: "2026-12-06T17:00:00Z",
+          },
+          {
+            id: "s2",
+            membership_id: "m2",
+            starts_at: "2026-12-06T18:00:00Z",
+            ends_at: "2026-12-06T23:00:00Z",
+          },
+        ],
+        entries: [],
+        openBreaks: new Set(),
+        onLeave: new Set(),
+      },
+      error: null,
+    });
+    const html = renderToStaticMarkup(
+      await KeyFiguresCard({ ctx: ctx(ws(["rota"], ["rota.view"])) }),
+    );
+    const tile = tileOf(html, "onShift");
+    expect(tile).toContain("1 / 2");
+    expect(tile).toContain("1 on now of 2 rostered today");
+  });
+
+  it("says Unavailable when a read failed, never a number", async () => {
+    vi.mocked(data.loadPmsWindow).mockResolvedValueOnce({ data: null, error: "failed" });
+    const html = renderToStaticMarkup(
+      await KeyFiguresCard({ ctx: ctx(ws(["pms"], ["pms.view"])) }),
+    );
+    expect(tileOf(html, "arrivals")).toContain("Unavailable");
+  });
+});
+
+describe("KeyPrioritiesCard", () => {
+  it("shows the top three Action Centre items, each linking to its item, with the count line", async () => {
+    vi.mocked(actionList.getActionItems).mockResolvedValueOnce(
+      ["a", "b", "c", "d"].map((r, i) => ({ ...item(r, i === 0 ? 1 : 3), link: `/tasks/${r}` })),
+    );
+    const html = renderToStaticMarkup(await KeyPrioritiesCard({ ctx: ctx(ws([], [])) }));
+    expect(html).toMatch(/<h2[^>]*>Key Priorities<\/h2>/);
+    expect(html).toMatch(/<a[^>]*href="\/app\/x\/actions"[^>]*>4 actions need your attention<\/a>/);
+    expect(html.match(/data-priority/g)).toHaveLength(3);
+    for (const r of ["a", "b", "c"]) expect(html).toContain(`href="/app/x/tasks/${r}"`);
+    expect(html).not.toContain("/app/x/tasks/d");
+  });
+
+  it("links the count to every property's items in All properties", async () => {
+    const html = renderToStaticMarkup(await KeyPrioritiesCard({ ctx: ctx(ws([], []), "all") }));
     expect(html).toContain('href="/app/x/actions?scope=all"');
   });
 
   it("says so in words when nothing needs the person", async () => {
     vi.mocked(actionList.getActionItems).mockResolvedValueOnce([]);
-    const html = renderToStaticMarkup(await KeyFiguresCard({ ctx: ctx(ws([], [])) }));
-    expect(html).toContain("Nothing needs you right now");
-    expect(html).not.toContain("urgent");
+    const html = renderToStaticMarkup(await KeyPrioritiesCard({ ctx: ctx(ws([], [])) }));
+    expect(html).toContain("Nothing needs your attention right now");
+    expect(html).not.toContain("data-priority");
+    // The count line does not repeat it: it is the way into the Action Centre.
+    expect(html).toMatch(/<a[^>]*href="\/app\/x\/actions"[^>]*>Open the Action Centre<\/a>/);
   });
 
-  it("shows a dash and says so when the Action Centre cannot be read", async () => {
+  it("says the list could not be loaded instead of showing nothing", async () => {
     vi.mocked(actionList.getActionItems).mockResolvedValueOnce(null);
-    const html = renderToStaticMarkup(await KeyFiguresCard({ ctx: ctx(ws([], [])) }));
-    expect(html).toMatch(/tabular-nums[^"]*">—<\/span>/);
+    const html = renderToStaticMarkup(await KeyPrioritiesCard({ ctx: ctx(ws([], [])) }));
     expect(html).toContain("couldn&#x27;t be loaded");
+    expect(textOf(html)).not.toMatch(/\d+ actions?/);
   });
+});
 
-  it("puts the hero first, then each figure as its own card", async () => {
+describe("TodaysPlanCard", () => {
+  it("lists timed checks and links View calendar to the Overview calendar when it shows", async () => {
+    vi.mocked(data.loadChecksToday).mockResolvedValueOnce({
+      data: [
+        {
+          template_id: "t1",
+          template_name: "Opening checks",
+          category: "opening",
+          location_id: pmsRow.location_id,
+          location_name: "Kitchen",
+          due_time: "10:00:00",
+          run_id: null,
+          run_status: "completed",
+          is_overdue: false,
+          version_id: "v",
+        },
+      ],
+      error: null,
+    });
     const html = renderToStaticMarkup(
-      await KeyFiguresCard({ ctx: ctx(ws(["pms"], ["pms.view"])) }),
+      await TodaysPlanCard({ ctx: ctx(ws(["daily_operations", "rota"], ["rota.view"])) }),
     );
-    expect(html.indexOf("bg-hero")).toBeLessThan(html.indexOf("data-tile"));
-    expect(html).toContain("shadow-card");
+    expect(html).toMatch(/<h2[^>]*>Today&#x27;s Plan<\/h2>/);
+    expect(html).toContain("10:00");
+    expect(html).toContain("Opening checks");
+    expect(html).toContain('aria-label="Done"');
+    expect(html).toContain('href="/app/x/checklists"');
+    expect(html).toContain('href="#overview-calendar"');
   });
 
-  it("lets the last card fill the row on tablets when the cards don't pair up", async () => {
-    const SPAN = "sm:col-span-2 lg:col-span-1";
-    // Hero alone: it spans.
-    vi.mocked(data.loadPmsWindow).mockResolvedValueOnce(hidden);
-    const alone = renderToStaticMarkup(await KeyFiguresCard({ ctx: ctx(ws([], [])) }));
-    expect(alone).toMatch(new RegExp(`relative min-w-0 ${SPAN}`));
-    // Hero and one tile pair up: nothing spans.
-    const paired = renderToStaticMarkup(await KeyFiguresCard({ ctx: ctx(ws([], [])) }));
-    expect(paired).not.toContain("sm:col-span-2");
-    // Hero and two tiles: the last tile spans, the hero does not.
+  it("leaves View calendar out when the calendar is not on the Overview", async () => {
+    const html = renderToStaticMarkup(
+      await TodaysPlanCard({ ctx: ctx(ws(["daily_operations"], [])) }),
+    );
+    expect(html).not.toContain("#overview-calendar");
+    expect(html).toContain("Nothing timed for today");
+  });
+});
+
+describe("CoversForecastCard", () => {
+  const forecastWs = ws(["rota"], ["rota.manage"]);
+
+  it("covers chart is daily, never hourly: the x labels are weekday names", async () => {
+    vi.mocked(data.loadForecasts).mockResolvedValueOnce({
+      data: [
+        { location_id: "l1", day: "2026-12-06", covers: 80 },
+        { location_id: "l1", day: "2026-12-07", covers: 58 },
+        { location_id: "l1", day: "2026-12-12", covers: 140 },
+      ],
+      error: null,
+    });
+    const html = renderToStaticMarkup(await CoversForecastCard({ ctx: ctx(forecastWs) }));
+    expect(html).toContain("Covers Forecast");
+    const labels = [...html.matchAll(/<text[^>]*text-anchor="middle"[^>]*>([^<]+)<\/text>/g)].map(
+      (m) => m[1],
+    );
+    expect(labels).toEqual(["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]);
+    expect(html).not.toMatch(/\d{1,2}:\d{2}/);
+  });
+
+  it("shows the week's total", async () => {
+    vi.mocked(data.loadForecasts).mockResolvedValueOnce({
+      data: [
+        { location_id: "l1", day: "2026-12-06", covers: 80 },
+        { location_id: "l2", day: "2026-12-07", covers: 58 },
+      ],
+      error: null,
+    });
+    const html = renderToStaticMarkup(await CoversForecastCard({ ctx: ctx(forecastWs) }));
+    expect(textOf(html).replace(/\s+/g, " ")).toContain("Total: 138");
+  });
+
+  it("shows No covers forecast set without a forecast, and no total", async () => {
     vi.mocked(data.loadForecasts).mockResolvedValueOnce({ data: [], error: null });
-    vi.mocked(data.loadEventsToday).mockResolvedValueOnce({ data: [], error: null });
-    const three = renderToStaticMarkup(await KeyFiguresCard({ ctx: ctx(ws([], [])) }));
-    expect(three.match(/sm:col-span-2/g)).toHaveLength(1);
-    expect(three.lastIndexOf("sm:col-span-2")).toBeGreaterThan(
-      three.lastIndexOf('data-tile="arrivals"'),
-    );
+    const html = renderToStaticMarkup(await CoversForecastCard({ ctx: ctx(forecastWs) }));
+    expect(html).toContain("No covers forecast set");
+    expect(html).not.toContain("Total:");
+    expect(html).not.toContain("<svg");
   });
 
-  it("shows only the hotel tile when only the hotel figures are allowed, with occupancy", async () => {
-    const html = renderToStaticMarkup(
-      await KeyFiguresCard({ ctx: ctx(ws(["pms"], ["pms.view"])) }),
-    );
-    expect(html.match(/data-tile=/g)).toHaveLength(1);
-    expect(html).toContain("Arrivals");
-    expect(html).toContain("72% occupied");
-    expect(html).toContain("Departures: <b");
-  });
-
-  it("says so when today's events cannot be read, beside the covers tile", async () => {
-    vi.mocked(data.loadForecasts).mockResolvedValueOnce({ data: [], error: null });
-    vi.mocked(data.loadEventsToday).mockResolvedValueOnce({ data: null, error: "failed" });
-    const html = renderToStaticMarkup(
-      await KeyFiguresCard({
-        ctx: ctx(ws(["rota", "events"], ["rota.manage", "events.manage"])),
-      }),
-    );
-    expect(html).toContain('data-tile="covers"');
-    expect(html).toContain("Some key figures couldn&#x27;t be loaded");
-  });
-
-  it("never shows occupancy for all properties", async () => {
-    const html = renderToStaticMarkup(
-      await KeyFiguresCard({ ctx: ctx(ws(["pms"], ["pms.view"]), "all") }),
-    );
-    expect(html).not.toMatch(/\d+% occupied/);
-    expect(html).toContain("35 rooms occupied");
+  it("is hidden without the covers gate", async () => {
+    expect(await CoversForecastCard({ ctx: ctx(ws([], [])) })).toBeNull();
   });
 });
 
@@ -451,6 +603,18 @@ describe("ManagerAssistantCard", () => {
     const html = renderToStaticMarkup(await ManagerAssistantCard({ ctx: ctx(assistantWs()) }));
     expect(html).not.toMatch(/\d+ items? needs?/);
     expect(html).toContain("Ask about your records");
+  });
+
+  it("offers a briefing in the fallback only to people who have Briefings", async () => {
+    vi.mocked(actionList.getActionItems).mockResolvedValueOnce(null);
+    const without = renderToStaticMarkup(await ManagerAssistantCard({ ctx: ctx(assistantWs()) }));
+    expect(without).toContain("Ask about your records");
+    expect(without.toLowerCase()).not.toContain("briefing");
+    vi.mocked(actionList.getActionItems).mockResolvedValueOnce(null);
+    const withIt = renderToStaticMarkup(
+      await ManagerAssistantCard({ ctx: ctx(assistantWs(["assistant", "briefings"])) }),
+    );
+    expect(withIt).toContain("get today&#x27;s full briefing");
   });
 
   it("opens the Briefing when the person has Briefings, and still offers the Assistant", async () => {

@@ -3,14 +3,15 @@ import type { Loaded, ShiftsToday } from "./data";
 import { coversByDay, pmsToday, shiftCounts } from "./shape";
 
 /**
- * Today's four headline figures for N3.2's desktop KPI row (nothing renders it yet): Arrivals,
+ * Today's four headline figures for the Overview KPI row (`key-figures.tsx`): Arrivals,
  * Departures, Covers and On Shift. Pure: it shapes what `data.ts` already
  * loaded, so it adds no query.
  *
  * Missing figures are never invented (StatTile's states): `missing` names why, and `value` is
  * then null. A real 0 stays 0.
  * - Arrivals and Departures: today's hotel figures when the PMS gate is open and figures exist;
- *   otherwise "Not connected", with a Set up link only for people who manage the PMS. A failed
+ *   otherwise "Not connected", with a Set up link only when the PMS gate is open and the person
+ *   manages the PMS (the integrations page needs the module on). A failed
  *   read is "Unavailable".
  * - Covers: today's forecast covers (rota forecasts), or "No data".
  * - On Shift: on now / rostered today, from the shift loader, or "No data".
@@ -49,8 +50,12 @@ export function quickFigures(input: {
     value: hotel ? hotel[key] : null,
     missing: pmsMissing,
     href: pms.error === "hidden" ? null : `${base}/today`,
+    // Only with the PMS gate open: settings/integrations needs the module on (requireModule),
+    // so with the module off the link would lead nowhere.
     setUpHref:
-      pmsMissing === "notConnected" && canManagePms ? `${base}/settings/integrations` : null,
+      pmsMissing === "notConnected" && pms.error !== "hidden" && canManagePms
+        ? `${base}/settings/integrations`
+        : null,
   });
 
   const covers = forecasts.data ? coversByDay(forecasts.data, [today])[0].covers : null;

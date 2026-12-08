@@ -61,9 +61,11 @@ test("Phase 3: daily operations, procedures, handovers, tasks and the Action Cen
     await page.waitForURL(`**/app/${slug}`);
     await grantAllModules(page, slug);
     await page.goto(`/app/${slug}`);
-    // The redesigned overview leads with "Needs you now" and a link to the Action Centre.
-    await expect(page.getByRole("heading", { name: "Needs you now" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Open the Action Centre" })).toBeVisible();
+    // The navy Overview (N3.2) has Key Priorities, whose count links to the Action Centre.
+    await expect(page.getByRole("heading", { name: "Key Priorities" })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: /needs? your attention|Open the Action Centre/ }),
+    ).toBeVisible();
 
     // The platform admin granted every module, so Tasks is on.
     await page.goto(`/app/${slug}/settings/modules`);

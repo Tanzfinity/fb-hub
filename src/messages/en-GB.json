@@ -552,29 +552,51 @@
         "openAssistant": "Open Manager Assistant"
       },
       "keyFigures": {
-        "label": "Key figures",
+        "label": "Today's figures",
         "arrivals": "Arrivals",
-        "today": "(today)",
-        "departures": "Departures: <b>{count}</b>",
-        "noFigures": "No hotel figures for today",
-        "occupied": "{pct}% occupied",
-        "roomsOccupied": "{count, plural, one {# room occupied} other {# rooms occupied}}",
+        "departures": "Departures",
         "covers": "Covers",
-        "forecastToday": "(forecast today)",
-        "noForecast": "No forecast",
-        "eventPill": "{type} {guests}",
-        "eventsToday": "Events today: <b>{count}</b>, {guests, plural, one {# guest} other {# guests}}",
-        "onShift": "On shift",
-        "now": "(now)",
-        "late": "{count} late",
-        "onRota": "On the rota today: <b>{count}</b>",
-        "loadFailed": "Some key figures couldn't be loaded. Refresh the page to try again.",
-        "heroTitle": "Needs you now",
-        "heroUrgent": "{count} urgent",
-        "heroNote": "Open items in the Action Centre",
-        "heroNone": "Nothing needs you right now",
-        "heroLink": "Open the Action Centre",
-        "heroFailed": "The Action Centre couldn't be loaded. Refresh the page to try again."
+        "forecast": "(forecast)",
+        "onShift": "On Shift",
+        "onShiftValue": "{now} on now of {rostered} rostered today",
+        "onShiftNote": "On now / rostered"
+      },
+      "health": {
+        "title": "Operational Health",
+        "notCalculated": "Not calculated yet",
+        "byArea": "Operational Health by Area",
+        "areasLabel": "Areas",
+        "areas": {
+          "foodSafety": "Food safety",
+          "cleaning": "Cleaning",
+          "staffing": "Staffing",
+          "maintenance": "Maintenance"
+        }
+      },
+      "priorities": {
+        "title": "Key Priorities",
+        "count": "{count, plural, =0 {Open the Action Centre} one {# action needs your attention} other {# actions need your attention}}",
+        "empty": "Nothing needs your attention right now.",
+        "label": "Top priorities"
+      },
+      "plan": {
+        "title": "Today's Plan",
+        "label": "Today's timed items",
+        "viewCalendar": "View calendar",
+        "empty": "Nothing timed for today.",
+        "more": "{count, plural, one {# more item today} other {# more items today}}",
+        "done": "Done",
+        "eventGuests": "({count, plural, one {# cover} other {# covers}})",
+        "shiftsStart": "{count, plural, one {# shift starts} other {# shifts start}}",
+        "loadFailed": "Part of today's plan couldn't be loaded. Refresh the page to try again."
+      },
+      "coversForecast": {
+        "title": "Covers Forecast",
+        "period": "Next 7 days, by day",
+        "total": "Total:",
+        "empty": "No covers forecast set",
+        "summary": "Forecast covers each day for the next 7 days: {list}. Total {total}.",
+        "table": "Forecast covers each day, next 7 days"
       },
       "glance": {
         "title": "Today at a glance",
@@ -591,7 +613,6 @@
       "charts": {
         "checksDone": "Checks done",
         "checksOnTime": "Checks on time",
-        "covers": "Covers",
         "rooms": "Rooms",
         "last7": "Last 7 days",
         "next7": "Next 7 days",
@@ -606,15 +627,11 @@
         "arrivals": "Arrivals",
         "departures": "Departures",
         "checksSummary": "{title} each day over the last 7 days: {list}.",
-        "coversSummary": "Forecast covers for the next 7 days: {list}.",
         "roomsSummary": "Rooms for the next 7 days at {scope}: {list}.",
         "roomsDay": "{day} {occupied} occupied, {arrivals} arriving, {departures} departing",
-        "coversCallout": "{count} today",
         "checksTable": "{title}, last 7 days",
-        "coversTable": "Forecast covers, next 7 days",
         "roomsTable": "Rooms, next 7 days",
         "noChecks": "No checks were due in the last 7 days.",
-        "noCovers": "No covers forecast for the next 7 days.",
         "noRooms": "No hotel figures for the next 7 days.",
         "loadFailed": "This chart couldn't be loaded. Refresh the page to try again."
       },

@@ -91,11 +91,21 @@ describe("quickFigures", () => {
     expect(f.arrivals).toMatchObject({ value: null, missing: "notConnected" });
   });
 
-  it("offers Set up only to people who manage the PMS", () => {
-    const off = byKey(quickFigures(input({ canManagePms: true })));
-    expect(off.arrivals.setUpHref).toBe(`${base}/settings/integrations`);
+  it("offers Set up only when the PMS gate is open and the person manages the PMS", () => {
+    // Gate open (module on, may see figures), no figures for today: Set up for managers.
+    const managed = byKey(quickFigures(input({ pms: ok([]), canManagePms: true })));
+    expect(managed.arrivals.setUpHref).toBe(`${base}/settings/integrations`);
+    expect(managed.departures.setUpHref).toBe(`${base}/settings/integrations`);
     const noFigures = byKey(quickFigures(input({ pms: ok([]), canManagePms: false })));
     expect(noFigures.arrivals.setUpHref).toBeNull();
+  });
+
+  it("never offers Set up when the PMS module is off (the integrations page would 404)", () => {
+    // settings/integrations calls requireModule("pms"): with the module off the link is dead.
+    const off = byKey(quickFigures(input({ pms: hidden, canManagePms: true })));
+    for (const k of ["arrivals", "departures"]) {
+      expect(off[k]).toMatchObject({ missing: "notConnected", setUpHref: null, href: null });
+    }
   });
 
   it("says Unavailable when a read failed, never a number", () => {

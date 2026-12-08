@@ -58,3 +58,6 @@ export function shiftMonth(month: string, by: -1 | 1): string {
   const d = new Date(Date.UTC(y, m - 1 + by, 1));
   return d.toISOString().slice(0, 7);
 }
+
+/** The id of the Overview's calendar card, which Today's Plan links to ("View calendar"). */
+export const CALENDAR_ANCHOR = "overview-calendar";

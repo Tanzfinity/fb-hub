@@ -1,0 +1,46 @@
+import type { DashCard } from "./registry";
+
+/**
+ * Below 768 px everything is one column, in the phone board's order (08/12/2026): the navy
+ * hero, Operational Health, Key Priorities, the Manager Assistant card; then today's figures
+ * (2 x 2), Today's Plan, the rest of the board, and the cards that are not on the board.
+ */
+export const PHONE_ORDER: Record<DashCard["key"], string> = {
+  header: "order-0",
+  health: "order-1",
+  priorities: "order-2",
+  assistant: "order-3",
+  key_figures: "order-4",
+  plan: "order-5",
+  health_areas: "order-6",
+  covers_forecast: "order-7",
+  today_glance: "order-8",
+  needs_you_now: "order-9",
+  food_safety: "order-10",
+  calendar: "order-11",
+  checks_week: "order-12",
+  rooms_week: "order-13",
+  more: "order-14",
+};
+
+/**
+ * The height each card will have, so streaming in does not shift the page. The header is the
+ * phone hero (about 250 px) below 768 px and the greeting band above it.
+ */
+export const SKELETON: Record<DashCard["key"], string> = {
+  header: "h-[250px] md:h-[84px]",
+  assistant: "h-[132px]",
+  health: "h-[112px] sm:h-[128px]",
+  key_figures: "h-[280px] xl:h-[132px]",
+  priorities: "h-[300px]",
+  plan: "h-[300px]",
+  health_areas: "h-[220px]",
+  covers_forecast: "h-[320px]",
+  today_glance: "h-[150px]",
+  checks_week: "h-[300px]",
+  rooms_week: "h-[320px]",
+  needs_you_now: "h-[560px]",
+  calendar: "h-[440px]",
+  food_safety: "h-[440px]",
+  more: "h-64",
+};

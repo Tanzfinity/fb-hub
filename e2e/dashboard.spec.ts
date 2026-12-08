@@ -76,7 +76,7 @@ test("Dashboard: menu groups, jump box, overview, small screen and accessibility
   });
 
   await test.step("the overview shows its headings and the glance list", async () => {
-    await expect(page.getByRole("heading", { name: "Needs you now" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Key Priorities" })).toBeVisible();
     await expect(page.getByRole("list", { name: "Today at a glance" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Dashboard settings" })).toBeVisible();
   });
@@ -134,7 +134,7 @@ test("Dashboard: menu groups, jump box, overview, small screen and accessibility
         await page.setViewportSize({ width, height: width < 600 ? 800 : 900 });
         await page.goto(`/app/${slug}`);
         await setTheme(page, theme);
-        await expect(page.getByRole("heading", { name: "Needs you now" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Key Priorities" })).toBeVisible();
         const dims = await page.evaluate(() => ({
           sw: document.documentElement.scrollWidth,
           iw: window.innerWidth,

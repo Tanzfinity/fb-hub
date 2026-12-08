@@ -2,7 +2,6 @@ import { getTranslations } from "next-intl/server";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
 import { BarChart } from "@/components/charts/bar-chart";
-import { LineChart } from "@/components/charts/line-chart";
 import { GroupedBarChart } from "@/components/charts/grouped-bar-chart";
 import { chartScale, percentTicks } from "@/components/charts/scale";
 import type { DashCtx } from "./registry";
@@ -90,52 +89,74 @@ export async function ChecksWeekCard({ ctx }: { ctx: DashCtx }) {
   );
 }
 
-/** Forecast covers for today and the next six days. */
-export async function CoversWeekCard({ ctx }: { ctx: DashCtx }) {
-  const t = await getTranslations("app.dashboard.charts");
+const WEEKDAY = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" });
+
+/**
+ * Covers Forecast (approved boards, 08/12/2026): the rota's forecast covers for each day from
+ * today to six days ahead (the window `loadForecasts` already reads), as bars labelled with
+ * weekday names, and the total. The data is daily, so the board's hourly axis is a recorded
+ * deviation. Rota managers only (the forecasts are theirs), as before.
+ */
+export async function CoversForecastCard({ ctx }: { ctx: DashCtx }) {
   const rows = await loadForecasts(ctx.ws, ctx.scope, ctx.today);
   if (rows.error === "hidden") return null;
-  if (!rows.data)
-    return (
-      <ChartCard title={t("covers")} period={t("next7")}>
-        <Alert tone="warning">{t("loadFailed")}</Alert>
-      </ChartCard>
-    );
-  const days = coversByDay(rows.data, weekWindow(ctx.today, "ahead"));
-  if (days.every((d) => d.covers === null))
-    return (
-      <ChartCard title={t("covers")} period={t("next7")}>
-        {empty(t("noCovers"))}
-      </ChartCard>
-    );
-  const data = days.map((d) => ({
-    label: dayLabel(d.day, ctx.today, t("today")),
-    value: d.covers,
-    highlight: d.day === ctx.today,
-  }));
-  const scale = chartScale(Math.max(...days.map((d) => d.covers ?? 0)));
-  const todayValue = days[0].covers;
+  const t = await getTranslations("app.dashboard.charts");
+  const tf = await getTranslations("app.dashboard.coversForecast");
+  const days = rows.data ? coversByDay(rows.data, weekWindow(ctx.today, "ahead")) : [];
+  const known = days.filter((d) => d.covers !== null);
+  const total = known.reduce((n, d) => n + (d.covers ?? 0), 0);
+
   return (
-    <ChartCard title={t("covers")} period={t("next7")}>
-      <LineChart
-        data={data}
-        max={scale.max}
-        ticks={scale.ticks}
-        format={String}
-        summary={t("coversSummary", {
-          list: data.map((d) => `${d.label} ${d.value ?? t("noData")}`).join(", "),
-        })}
-        table={{ caption: t("coversTable"), columns: [t("day"), t("forecast")] }}
-        labels={labelsOf(t)}
-        area
-        tone="covers"
-        callout={
-          todayValue === null
-            ? undefined
-            : { index: 0, text: t("coversCallout", { count: todayValue }) }
+    <Card className="flex h-full min-w-0 flex-col">
+      <CardHeader
+        className="pb-2"
+        action={
+          rows.data && known.length > 0 ? (
+            <span className="bg-surface-muted inline-flex items-baseline gap-1.5 rounded-[10px] px-3 py-1 text-sm">
+              {tf("total")} <b className="text-lg font-bold tabular-nums">{total}</b>
+            </span>
+          ) : undefined
         }
-      />
-    </ChartCard>
+      >
+        <CardTitle className="sm:text-xl">{tf("title")}</CardTitle>
+        <p className="text-muted-foreground text-xs">{tf("period")}</p>
+      </CardHeader>
+      <CardContent className="flex-1">
+        {!rows.data ? (
+          <Alert tone="warning">{t("loadFailed")}</Alert>
+        ) : known.length === 0 ? (
+          empty(tf("empty"))
+        ) : (
+          (() => {
+            const data = days.map((d) => ({
+              label: WEEKDAY.format(new Date(`${d.day}T12:00:00Z`)),
+              value: d.covers,
+              highlight: d.day === ctx.today,
+            }));
+            const scale = chartScale(Math.max(...known.map((d) => d.covers ?? 0)));
+            return (
+              <BarChart
+                data={data}
+                max={scale.max}
+                ticks={scale.ticks}
+                format={String}
+                summary={tf("summary", {
+                  list: data
+                    .map(
+                      (d, i) =>
+                        `${d.label}${i === 0 ? ` (${t("today")})` : ""} ${d.value ?? t("noData")}`,
+                    )
+                    .join(", "),
+                  total,
+                })}
+                table={{ caption: tf("table"), columns: [t("day"), t("forecast")] }}
+                labels={labelsOf(t)}
+              />
+            );
+          })()
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
