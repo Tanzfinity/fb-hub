@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Local test database and CI on Postgres 17: 08/12/2026
+
+- `scripts/db-local` takes `PG_MAJOR=17` (or `PG_BIN`), with 16 as the fallback; `test.sh` ends with the server version and total time; the CI `database` job runs every migration and suite on 17 and 16, installed from the PostgreSQL apt repository (not yet run on GitHub: CI runs only on pull requests and pushes to `main`). `up.sh` no longer uses a `pg_config` from another major to find the extension directory. Locally, all 209 migrations and 59/59 suites pass with identical results on 16.15 and 17.12 (17 from a third-party npm build, because the PostgreSQL apt repository is blocked in this cloud session).
+
 ### Backend: report speed-ups, business events, daily metrics and job queue: 08/12/2026
 - Business event spine: `public.business_events`, partitioned by month and append-only, written by triggers in the same transaction when a checklist is completed, a temperature reading is out of range, an issue is reported, a task is completed, a shift is published or unpublished (or a published shift deleted), and leave is approved or cancelled. Payloads hold identifiers, codes, times and counts only. Each kind is readable under its source record's module, permission and scope rules, applied as the record was when the event was written.
 - Job queue `private.jobs` with idempotency keys, leases, exponential back-off and dead letters, fed by outbox handlers on business events.

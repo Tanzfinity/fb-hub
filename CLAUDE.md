@@ -61,7 +61,7 @@ NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt pnpm start   #
 pnpm exec playwright test e2e/<spec>.spec.ts --trace off   # Playwright specs; need E2E_OWNER_* / E2E_STAFF_* test accounts in a development project
 # Never `pnpm e2e -- …`: the extra `--` makes Playwright drop the file list and run every spec, including ones that write data. Check the "Running N tests" line.
 ```
-Local database harness: `scripts/db-local/up.sh --migrate` (fresh cluster, every migration), `scripts/db-local/test.sh [suite …]` (SQL suites), `scripts/db-local/down.sh` (stop and delete); see `scripts/db-local/README.md`. It runs PostgreSQL 16 with stand-ins for Supabase's auth, storage, Vault, pg_cron and pg_net, so it is not a substitute for checks on real Supabase (Postgres 17).
+Local database harness: `scripts/db-local/up.sh --migrate` (fresh cluster, every migration), `scripts/db-local/test.sh [suite …]` (SQL suites), `scripts/db-local/down.sh` (stop and delete); see `scripts/db-local/README.md`. It runs PostgreSQL 17 when installed (`PG_MAJOR=17` or `PG_BIN`, matching live; 16 is the fallback) with stand-ins for Supabase's auth, storage, Vault, pg_cron and pg_net, so it is not a substitute for checks on real Supabase. CI's `database` job runs it on 17 and 16.
 
 SQL suites (`supabase/tests/*.sql`) are self-rolling-back `do` blocks: run them through the Supabase MCP `execute_sql` and expect `… TESTS PASSED (n/n)` as the raised message.
 
