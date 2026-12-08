@@ -10,9 +10,9 @@
 -- templates are created through the app's own function first. Idempotent: does nothing if
 -- the business exists.
 --
--- Volumes (per year): ~6,500 checklist runs and ~33,000 responses, ~17,500 temperature
+-- Volumes (per year): ~4,000 checklist runs and ~20,000 responses, ~17,500 temperature
 -- readings, ~7,300 tasks, ~1,100 issues, ~1,000 corrective actions, ~3,300 handovers,
--- ~1,100 briefings with acknowledgements, ~15,000 shifts and time entries, cleaning sign-offs
+-- ~1,100 briefings with 11,000 acknowledgements, ~16,000 shifts and time entries, cleaning sign-offs
 -- and deliveries.
 --
 -- After seeding, measure as the owner:
@@ -29,8 +29,7 @@ declare
   v_locs uuid[];
   v_loc uuid;
   v_tpl uuid;
-  i int;
-  d int;
+  v_i int;
 begin
   if exists (select 1 from public.organisations where slug = 'perf-seed') then
     raise notice 'perf seed already present';
@@ -65,7 +64,7 @@ begin
   insert into public.departments (organisation_id, location_id, name, kind)
   select v_org, l, k.name, k.kind
   from unnest(v_locs) l
-  cross join (values ('Kitchen', 'kitchen'), ('Bar', 'bar'), ('Front of house', 'front_of_house')) k(name, kind);
+  cross join (values ('Kitchen', 'kitchen'), ('Bar', 'bar'), ('Front of house', 'foh')) k(name, kind);
 
   -- Staff: people 1–3 general managers (one per site), 4–12 department managers, the rest team
   insert into public.memberships (organisation_id, user_id, role_id)
@@ -89,10 +88,10 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', v_owner, 'role', 'authenticated')::text, true);
   set local role authenticated;
   foreach v_loc in array v_locs loop
-    for i in 1..4 loop
-      v_tpl := public.save_checklist_template(v_org, null, v_loc, 'Perf checklist ' || i, null,
-        case when i <= 2 then 'opening' else 'closing' end, 'daily', '{1,2,3,4,5,6,7}',
-        case when i <= 2 then time '11:00' else time '23:00' end,
+    for v_i in 1..4 loop
+      v_tpl := public.save_checklist_template(v_org, null, v_loc, 'Perf checklist ' || v_i, null,
+        case when v_i <= 2 then 'opening' else 'closing' end, 'daily', '{1,2,3,4,5,6,7}',
+        case when v_i <= 2 then time '11:00' else time '23:00' end,
         '[{"kind":"temperature","label":"Fridge","min":"0","max":"5","unit":"°C"},
           {"kind":"check","label":"Surfaces clean"},{"kind":"check","label":"Bins emptied"},
           {"kind":"check","label":"Floors"},{"kind":"number","label":"Covers"}]'::jsonb);
@@ -105,7 +104,9 @@ begin
   update public.organisations set created_at = now() - make_interval(days => v_days + 10) where id = v_org;
   update public.locations set created_at = now() - make_interval(days => v_days + 10) where organisation_id = v_org;
   update public.checklist_templates set created_at = now() - make_interval(days => v_days + 5) where organisation_id = v_org;
-  update public.memberships set created_at = now() - make_interval(days => v_days + 5) where organisation_id = v_org;
+  update public.memberships set created_at = now() - make_interval(days => v_days + 5),
+         joined_at = now() - make_interval(days => v_days + 5), starts_on = current_date - v_days - 5
+   where organisation_id = v_org;
 
   -- Checklist runs: every template, every day; 92 % completed, 3 % of temperatures out of range
   insert into public.checklist_runs (organisation_id, location_id, template_id, version_id, run_date, is_scheduled,
@@ -199,7 +200,7 @@ begin
          (current_date - d) + make_interval(hours => 8 + s * 8)
   from public.fs_equipment e
   cross join generate_series(0, v_days) d cross join generate_series(0, 1) s
-  cross join lateral (select case when random() < 0.03 then 8.0 else 3.0 end::numeric(4,1) as r) x
+  cross join lateral (select case when random() < 0.03 + 0 * d then 8.0 else 3.0 end::numeric(4,1) as r) x
   where e.organisation_id = v_org and random() < 0.95;
   insert into public.fs_cleaning_tasks (organisation_id, location_id, title, frequency, starts_on, created_by, created_at, updated_at)
   select v_org, l, 'Perf clean ' || g, (array['daily', 'daily', 'weekly', 'monthly'])[1 + g % 4],
@@ -212,11 +213,12 @@ begin
   cross join lateral (select private.fs_period_start(t.frequency, current_date - d) as ps) p
   where t.organisation_id = v_org and random() < 0.9;
   insert into public.fs_deliveries (organisation_id, location_id, supplier_name, packaging_ok, dates_ok, outcome,
-                                    recorded_by, recorded_at)
-  select v_org, l, 'Perf supplier', true, true,
-         case when random() < 0.05 then 'rejected' when random() < 0.1 then 'accepted_with_issue' else 'accepted' end,
-         v_owner, (current_date - d) + time '07:30'
-  from unnest(v_locs) l cross join generate_series(1, v_days) d;
+                                    issue, recorded_by, recorded_at)
+  select v_org, l, 'Perf supplier', true, true, o.outcome,
+         case when o.outcome <> 'accepted' then 'Perf issue' end, v_owner, (current_date - d) + time '07:30'
+  from unnest(v_locs) l cross join generate_series(1, v_days) d
+  cross join lateral (select case when random() < 0.05 + 0 * d then 'rejected' when random() < 0.1 then 'accepted_with_issue'
+                                  else 'accepted' end as outcome) o;
 
   -- Rota: each person ~5 shifts a week, published, with clock records for the past
   insert into public.shifts (organisation_id, location_id, department_id, membership_id, starts_at, ends_at,
