@@ -2,6 +2,7 @@ import "server-only";
 import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import type { PostgrestError } from "@supabase/supabase-js";
+import { getLogger, logger, newRequestId, withLogger } from "@/lib/log";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "./action-result";
 import type { ModuleKey } from "./modules";
@@ -44,26 +45,36 @@ export async function runAction(
   const t = (await getTranslations(options.namespace as never)) as unknown as Translate;
   const slug =
     formData instanceof FormData ? String(formData.get("orgSlug") ?? "") : formData.orgSlug;
+  // Failures are logged with ids only, never the action's input values.
+  let log = logger.child({
+    requestId: newRequestId(),
+    orgSlug: slug,
+    action: options.namespace,
+    module: options.module,
+  });
   try {
     const ws = await getWorkspace(slug);
+    log = log.child({ organisationId: ws.organisation.id });
     if (options.module && !ws.enabledModules.has(options.module)) {
       throw new ActionError(common("moduleOff"));
     }
     (options.permissions ?? []).forEach((p) => requirePermission(ws, p));
     const supabase = await createClient();
     const base = `/app/${ws.organisation.slug}`;
-    const result = await fn({ ws, supabase, t, base });
+    const result = await withLogger(log, () => fn({ ws, supabase, t, base }));
     if (options.revalidate !== false) revalidatePath(base, "layout");
     return { status: "success", message: common("saved"), ...result, at: Date.now() };
   } catch (error) {
     if (isNextControlFlow(error)) throw error;
     if (error instanceof ForbiddenError) {
+      log.warn("action.forbidden", { permissions: options.permissions });
       return { status: "error", message: common("forbidden"), at: Date.now() };
     }
     if (error instanceof ActionError) {
+      log.debug("action.rejected");
       return { status: "error", message: error.message, at: Date.now() };
     }
-    console.error("[action] unexpected error", { message: (error as Error)?.message });
+    log.error("action.failed", { error });
     return { status: "error", message: common("generic"), at: Date.now() };
   }
 }
@@ -81,7 +92,7 @@ export async function throwDbError(error: PostgrestError): Promise<never> {
   if (error.code === "23505") throw new ActionError(common("duplicate"));
   if (error.code === "42501") throw new ActionError(common("forbidden"));
   if (error.code === "23514" || error.code === "22P02") throw new ActionError(common("invalid"));
-  console.error("[action] database error", { code: error.code });
+  getLogger().error("action.db_error", { code: error.code });
   throw new ActionError(common("generic"));
 }
 
