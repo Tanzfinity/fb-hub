@@ -34,14 +34,13 @@ export async function KeyPrioritiesCard({ ctx }: { ctx: DashCtx }) {
       <div className="flex flex-wrap items-center justify-between gap-x-3">
         <h2 className="text-lg leading-6 font-semibold tracking-tight sm:text-xl">{t("title")}</h2>
         {/* The count is the way into the Action Centre (as the old Needs you now card was). */}
-        {summary ? (
-          <Link
-            href={`${base}/actions${scope.mode === "all" ? "?scope=all" : ""}`}
-            className="text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center text-sm underline-offset-2 hover:underline"
-          >
-            {t("count", { count: summary.open.length })}
-          </Link>
-        ) : null}
+        {/* Shown when the list cannot be read too ("Open the Action Centre"), as the old card was. */}
+        <Link
+          href={`${base}/actions${scope.mode === "all" ? "?scope=all" : ""}`}
+          className="text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center text-sm underline-offset-2 hover:underline"
+        >
+          {t("count", { count: summary?.open.length ?? 0 })}
+        </Link>
       </div>
       {!summary ? (
         <Alert tone="warning" className="my-3">

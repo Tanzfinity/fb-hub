@@ -114,6 +114,12 @@ export async function CoversForecastCard({ ctx }: { ctx: DashCtx }) {
           rows.data && known.length > 0 ? (
             <span className="bg-surface-muted inline-flex items-baseline gap-1.5 rounded-[10px] px-3 py-1 text-sm">
               {tf("total")} <b className="text-lg font-bold tabular-nums">{total}</b>
+              {/* A total over some days only says so: it is not the week's total. */}
+              {known.length < days.length ? (
+                <span className="text-muted-foreground text-xs">
+                  {tf("partial", { known: known.length, days: days.length })}
+                </span>
+              ) : null}
             </span>
           ) : undefined
         }
@@ -140,17 +146,20 @@ export async function CoversForecastCard({ ctx }: { ctx: DashCtx }) {
                 max={scale.max}
                 ticks={scale.ticks}
                 format={String}
-                summary={tf("summary", {
+                summary={tf(known.length < days.length ? "summaryPartial" : "summary", {
                   list: data
                     .map(
                       (d, i) =>
-                        `${d.label}${i === 0 ? ` (${t("today")})` : ""} ${d.value ?? t("noData")}`,
+                        `${d.label}${i === 0 ? ` (${t("today")})` : ""} ${d.value ?? tf("noForecast")}`,
                     )
                     .join(", "),
                   total,
+                  known: known.length,
+                  days: days.length,
                 })}
                 table={{ caption: tf("table"), columns: [t("day"), t("forecast")] }}
-                labels={labelsOf(t)}
+                labels={{ toggle: t("showTable"), noData: tf("noForecast") }}
+                markMissing
               />
             );
           })()

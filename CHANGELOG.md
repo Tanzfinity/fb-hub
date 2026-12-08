@@ -13,6 +13,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - Covers Forecast: forecast covers per day for today and the next six days as bars with weekday labels and the total, or "No covers forecast set". It replaces the covers line chart. The board's hourly axis is not used: the forecasts are daily.
 - The Manager Assistant card's fallback sentence offers a briefing only to people with Briefings. Loading placeholders match the phone hero's height.
 - `e2e/dashboard.spec.ts` and `e2e/phase3.spec.ts` look for the "Key Priorities" heading (was "Needs you now"); phase3 looks for the Action Centre link by its new name.
+- Review fixes: on the Covers Forecast a day with no forecast shows a muted dash and reads "No forecast" (a real 0 is a thin baseline bar), and the total says how many days it covers when some are missing ("(5 of 7 days forecast)"); `BarChart` gains the opt-in `markMissing`. Key Priorities keeps its Action Centre link when the list cannot be read. The help guide, its screenshot marker and the dashboard settings text name Key Priorities and Open items instead of Needs you now.
 
 ### Navy redesign: Stage N3.1 Overview header and Manager Assistant card: 08/12/2026
 - Desktop (768 px up): the greeting ("Good afternoon, Alex.") and "Here's your operational overview for today." sit over a new decorative landscape (`OverviewScene`, our own SVG of sky, hills and lake in the board's colours, as `--scene-*` tokens), which runs behind the first cards. The dashboard settings link stays for people who manage the organisation.

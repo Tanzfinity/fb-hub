@@ -596,6 +596,9 @@
         "total": "Total:",
         "empty": "No covers forecast set",
         "summary": "Forecast covers each day for the next 7 days: {list}. Total {total}.",
+        "summaryPartial": "Forecast covers each day for the next 7 days: {list}. Total {total}, over the {known} of {days} days with a forecast.",
+        "partial": "({known} of {days} days forecast)",
+        "noForecast": "No forecast",
         "table": "Forecast covers each day, next 7 days"
       },
       "glance": {
@@ -869,7 +872,7 @@
     },
     "dashboard": {
       "title": "Dashboard",
-      "description": "Choose the extra cards shown under the overview. Key figures, charts, Needs you now, the calendar and food safety show automatically when their module is on.",
+      "description": "Choose the extra cards shown under the overview. Today's figures, Key Priorities, Today's Plan, the charts, the open items list, the calendar and food safety show automatically when their module is on.",
       "recommended": "Recommended",
       "poweredBy": "Uses {module}",
       "core": "Included",
@@ -5155,12 +5158,12 @@
           "layout": {
             "title": "Know the main screen",
             "body": "After you sign in, you land on <b>Overview</b>. The logo <m>1</m> always brings you back here. The jump box <m>2</m> opens any page you can use: press <b>Ctrl K</b> (<b>⌘ K</b> on a Mac), type a few letters and press Enter. The property switch <m>3</m> chooses which hotel, restaurant or bar you are looking at; with two or more properties, <b>All properties</b> adds them together on the Overview only. The menu <m>4</m> groups the pages by job: select a group such as <b>Safety & Compliance</b> to open it, and you only see the pages your role allows. The bell <m>5</m> shows your notifications.",
-            "alt": "The Overview screen on a computer, with the logo, the grouped menu on the left, the jump box, the property switch and the notifications bell at the top, and today's figures and the Needs you now list in the middle."
+            "alt": "The Overview screen on a computer, with the logo, the grouped menu on the left, the jump box, the property switch and the notifications bell at the top, and today's figures, Key Priorities and Today's Plan in the middle."
           },
           "actionCentre": {
             "title": "Start with what needs you",
-            "body": "<b>Today at a glance</b> gives the day's figures, such as <b>Approvals waiting</b> <m>1</m>. The <b>Needs you now</b> list <m>2</m> shows what needs your attention, most urgent first: missed checklists, overdue tasks, handovers to acknowledge and open issues. Use the Open and Snoozed tabs and the area tabs to narrow it, then select an item to open it and deal with it.",
-            "alt": "The Overview screen with the Approvals waiting figure and the Needs you now heading highlighted."
+            "body": "<b>Today at a glance</b> gives the day's figures, such as <b>Approvals waiting</b> <m>1</m>. <b>Key Priorities</b> <m>2</m> shows the three items that most need your attention, such as missed checklists, overdue tasks, handovers to acknowledge and open issues; select one to open it and deal with it. The full <b>Open items</b> list further down has Open and Snoozed tabs and area tabs to narrow it.",
+            "alt": "The Overview screen with the Approvals waiting figure and the Key Priorities heading highlighted."
           },
           "account": {
             "title": "Your account settings",

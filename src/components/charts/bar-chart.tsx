@@ -23,6 +23,7 @@ export function BarChart({
   table,
   labels,
   period,
+  markMissing = false,
 }: {
   data: { label: string; value: number | null; highlight?: boolean }[];
   max: number;
@@ -33,6 +34,11 @@ export function BarChart({
   labels: ChartLabels;
   /** The window shown, e.g. "Last 7 days". */
   period?: string;
+  /**
+   * Tell a missing value from a real 0: a missing day gets a muted dash on the baseline and
+   * a 0 a thin baseline bar (opt-in; the summary and table must say which is which in words).
+   */
+  markMissing?: boolean;
 }) {
   const stripes = `bars-${useId().replace(/:/g, "")}`;
   const band = (PLOT.right - PLOT.left) / Math.max(data.length, 1);
@@ -65,14 +71,29 @@ export function BarChart({
           ))}
         </g>
         {data.map((d, i) =>
-          d.value === null ? null : (
+          d.value === null ? (
+            markMissing ? (
+              <line
+                key={i}
+                data-missing
+                aria-hidden
+                x1={xOf(i, data.length) - width / 4}
+                x2={xOf(i, data.length) + width / 4}
+                y1={PLOT.bottom - 6}
+                y2={PLOT.bottom - 6}
+                strokeWidth={2}
+                strokeLinecap="round"
+                className="stroke-muted-foreground"
+              />
+            ) : null
+          ) : (
             <rect
               key={i}
               data-bar
               x={xOf(i, data.length) - width / 2}
               y={yOf(d.value, max)}
               width={width}
-              height={Math.max(PLOT.bottom - yOf(d.value, max), d.value > 0 ? 2 : 0)}
+              height={Math.max(PLOT.bottom - yOf(d.value, max), d.value > 0 || markMissing ? 2 : 0)}
               rx={5}
               {...(d.highlight
                 ? { className: "fill-chart-highlight" }

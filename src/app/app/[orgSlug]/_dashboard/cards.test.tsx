@@ -304,6 +304,15 @@ describe("KeyPrioritiesCard", () => {
     expect(html).toContain("couldn&#x27;t be loaded");
     expect(textOf(html)).not.toMatch(/\d+ actions?/);
   });
+
+  it("keeps the Action Centre link when the list could not be read", async () => {
+    vi.mocked(actionList.getActionItems).mockResolvedValueOnce(null);
+    const html = renderToStaticMarkup(await KeyPrioritiesCard({ ctx: ctx(ws([], [])) }));
+    expect(html).toMatch(/<a[^>]*href="\/app\/x\/actions"[^>]*>Open the Action Centre<\/a>/);
+    vi.mocked(actionList.getActionItems).mockResolvedValueOnce(null);
+    const all = renderToStaticMarkup(await KeyPrioritiesCard({ ctx: ctx(ws([], []), "all") }));
+    expect(all).toContain('href="/app/x/actions?scope=all"');
+  });
 });
 
 describe("TodaysPlanCard", () => {
@@ -376,6 +385,52 @@ describe("CoversForecastCard", () => {
     });
     const html = renderToStaticMarkup(await CoversForecastCard({ ctx: ctx(forecastWs) }));
     expect(textOf(html).replace(/\s+/g, " ")).toContain("Total: 138");
+  });
+
+  it("missing day renders differently from zero", async () => {
+    // Sunday is a real 0; Monday to Saturday have no forecast.
+    vi.mocked(data.loadForecasts).mockResolvedValueOnce({
+      data: [
+        { location_id: "l1", day: "2026-12-06", covers: 0 },
+        { location_id: "l1", day: "2026-12-07", covers: null },
+      ],
+      error: null,
+    });
+    const html = renderToStaticMarkup(await CoversForecastCard({ ctx: ctx(forecastWs) }));
+    // The real 0 is a visible baseline bar; each missing day is a muted dash instead.
+    const bars = [...html.matchAll(/<rect[^>]*data-bar[^>]*>/g)].map((m) => m[0]);
+    expect(bars).toHaveLength(1);
+    expect(bars[0]).toMatch(/height="2"/);
+    expect(html.match(/data-missing/g)).toHaveLength(6);
+    // In words too: the summary and the table say "No forecast", never 0, for a missing day.
+    expect(html).toMatch(/aria-label="[^"]*Sun \(Today\) 0, Mon No forecast/);
+    expect(html).toMatch(/<td[^>]*>No forecast<\/td>/);
+  });
+
+  it("total states how many days are forecast when some are missing", async () => {
+    vi.mocked(data.loadForecasts).mockResolvedValueOnce({
+      data: [
+        { location_id: "l1", day: "2026-12-06", covers: 80 },
+        { location_id: "l1", day: "2026-12-07", covers: 58 },
+      ],
+      error: null,
+    });
+    const html = renderToStaticMarkup(await CoversForecastCard({ ctx: ctx(forecastWs) }));
+    expect(textOf(html).replace(/\s+/g, " ")).toContain("Total: 138 (2 of 7 days forecast)");
+  });
+
+  it("total has no qualifier when all days are forecast", async () => {
+    vi.mocked(data.loadForecasts).mockResolvedValueOnce({
+      data: ["06", "07", "08", "09", "10", "11", "12"].map((d) => ({
+        location_id: "l1",
+        day: `2026-12-${d}`,
+        covers: 10,
+      })),
+      error: null,
+    });
+    const html = renderToStaticMarkup(await CoversForecastCard({ ctx: ctx(forecastWs) }));
+    expect(textOf(html).replace(/\s+/g, " ")).toContain("Total: 70");
+    expect(html).not.toContain("days forecast");
   });
 
   it("shows No covers forecast set without a forecast, and no total", async () => {

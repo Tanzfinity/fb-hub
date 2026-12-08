@@ -108,13 +108,13 @@ const SHOTS = [
       await settle(page);
     },
     markers: (page) => [
-      // 1 the "Approvals waiting" glance item, 2 the "Needs you now" heading
+      // 1 the "Approvals waiting" glance item, 2 the "Key Priorities" heading
       page
         .getByRole("list", { name: "Today at a glance" })
         .getByRole("listitem")
         .filter({ hasText: "Approvals waiting" })
         .first(),
-      page.getByRole("heading", { name: "Needs you now" }),
+      page.getByRole("heading", { name: "Key Priorities" }),
     ],
   },
   {
