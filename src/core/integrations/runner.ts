@@ -17,6 +17,11 @@ import { noNetwork, type ExternalRecord, type SyncErrorCode, type Transport } fr
  */
 /** Runs in one failure chain (attempt 1 plus up to 4 retries; integration_retry_run). */
 export const MAX_RUN_ATTEMPTS = 5;
+/**
+ * Provider calls inside one run. Fixed: neither a provider nor a caller can raise it, so a
+ * failure chain makes at most MAX_RUN_ATTEMPTS × MAX_CALLS_PER_RUN provider calls.
+ */
+export const MAX_CALLS_PER_RUN = 1;
 
 export type RecordSink = (
   record: ExternalRecord,
@@ -72,10 +77,10 @@ export async function runClaimedSync(runId: string, deps: RunDeps): Promise<RunR
           transport: deps.transport ?? noNetwork,
           today: deps.today,
         }),
-      // One provider call per run unless a provider asks for more: the database retries a
-      // failed run (integration_retry_run), so a failure chain makes at most MAX_RUN_ATTEMPTS
-      // provider calls in all.
-      { ...deps.retry, maxAttempts: provider.maxAttempts ?? deps.retry?.maxAttempts ?? 1 },
+      // One provider call per run, whatever a provider or caller asks for: the database
+      // retries a failed run (integration_retry_run, one successor per run), so a failure
+      // chain makes at most MAX_RUN_ATTEMPTS provider calls in all (review M10, N1).
+      { ...deps.retry, maxAttempts: MAX_CALLS_PER_RUN },
     );
     recordsIn = result.records.length;
     const { records, skipped } = dedupeRecords(result.records);

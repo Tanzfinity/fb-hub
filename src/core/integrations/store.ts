@@ -128,6 +128,7 @@ export function memoryStore(
   const runs = new Map<string, MemoryRun>();
   const refs = new Map<string, string>();
   const webhooks = new Map<string, { processed: boolean; error: string | null }>();
+  const retried = new Set<string>();
   let seq = 0;
   const store: IntegrationStore = {
     async claimRun(runId) {
@@ -146,9 +147,11 @@ export function memoryStore(
     },
     async retryRun(runId, delaySeconds) {
       const r = runs.get(runId);
-      if (!r || r.status !== "failed" || r.attempt >= 5) return null;
+      if (!r || r.status !== "failed" || r.attempt >= 5 || retried.has(runId)) return null;
       const code = r.outcome?.status === "failed" ? r.outcome.code : null;
       if (code === "auth" || code === "config" || code === "validation") return null;
+      // one successor per run, as integration_sync_runs_retry_of_key in SQL
+      retried.add(runId);
       return addRun(r.connectionId, r.attempt + 1, now() + delaySeconds * 1000);
     },
     async upsertRef(runId, ref) {

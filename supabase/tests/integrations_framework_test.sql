@@ -1,4 +1,4 @@
--- Taventra Hub · Integration framework tests (20261209400000–20261209400500).
+-- Taventra Hub · Integration framework tests (20261209400000–20261209400600).
 -- Anonymous visitors get no table and only the webhook intake; organisations are isolated;
 -- only integrations.manage holders see or change connections; nobody writes the tables
 -- directly; settings never hold secrets; credentials and signing secrets live in Vault, need a
@@ -501,7 +501,17 @@ begin
   foreach cfg in array array[
     '{"pwd": "x"}', '{"key": "x"}', '{"Secret": "x"}', '{"access_token": "x"}', '{"hotel_key": "x"}',
     '{"apiKey": "x"}', '{"auth_header": "x"}', '{"a": {"url": "https://user:pass@pms.example.test/x"}}',
-    '{"h": "Bearer abc"}', '{"list": [{"h": "basic dXNlcjpwYXNz"}]}', '{"u": "ftp://user@files.example.test"}'
+    '{"h": "Bearer abc"}', '{"list": [{"h": "basic dXNlcjpwYXNz"}]}', '{"u": "ftp://user@files.example.test"}',
+    -- re-review N2: separators and case normalised; more schemes; NBSP and zero-width spaces;
+    -- user information without a scheme; JWTs
+    '{"x-api-key": "s"}', '{"X-API-KEY": "s"}', '{"accesskey": "s"}', '{"ACCESSKEY": "s"}', '{"access-key": "s"}',
+    '{"pass": "s"}', '{"passphrase": "s"}', '{"authorization": "s"}', '{"auth": "s"}', '{"X-Auth": "s"}',
+    '{"cookie": "s"}', '{"session": "s"}', '{"sessionId": "s"}', '{"jwt": "s"}', '{"clientKey": "s"}',
+    '{"to\u200bken": "s"}',
+    '{"h": "Token abc"}', '{"h": "Digest abc"}', '{"h": "Negotiate abc"}', '{"h": "Bearer\u00a0abc"}',
+    '{"h": "Basic\u202fabc"}', '{"h": "Bearer\u200babc"}', '{"h": "\u00a0Bearer abc"}',
+    '{"u": "//u:p@pms.example.test"}', '{"u": "//u@pms.example.test"}', '{"u": "u:p@pms.example.test"}',
+    '{"u": "HTTPS://u:p@pms.example.test"}', '{"t": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.sig"}'
   ]::jsonb[] loop
     ok := false;
     begin perform public.integration_save_connection(org_a, loc, 'mock_accounting', cfg);
@@ -511,7 +521,8 @@ begin
   if bad is not null then reset role; raise exception 'INTEGRATIONS TEST FAILED: T15 accepted %', bad; end if;
   foreach cfg in array array[
     '{"property_code": "A1", "monkey": "x", "keyboard_layout": "uk", "keys_total": 3}',
-    '{"base_url": "https://pms.example.test/a@b", "note": "basically fine", "bearer_type": "none"}'
+    '{"base_url": "https://pms.example.test/a@b", "note": "basically fine", "passenger_count": 2}',
+    '{"contact": "ops@hotel.example.test", "keyboard": "uk", "keys": ["a", "b"]}'
   ]::jsonb[] loop
     begin perform public.integration_save_connection(org_a, loc, 'mock_accounting', cfg);
     exception when raise_exception then bad := coalesce(bad || '; ', '') || cfg::text; end;
@@ -550,9 +561,20 @@ begin
      or (select status from public.integration_connections where id = conn) <> 'error' then
     raise exception 'INTEGRATIONS TEST FAILED: T16 sweep closed % runs wrongly', n;
   end if;
-  -- the attempt cap: a run at attempt 5 is never retried
+  -- re-review N1: once its retry has finished, the same failed run is never retried again,
+  -- however often a worker asks, so a failure chain cannot grow beyond 5 runs
   update public.integration_sync_runs set status = 'cancelled', finished_at = now() where id = hook_id;
-  update public.integration_sync_runs set attempt = 5 where id = run;
+  set local role service_role;
+  cred_id := public.integration_retry_run(run, 0);
+  reset role;
+  if cred_id is not null
+     or (select count(*) from public.integration_sync_runs where retry_of = run) <> 1
+     or (select retry_of from public.integration_sync_runs where id = hook_id) is distinct from run then
+    raise exception 'INTEGRATIONS TEST FAILED: T16 a failed run was retried twice';
+  end if;
+  -- the attempt cap: a run at attempt 5 (with no retry yet) is never retried
+  insert into public.integration_sync_runs (organisation_id, connection_id, trigger, status, error_code, finished_at, attempt)
+  values (org_a, conn, 'retry', 'failed', 'timeout', now(), 5) returning id into run;
   set local role service_role;
   cred_id := public.integration_retry_run(run, 0);
   reset role;
