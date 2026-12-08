@@ -11,12 +11,6 @@ const WIDE: { path: string; exact: boolean; why: string }[] = [
     exact: true,
     why: "The rota board: a week of days by every person, with shift blocks",
   },
-  {
-    path: "/rota/planning",
-    exact: false,
-    why: "Planning and day views: staffing against forecast by hour",
-  },
-  { path: "/rota/week-plan", exact: false, why: "Week plan: every day of the week in one grid" },
   { path: "/rota/range", exact: false, why: "Date-range rota: many days side by side" },
   {
     path: "/rota/timesheets",

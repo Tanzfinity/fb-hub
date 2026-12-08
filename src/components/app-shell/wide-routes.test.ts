@@ -6,8 +6,6 @@ const base = "/app/oakmere";
 describe("isWideRoute", () => {
   it.each([
     "/rota",
-    "/rota/planning",
-    "/rota/week-plan",
     "/rota/range",
     "/rota/timesheets",
     "/allergens/chart",
@@ -25,6 +23,8 @@ describe("isWideRoute", () => {
     "",
     "/settings",
     "/settings/locations",
+    "/rota/planning",
+    "/rota/week-plan",
     "/rota/leave",
     "/rota/me",
     "/rota/shifts/1",
