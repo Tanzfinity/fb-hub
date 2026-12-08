@@ -66,7 +66,8 @@ export class AiAuditError extends Error {
 /** Why a run could not start. `message` is written for the person (from the database). */
 export class AiRunRefused extends Error {
   constructor(
-    public readonly kind: "forbidden" | "limit",
+    /** "proof": the database did not accept the server's proof for a live run (AIP01). */
+    public readonly kind: "forbidden" | "limit" | "proof",
     message: string,
   ) {
     super(message);
@@ -86,7 +87,12 @@ export interface AiAuditStore {
   }): Promise<string>;
   recordToolCall(runId: string, call: ToolCallAudit): Promise<void>;
   finishRun(runId: string, finish: RunFinish): Promise<void>;
+  /** Whether the database accepts the server's proof (for live calls outside a run: SOPs). */
+  liveProofOk(): Promise<boolean>;
 }
+
+/** SQLSTATE the database raises when it does not accept the server's proof. */
+const PROOF_REFUSED = "AIP01";
 
 /** Keeps a recorded input small: the audit stores what was asked for, not bulk data. */
 export function auditInput(input: unknown): Record<string, unknown> {
@@ -131,12 +137,22 @@ export function supabaseAuditStore(db: Supabase, organisationId: string): AiAudi
         p_server_proof: run.mode === "live" ? runSecret() : null,
       });
       if (error) {
-        throw new AiRunRefused(error.code === "42501" ? "forbidden" : "limit", error.message);
+        throw new AiRunRefused(
+          error.code === PROOF_REFUSED ? "proof" : error.code === "42501" ? "forbidden" : "limit",
+          error.message,
+        );
       }
       const row = data?.[0];
       if (!row) throw new AiRunRefused("forbidden", "");
       keys.set(row.run_id, row.run_key);
       return row.run_id;
+    },
+    async liveProofOk() {
+      const { data, error } = await db.rpc("ai_live_proof_ok", {
+        p_organisation_id: organisationId,
+        p_server_proof: runSecret(),
+      });
+      return !error && data === true;
     },
     async recordToolCall(runId, c) {
       // Sensitivity and access class come from the database's own tool list.
@@ -182,6 +198,8 @@ export type MemorySettings = {
   liveMode: boolean;
   monthlyBudgetPence: number;
   usedMillipence: number;
+  /** Whether the stored proof hash matches the server's secret (default true). */
+  proofOk?: boolean;
 };
 
 /**
@@ -226,6 +244,7 @@ export class MemoryAuditStore implements AiAuditStore {
     const recent = [...this.runs.values()].filter((r) => r.startedAt > hourAgo).length;
     if (recent >= this.rateLimitPerHour) throw new AiRunRefused("limit", "rate limited");
     if (run.mode === "live") {
+      if (this.settings.proofOk === false) throw new AiRunRefused("proof", "no proof");
       if (!this.settings.liveMode) throw new AiRunRefused("limit", "live off");
       if (this.settings.paused) throw new AiRunRefused("limit", "paused");
       if (this.settings.usedMillipence >= this.settings.monthlyBudgetPence * 1000) {
@@ -236,6 +255,10 @@ export class MemoryAuditStore implements AiAuditStore {
     const id = `run-${this.n}`;
     this.runs.set(id, { kind: run.kind, mode: run.mode, closed: false, startedAt: Date.now() });
     return id;
+  }
+
+  async liveProofOk() {
+    return this.settings.proofOk !== false;
   }
 
   async recordToolCall(runId: string, call: ToolCallAudit) {

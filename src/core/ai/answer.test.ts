@@ -215,6 +215,79 @@ describe("faithfulness guard: evasions from the re-review (N2)", () => {
   });
 });
 
+// Third review (R2 and minors): the probe data again, with every phrasing it found kept.
+describe("faithfulness guard: evasions from the third review (R2)", () => {
+  it.each([
+    // A letter or full stop directly before the digits.
+    ["We served c.40 covers."],
+    ["Waste is up x5."],
+    ["Waste is up ×5."],
+    ["approx.40 covers were served."],
+    ["Around ~40 covers."],
+    // Both sides of a fraction or ratio.
+    ["8/10 checks passed."],
+    ["3/10 checks failed."],
+    ["Ratio of 3:2."], // 3 is a value, 2 is invented ("3:1" is traceable: the data has 3 and 1)
+    // Ranges built from real values (3 and 8 are both in the data).
+    ["3-8 items are open."],
+    ["3–8 items are open."],
+    ["Between 3 and 8 items are open."],
+    // One-letter units the key merely contains (total_open has t, open_items has s).
+    ["3t of waste."],
+    ["3l of milk."],
+    ["3s late."],
+    // Proportions.
+    ["Half the fridges failed."],
+    ["A quarter of checks failed."],
+    ["½ the fridges failed."],
+    ["¾ of checks are done."],
+  ])("removes %s", (text) => {
+    const g = guardStatements([verified(text)], ctx(probe));
+    expect(g.removedUntraced).toBe(1);
+    expect(g.statements).toEqual([]);
+  });
+
+  it.each([["Waste is up x5."], ["½ the fridges failed."], ["c.40 covers."], ["8/10 passed."]])(
+    "removes %s when no tool data is cited",
+    (text) => {
+      const g = guardStatements([{ text, label: "unknown", sources: [] }], ctx(probe));
+      expect(g.removedUntraced).toBe(1);
+      expect(g.statements).toEqual([]);
+    },
+  );
+
+  it("keeps a fraction whose both sides are values, and a source reference", () => {
+    const data = { passed: 8, total: 10 };
+    expect(guardStatements([verified("8/10 checks passed.")], ctx(data)).removedUntraced).toBe(0);
+    expect(guardStatements([verified("See S1: 8 passed.")], ctx(data)).removedUntraced).toBe(0);
+  });
+
+  it("treats an ordinal like any figure: kept when the value is in the data", () => {
+    expect(guardStatements([verified("The 3rd check is late.")], ctx(probe)).removedUntraced).toBe(
+      0,
+    );
+    expect(guardStatements([verified("The 4th check is late.")], ctx(probe)).removedUntraced).toBe(
+      1,
+    );
+  });
+
+  it("accepts a multi-letter glued unit only when a key token names it", () => {
+    expect(
+      guardStatements([verified("Waste was 40kg.")], ctx({ waste_kg: 40 })).removedUntraced,
+    ).toBe(0);
+    expect(
+      guardStatements([verified("Waste was 40kg.")], ctx({ backlog: 40 })).removedUntraced,
+    ).toBe(1);
+  });
+
+  it("matches a proportion only against a ratio-valued field", () => {
+    expect(
+      guardStatements([verified("Half the checks are done.")], ctx({ done_ratio: 0.5 }))
+        .removedUntraced,
+    ).toBe(0);
+  });
+});
+
 describe("figuresIn", () => {
   it("reads numbers that run straight into letters or units, with scale and sign", () => {
     expect(figuresIn("9am, 20p, 40kg, £5k, 1.2m, 3x, -8°C").map((f) => f.value)).toEqual([
