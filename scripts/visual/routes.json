@@ -1,0 +1,1106 @@
+[
+  {
+    "route": "[orgSlug]/",
+    "url": "/app/oakmere-demo",
+    "auth": true,
+    "group": "workspace",
+    "id": "001",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/actions",
+    "url": "/app/oakmere-demo/actions",
+    "auth": true,
+    "group": "workspace",
+    "id": "002",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/allergens",
+    "url": "/app/oakmere-demo/allergens",
+    "auth": true,
+    "group": "workspace",
+    "id": "003",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/allergens/chart",
+    "url": "/app/oakmere-demo/allergens/chart",
+    "auth": true,
+    "group": "workspace",
+    "id": "004",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/allergens/dishes",
+    "url": "/app/oakmere-demo/allergens/dishes",
+    "auth": true,
+    "group": "workspace",
+    "id": "005",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/allergens/ingredients",
+    "url": "/app/oakmere-demo/allergens/ingredients",
+    "auth": true,
+    "group": "workspace",
+    "id": "006",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/allergens/suppliers",
+    "url": "/app/oakmere-demo/allergens/suppliers",
+    "auth": true,
+    "group": "workspace",
+    "id": "007",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/approvals",
+    "url": "/app/oakmere-demo/approvals",
+    "auth": true,
+    "group": "workspace",
+    "id": "008",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/assistant",
+    "url": "/app/oakmere-demo/assistant",
+    "auth": true,
+    "group": "workspace",
+    "id": "009",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/assistant/copilot",
+    "url": "/app/oakmere-demo/assistant/copilot",
+    "auth": true,
+    "group": "workspace",
+    "id": "010",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/assistant/log",
+    "url": "/app/oakmere-demo/assistant/log",
+    "auth": true,
+    "group": "workspace",
+    "id": "011",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/assistant/settings",
+    "url": "/app/oakmere-demo/assistant/settings",
+    "auth": true,
+    "group": "workspace",
+    "id": "012",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/audits",
+    "url": "/app/oakmere-demo/audits",
+    "auth": true,
+    "group": "workspace",
+    "id": "013",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/audits/actions",
+    "url": "/app/oakmere-demo/audits/actions",
+    "auth": true,
+    "group": "workspace",
+    "id": "014",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/audits/templates",
+    "url": "/app/oakmere-demo/audits/templates",
+    "auth": true,
+    "group": "workspace",
+    "id": "015",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/audits/templates/new",
+    "url": "/app/oakmere-demo/audits/templates/new",
+    "auth": true,
+    "group": "workspace",
+    "id": "016",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/briefings",
+    "url": "/app/oakmere-demo/briefings",
+    "auth": true,
+    "group": "workspace",
+    "id": "017",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/briefings/new",
+    "url": "/app/oakmere-demo/briefings/new",
+    "auth": true,
+    "group": "workspace",
+    "id": "018",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/checklists",
+    "url": "/app/oakmere-demo/checklists",
+    "auth": true,
+    "group": "workspace",
+    "id": "019",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/checklists/history",
+    "url": "/app/oakmere-demo/checklists/history",
+    "auth": true,
+    "group": "workspace",
+    "id": "020",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/checklists/templates",
+    "url": "/app/oakmere-demo/checklists/templates",
+    "auth": true,
+    "group": "workspace",
+    "id": "021",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/checklists/templates/new",
+    "url": "/app/oakmere-demo/checklists/templates/new",
+    "auth": true,
+    "group": "workspace",
+    "id": "022",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/clock",
+    "url": "/app/oakmere-demo/clock",
+    "auth": true,
+    "group": "workspace",
+    "id": "023",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/events",
+    "url": "/app/oakmere-demo/events",
+    "auth": true,
+    "group": "workspace",
+    "id": "024",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/events/new",
+    "url": "/app/oakmere-demo/events/new",
+    "auth": true,
+    "group": "workspace",
+    "id": "025",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/events/rooms",
+    "url": "/app/oakmere-demo/events/rooms",
+    "auth": true,
+    "group": "workspace",
+    "id": "026",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/events/settings",
+    "url": "/app/oakmere-demo/events/settings",
+    "auth": true,
+    "group": "workspace",
+    "id": "027",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/events/tasks",
+    "url": "/app/oakmere-demo/events/tasks",
+    "auth": true,
+    "group": "workspace",
+    "id": "028",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/food-safety",
+    "url": "/app/oakmere-demo/food-safety",
+    "auth": true,
+    "group": "workspace",
+    "id": "029",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/food-safety/cleaning",
+    "url": "/app/oakmere-demo/food-safety/cleaning",
+    "auth": true,
+    "group": "workspace",
+    "id": "030",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/food-safety/deliveries",
+    "url": "/app/oakmere-demo/food-safety/deliveries",
+    "auth": true,
+    "group": "workspace",
+    "id": "031",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/food-safety/equipment",
+    "url": "/app/oakmere-demo/food-safety/equipment",
+    "auth": true,
+    "group": "workspace",
+    "id": "032",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/food-safety/records",
+    "url": "/app/oakmere-demo/food-safety/records",
+    "auth": true,
+    "group": "workspace",
+    "id": "033",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/handovers",
+    "url": "/app/oakmere-demo/handovers",
+    "auth": true,
+    "group": "workspace",
+    "id": "034",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/handovers/new",
+    "url": "/app/oakmere-demo/handovers/new",
+    "auth": true,
+    "group": "workspace",
+    "id": "035",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/issues",
+    "url": "/app/oakmere-demo/issues",
+    "auth": true,
+    "group": "workspace",
+    "id": "036",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/issues/new",
+    "url": "/app/oakmere-demo/issues/new",
+    "auth": true,
+    "group": "workspace",
+    "id": "037",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/maintenance",
+    "url": "/app/oakmere-demo/maintenance",
+    "auth": true,
+    "group": "workspace",
+    "id": "038",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/maintenance/new",
+    "url": "/app/oakmere-demo/maintenance/new",
+    "auth": true,
+    "group": "workspace",
+    "id": "039",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/maintenance/equipment",
+    "url": "/app/oakmere-demo/maintenance/equipment",
+    "auth": true,
+    "group": "workspace",
+    "id": "040",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/maintenance/equipment/new",
+    "url": "/app/oakmere-demo/maintenance/equipment/new",
+    "auth": true,
+    "group": "workspace",
+    "id": "041",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/me",
+    "url": "/app/oakmere-demo/me",
+    "auth": true,
+    "group": "workspace",
+    "id": "042",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/more",
+    "url": "/app/oakmere-demo/more",
+    "auth": true,
+    "group": "workspace",
+    "id": "043",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/notifications",
+    "url": "/app/oakmere-demo/notifications",
+    "auth": true,
+    "group": "workspace",
+    "id": "044",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/reports",
+    "url": "/app/oakmere-demo/reports",
+    "auth": true,
+    "group": "workspace",
+    "id": "045",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/rota",
+    "url": "/app/oakmere-demo/rota",
+    "auth": true,
+    "group": "workspace",
+    "id": "046",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/rota/clocking",
+    "url": "/app/oakmere-demo/rota/clocking",
+    "auth": true,
+    "group": "workspace",
+    "id": "047",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/rota/clocking/poster",
+    "url": "/app/oakmere-demo/rota/clocking/poster",
+    "auth": true,
+    "group": "workspace",
+    "id": "048",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/rota/history",
+    "url": "/app/oakmere-demo/rota/history",
+    "auth": true,
+    "group": "workspace",
+    "id": "049",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/rota/leave",
+    "url": "/app/oakmere-demo/rota/leave",
+    "auth": true,
+    "group": "workspace",
+    "id": "050",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/rota/me",
+    "url": "/app/oakmere-demo/rota/me",
+    "auth": true,
+    "group": "workspace",
+    "id": "051",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/rota/people",
+    "url": "/app/oakmere-demo/rota/people",
+    "auth": true,
+    "group": "workspace",
+    "id": "052",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/rota/planning",
+    "url": "/app/oakmere-demo/rota/planning",
+    "auth": true,
+    "group": "workspace",
+    "id": "053",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/rota/print",
+    "url": "/app/oakmere-demo/rota/print",
+    "auth": true,
+    "group": "workspace",
+    "id": "054",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/rota/range",
+    "url": "/app/oakmere-demo/rota/range",
+    "auth": true,
+    "group": "workspace",
+    "id": "055",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/rota/timesheets",
+    "url": "/app/oakmere-demo/rota/timesheets",
+    "auth": true,
+    "group": "workspace",
+    "id": "056",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/rota/week-plan",
+    "url": "/app/oakmere-demo/rota/week-plan",
+    "auth": true,
+    "group": "workspace",
+    "id": "057",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/search",
+    "url": "/app/oakmere-demo/search",
+    "auth": true,
+    "group": "workspace",
+    "id": "058",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/settings",
+    "url": "/app/oakmere-demo/settings",
+    "auth": true,
+    "group": "workspace",
+    "id": "059",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/settings/integrations",
+    "url": "/app/oakmere-demo/settings/integrations",
+    "auth": true,
+    "group": "workspace",
+    "id": "060",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/settings/locations",
+    "url": "/app/oakmere-demo/settings/locations",
+    "auth": true,
+    "group": "workspace",
+    "id": "061",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/settings/modules",
+    "url": "/app/oakmere-demo/settings/modules",
+    "auth": true,
+    "group": "workspace",
+    "id": "062",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/settings/modules/departments",
+    "url": "/app/oakmere-demo/settings/modules/departments",
+    "auth": true,
+    "group": "workspace",
+    "id": "063",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/settings/people",
+    "url": "/app/oakmere-demo/settings/people",
+    "auth": true,
+    "group": "workspace",
+    "id": "064",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/settings/people/deleted",
+    "url": "/app/oakmere-demo/settings/people/deleted",
+    "auth": true,
+    "group": "workspace",
+    "id": "065",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/settings/roles",
+    "url": "/app/oakmere-demo/settings/roles",
+    "auth": true,
+    "group": "workspace",
+    "id": "066",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/sops",
+    "url": "/app/oakmere-demo/sops",
+    "auth": true,
+    "group": "workspace",
+    "id": "067",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/sops/new",
+    "url": "/app/oakmere-demo/sops/new",
+    "auth": true,
+    "group": "workspace",
+    "id": "068",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/staff",
+    "url": "/app/oakmere-demo/staff",
+    "auth": true,
+    "group": "workspace",
+    "id": "069",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/staff/hr-log",
+    "url": "/app/oakmere-demo/staff/hr-log",
+    "auth": true,
+    "group": "workspace",
+    "id": "070",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/staff/onboarding",
+    "url": "/app/oakmere-demo/staff/onboarding",
+    "auth": true,
+    "group": "workspace",
+    "id": "071",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/staff/pay",
+    "url": "/app/oakmere-demo/staff/pay",
+    "auth": true,
+    "group": "workspace",
+    "id": "072",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/staff/reports",
+    "url": "/app/oakmere-demo/staff/reports",
+    "auth": true,
+    "group": "workspace",
+    "id": "073",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/staff/skills",
+    "url": "/app/oakmere-demo/staff/skills",
+    "auth": true,
+    "group": "workspace",
+    "id": "074",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/stock",
+    "url": "/app/oakmere-demo/stock",
+    "auth": true,
+    "group": "workspace",
+    "id": "075",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/stock/deliveries",
+    "url": "/app/oakmere-demo/stock/deliveries",
+    "auth": true,
+    "group": "workspace",
+    "id": "076",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/stock/items/new",
+    "url": "/app/oakmere-demo/stock/items/new",
+    "auth": true,
+    "group": "workspace",
+    "id": "077",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/stock/order",
+    "url": "/app/oakmere-demo/stock/order",
+    "auth": true,
+    "group": "workspace",
+    "id": "078",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/stock/stocktakes",
+    "url": "/app/oakmere-demo/stock/stocktakes",
+    "auth": true,
+    "group": "workspace",
+    "id": "079",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/stock/suppliers",
+    "url": "/app/oakmere-demo/stock/suppliers",
+    "auth": true,
+    "group": "workspace",
+    "id": "080",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/stock/suppliers/new",
+    "url": "/app/oakmere-demo/stock/suppliers/new",
+    "auth": true,
+    "group": "workspace",
+    "id": "081",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/stock/waste",
+    "url": "/app/oakmere-demo/stock/waste",
+    "auth": true,
+    "group": "workspace",
+    "id": "082",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/tasks",
+    "url": "/app/oakmere-demo/tasks",
+    "auth": true,
+    "group": "workspace",
+    "id": "083",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/today",
+    "url": "/app/oakmere-demo/today",
+    "auth": true,
+    "group": "workspace",
+    "id": "084",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/allergens/dishes/[recipeId]",
+    "url": "/app/oakmere-demo/allergens/dishes/c36ddcca-3f86-4712-906c-9e2194b5b478",
+    "auth": true,
+    "group": "workspace",
+    "id": "085",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/allergens/ingredients/[ingredientId]",
+    "url": "/app/oakmere-demo/allergens/ingredients/7eed1611-e7df-4dbf-a7f4-ee5d1ffb4ab6",
+    "auth": true,
+    "group": "workspace",
+    "id": "086",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/audits/actions/[actionId]",
+    "url": "/app/oakmere-demo/audits/actions/23dbac52-8378-4075-b356-f690d5143435",
+    "auth": true,
+    "group": "workspace",
+    "id": "087",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/audits/runs/[runId]",
+    "url": "/app/oakmere-demo/audits/runs/68c9d1c7-d802-4885-a0dd-5bf93528e786",
+    "auth": true,
+    "group": "workspace",
+    "id": "088",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/audits/templates/[templateId]",
+    "url": "/app/oakmere-demo/audits/templates/f2915da1-7d1c-4e51-b1a1-476650cbecda",
+    "auth": true,
+    "group": "workspace",
+    "id": "089",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/briefings/[briefingId]",
+    "url": "/app/oakmere-demo/briefings/4a80e5a7-a0d8-4f65-b8c5-9caa6258dc60",
+    "auth": true,
+    "group": "workspace",
+    "id": "090",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/checklists/runs/[runId]",
+    "url": "/app/oakmere-demo/checklists/runs/9c9d4393-30cf-4d6d-a6b6-0011e301e928",
+    "auth": true,
+    "group": "workspace",
+    "id": "091",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/checklists/templates/[templateId]",
+    "url": "/app/oakmere-demo/checklists/templates/f188f273-acc0-4e1a-8405-b2a9c9949714",
+    "auth": true,
+    "group": "workspace",
+    "id": "092",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/events/[eventId]",
+    "url": "/app/oakmere-demo/events/b22e0f01-be83-4123-b6a8-ef890e641da1",
+    "auth": true,
+    "group": "workspace",
+    "id": "093",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/events/[eventId]/edit",
+    "url": "/app/oakmere-demo/events/b22e0f01-be83-4123-b6a8-ef890e641da1/edit",
+    "auth": true,
+    "group": "workspace",
+    "id": "094",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/events/[eventId]/sheet",
+    "url": "/app/oakmere-demo/events/b22e0f01-be83-4123-b6a8-ef890e641da1/sheet",
+    "auth": true,
+    "group": "workspace",
+    "id": "095",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/events/[eventId]/sheet/edit",
+    "url": "/app/oakmere-demo/events/b22e0f01-be83-4123-b6a8-ef890e641da1/sheet/edit",
+    "auth": true,
+    "group": "workspace",
+    "id": "096",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/events/settings/templates/[templateId]",
+    "url": "/app/oakmere-demo/events/settings/templates/3d1a8fbc-f131-4aad-8ab1-9f540818180a",
+    "auth": true,
+    "group": "workspace",
+    "id": "097",
+    "rep": false
+  },
+  {
+    "id": "138",
+    "route": "[orgSlug]/handovers/[handoverId]",
+    "url": "/app/oakmere-demo/handovers/bed6c311-2c18-468f-a38a-e94a8f105b16",
+    "auth": true,
+    "group": "workspace",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/issues/[issueId]",
+    "url": "/app/oakmere-demo/issues/60b514f9-fb95-4296-a939-01520db82ea5",
+    "auth": true,
+    "group": "workspace",
+    "id": "099",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/maintenance/[jobId]",
+    "url": "/app/oakmere-demo/maintenance/a86eabe1-8e8a-4893-9d7b-c93898e2acad",
+    "auth": true,
+    "group": "workspace",
+    "id": "100",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/maintenance/equipment/[assetId]",
+    "url": "/app/oakmere-demo/maintenance/equipment/2837a7ea-8c2e-48ac-93b3-097172450a62",
+    "auth": true,
+    "group": "workspace",
+    "id": "101",
+    "rep": false
+  },
+  {
+    "id": "139",
+    "route": "[orgSlug]/rota/shifts/[shiftId]",
+    "url": "/app/oakmere-demo/rota/shifts/8615091b-13f2-40a1-bb3e-3b5479adcec0",
+    "auth": true,
+    "group": "workspace",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/settings/people/[membershipId]",
+    "url": "/app/oakmere-demo/settings/people/013a8fe9-8ea0-4cd9-ad3c-4ccb921d252f",
+    "auth": true,
+    "group": "workspace",
+    "id": "103",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/settings/roles/[roleId]",
+    "url": "/app/oakmere-demo/settings/roles/59579ba8-07fb-4307-aee6-c25eafe97d39",
+    "auth": true,
+    "group": "workspace",
+    "id": "104",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/sops/[docId]",
+    "url": "/app/oakmere-demo/sops/b938e7a6-8405-4980-bd8d-60ea5c73f425",
+    "auth": true,
+    "group": "workspace",
+    "id": "105",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/sops/[docId]/edit",
+    "url": "/app/oakmere-demo/sops/b938e7a6-8405-4980-bd8d-60ea5c73f425/edit",
+    "auth": true,
+    "group": "workspace",
+    "id": "106",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/staff/[membershipId]",
+    "url": "/app/oakmere-demo/staff/04129d33-116e-4963-a508-bd6c8ad61ac9",
+    "auth": true,
+    "group": "workspace",
+    "id": "107",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/stock/items/[itemId]",
+    "url": "/app/oakmere-demo/stock/items/6b91663c-9f5d-466e-a64a-423fe2167bc9",
+    "auth": true,
+    "group": "workspace",
+    "id": "108",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/stock/stocktakes/[stocktakeId]",
+    "url": "/app/oakmere-demo/stock/stocktakes/9d6f6956-0ff1-44ff-afab-4ba0f4ac10d8",
+    "auth": true,
+    "group": "workspace",
+    "id": "109",
+    "rep": true
+  },
+  {
+    "route": "[orgSlug]/stock/suppliers/[supplierId]",
+    "url": "/app/oakmere-demo/stock/suppliers/e0841242-68cc-40f9-b1cf-0b12494e7ac0",
+    "auth": true,
+    "group": "workspace",
+    "id": "110",
+    "rep": false
+  },
+  {
+    "id": "140",
+    "route": "[orgSlug]/tasks/[taskId]",
+    "url": "/app/oakmere-demo/tasks/61949477-90ee-4226-b2a9-3b4aa197f9dd",
+    "auth": true,
+    "group": "workspace",
+    "rep": true
+  },
+  {
+    "route": "/account/security",
+    "url": "/account/security",
+    "auth": true,
+    "group": "account/admin/other",
+    "id": "112",
+    "rep": true
+  },
+  {
+    "route": "/account/terms",
+    "url": "/account/terms",
+    "auth": true,
+    "group": "account/admin/other",
+    "id": "113",
+    "rep": false
+  },
+  {
+    "route": "/onboarding",
+    "url": "/onboarding",
+    "auth": true,
+    "group": "account/admin/other",
+    "id": "114",
+    "rep": true
+  },
+  {
+    "route": "/verify",
+    "url": "/verify",
+    "auth": true,
+    "group": "account/admin/other",
+    "id": "115",
+    "rep": false
+  },
+  {
+    "route": "/admin",
+    "url": "/admin",
+    "auth": true,
+    "group": "account/admin/other",
+    "id": "116",
+    "rep": true
+  },
+  {
+    "route": "/admin/access",
+    "url": "/admin/access",
+    "auth": true,
+    "group": "account/admin/other",
+    "id": "117",
+    "rep": false
+  },
+  {
+    "route": "/admin/businesses",
+    "url": "/admin/businesses",
+    "auth": true,
+    "group": "account/admin/other",
+    "id": "118",
+    "rep": true
+  },
+  {
+    "route": "/admin/plans",
+    "url": "/admin/plans",
+    "auth": true,
+    "group": "account/admin/other",
+    "id": "119",
+    "rep": false
+  },
+  {
+    "route": "/app",
+    "url": "/app",
+    "auth": true,
+    "group": "account/admin/other",
+    "id": "120",
+    "rep": false
+  },
+  {
+    "route": "/invite/baseline-sample-token",
+    "url": "/invite/baseline-sample-token",
+    "auth": true,
+    "group": "account/admin/other",
+    "id": "121",
+    "rep": false
+  },
+  {
+    "route": "/clock/baseline-sample-code",
+    "url": "/clock/baseline-sample-code",
+    "auth": true,
+    "group": "account/admin/other",
+    "id": "122",
+    "rep": false
+  },
+  {
+    "route": "/kiosk/baseline-sample-token",
+    "url": "/kiosk/baseline-sample-token",
+    "auth": true,
+    "group": "account/admin/other",
+    "id": "123",
+    "rep": true
+  },
+  {
+    "route": "/suspended/oakmere-demo",
+    "url": "/suspended/oakmere-demo",
+    "auth": true,
+    "group": "account/admin/other",
+    "id": "124",
+    "rep": false
+  },
+  {
+    "route": "/",
+    "url": "/",
+    "auth": false,
+    "group": "public",
+    "id": "125",
+    "rep": true
+  },
+  {
+    "route": "/demo",
+    "url": "/demo",
+    "auth": false,
+    "group": "public",
+    "id": "126",
+    "rep": false
+  },
+  {
+    "route": "/help",
+    "url": "/help",
+    "auth": false,
+    "group": "public",
+    "id": "127",
+    "rep": false
+  },
+  {
+    "route": "/integrations",
+    "url": "/integrations",
+    "auth": false,
+    "group": "public",
+    "id": "128",
+    "rep": false
+  },
+  {
+    "route": "/legal",
+    "url": "/legal",
+    "auth": false,
+    "group": "public",
+    "id": "129",
+    "rep": false
+  },
+  {
+    "route": "/sign-in",
+    "url": "/sign-in",
+    "auth": false,
+    "group": "auth",
+    "id": "130",
+    "rep": true
+  },
+  {
+    "route": "/sign-up",
+    "url": "/sign-up",
+    "auth": false,
+    "group": "auth",
+    "id": "131",
+    "rep": true
+  },
+  {
+    "route": "/forgot-password",
+    "url": "/forgot-password",
+    "auth": false,
+    "group": "auth",
+    "id": "132",
+    "rep": true
+  },
+  {
+    "route": "/reset-password",
+    "url": "/reset-password",
+    "auth": false,
+    "group": "auth",
+    "id": "133",
+    "rep": false
+  },
+  {
+    "route": "/request-access",
+    "url": "/request-access",
+    "auth": false,
+    "group": "auth",
+    "id": "134",
+    "rep": false
+  },
+  {
+    "route": "/help/[slug]",
+    "url": "/help/find-your-way-around",
+    "auth": false,
+    "group": "public",
+    "id": "135",
+    "rep": true
+  },
+  {
+    "route": "/integrations/[key]",
+    "url": "/integrations/rezlynx",
+    "auth": false,
+    "group": "public",
+    "id": "136",
+    "rep": false
+  },
+  {
+    "route": "/legal/[slug]",
+    "url": "/legal/company-information",
+    "auth": false,
+    "group": "public",
+    "id": "137",
+    "rep": true
+  },
+  {
+    "id": "141",
+    "route": "/admin/businesses/[id]",
+    "url": "/admin/businesses/8d56ac0e-1ba8-486d-8c86-c3fefe54b34e",
+    "auth": true,
+    "group": "account/admin/other",
+    "rep": false
+  }
+]

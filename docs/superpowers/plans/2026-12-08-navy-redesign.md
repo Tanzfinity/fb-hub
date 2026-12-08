@@ -106,7 +106,7 @@ Rules for every page:
 
 ## Screenshot comparison (every stage)
 
-- **Script.** `scripts/visual/capture.mjs`, committed and secret-free. It reads the account from `E2E_OWNER_EMAIL` / `E2E_OWNER_PASSWORD`.
+- **Script.** `scripts/visual/capture.mjs`, committed and secret-free. It reads the demo owner's password from the file named in `DEMO_PW_FILE`, and takes `--out <folder>` and the routes file `scripts/visual/routes.json` (committed).
   - It signs in to the stage's Vercel preview with the Oakmere demo owner, then captures each page in the stage at 1440 and 390, light and dark, at deviceScaleFactor 1.
   - Output goes to the scratchpad folder `visual/<stage>/`.
 - **Reference.** The four board PNGs are exported from the canvas once, in N0.1, into `docs/design/reference/` (committed, so the comparison is repeatable).
@@ -148,7 +148,7 @@ N0 → N1 → N2 → N3 → N4, N5, N6, N7a, N7b, N8 (any order) → N9
 
 **Interfaces:**
 - Produces:
-  - `capture.mjs --base <url> --stage <name> --routes <file>`, which writes `<scratch>/visual/<stage>/<route-slug>-<width>-<theme>.png`.
+  - `DEMO_PW_FILE=<file> capture.mjs --out <folder> [--base <url>] [--stage <name>] [--routes scripts/visual/routes.json] [--only <ids>]`, which writes `<folder>/<id>-<width>-<theme>.png` and `check.json`.
   - `side-by-side.mjs <reference.png> <actual.png> <out.png>`.
 
 - [ ] **Step 1:** Tag the start point `pre-navy-redesign` at the current HEAD of `claude/mint-redesign`.

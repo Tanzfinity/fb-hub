@@ -1,17 +1,31 @@
 // Visual capture for the navy redesign (read-only: navigation only, nothing is submitted).
 //
-// Usage:
+// Command line:
 //   DEMO_PW_FILE=<file holding the demo owner's password> \
-//   node scripts/visual/capture.mjs --base http://localhost:3000 --stage n0 --routes <routes.json> --out <folder>
+//   node scripts/visual/capture.mjs --out <folder> [--base http://localhost:3000] [--stage n0] \
+//     [--routes scripts/visual/routes.json] [--only 001,047]
+//   --out     (required) folder for <id>-<width>-<theme>.png images and check.json.
+//   --routes  routes file; defaults to scripts/visual/routes.json next to this script.
+//   --only    capture just these route ids (to re-run single failures); results are merged into check.json.
+//   DEMO_PW_FILE is read at run time and never printed. DEMO_EMAIL overrides the account (default demo@fbhub.test).
 //
-// Optional: --only <id,id,...> captures just those route ids (to re-run single failures; results are merged
-// into the existing check.json).
+// Routes file: a JSON list of { id, route, url, auth, group, rep }.
+//   id     unique three-digit string (the image file prefix).
+//   route  the Next.js route as in src/app, for reports (for example "[orgSlug]/stock/items/[itemId]").
+//   url    the real path to open. Workspace pages use /app/oakmere-demo/...; a dynamic route needs the id of a
+//          real Oakmere demo record in that path (look one up in the app; demo record ids are not secrets).
+//   auth   true if the page needs the signed-in demo owner; false for public and sign-in pages.
+//   group  "workspace" (retried once on not-found or 5xx), or any other label.
+//   rep    true to capture dark mode at both widths as well (use for one page per layout family and module).
+// To add a route: append an entry with the next free id, set url (with a sample record id if it is dynamic)
+// and auth, set rep if it represents a layout family, then run with --only <new id>.
 //
-// routes.json is a list of { id, route, url, auth, group, rep }. `rep: true` routes are also captured in dark.
 // Each route is loaded ONCE (the live database is small). Theme switch and resize happen in place.
-// Output: <out>/<id>-<width>-<theme>.png and <out>/check.json. The password is read at runtime and never printed.
+// Light 1440 and 390 always; dark 1440 and 390 for rep routes. Also records status, final URL, h1, sideways
+// scroll, axe (WCAG 2.2 AA), console errors, structure counts and load time.
 import { chromium } from "@playwright/test";
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
@@ -21,10 +35,10 @@ const arg = (name, fallback) => {
 };
 const base = arg("base", "http://localhost:3000");
 const stage = arg("stage", "n0");
-const routesFile = arg("routes");
+const routesFile = arg("routes", fileURLToPath(new URL("./routes.json", import.meta.url)));
 const out = arg("out");
 const only = arg("only") ? new Set(arg("only").split(",")) : null;
-if (!routesFile || !out) throw new Error("--routes and --out are required");
+if (!out) throw new Error("--out is required");
 if (!process.env.DEMO_PW_FILE)
   throw new Error("DEMO_PW_FILE must name a file holding the demo password");
 const password = readFileSync(process.env.DEMO_PW_FILE, "utf8").trim();
