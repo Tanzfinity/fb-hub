@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Overview, desktop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0B7A6C}a:hover{color:#102C40}
+.ic{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.nv{display:flex;align-items:center;gap:14px;height:48px;padding:0 16px;border-radius:12px;color:#E2EEF1;text-decoration:none;font-size:15px;font-weight:500}
+.nv .ch{margin-left:auto;opacity:.75}
+.rb{width:48px;height:48px;border-radius:999px;border:0;display:grid;place-items:center;position:relative;cursor:pointer}
+</style>
+</helmet>
+<div style="width:1440px;height:1000px;display:flex;font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:{{t.bg}};color:{{t.text}};overflow:hidden">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10a2 2 0 0 1 .7-1.5l7-6a2 2 0 0 1 2.6 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="i-brief" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M16 13H8M16 17H8M10 9H8"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="M12.8 2.2a2 2 0 0 0-1.6 0L2.6 6.1a1 1 0 0 0 0 1.8l8.6 3.9a2 2 0 0 0 1.6 0l8.6-3.9a1 1 0 0 0 0-1.8z"/><path d="m22 12.6-9.2 4.2a2 2 0 0 1-1.6 0L2 12.6M22 17.6l-9.2 4.2a2 2 0 0 1-1.6 0L2 17.6"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
+<symbol id="i-fork" viewBox="0 0 24 24"><path d="M3 2v7a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6a2 2 0 0 0 2 2h3zm0 0v7"/></symbol>
+<symbol id="i-bed" viewBox="0 0 24 24"><path d="M2 4v16M2 8h18a2 2 0 0 1 2 2v10M2 17h20M6 8v9"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.7 9a1 1 0 0 1-.6 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.2-2.7a1.2 1.2 0 0 1 1.6 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+<symbol id="i-task" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="m9 12 2 2 4-4"/></symbol>
+<symbol id="i-approve" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 21v-7M9 21V6M14 21V10M19 21V3"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M10 14 8.5 19.5 7 14l-5.5-1.5L7 11l1.5-5.5L10 11l5.5 1.5zM18 3v4M16 5h4M19 15v3M17.5 16.5h3"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3M12 9v4M12 17h.01"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+<symbol id="i-okc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+<symbol id="i-out" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 15h2"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7.5"/><path d="m21 21-4.3-4.3"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a2 2 0 0 0 3.4 0"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>
+<symbol id="i-brush" viewBox="0 0 24 24"><path d="m9 12 8.1-8.1a2.9 2.9 0 1 1 4 4L13 16M7 15c-1.7 0-3 1.3-3 3 0 1.3-2.5 1.5-2 2 1.1 1.1 2.5 2 4 2 2.2 0 4-1.8 4-4a3 3 0 0 0-3-3z"/></symbol>
+<symbol id="i-logo" viewBox="0 0 40 40"><path d="M4 12C12 4 27 3 37 8c-9-1-16 1-21 5z" fill="#20D6BE" stroke="none"/><path d="M14 16c5-4 12-5 18-3-6 1-9 4-11 8l-6 14c-4-5-5-13-1-19z" fill="#16B8A3" stroke="none"/></symbol>
+</defs></svg>
+<nav aria-label="Main" style="width:262px;flex:none;background:{{t.side}};display:flex;flex-direction:column;padding:30px 18px 26px;box-sizing:border-box;gap:4px">
+<div style="display:flex;align-items:center;gap:10px;padding:0 6px 30px"><svg width="42" height="42" class="ic" aria-hidden="true"><use href="#i-logo"/></svg><span style="color:#fff;font-size:31px;font-weight:600;letter-spacing:-.02em">Taventra</span></div>
+<a class="nv" href="#" aria-current="page" style="background:#20D6BE;color:#0B2233;font-weight:700"><svg width="22" height="22" class="ic" style="fill:currentColor" aria-hidden="true"><use href="#i-home"/></svg>Overview</a>
+<a class="nv" href="#"><svg width="22" height="22" class="ic" aria-hidden="true"><use href="#i-brief"/></svg>Briefing</a>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="5">
+<a class="nv" href="#"><svg width="22" height="22" class="ic" aria-hidden="true"><use href="{{g.icon}}"/></svg>{{g.label}}<svg width="16" height="16" class="ic ch" aria-hidden="true"><use href="#i-down"/></svg></a>
+</sc-for>
+<a class="nv" href="#"><svg width="22" height="22" class="ic" aria-hidden="true"><use href="#i-task"/></svg>Tasks</a>
+<a class="nv" href="#"><svg width="22" height="22" class="ic" aria-hidden="true"><use href="#i-approve"/></svg>Approvals<span style="margin-left:auto;background:#E5484D;color:#fff;font-size:12px;font-weight:700;border-radius:999px;min-width:26px;height:22px;display:grid;place-items:center">13</span></a>
+<a class="nv" href="#"><svg width="22" height="22" class="ic" aria-hidden="true"><use href="#i-chart"/></svg>Reports</a>
+<a class="nv" href="#"><svg width="22" height="22" class="ic" aria-hidden="true"><use href="#i-gear"/></svg>Settings</a>
+<a class="nv" href="#" style="margin-top:auto;height:60px;padding:0 6px"><span style="width:44px;height:44px;border-radius:999px;background:#20D6BE;color:#0B2233;display:grid;place-items:center;font-weight:700;font-size:15px">AN</span><span style="display:flex;flex-direction:column;line-height:1.35"><span style="color:#fff;font-weight:600">Alex Negoita</span><span style="font-size:13px;color:#A9C2CC">Duty Manager</span></span><svg width="16" height="16" class="ic ch" aria-hidden="true"><use href="#i-right"/></svg></a>
+</nav>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column">
+<header style="height:88px;flex:none;background:{{t.card}};display:flex;align-items:center;gap:14px;padding:0 30px">
+<button style="display:flex;align-items:center;gap:14px;background:none;border:0;padding:0;cursor:pointer;color:{{t.text}};font:inherit;text-align:left"><span style="width:44px;height:44px;border-radius:999px;background:#FDF1D8;color:#8A5A00;display:grid;place-items:center"><svg width="22" height="22" class="ic" aria-hidden="true"><use href="#i-spark"/></svg></span><span style="display:flex;flex-direction:column;line-height:1.3"><span style="font-size:18px;font-weight:600">Oakmere House</span><span style="font-size:13px;color:{{t.muted}}">Hotel &amp; Brasserie</span></span><svg width="18" height="18" class="ic" aria-hidden="true"><use href="#i-down"/></svg></button>
+<span style="margin-left:auto;display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500;margin-right:30px"><svg width="22" height="22" class="ic" aria-hidden="true"><use href="#i-cal"/></svg>Mon, 7 Dec 2026</span>
+<button class="rb" aria-label="Search" style="background:{{t.soft}};color:{{t.text}}"><svg width="22" height="22" class="ic" aria-hidden="true"><use href="#i-search"/></svg></button>
+<button class="rb" aria-label="Notifications, 2 unread" style="background:{{t.soft}};color:{{t.text}};margin-left:6px"><svg width="22" height="22" class="ic" aria-hidden="true"><use href="#i-bell"/></svg><span style="position:absolute;top:9px;right:11px;width:10px;height:10px;border-radius:999px;background:#E5484D;border:2px solid {{t.soft}}"></span></button>
+<button class="rb" aria-label="Your account" style="background:{{t.soft}};color:{{t.text}};margin-left:6px"><svg width="22" height="22" class="ic" aria-hidden="true"><use href="#i-user"/></svg></button>
+</header>
+<main style="flex:1;min-height:0;position:relative;padding:26px 30px 26px;display:flex;flex-direction:column;gap:18px;box-sizing:border-box;overflow:hidden">
+<svg viewBox="0 0 1178 300" preserveAspectRatio="none" aria-hidden="true" style="position:absolute;left:0;top:0;width:100%;height:300px">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{{t.sky1}}"/><stop offset=".55" stop-color="{{t.sky2}}"/><stop offset="1" stop-color="{{t.bg}}"/></linearGradient></defs>
+<rect width="1178" height="300" fill="url(#sky)"/>
+<path d="M0 150 140 120 260 140 380 96 520 132 640 104 760 70 880 110 1000 84 1178 120V220H0z" fill="{{t.m1}}"/>
+<path d="M0 178 180 150 330 170 470 140 640 168 800 130 960 160 1080 140 1178 156V230H0z" fill="{{t.m2}}"/>
+<path d="M0 196h1178v104H0z" fill="{{t.lake}}"/>
+<path d="M0 196C200 192 400 199 600 195s400 3 578-1" stroke="{{t.m2}}" stroke-width="3" fill="none" opacity=".6"/>
+</svg>
+<div style="position:relative">
+<h1 style="margin:0;font-size:38px;font-weight:600;letter-spacing:-.025em;color:{{t.heroText}}">Good morning, Alex.</h1>
+<p style="margin:6px 0 0;font-size:18px;color:{{t.heroText}}">Here’s your operational overview for today.</p>
+</div>
+<section style="position:relative;flex:none;background:{{t.aiBg}};border-radius:24px;box-shadow:{{t.shadow}};padding:20px 26px;display:flex;align-items:center;gap:22px;overflow:hidden;border:1px solid {{t.aiEdge}}">
+<svg width="640" height="120" viewBox="0 0 640 120" preserveAspectRatio="none" aria-hidden="true" style="position:absolute;right:0;top:0;height:100%"><path d="M90 120C220 70 330 20 460 30s140 30 180-10v100z" fill="{{t.wave1}}"/><path d="M220 120c120-40 220-70 300-60s90 20 120 0v60z" fill="{{t.wave2}}"/></svg>
+<span style="position:relative;width:64px;height:64px;border-radius:999px;background:{{t.card}};box-shadow:0 0 0 6px {{t.soft}};color:#0FA894;display:grid;place-items:center;flex:none"><svg width="30" height="30" class="ic" aria-hidden="true"><use href="#i-spark"/></svg></span>
+<div style="position:relative;flex:1"><h2 style="margin:0;font-size:24px;font-weight:600;display:flex;align-items:center;gap:10px;letter-spacing:-.01em">Manager Assistant <span style="font-size:13px;font-weight:700;background:#E9E2FF;color:#4B2FB8;border-radius:7px;padding:2px 8px">AI</span></h2><p style="margin:6px 0 0;font-size:15px;line-height:1.55;color:{{t.text}}">3 priorities, 2 risks and a busy dinner service ahead.<br>Would you like a full briefing?</p></div>
+<a href="#" style="position:relative;background:#0B2233;color:#fff;text-decoration:none;border-radius:14px;height:50px;padding:0 22px;display:flex;align-items:center;gap:12px;font-weight:600;font-size:16px">Open Briefing<svg width="20" height="20" class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+</section>
+<div style="position:relative;display:grid;grid-template-columns:1.62fr 1fr 1fr 1fr 1fr;gap:16px;flex:none">
+<a href="#" style="background:{{t.card}};border-radius:20px;box-shadow:{{t.shadow}};padding:16px 22px;display:flex;align-items:center;gap:20px;text-decoration:none;color:{{t.text}}">
+<svg width="96" height="96" viewBox="0 0 96 96" role="img" aria-label="Operational health 92 per cent"><circle cx="48" cy="48" r="41" fill="none" stroke="{{t.ringBack}}" stroke-width="8"/><circle cx="48" cy="48" r="41" fill="none" stroke="#14BFA6" stroke-width="8" stroke-linecap="round" stroke-dasharray="237 258" transform="rotate(-90 48 48)"/><text x="48" y="56" text-anchor="middle" font-size="24" font-weight="700" fill="currentColor" font-family="Plus Jakarta Sans,sans-serif">92%</text></svg>
+<span style="flex:1;display:flex;flex-direction:column;gap:8px"><span style="font-size:17px;font-weight:600">Operational Health</span><span style="align-self:flex-start;background:{{t.okBg}};color:{{t.okText}};font-size:14px;font-weight:600;border-radius:999px;padding:3px 12px">On track</span><span style="font-size:14px;color:{{t.okText}}">↑ +4% vs. last week</span></span>
+<svg width="20" height="20" class="ic" aria-hidden="true"><use href="#i-right"/></svg>
+</a>
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+<a href="#" style="background:{{t.card}};border-radius:20px;box-shadow:{{t.shadow}};padding:16px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-decoration:none;color:{{t.text}}">
+<svg width="30" height="30" class="ic" style="color:#0FA894" aria-hidden="true"><use href="{{k.icon}}"/></svg>
+<span style="font-size:14px;font-weight:500;margin-top:4px">{{k.label}}</span>
+<span style="font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.15">{{k.value}}</span>
+</a>
+</sc-for>
+</div>
+<div style="position:relative;display:grid;grid-template-columns:1fr 1fr;gap:18px;flex:none">
+<section style="background:{{t.card}};border-radius:20px;box-shadow:{{t.shadow}};padding:20px 22px 10px">
+<div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px"><h2 style="margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em">Key Priorities</h2><span style="font-size:14px;color:{{t.muted}}">3 actions need your attention</span></div>
+<sc-for list="{{prios}}" as="p" hint-placeholder-count="3">
+<a href="#" style="display:flex;align-items:center;gap:16px;padding:10px 0;border-top:{{p.rule}};text-decoration:none;color:{{t.text}}">
+<span style="width:42px;height:42px;border-radius:999px;background:{{p.bg}};color:{{p.fg}};display:grid;place-items:center;flex:none"><svg width="24" height="24" class="ic" aria-hidden="true"><use href="{{p.icon}}"/></svg></span>
+<span style="flex:1;display:flex;flex-direction:column;gap:1px"><span style="font-size:16px;font-weight:600">{{p.title}}</span><span style="font-size:14px;color:{{t.muted}}">{{p.sub}}</span></span>
+<svg width="20" height="20" class="ic" aria-hidden="true"><use href="#i-right"/></svg>
+</a>
+</sc-for>
+</section>
+<section style="background:{{t.card}};border-radius:20px;box-shadow:{{t.shadow}};padding:20px 22px 14px">
+<div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px"><h2 style="margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em">Today’s Plan</h2><a href="#" style="font-size:14px;font-weight:600;color:{{t.link}};display:flex;align-items:center;gap:6px;text-decoration:none">View calendar<svg width="16" height="16" class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+<sc-for list="{{plan}}" as="r" hint-placeholder-count="3">
+<div style="display:flex;align-items:center;gap:18px;padding:13px 14px;margin:0 -14px;border-radius:14px;background:{{r.bg}};border-top:{{r.rule}}">
+<span style="font-size:17px;font-weight:600;width:52px">{{r.time}}</span>
+<svg width="24" height="24" class="ic" style="color:{{r.ic}}" aria-hidden="true"><use href="{{r.icon}}"/></svg>
+<span style="flex:1;font-size:16px;font-weight:600">{{r.title}} <span style="font-weight:400;color:{{t.muted}}">{{r.where}}</span></span>
+<sc-if value="{{r.done}}" hint-placeholder-val="{{true}}"><span role="img" aria-label="Done" style="width:28px;height:28px;border-radius:999px;background:#14BFA6;color:#fff;display:grid;place-items:center"><svg width="16" height="16" viewBox="0 0 24 24" class="ic" style="stroke-width:3" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></span></sc-if>
+</div>
+</sc-for>
+</section>
+</div>
+<div style="position:relative;display:grid;grid-template-columns:1fr 1.02fr;gap:18px;flex:1;min-height:0">
+<section style="background:{{t.card}};border-radius:20px;box-shadow:{{t.shadow}};padding:18px 22px;display:flex;flex-direction:column;gap:10px">
+<h2 style="margin:0 0 2px;font-size:20px;font-weight:600;letter-spacing:-.01em">Operational Health by Area</h2>
+<sc-for list="{{areas}}" as="a" hint-placeholder-count="4">
+<div style="display:grid;grid-template-columns:24px 108px 1fr 46px;align-items:center;gap:12px;font-size:15px">
+<svg width="22" height="22" class="ic" aria-hidden="true"><use href="{{a.icon}}"/></svg>
+<span>{{a.name}}</span>
+<span style="height:11px;border-radius:999px;background:{{t.ringBack}};overflow:hidden"><span style="display:block;height:100%;width:{{a.w}};border-radius:999px;background:{{a.c}}"></span></span>
+<span style="font-weight:600;text-align:right">{{a.v}}</span>
+</div>
+</sc-for>
+</section>
+<section style="background:{{t.card}};border-radius:20px;box-shadow:{{t.shadow}};padding:18px 22px 14px;display:flex;flex-direction:column">
+<div style="display:flex;align-items:center;justify-content:space-between"><h2 style="margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em">Covers Forecast</h2><span style="font-size:14px;background:{{t.soft}};border-radius:10px;padding:5px 12px">Total: <b style="font-size:19px;font-weight:700">138</b></span></div>
+<div style="flex:1;display:grid;grid-template-columns:34px 1fr;gap:6px;margin-top:8px;min-height:0">
+<div style="display:flex;flex-direction:column;justify-content:space-between;font-size:12px;color:{{t.muted}};text-align:right;padding-bottom:22px"><span>200</span><span>150</span><span>100</span><span>50</span><span>0</span></div>
+<div style="display:flex;align-items:flex-end;gap:10px;border-bottom:1px solid {{t.line}};position:relative;margin-bottom:22px">
+<sc-for list="{{bars}}" as="b" hint-placeholder-count="10">
+<div style="flex:1;height:100%;display:flex;align-items:flex-end;position:relative"><span style="width:100%;height:{{b.h}};border-radius:5px 5px 0 0;background:{{t.bar}}"></span><span style="position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);font-size:12px;color:{{t.muted}}">{{b.d}}</span></div>
+</sc-for>
+</div>
+</div>
+</section>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+const d = !!this.props.dark;
+const t = d ? {bg:'#0A1C2A',side:'#06141F',card:'#112C40',text:'#EAF4F2',muted:'#A9C0CB',line:'#21425A',soft:'#173B53',link:'#3FE3CC',shadow:'0 0 0 1px #1D3D55',ringBack:'#21425A',okBg:'#123F3A',okText:'#6FF0DA',aiBg:'linear-gradient(90deg,#112C40 45%,#124449)',aiEdge:'#1D4A55',wave1:'#145250',wave2:'#18665F',heroText:'#F2FAF8',sky1:'#0E3346',sky2:'#12475A',m1:'#163F52',m2:'#0F3243',lake:'#0E2E3F',bar:'#2BBFA9'}
+: {bg:'#E8F7F3',side:'#102C40',card:'#FFFFFF',text:'#102C40',muted:'#4F6676',line:'#E6EFED',soft:'#EEF5F4',link:'#0B7A6C',shadow:'0 1px 2px rgba(16,44,64,.05),0 10px 28px rgba(16,44,64,.08)',ringBack:'#E3EEEC',okBg:'#D7F6EC',okText:'#0B6B4F',aiBg:'linear-gradient(90deg,#FFFFFF 40%,#DDF6F0)',aiEdge:'#D2F1EA',wave1:'#BDEFE4',wave2:'#8FE3D3',heroText:'#102C40',sky1:'#DDEFF0',sky2:'#BFDCDD',m1:'#8FB3B3',m2:'#5F8F8E',lake:'#B7D9D8',bar:'#7FE3D2'};
+const red = d ? {bg:'#4A1F24',fg:'#FFB3B6'} : {bg:'#FDECEC',fg:'#C42B23'};
+const amb = d ? {bg:'#4A3714',fg:'#FFD27A'} : {bg:'#FFF1D6',fg:'#B26A00'};
+const neu = d ? {bg:'#1A3E58',fg:'#CFE3EA'} : {bg:'#EEF2F4',fg:'#102C40'};
+const rule = '1px solid ' + t.line;
+return {
+t,
+groups:[{icon:'#i-layers',label:'Operations'},{icon:'#i-users',label:'People'},{icon:'#i-fork',label:'F&B'},{icon:'#i-bed',label:'Rooms'},{icon:'#i-shield',label:'Safety & Compliance'}],
+kpis:[{icon:'#i-bed',label:'Arrivals',value:'12'},{icon:'#i-out',label:'Departures',value:'9'},{icon:'#i-fork',label:'Covers',value:'138'},{icon:'#i-users',label:'On Shift',value:'8 / 10'}],
+prios:[{icon:'#i-alert',title:'Food safety incident',sub:'Corrective action required',rule:'0',...red},{icon:'#i-clock',title:'Cleaning checks overdue',sub:'Kitchen preparation area',rule,...amb},{icon:'#i-okc',title:'Staff approvals',sub:'2 requests waiting for review',rule,...neu}],
+plan:[{time:'10:00',icon:'#i-bed',title:'Food safety check',where:'(Kitchen)',done:true,bg:'transparent',rule:'0',ic:t.text},{time:'14:00',icon:'#i-brief',title:'Team briefing',where:'',done:false,bg:'transparent',rule,ic:t.text},{time:'18:00',icon:'#i-fork',title:'Dinner service (138 covers)',where:'',done:false,bg:d?'#3A2E14':'#FDF1DC',rule:'0',ic:amb.fg}],
+areas:[{icon:'#i-shield',name:'Food Safety',v:'96%',w:'96%',c:'#14A893'},{icon:'#i-brush',name:'Cleaning',v:'86%',w:'86%',c:'#E2A030'},{icon:'#i-users',name:'Staffing',v:'90%',w:'90%',c:'#14A893'},{icon:'#i-gear',name:'Maintenance',v:'93%',w:'93%',c:'#14A893'}],
+bars:[['12:00',8],['13:00',14],['14:00',19],['15:00',33],['16:00',30],['17:00',40],['18:00',55],['19:00',75],['20:00',80],['21:00',56]].map(([dd,v])=>({d:dd,h:v+'%'}))
+};
+}
+}
+</script>
+</body>
+</html>
