@@ -31,5 +31,5 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules", "supabase/functions/*/index.ts"]
+  "exclude": ["node_modules", ".claude", "supabase/functions/*/index.ts"]
 }

@@ -32,6 +32,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Supabase Edge Functions run on Deno and are checked by Supabase on deploy.
     "supabase/functions/**",
+    // Agent worktrees are separate checkouts.
+    ".claude/**",
   ]),
 ]);
 
