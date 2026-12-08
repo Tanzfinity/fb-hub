@@ -4,6 +4,9 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Navy redesign: Stage N3 report: 08/12/2026
+- `docs/redesign/navy-n3-report.md`: what N3 changed on the Overview, where each figure comes from, test results, the comparison with the approved boards and its deviations, the live database incident of 08/12/2026, N2.5, and the decisions for the owner. The live seven-width sweep and e2e run are pending until the live database recovers.
+
 ### Navy redesign: Stage N3.2 Overview cards from real data: 08/12/2026
 - The Overview follows the approved boards below the greeting: the Operational Health card beside today's four figures (Arrivals, Departures, Covers (forecast), On Shift); Key Priorities beside Today's Plan; Operational Health by Area beside the Covers Forecast. At 768-1279 px the health card is full width over the figures 2 x 2, the pairs sit side by side from 1024 px; phones follow the phone board's order (hero, Operational Health, Key Priorities, Manager Assistant), then the figures, the plan and the rest.
 - Operational Health (ring card and by-area rows for Food safety, Cleaning, Staffing and Maintenance) shows "Not calculated yet" with an empty ring and empty tracks: no percentage, figure, pill, trend or fill. No calculation is written; the score waits for the owner's approval. Each by-area row shows only to people who can see that area's records on the Overview.
