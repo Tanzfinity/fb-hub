@@ -58,7 +58,8 @@ pnpm install --frozen-lockfile
 pnpm format:check && pnpm lint && pnpm typecheck && pnpm test   # all four must pass before every commit
 rm -rf .next && pnpm build                                      # must pass before pushing UI or config changes
 NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt pnpm start   # local server (cloud sessions)
-pnpm e2e -- --trace off   # Playwright specs; need E2E_OWNER_* / E2E_STAFF_* test accounts in a development project
+pnpm exec playwright test e2e/<spec>.spec.ts --trace off   # Playwright specs; need E2E_OWNER_* / E2E_STAFF_* test accounts in a development project
+# Never `pnpm e2e -- …`: the extra `--` makes Playwright drop the file list and run every spec, including ones that write data. Check the "Running N tests" line.
 ```
 SQL suites (`supabase/tests/*.sql`) are self-rolling-back `do` blocks: run them through the Supabase MCP `execute_sql` and expect `… TESTS PASSED (n/n)` as the raised message.
 
