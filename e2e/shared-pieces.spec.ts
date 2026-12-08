@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * Shared pieces redesign (06/12/2026): the page title is 26 to 28 px, cards have a 16 px radius
+ * Shared pieces (navy redesign N1, 08/12/2026): the page title is 26 to 30 px, cards have a 20 px radius
  * and a page has no sideways scroll at 360 px. Signs in as the owner of a test business and only
  * browses. Tabs have no page yet; their keyboard behaviour is covered by the render test in
  * `src/components/ui/tabs.test.tsx` and Radix, and the dashboard's e2e adds the browser check.
@@ -41,7 +41,7 @@ test("page title and cards use the shared sizes", async ({ page }) => {
 
   const card = page.locator('[data-slot="card"]').first();
   await expect(card).toBeVisible();
-  expect(await card.evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).toBe("24px");
+  expect(await card.evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).toBe("20px");
 });
 
 test("no sideways scroll at 360 px", async ({ page }) => {
