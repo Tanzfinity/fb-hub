@@ -220,7 +220,7 @@ export function SheetEditor({
           ) : (
             <ol className="flex flex-col gap-3">
               {dietary.map((d, i) => (
-                <li key={d.key} className="border-border rounded-lg border p-3">
+                <li key={d.key} className="border-border rounded-md border p-3">
                   <fieldset className="grid gap-3 sm:grid-cols-12">
                     <legend className="sr-only">{t("dietaryLegend", { n: i + 1 })}</legend>
                     <div className="flex flex-col gap-1 sm:col-span-4">

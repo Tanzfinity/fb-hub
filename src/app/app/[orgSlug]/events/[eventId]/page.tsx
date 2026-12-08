@@ -315,7 +315,7 @@ export default async function EventPage({
                 ))}
             </div>
             {NEXT_STATUSES[e.status].includes("cancelled") ? (
-              <details className="border-border rounded-lg border p-3">
+              <details className="border-border rounded-md border p-3">
                 <summary className="cursor-pointer text-sm font-medium">
                   {t("cancel.title")}
                 </summary>

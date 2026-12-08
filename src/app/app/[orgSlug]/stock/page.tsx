@@ -243,7 +243,7 @@ function QuickLink({
   return (
     <Link
       href={href}
-      className="border-border bg-surface hover:bg-surface-muted flex min-h-12 items-center gap-2 rounded-md border px-3 py-3 text-sm font-semibold shadow-sm"
+      className="bg-surface shadow-card hover:bg-surface-muted flex min-h-12 items-center gap-2 rounded-[20px] border border-(--card-edge) px-4 py-3 text-sm font-semibold"
     >
       <Icon className="text-primary size-5 shrink-0" aria-hidden />
       {label}
@@ -263,7 +263,7 @@ function Stat({
   tone?: "warning";
 }) {
   return (
-    <div className="border-border bg-surface rounded-md border p-3 shadow-sm">
+    <div className="bg-surface shadow-card rounded-[20px] border border-(--card-edge) p-4">
       <dt className="text-muted-foreground text-xs">{label}</dt>
       <dd
         className={cn("text-2xl font-semibold tabular-nums", tone === "warning" && "text-warning")}
@@ -289,8 +289,10 @@ function Chip({
       href={href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "border-border flex h-9 items-center rounded-full border px-4 text-sm font-medium",
-        active ? "bg-ink text-ink-foreground border-transparent" : "hover:bg-surface-muted",
+        "flex min-h-11 items-center rounded-full px-4 text-[13px] font-bold whitespace-nowrap sm:min-h-9",
+        active
+          ? "bg-accent text-accent-foreground shadow-[inset_0_0_0_1px_var(--foreground)]"
+          : "bg-surface-muted text-muted-foreground hover:text-foreground",
       )}
     >
       {children}

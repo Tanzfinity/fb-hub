@@ -69,6 +69,22 @@ describe("allergen chart print view keeps light colours in dark mode", () => {
     for (const [name, value] of paper) expect(value, name).toBe(light.get(name));
   });
 
+  it.each([
+    "src/app/app/[orgSlug]/events/[eventId]/sheet/page.tsx",
+    "src/modules/events/components/issued-sheet.tsx",
+    "src/app/app/[orgSlug]/allergens/chart/page.tsx",
+    "src/app/app/[orgSlug]/rota/print/page.tsx",
+    "src/app/app/[orgSlug]/rota/clocking/poster/page.tsx",
+  ])(
+    "event sheet print view stays light in dark mode: %s uses tokens only, so print gets the light ones",
+    (file) => {
+      const src = readFileSync(join(process.cwd(), file), "utf8");
+      expect(src).not.toMatch(/\b(bg|text|border)-(white|black)\b/);
+      expect(src).not.toMatch(/\bdark:/);
+      expect(src).not.toMatch(/className="[^"]*#[0-9a-f]{3,6}/i);
+    },
+  );
+
   it("light tokens stay unconditional, so print gets them", () => {
     const first = css.search(/(^|\n):root\s*\{/);
     expect(first).toBeGreaterThanOrEqual(0);

@@ -83,7 +83,7 @@ export default async function EventsSettingsPage({
           {active.length === 0 ? (
             <EmptyState icon={FileText} title={tt("noneTitle")} body={tt("none")} />
           ) : (
-            <ul className="divide-border border-border divide-y rounded-lg border">
+            <ul className="divide-border border-border divide-y rounded-md border">
               {active.map((x) => (
                 <li key={x.id} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center">
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -130,7 +130,7 @@ export default async function EventsSettingsPage({
           )}
 
           {archived.length ? (
-            <details className="border-border rounded-lg border">
+            <details className="border-border rounded-md border">
               <summary className="cursor-pointer px-3 py-2 text-sm font-semibold">
                 {tt("archivedTitle", { count: archived.length })}
               </summary>

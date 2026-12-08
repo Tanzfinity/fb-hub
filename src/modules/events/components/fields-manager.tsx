@@ -29,7 +29,7 @@ export async function FieldsManager({
       {active.length === 0 ? (
         <p className="text-muted-foreground text-sm">{t("none")}</p>
       ) : (
-        <ul className="divide-border border-border divide-y rounded-lg border">
+        <ul className="divide-border border-border divide-y rounded-md border">
           {active.map((f, i) => (
             <li key={f.id} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-end">
               <ActionForm
@@ -124,7 +124,7 @@ export async function FieldsManager({
       )}
 
       {archived.length ? (
-        <details className="border-border rounded-lg border">
+        <details className="border-border rounded-md border">
           <summary className="cursor-pointer px-3 py-2 text-sm font-semibold">
             {t("archivedTitle", { count: archived.length })}
           </summary>
