@@ -3,8 +3,8 @@ import type { Loaded, ShiftsToday } from "./data";
 import { coversByDay, pmsToday, shiftCounts } from "./shape";
 
 /**
- * Today's four headline figures (the phone hero's quick tiles; N3.2's desktop KPI row reads the
- * same): Arrivals, Departures, Covers and On Shift. Pure: it shapes what `data.ts` already
+ * Today's four headline figures for N3.2's desktop KPI row (nothing renders it yet): Arrivals,
+ * Departures, Covers and On Shift. Pure: it shapes what `data.ts` already
  * loaded, so it adds no query.
  *
  * Missing figures are never invented (StatTile's states): `missing` names why, and `value` is

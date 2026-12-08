@@ -11,7 +11,7 @@ import { timeZone } from "@/i18n/request";
 import { cn } from "@/lib/utils";
 import type { DashCtx } from "./registry";
 import { gates } from "./gates";
-import { QuickTiles } from "./quick-tiles";
+import { AreaTilesNav } from "./area-tiles-nav";
 
 function dayPeriod(date: Date): "morning" | "afternoon" | "evening" {
   const hour = Number(
@@ -27,7 +27,8 @@ function dayPeriod(date: Date): "morning" | "afternoon" | "evening" {
  *
  * Below 768 px: the navy hero. It continues the shell's navy header and property strip
  * (`PhoneContext`, which already shows the property picker, so the hero does not repeat it)
- * with today's date, the page title, the greeting and the four quick tiles.
+ * with today's date, the page title, the greeting and the area tiles (Rooms, F&B, People,
+ * Safety: the first page of each group in the person's menu).
  *
  * From 768 px: the greeting over the landscape scene. The scene is positioned against the
  * overview grid (`relative isolate` in page.tsx) and sits behind the first cards, as on the
@@ -99,7 +100,7 @@ export async function DashboardHeader({ ctx }: { ctx: DashCtx }) {
         </div>
         <div className="relative mt-4">
           <Suspense fallback={<Skeleton className="bg-surface/20 h-[78px] w-full rounded-2xl" />}>
-            <QuickTiles ctx={ctx} />
+            <AreaTilesNav ctx={ctx} />
           </Suspense>
         </div>
       </div>

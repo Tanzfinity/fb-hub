@@ -534,15 +534,12 @@
       "settingsLink": "Dashboard settings",
       "greetingSub": "Here's your operational overview for today.",
       "pageTitle": "Operations Dashboard",
-      "quick": {
-        "label": "Today's figures",
-        "arrivals": "Arrivals",
-        "departures": "Departures",
-        "covers": "Covers",
-        "coversForecast": "Forecast",
-        "onShift": "On Shift",
-        "onShiftValue": "{now} / {rostered}",
-        "onShiftNote": "{now} on now of {rostered} rostered"
+      "areas": {
+        "label": "Areas",
+        "rooms": "Rooms",
+        "fnb": "F&B",
+        "people": "People",
+        "safety": "Safety"
       },
       "assistantCard": {
         "title": "Manager Assistant",
