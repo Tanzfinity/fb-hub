@@ -48,3 +48,7 @@ export async function POST(
     },
   );
 }
+
+/** Only POST is accepted; other methods look the same as a switched-off intake. */
+const notFound = () => new Response(null, { status: 404 });
+export { notFound as GET, notFound as PUT, notFound as PATCH, notFound as DELETE };
