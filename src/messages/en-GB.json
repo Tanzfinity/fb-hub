@@ -1176,7 +1176,8 @@
     "stock": "Stock",
     "events": "Events and banqueting",
     "assistant": "Assistant",
-    "pms": "Hotel system (rooms and guests)"
+    "pms": "Hotel system (rooms and guests)",
+    "integrations": "Integrations with other systems"
   },
   "actions": {
     "saved": "Saved.",
@@ -7456,6 +7457,25 @@
       "requirement": "Choose a qualification.",
       "notYours": "You can only remove requirements for your own departments.",
       "allDepartments": "Only managers with access to every department can archive or restore a qualification type."
+    }
+  },
+  "notifyChannels": {
+    "templates": {
+      "integrationSyncFailed": {
+        "subject": "{system} has not updated for {hours} hours",
+        "body": "Figures from {system} for {property} have not updated for {hours} hours. Check the connection in Settings, Integrations.\n\nTaventra Hub",
+        "sms": "Taventra Hub: {system} for {property} has not updated for {hours} hours. Check the connection in Settings."
+      },
+      "taskOverdue": {
+        "subject": "Overdue: {task}",
+        "body": "The task “{task}” at {property} was due at {due} and is not done yet.\n\nTaventra Hub",
+        "sms": "Taventra Hub: “{task}” at {property} was due at {due} and is not done yet."
+      },
+      "shiftChanged": {
+        "subject": "Your shift on {date} has changed",
+        "body": "Your shift on {date} at {property} is now {start} to {end}. Open Taventra Hub to see your rota.\n\nTaventra Hub",
+        "sms": "Taventra Hub: your shift on {date} at {property} is now {start} to {end}."
+      }
     }
   }
 }
