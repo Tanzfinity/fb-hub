@@ -19,9 +19,9 @@ Every text pair below is measured in `src/lib/contrast.test.ts` (4.5:1 for text,
 | input | #70878A | #6F8DA1 | Field borders (≥3:1) |
 | foreground | #102C40 | #EAF4F2 | Text |
 | muted-foreground | #4F6676 | #A9C0CB | Secondary text |
-| primary | #0B7A6C teal, white text | #3FE3CC turquoise, #102C40 text | Primary buttons (one per view), links |
+| primary | #0A7266 teal, white text | #3FE3CC turquoise, #102C40 text | Primary buttons (one per view), links |
 | accent | #20D6BE, #102C40 text | #20D6BE, #102C40 text | Highlights only; never text on white, never white text on it |
-| accent-text | #0B7A6C | #3FE3CC | Teal used as text or small icons |
+| accent-text | #0A7266 | #3FE3CC | Teal used as text or small icons |
 | hero / hero-foreground | #20D6BE / #102C40 | #20D6BE / #102C40 | The one hero card per page, the active item |
 | tint / tint-foreground | #D7F6EC / #0B5F54 | #124449 / #9AF3E3 | Selected states, Done and On time badges, icon circles |
 | ink / ink-foreground | #102C40 / #FFFFFF | #EAF4F2 / #0A1C2A | Selected chip of a pill switch (inverts in dark mode) |
@@ -42,7 +42,7 @@ Every text pair below is measured in `src/lib/contrast.test.ts` (4.5:1 for text,
 | shadow-card | `0 1px 2px rgb(16 44 64 / .05), 0 10px 28px rgb(16 44 64 / .08)` | none | Light cards; dark cards use the edge |
 | logo-plate | #FFFFFF | #FFFFFF | Plate behind vendor logos on /integrations |
 
-Deviations from the boards (contrast): warning text is #945A00 (board #B26A00 was 3.8:1 on its tint); light chart-line is #0B8F7D (board bar #14BFA6 was under 3:1); dark chart-line is #16997F (board #2BBFA9 is too close to the light highlight bar); light ring is navy (turquoise is 1.7:1 on white).
+Deviations from the boards (contrast): light link colour (`primary`, `accent-text`) is #0A7266, not #0B7A6C, which is under 4.5:1 on Alert tints over the mint ground (4.1–4.2); warning text is #945A00 (board #B26A00 was 3.8:1 on its tint); light chart-line is #0B8F7D (board bar #14BFA6 was under 3:1); dark chart-line is #16997F (board #2BBFA9 is too close to the light highlight bar); light ring is navy (turquoise is 1.7:1 on white).
 
 ### Department colours (rota, 02/12/2026)
 Department colours are a categorical set that businesses pick by name, so they are exempt from the navy/turquoise brand palette rule; none may equal a status colour (tested).

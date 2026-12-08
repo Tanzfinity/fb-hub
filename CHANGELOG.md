@@ -19,6 +19,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 ### Navy redesign: Stage N1 tokens — 08/12/2026
 - New navy and turquoise colour tokens in `src/app/globals.css` for light and dark, from the approved boards: flat mint and navy ground, white and navy cards, new sidebar, success-tint and neutral-chip tokens (defined now, used from N2).
 - Chart covers line is now blue (was yellow); status colours follow the boards, with warning text and the chart bars darkened where the boards failed contrast (see `docs/DESIGN_SYSTEM.md`).
+- Light link colour (`--primary`, `--accent-text`) kept at #0A7266 so links inside Alert washes over the mint ground pass 4.5:1; new tests cover every Alert wash.
 - New contrast cases for the sidebar, chips and flat ground. The public site (`.brand-navy`) is unchanged.
 
 ### Navy redesign: design, plan and health-score proposal (documents only): 08/12/2026

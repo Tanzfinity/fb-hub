@@ -36,12 +36,12 @@
   --muted-foreground: #4f6676;
 
   /* Brand */
-  --primary: #0b7a6c; /* teal: links, primary buttons */
+  --primary: #0a7266; /* teal: links, primary buttons */
   --primary-hover: #086357;
   --primary-foreground: #ffffff;
   --accent: #20d6be; /* bright turquoise: highlights only, never text on white */
   --accent-foreground: #102c40;
-  --accent-text: #0b7a6c; /* teal for text and small icons */
+  --accent-text: #0a7266; /* teal for text and small icons */
   --highlight: #14a893;
   --hero: #20d6be; /* the one hero card on a page, the active navigation pill */
   --hero-foreground: #102c40;

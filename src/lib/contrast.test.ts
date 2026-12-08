@@ -168,6 +168,17 @@ describe.each(["light", "dark"] as const)("%s theme contrast", (theme) => {
     }
   });
 
+  // Alert washes: bg-<tone>/9 over the page ground or a card. Links inside must stay readable.
+  it.each(
+    ["info", "success", "warning", "danger"].flatMap((t) =>
+      ["ground", "surface"].map((b) => [t, b]),
+    ),
+  )("--primary and --accent-text are readable on the %s alert wash over --%s", (tone, base) => {
+    const wash = mixOver(colour(theme, tone), colour(theme, base), 0.09);
+    for (const fg of ["primary", "accent-text"])
+      expect(contrastRatio(colour(theme, fg), wash)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("--ground is a flat colour, not a gradient", () => {
     expect(colour(theme, "ground")).toBe(colour(theme, "background"));
   });
