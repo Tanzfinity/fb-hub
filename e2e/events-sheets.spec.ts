@@ -60,9 +60,23 @@ test("Events sheets: fields, template, writers, issued sheet, menu, readers and 
     await page.waitForURL(`**/app/${slug}`);
     await grantAllModules(page, slug);
 
+    // Built-in roles can't be edited, so make a Team member copy that writes function sheets.
+    await page.goto(`/app/${slug}/settings/roles`);
+    await page.getByLabel("Role name").fill("Sheet writer");
+    await page.getByLabel("Start from").selectOption({ label: "Team member" });
+    await page.getByRole("button", { name: "Create role" }).click();
+    await page.waitForURL(`**/app/${slug}/settings/roles/*`);
+    // The permission tiles are labelled with long descriptions, so pick them by key.
+    const perm = (key: string) => page.locator(`input[name="permissions"][value="${key}"]`);
+    // "Write function sheets"; reading an event needs "View events" as well.
+    await perm("events.sheets").check({ force: true });
+    await perm("events.view").check({ force: true });
+    await page.getByRole("button", { name: "Save role" }).click();
+    await expect(page.getByText("Changes saved.")).toBeVisible();
+
     await page.goto(`/app/${slug}/settings/people`);
     await page.getByLabel("Their email address").fill(staff.email);
-    await page.getByLabel("Role").selectOption({ label: "Team member" });
+    await page.getByLabel("Role").selectOption({ label: "Sheet writer" });
     await page
       .getByRole("combobox", { name: "Property", exact: true })
       .selectOption({ label: "Main site" });
@@ -77,19 +91,6 @@ test("Events sheets: fields, template, writers, issued sheet, menu, readers and 
       await phone.getByRole("button", { name: "Accept and continue" }).click();
     }
     await phone.waitForURL(`**/app/${slug}`);
-  });
-
-  await test.step("owner lets the Team member role write function sheets", async () => {
-    await page.goto(`/app/${slug}/settings/roles`);
-    await page.getByRole("link", { name: "Team member" }).first().click();
-    await page.waitForURL(`**/app/${slug}/settings/roles/*`);
-    // The permission tiles are labelled with long descriptions, so pick them by key.
-    const perm = (key: string) => page.locator(`input[name="permissions"][value="${key}"]`);
-    // "Write function sheets"; reading an event needs "View events" as well.
-    await perm("events.sheets").check({ force: true });
-    await perm("events.view").check({ force: true });
-    await page.getByRole("button", { name: "Save role" }).click();
-    await expect(page.getByText("Changes saved.")).toBeVisible();
   });
 
   await test.step("owner adds the field Cake and the template Wedding package", async () => {

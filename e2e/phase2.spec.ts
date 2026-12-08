@@ -82,14 +82,15 @@ test("Phase 2: organisation setup, invitations, roles and access", async ({ brow
   });
 
   await test.step("owner customises the dashboard", async () => {
+    // The redesigned dashboard settings choose the "More for today" cards.
     await page.goto(`/app/${slug}/settings`);
-    await page.getByRole("main").getByText("Maintenance", { exact: true }).click();
-    await page.getByText("Departments", { exact: true }).click();
+    const dashboard = page.getByRole("group", { name: "Dashboard" });
+    await dashboard.getByText("Shift handovers", { exact: true }).click();
     await page.getByRole("button", { name: "Save changes" }).last().click();
     await expect(page.getByText("Changes saved.").last()).toBeVisible();
     await page.goto(`/app/${slug}`);
-    await expect(page.getByRole("heading", { name: "Maintenance" })).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "Departments" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Shift handovers" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Getting started" })).toBeVisible();
   });
 
   await test.step("owner creates a custom role", async () => {
