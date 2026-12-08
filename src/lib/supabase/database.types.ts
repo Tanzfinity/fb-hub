@@ -1285,6 +1285,12 @@ export type Database = {
         model: string | null; input_tokens: number | null; output_tokens: number | null; sources: Json;
         tasks_created: number; created_at: string; finished_at: string | null;
       }>;
+      business_events: Tbl<{
+        id: string; organisation_id: string; location_id: string | null; department_id: string | null;
+        occurred_at: string; recorded_at: string; kind: string; entity_type: string; entity_id: string | null;
+        actor_membership_id: string | null; subject_membership_id: string | null;
+        sensitivity: "operational" | "personal" | "restricted"; payload: Json;
+      }>;
     };
     Views: {
       [_ in never]: never;
