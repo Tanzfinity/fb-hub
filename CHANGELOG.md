@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Navy redesign: Stage N1 tokens — 08/12/2026
+- New navy and turquoise colour tokens in `src/app/globals.css` for light and dark, from the approved boards: flat mint and navy ground, white and navy cards, new sidebar, success-tint and neutral-chip tokens (defined now, used from N2).
+- Chart covers line is now blue (was yellow); status colours follow the boards, with warning text and the chart bars darkened where the boards failed contrast (see `docs/DESIGN_SYSTEM.md`).
+- New contrast cases for the sidebar, chips and flat ground. The public site (`.brand-navy`) is unchanged.
+
 ### Navy redesign: design, plan and health-score proposal (documents only): 08/12/2026
 - The owner approved the four navy and turquoise boards (desktop and phone, light and dark) as the master design.
 - Added the design spec (`docs/superpowers/specs/2026-12-08-navy-redesign-design.md`): the eight owner requirements, the tokens, the menu grouping and the open decisions (Assistant voice, logo file, public site).

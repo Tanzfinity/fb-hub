@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
 /*
- * Taventra Hub design tokens — mint, turquoise and white (owner-approved 07/12/2026).
+ * Taventra Hub design tokens — navy and turquoise (owner-approved 08/12/2026, Stage N1).
+ * Values come from the approved boards: docs/superpowers/specs/2026-12-08-navy-redesign-design.md §3.
  * See docs/DESIGN_SYSTEM.md. Never use raw colours in components; use these
  * tokens via Tailwind classes (bg-background, text-foreground, bg-primary, …).
  * Every text pair is measured in src/lib/contrast.test.ts.
@@ -16,67 +17,77 @@
 
 :root {
   /* Surfaces */
-  --background: #eef6f3; /* mint ground (flat fallback for --ground) */
-  --ground: linear-gradient(135deg, #c9f3e7 0%, #e4f8ef 45%, #f5f8dc 100%);
-  --frame: #f6faf8; /* the floating app panel that holds the top bar and the page */
+  --background: #e8f7f3; /* mint page ground */
+  --ground: #e8f7f3; /* flat: no gradient */
+  --frame: #f4fbf9; /* the floating app panel that holds the top bar and the page (until N2) */
   --card-edge: transparent; /* cards are borderless in light: the shadow carries them */
-  --shadow-card: 0 1px 2px rgb(16 48 43 / 0.04), 0 10px 30px rgb(16 48 43 / 0.06);
-  --shadow-frame: 0 30px 80px rgb(16 72 60 / 0.12);
+  --shadow-card: 0 1px 2px rgb(16 44 64 / 0.05), 0 10px 28px rgb(16 44 64 / 0.08);
+  --shadow-frame: 0 30px 80px rgb(16 44 64 / 0.12);
   --surface: #ffffff;
-  --surface-muted: #f3f8f6; /* soft surface: fields, table headers */
-  --table-head: #f3f8f6;
-  --tint: #dcf5ef; /* selected and highlighted states, Done badges */
-  --tint-foreground: #06564c;
-  --border: #e0eae7;
-  --input: #7d928d; /* field borders, 3.1:1 against white (WCAG 1.4.11) */
+  --surface-muted: #eef5f4; /* soft surface: fields, table headers */
+  --table-head: #eef5f4;
+  --tint: #d7f6ec; /* selected and highlighted states, Done badges */
+  --tint-foreground: #0b5f54;
+  --border: #e6efed;
+  --input: #70878a; /* field borders, 3.5:1 against white (WCAG 1.4.11) */
 
   /* Text */
-  --foreground: #15212f;
-  --muted-foreground: #5a6778;
+  --foreground: #102c40;
+  --muted-foreground: #4f6676;
 
   /* Brand */
-  --primary: #0a7266; /* teal: links, primary buttons */
-  --primary-hover: #085e54;
+  --primary: #0b7a6c; /* teal: links, primary buttons */
+  --primary-hover: #086357;
   --primary-foreground: #ffffff;
-  --accent: #2fd9bd; /* bright turquoise: highlights only, never text on white */
-  --accent-foreground: #05302a;
-  --accent-text: #0a7266; /* teal for text and small icons */
-  --highlight: #14a08a;
-  --hero: #2fd9bd; /* the one hero card on a page, the active navigation pill */
-  --hero-foreground: #05302a;
-  --ink: #15212f; /* dark chips (selected pill switch) */
+  --accent: #20d6be; /* bright turquoise: highlights only, never text on white */
+  --accent-foreground: #102c40;
+  --accent-text: #0b7a6c; /* teal for text and small icons */
+  --highlight: #14a893;
+  --hero: #20d6be; /* the one hero card on a page, the active navigation pill */
+  --hero-foreground: #102c40;
+  --ink: #102c40; /* dark chips (selected pill switch) */
   --ink-foreground: #ffffff;
-  --ink-muted: #a9babc;
-  --panel: #0e2a2f; /* sign-in brand panel, dark in both themes */
-  --panel-foreground: #e7f1ef;
-  --ai-surface: #f6fcfa; /* Manager assistant panel */
-  --ai-border: linear-gradient(135deg, #2fd9bd, #bfefe4 55%, #e0eae7);
+  --ink-muted: #9db4c2;
+  --panel: #102c40; /* sign-in brand panel, dark in both themes */
+  --panel-foreground: #eaf4f2;
+  --ai-surface: #f3fbf9; /* Manager assistant panel */
+  --ai-border: linear-gradient(135deg, #20d6be, #bdefe4 55%, #e6efed);
+
+  /* Sidebar (used from Stage N2) */
+  --sidebar: #102c40;
+  --sidebar-foreground: #ffffff;
+  --sidebar-muted: #9db4c2; /* group labels on the sidebar */
+  --sidebar-active: #20d6be;
+  --sidebar-active-foreground: #102c40;
 
   /* Status text tones (always paired with icon + text) */
-  --success: #127250;
-  --warning: #8a5a12; /* amber text, 5.2:1 on its tint */
-  --warning-tint: #fbf0dc;
-  --danger: #b3323e;
+  --success: #0b6b4f;
+  --success-tint: #d7f6ec;
+  --warning: #945a00;
+  --warning-tint: #fff1d6;
+  --danger: #c42b23;
   --danger-foreground: #ffffff; /* text on danger fills */
-  --danger-tint: #fbe8ea; /* rows and badges outside a limit */
-  --danger-solid: #c93d49; /* Critical badge */
+  --danger-tint: #fdecec; /* rows and badges outside a limit */
+  --danger-solid: #c42b23; /* Critical badge */
   --danger-solid-foreground: #ffffff;
-  --info: #2b6399;
+  --neutral-tint: #eef2f4; /* neutral chips */
+  --neutral-foreground: #102c40;
+  --info: #1f5f99;
   --leave: #6b3fa8; /* people on leave (rota, dashboard) */
   /* Plate behind vendor logos on /integrations: light in both themes so dark logos stay
      readable. Not redefined in dark mode on purpose. */
   --logo-plate: #ffffff;
 
-  --ring: #15212f;
-  --chart-line: #14a08a; /* chart bars and lines, 3.3:1 on white */
-  --chart-highlight: #15212f; /* today's bar and the second series, 4.9:1 against --chart-line */
-  --chart-track: #eefaf7; /* pale ghost track behind bars and gauge segments, 3:1+ under both chart colours */
-  --chart-covers: #b8860b; /* the covers line and its area (mock-up yellow), 3.2:1 on white */
-  --sea-glass: #7fd6c6; /* third chart series, always with a legend and table */
+  --ring: #102c40;
+  --chart-line: #0b8f7d; /* chart bars and lines */
+  --chart-highlight: #102c40; /* today's bar and the second series */
+  --chart-track: #e3eeec; /* pale ghost track behind bars and gauge segments */
+  --chart-covers: #2e6fa3; /* the covers line and its area (blue; was yellow) */
+  --sea-glass: #8fe3d3; /* third chart series, always with a legend and table */
 
   --shadow-sm: none;
-  --shadow-md: 0 1px 2px rgb(16 40 38 / 0.05), 0 8px 24px -12px rgb(16 60 52 / 0.12);
-  --shadow-lg: 0 24px 48px -20px rgb(5 48 42 / 0.4);
+  --shadow-md: 0 1px 2px rgb(16 44 64 / 0.05), 0 8px 24px -12px rgb(16 44 64 / 0.14);
+  --shadow-lg: 0 24px 48px -20px rgb(16 44 64 / 0.4);
   --shadow-glow: none;
 
   /* Department colours (rota). Used for borders, bars and tints only — text stays
@@ -85,70 +96,78 @@
   --dept-blue: #2e69a3;
   --dept-violet: #7c4dbd;
   --dept-pink: #c2417f;
-  --dept-red: #c0392b;
+  --dept-red: #c42b23;
   --dept-orange: #c2611a;
-  --dept-amber: #a87500;
-  --dept-green: #2f8a4c;
+  --dept-amber: #945a00;
+  --dept-green: #1f8a74;
   --dept-slate: #64748b;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --background: #081214;
-    --ground: linear-gradient(135deg, #071a17 0%, #0b201c 45%, #191f10 100%);
-    --frame: #0d1a18;
-    --card-edge: rgb(255 255 255 / 0.07); /* a faint edge so cards stay visible at night */
-    --shadow-card: 0 12px 30px -14px rgb(0 0 0 / 0.7);
+    --background: #0a1c2a;
+    --ground: #0a1c2a; /* flat: no gradient */
+    --frame: #0e2333;
+    --card-edge: #1d3d55; /* a 1px edge carries dark cards in place of a shadow */
+    --shadow-card: none;
     --shadow-frame: 0 30px 80px rgb(0 0 0 / 0.5);
-    --surface: #15262b;
-    --surface-muted: #1b2e33;
-    --table-head: #1b2e33;
-    --tint: #12403a;
+    --surface: #112c40;
+    --surface-muted: #173b53;
+    --table-head: #173b53;
+    --tint: #124449;
     --tint-foreground: #9af3e3;
-    --border: #2f4a51;
-    --input: #6b8388;
-    --foreground: #e7f1ef;
-    --muted-foreground: #a9babc;
-    --primary: #2fd9bd; /* turquoise buttons with dark text in dark mode */
-    --primary-hover: #5fe0cb;
-    --primary-foreground: #04231e;
-    --accent: #2fd9bd;
-    --accent-foreground: #04231e;
-    --accent-text: #5fe0cb;
-    --highlight: #2fd9bd;
-    --hero: #2fd9bd;
-    --hero-foreground: #04231e;
-    --ink: #e7f1ef; /* selected chips invert in dark mode */
-    --ink-foreground: #081214;
-    --ink-muted: #3e5157;
-    --panel: #0e2a2f;
-    --panel-foreground: #e7f1ef;
-    --ai-surface: #12282c;
-    --ai-border: linear-gradient(135deg, #2fd9bd, #1f6f63 55%, #2f4a51);
-    --success: #4cc895;
-    --warning: #e8b45c;
-    --warning-tint: #3a2c12;
-    --danger: #ff8b95;
-    --danger-foreground: #2a0e12; /* text on the light red fill */
-    --danger-tint: #3b1a20;
+    --border: #21425a;
+    --input: #6f8da1;
+    --foreground: #eaf4f2;
+    --muted-foreground: #a9c0cb;
+    --primary: #3fe3cc; /* turquoise buttons with navy text in dark mode */
+    --primary-hover: #6ff0da;
+    --primary-foreground: #102c40;
+    --accent: #20d6be;
+    --accent-foreground: #102c40;
+    --accent-text: #3fe3cc;
+    --highlight: #20d6be;
+    --hero: #20d6be;
+    --hero-foreground: #102c40;
+    --ink: #eaf4f2; /* selected chips invert in dark mode */
+    --ink-foreground: #0a1c2a;
+    --ink-muted: #4a6a80;
+    --panel: #102c40;
+    --panel-foreground: #eaf4f2;
+    --ai-surface: #12354a;
+    --ai-border: linear-gradient(135deg, #20d6be, #1d4a55 55%, #21425a);
+    --sidebar: #06141f;
+    --sidebar-foreground: #eaf4f2;
+    --sidebar-muted: #8fa9b8;
+    --sidebar-active: #20d6be;
+    --sidebar-active-foreground: #102c40;
+    --success: #6ff0da;
+    --success-tint: #123f3a;
+    --warning: #ffd27a;
+    --warning-tint: #4a3714;
+    --danger: #ffb3b6;
+    --danger-foreground: #102c40; /* text on the light red fill */
+    --danger-tint: #4a1f24;
     --danger-solid: #c2414d;
     --danger-solid-foreground: #ffffff;
-    --info: #79aee3;
-    --leave: #b79af0;
-    --ring: #5fe0cb;
-    --chart-line: #14917c;
-    --chart-highlight: #e7f1ef;
-    --chart-track: #143332;
-    --chart-covers: #f2c14e;
-    --sea-glass: #5fe0cb;
+    --neutral-tint: #1a3e58;
+    --neutral-foreground: #cfe3ea;
+    --info: #8cc4f0;
+    --leave: #c4aaf5;
+    --ring: #20d6be;
+    --chart-line: #16997f;
+    --chart-highlight: #eaf4f2;
+    --chart-track: #173b53;
+    --chart-covers: #7fc7e6;
+    --sea-glass: #3fe3cc;
     --dept-teal: #3cc2b6;
     --dept-blue: #79aee3;
     --dept-violet: #b79af0;
     --dept-pink: #f08ab9;
     --dept-red: #f08585;
     --dept-orange: #f2a463;
-    --dept-amber: #e8b45c;
-    --dept-green: #6fd08f;
+    --dept-amber: #ffd27a;
+    --dept-green: #5fd0b0;
     --dept-slate: #a8b6c7;
 
     --shadow-sm: none;
@@ -159,61 +178,69 @@
 }
 
 :root[data-theme="dark"] {
-  --background: #081214;
-  --ground: linear-gradient(135deg, #071a17 0%, #0b201c 45%, #191f10 100%);
-  --frame: #0d1a18;
-  --card-edge: rgb(255 255 255 / 0.07); /* a faint edge so cards stay visible at night */
-  --shadow-card: 0 12px 30px -14px rgb(0 0 0 / 0.7);
+  --background: #0a1c2a;
+  --ground: #0a1c2a; /* flat: no gradient */
+  --frame: #0e2333;
+  --card-edge: #1d3d55; /* a 1px edge carries dark cards in place of a shadow */
+  --shadow-card: none;
   --shadow-frame: 0 30px 80px rgb(0 0 0 / 0.5);
-  --surface: #15262b;
-  --surface-muted: #1b2e33;
-  --table-head: #1b2e33;
-  --tint: #12403a;
+  --surface: #112c40;
+  --surface-muted: #173b53;
+  --table-head: #173b53;
+  --tint: #124449;
   --tint-foreground: #9af3e3;
-  --border: #2f4a51;
-  --input: #6b8388;
-  --foreground: #e7f1ef;
-  --muted-foreground: #a9babc;
-  --primary: #2fd9bd; /* turquoise buttons with dark text in dark mode */
-  --primary-hover: #5fe0cb;
-  --primary-foreground: #04231e;
-  --accent: #2fd9bd;
-  --accent-foreground: #04231e;
-  --accent-text: #5fe0cb;
-  --highlight: #2fd9bd;
-  --hero: #2fd9bd;
-  --hero-foreground: #04231e;
-  --ink: #e7f1ef; /* selected chips invert in dark mode */
-  --ink-foreground: #081214;
-  --ink-muted: #3e5157;
-  --panel: #0e2a2f;
-  --panel-foreground: #e7f1ef;
-  --ai-surface: #12282c;
-  --ai-border: linear-gradient(135deg, #2fd9bd, #1f6f63 55%, #2f4a51);
-  --success: #4cc895;
-  --warning: #e8b45c;
-  --warning-tint: #3a2c12;
-  --danger: #ff8b95;
-  --danger-foreground: #2a0e12; /* text on the light red fill */
-  --danger-tint: #3b1a20;
+  --border: #21425a;
+  --input: #6f8da1;
+  --foreground: #eaf4f2;
+  --muted-foreground: #a9c0cb;
+  --primary: #3fe3cc; /* turquoise buttons with navy text in dark mode */
+  --primary-hover: #6ff0da;
+  --primary-foreground: #102c40;
+  --accent: #20d6be;
+  --accent-foreground: #102c40;
+  --accent-text: #3fe3cc;
+  --highlight: #20d6be;
+  --hero: #20d6be;
+  --hero-foreground: #102c40;
+  --ink: #eaf4f2; /* selected chips invert in dark mode */
+  --ink-foreground: #0a1c2a;
+  --ink-muted: #4a6a80;
+  --panel: #102c40;
+  --panel-foreground: #eaf4f2;
+  --ai-surface: #12354a;
+  --ai-border: linear-gradient(135deg, #20d6be, #1d4a55 55%, #21425a);
+  --sidebar: #06141f;
+  --sidebar-foreground: #eaf4f2;
+  --sidebar-muted: #8fa9b8;
+  --sidebar-active: #20d6be;
+  --sidebar-active-foreground: #102c40;
+  --success: #6ff0da;
+  --success-tint: #123f3a;
+  --warning: #ffd27a;
+  --warning-tint: #4a3714;
+  --danger: #ffb3b6;
+  --danger-foreground: #102c40; /* text on the light red fill */
+  --danger-tint: #4a1f24;
   --danger-solid: #c2414d;
   --danger-solid-foreground: #ffffff;
-  --info: #79aee3;
-  --leave: #b79af0;
-  --ring: #5fe0cb;
-  --chart-line: #14917c;
-  --chart-highlight: #e7f1ef;
-  --chart-track: #143332;
-  --chart-covers: #f2c14e;
-  --sea-glass: #5fe0cb;
+  --neutral-tint: #1a3e58;
+  --neutral-foreground: #cfe3ea;
+  --info: #8cc4f0;
+  --leave: #c4aaf5;
+  --ring: #20d6be;
+  --chart-line: #16997f;
+  --chart-highlight: #eaf4f2;
+  --chart-track: #173b53;
+  --chart-covers: #7fc7e6;
+  --sea-glass: #3fe3cc;
   --dept-teal: #3cc2b6;
   --dept-blue: #79aee3;
   --dept-violet: #b79af0;
   --dept-pink: #f08ab9;
   --dept-red: #f08585;
   --dept-orange: #f2a463;
-  --dept-amber: #e8b45c;
-  --dept-green: #6fd08f;
+  --dept-amber: #ffd27a;
+  --dept-green: #5fd0b0;
   --dept-slate: #a8b6c7;
 
   --shadow-sm: none;
@@ -390,6 +417,14 @@
   --color-chart-track: var(--chart-track);
   --color-sea-glass: var(--sea-glass);
   --color-navy-deep: var(--navy-deep);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-active-foreground: var(--sidebar-active-foreground);
+  --color-success-tint: var(--success-tint);
+  --color-neutral-tint: var(--neutral-tint);
+  --color-neutral-foreground: var(--neutral-foreground);
 
   --shadow-sm: var(--shadow-sm);
   --shadow-md: var(--shadow-md);

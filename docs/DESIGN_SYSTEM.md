@@ -1,6 +1,6 @@
-# Design System — mint, turquoise and white
+# Design System — navy, turquoise and mint
 
-_Last updated: 07/12/2026 · Status: **adopted** (owner approved the mint identity on 07/12/2026; tokens and shared components landed in Stage 1 of the mint redesign, `docs/superpowers/plans/2026-12-07-mint-redesign.md`). The visual reference is the approved design canvas (Rules board). The earlier "Modern Enterprise" navy palette now lives only in the public-site scope (see "Public site" below)._
+_Last updated: 08/12/2026 (Stage N1 tokens: navy redesign). Earlier: 07/12/2026 · Status: **adopted** (owner approved the mint identity on 07/12/2026; tokens and shared components landed in Stage 1 of the mint redesign, `docs/superpowers/plans/2026-12-07-mint-redesign.md`). The visual reference is the approved design canvas (Rules board). The earlier "Modern Enterprise" navy palette now lives only in the public-site scope (see "Public site" below)._
 
 The logo and product name are unchanged.
 
@@ -10,29 +10,39 @@ Every text pair below is measured in `src/lib/contrast.test.ts` (4.5:1 for text,
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| background / ground | #EEF6F3, gradient #DFF5EE → #EEF6F3 → #F3F5EA | #081214, gradient from #0B1D20 | Page wash (`--ground` on `body`) |
-| surface | #FFFFFF | #15262B | Cards, tables, inputs |
-| surface-muted, table-head | #F3F8F6 | #1B2E33 | Soft surface: table headers, quiet fills, pill-switch track |
-| border | #E0EAE7 | #2F4A51 | Dividers, card edges (dark: 2:1 against the ground) |
-| input | #7D928D | #6B8388 | Field borders (≥3:1) |
-| foreground | #15212F | #E7F1EF | Text |
-| muted-foreground | #5A6778 | #A9BABC | Secondary text |
-| primary | #0A7266 teal, white text | #2FD9BD turquoise, #04231E text | Primary buttons (one per view), links |
-| accent | #2FD9BD, #05302A text | #2FD9BD, #04231E text | Highlights only; never text on white, never white text on it (1.8:1) |
-| accent-text | #0A7266 | #5FE0CB | Teal used as text or small icons |
-| hero / hero-foreground | #2FD9BD / #05302A | #2FD9BD / #04231E | The one hero card per page, today's chart label, the avatar |
-| tint / tint-foreground | #DCF5EF / #06564C | #12403A / #9AF3E3 | Selected states, Done and On time badges, icon circles |
-| ink / ink-foreground | #15212F / #FFFFFF | #E7F1EF / #081214 | Selected chip of a pill switch (inverts in dark mode) |
-| panel / panel-foreground | #0E2A2F / #E7F1EF | same | Sign-in brand panel |
-| ai-surface, ai-border | #F6FCFA, gradient #2FD9BD → #BFEFE4 → #E0EAE7 | #12282C, gradient #2FD9BD → #1F6F63 → #2F4A51 | Manager Assistant panel only |
-| success / warning / danger / info / leave | #127250 / #8A5A12 / #B3323E / #2B6399 / #6B3FA8 | #4CC895 / #E8B45C / #FF8B95 / #79AEE3 / #B79AF0 | Status text, always with words |
-| warning-tint, danger-tint | #FBF0DC, #FBE8EA | #3A2C12, #3B1A20 | Due soon and Overdue badges, rows outside a limit |
-| danger-solid | #C93D49, white text | #C2414D, white text | Critical badge |
-| chart-line / chart-highlight | #14A08A / #15212F | #14917C / #E7F1EF | Chart bars (striped) and lines / today's bar and the second series |
-| chart-track | #EEFAF7 | #143332 | Pale ghost track behind bars and gauge segments; both chart colours keep 3:1 on it |
-| sea-glass | #7FD6C6 | #5FE0CB | Third chart series (always with a legend and table) |
-| ring | #15212F | #5FE0CB | Focus outline, 3px, 2px offset |
+| background / ground | #E8F7F3 (flat, no gradient) | #0A1C2A (flat) | Page ground (`--ground` on `body`) |
+| frame | #F4FBF9 | #0E2333 | The floating app panel, kept until Stage N2 replaces the shell |
+| surface | #FFFFFF | #112C40 | Cards, tables, inputs |
+| card-edge | transparent | #1D3D55 | 1px edge that carries dark cards in place of a shadow |
+| surface-muted, table-head | #EEF5F4 | #173B53 | Soft surface: table headers, quiet fills, pill-switch track |
+| border | #E6EFED | #21425A | Dividers |
+| input | #70878A | #6F8DA1 | Field borders (≥3:1) |
+| foreground | #102C40 | #EAF4F2 | Text |
+| muted-foreground | #4F6676 | #A9C0CB | Secondary text |
+| primary | #0B7A6C teal, white text | #3FE3CC turquoise, #102C40 text | Primary buttons (one per view), links |
+| accent | #20D6BE, #102C40 text | #20D6BE, #102C40 text | Highlights only; never text on white, never white text on it |
+| accent-text | #0B7A6C | #3FE3CC | Teal used as text or small icons |
+| hero / hero-foreground | #20D6BE / #102C40 | #20D6BE / #102C40 | The one hero card per page, the active item |
+| tint / tint-foreground | #D7F6EC / #0B5F54 | #124449 / #9AF3E3 | Selected states, Done and On time badges, icon circles |
+| ink / ink-foreground | #102C40 / #FFFFFF | #EAF4F2 / #0A1C2A | Selected chip of a pill switch (inverts in dark mode) |
+| panel / panel-foreground | #102C40 / #EAF4F2 | same | Sign-in brand panel |
+| sidebar / sidebar-foreground | #102C40 / #FFFFFF | #06141F / #EAF4F2 | Navy sidebar (used from Stage N2) |
+| sidebar-muted | #9DB4C2 | #8FA9B8 | Group labels on the sidebar |
+| sidebar-active / sidebar-active-foreground | #20D6BE / #102C40 | same | Active menu item |
+| ai-surface, ai-border | #F3FBF9, gradient #20D6BE → #BDEFE4 → #E6EFED | #12354A, gradient #20D6BE → #1D4A55 → #21425A | Manager Assistant panel only |
+| success / warning / danger / info / leave | #0B6B4F / #945A00 / #C42B23 / #1F5F99 / #6B3FA8 | #6FF0DA / #FFD27A / #FFB3B6 / #8CC4F0 / #C4AAF5 | Status text, always with words |
+| success-tint, warning-tint, danger-tint | #D7F6EC, #FFF1D6, #FDECEC | #123F3A, #4A3714, #4A1F24 | Good, Due soon and Overdue badges, rows outside a limit |
+| neutral-tint / neutral-foreground | #EEF2F4 / #102C40 | #1A3E58 / #CFE3EA | Neutral chips |
+| danger-solid | #C42B23, white text | #C2414D, white text | Critical badge |
+| chart-line / chart-highlight | #0B8F7D / #102C40 | #16997F / #EAF4F2 | Chart bars (striped) and lines / today's bar and the second series |
+| chart-track | #E3EEEC | #173B53 | Ghost track behind bars and gauge segments; both chart colours keep 3:1 on it |
+| chart-covers | #2E6FA3 | #7FC7E6 | The covers line and its area (blue; was yellow) |
+| sea-glass | #8FE3D3 | #3FE3CC | Third chart series (always with a legend and table) |
+| ring | #102C40 | #20D6BE | Focus outline, 3px, 2px offset |
+| shadow-card | `0 1px 2px rgb(16 44 64 / .05), 0 10px 28px rgb(16 44 64 / .08)` | none | Light cards; dark cards use the edge |
 | logo-plate | #FFFFFF | #FFFFFF | Plate behind vendor logos on /integrations |
+
+Deviations from the boards (contrast): warning text is #945A00 (board #B26A00 was 3.8:1 on its tint); light chart-line is #0B8F7D (board bar #14BFA6 was under 3:1); dark chart-line is #16997F (board #2BBFA9 is too close to the light highlight bar); light ring is navy (turquoise is 1.7:1 on white).
 
 ### Department colours (rota, 02/12/2026)
 Nine colours a business can give each department: teal, blue, violet, pink, red, orange, amber, green, slate (shown as "Grey").
@@ -50,7 +60,7 @@ The landing page, `/help`, `/legal`, `/integrations` and `/demo` keep the navy i
 ## B. Type, shape, theme (current)
 
 - **Type:** Plus Jakarta Sans 400–800 (`--font-jakarta` via `next/font`). Page title 32px/800 (28px on phones); card title 18px/800; KPI value 28px/800 with tabular figures; body and table rows 15px on desktop, 14px on phones; labels 13px/700; badges and chart axes 12px. Sentence case everywhere; `.eyebrow` is a muted 13px context line, never capitals (`PageHeader` shows its `eyebrow` under the title).
-- **Shape:** fields 12px (`rounded-sm`), lists, tables and alerts 16px (`rounded-md`), cards 24px (`rounded-lg`; 20px below 640px via `--radius-card-phone`), dialogs 20px (`rounded-xl`); buttons, chips, badges and tabs are pills (`--radius-button`). 4px spacing grid, card padding 24px (16px on phones), touch targets at least 44px.
+- **Shape:** fields 12px (`rounded-sm`), lists, tables and alerts 16px (`rounded-md`), cards 24px today (`rounded-lg`; 20px below 640px via `--radius-card-phone`); the navy boards use 20px, which changes with the Card radius in Stage N1.2, dialogs 20px (`rounded-xl`); buttons, chips, badges and tabs are pills (`--radius-button`). 4px spacing grid, card padding 24px (16px on phones), touch targets at least 44px.
 - **Depth:** light cards have a 1px line and `--shadow-md` (a soft two-layer shadow); dark cards have the #2F4A51 edge, a faint top highlight and a deep shadow.
 - **Theme:** Light, Dark or System, chosen in the account menu or on the More page, saved on the device (`fbhub-theme`) and applied before first paint.
 
@@ -224,7 +234,7 @@ An automated review with axe-core 4.10.3 plus scripted keyboard checks in Chromi
 - **Shell pages:** More, Search, Notifications and Me have no business-name line under the title. Search and Notifications list rows sit in 16px frames with 44px rows and teal chevrons; the unread dot is `bg-primary` (teal, 5.8:1, since turquoise on white is under 3:1) with the word "unread" for screen readers. More and Me use 44px pill rows in a 16px frame (`SidebarLink`). The theme switch is a pill track of 44px options with the choice in ink.
 
 ### App layout (Stage 2b, 07/12/2026): top tabs and the floating panel
-- **Ground and panel:** the page ground is `--ground` (light: mint to pale yellow at 135°; dark: green-black to deep olive). From 1024px the app sits in one panel: `bg-frame`, up to 1320px wide, 32px corners, `shadow-frame`, 16px from the window edge (24px from 1280px). Phones have no panel. Cards are borderless with `shadow-card`; dark mode keeps a faint `--card-edge`. `PageHeader` titles are 30px (26px on phones), weight 600, −0.025em.
+- **Ground and panel:** the page ground is `--ground` (a flat colour since Stage N1: mint #E8F7F3 light, navy #0A1C2A dark). From 1024px the app sits in one panel: `bg-frame`, up to 1320px wide, 32px corners, `shadow-frame`, 16px from the window edge (24px from 1280px). Phones have no panel. Cards are borderless with `shadow-card`; dark mode keeps a faint `--card-edge`. `PageHeader` titles are 30px (26px on phones), weight 600, −0.025em.
 - **Top bar (desktop, 80px):** logo mark (full logo from 1536px), the tabs centred, then a round 44px search button, notifications and the account button.
 - **Tabs:** 40px pills with 14px text and 12px side padding. Pinned pages (Overview, Today, Approvals with an ink count pill), then each group (Shift, Safety, People, Property, Know-how) as a button with a chevron, then one-page groups (Reports) as links. The current page's tab, or the group tab holding it, is a turquoise pill with dark ink; `aria-current="page"` sits on the link itself, and the group tab (or More) holding it has `aria-current="true"` so the current section is announced while its panel is closed. Group panels are disclosures (`aria-expanded`, `aria-controls`, a list of links with icons), not ARIA menus: one opens at a time, Escape closes it and returns focus to its tab, a click outside or tabbing away closes it.
 - **1024–1279px:** the first three group tabs show; the rest fold into a "More" tab whose panel lists their pages under the group names (`VISIBLE_AT_LG`). From 1280px every tab shows.

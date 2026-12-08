@@ -147,6 +147,21 @@ describe.each(["light", "dark"] as const)("%s theme contrast", (theme) => {
     expect(contrastRatio(colour(theme, fg), colour(theme, bg))).toBeGreaterThanOrEqual(3);
   });
 
+  // Navy redesign (Stage N1): sidebar, status chips and the flat page ground.
+  it.each([
+    ["sidebar-foreground", "sidebar"],
+    ["sidebar-muted", "sidebar"],
+    ["sidebar-active-foreground", "sidebar-active"],
+    ["success", "success-tint"],
+    ["neutral-foreground", "neutral-tint"],
+  ])("--%s is readable on --%s (≥4.5:1)", (fg, bg) => {
+    expect(contrastRatio(colour(theme, fg), colour(theme, bg))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("--ground is a flat colour, not a gradient", () => {
+    expect(colour(theme, "ground")).toBe(colour(theme, "background"));
+  });
+
   it("--muted-foreground is readable on --table-head", () => {
     expect(
       contrastRatio(colour(theme, "muted-foreground"), colour(theme, "table-head")),
