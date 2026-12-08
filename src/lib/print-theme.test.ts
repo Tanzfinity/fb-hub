@@ -51,6 +51,24 @@ describe("allergen chart print view keeps light colours in dark mode", () => {
     },
   );
 
+  it("the on-screen paper preview restates the light values exactly", () => {
+    const vars = (body: string) =>
+      new Map([...body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+    const light = vars(/(?:^|\n):root\s*\{([^}]*)\}/.exec(css)![1]);
+    const paper = vars(/\n\.paper\s*\{([^}]*)\}/.exec(css)![1]);
+    for (const name of [
+      "--surface",
+      "--foreground",
+      "--muted-foreground",
+      "--border",
+      "--danger",
+      "--dept-teal",
+      "--dept-slate",
+    ])
+      expect(paper.has(name), name).toBe(true);
+    for (const [name, value] of paper) expect(value, name).toBe(light.get(name));
+  });
+
   it("light tokens stay unconditional, so print gets them", () => {
     const first = css.search(/(^|\n):root\s*\{/);
     expect(first).toBeGreaterThanOrEqual(0);

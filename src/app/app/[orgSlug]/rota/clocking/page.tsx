@@ -182,7 +182,7 @@ export default async function ClockingSetupPage({
           </CardHeader>
           <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-start">
             <div
-              className="w-48 shrink-0 rounded-md bg-white p-2"
+              className="paper w-48 shrink-0 rounded-md p-2"
               role="img"
               aria-label={t("qrAlt", { place: current.name })}
               dangerouslySetInnerHTML={{ __html: qrSvg }}

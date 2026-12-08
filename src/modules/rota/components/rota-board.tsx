@@ -1144,7 +1144,7 @@ export function RotaBoard(props: RotaBoardProps) {
       tb("statsView.warnings"),
     ];
     return (
-      <div className="border-border bg-surface min-w-0 flex-1 overflow-x-auto rounded-lg border">
+      <div className="bg-surface shadow-card min-w-0 flex-1 overflow-x-auto rounded-[20px] border border-(--card-edge)">
         <table className="w-full min-w-[760px] text-sm">
           <caption className="sr-only">{tb("statsView.caption")}</caption>
           <thead>
@@ -1502,7 +1502,7 @@ export function RotaBoard(props: RotaBoardProps) {
         {/* Desktop and tablet: the grid */}
         <div
           className={cn(
-            "border-border bg-surface isolate hidden min-w-0 flex-1 rounded-lg border",
+            "bg-surface shadow-card isolate hidden min-w-0 flex-1 rounded-[20px] border border-(--card-edge)",
             mode === "grid" && "md:block",
           )}
         >
@@ -1714,7 +1714,10 @@ export function RotaBoard(props: RotaBoardProps) {
                 )
                 .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
               return (
-                <section key={d.date} className="border-border bg-surface rounded-lg border p-3">
+                <section
+                  key={d.date}
+                  className="bg-surface shadow-card rounded-[20px] border border-(--card-edge) p-3"
+                >
                   <h3
                     className={cn(
                       "mb-2 text-sm font-semibold",
@@ -1765,7 +1768,7 @@ export function RotaBoard(props: RotaBoardProps) {
         {manager ? (
           <aside
             className={cn(
-              "border-border bg-surface flex flex-col gap-3 rounded-lg border p-3 text-sm lg:sticky",
+              "bg-surface shadow-card flex flex-col gap-3 rounded-[20px] border border-(--card-edge) p-3 text-sm lg:sticky",
               // Below the top bar on the page; at the top of the full-screen board's own scroll.
               full ? "lg:top-4" : "lg:top-[calc(var(--app-header-h)+1rem)]",
               statsOpen ? "lg:w-72" : "lg:w-auto",
@@ -1918,7 +1921,7 @@ export function RotaBoard(props: RotaBoardProps) {
 
       {/* With the stats panel closed, the planning links stay in reach under the board. */}
       {manager && !statsOpen && props.tools ? (
-        <div className="rota-tools-row border-border bg-surface rounded-lg border px-3 py-2 text-sm">
+        <div className="rota-tools-row bg-surface shadow-card rounded-[20px] border border-(--card-edge) px-3 py-2 text-sm">
           {props.tools}
         </div>
       ) : null}

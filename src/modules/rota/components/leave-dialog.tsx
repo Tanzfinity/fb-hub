@@ -176,9 +176,7 @@ export function LeaveDialog({
     >
       <div className="flex max-h-[90vh] flex-col gap-4 overflow-y-auto p-5">
         <div className="flex flex-col gap-1">
-          <p className="text-muted-foreground text-xs font-semibold uppercase">
-            {t("stepOf", { n: step })}
-          </p>
+          <p className="text-muted-foreground text-xs font-semibold">{t("stepOf", { n: step })}</p>
           <h2 id={`${ids}-title`} className="text-lg font-semibold">
             {step === 1 ? t("title") : t("reviewTitle")}
           </h2>

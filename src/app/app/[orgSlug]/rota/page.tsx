@@ -309,7 +309,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
         <ActionForm action={claimShift}>
           <input type="hidden" name="orgSlug" value={slug} />
           <input type="hidden" name="shiftId" value={s.id} />
-          <SubmitButton size="sm" variant="secondary" className="h-8 w-full text-xs">
+          <SubmitButton size="sm" variant="secondary" className="h-11 w-full text-xs sm:h-8">
             {t("claim")}
           </SubmitButton>
         </ActionForm>

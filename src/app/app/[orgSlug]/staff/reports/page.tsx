@@ -284,7 +284,7 @@ export default async function WorkforceReportsPage({
 
       <form
         method="get"
-        className="border-border bg-surface flex flex-wrap items-end gap-3 rounded-lg border p-3"
+        className="bg-surface shadow-card flex flex-wrap items-end gap-3 rounded-[20px] border border-(--card-edge) p-3"
       >
         <div className="flex flex-col gap-1">
           <Label htmlFor="wr-from">{t("from")}</Label>

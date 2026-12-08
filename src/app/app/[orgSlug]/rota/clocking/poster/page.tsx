@@ -37,9 +37,9 @@ export default async function PosterPage({
     errorCorrectionLevel: "M",
   });
   return (
-    <div className="mx-auto flex max-w-xl flex-col items-center gap-6 bg-white p-8 text-center text-black">
-      <p className="text-sm font-semibold tracking-widest uppercase">{ws.organisation.name}</p>
-      <h1 className="text-4xl font-extrabold">{t("heading")}</h1>
+    <div className="paper mx-auto flex max-w-xl flex-col items-center gap-6 p-8 text-center">
+      <p className="text-sm font-semibold">{ws.organisation.name}</p>
+      <h1 className="text-4xl font-bold">{t("heading")}</h1>
       <p className="text-xl">{current.name}</p>
       <div
         className="w-80"

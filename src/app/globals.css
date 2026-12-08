@@ -645,6 +645,47 @@ body:has(.brand-navy) {
 }
 
 /* Department colour helpers: set --dept, then use the dept-* utilities. */
+/*
+ * Paper: the on-screen preview of a print or poster page (rota print, clock-in poster, event
+ * function sheet) stays light in the dark theme, as the printout will be. It restates the light
+ * :root values (src/lib/print-theme.test.ts checks they match), so text, lines and department
+ * tints inside it are the light ones.
+ */
+.paper {
+  color-scheme: light;
+  --card-edge: transparent;
+  --surface: #ffffff;
+  --surface-muted: #eef5f4;
+  --table-head: #eef5f4;
+  --tint: #d7f6ec;
+  --tint-foreground: #0b5f54;
+  --border: #e6efed;
+  --input: #70878a;
+  --foreground: #102c40;
+  --muted-foreground: #4f6676;
+  --primary: #0a7266;
+  --accent-text: #0a7266;
+  --success: #0b6b4f;
+  --success-tint: #d7f6ec;
+  --warning: #945a00;
+  --warning-tint: #fff1d6;
+  --danger: #c42b23;
+  --danger-tint: #fdecec;
+  --neutral-tint: #eef2f4;
+  --neutral-foreground: #102c40;
+  --dept-teal: #1c9b91;
+  --dept-blue: #2e69a3;
+  --dept-violet: #7c4dbd;
+  --dept-pink: #c2417f;
+  --dept-red: #c0392b;
+  --dept-orange: #c2611a;
+  --dept-amber: #a87500;
+  --dept-green: #2f8a4c;
+  --dept-slate: #64748b;
+  background-color: var(--surface);
+  color: var(--foreground);
+}
+
 .dept-teal {
   --dept: var(--dept-teal);
 }

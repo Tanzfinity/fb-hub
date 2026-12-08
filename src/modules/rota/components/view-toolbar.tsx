@@ -53,7 +53,7 @@ export async function ViewToolbar({
   const href = (over: Record<string, string>) =>
     `${base}?${new URLSearchParams({ week, view, day, dept, group, sort, ...over }).toString()}`;
   return (
-    <div className="border-border bg-surface flex flex-col gap-3 rounded-lg border p-3 print:hidden">
+    <div className="bg-surface shadow-card flex flex-col gap-3 rounded-[20px] border border-(--card-edge) p-3 print:hidden">
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1">
           <span className="text-muted-foreground text-xs font-medium">{t("show")}</span>

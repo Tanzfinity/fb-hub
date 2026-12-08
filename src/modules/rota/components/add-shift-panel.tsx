@@ -18,7 +18,7 @@ export function AddShiftPanel({
   const [open, setOpen] = useState(defaultOpen);
   return (
     <details
-      className="border-border bg-surface rounded-lg border"
+      className="bg-surface shadow-card rounded-[20px] border border-(--card-edge)"
       open={open}
       onToggle={(e) => setOpen(e.currentTarget.open)}
     >

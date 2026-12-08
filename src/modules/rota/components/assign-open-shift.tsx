@@ -56,7 +56,7 @@ export function AssignOpenShift({
           team.map(option)
         )}
       </Select>
-      <SubmitButton size="sm" variant="secondary" className="h-8 w-full text-xs">
+      <SubmitButton size="sm" variant="secondary" className="h-11 w-full text-xs sm:h-8">
         {labels.assign}
       </SubmitButton>
     </ActionForm>
