@@ -44,6 +44,8 @@ const AREA_OF: Record<string, ActionArea> = {
   handover_unacknowledged: "work",
   incident_open: "work",
   certificate_expiring: "people",
+  qualification_missing: "people",
+  qualification_expired: "people",
   sop_acknowledgement: "people",
   sop_review: "people",
   briefing_unread: "people",

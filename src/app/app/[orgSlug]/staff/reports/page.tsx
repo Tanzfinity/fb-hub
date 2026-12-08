@@ -632,7 +632,9 @@ export default async function WorkforceReportsPage({
               <ul className="divide-border flex flex-col divide-y text-sm">
                 {(downloads.data ?? []).map((r) => {
                   const c = (r.changes ?? {}) as Record<string, string | number | undefined>;
-                  const kind = ["rota", "timesheets", "payroll"].includes(String(c.kind))
+                  const kind = ["rota", "timesheets", "payroll", "competency"].includes(
+                    String(c.kind),
+                  )
                     ? String(c.kind)
                     : "other";
                   const period = c.week
