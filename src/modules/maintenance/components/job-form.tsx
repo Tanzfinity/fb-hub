@@ -155,7 +155,7 @@ export function JobForm({
           {JOB_PRIORITIES.map((p) => (
             <label
               key={p}
-              className="border-input bg-surface has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:outline-ring relative flex min-h-12 cursor-pointer items-center justify-center rounded-md border-[1.5px] px-3 text-sm font-medium has-focus-visible:outline-2"
+              className="border-input bg-surface has-checked:border-primary has-checked:bg-tint has-focus-visible:outline-ring relative flex min-h-12 cursor-pointer items-center justify-center rounded-md border-[1.5px] px-3 text-sm font-medium has-focus-visible:outline-2"
             >
               <input
                 type="radio"

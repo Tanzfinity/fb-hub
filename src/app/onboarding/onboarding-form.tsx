@@ -80,7 +80,7 @@ export function OnboardingForm() {
               {BUSINESS_TYPES.map((type) => (
                 <label
                   key={type}
-                  className="group border-input bg-surface has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:outline-ring flex min-h-12 cursor-pointer items-center gap-3 rounded-sm border px-3 has-focus-visible:outline-2"
+                  className="group border-input bg-surface has-checked:border-primary has-checked:bg-tint has-focus-visible:outline-ring flex min-h-12 cursor-pointer items-center gap-3 rounded-sm border px-3 has-focus-visible:outline-2"
                 >
                   <input
                     type="checkbox"

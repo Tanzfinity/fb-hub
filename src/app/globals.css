@@ -119,7 +119,7 @@
   --dept-slate: #64748b;
 }
 
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --background: #0a1c2a;
     --ground: #0a1c2a; /* flat: no gradient */
@@ -204,87 +204,89 @@
   }
 }
 
-:root[data-theme="dark"] {
-  --background: #0a1c2a;
-  --ground: #0a1c2a; /* flat: no gradient */
-  --frame: #0e2333;
-  --card-edge: #1d3d55; /* a 1px edge carries dark cards in place of a shadow */
-  --shadow-card: none;
-  --shadow-frame: 0 30px 80px rgb(0 0 0 / 0.5);
-  --surface: #112c40;
-  --surface-muted: #173b53;
-  --table-head: #173b53;
-  --tint: #124449;
-  --tint-foreground: #9af3e3;
-  --border: #21425a;
-  --input: #6f8da1;
-  --foreground: #eaf4f2;
-  --muted-foreground: #a9c0cb;
-  --primary: #3fe3cc; /* turquoise buttons with navy text in dark mode */
-  --primary-hover: #6ff0da;
-  --primary-foreground: #102c40;
-  --accent: #20d6be;
-  --accent-foreground: #102c40;
-  --accent-text: #3fe3cc;
-  --highlight: #20d6be;
-  --hero: #20d6be;
-  --hero-foreground: #102c40;
-  --ink: #eaf4f2; /* selected chips invert in dark mode */
-  --ink-foreground: #0a1c2a;
-  --ink-muted: #4a6a80;
-  --panel: #102c40;
-  --panel-foreground: #eaf4f2;
-  --ai-surface: #12354a;
-  --ai-edge: #198684; /* turquoise at 50% over the navy surface */
-  --ai-chip: #15525f;
-  --ai-border: linear-gradient(135deg, #20d6be, #1d4a55 55%, #21425a);
-  --ai-wave-1: #145250;
-  --ai-wave-2: #18665f;
-  --scene-sky-1: #0e3346;
-  --scene-sky-2: #12475a;
-  --scene-hill-far: #163f52;
-  --scene-hill-near: #0f3243;
-  --scene-lake: #0e2e3f;
-  --hero-band-mid: #0c2a3a;
-  --hero-band-end: #11434b;
-  --sidebar: #06141f;
-  --sidebar-foreground: #eaf4f2;
-  --sidebar-muted: #8fa9b8;
-  --sidebar-active: #20d6be;
-  --sidebar-active-foreground: #102c40;
-  --success: #6ff0da;
-  --success-tint: #123f3a;
-  --warning: #ffd27a;
-  --warning-tint: #4a3714;
-  --danger: #ffb3b6;
-  --danger-foreground: #102c40; /* text on the light red fill */
-  --danger-tint: #4a1f24;
-  --danger-solid: #c2414d;
-  --danger-solid-foreground: #ffffff;
-  --neutral-tint: #1a3e58;
-  --neutral-foreground: #cfe3ea;
-  --info: #8cc4f0;
-  --leave: #c4aaf5;
-  --ring: #20d6be;
-  --chart-line: #16997f;
-  --chart-highlight: #eaf4f2;
-  --chart-track: #173b53;
-  --chart-covers: #7fc7e6;
-  --sea-glass: #3fe3cc;
-  --dept-teal: #3cc2b6;
-  --dept-blue: #79aee3;
-  --dept-violet: #b79af0;
-  --dept-pink: #f08ab9;
-  --dept-red: #f08585;
-  --dept-orange: #f2a463;
-  --dept-amber: #e8b45c;
-  --dept-green: #6fd08f;
-  --dept-slate: #a8b6c7;
+@media screen {
+  :root[data-theme="dark"] {
+    --background: #0a1c2a;
+    --ground: #0a1c2a; /* flat: no gradient */
+    --frame: #0e2333;
+    --card-edge: #1d3d55; /* a 1px edge carries dark cards in place of a shadow */
+    --shadow-card: none;
+    --shadow-frame: 0 30px 80px rgb(0 0 0 / 0.5);
+    --surface: #112c40;
+    --surface-muted: #173b53;
+    --table-head: #173b53;
+    --tint: #124449;
+    --tint-foreground: #9af3e3;
+    --border: #21425a;
+    --input: #6f8da1;
+    --foreground: #eaf4f2;
+    --muted-foreground: #a9c0cb;
+    --primary: #3fe3cc; /* turquoise buttons with navy text in dark mode */
+    --primary-hover: #6ff0da;
+    --primary-foreground: #102c40;
+    --accent: #20d6be;
+    --accent-foreground: #102c40;
+    --accent-text: #3fe3cc;
+    --highlight: #20d6be;
+    --hero: #20d6be;
+    --hero-foreground: #102c40;
+    --ink: #eaf4f2; /* selected chips invert in dark mode */
+    --ink-foreground: #0a1c2a;
+    --ink-muted: #4a6a80;
+    --panel: #102c40;
+    --panel-foreground: #eaf4f2;
+    --ai-surface: #12354a;
+    --ai-edge: #198684; /* turquoise at 50% over the navy surface */
+    --ai-chip: #15525f;
+    --ai-border: linear-gradient(135deg, #20d6be, #1d4a55 55%, #21425a);
+    --ai-wave-1: #145250;
+    --ai-wave-2: #18665f;
+    --scene-sky-1: #0e3346;
+    --scene-sky-2: #12475a;
+    --scene-hill-far: #163f52;
+    --scene-hill-near: #0f3243;
+    --scene-lake: #0e2e3f;
+    --hero-band-mid: #0c2a3a;
+    --hero-band-end: #11434b;
+    --sidebar: #06141f;
+    --sidebar-foreground: #eaf4f2;
+    --sidebar-muted: #8fa9b8;
+    --sidebar-active: #20d6be;
+    --sidebar-active-foreground: #102c40;
+    --success: #6ff0da;
+    --success-tint: #123f3a;
+    --warning: #ffd27a;
+    --warning-tint: #4a3714;
+    --danger: #ffb3b6;
+    --danger-foreground: #102c40; /* text on the light red fill */
+    --danger-tint: #4a1f24;
+    --danger-solid: #c2414d;
+    --danger-solid-foreground: #ffffff;
+    --neutral-tint: #1a3e58;
+    --neutral-foreground: #cfe3ea;
+    --info: #8cc4f0;
+    --leave: #c4aaf5;
+    --ring: #20d6be;
+    --chart-line: #16997f;
+    --chart-highlight: #eaf4f2;
+    --chart-track: #173b53;
+    --chart-covers: #7fc7e6;
+    --sea-glass: #3fe3cc;
+    --dept-teal: #3cc2b6;
+    --dept-blue: #79aee3;
+    --dept-violet: #b79af0;
+    --dept-pink: #f08ab9;
+    --dept-red: #f08585;
+    --dept-orange: #f2a463;
+    --dept-amber: #e8b45c;
+    --dept-green: #6fd08f;
+    --dept-slate: #a8b6c7;
 
-  --shadow-sm: none;
-  --shadow-md: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 12px 28px -14px rgb(0 0 0 / 0.7);
-  --shadow-lg: 0 24px 48px -16px rgb(0 0 0 / 0.7);
-  --shadow-glow: none;
+    --shadow-sm: none;
+    --shadow-md: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 12px 28px -14px rgb(0 0 0 / 0.7);
+    --shadow-lg: 0 24px 48px -16px rgb(0 0 0 / 0.7);
+    --shadow-glow: none;
+  }
 }
 
 /* Public site: the navy identity approved on 06/12/2026, with Inter and its own radii. */
@@ -338,7 +340,7 @@
   font-family: var(--font-sans);
 }
 
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .brand-navy {
     --background: #101a29;
     --frame: #101a29;
@@ -375,39 +377,41 @@
   }
 }
 
-:root[data-theme="dark"] .brand-navy {
-  --background: #101a29;
-  --frame: #101a29;
-  --card-edge: #344357;
-  --shadow-card: none;
-  --surface: #1b293b;
-  --surface-muted: #22344b;
-  --table-head: #22344b;
-  --tint: #173a3e;
-  --tint-foreground: #8fe0d6;
-  --border: #344357;
-  --input: #6b7c93;
-  --foreground: #f1f5f9;
-  --muted-foreground: #a8b6c7;
-  --primary: #2bb5a9;
-  --primary-hover: #3cc2b6;
-  --primary-foreground: #101a29;
-  --accent: #1c9b91;
-  --accent-foreground: #101a29;
-  --accent-text: #3cc2b6;
-  --highlight: #1c9b91;
-  --ink: #0d1725;
-  --ink-foreground: #e6ecf3;
-  --ink-muted: #a8b6c7;
-  --success: #4cc895;
-  --warning: #e8b45c;
-  --danger: #f08585;
-  --danger-foreground: #101a29;
-  --info: #79aee3;
-  --leave: #b79af0;
-  --ring: #1c9b91;
-  --shadow-md: none;
-  --shadow-lg: 0 12px 32px rgb(0 0 0 / 0.4);
+@media screen {
+  :root[data-theme="dark"] .brand-navy {
+    --background: #101a29;
+    --frame: #101a29;
+    --card-edge: #344357;
+    --shadow-card: none;
+    --surface: #1b293b;
+    --surface-muted: #22344b;
+    --table-head: #22344b;
+    --tint: #173a3e;
+    --tint-foreground: #8fe0d6;
+    --border: #344357;
+    --input: #6b7c93;
+    --foreground: #f1f5f9;
+    --muted-foreground: #a8b6c7;
+    --primary: #2bb5a9;
+    --primary-hover: #3cc2b6;
+    --primary-foreground: #101a29;
+    --accent: #1c9b91;
+    --accent-foreground: #101a29;
+    --accent-text: #3cc2b6;
+    --highlight: #1c9b91;
+    --ink: #0d1725;
+    --ink-foreground: #e6ecf3;
+    --ink-muted: #a8b6c7;
+    --success: #4cc895;
+    --warning: #e8b45c;
+    --danger: #f08585;
+    --danger-foreground: #101a29;
+    --info: #79aee3;
+    --leave: #b79af0;
+    --ring: #1c9b91;
+    --shadow-md: none;
+    --shadow-lg: 0 12px 32px rgb(0 0 0 / 0.4);
+  }
 }
 
 @theme inline {
@@ -573,13 +577,15 @@
 body:has(.brand-navy) {
   background: #f4f6f8;
 }
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) body:has(.brand-navy) {
     background: #101a29;
   }
 }
-:root[data-theme="dark"] body:has(.brand-navy) {
-  background: #101a29;
+@media screen {
+  :root[data-theme="dark"] body:has(.brand-navy) {
+    background: #101a29;
+  }
 }
 
 @layer components {

@@ -78,7 +78,7 @@ export default async function TemplatesPage({
                 <li key={tpl.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center">
                   <Link
                     href={`${base}/templates/${tpl.id}`}
-                    className="hover:bg-background -mx-3 flex min-w-0 flex-1 items-center gap-3 rounded-md px-3 py-1"
+                    className="hover:bg-surface-muted -mx-3 flex min-w-0 flex-1 items-center gap-3 rounded-md px-3 py-1"
                   >
                     <span className="flex min-w-0 flex-1 flex-col gap-1">
                       <span className="font-semibold">{tpl.name}</span>

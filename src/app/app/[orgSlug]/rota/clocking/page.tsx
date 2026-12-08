@@ -89,7 +89,7 @@ export default async function ClockingSetupPage({
               ).map(([m, Icon]) => (
                 <label
                   key={m}
-                  className="border-input bg-surface has-checked:border-primary has-checked:bg-primary/5 flex cursor-pointer gap-3 rounded-md border-[1.5px] p-4"
+                  className="border-input bg-surface has-checked:border-primary has-checked:bg-tint flex cursor-pointer gap-3 rounded-md border-[1.5px] p-4"
                 >
                   <input
                     type="radio"

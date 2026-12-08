@@ -1,0 +1,59 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+/*
+ * Print and poster pages (the allergen chart, rota print, clock-in poster, event function
+ * sheet) must print on white paper with dark text, even when the person uses the dark theme.
+ * The dark token blocks are therefore screen-only, so in print the light `:root` values apply.
+ */
+const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8").replace(
+  /\/\*[\s\S]*?\*\//g,
+  "",
+);
+
+/** The chain of at-rule preludes that enclose position `at` in the stylesheet. */
+function enclosingAtRules(at: number): string[] {
+  const stack: string[] = [];
+  let start = 0;
+  for (let i = 0; i < at; i++) {
+    if (css[i] === "{") {
+      stack.push(css.slice(start, i).trim());
+      start = i + 1;
+    } else if (css[i] === "}") {
+      stack.pop();
+      start = i + 1;
+    } else if (css[i] === ";") start = i + 1;
+  }
+  return stack.filter((p) => p.startsWith("@"));
+}
+
+function darkBlocks() {
+  const found: { selector: string; at: number }[] = [];
+  for (const m of css.matchAll(
+    /(:root\[data-theme="dark"\][^{]*|:root:not\(\[data-theme="light"\]\)[^{]*)\{/g,
+  ))
+    found.push({ selector: m[1].trim(), at: m.index });
+  return found;
+}
+
+describe("allergen chart print view keeps light colours in dark mode", () => {
+  it("finds the dark theme blocks", () => {
+    expect(darkBlocks().length).toBeGreaterThanOrEqual(4);
+  });
+
+  it.each(darkBlocks().map((b) => [b.selector, b.at] as const))(
+    "%s applies on screens only",
+    (_selector, at) => {
+      const media = enclosingAtRules(at).filter((p) => p.startsWith("@media"));
+      expect(media.some((p) => /@media\s+screen\b/.test(p))).toBe(true);
+    },
+  );
+
+  it("light tokens stay unconditional, so print gets them", () => {
+    const first = css.search(/(^|\n):root\s*\{/);
+    expect(first).toBeGreaterThanOrEqual(0);
+    expect(enclosingAtRules(first + 1)).toEqual([]);
+  });
+});

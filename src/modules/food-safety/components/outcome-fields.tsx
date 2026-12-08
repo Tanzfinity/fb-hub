@@ -18,7 +18,7 @@ export function OutcomeFields() {
           {DELIVERY_OUTCOMES.map((o) => (
             <label
               key={o}
-              className="border-input bg-surface has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:outline-ring relative flex min-h-11 cursor-pointer items-center justify-center rounded-md border-[1.5px] px-3 text-center text-sm font-medium has-focus-visible:outline-2"
+              className="border-input bg-surface has-checked:border-primary has-checked:bg-tint has-focus-visible:outline-ring relative flex min-h-11 cursor-pointer items-center justify-center rounded-md border-[1.5px] px-3 text-center text-sm font-medium has-focus-visible:outline-2"
             >
               <input
                 type="radio"

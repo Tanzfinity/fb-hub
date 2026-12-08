@@ -170,7 +170,7 @@ export default async function PeoplePage({ params }: PageProps<"/app/[orgSlug]/s
                     {canManage && !isMe ? (
                       <Link
                         href={`${base}/${m.id}`}
-                        className="hover:bg-background -mx-3 flex items-center gap-3 rounded-md px-3 py-3"
+                        className="hover:bg-surface-muted -mx-3 flex items-center gap-3 rounded-md px-3 py-3"
                       >
                         {content}
                         <ChevronRight className="text-muted-foreground size-4" aria-hidden />

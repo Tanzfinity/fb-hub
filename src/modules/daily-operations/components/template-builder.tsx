@@ -212,7 +212,7 @@ export function TemplateBuilder({
                       onClick={() =>
                         setWeekdays((w) => (on ? w.filter((x) => x !== d) : [...w, d].sort()))
                       }
-                      className="border-foreground/15 aria-pressed:bg-ink aria-pressed:text-ink-foreground h-11 min-w-14 rounded-md border px-4 text-sm font-semibold"
+                      className="border-input hover:bg-surface-muted aria-pressed:bg-accent aria-pressed:text-accent-foreground aria-pressed:border-foreground h-11 min-w-14 rounded-full border px-4 text-sm font-semibold"
                     >
                       {tc(`weekdaysShort.${d}`)}
                     </button>

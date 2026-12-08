@@ -101,7 +101,7 @@ export default async function SopLibraryPage({ params }: PageProps<"/app/[orgSlu
                 <li key={v.id}>
                   <Link
                     href={`${base}/${v.document_id}`}
-                    className="hover:bg-background -mx-3 flex items-center gap-3 rounded-md px-3 py-3"
+                    className="hover:bg-surface-muted -mx-3 flex items-center gap-3 rounded-md px-3 py-3"
                   >
                     <span className="flex-1 font-semibold">{docTitle.get(v.document_id)}</span>
                     <span className="text-muted-foreground text-sm">
@@ -140,7 +140,7 @@ export default async function SopLibraryPage({ params }: PageProps<"/app/[orgSlu
                       <li key={d.id}>
                         <Link
                           href={`${base}/${d.id}`}
-                          className="hover:bg-background -mx-3 flex items-center gap-3 rounded-md px-3 py-3"
+                          className="hover:bg-surface-muted -mx-3 flex items-center gap-3 rounded-md px-3 py-3"
                         >
                           <BookOpen className="text-primary size-5 shrink-0" aria-hidden />
                           <span className="flex min-w-0 flex-1 flex-col">
