@@ -39,7 +39,7 @@ export function StatTile({
     <div
       className={cn(
         "flex items-start gap-3 p-4 sm:p-5",
-        hero && "bg-hero text-hero-foreground rounded-(--radius-card-phone) sm:rounded-lg",
+        hero && "bg-hero text-hero-foreground rounded-[20px]",
         className,
       )}
     >
@@ -51,14 +51,14 @@ export function StatTile({
         <IconCircle icon={icon} tone={tone} size="md" />
       )}
       <div className="min-w-0">
-        <p className={cn("text-[13px] font-semibold", !hero && "text-muted-foreground")}>
+        <p className={cn("text-[13px] font-medium", !hero && "text-muted-foreground")}>
           {label}
           {qualifier ? <span className="ml-1 font-normal">{qualifier}</span> : null}
         </p>
         <p className="mt-0.5 flex flex-wrap items-center gap-2">
           <span
             className={cn(
-              "text-[28px] leading-tight font-extrabold tracking-tight tabular-nums",
+              "text-[28px] leading-tight font-bold tracking-tight tabular-nums",
               !hero && "text-foreground",
             )}
           >

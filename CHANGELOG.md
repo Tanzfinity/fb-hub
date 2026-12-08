@@ -4,6 +4,14 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Navy redesign: Stage N1.2 shared components — 08/12/2026
+- Shared components restyled to the navy boards; props, exports and accessible names unchanged, so pages pick the look up without edits.
+- `Card` (and `ListRows`, the hero `StatTile`, `HeroCard`): 20px corners at every width; card titles 18px semibold.
+- `Button` `primary` is turquoise with navy text (never white text on turquoise); `secondary` is the card background with a navy outline; `destructive` stays on the danger tokens. The public site (`.brand-navy`) keeps its navy primary button and 16px cards.
+- Status pills: good, warning, danger and neutral use the board tint and text pairs, always with their word; Done and On time use the good pair. Icon circles and list-row icons use the same pairs.
+- Pill switches (`TabsList` segmented, `LinkTabs`): the selected chip is turquoise with navy text. Search boxes are pills; labels 13px semibold; `StatTile` figures 28px bold under a 13px medium label.
+- Charts unchanged: they already use the chart tokens set in N1.1.
+
 ### Navy redesign: Stage N1 tokens — 08/12/2026
 - New navy and turquoise colour tokens in `src/app/globals.css` for light and dark, from the approved boards: flat mint and navy ground, white and navy cards, new sidebar, success-tint and neutral-chip tokens (defined now, used from N2).
 - Chart covers line is now blue (was yellow); status colours follow the boards, with warning text and the chart bars darkened where the boards failed contrast (see `docs/DESIGN_SYSTEM.md`).

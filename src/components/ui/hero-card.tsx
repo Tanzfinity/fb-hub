@@ -41,7 +41,7 @@ export function HeroCard({
   const zero = value === 0 || value === "0";
   return (
     <div className={cn("relative min-w-0", className)}>
-      <div className="hero-notch bg-hero text-hero-foreground flex h-full min-h-44 flex-col justify-between gap-5 rounded-[22px] p-5 sm:p-6">
+      <div className="hero-notch bg-hero text-hero-foreground flex h-full min-h-44 flex-col justify-between gap-5 rounded-[20px] p-5 sm:p-6">
         <div className="flex items-center gap-2 pr-14">
           <h2 className="text-[15px] leading-snug font-semibold">{title}</h2>
           {period ? (

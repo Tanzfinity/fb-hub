@@ -8,7 +8,7 @@ export const LIST_ICON_TONE = {
   accent: "bg-tint text-accent-text",
   danger: "bg-danger-tint text-danger",
   warning: "bg-warning-tint text-warning",
-  neutral: "bg-surface-muted text-muted-foreground",
+  neutral: "bg-neutral-tint text-neutral-foreground",
 } as const;
 
 const metaTone = {
@@ -61,7 +61,7 @@ export function ListRow({
       <span className="flex min-w-0 flex-1 flex-col">
         <span
           className={cn(
-            "text-foreground text-sm font-bold sm:text-[15px]",
+            "text-foreground text-sm font-semibold sm:text-[15px]",
             fullTitle ? "break-words" : "truncate",
           )}
         >
@@ -91,7 +91,7 @@ export function ListRow({
   );
 }
 
-/** Frame for a list of `ListRow`s: 16px corners, a line border and dividers. Each child is put in its own `<li>`. */
+/** Frame for a list of `ListRow`s: 20px corners like a card, a line border and dividers. Each child is put in its own `<li>`. */
 export function ListRows({
   label,
   className,
@@ -105,7 +105,7 @@ export function ListRows({
     <ul
       aria-label={label}
       className={cn(
-        "border-border bg-surface divide-border divide-y overflow-hidden rounded-md border",
+        "border-border bg-surface divide-border divide-y overflow-hidden rounded-[20px] border",
         className,
       )}
     >

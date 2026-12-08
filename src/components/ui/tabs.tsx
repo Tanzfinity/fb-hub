@@ -18,7 +18,7 @@ const listStyles: Record<Variant, string> = {
 
 const triggerStyles: Record<Variant, string> = {
   segmented:
-    "text-muted-foreground hover:text-foreground data-[state=active]:bg-ink data-[state=active]:text-ink-foreground min-h-11 rounded-full sm:min-h-9 px-4 py-1.5 text-[13px] font-bold",
+    "text-muted-foreground hover:text-foreground data-[state=active]:bg-accent data-[state=active]:text-accent-foreground min-h-11 rounded-full sm:min-h-9 px-4 py-1.5 text-[13px] font-bold",
   underline:
     "text-muted-foreground hover:text-foreground data-[state=active]:text-foreground focus-visible:outline-offset-[-3px] px-0.5 pb-2.5 text-sm font-semibold data-[state=active]:font-extrabold data-[state=active]:shadow-[inset_0_-3px_var(--primary)]",
 };

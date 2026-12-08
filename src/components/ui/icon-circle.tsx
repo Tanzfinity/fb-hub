@@ -3,12 +3,12 @@ import { cn } from "@/lib/utils";
 
 const tones = {
   accent: "bg-tint text-accent-text",
-  success: "bg-success/12 text-success",
-  warning: "bg-warning/12 text-warning",
-  danger: "bg-danger/12 text-danger",
+  success: "bg-success-tint text-success",
+  warning: "bg-warning-tint text-warning",
+  danger: "bg-danger-tint text-danger",
   info: "bg-info/12 text-info",
   leave: "bg-leave/12 text-leave",
-  neutral: "bg-surface-muted text-muted-foreground",
+  neutral: "bg-neutral-tint text-neutral-foreground",
 } as const;
 
 const sizes = {

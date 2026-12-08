@@ -10,15 +10,36 @@ describe("Button", () => {
     expect(html).toContain("sm:h-10");
   });
 
-  it("has a teal primary and a turquoise accent with dark text", () => {
-    expect(renderToStaticMarkup(<Button>a</Button>)).toContain("bg-primary");
+  it("has a turquoise primary with navy text, never white text on turquoise", () => {
+    const primary = renderToStaticMarkup(<Button>a</Button>);
+    expect(primary).toMatch(/class="[^"]*bg-accent text-accent-foreground/);
+    expect(primary).not.toContain("text-white");
+    expect(primary).not.toContain("text-primary-foreground hover");
+  });
+
+  it("keeps the navy primary on the public site (.brand-navy)", () => {
+    const primary = renderToStaticMarkup(<Button>a</Button>);
+    expect(primary).toContain("[.brand-navy_&amp;]:bg-primary");
+    expect(primary).toContain("[.brand-navy_&amp;]:text-primary-foreground");
+  });
+
+  it("has a turquoise accent with dark text", () => {
     const accent = renderToStaticMarkup(<Button variant="accent">a</Button>);
     expect(accent).toContain("bg-accent");
     expect(accent).toContain("text-accent-foreground");
   });
 
-  it("has a secondary outline pill with a field-strength border", () => {
-    expect(renderToStaticMarkup(<Button variant="secondary">a</Button>)).toContain("border-input");
+  it("has a secondary pill on the card background with a navy outline", () => {
+    const html = renderToStaticMarkup(<Button variant="secondary">a</Button>);
+    expect(html).toContain("border-foreground");
+    expect(html).toContain("bg-surface");
+    expect(html).toContain("text-foreground");
+  });
+
+  it("keeps the destructive button on the danger tokens", () => {
+    const html = renderToStaticMarkup(<Button variant="destructive">Delete</Button>);
+    expect(html).toContain("bg-danger");
+    expect(html).toContain("text-danger-foreground");
   });
 
   it("has an outline variant with a teal border", () => {

@@ -46,6 +46,26 @@ describe("ListRow", () => {
     expect(html).toMatch(/class="[^"]*text-danger[^"]*"[^>]*>Overdue/);
   });
 
+  it("uses the board tint pairs for the icon and a semibold title", () => {
+    const warn = renderToStaticMarkup(<ListRow icon={ClipboardCheck} tone="warning" title="T" />);
+    expect(warn).toContain("bg-warning-tint");
+    const neutral = renderToStaticMarkup(
+      <ListRow icon={ClipboardCheck} tone="neutral" title="T" />,
+    );
+    expect(neutral).toContain("bg-neutral-tint");
+    expect(neutral).toContain("text-neutral-foreground");
+    expect(neutral).toMatch(/class="[^"]*font-semibold[^"]*"[^>]*>T</);
+  });
+
+  it("frames a list like a card: 20px corners", () => {
+    const html = renderToStaticMarkup(
+      <ListRows>
+        <li>a</li>
+      </ListRows>,
+    );
+    expect(html).toContain("rounded-[20px]");
+  });
+
   it("renders trailing content before the chevron", () => {
     const html = renderToStaticMarkup(
       <ListRow href="/a" icon={ClipboardCheck} title="T" trailing={<span>Badge</span>} />,
@@ -61,14 +81,13 @@ describe("RowChevron", () => {
 });
 
 describe("ListRows", () => {
-  it("is a list with 16px corners and dividers", () => {
+  it("is a list with dividers", () => {
     const html = renderToStaticMarkup(
       <ListRows label="Due today">
         <li>a</li>
       </ListRows>,
     );
     expect(html).toMatch(/<ul[^>]*aria-label="Due today"/);
-    expect(html).toContain("rounded-md");
     expect(html).toContain("divide-y");
   });
 

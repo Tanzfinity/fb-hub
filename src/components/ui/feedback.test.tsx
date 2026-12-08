@@ -15,7 +15,21 @@ describe("Badge", () => {
     expect(renderToStaticMarkup(<Badge tone="critical">Critical</Badge>)).toContain(
       "bg-danger-solid",
     );
-    expect(renderToStaticMarkup(<Badge tone="draft">Draft</Badge>)).toContain("bg-surface-muted");
+    expect(renderToStaticMarkup(<Badge tone="draft">Draft</Badge>)).toContain("bg-neutral-tint");
+  });
+
+  it.each([
+    ["success", "bg-success-tint", "text-success"],
+    ["warning", "bg-warning-tint", "text-warning"],
+    ["danger", "bg-danger-tint", "text-danger"],
+    ["neutral", "bg-neutral-tint", "text-neutral-foreground"],
+  ] as const)("gives the %s pill the board tint and text pair, with its word", (tone, bg, fg) => {
+    const html = renderToStaticMarkup(<Badge tone={tone}>Word</Badge>);
+    const cls = html.match(/class="([^"]*)"/)?.[1].split(" ") ?? [];
+    expect(cls).toContain(bg);
+    expect(cls).toContain(fg);
+    expect(cls).toContain("rounded-full");
+    expect(html).toContain(">Word<");
   });
 
   it.each([
@@ -35,12 +49,12 @@ describe("Badge", () => {
 
 describe("StatusBadge", () => {
   it.each([
-    ["done", "bg-tint"],
-    ["onTime", "bg-tint"],
+    ["done", "bg-success-tint"],
+    ["onTime", "bg-success-tint"],
     ["dueSoon", "bg-warning-tint"],
     ["overdue", "bg-danger-tint"],
     ["critical", "bg-danger-solid"],
-    ["draft", "bg-surface-muted"],
+    ["draft", "bg-neutral-tint"],
   ] as const)("shows the word and the %s colour", (status, cls) => {
     const html = renderToStaticMarkup(<StatusBadge status={status} label="Word" />);
     expect(html).toContain("Word");

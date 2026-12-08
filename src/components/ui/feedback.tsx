@@ -9,16 +9,17 @@ const badgeVariants = cva(
   {
     variants: {
       tone: {
-        neutral: "border-border bg-surface-muted text-muted-foreground",
-        success: "border-success/28 bg-success/8 text-success",
-        warning: "border-warning/28 bg-warning/8 text-warning",
-        danger: "border-danger/28 bg-danger/8 text-danger",
+        /* Status pills: the board tint and text pairs (measured in contrast.test.ts). */
+        neutral: "border-transparent bg-neutral-tint text-neutral-foreground",
+        success: "border-transparent bg-success-tint text-success",
+        warning: "border-transparent bg-warning-tint text-warning",
+        danger: "border-transparent bg-danger-tint text-danger",
         info: "border-info/28 bg-info/8 text-info",
         leave: "border-leave/28 bg-leave/8 text-leave",
         accent: "border-transparent bg-tint text-tint-foreground",
         /** Solid red: the most urgent items only. */
         critical: "border-transparent bg-danger-solid text-danger-solid-foreground",
-        draft: "border-border bg-surface-muted text-muted-foreground",
+        draft: "border-transparent bg-neutral-tint text-neutral-foreground",
         dueSoon: "border-transparent bg-warning-tint text-warning",
         overdue: "border-transparent bg-danger-tint text-danger",
       },
@@ -37,8 +38,8 @@ export function Badge({
 }
 
 const statusTone = {
-  done: "accent",
-  onTime: "accent",
+  done: "success",
+  onTime: "success",
   dueSoon: "dueSoon",
   overdue: "overdue",
   critical: "critical",

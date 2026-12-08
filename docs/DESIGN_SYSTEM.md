@@ -60,12 +60,18 @@ The landing page, `/help`, `/legal`, `/integrations` and `/demo` keep the navy i
 
 ## B. Type, shape, theme (current)
 
-- **Type:** Plus Jakarta Sans 400–800 (`--font-jakarta` via `next/font`). Page title 32px/800 (28px on phones); card title 18px/800; KPI value 28px/800 with tabular figures; body and table rows 15px on desktop, 14px on phones; labels 13px/700; badges and chart axes 12px. Sentence case everywhere; `.eyebrow` is a muted 13px context line, never capitals (`PageHeader` shows its `eyebrow` under the title).
-- **Shape:** fields 12px (`rounded-sm`), lists, tables and alerts 16px (`rounded-md`), cards 24px today (`rounded-lg`; 20px below 640px via `--radius-card-phone`); the navy boards use 20px, which changes with the Card radius in Stage N1.2, dialogs 20px (`rounded-xl`); buttons, chips, badges and tabs are pills (`--radius-button`). 4px spacing grid, card padding 24px (16px on phones), touch targets at least 44px.
-- **Depth:** light cards have a 1px line and `--shadow-md` (a soft two-layer shadow); dark cards have a 1px #1D3D55 edge (`--card-edge`) and no shadow (`--shadow-card: none`).
+- **Type:** Plus Jakarta Sans 400–800 (`--font-jakarta` via `next/font`). Page title 32px/800 (28px on phones); card title 18px/600; KPI value 28px/700 with tabular figures under a 13px/500 label; body and table rows 15px on desktop, 14px on phones; labels 13px/600; badges and chart axes 12px. Sentence case everywhere; `.eyebrow` is a muted 13px context line, never capitals (`PageHeader` shows its `eyebrow` under the title).
+- **Shape:** fields 12px (`rounded-sm`); search boxes are pills; tables and alerts 16px (`rounded-md`); cards, `ListRows` frames, the hero `StatTile` and `HeroCard` 20px at every width (`rounded-[20px]`, navy boards, Stage N1.2; the public site keeps 16px cards); dialogs 20px (`rounded-xl`); buttons, chips, badges and tabs are pills (`--radius-button`, 999px in the app). 4px spacing grid, card padding 24px (16px on phones), touch targets at least 44px.
+- **Depth:** light cards are borderless on `--shadow-card` (a soft two-layer navy shadow); dark cards have a 1px #1D3D55 edge (`--card-edge`) and no shadow (`--shadow-card: none`).
 - **Theme:** Light, Dark or System, chosen in the account menu or on the More page, saved on the device (`fbhub-theme`) and applied before first paint.
 
-### Shared components (Stage 1, 07/12/2026)
+### Shared components (navy boards, Stage N1.2, 08/12/2026)
+- `Button`: pills. `primary` turquoise with navy text in both themes (`bg-accent text-accent-foreground`; never white text on turquoise); inside `.brand-navy` (public site) `primary` stays navy with white text. `accent` is the same turquoise; `secondary` is the card background with a navy (`foreground`) outline; `outline` teal outline; `ghost` teal text; `destructive` on the danger tokens and names the action.
+- Status pills (`Badge`): `success` (good), `warning`, `danger` and `neutral` use the board pairs `success-tint`/`success`, `warning-tint`/`warning`, `danger-tint`/`danger`, `neutral-tint`/`neutral-foreground`, with no border, and always carry their word. `StatusBadge` Done and On time use the good pair; Draft the neutral pair. `IconCircle` and `ListRow` icons use the same tint pairs.
+- `TabsList` `segmented` and `LinkTabs`: the selected chip is turquoise with navy text (`accent`), on a soft pill track.
+- `StatTile`: 13px medium label, 28px bold figure; the `hero` tile is turquoise with navy text and 20px corners. `HeroCard`: 20px corners. `CardTitle`: 18px semibold.
+
+### Shared components (Stage 1, 07/12/2026; superseded where N1.2 above differs)
 - `Button`: pills. `primary` teal (dark: turquoise with dark text), `accent` turquoise for the assistant only, `secondary` outline with the field border, `ghost` teal text, `destructive` names the action.
 - `Badge` tones add `critical` (solid red), `draft`, `dueSoon`, `overdue`; `StatusBadge` shows a dot, the colour and the word (Done, On time, Due soon, Overdue, Critical, Draft).
 - `Card`: 24px radius, 24px padding; `StatTile` has `period` (Now, Today, Last 7 days…) and a `hero` variant (turquoise, once per page).

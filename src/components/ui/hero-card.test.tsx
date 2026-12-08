@@ -41,6 +41,11 @@ describe("HeroCard", () => {
     expect(link).toContain("size-11");
   });
 
+  it("has the 20px card radius of the navy boards", () => {
+    expect(html()).toContain("rounded-[20px]");
+    expect(html()).not.toContain("rounded-[22px]");
+  });
+
   it("cuts the top-right corner with a mask so any background shows through", () => {
     expect(html()).toContain("hero-notch");
   });

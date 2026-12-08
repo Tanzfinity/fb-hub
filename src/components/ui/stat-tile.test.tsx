@@ -21,6 +21,9 @@ describe("StatTile", () => {
     expect(html).toContain("Up");
     expect(html).toContain("of 20 staff");
     expect(html).toContain("text-[28px]");
+    // Board KPI tile: a bold figure under a 13px medium label.
+    expect(html).toContain("font-bold");
+    expect(html).toMatch(/class="[^"]*text-\[13px\] font-medium[^"]*"[^>]*>On shift/);
     expect(html).toContain("tabular-nums");
     expect(html).toMatch(/<svg[^>]*aria-hidden="true"/);
   });
@@ -31,6 +34,8 @@ describe("StatTile", () => {
     );
     expect(html).toContain("bg-hero");
     expect(html).toContain("text-hero-foreground");
+    expect(html).toContain("rounded-[20px]");
+    expect(html).not.toContain("text-white");
     expect(html).toContain("Now");
   });
 

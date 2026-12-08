@@ -2,6 +2,8 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 /**
+ * 20px corners at every width (navy boards); light cards float on `--shadow-card`, dark cards on
+ * the 1px `--card-edge`. The public site (`.brand-navy`) keeps its 16px cards.
  * Padding comes from `--card-pad` (16px, 24px from 640px) so one class such as `p-0` or `pb-2`
  * on a header or content block overrides it at every width.
  */
@@ -10,7 +12,7 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
     <div
       data-slot="card"
       className={cn(
-        "bg-surface shadow-card rounded-(--radius-card-phone) border border-(--card-edge) [--card-pad:1rem] sm:rounded-lg sm:[--card-pad:1.5rem]",
+        "bg-surface shadow-card rounded-[20px] border border-(--card-edge) [--card-pad:1rem] sm:[--card-pad:1.5rem] [.brand-navy_&]:rounded-lg",
         className,
       )}
       {...props}
@@ -47,7 +49,7 @@ export function CardHeader({
 
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
   return (
-    <h2 className={cn("text-lg leading-6 font-extrabold tracking-tight", className)} {...props} />
+    <h2 className={cn("text-lg leading-6 font-semibold tracking-tight", className)} {...props} />
   );
 }
 

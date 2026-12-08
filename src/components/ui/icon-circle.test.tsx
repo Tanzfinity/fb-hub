@@ -18,9 +18,21 @@ describe("IconCircle", () => {
     expect(html).toMatch(/<svg[^>]*aria-hidden="true"/);
   });
 
+  it("uses the board tint pairs for good, warning and neutral", () => {
+    expect(renderToStaticMarkup(<IconCircle icon={Bell} tone="success" />)).toContain(
+      "bg-success-tint",
+    );
+    expect(renderToStaticMarkup(<IconCircle icon={Bell} tone="warning" />)).toContain(
+      "bg-warning-tint",
+    );
+    const neutral = renderToStaticMarkup(<IconCircle icon={Bell} tone="neutral" />);
+    expect(neutral).toContain("bg-neutral-tint");
+    expect(neutral).toContain("text-neutral-foreground");
+  });
+
   it("uses status tones", () => {
     const html = renderToStaticMarkup(<IconCircle icon={Bell} tone="danger" />);
-    expect(html).toContain("bg-danger/12");
+    expect(html).toContain("bg-danger-tint");
     expect(html).toContain("text-danger");
   });
 });

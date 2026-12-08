@@ -24,6 +24,9 @@ describe("LinkTabs", () => {
     const html = renderToStaticMarkup(<LinkTabs tabs={tabs} label="Show" />);
     expect(html).toContain("rounded-full");
     expect(html).toContain("min-h-11");
-    expect(html).toContain("aria-[current=page]:bg-ink");
+    // The active item is turquoise with navy text (navy boards), never white text.
+    expect(html).toContain("aria-[current=page]:bg-accent");
+    expect(html).toContain("aria-[current=page]:text-accent-foreground");
+    expect(html).not.toContain("bg-ink");
   });
 });

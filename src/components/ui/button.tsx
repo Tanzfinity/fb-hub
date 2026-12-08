@@ -8,11 +8,13 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: "bg-primary text-primary-foreground hover:bg-primary-hover",
+        /** Turquoise with navy text (never white). The public site keeps its navy primary. */
+        primary:
+          "bg-accent text-accent-foreground hover:brightness-105 [.brand-navy_&]:bg-primary [.brand-navy_&]:text-primary-foreground [.brand-navy_&]:hover:bg-primary-hover [.brand-navy_&]:hover:brightness-100",
         accent: "bg-accent text-accent-foreground hover:brightness-105",
         ink: "bg-ink text-ink-foreground hover:opacity-90",
         inverse: "border border-ink-foreground/30 text-ink-foreground hover:bg-ink-foreground/10",
-        secondary: "border border-input bg-surface text-foreground hover:bg-surface-muted",
+        secondary: "border border-foreground bg-surface text-foreground hover:bg-surface-muted",
         outline: "border border-accent-text bg-surface text-accent-text hover:bg-tint",
         ghost: "text-accent-text hover:bg-tint",
         destructive: "bg-danger text-danger-foreground hover:opacity-90",

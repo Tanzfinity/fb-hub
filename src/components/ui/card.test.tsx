@@ -5,8 +5,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "./card";
 describe("Card", () => {
   it("has the new shape and depth", () => {
     const html = renderToStaticMarkup(<Card>x</Card>);
-    expect(html).toContain("rounded-(--radius-card-phone)");
-    expect(html).toContain("sm:rounded-lg");
+    // 20px at every width (navy boards); the public site (.brand-navy) keeps its 16px cards.
+    expect(html).toContain("rounded-[20px]");
+    expect(html).not.toContain("sm:rounded-lg");
+    expect(html).toContain("[.brand-navy_&amp;]:rounded-lg");
     // Borderless in light (soft shadow only); a faint edge token keeps cards visible in dark.
     expect(html).toContain("border-(--card-edge)");
     expect(html).not.toContain("border-border");
@@ -55,7 +57,11 @@ describe("Card", () => {
   });
 
   it("styles title and content", () => {
-    expect(renderToStaticMarkup(<CardTitle>T</CardTitle>)).toContain("font-extrabold");
+    const title = renderToStaticMarkup(<CardTitle>T</CardTitle>);
+    // Card title: 18px semibold (navy boards).
+    expect(title).toContain("text-lg");
+    expect(title).toContain("font-semibold");
+    expect(title).not.toContain("font-extrabold");
     expect(renderToStaticMarkup(<CardContent>T</CardContent>)).toContain(
       "px-(--card-pad) pb-(--card-pad)",
     );
