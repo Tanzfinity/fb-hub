@@ -23,6 +23,13 @@ describe("CountPill", () => {
     expect(renderToStaticMarkup(<CountPill />)).toBe("");
   });
 
+  it("is an ink pill on the light page lists (More, Me)", () => {
+    const html = renderToStaticMarkup(<CountPill count={4} tone="ink" />);
+    expect(html).toContain("bg-ink text-ink-foreground");
+    expect(html).not.toContain("bg-danger-solid");
+    expect(renderToStaticMarkup(<CountPill count={250} tone="ink" />)).toContain(">99+<");
+  });
+
   it("sits on an icon's corner when asked", () => {
     const html = renderToStaticMarkup(<CountPill count={120} corner className="-top-1 -right-1" />);
     expect(html).toContain("absolute");

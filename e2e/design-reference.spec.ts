@@ -368,3 +368,47 @@ test("no sideways scroll at 430, 390 and 360 px", async ({ page }) => {
     }
   }
 });
+
+for (const [width, height] of [
+  [360, 640],
+  [375, 667],
+] as const)
+  test(`at ${width}×${height} the bottom bar never hides an account menu item`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const base = await signIn(page);
+    // From the top of the page (the demo banner pushes the header down) and with the header stuck.
+    for (const scrolled of [false, true]) {
+      await page.goto(base);
+      await expect(page.locator("h1").first()).toBeVisible();
+      if (scrolled) await page.evaluate(() => window.scrollTo(0, 400));
+      const button = page.locator("[data-phone-header]").getByRole("button", {
+        name: "Your account",
+      });
+      await button.click();
+      await expect(button).toHaveAttribute("aria-expanded", "true");
+      const panel = page.locator(`[id="${await button.getAttribute("aria-controls")}"]`);
+      const items = panel.locator("a, button, input");
+      const count = await items.count();
+      expect(count).toBeGreaterThan(4);
+      for (let i = 0; i < count; i++) {
+        const item = items.nth(i);
+        if (!(await item.isVisible())) continue; // e.g. the theme choices behind their labels
+        await item.focus();
+        const seen = await item.evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          const bar = document.querySelector("[data-bottom-bar]")!.getBoundingClientRect();
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return {
+            above: r.top >= 0 && r.bottom <= bar.top,
+            onTop: !!hit && (el === hit || el.contains(hit) || hit.contains(el)),
+            label: el.textContent?.trim() || el.getAttribute("aria-label"),
+          };
+        });
+        expect(seen.above, `${seen.label} ends above the bar`).toBe(true);
+        expect(seen.onTop, `${seen.label} is not covered`).toBe(true);
+      }
+      await page.keyboard.press("Escape");
+    }
+  });

@@ -5148,7 +5148,7 @@
         "steps": {
           "open": {
             "title": "Open today's checklists",
-            "body": "Tap <b>Tasks</b> <m>1</m> in the bar at the bottom of the screen, then the <b>Checklists</b> tab. Check the property picker <m>2</m> shows where you are working. Each checklist shows when it is due. Tap <b>Start</b>, or <b>Continue</b> <m>3</m> if someone has already begun it.",
+            "body": "Tap <b>Tasks</b> <m>1</m> in the bar at the bottom of the screen, then the <b>Checklists</b> tab. If the bar shows <b>Action Centre</b> instead of Tasks, tap <b>More</b>, then <b>Checklists</b>. Check the property picker <m>2</m> shows where you are working. Each checklist shows when it is due. Tap <b>Start</b>, or <b>Continue</b> <m>3</m> if someone has already begun it.",
             "alt": "Today's checklists on a phone, with the Tasks button, the property picker and the Continue button highlighted."
           },
           "tick": {

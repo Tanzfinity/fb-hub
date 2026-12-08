@@ -51,10 +51,23 @@ describe("PhoneTabBar", () => {
     expect(current[0]).not.toContain("bg-hero");
   });
 
-  it("lights More on a page without a tab", () => {
+  it("marks More as the page itself on /more", () => {
+    const current = links(html("/app/x/more")).filter((a) => a.includes("aria-current"));
+    expect(current).toHaveLength(1);
+    expect(current[0]).toContain('href="/app/x/more"');
+    expect(current[0]).toContain('aria-current="page"');
+  });
+
+  it("lights More as the section (not the page) on a page without a tab", () => {
     const current = links(html("/app/x/rota")).filter((a) => a.includes("aria-current"));
     expect(current).toHaveLength(1);
     expect(current[0]).toContain('href="/app/x/more"');
+    expect(current[0]).toContain('aria-current="true"');
+    expect(current[0]).toContain("bg-primary");
+  });
+
+  it("lights nothing outside the workspace", () => {
+    expect(html("/account/security")).not.toContain("aria-current");
   });
 
   it("keeps the approvals count, as a pill and in words", () => {

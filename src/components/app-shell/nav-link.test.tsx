@@ -13,6 +13,6 @@ describe("SidebarLink", () => {
   it("shows the label and count as a page list (More, Me), never icon-only", () => {
     const html = row();
     expect(html).not.toContain("collapsed:");
-    expect(html).toContain(">4</span>");
+    expect(html).toMatch(/<span aria-hidden="true" class="[^"]*bg-ink[^"]*">4<\/span>/);
   });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import Link from "@/components/ui/link";
 import { usePathname } from "next/navigation";
 import { LogOut, Plus, Scale, ShieldCheck } from "lucide-react";
@@ -36,6 +36,8 @@ export function AccountMenu({
   showSecurity,
   links = [],
   buttonClassName,
+  panelClassName,
+  above,
   labels,
 }: {
   initials: string;
@@ -48,6 +50,13 @@ export function AccountMenu({
   links?: NavItem[];
   /** Replaces the round ink button's colours (the navy phone header uses an outlined one). */
   buttonClassName?: string;
+  /** Extra panel classes (the phone header caps its height so it scrolls inside). */
+  panelClassName?: string;
+  /**
+   * A selector for a fixed bar the open panel must stay above (the phone bottom bar): the panel's
+   * height is capped to end 8px above it and it scrolls inside, so no item is ever hidden.
+   */
+  above?: string;
   labels: AccountMenuLabels;
 }) {
   const [open, setOpen] = useState(false);
@@ -61,6 +70,26 @@ export function AccountMenu({
   }
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+
+  // Keep the open panel clear of the bar, also as the page scrolls or the window resizes.
+  useLayoutEffect(() => {
+    const el = panel.current;
+    if (!open || !above || !el) return;
+    const fit = () => {
+      const bar = document.querySelector(above)?.getBoundingClientRect();
+      const limit = bar && bar.height > 0 ? bar.top : window.innerHeight;
+      el.style.maxHeight = `${Math.max(120, limit - el.getBoundingClientRect().top - 8)}px`;
+    };
+    fit();
+    window.addEventListener("scroll", fit, { passive: true });
+    window.addEventListener("resize", fit);
+    return () => {
+      window.removeEventListener("scroll", fit);
+      window.removeEventListener("resize", fit);
+      el.style.maxHeight = "";
+    };
+  }, [open, above]);
 
   useEffect(() => {
     if (!open) return;
@@ -105,9 +134,13 @@ export function AccountMenu({
         <span aria-hidden>{initials}</span>
       </button>
       <div
+        ref={panel}
         id={panelId}
         hidden={!open}
-        className="bg-surface text-foreground border-border absolute top-full right-0 z-30 mt-2 w-72 rounded-md border p-2 shadow-lg"
+        className={cn(
+          "bg-surface text-foreground border-border absolute top-full right-0 z-30 mt-2 w-72 rounded-md border p-2 shadow-lg",
+          panelClassName,
+        )}
       >
         <div className="px-3 pt-1 pb-3">
           <p className="truncate text-sm font-semibold">{name}</p>

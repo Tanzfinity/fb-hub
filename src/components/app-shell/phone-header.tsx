@@ -12,6 +12,14 @@ export const NAVY_ICON_BUTTON =
   "text-sidebar-foreground border-sidebar-foreground/30 hover:bg-sidebar-foreground/10 border [--ring:var(--accent)]";
 
 /**
+ * The phone account menu's panel scrolls inside: `AccountMenu above="[data-bottom-bar]"` caps
+ * its height to end above the bottom bar wherever the header sits (the demo banner can push it
+ * down), and this CSS cap covers the first paint. The header also stacks above the bar.
+ */
+export const PHONE_MENU_PANEL =
+  "max-h-[calc(100dvh-10rem-env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain";
+
+/**
  * The navy phone header (below 768 px), from the approved phone board: the logo and
  * "Taventra Hub", search, notifications and the account menu. It stays at the top while the
  * page scrolls (64 px, which sticky page parts such as a checklist's progress allow for).
@@ -31,7 +39,7 @@ export function PhoneHeader({
   return (
     <header
       data-phone-header
-      className="bg-sidebar text-sidebar-foreground sticky top-0 z-20 flex h-16 items-center gap-2 px-4 md:hidden print:hidden"
+      className="bg-sidebar text-sidebar-foreground sticky top-0 z-30 flex h-16 items-center gap-2 px-4 md:hidden print:hidden"
     >
       <Link
         href={home}

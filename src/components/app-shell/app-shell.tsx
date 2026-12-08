@@ -14,7 +14,7 @@ import { PropertyName, PropertySelect } from "./shell-controls";
 import { Sidebar } from "./sidebar";
 import { NavRail } from "./nav-rail";
 import { NotificationsLink } from "./notifications-link";
-import { NAVY_ICON_BUTTON, PhoneContext, PhoneHeader } from "./phone-header";
+import { NAVY_ICON_BUTTON, PHONE_MENU_PANEL, PhoneContext, PhoneHeader } from "./phone-header";
 import { PhoneTabBar } from "./phone-bar";
 import { phoneTabs } from "./phone-tabs";
 
@@ -106,6 +106,8 @@ export async function AppShell({
       // Phones have no Me tab: the person's own page is in the account menu.
       links={phone ? [{ href: `${base}/me`, label: t("nav.me"), icon: "profile" }] : undefined}
       buttonClassName={phone ? NAVY_ICON_BUTTON : undefined}
+      panelClassName={phone ? PHONE_MENU_PANEL : undefined}
+      above={phone ? "[data-bottom-bar]" : undefined}
       labels={{
         account: t("account.label"),
         security: tc("security"),

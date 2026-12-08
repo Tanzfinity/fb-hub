@@ -36,6 +36,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { CountPill } from "./count-pill";
 import { isNavItemActive } from "./nav-model";
 
 // Icons are resolved on the client so server components can pass plain strings.
@@ -137,14 +138,7 @@ export function SidebarLink({ item, newTab }: { item: NavItem; newTab?: string }
         {item.badge ? <span className="sr-only"> ({item.badge})</span> : null}
         <ExternalNote item={item} newTab={newTab} />
       </span>
-      {item.badge ? (
-        <span
-          aria-hidden
-          className="bg-ink text-ink-foreground min-w-6 rounded-full px-2 text-center text-xs leading-5 font-bold tabular-nums"
-        >
-          {item.badge > 99 ? "99+" : item.badge}
-        </span>
-      ) : null}
+      <CountPill count={item.badge} tone="ink" />
     </Link>
   );
 }

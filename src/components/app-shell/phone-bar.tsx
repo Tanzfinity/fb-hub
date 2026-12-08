@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { CountPill } from "./count-pill";
 import { NavIcon, type NavItem } from "./nav-link";
+import { isNavItemActive } from "./nav-model";
 import { activePhoneTab } from "./phone-tabs";
 
 /**
@@ -14,7 +15,11 @@ import { activePhoneTab } from "./phone-tabs";
  * plus the safe area (see AppShell), so the bar never covers content.
  */
 export function PhoneTabBar({ tabs, label }: { tabs: NavItem[]; label: string }) {
-  const lit = activePhoneTab(tabs, usePathname());
+  const pathname = usePathname();
+  const lit = activePhoneTab(tabs, pathname);
+  // "page" when the tab is the page shown (or holds it, like Briefing's pages); "true" when More
+  // only stands for the section of a page without a tab of its own.
+  const current = lit < 0 ? undefined : isNavItemActive(tabs[lit], pathname) ? "page" : "true";
   return (
     <nav
       data-bottom-bar
@@ -26,7 +31,7 @@ export function PhoneTabBar({ tabs, label }: { tabs: NavItem[]; label: string })
           <li key={tab.href} className="flex min-w-0 flex-1">
             <Link
               href={tab.href}
-              aria-current={i === lit ? "page" : undefined}
+              aria-current={i === lit ? current : undefined}
               className={cn(
                 "flex min-h-11 w-full min-w-11 flex-col items-center justify-center gap-1 rounded-2xl px-0.5 transition-colors",
                 i === lit
