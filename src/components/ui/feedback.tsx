@@ -9,17 +9,25 @@ const badgeVariants = cva(
   {
     variants: {
       tone: {
-        /* Status pills: the board tint and text pairs (measured in contrast.test.ts). */
-        neutral: "border-transparent bg-neutral-tint text-neutral-foreground",
-        success: "border-transparent bg-success-tint text-success",
-        warning: "border-transparent bg-warning-tint text-warning",
-        danger: "border-transparent bg-danger-tint text-danger",
+        /*
+         * Status pills: the board tint and text pairs (measured in contrast.test.ts). The public
+         * site (.brand-navy) does not define the tint tokens, so it keeps its earlier pills.
+         */
+        neutral:
+          "border-transparent bg-neutral-tint text-neutral-foreground [.brand-navy_&]:border-border [.brand-navy_&]:bg-surface-muted [.brand-navy_&]:text-muted-foreground",
+        success:
+          "border-transparent bg-success-tint text-success [.brand-navy_&]:border-success/28 [.brand-navy_&]:bg-success/8",
+        warning:
+          "border-transparent bg-warning-tint text-warning [.brand-navy_&]:border-warning/28 [.brand-navy_&]:bg-warning/8",
+        danger:
+          "border-transparent bg-danger-tint text-danger [.brand-navy_&]:border-danger/28 [.brand-navy_&]:bg-danger/8",
         info: "border-info/28 bg-info/8 text-info",
         leave: "border-leave/28 bg-leave/8 text-leave",
         accent: "border-transparent bg-tint text-tint-foreground",
         /** Solid red: the most urgent items only. */
         critical: "border-transparent bg-danger-solid text-danger-solid-foreground",
-        draft: "border-transparent bg-neutral-tint text-neutral-foreground",
+        draft:
+          "border-transparent bg-neutral-tint text-neutral-foreground [.brand-navy_&]:border-border [.brand-navy_&]:bg-surface-muted [.brand-navy_&]:text-muted-foreground",
         dueSoon: "border-transparent bg-warning-tint text-warning",
         overdue: "border-transparent bg-danger-tint text-danger",
       },

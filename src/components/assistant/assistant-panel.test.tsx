@@ -58,3 +58,11 @@ describe("InsightLine", () => {
     expect(html).toContain("Food safety");
   });
 });
+
+describe("AssistantPanel shape", () => {
+  it("has the 20px card radius of the navy boards at every width", () => {
+    const html = renderToStaticMarkup(panel);
+    expect(html).toContain("rounded-[20px]");
+    expect(html).not.toContain("sm:rounded-lg");
+  });
+});

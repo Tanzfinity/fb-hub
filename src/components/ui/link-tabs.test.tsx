@@ -28,5 +28,7 @@ describe("LinkTabs", () => {
     expect(html).toContain("aria-[current=page]:bg-accent");
     expect(html).toContain("aria-[current=page]:text-accent-foreground");
     expect(html).not.toContain("bg-ink");
+    // A 1px navy inset ring keeps the selected chip at 3:1 against the light track (WCAG 1.4.11).
+    expect(html).toContain("aria-[current=page]:shadow-[inset_0_0_0_1px_var(--foreground)]");
   });
 });

@@ -143,6 +143,8 @@ describe.each(["light", "dark"] as const)("%s theme contrast", (theme) => {
     ["input", "surface-muted"],
     ["ring", "surface"],
     ["ring", "background"],
+    // The 1px ring on the selected chip of a pill switch, against the track (WCAG 1.4.11).
+    ["foreground", "surface-muted"],
   ])("--%s on --%s is at least 3:1 (borders, focus)", (fg, bg) => {
     expect(contrastRatio(colour(theme, fg), colour(theme, bg))).toBeGreaterThanOrEqual(3);
   });

@@ -24,7 +24,7 @@ export function LinkTabs({
             <Link
               href={tab.href}
               aria-current={tab.active ? "page" : undefined}
-              className="text-muted-foreground hover:text-foreground aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground flex min-h-11 items-center rounded-full px-4 text-[13px] font-bold whitespace-nowrap sm:min-h-9"
+              className="text-muted-foreground hover:text-foreground aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground flex min-h-11 items-center rounded-full px-4 text-[13px] font-bold whitespace-nowrap aria-[current=page]:shadow-[inset_0_0_0_1px_var(--foreground)] sm:min-h-9"
             >
               {tab.label}
             </Link>

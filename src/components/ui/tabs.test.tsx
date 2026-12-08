@@ -58,6 +58,10 @@ describe("Tabs", () => {
     expect(render("segmented")).toContain("data-[state=active]:bg-accent");
     expect(render("segmented")).toContain("data-[state=active]:text-accent-foreground");
     expect(render("segmented")).not.toContain("bg-ink");
+    // A 1px navy inset ring keeps the selected chip at 3:1 against the light track (WCAG 1.4.11).
+    expect(render("segmented")).toContain(
+      "data-[state=active]:shadow-[inset_0_0_0_1px_var(--foreground)]",
+    );
     expect(render("segmented")).toMatch(/min-h-11 .*sm:min-h-9/);
     expect(render("underline")).toContain("shadow-[inset_0_-3px_var(--primary)]");
   });

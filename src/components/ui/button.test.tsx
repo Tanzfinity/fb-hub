@@ -14,7 +14,9 @@ describe("Button", () => {
     const primary = renderToStaticMarkup(<Button>a</Button>);
     expect(primary).toMatch(/class="[^"]*bg-accent text-accent-foreground/);
     expect(primary).not.toContain("text-white");
-    expect(primary).not.toContain("text-primary-foreground hover");
+    // White (primary-foreground) text only inside .brand-navy, where primary is navy.
+    const cls = primary.match(/class="([^"]*)"/)?.[1].split(" ") ?? [];
+    expect(cls).not.toContain("text-primary-foreground");
   });
 
   it("keeps the navy primary on the public site (.brand-navy)", () => {

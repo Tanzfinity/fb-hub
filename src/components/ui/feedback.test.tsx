@@ -47,6 +47,23 @@ describe("Badge", () => {
   });
 });
 
+describe("Badge on the public site (.brand-navy)", () => {
+  // .brand-navy does not define the board tint tokens, so it keeps the f510f9e look.
+  it.each([
+    ["neutral", ["border-border", "bg-surface-muted", "text-muted-foreground"]],
+    ["draft", ["border-border", "bg-surface-muted", "text-muted-foreground"]],
+    ["success", ["border-success/28", "bg-success/8"]],
+    ["warning", ["border-warning/28", "bg-warning/8"]],
+    ["danger", ["border-danger/28", "bg-danger/8"]],
+  ] as const)("keeps the %s pill as before", (tone, classes) => {
+    const cls =
+      renderToStaticMarkup(<Badge tone={tone}>Word</Badge>)
+        .match(/class="([^"]*)"/)?.[1]
+        .split(" ") ?? [];
+    for (const c of classes) expect(cls).toContain(`[.brand-navy_&amp;]:${c}`);
+  });
+});
+
 describe("StatusBadge", () => {
   it.each([
     ["done", "bg-success-tint"],
