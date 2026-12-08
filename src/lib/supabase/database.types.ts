@@ -1277,6 +1277,7 @@ export type Database = {
       ai_settings: Tbl<{
         organisation_id: string; mode: "practice" | "live"; automation_level: "suggest" | "draft" | "routine";
         monthly_limit: number; updated_by: string | null; updated_at: string;
+        core_paused: boolean; monthly_budget_pence: number;
       }>;
       ai_requests: Tbl<{
         id: string; organisation_id: string; user_id: string | null; location_id: string | null;
@@ -1284,6 +1285,27 @@ export type Database = {
         outcome: "pending" | "answered" | "no_source" | "safety" | "declined" | "error";
         model: string | null; input_tokens: number | null; output_tokens: number | null; sources: Json;
         tasks_created: number; created_at: string; finished_at: string | null;
+      }>;
+      ai_runs: Tbl<{
+        id: string; organisation_id: string; user_id: string | null; location_id: string | null;
+        request_id: string | null; kind: "copilot" | "briefing"; mode: "practice" | "live";
+        authority_level: number; question: string | null; status: "running" | "closed";
+        outcome: "answered" | "partial" | "safety" | "refused" | "error" | null;
+        provider: "practice" | "mock" | "anthropic" | null; model: string | null;
+        input_tokens: number; output_tokens: number; cost_millipence: number; tool_calls: number;
+        fallback: boolean; guard_removed: number; answer: Json; started_at: string; finished_at: string | null;
+      }>;
+      ai_tool_calls: Tbl<{
+        id: string; organisation_id: string; run_id: string; user_id: string | null; seq: number;
+        tool: string; status: "ok" | "not_permitted" | "invalid_input" | "error"; reason: string | null;
+        sensitivity: "operational" | "personal" | null; access: "read" | "write" | null;
+        input: Json; sources: Json; duration_ms: number; created_at: string;
+      }>;
+      ai_proposals: Tbl<{
+        id: string; organisation_id: string; run_id: string; user_id: string | null; action_type: string;
+        authority_level: number; payload: Json; preview: string;
+        status: "proposed" | "approved" | "rejected" | "expired" | "executed" | "failed";
+        decided_by: string | null; decided_at: string | null; undo: Json | null; created_at: string;
       }>;
     };
     Views: {
@@ -1328,6 +1350,37 @@ export type Database = {
       ai_usage: {
         Args: { p_organisation_id: string };
         Returns: { live_used: number; practice_used: number; monthly_limit: number }[];
+      };
+      ai_set_core_controls: {
+        Args: { p_organisation_id: string; p_paused: boolean; p_monthly_budget_pence: number };
+        Returns: undefined;
+      };
+      ai_run_begin: {
+        Args: {
+          p_organisation_id: string; p_kind: string; p_location_id: string | null; p_question: string | null;
+          p_mode: string; p_authority_level: number; p_request_id: string | null;
+        };
+        Returns: string;
+      };
+      ai_run_tool_call: {
+        Args: {
+          p_organisation_id: string; p_run_id: string; p_seq: number; p_tool: string; p_status: string;
+          p_reason: string | null; p_sensitivity: string | null; p_access: string | null; p_input: Json;
+          p_sources: Json; p_duration_ms: number;
+        };
+        Returns: undefined;
+      };
+      ai_run_finish: {
+        Args: {
+          p_organisation_id: string; p_run_id: string; p_outcome: string; p_provider: string;
+          p_model: string | null; p_input_tokens: number; p_output_tokens: number; p_cost_millipence: number;
+          p_fallback: boolean; p_guard_removed: number; p_answer: Json;
+        };
+        Returns: undefined;
+      };
+      ai_core_status: {
+        Args: { p_organisation_id: string };
+        Returns: { paused: boolean; live_mode: boolean; monthly_budget_pence: number; used_millipence: number }[];
       };
       assistant_search_sops: {
         Args: { p_organisation_id: string; p_query: string; p_limit?: number };

@@ -5,8 +5,9 @@ import { AssistantTabs } from "@/components/app-shell/section-tabs";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
-import { askCopilot, createSuggestedTask } from "@/modules/assistant/actions";
+import { askCopilot, createSuggestedTask, getBriefing } from "@/modules/assistant/actions";
 import { AskPanel } from "@/modules/assistant/components/ask-panel";
+import { BriefingPanel } from "@/modules/assistant/components/briefing-panel";
 import { ModeBanner } from "@/modules/assistant/components/mode-banner";
 import { linkedQuestion } from "@/modules/assistant/constants";
 import { loadSettings } from "@/modules/assistant/data";
@@ -49,6 +50,7 @@ export default async function CopilotPage({
         banner={<ModeBanner ws={ws} mode={settings.mode} />}
         initialQuestion={linkedQuestion(sp.q)}
       />
+      <BriefingPanel orgSlug={ws.organisation.slug} brief={getBriefing} />
     </div>
   );
 }

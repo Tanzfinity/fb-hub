@@ -1,0 +1,534 @@
+import { z } from "zod";
+import { addDays, formatDate, formatDateTime } from "@/core/time";
+import {
+  createRegistry,
+  defineTool,
+  unwrap,
+  type ToolContext,
+  type ToolRegistry,
+} from "./registry";
+
+/**
+ * The first read-only tool pack (Level 1, Recommend), over queries and database functions
+ * that already exist. Each runs with the asking person's session, so RLS and the functions'
+ * own checks decide what they can see; the tool adds its module and permission check on top
+ * (see ./policy.ts). Results are small summaries, with display dates in London time so an
+ * answer can quote them exactly, and source references for citations.
+ *
+ * Data minimisation: no HR & pay, no health. Incident descriptions are never read, and the
+ * titles of accident reports are replaced (they can describe an injury).
+ */
+
+const locationInput = z
+  .object({
+    locationId: z
+      .uuid()
+      .optional()
+      .describe("A property id; leave out for the person's current property."),
+  })
+  .strict();
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function locationOf(ctx: ToolContext, input: { locationId?: string }) {
+  return input.locationId ?? ctx.scope.locationId;
+}
+
+const today = (ctx: ToolContext) => ({ from: ctx.scope.today, to: ctx.scope.today });
+
+type ActionRow = {
+  kind: string;
+  severity: number;
+  title: string;
+  detail: string;
+  due_at: string | null;
+  link: string;
+  ref_id: string;
+  location_id: string | null;
+  snoozed_until?: string | null;
+};
+
+export const actionCentreTool = defineTool({
+  name: "action_centre_items",
+  description:
+    "Open items in the Action Centre that this person can act on: overdue checks, failed temperatures, open issues, waiting approvals. Severity 1 is urgent.",
+  input: locationInput,
+  modules: [],
+  permission: "assistant.copilot",
+  sensitivity: "operational",
+  access: "read",
+  maxLevel: 1,
+  async run(ctx, input) {
+    const loc = locationOf(ctx, input);
+    const rows = unwrap(
+      await ctx.db.rpc("action_items", { p_organisation_id: ctx.scope.organisationId }),
+    ) as ActionRow[];
+    const now = Date.now();
+    const items = rows
+      .filter((i) => !loc || !i.location_id || i.location_id === loc)
+      .filter((i) => !i.snoozed_until || Date.parse(i.snoozed_until) <= now)
+      .sort(
+        (a, b) =>
+          a.severity - b.severity ||
+          (a.due_at ?? "").localeCompare(b.due_at ?? "") ||
+          a.kind.localeCompare(b.kind) ||
+          a.ref_id.localeCompare(b.ref_id),
+      );
+    return {
+      data: {
+        open_items: items.length,
+        urgent_items: items.filter((i) => i.severity === 1).length,
+        items: items.slice(0, 10).map((i) => ({
+          kind: i.kind,
+          severity: i.severity,
+          title: i.title,
+          detail: i.detail,
+          due: i.due_at ? formatDateTime(i.due_at) : null,
+          link: i.link,
+        })),
+      },
+      sources: [
+        {
+          kind: "function",
+          name: "action_items",
+          period: today(ctx),
+          locationId: loc,
+          rows: items.length,
+          path: "/actions",
+        },
+      ],
+    };
+  },
+});
+
+type ChecklistRow = {
+  template_name: string;
+  category: string;
+  location_id: string;
+  location_name: string;
+  due_time: string | null;
+  run_status: string | null;
+  is_overdue: boolean;
+};
+
+export const checklistsTodayTool = defineTool({
+  name: "checklists_today",
+  description:
+    "Today's checklists (opening, closing, food safety and others) for this person's properties: how many are completed, in progress, not started and overdue.",
+  input: locationInput,
+  modules: ["daily_operations"],
+  permission: "checklists.complete",
+  sensitivity: "operational",
+  access: "read",
+  maxLevel: 1,
+  async run(ctx, input) {
+    const loc = locationOf(ctx, input);
+    const rows = (
+      unwrap(
+        await ctx.db.rpc("todays_checklists", { p_organisation_id: ctx.scope.organisationId }),
+      ) as ChecklistRow[]
+    ).filter((r) => !loc || r.location_id === loc);
+    const completed = rows.filter((r) => r.run_status === "completed").length;
+    const inProgress = rows.filter((r) => r.run_status && r.run_status !== "completed").length;
+    const overdue = rows.filter((r) => r.is_overdue);
+    return {
+      data: {
+        checklists_due: rows.length,
+        completed,
+        in_progress: inProgress,
+        not_started: rows.length - completed - inProgress,
+        overdue: overdue.length,
+        overdue_checklists: overdue.slice(0, 10).map((r) => ({
+          name: r.template_name,
+          category: r.category,
+          property: r.location_name,
+          due_time: r.due_time ? r.due_time.slice(0, 5) : null,
+        })),
+      },
+      sources: [
+        {
+          kind: "function",
+          name: "todays_checklists",
+          period: today(ctx),
+          locationId: loc,
+          rows: rows.length,
+          path: "/checklists",
+        },
+      ],
+    };
+  },
+});
+
+type FoodSafetyRow = {
+  location_id: string;
+  name: string;
+  readings: number;
+  out_of_range: number;
+  cleaning_due: number;
+  cleaning_done: number;
+  cleaning_missed: number;
+  deliveries: number;
+  deliveries_rejected: number;
+  incidents_open: number;
+};
+
+export const foodSafetyTodayTool = defineTool({
+  name: "food_safety_today",
+  description:
+    "Today's food safety records per property: temperature readings and how many were out of range, cleaning tasks done or missed, deliveries rejected and open food safety issues. A summary of records, not a compliance rating.",
+  input: locationInput,
+  modules: ["reporting", "food_safety"],
+  permission: "reports.view",
+  sensitivity: "operational",
+  access: "read",
+  maxLevel: 1,
+  async run(ctx, input) {
+    const loc = locationOf(ctx, input);
+    const rows = unwrap(
+      await ctx.db.rpc("report_food_safety", {
+        p_org: ctx.scope.organisationId,
+        p_from: ctx.scope.today,
+        p_to: ctx.scope.today,
+        p_location: loc,
+      }),
+    ) as unknown as FoodSafetyRow[];
+    return {
+      data: {
+        date: formatDate(ctx.scope.today),
+        properties: rows.map((r) => ({
+          property: r.name,
+          temperature_readings: r.readings,
+          out_of_range: r.out_of_range,
+          cleaning_due: r.cleaning_due,
+          cleaning_done: r.cleaning_done,
+          cleaning_missed: r.cleaning_missed,
+          deliveries: r.deliveries,
+          deliveries_rejected: r.deliveries_rejected,
+          food_safety_issues_open: r.incidents_open,
+        })),
+      },
+      sources: [
+        {
+          kind: "function",
+          name: "report_food_safety",
+          period: today(ctx),
+          locationId: loc,
+          rows: rows.length,
+          path: "/food-safety",
+        },
+      ],
+    };
+  },
+});
+
+const PRIORITY_ORDER: Record<string, number> = { urgent: 0, high: 1, normal: 2, low: 3 };
+
+export const maintenanceOpenTool = defineTool({
+  name: "maintenance_open_jobs",
+  description:
+    "Open maintenance jobs (reported, assigned or waiting) this person can see, with priority and due date.",
+  input: locationInput,
+  modules: ["maintenance"],
+  permission: "maintenance.report",
+  sensitivity: "operational",
+  access: "read",
+  maxLevel: 1,
+  async run(ctx, input) {
+    const loc = locationOf(ctx, input);
+    let q = ctx.db
+      .from("mt_jobs")
+      .select("id, title, priority, status, due_on, location_id, reported_at")
+      .eq("organisation_id", ctx.scope.organisationId)
+      .in("status", ["reported", "assigned", "waiting"])
+      .order("reported_at")
+      .order("id")
+      .limit(1000);
+    if (loc) q = q.eq("location_id", loc);
+    const rows = unwrap(await q) as {
+      title: string;
+      priority: string;
+      status: string;
+      due_on: string | null;
+      reported_at: string;
+    }[];
+    const overdue = rows.filter((r) => r.due_on && r.due_on < ctx.scope.today);
+    const sorted = [...rows].sort(
+      (a, b) =>
+        (PRIORITY_ORDER[a.priority] ?? 9) - (PRIORITY_ORDER[b.priority] ?? 9) ||
+        (a.due_on ?? "9999").localeCompare(b.due_on ?? "9999"),
+    );
+    return {
+      data: {
+        open_jobs: rows.length,
+        urgent_jobs: rows.filter((r) => r.priority === "urgent").length,
+        overdue_jobs: overdue.length,
+        jobs: sorted.slice(0, 10).map((r) => ({
+          title: r.title,
+          priority: r.priority,
+          status: r.status,
+          due: r.due_on ? formatDate(r.due_on) : null,
+          reported: formatDate(r.reported_at),
+        })),
+      },
+      sources: [
+        {
+          kind: "table",
+          name: "mt_jobs",
+          period: null,
+          locationId: loc,
+          rows: rows.length,
+          path: "/maintenance",
+        },
+      ],
+    };
+  },
+});
+
+export const certificatesExpiringTool = defineTool({
+  name: "certificates_expiring",
+  description:
+    "Staff certificates (for example food hygiene or first aid) that have expired or expire within the next number of days, with the person's name. Personal data: use only to plan renewals.",
+  input: z
+    .object({
+      days: z.number().int().min(1).max(90).default(30).describe("Look-ahead in days, 1 to 90."),
+    })
+    .strict(),
+  modules: ["staff"],
+  permission: "staff.view",
+  sensitivity: "personal",
+  access: "read",
+  maxLevel: 1,
+  async run(ctx, input) {
+    const until = addDays(ctx.scope.today, input.days);
+    const certs = unwrap(
+      await ctx.db
+        .from("certificates")
+        .select("id, membership_id, name, expires_on")
+        .eq("organisation_id", ctx.scope.organisationId)
+        .not("expires_on", "is", null)
+        .lte("expires_on", until)
+        .gte("expires_on", addDays(ctx.scope.today, -90))
+        .order("expires_on")
+        .order("id")
+        .limit(200),
+    ) as { membership_id: string; name: string; expires_on: string }[];
+    const memberIds = [...new Set(certs.map((c) => c.membership_id))];
+    const names = new Map<string, string>();
+    if (memberIds.length) {
+      const members = unwrap(
+        await ctx.db.from("memberships").select("id, user_id").in("id", memberIds),
+      ) as { id: string; user_id: string }[];
+      const userIds = [...new Set(members.map((m) => m.user_id))];
+      const profiles = userIds.length
+        ? (unwrap(
+            await ctx.db.from("profiles").select("id, full_name, preferred_name").in("id", userIds),
+          ) as { id: string; full_name: string | null; preferred_name: string | null }[])
+        : [];
+      const byUser = new Map(profiles.map((p) => [p.id, p.preferred_name || p.full_name || ""]));
+      for (const m of members) names.set(m.id, byUser.get(m.user_id) ?? "");
+    }
+    const expired = certs.filter((c) => c.expires_on < ctx.scope.today);
+    return {
+      data: {
+        look_ahead_days: input.days,
+        expired: expired.length,
+        expiring_soon: certs.length - expired.length,
+        certificates: certs.slice(0, 20).map((c) => ({
+          person: names.get(c.membership_id) || "A team member",
+          certificate: c.name,
+          expires: formatDate(c.expires_on),
+          expired: c.expires_on < ctx.scope.today,
+        })),
+      },
+      sources: [
+        {
+          kind: "table",
+          name: "certificates",
+          period: { from: ctx.scope.today, to: until },
+          locationId: null,
+          rows: certs.length,
+          path: "/staff/reports",
+        },
+      ],
+    };
+  },
+});
+
+type LabourRow = {
+  location_id: string;
+  name: string;
+  planned_minutes: number;
+  training_minutes: number;
+  open_shifts: number;
+  worked_minutes: number | null;
+  budget_hours: number | null;
+  forecast_covers: number | null;
+};
+
+const hours = (minutes: number | null | undefined) =>
+  minutes === null || minutes === undefined ? null : Math.round((minutes / 60) * 10) / 10;
+
+export const labourSummaryTool = defineTool({
+  name: "labour_summary",
+  description:
+    "Rota and labour hours for a period (up to 31 days) per property: planned hours on the published rota, clocked hours, the hours budget, open shifts and forecast covers. Hours only; no pay or wage data.",
+  input: z
+    .object({
+      from: z.string().regex(ISO_DATE).describe("First day, YYYY-MM-DD."),
+      to: z.string().regex(ISO_DATE).describe("Last day, YYYY-MM-DD."),
+      locationId: z.uuid().optional(),
+    })
+    .strict()
+    .refine((v) => v.from <= v.to && v.to <= addDays(v.from, 30), {
+      message: "Choose a period of 1 to 31 days.",
+    }),
+  modules: ["reporting", "rota"],
+  permission: "reports.view",
+  sensitivity: "operational",
+  access: "read",
+  maxLevel: 1,
+  async run(ctx, input) {
+    const loc = locationOf(ctx, input);
+    const rows = unwrap(
+      await ctx.db.rpc("report_labour", {
+        p_org: ctx.scope.organisationId,
+        p_from: input.from,
+        p_to: input.to,
+        p_location: loc,
+      }),
+    ) as unknown as LabourRow[];
+    return {
+      data: {
+        period: `${formatDate(input.from)} to ${formatDate(input.to)}`,
+        properties: rows.map((r) => {
+          const planned = hours(r.planned_minutes) ?? 0;
+          const budget = r.budget_hours === null ? null : Number(r.budget_hours);
+          return {
+            property: r.name,
+            planned_hours: planned,
+            worked_hours: hours(r.worked_minutes),
+            budget_hours: budget,
+            // Calculated here so an answer never has to do arithmetic itself.
+            planned_minus_budget_hours:
+              budget === null ? null : Math.round((planned - budget) * 10) / 10,
+            training_hours: hours(r.training_minutes),
+            open_shifts: r.open_shifts,
+            forecast_covers: r.forecast_covers,
+          };
+        }),
+      },
+      sources: [
+        {
+          kind: "function",
+          name: "report_labour",
+          period: { from: input.from, to: input.to },
+          locationId: loc,
+          rows: rows.length,
+          path: "/reports",
+        },
+      ],
+    };
+  },
+});
+
+export const approvalsWaitingTool = defineTool({
+  name: "approvals_waiting",
+  description:
+    "How many requests (leave, shift swaps, timesheets and similar) are waiting for this person's approval.",
+  input: z.object({}).strict(),
+  modules: [],
+  permission: "assistant.copilot",
+  sensitivity: "operational",
+  access: "read",
+  maxLevel: 1,
+  async run(ctx) {
+    const res = await ctx.db.rpc("approvals_count", { p_org: ctx.scope.organisationId });
+    if (res.error) unwrap(res);
+    const count = Number(res.data ?? 0);
+    return {
+      data: { approvals_waiting: count },
+      sources: [
+        {
+          kind: "function",
+          name: "approvals_count",
+          period: today(ctx),
+          locationId: null,
+          rows: count,
+          path: "/approvals",
+        },
+      ],
+    };
+  },
+});
+
+export const incidentsOpenTool = defineTool({
+  name: "incidents_open",
+  description:
+    "Open and in-progress issue and incident reports this person can see, with kind, severity and date. Descriptions are not included.",
+  input: locationInput,
+  modules: ["incidents"],
+  permission: "incidents.report",
+  sensitivity: "operational",
+  access: "read",
+  maxLevel: 1,
+  async run(ctx, input) {
+    const loc = locationOf(ctx, input);
+    let q = ctx.db
+      .from("incident_reports")
+      .select("id, kind, severity, title, status, reported_at, location_id")
+      .eq("organisation_id", ctx.scope.organisationId)
+      .in("status", ["open", "in_progress"])
+      .order("reported_at", { ascending: false })
+      .order("id")
+      .limit(1000);
+    if (loc) q = q.eq("location_id", loc);
+    const rows = unwrap(await q) as {
+      kind: string;
+      severity: string;
+      title: string;
+      status: string;
+      reported_at: string;
+    }[];
+    return {
+      data: {
+        open_incidents: rows.length,
+        high_or_critical: rows.filter((r) => r.severity === "high" || r.severity === "critical")
+          .length,
+        incidents: rows.slice(0, 10).map((r) => ({
+          // An accident title can describe an injury (health data): never passed on.
+          title: r.kind === "accident" ? "Accident report" : r.title,
+          kind: r.kind,
+          severity: r.severity,
+          status: r.status,
+          reported: formatDateTime(r.reported_at),
+        })),
+      },
+      sources: [
+        {
+          kind: "table",
+          name: "incident_reports",
+          period: null,
+          locationId: loc,
+          rows: rows.length,
+          path: "/issues",
+        },
+      ],
+    };
+  },
+});
+
+export const OPERATIONAL_TOOLS = [
+  actionCentreTool,
+  checklistsTodayTool,
+  foodSafetyTodayTool,
+  maintenanceOpenTool,
+  certificatesExpiringTool,
+  labourSummaryTool,
+  approvalsWaitingTool,
+  incidentsOpenTool,
+] as const;
+
+/** The registry the Manager Copilot uses. */
+export function copilotRegistry(): ToolRegistry {
+  return createRegistry(OPERATIONAL_TOOLS as never);
+}

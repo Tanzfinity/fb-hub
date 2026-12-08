@@ -183,6 +183,8 @@ export function AnswerCard({
           </div>
         )}
 
+        {a.statements?.length ? <Statements answer={a} /> : null}
+
         {a.sections.map((s, i) => (
           <section key={i} className="bg-surface-muted flex flex-col gap-2 rounded-[16px] p-4">
             {s.heading ? <h3 className="font-semibold">{s.heading}</h3> : null}
@@ -248,7 +250,7 @@ export function AnswerCard({
             <span className="text-muted-foreground text-sm">{t("sources")}</span>
             <ul className="flex flex-wrap gap-2">
               {a.sources.map((s) => (
-                <li key={s.href}>
+                <li key={s.id ?? s.href}>
                   <Link
                     className="bg-surface-muted text-primary hover:bg-tint inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold sm:min-h-9"
                     href={s.href}
@@ -258,7 +260,7 @@ export function AnswerCard({
                     ) : (
                       <BookOpen className="size-4" aria-hidden />
                     )}
-                    {s.title}
+                    {s.id ? `${s.id} · ${s.title}` : s.title}
                   </Link>
                 </li>
               ))}
@@ -271,6 +273,40 @@ export function AnswerCard({
         </p>
       </CardContent>
     </Card>
+  );
+}
+
+const LABEL_TONES: Record<string, "success" | "info" | "leave" | "accent" | "neutral"> = {
+  verified: "success",
+  calculated: "info",
+  forecast: "leave",
+  recommendation: "accent",
+  unknown: "neutral",
+};
+
+/** AI Core answers: each statement with how it is known and the sources it cites. */
+function Statements({ answer }: { answer: Answer }) {
+  const t = useTranslations("aiCore");
+  return (
+    <section className="flex flex-col gap-2">
+      {answer.fallback ? <Alert tone="info">{t("fallbackNote")}</Alert> : null}
+      <ul className="flex flex-col gap-2">
+        {answer.statements!.map((s, i) => (
+          <li key={i} className="flex flex-wrap items-start gap-2">
+            <Badge tone={LABEL_TONES[s.label] ?? "neutral"}>
+              {LABEL_TONES[s.label] ? t(`labels.${s.label}`) : t("labels.unknown")}
+            </Badge>
+            <span className="min-w-0 flex-1">
+              {s.text}
+              {s.sources.length ? (
+                <span className="text-muted-foreground text-sm"> ({s.sources.join(", ")})</span>
+              ) : null}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="text-muted-foreground text-xs">{t("labelHint")}</p>
+    </section>
   );
 }
 

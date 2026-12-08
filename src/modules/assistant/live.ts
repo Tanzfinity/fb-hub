@@ -1,7 +1,8 @@
 import "server-only";
-import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
+import { ASSISTANT_LIVE_MODELS } from "@/core/ai/models";
+import { anthropicClient, isAnthropicConfigured } from "@/core/ai/providers/anthropic";
 
 /**
  * The connection to the AI service (Anthropic's Claude), used only for "live" answers.
@@ -18,21 +19,21 @@ import { z } from "zod";
  *  - allergen safety questions never reach the AI (they are stopped before this file).
  */
 
-/** Models chosen with the owner on 04/12/2026; re-check prices before switching live. */
-export const LIVE_MODELS = {
-  sop: "claude-haiku-5-5",
-  copilot: "claude-sonnet-5-5",
-} as const;
+/**
+ * Models chosen with the owner on 04/12/2026. They are named only in the AI Core's model
+ * routing config (src/core/ai/models.ts); re-check prices there before switching live.
+ */
+export const LIVE_MODELS = ASSISTANT_LIVE_MODELS;
 
 const MAX_TOKENS = 2000;
 
 export function isLiveConfigured(): boolean {
-  return Boolean(process.env.ANTHROPIC_API_KEY);
+  return isAnthropicConfigured();
 }
 
 function client() {
-  // Reads ANTHROPIC_API_KEY from the server environment.
-  return new Anthropic({ maxRetries: 1, timeout: 45_000 });
+  // One connection point to the AI service, shared with the AI Core's live adapter.
+  return anthropicClient({ maxRetries: 1, timeoutMs: 45_000 });
 }
 
 export type LiveUsage = { model: string; inputTokens: number; outputTokens: number };

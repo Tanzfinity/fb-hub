@@ -37,7 +37,11 @@ export function linkedQuestion(q: string | string[] | undefined): string | undef
 /** Suggested tasks per answer. */
 export const MAX_SUGGESTIONS = 3;
 
-export type Source = { title: string; href: string };
+export type Source = {
+  title: string;
+  href: string;
+  /** AI Core citation id, e.g. "S1". */ id?: string;
+};
 export type Suggestion = {
   /** Stable key so the same suggestion is not created twice. */
   key: string;
@@ -59,6 +63,10 @@ export type Answer = {
   sources: Source[];
   suggestions: Suggestion[];
   automation: AutomationLevel;
+  /** AI Core answers: labelled statements citing source ids (see src/core/ai). */
+  statements?: { text: string; label: string; sources: string[] }[];
+  /** True when a live model failed and practice mode answered instead. */
+  fallback?: boolean;
 };
 
 // The 14 UK allergens and common ways of asking about them.

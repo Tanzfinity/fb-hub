@@ -7,6 +7,7 @@
 export const CLIENT_NAMESPACES = [
   "access",
   "actionCentre",
+  "aiCore",
   "allergens",
   "assistant",
   "audits",

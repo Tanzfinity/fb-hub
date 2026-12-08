@@ -12,7 +12,9 @@ import {
   type Translate,
 } from "@/core/server-action";
 import { can } from "@/core/tenancy";
-import { addDays, londonLocalToIso, londonToday, formatDate } from "@/core/time";
+import { askManagerCopilot, dailyBriefing } from "@/core/ai/copilot";
+import { liveAvailable } from "@/core/ai/flags";
+import { addDays, londonLocalToIso, londonToday } from "@/core/time";
 import {
   AUTOMATION_LEVELS,
   DEFAULT_SETTINGS,
@@ -20,7 +22,6 @@ import {
   isAllergenSafetyQuestion,
   isCopilotAllergenQuestion,
   MAX_QUESTION,
-  MAX_SUGGESTIONS,
   MODES,
   type Answer,
   type AutomationLevel,
@@ -28,13 +29,8 @@ import {
   type Outcome,
   type Suggestion,
 } from "./constants";
-import {
-  isLiveConfigured,
-  liveCopilotAnswer,
-  LiveDeclined,
-  liveSopAnswer,
-  type LiveUsage,
-} from "./live";
+import { copilotDeps, coreAnswerParts, suggestionsFromCore } from "./core";
+import { isLiveConfigured, LiveDeclined, liveSopAnswer, type LiveUsage } from "./live";
 import { practiceCopilotAnswer, practiceSopAnswer } from "./practice";
 import { loadCopilotRecords } from "./records";
 
@@ -50,7 +46,11 @@ async function settingsFor(ctx: ActionContext) {
   const s = data ?? DEFAULT_SETTINGS;
   // Live answers need both the business's choice and a key on the server.
   const mode: Mode = s.mode === "live" && isLiveConfigured() ? "live" : "practice";
-  return { mode, automation: s.automation_level as AutomationLevel };
+  return {
+    mode,
+    chosenLive: s.mode === "live",
+    automation: s.automation_level as AutomationLevel,
+  };
 }
 
 async function begin(
@@ -201,7 +201,11 @@ export async function askSop(_: ActionResult, fd: FormData): Promise<ActionResul
   );
 }
 
-/** Manager question answered from records the manager can already see. */
+/**
+ * Manager question answered by the Manager Copilot on the Taventra AI Core (Level 1,
+ * Recommend): permitted read-only tools over records the manager can already see, labelled
+ * and cited statements, a full audit, and practice mode unless a live model is switched on.
+ */
 export async function askCopilot(_: ActionResult, fd: FormData): Promise<ActionResult> {
   return runAction(
     fd,
@@ -220,62 +224,110 @@ export async function askCopilot(_: ActionResult, fd: FormData): Promise<ActionR
         return { status: "success", message: "", data: safetyAnswer(t, base, ctx, "copilot") };
       }
 
-      const { mode, automation } = await settingsFor(ctx);
+      const { automation, chosenLive } = await settingsFor(ctx);
+      // The request log counts live use only when the AI Core may really call a model.
+      const mode: Mode = chosenLive && liveAvailable() ? "live" : "practice";
       const id = await begin(ctx, "copilot", locationId, q, mode);
-      const topics = detectTopics(q);
       const today = londonToday();
-      const records = await loadCopilotRecords(ws, supabase, locationId, topics, {
-        dayStart: londonLocalToIso(`${today}T00:00`)!,
-        dayEnd: londonLocalToIso(`${addDays(today, 1)}T00:00`)!,
-        weekEnd: londonLocalToIso(`${addDays(today, 8)}T00:00`)!,
-      });
-      const sourceLog = topics.map((topic) => ({ type: topic }));
+      const result = await askManagerCopilot(
+        await copilotDeps(ctx, current, automation, today),
+        q,
+        { requestId: id },
+      );
+      if (result.refusal) {
+        await finish(ctx, id, "declined", null, []);
+        throw new ActionError(result.refusal);
+      }
+      const core = await coreAnswerParts(base, result);
 
-      let answer: Omit<Answer, "suggestions" | "automation"> & { suggestions: Suggestion[] };
-      let usage: LiveUsage | null = null;
-      if (mode === "practice") {
-        const a = practiceCopilotAnswer(t, base, topics, records);
-        answer = { kind: "copilot", outcome: "answered", mode, ...a };
-      } else {
-        try {
-          const live = await liveCopilotAnswer(q, records, formatDate(today));
-          usage = live.usage;
-          const practice = practiceCopilotAnswer(t, base, topics, records);
-          answer = {
-            kind: "copilot",
-            outcome: "answered",
-            mode,
-            paragraphs: live.answer.paragraphs.slice(0, 4),
-            sections: practice.sections,
-            sources: practice.sources,
-            suggestions: live.answer.suggested_tasks.slice(0, MAX_SUGGESTIONS).map((s, i) => ({
-              key: `live:${i}:${s.title.slice(0, 40)}`,
-              title: s.title.slice(0, 190),
-              detail: s.detail ? s.detail.slice(0, 500) : null,
-            })),
-          };
-        } catch (e) {
-          await finish(ctx, id, e instanceof LiveDeclined ? "declined" : "error", null, sourceLog);
-          throw new ActionError(
-            e instanceof LiveDeclined ? t("errors.declined") : t("errors.failed"),
-          );
-        }
+      // Tasks, events and stock have no AI Core tools yet: they keep their practice summaries.
+      const legacy = detectTopics(q).filter(
+        (x): x is "tasks" | "events" | "stock" => x === "tasks" || x === "events" || x === "stock",
+      );
+      let extra: Pick<Answer, "paragraphs" | "sections" | "sources"> = {
+        paragraphs: [],
+        sections: [],
+        sources: [],
+      };
+      if (legacy.length) {
+        const records = await loadCopilotRecords(ws, supabase, locationId, legacy, {
+          dayStart: londonLocalToIso(`${today}T00:00`)!,
+          dayEnd: londonLocalToIso(`${addDays(today, 1)}T00:00`)!,
+          weekEnd: londonLocalToIso(`${addDays(today, 8)}T00:00`)!,
+        });
+        const p = practiceCopilotAnswer(t, base, legacy, records);
+        extra = { paragraphs: p.paragraphs, sections: p.sections, sources: p.sources };
       }
 
       // Automation level: suggest = text only; draft = the person creates each task;
       // routine = tasks for the person asking are created now (never for anyone else).
       const tasksOn = ws.enabledModules.has("tasks");
-      let suggestions = tasksOn && automation !== "suggest" ? answer.suggestions : [];
+      let suggestions = tasksOn && automation !== "suggest" ? suggestionsFromCore(t, result) : [];
       let created = 0;
       if (automation === "routine" && suggestions.length) {
         suggestions = await createOwnTasks(ctx, locationId, suggestions);
         created = suggestions.filter((s) => s.taskId).length;
       }
-      await finish(ctx, id, "answered", usage, sourceLog, created);
+      const sourceLog = [
+        ...result.sources.map((s) => ({ type: s.name, id: s.id })),
+        ...legacy.map((topic) => ({ type: topic })),
+      ];
+      await finish(
+        ctx,
+        id,
+        result.outcome === "error" ? "error" : "answered",
+        null,
+        sourceLog,
+        created,
+      );
       return {
         status: "success",
         message: "",
-        data: { ...answer, suggestions, automation } satisfies Answer,
+        data: {
+          kind: "copilot",
+          outcome: "answered",
+          mode: result.mode === "live" && !result.fallback ? "live" : "practice",
+          paragraphs: extra.paragraphs,
+          sections: extra.sections,
+          sources: [...core.sources, ...extra.sources],
+          suggestions,
+          automation,
+          statements: core.statements,
+          fallback: core.fallback,
+        } satisfies Answer,
+      };
+    },
+  );
+}
+
+/** Today's operational briefing from the AI Core's tools (deterministic, no AI service). */
+export async function getBriefing(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return runAction(
+    fd,
+    { namespace: NS, module: "assistant", permissions: ["assistant.copilot"], revalidate: false },
+    async (ctx) => {
+      const { current } = await getCurrentProperty(ctx.ws);
+      const { automation } = await settingsFor(ctx);
+      const result = await dailyBriefing(
+        await copilotDeps(ctx, current, automation, londonToday()),
+      );
+      if (result.refusal) throw new ActionError(result.refusal);
+      const core = await coreAnswerParts(ctx.base, result);
+      return {
+        status: "success",
+        message: "",
+        data: {
+          kind: "copilot",
+          outcome: "answered",
+          mode: "practice",
+          paragraphs: [],
+          sections: [],
+          sources: core.sources,
+          suggestions: [],
+          automation: "suggest",
+          statements: core.statements,
+          fallback: false,
+        } satisfies Answer,
       };
     },
   );
