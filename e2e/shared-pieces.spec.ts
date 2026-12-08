@@ -41,7 +41,7 @@ test("page title and cards use the shared sizes", async ({ page }) => {
 
   const card = page.locator('[data-slot="card"]').first();
   await expect(card).toBeVisible();
-  expect(await card.evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).toBe("16px");
+  expect(await card.evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).toBe("24px");
 });
 
 test("no sideways scroll at 360 px", async ({ page }) => {

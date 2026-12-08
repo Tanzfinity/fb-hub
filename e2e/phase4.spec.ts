@@ -128,7 +128,8 @@ test("Phase 4: team records — profiles, onboarding, certificates and skills", 
     await shot(page, "07-staff-profile");
 
     await page.goto(`/app/${slug}/actions`);
-    await expect(page.getByText(/Level 2 Food Hygiene and Safety/)).toBeVisible();
+    // The redesigned item also carries a screen-reader copy of its title.
+    await expect(page.getByText(/Level 2 Food Hygiene and Safety/).first()).toBeVisible();
   });
 
   await test.step("the member sees their own record only", async () => {
