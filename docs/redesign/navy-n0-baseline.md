@@ -307,6 +307,7 @@ Nothing was fixed. Causes are classed (a) spec out of date, (b) real application
 - Test organisations cleared (`delete from public.organisations;`) before every batch and again at the end, on the test project only.
 - `private.platform_admins` held one row, the e2e owner account (`e2e-owner@fbhub.test`); removed with `delete from private.platform_admins;`, test project only.
 - Not cleaned: the TOTP factor above remains (owner decision needed before the next e2e run).
+- **Resolved 08/12/2026 (owner authorised):** the one verified TOTP factor (`268a438b…`, created 03:26 UTC by the stage-i run) on `e2e-owner@fbhub.test` was deleted from `auth.mfa_factors` in the test project `rsunrzmqwyklcxfbjdlz` only. Its 7 challenge rows went with it. A check afterwards found 0 factors and 0 challenges left. Both test accounts are still there (2 users). No password, other auth record, other account or the live project was touched.
 - No server left running (checked with `pgrep`).
 - `.next` rebuilt normally, without the test environment variables (pass, 48 s).
 - Nothing was written to the live project or any other project, and no migration was applied.
