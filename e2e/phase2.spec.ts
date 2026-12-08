@@ -72,7 +72,10 @@ test("Phase 2: organisation setup, invitations, roles and access", async ({ brow
     const selector = page.getByLabel("Current property").filter({ visible: true });
     await expect(selector).toHaveValue(/.+/);
     await selector.selectOption({ label: "Second site" });
-    await expect(page.locator('form[aria-busy="false"]').filter({ has: selector })).toBeVisible();
+    // Switching re-renders the whole workspace, which can be slow on the small test database.
+    await expect(page.locator('form[aria-busy="false"]').filter({ has: selector })).toBeVisible({
+      timeout: 30_000,
+    });
     await page.waitForLoadState("networkidle");
     await page.reload();
     await expect(

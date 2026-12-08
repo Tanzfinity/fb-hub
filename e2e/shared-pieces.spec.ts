@@ -36,7 +36,8 @@ test("page title and cards use the shared sizes", async ({ page }) => {
     .first()
     .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
   expect(titleSize).toBeGreaterThanOrEqual(26);
-  expect(titleSize).toBeLessThanOrEqual(28);
+  // DESIGN_SYSTEM.md: PageHeader titles are 30px (26px on phones).
+  expect(titleSize).toBeLessThanOrEqual(30);
 
   const card = page.locator('[data-slot="card"]').first();
   await expect(card).toBeVisible();
