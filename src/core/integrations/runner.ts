@@ -1,0 +1,121 @@
+// Runs one queued sync: claim it once, check the provider is switched on and configured,
+// call the provider (with short in-process retries), map records through external references,
+// hand them to the sink, record the outcome and counts, and queue a later retry when the
+// failure may pass. Sync history is the integration_sync_runs row this writes.
+import { classifyError, IntegrationError, isRetryable, reportIntegration } from "./errors";
+import { dedupeRecords, resolveRef } from "./external-refs";
+import { isProviderEnabled, type IntegrationFlags } from "./flags";
+import { validateConfig, type ProviderRegistry } from "./registry";
+import { retryDelaySeconds, withRetry, type RetryOptions } from "./retry";
+import type { IntegrationStore } from "./store";
+import { noNetwork, type ExternalRecord, type SyncErrorCode, type Transport } from "./types";
+
+/**
+ * Where mapped records go. Writing domain records (rooms, sales, bookings) belongs to the
+ * module that owns them and comes with each real integration; until then the default sink
+ * keeps nothing, so a sync records counts only.
+ */
+export type RecordSink = (
+  record: ExternalRecord,
+  ref: { entityId: string; isNew: boolean; organisationId: string; connectionId: string },
+) => Promise<void>;
+export const countOnlySink: RecordSink = async () => undefined;
+
+export type RunDeps = {
+  store: IntegrationStore;
+  registry: ProviderRegistry;
+  flags: IntegrationFlags;
+  transport?: Transport;
+  sink?: RecordSink;
+  /** London calendar date, YYYY-MM-DD. */
+  today: string;
+  retry?: RetryOptions;
+  random?: () => number;
+  log?: (line: string) => void;
+  newId?: () => string;
+};
+
+export type RunResult =
+  | { status: "skipped" }
+  | { status: "succeeded" | "partial"; created: number; updated: number; skipped: number }
+  | { status: "failed"; code: SyncErrorCode; retryRunId: string | null };
+
+export async function runClaimedSync(runId: string, deps: RunDeps): Promise<RunResult> {
+  const claim = await deps.store.claimRun(runId);
+  if (!claim) {
+    reportIntegration({ event: "sync_skipped", provider: "unknown", runId }, deps.log);
+    return { status: "skipped" };
+  }
+  const provider = deps.registry.get(claim.provider);
+  let recordsIn = 0;
+  try {
+    if (!provider || !provider.sync || !isProviderEnabled(provider, deps.flags)) {
+      throw new IntegrationError("config", "provider not available");
+    }
+    const parsed = validateConfig(provider, claim.config);
+    if (!parsed.ok) throw new IntegrationError("config", "settings not valid");
+    if (provider.requiresCredential && !claim.credential) {
+      throw new IntegrationError("config", "credential missing");
+    }
+    const sync = provider.sync.bind(provider);
+    const result = await withRetry(
+      () =>
+        sync({
+          connectionId: claim.connectionId,
+          organisationId: claim.organisationId,
+          locationId: claim.locationId,
+          config: parsed.config,
+          credential: claim.credential,
+          transport: deps.transport ?? noNetwork,
+          today: deps.today,
+        }),
+      { ...deps.retry, maxAttempts: provider.maxAttempts ?? deps.retry?.maxAttempts },
+    );
+    recordsIn = result.records.length;
+    const { records, skipped } = dedupeRecords(result.records);
+    let created = 0;
+    let updated = 0;
+    const sink = deps.sink ?? countOnlySink;
+    for (const record of records) {
+      const ref = await resolveRef(deps.store, runId, record, deps.newId);
+      await sink(record, {
+        ...ref,
+        organisationId: claim.organisationId,
+        connectionId: claim.connectionId,
+      });
+      if (ref.isNew) created++;
+      else updated++;
+    }
+    const status = result.partial ? "partial" : "succeeded";
+    await deps.store.finishRun(runId, { status, recordsIn, created, updated, skipped });
+    reportIntegration(
+      {
+        event: "sync_finished",
+        provider: claim.provider,
+        runId,
+        connectionId: claim.connectionId,
+        code: status,
+        counts: { in: recordsIn, created, updated, skipped },
+      },
+      deps.log,
+    );
+    return { status, created, updated, skipped };
+  } catch (e) {
+    const { code, detail } = classifyError(e);
+    await deps.store.finishRun(runId, { status: "failed", recordsIn, code, detail });
+    const retryRunId = isRetryable(code)
+      ? await deps.store.retryRun(runId, retryDelaySeconds(claim.attempt, deps.random))
+      : null;
+    reportIntegration(
+      {
+        event: "sync_failed",
+        provider: claim.provider,
+        runId,
+        connectionId: claim.connectionId,
+        code,
+      },
+      deps.log,
+    );
+    return { status: "failed", code, retryRunId };
+  }
+}

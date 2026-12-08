@@ -1310,6 +1310,37 @@ export type Database = {
         Args: { p_location: string };
         Returns: undefined;
       };
+      integration_save_connection: {
+        Args: { p_org: string; p_location: string | null; p_provider: string; p_config: Json };
+        Returns: string;
+      };
+      integration_set_status: {
+        Args: { p_connection: string; p_status: string };
+        Returns: undefined;
+      };
+      integration_set_credential: {
+        Args: { p_connection: string; p_secret: string };
+        Returns: undefined;
+      };
+      integration_rotate_webhook_secret: {
+        Args: { p_connection: string };
+        Returns: string;
+      };
+      integration_delete_connection: {
+        Args: { p_connection: string };
+        Returns: undefined;
+      };
+      integration_request_sync: {
+        Args: { p_connection: string };
+        Returns: string;
+      };
+      integration_webhook_intake: {
+        Args: {
+          p_provider: string; p_connection: string; p_delivery_id: string; p_timestamp: number;
+          p_signature: string; p_event_type: string | null; p_body: string;
+        };
+        Returns: string;
+      };
       ai_save_settings: {
         Args: { p_organisation_id: string; p_mode: string; p_automation_level: string; p_monthly_limit: number };
         Returns: undefined;
