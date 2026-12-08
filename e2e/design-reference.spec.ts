@@ -139,6 +139,61 @@ test("rail fly-out opens on Enter and closes on Escape, returning focus", async 
   await expect(trigger).toBeFocused();
 });
 
+/** Whether the element's box lies inside the scrolling menu's visible area. */
+const inMenuView = (page: Page, selector: string) =>
+  page.evaluate((sel) => {
+    const menu = document.querySelector("[data-sidebar-menu]")!.getBoundingClientRect();
+    const el = document.querySelector(sel)!.getBoundingClientRect();
+    return el.top >= menu.top && el.bottom <= menu.bottom;
+  }, selector);
+
+const APPROVALS = '[data-sidebar-menu] a[href$="/approvals"]';
+const cue = (page: Page, edge: "top" | "bottom") =>
+  page.locator(`[data-sidebar] [data-scroll-cue="${edge}"]`);
+
+test("at 1440×900 Approvals stays in view with the largest group open", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const base = await signIn(page);
+  await page.goto(base);
+  const menu = page.locator("[data-sidebar-menu]");
+  await expect(menu).toBeVisible();
+  expect(await inMenuView(page, APPROVALS)).toBe(true);
+  await expect(cue(page, "bottom")).toHaveAttribute("data-visible", "false");
+
+  // Open the group with the most pages (the deepest one in this business).
+  const buttons = await menu.locator("button[aria-controls]").all();
+  let deepest = buttons[0];
+  let most = -1;
+  for (const button of buttons) {
+    const id = await button.getAttribute("aria-controls");
+    const count = await page.locator(`[id="${id}"] a`).count();
+    if (count > most) [deepest, most] = [button, count];
+  }
+  if ((await deepest.getAttribute("aria-expanded")) !== "true") await deepest.click();
+  await expect(deepest).toHaveAttribute("aria-expanded", "true");
+  expect(await inMenuView(page, APPROVALS)).toBe(true);
+  await expect(page.locator("[data-sidebar-foot]")).toBeInViewport({ ratio: 1 });
+});
+
+test("the menu shows a fade while pages are hidden, and drops it at the end", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const base = await signIn(page);
+  await page.goto(base);
+  const menu = page.locator("[data-sidebar-menu]");
+  const closed = menu.locator("button[aria-expanded='false']");
+  while ((await closed.count()) > 0) await closed.first().click();
+  // Clicking the lower groups scrolls the menu a little: start from the top.
+  await menu.evaluate((el) => el.scrollTo(0, 0));
+  await expect(cue(page, "bottom")).toHaveAttribute("data-visible", "true");
+  await expect(cue(page, "top")).toHaveAttribute("data-visible", "false");
+  await expect(cue(page, "bottom")).toHaveAttribute("aria-hidden", "true");
+
+  await menu.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  await expect(cue(page, "bottom")).toHaveAttribute("data-visible", "false");
+  await expect(cue(page, "top")).toHaveAttribute("data-visible", "true");
+  expect(await inMenuView(page, APPROVALS)).toBe(true);
+});
+
 test("the sidebar menu scrolls on its own while the foot stays visible", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 600 });
   const base = await signIn(page);

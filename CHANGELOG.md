@@ -9,6 +9,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - From 768 to 1279px the sidebar becomes a 72px icon rail with tooltips and group fly-outs that work from the keyboard (Enter opens, arrows move, Escape closes and returns focus).
 - The top bar now holds the property picker, today's date, search, notifications and the account menu; the floating panel, the horizontal top tabs (`top-tabs.tsx` and its test) and the date and picker row are removed. The phone header and bottom bar now hide from 768px (was 1024px); they are otherwise unchanged until N2.3.
 - Long property names and long person names are cut short with the full text as a title. The menu label "Rota & leave" is now "Rota", with the help guides and UAT scripts updated to match; unused `app.nav.showGroup` removed.
+- Review fixes: the sidebar foot is compact (36px rows, a one-line-pair person block placed after the Main navigation) and group pages are 36px, so Approvals stays in view at 1440×900 with the largest group open; a decorative fade at the top or bottom of the menu shows when pages are scrolled out of view.
 - New e2e spec `e2e/design-reference.spec.ts` (computed-style checks against the boards, the rail, the fly-out keyboard, the scrolling menu and no sideways scroll; its one writing test is skipped with `E2E_READ_ONLY=1`); `e2e/shared-pieces.spec.ts` checks the turquoise focus ring on navy; `e2e/dashboard.spec.ts` now opens and closes the People group from its button.
 
 ### Navy redesign: Stage N2.1 menu groups (data): 08/12/2026

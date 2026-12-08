@@ -133,4 +133,36 @@ describe("Sidebar", () => {
       pathname = "/app/x/rota";
     }
   });
+
+  it("keeps the foot compact: Properties, Settings and Help as 36 px rows (24 px minimum target)", () => {
+    const foot = html().slice(html().indexOf("data-sidebar-foot"));
+    for (const item of model.footer) {
+      const link = foot.match(new RegExp(`<a [^>]*href="${item.href}"[^>]*>`))?.[0] ?? "";
+      expect(link, item.label).toContain("min-h-9");
+      expect(link).not.toContain("min-h-11");
+    }
+  });
+
+  it("puts the person after the Main navigation, not inside it", () => {
+    const markup = html();
+    const nav = markup.slice(markup.indexOf("<nav "), markup.indexOf("</nav>"));
+    expect(nav).not.toContain(LONG_NAME);
+    const after = markup.slice(markup.indexOf("</nav>"));
+    expect(after).toMatch(/data-sidebar-person/);
+    expect(after).toContain(LONG_NAME);
+    expect(after).toContain("Duty Manager");
+  });
+
+  it("has decorative scroll cues at the top and bottom of the menu, hidden until needed", () => {
+    const markup = html();
+    for (const edge of ["top", "bottom"]) {
+      const cue = markup.match(new RegExp(`<div [^>]*data-scroll-cue="${edge}"[^>]*>`))?.[0] ?? "";
+      expect(cue, edge).toContain('aria-hidden="true"');
+      expect(cue).toContain('data-visible="false"');
+      expect(cue).toContain("opacity-0");
+      expect(cue).toContain("pointer-events-none");
+      expect(cue).toContain("from-sidebar");
+      expect(cue).toContain("motion-reduce:transition-none");
+    }
+  });
 });

@@ -216,7 +216,7 @@ test("Phase 3: daily operations, procedures, handovers, tasks and the Action Cen
     await expect(
       page
         .getByRole("navigation", { name: "Main" })
-        // Tasks is a single page of its own (it may fold into More below 1280px).
+        // Tasks is a single page of its own: a sidebar link from 1280px, a rail icon below.
         .getByRole("link", { name: "Tasks", exact: true, includeHidden: true })
         .first(),
     ).toHaveAttribute("aria-current", "page");

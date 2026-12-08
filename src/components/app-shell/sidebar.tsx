@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 import Link from "@/components/ui/link";
@@ -17,7 +17,7 @@ export type SidebarLabels = {
 };
 
 const ROW =
-  "flex min-h-11 w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-[15px] leading-snug transition-colors";
+  "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[15px] leading-snug transition-colors";
 /** The current page: a turquoise pill with navy text and icon (never white on turquoise). */
 const ACTIVE = "bg-sidebar-active text-sidebar-active-foreground font-bold";
 const IDLE = "text-sidebar-foreground hover:bg-sidebar-foreground/10 font-medium";
@@ -33,17 +33,40 @@ function Badge({ count }: { count?: number }) {
   ) : null;
 }
 
-/** A page in the sidebar: icon, label and any count. Pages inside a group are indented, without icons. */
-function SideLink({ item, newTab, nested }: { item: NavItem; newTab?: string; nested?: boolean }) {
+/** The compact foot rows: 36 px (above the 24 px WCAG 2.2 minimum; desktop pointers only). */
+const FOOT_ROW = "min-h-9 gap-2.5 rounded-lg py-1.5 text-sm";
+
+/**
+ * A page in the sidebar: icon, label and any count. Pages inside a group are indented, without
+ * icons; foot pages are compact rows.
+ */
+function SideLink({
+  item,
+  newTab,
+  nested,
+  foot,
+}: {
+  item: NavItem;
+  newTab?: string;
+  nested?: boolean;
+  foot?: boolean;
+}) {
   const active = isNavItemActive(item, usePathname());
   return (
     <Link
       href={item.href}
       {...externalProps(item)}
       aria-current={active ? "page" : undefined}
-      className={cn(ROW, nested && "min-h-10 py-2 pl-12 text-sm", active ? ACTIVE : IDLE)}
+      className={cn(
+        ROW,
+        nested && "min-h-9 py-1.5 pl-11 text-sm",
+        foot && FOOT_ROW,
+        active ? ACTIVE : IDLE,
+      )}
     >
-      {nested ? null : <NavIcon name={item.icon} className="size-5 shrink-0" />}
+      {nested ? null : (
+        <NavIcon name={item.icon} className={cn("shrink-0", foot ? "size-4.5" : "size-5")} />
+      )}
       <span className="min-w-0 flex-1">
         {item.label}
         {item.badge ? <span className="sr-only"> ({item.badge})</span> : null}
@@ -51,6 +74,53 @@ function SideLink({ item, newTab, nested }: { item: NavItem; newTab?: string; ne
       </span>
       <Badge count={item.badge} />
     </Link>
+  );
+}
+
+type Cues = { top: boolean; bottom: boolean };
+
+/**
+ * Whether the scrolling menu has pages hidden above or below, for the fade cues. Updated on scroll
+ * and whenever the menu or its contents change size (a group opening, the window resizing).
+ */
+function useScrollCues() {
+  const scroller = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLUListElement>(null);
+  const [cues, setCues] = useState<Cues>({ top: false, bottom: false });
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const update = () => {
+      const top = el.scrollTop > 1;
+      const bottom = el.scrollTop + el.clientHeight < el.scrollHeight - 1;
+      setCues((c) => (c.top === top && c.bottom === bottom ? c : { top, bottom }));
+    };
+    // The observer also reports the first size, so the cues are right after the first paint.
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    if (content.current) observer.observe(content.current);
+    el.addEventListener("scroll", update, { passive: true });
+    return () => {
+      observer.disconnect();
+      el.removeEventListener("scroll", update);
+    };
+  }, []);
+  return { scroller, content, cues };
+}
+
+/** A fade in the sidebar colour at one edge of the menu while pages are hidden past it (decorative). */
+function ScrollCue({ edge, visible }: { edge: "top" | "bottom"; visible: boolean }) {
+  return (
+    <div
+      aria-hidden
+      data-scroll-cue={edge}
+      data-visible={visible}
+      className={cn(
+        "from-sidebar pointer-events-none absolute inset-x-0 h-10 to-transparent transition-opacity duration-200 motion-reduce:transition-none",
+        edge === "top" ? "top-0 bg-linear-to-b" : "bottom-0 bg-linear-to-t",
+        visible ? "opacity-100" : "opacity-0",
+      )}
+    />
   );
 }
 
@@ -83,6 +153,7 @@ export function Sidebar({
     setSeenGroup(current);
     if (current && !open.has(current)) setOpen(new Set([...open, current]));
   }
+  const { scroller, content, cues } = useScrollCues();
   const toggle = (key: NavGroupKey) =>
     setOpen((o) => {
       const next = new Set(o);
@@ -95,93 +166,98 @@ export function Sidebar({
       data-sidebar
       className="bg-sidebar text-sidebar-foreground sticky top-0 hidden h-dvh w-[262px] shrink-0 flex-col self-start [--ring:var(--accent)] xl:flex print:hidden"
     >
-      <div className="px-6 pt-6 pb-5">
+      <div className="px-6 pt-4 pb-3">
         <Link href={home} className="inline-flex rounded-md">
           <Logo tone="sidebar" />
         </Link>
       </div>
       <nav aria-label={labels.main} className="flex min-h-0 flex-1 flex-col">
-        <div data-sidebar-menu className="min-h-0 flex-1 overflow-y-auto px-4 pt-1 pb-4">
-          <ul className="flex flex-col gap-1">
-            {model.pinned.map((item) => (
-              <li key={item.href}>
-                <SideLink item={item} />
-              </li>
-            ))}
-            {model.entries.map((entry) => {
-              if (entry.kind === "link")
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          <div
+            ref={scroller}
+            data-sidebar-menu
+            className="min-h-0 flex-1 overflow-y-auto px-3 pt-1 pb-2"
+          >
+            <ul ref={content} className="flex flex-col gap-1">
+              {model.pinned.map((item) => (
+                <li key={item.href}>
+                  <SideLink item={item} />
+                </li>
+              ))}
+              {model.entries.map((entry) => {
+                if (entry.kind === "link")
+                  return (
+                    <li key={entry.item.href}>
+                      <SideLink item={entry.item} />
+                    </li>
+                  );
+                const listId = `${idBase}-${entry.key}`;
+                const isOpen = open.has(entry.key);
                 return (
-                  <li key={entry.item.href}>
-                    <SideLink item={entry.item} />
+                  <li key={entry.key}>
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      aria-controls={listId}
+                      onClick={() => toggle(entry.key)}
+                      className={cn(ROW, IDLE, entry.key === current && "font-bold")}
+                    >
+                      <NavIcon name={entry.icon} className="size-5 shrink-0" />
+                      <span className="min-w-0 flex-1">{entry.label}</span>
+                      <ChevronDown
+                        className={cn(
+                          "text-sidebar-muted size-4 shrink-0 transition-transform",
+                          isOpen && "rotate-180",
+                        )}
+                        aria-hidden
+                      />
+                    </button>
+                    <ul id={listId} hidden={!isOpen} className="mt-0.5 flex flex-col gap-0.5">
+                      {entry.items.map((item) => (
+                        <li key={item.href}>
+                          <SideLink item={item} nested />
+                        </li>
+                      ))}
+                    </ul>
                   </li>
                 );
-              const listId = `${idBase}-${entry.key}`;
-              const isOpen = open.has(entry.key);
-              return (
-                <li key={entry.key}>
-                  <button
-                    type="button"
-                    aria-expanded={isOpen}
-                    aria-controls={listId}
-                    onClick={() => toggle(entry.key)}
-                    className={cn(ROW, IDLE, entry.key === current && "font-bold")}
-                  >
-                    <NavIcon name={entry.icon} className="size-5 shrink-0" />
-                    <span className="min-w-0 flex-1">{entry.label}</span>
-                    <ChevronDown
-                      className={cn(
-                        "text-sidebar-muted size-4 shrink-0 transition-transform",
-                        isOpen && "rotate-180",
-                      )}
-                      aria-hidden
-                    />
-                  </button>
-                  <ul id={listId} hidden={!isOpen} className="mt-0.5 flex flex-col gap-0.5">
-                    {entry.items.map((item) => (
-                      <li key={item.href}>
-                        <SideLink item={item} nested />
-                      </li>
-                    ))}
-                  </ul>
+              })}
+              {model.singles.map((item) => (
+                <li key={item.href}>
+                  <SideLink item={item} />
                 </li>
-              );
-            })}
-            {model.singles.map((item) => (
-              <li key={item.href}>
-                <SideLink item={item} />
-              </li>
-            ))}
-          </ul>
+              ))}
+            </ul>
+          </div>
+          <ScrollCue edge="top" visible={cues.top} />
+          <ScrollCue edge="bottom" visible={cues.bottom} />
         </div>
-        <div data-sidebar-foot className="border-sidebar-foreground/15 border-t px-4 pt-3">
-          <ul className="flex flex-col gap-1">
+        <div data-sidebar-foot className="border-sidebar-foreground/15 border-t px-3 pt-1.5">
+          <ul className="flex flex-col gap-0.5">
             {model.footer.map((item) => (
               <li key={item.href}>
-                <SideLink item={item} newTab={labels.newTab} />
+                <SideLink item={item} newTab={labels.newTab} foot />
               </li>
             ))}
           </ul>
-          <div className="flex items-center gap-3 px-2 pt-3 pb-4">
-            <span
-              aria-hidden
-              className="bg-accent text-accent-foreground flex size-11 shrink-0 items-center justify-center rounded-full text-sm font-extrabold"
-            >
-              {person.initials}
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-[15px] leading-snug font-semibold" title={person.name}>
-                {person.name}
-              </p>
-              <p
-                className="text-sidebar-muted truncate text-[13px] leading-snug"
-                title={person.role}
-              >
-                {person.role}
-              </p>
-            </div>
-          </div>
         </div>
       </nav>
+      <div data-sidebar-person className="flex items-center gap-2.5 px-6 pt-2 pb-3">
+        <span
+          aria-hidden
+          className="bg-accent text-accent-foreground flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-extrabold"
+        >
+          {person.initials}
+        </span>
+        <div className="min-w-0 leading-tight">
+          <p className="truncate text-sm font-semibold" title={person.name}>
+            {person.name}
+          </p>
+          <p className="text-sidebar-muted truncate text-xs" title={person.role}>
+            {person.role}
+          </p>
+        </div>
+      </div>
     </div>
   );
 }
