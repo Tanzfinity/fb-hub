@@ -123,7 +123,9 @@ export function canSeeSettings(workspace: Workspace): boolean {
     can(workspace, "roles.manage") ||
     // Settings → Integrations (the pms_sync_failed alert links there). A permission key only;
     // whether the module is on is checked by the page and the settings menu.
-    can(workspace, "pms.manage")
+    can(workspace, "pms.manage") ||
+    // Settings → Integrations → Connections (a Core permission, no module).
+    can(workspace, "integrations.manage")
   );
 }
 
