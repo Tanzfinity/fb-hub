@@ -1185,7 +1185,15 @@ export type Database = {
       certificates: Tbl<{
         id: string; organisation_id: string; membership_id: string; name: string; issuer: string | null;
         issued_on: string | null; expires_on: string | null; source: "manual" | "training"; source_id: string | null;
-        created_by: string | null; created_at: string;
+        created_by: string | null; created_at: string; qualification_type_id: string | null;
+      }>;
+      qualification_types: Tbl<{
+        id: string; organisation_id: string; name: string; description: string | null; archived_at: string | null;
+        created_by: string | null; created_at: string; updated_at: string;
+      }>;
+      qualification_requirements: Tbl<{
+        id: string; organisation_id: string; qualification_type_id: string; role_id: string | null;
+        department_id: string | null; created_by: string | null; created_at: string;
       }>;
       skills: Tbl<{ id: string; organisation_id: string; name: string; archived_at: string | null; created_at: string }>;
       staff_skills: Tbl<{
@@ -1718,6 +1726,20 @@ export type Database = {
         Returns: { user_id: string; name: string }[];
       };
       log_export: { Args: { p_org: string; p_kind: string; p_detail: Json }; Returns: undefined };
+      competency_compliance_items: {
+        Args: { p_org: string; p_within_days?: number };
+        Returns: {
+          membership_id: string; qualification_type_id: string; qualification_name: string;
+          status: "valid" | "expiring" | "expired" | "missing"; certificate_id: string | null; expires_on: string | null;
+        }[];
+      };
+      competency_compliance: {
+        Args: { p_org: string; p_within_days?: number };
+        Returns: {
+          membership_id: string; required: number; valid: number; expiring: number; expired: number;
+          missing: number; compliant: boolean;
+        }[];
+      };
       todays_checklists: {
         Args: { p_organisation_id: string };
         Returns: {
