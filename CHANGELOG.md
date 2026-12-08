@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Navy redesign: Stage N2.0 Manager Assistant button style: 08/12/2026
+- New `Button` variant `assistant` (soft mint, navy text, turquoise icon; navy surface with a turquoise edge in dark) and an `AiLabel` chip ("AI", `assistant.aiLabel`). Tokens `--ai-edge` and `--ai-chip` added for light and dark.
+- Used by the Overview "Ask Manager Assistant" link and the briefing page's assistant link. Accessible names unchanged; the chip is `aria-hidden`. Main actions stay turquoise.
+
 ### Navy redesign: Stage N1.3 honest "no data" states: 08/12/2026
 - `StatTile` shows a word instead of an invented figure: "Not connected", "Unavailable" or "No data" (`unavailable` prop, or a `null`/`undefined` value). A real 0 still shows as 0, and the pill is hidden when the figure is missing.
 - Optional `unavailableHref` adds a "Set up" link (44px tap target) for people who can manage integrations. New `common.notConnected`, `common.unavailable`, `common.noData` and `common.setUp` messages. Callers are unchanged; the Overview wiring is Stage N3.

@@ -160,6 +160,28 @@ describe.each(["light", "dark"] as const)("%s theme contrast", (theme) => {
     expect(contrastRatio(colour(theme, fg), colour(theme, bg))).toBeGreaterThanOrEqual(4.5);
   });
 
+  // Manager Assistant button (N2.0): text on --ai-surface and on its hover tint, AI chip text.
+  it.each([
+    ["foreground", "ai-surface"],
+    ["foreground", "tint"],
+    ["accent-text", "ai-chip"],
+  ])("--%s is readable on --%s (assistant button, ≥4.5:1)", (fg, bg) => {
+    expect(contrastRatio(colour(theme, fg), colour(theme, bg))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("the AI chip text meets 4.5:1 on its tint when the tint sits on --ai-surface", () => {
+    expect(
+      contrastRatio(colour(theme, "accent-text"), colour(theme, "ai-chip")),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("the assistant button edge is visible against the card (3:1 in dark)", () => {
+    if (theme === "dark")
+      expect(
+        contrastRatio(colour(theme, "ai-edge"), colour(theme, "surface")),
+      ).toBeGreaterThanOrEqual(3);
+  });
+
   // Department colours are a categorical set: none may be mistaken for a status colour.
   it("no --dept-* colour equals --warning, --danger or --success", () => {
     const status = ["warning", "danger", "success"].map((n) => colour(theme, n).toLowerCase());

@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { LayoutGrid, Sparkles } from "lucide-react";
 import Link from "@/components/ui/link";
 import { Button } from "@/components/ui/button";
+import { AiLabel } from "@/components/assistant/ai-label";
 import { nowMs } from "@/core/time";
 import { timeZone } from "@/i18n/request";
 import type { DashCtx } from "./registry";
@@ -23,6 +24,7 @@ function dayPeriod(date: Date): "morning" | "afternoon" | "evening" {
 export async function DashboardHeader({ ctx }: { ctx: DashCtx }) {
   const { ws } = ctx;
   const t = await getTranslations("app.dashboard");
+  const tAssistant = await getTranslations("assistant");
   const now = new Date(nowMs());
   const period = t(`periods.${dayPeriod(now)}`);
   const name = (ws.user.fullName ?? "").trim().split(/\s+/)[0] ?? "";
@@ -36,13 +38,13 @@ export async function DashboardHeader({ ctx }: { ctx: DashCtx }) {
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         {gates.assistant(ws) ? (
-          <Link
-            href={`${base}/assistant`}
-            className="bg-hero text-hero-foreground focus-visible:outline-ring inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 sm:h-10"
-          >
-            <Sparkles aria-hidden className="size-4" />
-            {t("askAssistant")}
-          </Link>
+          <Button variant="assistant" asChild>
+            <Link href={`${base}/assistant`}>
+              <Sparkles aria-hidden className="size-4!" />
+              {t("askAssistant")}
+              <AiLabel label={tAssistant("aiLabel")} />
+            </Link>
+          </Button>
         ) : null}
         {gates.settings(ws) ? (
           <Button variant="outline" size="sm" asChild>

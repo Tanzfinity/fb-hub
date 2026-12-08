@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Archive, CheckCircle2, Sparkles } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { AiLabel } from "@/components/assistant/ai-label";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import Link from "@/components/ui/link";
 import { ListRow, ListRows } from "@/components/ui/list-row";
@@ -34,6 +36,7 @@ export default async function BriefingPage({
   requireModule(ws, "briefings");
   if (!uuidSchema.safeParse(briefingId).success) notFound();
   const t = await getTranslations("briefings");
+  const tAssistant = await getTranslations("assistant");
   const slug = ws.organisation.slug;
 
   const supabase = await createClient();
@@ -91,15 +94,17 @@ export default async function BriefingPage({
       </Card>
 
       {copilot ? (
-        <Link
-          href={`/app/${slug}/assistant/copilot?q=${encodeURIComponent(
-            t("askQuestion", { title: b.title }),
-          )}`}
-          className="bg-tint text-tint-foreground inline-flex min-h-11 items-center gap-2 self-start rounded-full px-4 text-sm font-semibold hover:brightness-95"
-        >
-          <Sparkles className="size-4" aria-hidden />
-          {t("askAssistant")}
-        </Link>
+        <Button variant="assistant" asChild className="self-start">
+          <Link
+            href={`/app/${slug}/assistant/copilot?q=${encodeURIComponent(
+              t("askQuestion", { title: b.title }),
+            )}`}
+          >
+            <Sparkles className="size-4!" aria-hidden />
+            {t("askAssistant")}
+            <AiLabel label={tAssistant("aiLabel")} />
+          </Link>
+        </Button>
       ) : null}
 
       {b.requires_ack && !b.archived_at && b.published_by !== ws.user.id ? (

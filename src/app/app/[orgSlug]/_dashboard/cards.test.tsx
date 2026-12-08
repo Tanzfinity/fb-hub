@@ -379,9 +379,13 @@ describe("DashboardHeader", () => {
       await DashboardHeader({ ctx: ctx(ws(["assistant"], ["assistant.ask"])) }),
     );
     const pill = html.match(/<a[^>]*href="\/app\/x\/assistant"[^>]*>/)?.[0] ?? "";
-    expect(pill).toContain("bg-hero");
-    expect(pill).toContain("text-hero-foreground");
+    // The assistant style (soft mint, navy text), not a turquoise or hero fill.
+    expect(pill).toContain("bg-ai-surface");
+    expect(pill).not.toContain("bg-accent");
+    expect(pill).not.toContain("bg-hero");
     expect(html).toContain("Ask Manager Assistant");
+    // The AI chip is decorative, so the link's accessible name stays "Ask Manager Assistant".
+    expect(html).toMatch(/<span aria-hidden="true"[^>]*>AI<\/span>/);
   });
 
   it("leaves the pill out without the Assistant module or its permission", async () => {

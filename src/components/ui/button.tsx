@@ -12,6 +12,12 @@ const buttonVariants = cva(
         primary:
           "bg-accent text-accent-foreground hover:brightness-105 [.brand-navy_&]:bg-primary [.brand-navy_&]:text-primary-foreground [.brand-navy_&]:hover:bg-primary-hover [.brand-navy_&]:hover:brightness-100",
         accent: "bg-accent text-accent-foreground hover:brightness-105",
+        /**
+         * Manager Assistant entry: soft mint (navy in dark) with a turquoise icon, never a
+         * turquoise fill, so it never competes with the main action. Pair with `AiLabel`.
+         */
+        assistant:
+          "border border-ai-edge bg-ai-surface text-foreground hover:bg-tint [&_svg]:text-accent",
         ink: "bg-ink text-ink-foreground hover:opacity-90",
         inverse: "border border-ink-foreground/30 text-ink-foreground hover:bg-ink-foreground/10",
         secondary: "border border-foreground bg-surface text-foreground hover:bg-surface-muted",

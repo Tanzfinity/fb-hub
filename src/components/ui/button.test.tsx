@@ -83,4 +83,20 @@ describe("Button", () => {
     const html = renderToStaticMarkup(<Button className="h-16">Go</Button>);
     expect(html).toContain("sm:h-10");
   });
+
+  it("assistant variant is not the primary style", () => {
+    const html = renderToStaticMarkup(<Button variant="assistant">Ask</Button>);
+    const cls = html.match(/class="([^"]*)"/)?.[1].split(" ") ?? [];
+    expect(cls).toContain("bg-ai-surface");
+    expect(cls).toContain("text-foreground");
+    expect(cls).not.toContain("bg-accent");
+    expect(cls).not.toContain("hover:bg-accent");
+    expect(cls).not.toContain("text-accent-foreground");
+    expect(cls).toContain("border-ai-edge");
+  });
+
+  it("assistant variant icon is turquoise", () => {
+    const html = renderToStaticMarkup(<Button variant="assistant">Ask</Button>);
+    expect(html).toContain("[&amp;_svg]:text-accent");
+  });
 });

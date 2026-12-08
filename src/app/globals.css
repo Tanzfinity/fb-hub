@@ -51,6 +51,8 @@
   --panel: #102c40; /* sign-in brand panel, dark in both themes */
   --panel-foreground: #eaf4f2;
   --ai-surface: #f3fbf9; /* Manager assistant panel */
+  --ai-edge: #b6d5d1; /* Manager Assistant button edge */
+  --ai-chip: #cdf4ee; /* AI label tint */
   --ai-border: linear-gradient(135deg, #20d6be, #bdefe4 55%, #e6efed);
 
   /* Sidebar (used from Stage N2) */
@@ -135,6 +137,8 @@
     --panel: #102c40;
     --panel-foreground: #eaf4f2;
     --ai-surface: #12354a;
+    --ai-edge: #198684; /* turquoise at 50% over the navy surface */
+    --ai-chip: #15525f;
     --ai-border: linear-gradient(135deg, #20d6be, #1d4a55 55%, #21425a);
     --sidebar: #06141f;
     --sidebar-foreground: #eaf4f2;
@@ -208,6 +212,8 @@
   --panel: #102c40;
   --panel-foreground: #eaf4f2;
   --ai-surface: #12354a;
+  --ai-edge: #198684; /* turquoise at 50% over the navy surface */
+  --ai-chip: #15525f;
   --ai-border: linear-gradient(135deg, #20d6be, #1d4a55 55%, #21425a);
   --sidebar: #06141f;
   --sidebar-foreground: #eaf4f2;
@@ -399,6 +405,8 @@
   --color-panel: var(--panel);
   --color-panel-foreground: var(--panel-foreground);
   --color-ai-surface: var(--ai-surface);
+  --color-ai-edge: var(--ai-edge);
+  --color-ai-chip: var(--ai-chip);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-warning-tint: var(--warning-tint);

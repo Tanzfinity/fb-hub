@@ -6825,6 +6825,7 @@
     }
   },
   "assistant": {
+    "aiLabel": "AI",
     "ask": "Ask",
     "enterHint": "Press Enter to ask, Shift and Enter for a new line. Up to {max} characters.",
     "tryAsking": "Try asking:",
