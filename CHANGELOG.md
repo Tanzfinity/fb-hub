@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Navy redesign: design, plan and health-score proposal (documents only): 08/12/2026
+- The owner approved the four navy and turquoise boards (desktop and phone, light and dark) as the master design.
+- Added the design spec (`docs/superpowers/specs/2026-12-08-navy-redesign-design.md`): the eight owner requirements, the tokens, the menu grouping and the open decisions (Assistant voice, logo file, public site).
+- Added the implementation plan (`docs/superpowers/plans/2026-12-08-navy-redesign.md`): all 138 pages assigned to stages N0–N9, responsive rules, light and dark themes, and screenshot comparison at every stage.
+- Added the Operational Health score proposal (`docs/superpowers/specs/2026-12-08-operational-health-score.md`) for separate approval. Until it is approved, the ring shows "Not calculated yet" and no figure.
+- No application code changed.
+
 ### Mint redesign: Stage 5 approvals, Action Centre, tasks and issues — 07/12/2026 (owner approved and merged 07/12/2026)
 - **Action Centre:** an "Open items" hero (red urgent pill, arrow to the most urgent item); filter chips in the turquoise pill style; items on `ListRows` with solid red "Critical", "Overdue · N h late" and "Escalated" words; owner and snooze controls as pills; corrective actions and recently resolved on `ListRows`. The same rows appear in the Today page and staff home lists.
 - **Tasks:** a "My open tasks" hero on the Mine view (red overdue pill, arrow to the first overdue task); rows with priority word pills (urgent is the critical pill), overdue rows tinted red with how late, finished rows saying "Done" or "Cancelled"; the New task panel is a soft card. Task detail has the reading view, a soft details panel, priority and overdue pills and comments on `ListRows`.
