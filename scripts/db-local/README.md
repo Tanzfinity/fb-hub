@@ -22,11 +22,25 @@ A new migration in your branch: run `migrate.sh` (or `up.sh --migrate` for a cle
 | --------------------- | ---------------------------------------------------------- | --------------------------------------------------------- |
 | `TAVENTRA_DB_DIR`     | `/tmp/taventra-db-<n>` (one per checkout, `<n>` from path) | data, socket, log, `env` file; wiped by `up.sh`           |
 | `TAVENTRA_DB_PORT`    | `54329` + 0–599 (one per checkout)                         | server port (the server listens on a Unix socket only)    |
-| `PG_BIN`              | newest `/usr/lib/postgresql/{17,16,15}/bin`                | server binaries                                           |
+| `PG_MAJOR`            | unset                                                      | use `/usr/lib/postgresql/<n>/bin`; an error if not installed |
+| `PG_BIN`              | `PG_MAJOR`'s, else newest `/usr/lib/postgresql/{17,16,15}/bin` | server binaries (any layout; wins over `PG_MAJOR`, which must then match) |
 | `TAVENTRA_DB_OS_USER` | `postgres`                                                 | OS user that runs the server when the scripts run as root |
 | `NO_SEED`             | unset                                                      | `test.sh` skips `seed.sql`                                |
 
 Each worktree gets its own directory and port, so parallel checkouts never share or wipe each other's database. `up.sh` refuses to wipe a directory outside `/tmp` unless `TAVENTRA_DB_ALLOW_DIR=1`.
+
+### PostgreSQL version
+
+The live database is Supabase **Postgres 17**, so use 17 where you can; 16 is the fallback. With neither variable set the scripts take the newest installed major. Pass the same `PG_MAJOR` / `PG_BIN` to every script (`up.sh`, `test.sh`, `migrate.sh`, `down.sh`), or export it once:
+
+```bash
+export PG_MAJOR=17                          # Debian/PGDG layout: /usr/lib/postgresql/17/bin
+export PG_BIN=/opt/postgresql-17/bin        # any other build (a tarball, an npm-packaged build)
+```
+
+Installing 17 on Ubuntu (24.04 ships only 16): add the PostgreSQL apt repository (PGDG) with `sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y`, then `sudo apt-get install postgresql-17`, as CI does. A build without `pg_config` or `psql` (only `postgres`, `initdb`, `pg_ctl`) also works: the extension directory is found next to the binaries, and any `psql` 16+ on `PATH` is used. `up.sh` prints the server version and `test.sh` ends with it and the total run time, e.g. `db-local: PostgreSQL 17.12, total 24.254s (seed + suites)`.
+
+CI (`.github/workflows/ci.yml`, job `database`) runs every migration and suite on both 17 and 16 (a matrix), installed from PGDG.
 
 ## What is in it
 
@@ -42,9 +56,9 @@ Each worktree gets its own directory and port, so parallel checkouts never share
 
 ## Known differences from a Supabase project
 
-Results here are **local PostgreSQL 16** results. The live database is Supabase Postgres 17; record them as such.
+Results here are **local PostgreSQL** results (say which major: `test.sh` prints it). The live database is Supabase Postgres 17; record them as such.
 
-- **Postgres 16, not 17.** Anything 17-only (for example `JSON_TABLE`, some `MERGE … RETURNING` forms, new `pg_stat_*` columns) fails here although it works live; anything removed in 17 works here although it fails live.
+- **Run on 17 before trusting a result.** On 16, anything 17-only (for example `JSON_TABLE`, some `MERGE … RETURNING` forms, new `pg_stat_*` columns) fails although it works live, and anything removed in 17 works although it fails live. On 08/12/2026 all 209 migrations and 59/59 suites passed with identical messages on 16.15 and 17.12. A local 17 is still not Supabase's build: its minor version and compile options can differ.
 - **No Auth, Storage or PostgREST services.** `auth.*` and `storage.*` are tables and helper functions only: no sign-in, JWTs, MFA flows, file bytes or signed URLs. Tests impersonate users with `set_config('request.jwt.claims', …)` + `set local role`, exactly as on Supabase.
 - **Vault is plain text.** `vault.secrets.secret` holds the value unencrypted; `vault.decrypted_secrets` just exposes it. Keys created by migrations (`hr_field_key`, `pms_credential_key`) are random per database, as live.
 - **pg_cron never runs a job.** `cron.schedule` / `cron.unschedule` / `cron.job` work; schedules are only recorded. Jobs must be tested by calling their function.

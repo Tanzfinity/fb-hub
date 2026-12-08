@@ -38,21 +38,29 @@ jobs:
       - run: pnpm build
 
   database:
-    name: Migrations and SQL suites (local PostgreSQL 16)
+    name: Migrations and SQL suites (local PostgreSQL ${{ matrix.pg }})
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # 17 matches the live Supabase database; 16 is the harness fallback.
+        pg: ["17", "16"]
     env:
       # Throwaway local cluster only (scripts/db-local). No Supabase project is contacted.
-      PG_BIN: /usr/lib/postgresql/16/bin
+      PG_MAJOR: ${{ matrix.pg }}
       TAVENTRA_DB_DIR: /tmp/taventra-db-ci
       TAVENTRA_DB_PORT: "54329"
     steps:
       - uses: actions/checkout@v4
-      - name: Install PostgreSQL 16
+      - name: Install PostgreSQL ${{ matrix.pg }} from the PostgreSQL apt repository (PGDG)
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq postgresql-16 postgresql-contrib
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq "postgresql-$PG_MAJOR"
           sudo systemctl stop postgresql || true
+          "/usr/lib/postgresql/$PG_MAJOR/bin/postgres" -V
       - name: Start the local database and apply every migration
         run: scripts/db-local/up.sh --migrate
       - name: Run every SQL suite
