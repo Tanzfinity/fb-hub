@@ -78,7 +78,7 @@ export default async function RolePage({
         <Card>
           <CardHeader>
             <div className="flex flex-wrap items-center gap-2">
-              <CardTitle className="text-2xl font-extrabold">{role.name}</CardTitle>
+              <CardTitle className="text-2xl font-semibold">{role.name}</CardTitle>
               {role.is_system ? (
                 <Badge>
                   <Lock aria-hidden />

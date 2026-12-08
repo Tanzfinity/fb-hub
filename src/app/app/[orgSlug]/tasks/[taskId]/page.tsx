@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { CheckCircle2, MessageSquare, RotateCcw, XCircle } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { ListRows } from "@/components/ui/list-row";
 import { overdueLabel } from "@/core/late-by";
 import { taskRowView } from "@/modules/tasks/row-view";
@@ -131,7 +132,7 @@ export default async function TaskPage({ params }: PageProps<"/app/[orgSlug]/tas
           {task.description}
         </p>
       ) : null}
-      <dl className="bg-surface-muted grid gap-x-6 gap-y-3 rounded-2xl p-5 text-sm sm:grid-cols-[auto_1fr]">
+      <dl className="bg-surface-muted grid gap-x-6 gap-y-3 rounded-[20px] p-5 text-sm sm:grid-cols-[auto_1fr]">
         {details.map(([k, v]) => (
           <div key={k} className="contents">
             <dt className="text-muted-foreground">{k}</dt>
@@ -141,13 +142,7 @@ export default async function TaskPage({ params }: PageProps<"/app/[orgSlug]/tas
       </dl>
 
       <section aria-labelledby="comments-title" className="flex flex-col gap-3">
-        <h2
-          id="comments-title"
-          className="flex items-center gap-2 text-lg font-extrabold tracking-tight"
-        >
-          <MessageSquare className="text-accent-text size-5" aria-hidden />
-          {t("comments")}
-        </h2>
+        <SectionHeading id="comments-title" icon={MessageSquare} title={t("comments")} />
         {comments?.length ? (
           <ListRows>
             {comments.map((c) => (

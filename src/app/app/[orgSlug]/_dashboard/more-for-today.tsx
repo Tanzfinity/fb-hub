@@ -127,7 +127,7 @@ async function HandoversWidget({ workspace }: { workspace: Workspace }) {
             <Link
               key={h.id}
               href={`${base}/${h.id}`}
-              className="hover:bg-background -mx-2 flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm"
+              className="hover:bg-surface-muted -mx-2 flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm"
             >
               <span className="truncate">
                 {h.shift_label} · {formatDateTime(h.submitted_at)}
@@ -226,7 +226,7 @@ async function GettingStartedWidget({ workspace }: { workspace: Workspace }) {
                 {!step.done && step.href ? (
                   <Link
                     href={step.href}
-                    className="hover:bg-background -mx-2 flex items-center gap-3 rounded-md px-2 py-2 text-sm"
+                    className="hover:bg-surface-muted -mx-2 flex items-center gap-3 rounded-md px-2 py-2 text-sm"
                   >
                     {inner}
                   </Link>

@@ -214,10 +214,10 @@ export default async function PrintRotaPage({
   const heading = (sub: string) => (
     <header className="mb-2 flex items-end justify-between gap-4">
       <div>
-        <p className="text-[11px] font-semibold tracking-wider uppercase">
+        <p className="text-xs font-semibold">
           {ws.organisation.name} · {current.name}
         </p>
-        <h1 className="text-xl font-extrabold">{t("heading", { department: title })}</h1>
+        <h1 className="text-xl font-bold">{t("heading", { department: title })}</h1>
       </div>
       <p className="text-right text-xs">{sub}</p>
     </header>
@@ -238,10 +238,10 @@ export default async function PrintRotaPage({
           <ArrowLeft className="size-4" aria-hidden />
           {tr("backToRota")}
         </Link>
-        <h1 className="text-3xl font-extrabold">{t("title")}</h1>
+        <h1 className="text-[26px] font-semibold tracking-tight sm:text-[30px]">{t("title")}</h1>
         <form
           method="get"
-          className="border-border bg-surface grid gap-4 rounded-lg border p-4 sm:grid-cols-2 lg:grid-cols-4"
+          className="bg-surface shadow-card grid gap-4 rounded-[20px] border border-(--card-edge) p-4 sm:grid-cols-2 lg:grid-cols-4"
         >
           <input type="hidden" name="week" value={monday} />
           <div className="flex flex-col gap-1">
@@ -306,7 +306,7 @@ export default async function PrintRotaPage({
         <p className="text-muted-foreground text-sm">{t("preview")}</p>
       </div>
 
-      <div className="bg-white p-2 text-black">
+      <div className="paper p-2">
         {dayByDay ? (
           data.days.map((d) => (
             <section key={d} className="break-after-page pb-6">

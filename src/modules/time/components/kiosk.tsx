@@ -130,7 +130,7 @@ export function Kiosk({
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="eyebrow">{organisation}</p>
-          <h1 className="text-3xl font-extrabold">{location}</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{location}</h1>
         </div>
         <p className="text-5xl font-light tabular-nums" aria-label={t("timeNow", { time: now })}>
           {now}

@@ -40,7 +40,7 @@ export function SheetLinesEditor({
           {lines.map((l, i) => {
             const locked = isLineLocked(l, lockPriced);
             return (
-              <li key={l.key} className="border-border rounded-lg border p-3">
+              <li key={l.key} className="border-border rounded-md border p-3">
                 <fieldset className="grid gap-3 sm:grid-cols-12">
                   <legend className="sr-only">{t("lineLegend", { n: i + 1 })}</legend>
                   <div className="flex flex-col gap-1 sm:col-span-3">
@@ -156,7 +156,7 @@ export function SheetLinesEditor({
         type="button"
         variant="secondary"
         size="sm"
-        className="self-start"
+        className="h-11 self-start sm:h-9"
         disabled={lines.length >= MAX_SHEET_ROWS}
         onClick={() => {
           const last = lines[lines.length - 1];

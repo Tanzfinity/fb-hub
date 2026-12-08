@@ -42,7 +42,7 @@ export function AssignOpenShift({
         name="membershipId"
         required
         defaultValue=""
-        className="h-9 px-2 pr-7 text-xs"
+        className="h-11 px-2 pr-7 text-base sm:h-9 sm:text-xs"
       >
         <option value="" disabled>
           {labels.choose}
@@ -56,7 +56,7 @@ export function AssignOpenShift({
           team.map(option)
         )}
       </Select>
-      <SubmitButton size="sm" variant="secondary" className="h-8 w-full text-xs">
+      <SubmitButton size="sm" variant="secondary" className="h-11 w-full text-xs sm:h-8">
         {labels.assign}
       </SubmitButton>
     </ActionForm>

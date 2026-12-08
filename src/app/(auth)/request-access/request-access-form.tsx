@@ -55,7 +55,9 @@ export function RequestAccessForm({ challenge: first }: { challenge: AccessChall
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-2xl font-extrabold">{t("title")}</CardTitle>
+        <CardTitle className="text-[26px] leading-tight font-semibold tracking-[-0.025em] sm:text-[30px]">
+          {t("title")}
+        </CardTitle>
         <CardDescription>{t("subtitle")}</CardDescription>
       </CardHeader>
       <CardContent>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { ChevronRight, PartyPopper, Plus } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { LinkTabs } from "@/components/ui/link-tabs";
 import { HeroCard } from "@/components/ui/hero-card";
 import { EventsTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,6 @@ import { fetchAll } from "@/lib/supabase/fetch-all";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatClock, formatDate, nowMs } from "@/core/time";
-import { cn } from "@/lib/utils";
 import { eventHref, isReader, listAccess, type EventListView } from "@/modules/events/reader-view";
 import { STATUS_TONE, guestsToCater } from "@/modules/events/constants";
 import { EVENT_COLUMNS, loadSpaces, type EventRow, type Space } from "@/modules/events/data";
@@ -134,23 +134,16 @@ export default async function EventsPage({
         />
       ) : null}
 
-      <nav id="views" aria-label={t("views.label")} className="flex scroll-mt-24 flex-wrap gap-2">
-        {views.map((v) => (
-          <Link
-            key={v}
-            href={v === "upcoming" ? base : `${base}?view=${v}`}
-            aria-current={v === view ? "page" : undefined}
-            className={cn(
-              "border-border flex h-9 items-center rounded-full border px-4 text-sm font-medium",
-              v === view
-                ? "bg-ink text-ink-foreground border-transparent"
-                : "hover:bg-surface-muted",
-            )}
-          >
-            {t(`views.${v}`)}
-          </Link>
-        ))}
-      </nav>
+      <div id="views" className="scroll-mt-24">
+        <LinkTabs
+          label={t("views.label")}
+          tabs={views.map((v) => ({
+            href: v === "upcoming" ? base : `${base}?view=${v}`,
+            label: t(`views.${v}`),
+            active: v === view,
+          }))}
+        />
+      </div>
 
       {events.length === 0 ? (
         <EmptyState

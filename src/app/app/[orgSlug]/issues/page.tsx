@@ -5,7 +5,8 @@ import { Megaphone, TriangleAlert } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { IncidentTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
-import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
+import { Alert, EmptyState } from "@/components/ui/feedback";
+import { LinkTabs } from "@/components/ui/link-tabs";
 import { HeroCard } from "@/components/ui/hero-card";
 import { ListRow, ListRows } from "@/components/ui/list-row";
 import { cappedTotal, queueFigures } from "@/core/hero-figures";
@@ -14,7 +15,6 @@ import { displayName, listPeople } from "@/core/people";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime } from "@/core/time";
 import { getCurrentProperty } from "@/core/properties";
-import { cn } from "@/lib/utils";
 import { issueRowView } from "@/modules/incidents/row-view";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -119,23 +119,14 @@ export default async function IssuesPage({
       {issuesError ? <Alert tone="warning">{t("loadFailed")}</Alert> : null}
 
       {manager ? (
-        <nav aria-label={t("viewsLabel")} className="flex flex-wrap gap-2">
-          {VIEWS.map((v) => (
-            <Link
-              key={v}
-              href={v === "active" ? base : `${base}?view=${v}`}
-              aria-current={v === view ? "page" : undefined}
-              className={cn(
-                "border-border flex h-11 items-center rounded-full border px-4 text-sm font-medium sm:h-9",
-                v === view
-                  ? "bg-ink text-ink-foreground border-transparent"
-                  : "hover:bg-surface-muted",
-              )}
-            >
-              {t(`views.${v}`)}
-            </Link>
-          ))}
-        </nav>
+        <LinkTabs
+          label={t("viewsLabel")}
+          tabs={VIEWS.map((v) => ({
+            href: v === "active" ? base : `${base}?view=${v}`,
+            label: t(`views.${v}`),
+            active: v === view,
+          }))}
+        />
       ) : null}
 
       <div id="issue-list" className="scroll-mt-24">
@@ -172,7 +163,7 @@ export default async function IssuesPage({
                   ]
                     .filter(Boolean)
                     .join(" · ")}
-                  trailing={<Badge tone={row.pill}>{t(`severities.${issue.severity}`)}</Badge>}
+                  status={{ label: t(`severities.${issue.severity}`), tone: row.pill }}
                 />
               );
             })}

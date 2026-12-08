@@ -51,7 +51,7 @@ export default async function InvitePage({ params }: PageProps<"/invite/[token]"
           <span className="bg-primary/10 mb-2 flex size-12 items-center justify-center rounded-full">
             <UserPlus className="text-primary size-6" aria-hidden />
           </span>
-          <CardTitle className="text-2xl font-extrabold">
+          <CardTitle className="text-[26px] leading-tight font-semibold tracking-[-0.025em] sm:text-[30px]">
             {t("heading", { organisation: invitation.organisation_name })}
           </CardTitle>
           <CardDescription>

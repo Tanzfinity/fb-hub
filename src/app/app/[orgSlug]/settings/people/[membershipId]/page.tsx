@@ -98,7 +98,7 @@ export default async function MemberPage({
       </Link>
 
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-2xl font-extrabold">{name}</h2>
+        <h2 className="text-2xl font-semibold">{name}</h2>
         <Badge tone="info">{currentRole?.name}</Badge>
         {left ? (
           <Badge tone="neutral">{t("statusLeft", { date: formatDate(member.ends_on!) })}</Badge>

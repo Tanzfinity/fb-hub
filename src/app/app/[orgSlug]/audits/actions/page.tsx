@@ -6,12 +6,12 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { AuditsTabs } from "@/components/app-shell/section-tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge, EmptyState } from "@/components/ui/feedback";
+import { LinkTabs } from "@/components/ui/link-tabs";
 import { createClient } from "@/lib/supabase/server";
 import { displayName, listPeople } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, formatDateTime, londonToday } from "@/core/time";
-import { cn } from "@/lib/utils";
 import { ACTION_STATUS_TONE } from "@/modules/audits/constants";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -68,23 +68,14 @@ export default async function AuditActionsPage({
       />
       <AuditsTabs ws={ws} />
 
-      <nav aria-label={t("viewsLabel")} className="flex flex-wrap gap-2">
-        {VIEWS.map((v) => (
-          <Link
-            key={v}
-            href={v === "open" ? `${base}/actions` : `${base}/actions?view=${v}`}
-            aria-current={v === view ? "page" : undefined}
-            className={cn(
-              "border-border flex h-9 items-center rounded-full border px-4 text-sm font-medium",
-              v === view
-                ? "bg-ink text-ink-foreground border-transparent"
-                : "hover:bg-surface-muted",
-            )}
-          >
-            {t(`actionViews.${v}`)}
-          </Link>
-        ))}
-      </nav>
+      <LinkTabs
+        label={t("viewsLabel")}
+        tabs={VIEWS.map((v) => ({
+          href: v === "open" ? `${base}/actions` : `${base}/actions?view=${v}`,
+          label: t(`actionViews.${v}`),
+          active: v === view,
+        }))}
+      />
 
       {(actions ?? []).length === 0 ? (
         <EmptyState icon={ListChecks} title={t(`noActions.${view}`)} body={t("noActionsBody")} />

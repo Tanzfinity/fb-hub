@@ -170,7 +170,7 @@ export default async function PeoplePage({ params }: PageProps<"/app/[orgSlug]/s
                     {canManage && !isMe ? (
                       <Link
                         href={`${base}/${m.id}`}
-                        className="hover:bg-background -mx-3 flex items-center gap-3 rounded-md px-3 py-3"
+                        className="hover:bg-surface-muted -mx-3 flex items-center gap-3 rounded-md px-3 py-3"
                       >
                         {content}
                         <ChevronRight className="text-muted-foreground size-4" aria-hidden />
@@ -223,7 +223,7 @@ export default async function PeoplePage({ params }: PageProps<"/app/[orgSlug]/s
                       <ActionForm action={revokeInvitation} hideSuccess>
                         <input type="hidden" name="orgSlug" value={workspace.organisation.slug} />
                         <input type="hidden" name="invitationId" value={inv.id} />
-                        <SubmitButton variant="ghost" size="sm">
+                        <SubmitButton variant="ghost" size="sm" className="h-11 sm:h-9">
                           {t("withdraw")}
                         </SubmitButton>
                       </ActionForm>

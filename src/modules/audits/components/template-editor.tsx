@@ -118,7 +118,7 @@ export function TemplateEditor({
         save();
       }}
     >
-      <section className="bg-surface border-border flex flex-col gap-4 rounded-lg border p-4 shadow-sm sm:p-6">
+      <section className="bg-surface shadow-card flex flex-col gap-4 rounded-[20px] border border-(--card-edge) p-4 sm:p-6">
         <h2 className="text-lg font-semibold">{t("detailsTitle")}</h2>
         <div className="flex flex-col gap-2">
           <Label htmlFor="tpl-name">{t("name")}</Label>
@@ -233,7 +233,7 @@ export function TemplateEditor({
           {rows.map((row, i) => (
             <li
               key={row.key}
-              className="bg-surface border-border flex flex-col gap-3 rounded-lg border p-4 shadow-sm"
+              className="bg-surface shadow-card flex flex-col gap-3 rounded-[20px] border border-(--card-edge) p-4 sm:p-5"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-muted-foreground text-sm font-semibold">
@@ -374,7 +374,7 @@ function Toggle({
   hint: string;
 }) {
   return (
-    <label className="group border-input bg-surface has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:outline-ring flex min-h-12 cursor-pointer items-center gap-3 rounded-sm border-[1.5px] px-3 py-2 has-focus-visible:outline-2">
+    <label className="group border-input bg-surface has-checked:border-primary has-checked:bg-tint has-focus-visible:outline-ring flex min-h-12 cursor-pointer items-center gap-3 rounded-sm border-[1.5px] px-3 py-2 has-focus-visible:outline-2">
       <input
         type="checkbox"
         checked={checked}

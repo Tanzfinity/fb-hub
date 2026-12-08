@@ -73,6 +73,35 @@ describe("ListRow", () => {
     expect(html).toContain("rounded-[20px]");
   });
 
+  it("shows a status word as a visible pill, so tone is not the only signal", () => {
+    const html = renderToStaticMarkup(
+      <ListRow
+        href="/a"
+        icon={ClipboardCheck}
+        tone="danger"
+        title="Close the walk-in fridge door"
+        meta="Overdue · 3 h late · Alex Taylor"
+        status={{ label: "Critical", tone: "critical" }}
+      />,
+    );
+    // The status word is a visible pill (never screen-reader only, never cut off).
+    expect(html).toMatch(/<span[^>]*data-slot="row-status"[^>]*>Critical<\/span>/);
+    const pill = html.match(/<span[^>]*data-slot="row-status"[^>]*>/)![0];
+    expect(pill).toContain("bg-danger-solid");
+    expect(pill).toContain("whitespace-nowrap");
+    expect(pill).not.toContain("sr-only");
+    // The meta line keeps its danger colour. Putting "Overdue" first is up to the page
+    // (overdueLabel in src/core/late-by.ts); ListRow shows the meta as given.
+    expect(html).toMatch(/class="[^"]*text-danger[^"]*"[^>]*>Overdue · 3 h late/);
+    // The pill sits before the chevron.
+    expect(html.indexOf("Critical")).toBeLessThan(html.lastIndexOf("<svg"));
+  });
+
+  it("shows no status pill without a status", () => {
+    const html = renderToStaticMarkup(<ListRow icon={ClipboardCheck} tone="danger" title="T" />);
+    expect(html).not.toContain('data-slot="row-status"');
+  });
+
   it("renders trailing content before the chevron", () => {
     const html = renderToStaticMarkup(
       <ListRow href="/a" icon={ClipboardCheck} title="T" trailing={<span>Badge</span>} />,

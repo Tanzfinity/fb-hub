@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "@/components/ui/link";
+import { LinkTabs } from "@/components/ui/link-tabs";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Download } from "lucide-react";
@@ -340,29 +340,22 @@ export default async function ReportsPage({
       />
 
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("filters")}>
-        {([...PERIODS, "all"] as const).map((p) => (
-          <Link
-            key={p}
-            href={href(p, scope)}
-            aria-current={p === period ? "page" : undefined}
-            className={cn(
-              "border-border flex h-9 items-center rounded-full border px-4 text-sm font-medium",
-              p === period
-                ? "bg-hero text-hero-foreground border-transparent font-bold"
-                : "hover:bg-surface-muted",
-            )}
-          >
-            {p === "all" ? t("sinceStart") : t("lastDays", { n: p })}
-          </Link>
-        ))}
+        <LinkTabs
+          label={t("filters")}
+          tabs={([...PERIODS, "all"] as const).map((p) => ({
+            href: href(p, scope),
+            label: p === "all" ? t("sinceStart") : t("lastDays", { n: p }),
+            active: p === period,
+          }))}
+        />
         <details className="group relative">
           <summary
             aria-current={period === "custom" ? "page" : undefined}
             className={cn(
-              "border-border flex h-9 cursor-pointer list-none items-center rounded-full border px-4 text-sm font-medium [&::-webkit-details-marker]:hidden",
+              "border-border flex min-h-11 cursor-pointer list-none items-center rounded-full border px-4 text-[13px] font-bold whitespace-nowrap sm:min-h-9 [&::-webkit-details-marker]:hidden",
               period === "custom"
-                ? "bg-hero text-hero-foreground border-transparent font-bold"
-                : "hover:bg-surface-muted",
+                ? "bg-accent text-accent-foreground shadow-[inset_0_0_0_1px_var(--foreground)]"
+                : "bg-surface-muted text-muted-foreground hover:text-foreground",
             )}
           >
             {period === "custom" ? `${formatDate(from)} – ${formatDate(to)}` : t("customDates")}
@@ -384,7 +377,7 @@ export default async function ReportsPage({
                 min={since}
                 max={today}
                 defaultValue={from}
-                className="h-10"
+                className="sm:h-10"
               />
             </div>
             <div className="flex flex-col gap-1">
@@ -397,32 +390,24 @@ export default async function ReportsPage({
                 min={since}
                 max={today}
                 defaultValue={to}
-                className="h-10"
+                className="sm:h-10"
               />
             </div>
-            <Button type="submit" size="sm">
+            <Button type="submit" size="sm" className="h-11 sm:h-9">
               {t("show")}
             </Button>
           </form>
         </details>
         {properties.length > 1 ? (
-          <span className="flex gap-2 sm:ml-auto">
-            {(["property", "all"] as const).map((s) => (
-              <Link
-                key={s}
-                href={href(period, s)}
-                aria-current={s === scope ? "page" : undefined}
-                className={cn(
-                  "border-border flex h-9 items-center rounded-full border px-4 text-sm font-medium",
-                  s === scope
-                    ? "bg-ink text-ink-foreground border-transparent"
-                    : "hover:bg-surface-muted",
-                )}
-              >
-                {s === "all" ? t("allProperties") : (current?.name ?? t("thisProperty"))}
-              </Link>
-            ))}
-          </span>
+          <LinkTabs
+            className="sm:ml-auto"
+            label={t("scopeLabel")}
+            tabs={(["property", "all"] as const).map((s) => ({
+              href: href(period, s),
+              label: s === "all" ? t("allProperties") : (current?.name ?? t("thisProperty")),
+              active: s === scope,
+            }))}
+          />
         ) : null}
       </div>
 

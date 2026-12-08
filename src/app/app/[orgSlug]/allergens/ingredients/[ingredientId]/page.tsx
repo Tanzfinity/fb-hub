@@ -140,7 +140,7 @@ export default async function AllergenIngredientPage({
                       {INGREDIENT_STATUSES.map((s) => (
                         <label
                           key={s}
-                          className="border-input has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:outline-ring flex min-h-11 cursor-pointer items-center gap-2 rounded-sm border-[1.5px] px-3 text-sm has-focus-visible:outline-2"
+                          className="border-input has-checked:border-primary has-checked:bg-tint has-focus-visible:outline-ring flex min-h-11 cursor-pointer items-center gap-2 rounded-sm border-[1.5px] px-3 text-sm has-focus-visible:outline-2"
                         >
                           <input
                             type="radio"

@@ -49,19 +49,22 @@ export default async function AdminOverviewPage() {
               <dt className="text-muted-foreground text-xs font-medium">
                 {t(`overview.stats.${key}`)}
               </dt>
-              <dd className="text-3xl font-extrabold tabular-nums">{o[key] ?? 0}</dd>
+              <dd className="text-3xl font-bold tabular-nums">{o[key] ?? 0}</dd>
             </>
           );
           return href ? (
             <Link
               key={key}
               href={href}
-              className="border-border bg-surface hover:bg-surface-muted rounded-lg border p-4"
+              className="bg-surface shadow-card hover:bg-surface-muted rounded-[20px] border border-(--card-edge) p-4"
             >
               {body}
             </Link>
           ) : (
-            <div key={key} className="border-border bg-surface rounded-lg border p-4">
+            <div
+              key={key}
+              className="bg-surface shadow-card rounded-[20px] border border-(--card-edge) p-4"
+            >
               {body}
             </div>
           );

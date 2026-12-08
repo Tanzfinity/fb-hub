@@ -119,7 +119,7 @@
   --dept-slate: #64748b;
 }
 
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --background: #0a1c2a;
     --ground: #0a1c2a; /* flat: no gradient */
@@ -204,87 +204,89 @@
   }
 }
 
-:root[data-theme="dark"] {
-  --background: #0a1c2a;
-  --ground: #0a1c2a; /* flat: no gradient */
-  --frame: #0e2333;
-  --card-edge: #1d3d55; /* a 1px edge carries dark cards in place of a shadow */
-  --shadow-card: none;
-  --shadow-frame: 0 30px 80px rgb(0 0 0 / 0.5);
-  --surface: #112c40;
-  --surface-muted: #173b53;
-  --table-head: #173b53;
-  --tint: #124449;
-  --tint-foreground: #9af3e3;
-  --border: #21425a;
-  --input: #6f8da1;
-  --foreground: #eaf4f2;
-  --muted-foreground: #a9c0cb;
-  --primary: #3fe3cc; /* turquoise buttons with navy text in dark mode */
-  --primary-hover: #6ff0da;
-  --primary-foreground: #102c40;
-  --accent: #20d6be;
-  --accent-foreground: #102c40;
-  --accent-text: #3fe3cc;
-  --highlight: #20d6be;
-  --hero: #20d6be;
-  --hero-foreground: #102c40;
-  --ink: #eaf4f2; /* selected chips invert in dark mode */
-  --ink-foreground: #0a1c2a;
-  --ink-muted: #4a6a80;
-  --panel: #102c40;
-  --panel-foreground: #eaf4f2;
-  --ai-surface: #12354a;
-  --ai-edge: #198684; /* turquoise at 50% over the navy surface */
-  --ai-chip: #15525f;
-  --ai-border: linear-gradient(135deg, #20d6be, #1d4a55 55%, #21425a);
-  --ai-wave-1: #145250;
-  --ai-wave-2: #18665f;
-  --scene-sky-1: #0e3346;
-  --scene-sky-2: #12475a;
-  --scene-hill-far: #163f52;
-  --scene-hill-near: #0f3243;
-  --scene-lake: #0e2e3f;
-  --hero-band-mid: #0c2a3a;
-  --hero-band-end: #11434b;
-  --sidebar: #06141f;
-  --sidebar-foreground: #eaf4f2;
-  --sidebar-muted: #8fa9b8;
-  --sidebar-active: #20d6be;
-  --sidebar-active-foreground: #102c40;
-  --success: #6ff0da;
-  --success-tint: #123f3a;
-  --warning: #ffd27a;
-  --warning-tint: #4a3714;
-  --danger: #ffb3b6;
-  --danger-foreground: #102c40; /* text on the light red fill */
-  --danger-tint: #4a1f24;
-  --danger-solid: #c2414d;
-  --danger-solid-foreground: #ffffff;
-  --neutral-tint: #1a3e58;
-  --neutral-foreground: #cfe3ea;
-  --info: #8cc4f0;
-  --leave: #c4aaf5;
-  --ring: #20d6be;
-  --chart-line: #16997f;
-  --chart-highlight: #eaf4f2;
-  --chart-track: #173b53;
-  --chart-covers: #7fc7e6;
-  --sea-glass: #3fe3cc;
-  --dept-teal: #3cc2b6;
-  --dept-blue: #79aee3;
-  --dept-violet: #b79af0;
-  --dept-pink: #f08ab9;
-  --dept-red: #f08585;
-  --dept-orange: #f2a463;
-  --dept-amber: #e8b45c;
-  --dept-green: #6fd08f;
-  --dept-slate: #a8b6c7;
+@media screen {
+  :root[data-theme="dark"] {
+    --background: #0a1c2a;
+    --ground: #0a1c2a; /* flat: no gradient */
+    --frame: #0e2333;
+    --card-edge: #1d3d55; /* a 1px edge carries dark cards in place of a shadow */
+    --shadow-card: none;
+    --shadow-frame: 0 30px 80px rgb(0 0 0 / 0.5);
+    --surface: #112c40;
+    --surface-muted: #173b53;
+    --table-head: #173b53;
+    --tint: #124449;
+    --tint-foreground: #9af3e3;
+    --border: #21425a;
+    --input: #6f8da1;
+    --foreground: #eaf4f2;
+    --muted-foreground: #a9c0cb;
+    --primary: #3fe3cc; /* turquoise buttons with navy text in dark mode */
+    --primary-hover: #6ff0da;
+    --primary-foreground: #102c40;
+    --accent: #20d6be;
+    --accent-foreground: #102c40;
+    --accent-text: #3fe3cc;
+    --highlight: #20d6be;
+    --hero: #20d6be;
+    --hero-foreground: #102c40;
+    --ink: #eaf4f2; /* selected chips invert in dark mode */
+    --ink-foreground: #0a1c2a;
+    --ink-muted: #4a6a80;
+    --panel: #102c40;
+    --panel-foreground: #eaf4f2;
+    --ai-surface: #12354a;
+    --ai-edge: #198684; /* turquoise at 50% over the navy surface */
+    --ai-chip: #15525f;
+    --ai-border: linear-gradient(135deg, #20d6be, #1d4a55 55%, #21425a);
+    --ai-wave-1: #145250;
+    --ai-wave-2: #18665f;
+    --scene-sky-1: #0e3346;
+    --scene-sky-2: #12475a;
+    --scene-hill-far: #163f52;
+    --scene-hill-near: #0f3243;
+    --scene-lake: #0e2e3f;
+    --hero-band-mid: #0c2a3a;
+    --hero-band-end: #11434b;
+    --sidebar: #06141f;
+    --sidebar-foreground: #eaf4f2;
+    --sidebar-muted: #8fa9b8;
+    --sidebar-active: #20d6be;
+    --sidebar-active-foreground: #102c40;
+    --success: #6ff0da;
+    --success-tint: #123f3a;
+    --warning: #ffd27a;
+    --warning-tint: #4a3714;
+    --danger: #ffb3b6;
+    --danger-foreground: #102c40; /* text on the light red fill */
+    --danger-tint: #4a1f24;
+    --danger-solid: #c2414d;
+    --danger-solid-foreground: #ffffff;
+    --neutral-tint: #1a3e58;
+    --neutral-foreground: #cfe3ea;
+    --info: #8cc4f0;
+    --leave: #c4aaf5;
+    --ring: #20d6be;
+    --chart-line: #16997f;
+    --chart-highlight: #eaf4f2;
+    --chart-track: #173b53;
+    --chart-covers: #7fc7e6;
+    --sea-glass: #3fe3cc;
+    --dept-teal: #3cc2b6;
+    --dept-blue: #79aee3;
+    --dept-violet: #b79af0;
+    --dept-pink: #f08ab9;
+    --dept-red: #f08585;
+    --dept-orange: #f2a463;
+    --dept-amber: #e8b45c;
+    --dept-green: #6fd08f;
+    --dept-slate: #a8b6c7;
 
-  --shadow-sm: none;
-  --shadow-md: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 12px 28px -14px rgb(0 0 0 / 0.7);
-  --shadow-lg: 0 24px 48px -16px rgb(0 0 0 / 0.7);
-  --shadow-glow: none;
+    --shadow-sm: none;
+    --shadow-md: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 12px 28px -14px rgb(0 0 0 / 0.7);
+    --shadow-lg: 0 24px 48px -16px rgb(0 0 0 / 0.7);
+    --shadow-glow: none;
+  }
 }
 
 /* Public site: the navy identity approved on 06/12/2026, with Inter and its own radii. */
@@ -338,7 +340,7 @@
   font-family: var(--font-sans);
 }
 
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .brand-navy {
     --background: #101a29;
     --frame: #101a29;
@@ -375,39 +377,41 @@
   }
 }
 
-:root[data-theme="dark"] .brand-navy {
-  --background: #101a29;
-  --frame: #101a29;
-  --card-edge: #344357;
-  --shadow-card: none;
-  --surface: #1b293b;
-  --surface-muted: #22344b;
-  --table-head: #22344b;
-  --tint: #173a3e;
-  --tint-foreground: #8fe0d6;
-  --border: #344357;
-  --input: #6b7c93;
-  --foreground: #f1f5f9;
-  --muted-foreground: #a8b6c7;
-  --primary: #2bb5a9;
-  --primary-hover: #3cc2b6;
-  --primary-foreground: #101a29;
-  --accent: #1c9b91;
-  --accent-foreground: #101a29;
-  --accent-text: #3cc2b6;
-  --highlight: #1c9b91;
-  --ink: #0d1725;
-  --ink-foreground: #e6ecf3;
-  --ink-muted: #a8b6c7;
-  --success: #4cc895;
-  --warning: #e8b45c;
-  --danger: #f08585;
-  --danger-foreground: #101a29;
-  --info: #79aee3;
-  --leave: #b79af0;
-  --ring: #1c9b91;
-  --shadow-md: none;
-  --shadow-lg: 0 12px 32px rgb(0 0 0 / 0.4);
+@media screen {
+  :root[data-theme="dark"] .brand-navy {
+    --background: #101a29;
+    --frame: #101a29;
+    --card-edge: #344357;
+    --shadow-card: none;
+    --surface: #1b293b;
+    --surface-muted: #22344b;
+    --table-head: #22344b;
+    --tint: #173a3e;
+    --tint-foreground: #8fe0d6;
+    --border: #344357;
+    --input: #6b7c93;
+    --foreground: #f1f5f9;
+    --muted-foreground: #a8b6c7;
+    --primary: #2bb5a9;
+    --primary-hover: #3cc2b6;
+    --primary-foreground: #101a29;
+    --accent: #1c9b91;
+    --accent-foreground: #101a29;
+    --accent-text: #3cc2b6;
+    --highlight: #1c9b91;
+    --ink: #0d1725;
+    --ink-foreground: #e6ecf3;
+    --ink-muted: #a8b6c7;
+    --success: #4cc895;
+    --warning: #e8b45c;
+    --danger: #f08585;
+    --danger-foreground: #101a29;
+    --info: #79aee3;
+    --leave: #b79af0;
+    --ring: #1c9b91;
+    --shadow-md: none;
+    --shadow-lg: 0 12px 32px rgb(0 0 0 / 0.4);
+  }
 }
 
 @theme inline {
@@ -573,13 +577,15 @@
 body:has(.brand-navy) {
   background: #f4f6f8;
 }
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) body:has(.brand-navy) {
     background: #101a29;
   }
 }
-:root[data-theme="dark"] body:has(.brand-navy) {
-  background: #101a29;
+@media screen {
+  :root[data-theme="dark"] body:has(.brand-navy) {
+    background: #101a29;
+  }
 }
 
 @layer components {
@@ -635,6 +641,98 @@ body:has(.brand-navy) {
   }
   .rota-chip[data-dragging] {
     @apply opacity-40;
+  }
+
+  /*
+   * Paper: the on-screen preview of a print or poster page (rota print, clock-in poster, event
+   * function sheet, QR plates) stays light in the dark theme, as the printout will be. It restates
+   * the light :root value of every token the dark theme changes (src/lib/print-theme.test.ts
+   * checks they match), so text, lines, focus rings and department tints inside it are the light
+   * ones. In the components layer, so Tailwind utilities on the same element still win.
+   */
+  .paper {
+    color-scheme: light;
+    --background: #e8f7f3;
+    --ground: #e8f7f3;
+    --frame: #f4fbf9;
+    --card-edge: transparent;
+    --shadow-card: 0 1px 2px rgb(16 44 64 / 0.05), 0 10px 28px rgb(16 44 64 / 0.08);
+    --shadow-frame: 0 30px 80px rgb(16 44 64 / 0.12);
+    --surface: #ffffff;
+    --surface-muted: #eef5f4;
+    --table-head: #eef5f4;
+    --tint: #d7f6ec;
+    --tint-foreground: #0b5f54;
+    --border: #e6efed;
+    --input: #70878a;
+    --foreground: #102c40;
+    --muted-foreground: #4f6676;
+    --primary: #0a7266;
+    --primary-hover: #086357;
+    --primary-foreground: #ffffff;
+    --accent: #20d6be;
+    --accent-foreground: #102c40;
+    --accent-text: #0a7266;
+    --highlight: #14a893;
+    --hero: #20d6be;
+    --hero-foreground: #102c40;
+    --ink: #102c40;
+    --ink-foreground: #ffffff;
+    --ink-muted: #9db4c2;
+    --panel: #102c40;
+    --panel-foreground: #eaf4f2;
+    --ai-surface: #f3fbf9;
+    --ai-edge: #b6d5d1;
+    --ai-chip: #cdf4ee;
+    --ai-border: linear-gradient(135deg, #20d6be, #bdefe4 55%, #e6efed);
+    --ai-wave-1: #bdefe4;
+    --ai-wave-2: #8fe3d3;
+    --scene-sky-1: #ddeff0;
+    --scene-sky-2: #bfdcdd;
+    --scene-hill-far: #8fb3b3;
+    --scene-hill-near: #5f8f8e;
+    --scene-lake: #b7d9d8;
+    --hero-band-mid: #123a4c;
+    --hero-band-end: #17545a;
+    --sidebar: #102c40;
+    --sidebar-foreground: #ffffff;
+    --sidebar-muted: #9db4c2;
+    --sidebar-active: #20d6be;
+    --sidebar-active-foreground: #102c40;
+    --success: #0b6b4f;
+    --success-tint: #d7f6ec;
+    --warning: #945a00;
+    --warning-tint: #fff1d6;
+    --danger: #c42b23;
+    --danger-foreground: #ffffff;
+    --danger-tint: #fdecec;
+    --danger-solid: #c42b23;
+    --danger-solid-foreground: #ffffff;
+    --neutral-tint: #eef2f4;
+    --neutral-foreground: #102c40;
+    --info: #1f5f99;
+    --leave: #6b3fa8;
+    --ring: #102c40;
+    --chart-line: #0b8f7d;
+    --chart-highlight: #102c40;
+    --chart-track: #e3eeec;
+    --chart-covers: #2e6fa3;
+    --sea-glass: #8fe3d3;
+    --dept-teal: #1c9b91;
+    --dept-blue: #2e69a3;
+    --dept-violet: #7c4dbd;
+    --dept-pink: #c2417f;
+    --dept-red: #c0392b;
+    --dept-orange: #c2611a;
+    --dept-amber: #a87500;
+    --dept-green: #2f8a4c;
+    --dept-slate: #64748b;
+    --shadow-sm: none;
+    --shadow-md: 0 1px 2px rgb(16 44 64 / 0.05), 0 8px 24px -12px rgb(16 44 64 / 0.14);
+    --shadow-lg: 0 24px 48px -20px rgb(16 44 64 / 0.4);
+    --shadow-glow: none;
+    background-color: var(--surface);
+    color: var(--foreground);
   }
 }
 

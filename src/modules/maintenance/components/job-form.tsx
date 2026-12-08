@@ -155,7 +155,7 @@ export function JobForm({
           {JOB_PRIORITIES.map((p) => (
             <label
               key={p}
-              className="border-input bg-surface has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:outline-ring relative flex min-h-12 cursor-pointer items-center justify-center rounded-md border-[1.5px] px-3 text-sm font-medium has-focus-visible:outline-2"
+              className="border-input bg-surface has-checked:border-primary has-checked:bg-tint has-focus-visible:outline-ring relative flex min-h-12 cursor-pointer items-center justify-center rounded-md border-[1.5px] px-3 text-sm font-medium has-focus-visible:outline-2"
             >
               <input
                 type="radio"
@@ -197,7 +197,13 @@ export function JobForm({
                 alt={t("form.photoPreview")}
                 className="border-border size-28 rounded-md border object-cover"
               />
-              <Button type="button" variant="ghost" size="sm" onClick={() => setPhoto(null)}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-11 sm:h-9"
+                onClick={() => setPhoto(null)}
+              >
                 <X aria-hidden />
                 {t("form.removePhoto")}
               </Button>
