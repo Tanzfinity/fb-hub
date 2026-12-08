@@ -11,6 +11,7 @@ set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 TESTS_DIR="$REPO_ROOT/supabase/tests"
+run_t0=$(date +%s%N)
 
 if ! db_is_running; then
   echo "db-local: the local test database is not running; run scripts/db-local/up.sh --migrate first" >&2
@@ -76,8 +77,10 @@ for suite in "${suites[@]}"; do
   printf '%s\n' "${results[-1]}"
 done
 
+run_ms=$((($(date +%s%N) - run_t0) / 1000000))
 echo
 echo "db-local: $pass passed, $fail failed, $((pass + fail)) suites"
+printf 'db-local: PostgreSQL %s, total %d.%03ds (seed + suites)\n' "$PG_VERSION" $((run_ms / 1000)) $((run_ms % 1000))
 if [[ $fail -gt 0 ]]; then
   echo "db-local: failed: ${failed[*]}"
   exit 1

@@ -5,8 +5,8 @@
 #   scripts/db-local/up.sh            # fresh cluster on port 54329, stand-ins loaded
 #   scripts/db-local/up.sh --migrate  # ... then apply every migration
 #
-# Environment: TAVENTRA_DB_DIR (default /tmp/taventra-db), TAVENTRA_DB_PORT (54329),
-# PG_BIN (server binaries), TAVENTRA_DB_OS_USER (OS user that runs the server when
+# Environment: TAVENTRA_DB_DIR, TAVENTRA_DB_PORT (defaults in lib.sh), PG_MAJOR (e.g. 17)
+# or PG_BIN (server binaries), TAVENTRA_DB_OS_USER (OS user that runs the server when
 # started as root; default postgres).
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -34,7 +34,7 @@ chmod 700 "$DATA_DIR"
 
 # Install the pg_net and pg_cron stand-in extensions (control + script files) into
 # the server's extension directory. A real extension of the same name is left alone.
-EXT_DIR="$("$PG_BIN/pg_config" --sharedir 2>/dev/null || pg_config --sharedir)/extension"
+EXT_DIR="$(pg_extension_dir)"
 for f in "$DB_LOCAL_DIR"/extensions/*; do
   name="$(basename "$f")"
   base="${name%%.control}"
@@ -76,7 +76,7 @@ export PGDATABASE=postgres
 EOF
 chmod 644 "$TAVENTRA_DB_DIR/env"
 
-echo "db-local: PostgreSQL $("$PG_BIN/postgres" -V | awk '{print $3}') ready (socket $SOCKET_DIR, port $TAVENTRA_DB_PORT)"
+echo "db-local: PostgreSQL $PG_VERSION ready (socket $SOCKET_DIR, port $TAVENTRA_DB_PORT)"
 echo "db-local: connect with: source $TAVENTRA_DB_DIR/env && psql"
 
 if [[ "${1:-}" == "--migrate" ]]; then
