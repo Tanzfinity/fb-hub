@@ -28,7 +28,9 @@ export default async function SuspendedPage({ params }: PageProps<"/suspended/[s
         <Logo />
       </Link>
       <main id="main" className="flex w-full max-w-lg flex-col gap-4">
-        <h1 className="text-3xl font-extrabold">{t("heading", { name: info.name })}</h1>
+        <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.025em] sm:text-[30px]">
+          {t("heading", { name: info.name })}
+        </h1>
         <Alert tone="warning" title={t("since", { when: formatDateTime(info.since) })}>
           {info.reason ? t("reason", { reason: info.reason }) : t("noReason")}
         </Alert>

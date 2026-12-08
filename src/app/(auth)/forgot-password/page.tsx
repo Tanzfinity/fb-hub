@@ -17,7 +17,9 @@ export default function ForgotPasswordPage() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-2xl font-extrabold">{t("forgot.title")}</CardTitle>
+        <CardTitle className="text-[26px] leading-tight font-semibold tracking-[-0.025em] sm:text-[30px]">
+          {t("forgot.title")}
+        </CardTitle>
         <CardDescription>{t("forgot.subtitle")}</CardDescription>
       </CardHeader>
       <CardContent>

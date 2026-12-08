@@ -7349,5 +7349,8 @@
         "needs": "BrightPay, Sage 50 Payroll, Moneysoft Payroll Manager or IRIS Payroll Business. Each can import hours from a file; no supplier account or approval is needed."
       }
     }
+  },
+  "redesign": {
+    "reportsScope": "Which properties to include"
   }
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LinkTabs } from "@/components/ui/link-tabs";
 import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -69,6 +70,7 @@ export default async function ReportsPage({
   if (!can(ws, "reports.view")) notFound();
   const t = await getTranslations("reports");
   const ti = await getTranslations("incidents");
+  const tr = await getTranslations("redesign");
   const m = ws.enabledModules;
   const base = `/app/${ws.organisation.slug}/reports`;
 
@@ -406,23 +408,15 @@ export default async function ReportsPage({
           </form>
         </details>
         {properties.length > 1 ? (
-          <span className="flex gap-2 sm:ml-auto">
-            {(["property", "all"] as const).map((s) => (
-              <Link
-                key={s}
-                href={href(period, s)}
-                aria-current={s === scope ? "page" : undefined}
-                className={cn(
-                  "border-border flex h-9 items-center rounded-full border px-4 text-sm font-medium",
-                  s === scope
-                    ? "bg-ink text-ink-foreground border-transparent"
-                    : "hover:bg-surface-muted",
-                )}
-              >
-                {s === "all" ? t("allProperties") : (current?.name ?? t("thisProperty"))}
-              </Link>
-            ))}
-          </span>
+          <LinkTabs
+            className="sm:ml-auto"
+            label={tr("reportsScope")}
+            tabs={(["property", "all"] as const).map((s) => ({
+              href: href(period, s),
+              label: s === "all" ? t("allProperties") : (current?.name ?? t("thisProperty")),
+              active: s === scope,
+            }))}
+          />
         ) : null}
       </div>
 

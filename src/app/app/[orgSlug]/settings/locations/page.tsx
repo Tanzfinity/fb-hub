@@ -201,7 +201,11 @@ export default async function LocationsPage({
                                   <ActionForm action={archiveDepartment} hideSuccess>
                                     <input type="hidden" name="orgSlug" value={slug} />
                                     <input type="hidden" name="departmentId" value={d.id} />
-                                    <SubmitButton variant="link" size="sm" className="h-8 px-2">
+                                    <SubmitButton
+                                      variant="link"
+                                      size="sm"
+                                      className="h-11 px-2 sm:h-8"
+                                    >
                                       {t("remove")}
                                     </SubmitButton>
                                   </ActionForm>
@@ -280,7 +284,11 @@ export default async function LocationsPage({
                                   <ActionForm action={archiveOutlet} hideSuccess>
                                     <input type="hidden" name="orgSlug" value={slug} />
                                     <input type="hidden" name="outletId" value={o.id} />
-                                    <SubmitButton variant="link" size="sm" className="h-8 px-2">
+                                    <SubmitButton
+                                      variant="link"
+                                      size="sm"
+                                      className="h-11 px-2 sm:h-8"
+                                    >
                                       {t("remove")}
                                     </SubmitButton>
                                   </ActionForm>

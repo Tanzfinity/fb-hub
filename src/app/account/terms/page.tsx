@@ -49,7 +49,9 @@ export default async function AcceptTermsPage({ searchParams }: PageProps<"/acco
         <Card>
           <CardHeader>
             <FileCheck2 className="text-primary mb-1 size-8" aria-hidden />
-            <h1 className="text-2xl leading-tight font-extrabold">{t("title")}</h1>
+            <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.025em] sm:text-[30px]">
+              {t("title")}
+            </h1>
             <CardDescription>{t("intro")}</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-5">

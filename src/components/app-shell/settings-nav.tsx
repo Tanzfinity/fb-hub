@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 export type SettingsNavItem = { href: string; label: string; exact?: boolean };
 
-/** Horizontal, scrollable pill navigation for the settings section. */
+/** Horizontal, scrollable pill navigation for the settings section, in the section-tab style (navy boards). */
 export function SettingsNav({ items, label }: { items: SettingsNavItem[]; label: string }) {
   const pathname = usePathname();
   return (
@@ -22,10 +22,10 @@ export function SettingsNav({ items, label }: { items: SettingsNavItem[]; label:
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex h-10 items-center rounded-md px-4 text-sm font-semibold whitespace-nowrap transition-colors",
+                  "flex h-11 items-center rounded-full px-4 text-sm whitespace-nowrap transition-colors sm:h-10",
                   active
-                    ? "bg-ink text-ink-foreground"
-                    : "border-foreground/15 text-muted-foreground hover:text-foreground border",
+                    ? "bg-hero text-hero-foreground font-bold"
+                    : "text-foreground hover:bg-surface-muted font-medium",
                 )}
               >
                 {item.label}
