@@ -303,3 +303,12 @@ Supersedes the Stage 2 phone header and tab bar below 768px (`phone-header.tsx`,
 - **Filter chips** use the section-tab pill style (chosen one turquoise, `aria-current` kept, chips wrap). Issues keeps the ink segmented switch.
 - **Approvals:** each kind is a section with an `h2`, its icon once and a count pill, then `ListRows` of two-line rows with decision pills; every field (send-back note, leave note, availability checkboxes and note) is kept. Phone targets are 44px (`h-11 sm:h-9`).
 - **Detail pages:** text in the 16px reading view (70 characters a line), details in a soft `bg-surface-muted` panel, comments on `ListRows`, actions as pills.
+
+### Page stages N5–N8 (navy boards, 08/12/2026)
+- **`SectionHeading`** (`src/components/ui/section-heading.tsx`): the `h2` of a page section at the card-title size (18px semibold), optional tinted icon, count pill, description and an action that wraps below on phones. Replaces the old `text-lg font-extrabold` section titles.
+- **`ListRow` `status`**: the row's status word as a pill before the chevron (Critical solid red, Overdue, High…). Urgent rows always carry it, so the tone is never the only signal; the Overview Key Priorities rows use it too.
+- **View switches** (changing the view of one page: Mine/Team/Done, Active/Resolved, Upcoming/Past, This property/All properties, stock filters) are `LinkTabs`: turquoise chip with a navy outline on a soft pill track, 44px on phones. **Section tabs** (pages of one area, including Settings via `SettingsNav`) are turquoise pills without a track. The hand-made ink chip rows are gone; ink stays only for the theme switch and the drag ghost.
+- **Card look for working panels:** checklist and audit question boxes, rota toolbars and panels, stock tiles and admin tiles use the card classes (`bg-surface shadow-card rounded-[20px] border border-(--card-edge)`). Nested bordered lists inside a card use the 16px list radius (`rounded-md`).
+- **Selected tiles** (choice tiles, `CheckboxTile`) fill with `tint`; in-card link rows hover on `surface-muted`.
+- **Print:** the dark token blocks apply on screens only, so every printout uses the light tokens. On-screen previews of print and poster pages sit in `.paper`, which restates the light values (tested to match `:root`).
+- **Standalone titles** (auth, onboarding, invite, verify, account) use the page-title size: 26px, 30px from 640px, semibold.
