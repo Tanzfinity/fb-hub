@@ -6,7 +6,8 @@
 -- runs cost nothing, a per-run cap, known providers and model shapes), immutability once
 -- closed, the live pause switch and monthly budget, who may read the status and spend, the
 -- hourly rate limit, request links, proposals, closing stale runs, the 90-day purge, the
--- server proof needed to start a live run, and providers that must match the run mode.
+-- server proof needed to start a live run (its own error code AIP01) and to give a live SOP
+-- answer, and providers that must match the run mode.
 -- Self-rolling-back. success → "AI CORE TESTS PASSED (n/n)". Development database only.
 do $t$
 declare
@@ -18,7 +19,7 @@ declare
   sfx text := substr(md5(random()::text), 1, 8);
   org_a uuid; org_b uuid; loc uuid; loc2 uuid; mm uuid; ms uuid;
   r1 uuid; k1 text; r2 uuid; k2 text; rb uuid; kb text; rq uuid; old_run uuid; stale uuid; fresh uuid;
-  n int; ok boolean; npass int := 0; total constant int := 20;
+  n int; ok boolean; npass int := 0; total constant int := 21;
   proof text := md5(random()::text) || md5(random()::text);
   st record;
   c_o text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal1')::text;
@@ -477,11 +478,11 @@ begin
   set local role authenticated;
   n := 0;
   begin perform public.ai_run_begin(org_a, 'copilot', loc, 'What needs my attention?', 'live', 1, null);
-  exception when insufficient_privilege then n := n + 1; end;
+  exception when sqlstate 'AIP01' then n := n + 1; end;
   begin perform public.ai_run_begin(org_a, 'copilot', loc, 'What needs my attention?', 'live', 1, null, 'x' || proof);
-  exception when insufficient_privilege then n := n + 1; end;
+  exception when sqlstate 'AIP01' then n := n + 1; end;
   begin perform public.ai_run_begin(org_a, 'copilot', loc, 'What needs my attention?', 'live', 1, null, left(proof, 31));
-  exception when insufficient_privilege then n := n + 1; end;
+  exception when sqlstate 'AIP01' then n := n + 1; end;
   select b.run_id into r2 from public.ai_run_begin(org_a, 'copilot', loc, 'What needs my attention?', 'practice', 1, null) b;
   select b.run_id into rq from public.ai_run_begin(org_a, 'copilot', loc, 'What needs my attention?', 'live', 1, null, proof) b;
   reset role;
@@ -489,7 +490,7 @@ begin
   perform set_config('request.jwt.claims', c_m, true);
   set local role authenticated;
   begin perform public.ai_run_begin(org_a, 'copilot', loc, 'What needs my attention?', 'live', 1, null, proof);
-  exception when insufficient_privilege then n := n + 1; end;
+  exception when sqlstate 'AIP01' then n := n + 1; end;
   reset role;
   if n <> 4 or r2 is null or rq is null then
     raise exception 'AI CORE TEST FAILED: C19 live run without the server proof (% of 4)', n;
@@ -523,6 +524,31 @@ begin
   if n <> 4 or not ok then
     raise exception 'AI CORE TEST FAILED: C20 provider must match the run mode (% of 4)', n;
   end if;
+  npass := npass + 1;
+
+  -- C21 Live SOP answers need the same proof: ai_live_proof_ok() is true only for the exact
+  -- proof while its hash is stored, only for people who may use the assistant in that
+  -- business, and never for anon
+  n := 0;
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  if public.ai_live_proof_ok(org_a, proof) then n := n + 1; end if;
+  if not public.ai_live_proof_ok(org_a, 'x' || proof) then n := n + 1; end if;
+  if not public.ai_live_proof_ok(org_a, null) then n := n + 1; end if;
+  perform set_config('request.jwt.claims', c_h, true);
+  begin perform public.ai_live_proof_ok(org_a, proof);
+  exception when insufficient_privilege then n := n + 1; end;
+  perform set_config('request.jwt.claims', c_b, true);
+  begin perform public.ai_live_proof_ok(org_a, proof);
+  exception when insufficient_privilege then n := n + 1; end;
+  reset role;
+  delete from private.ai_server_secret;
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  if not public.ai_live_proof_ok(org_a, proof) then n := n + 1; end if;
+  reset role;
+  if has_function_privilege('anon', 'public.ai_live_proof_ok(uuid, text)', 'execute') then n := n - 10; end if;
+  if n <> 6 then raise exception 'AI CORE TEST FAILED: C21 SOP live proof check (% of 6)', n; end if;
   npass := npass + 1;
 
   raise exception 'AI CORE TESTS PASSED (%/%)', npass, total;

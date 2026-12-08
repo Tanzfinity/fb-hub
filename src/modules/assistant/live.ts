@@ -48,8 +48,10 @@ export function isLiveConfigured(): boolean {
 export function sopLiveDecision(
   readStatus: () => Promise<CoreStatus>,
   question: string,
+  /** Whether the database accepts the server's proof (ai_live_proof_ok); false → practice. */
+  proof: () => Promise<boolean>,
 ): Promise<LiveDecision> {
-  return decideLive(readStatus, { question });
+  return decideLive(readStatus, { question, proof });
 }
 
 function client() {

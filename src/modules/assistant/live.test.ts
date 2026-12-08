@@ -33,7 +33,15 @@ describe("Live SOP answers and the switches", () => {
 
   it("go live only when every switch allows it", async () => {
     allOn();
-    expect((await sopLiveDecision(async () => ok, Q)).live).toBe(true);
+    expect(
+      (
+        await sopLiveDecision(
+          async () => ok,
+          Q,
+          async () => true,
+        )
+      ).live,
+    ).toBe(true);
     expect(isLiveConfigured()).toBe(true);
   });
 
@@ -46,7 +54,13 @@ describe("Live SOP answers and the switches", () => {
   ])("%s: practice mode, and the provider cannot be called at all", async (_n, flip) => {
     allOn();
     flip();
-    expect(await sopLiveDecision(async () => ok, Q)).toEqual({ live: false, reason: "flags" });
+    expect(
+      await sopLiveDecision(
+        async () => ok,
+        Q,
+        async () => true,
+      ),
+    ).toEqual({ live: false, reason: "flags" });
     expect(isLiveConfigured()).toBe(false);
     await expect(
       liveSopAnswer("How do I wash my hands?", [{ title: "Handwashing", body: "Use soap." }]),
@@ -59,9 +73,30 @@ describe("Live SOP answers and the switches", () => {
     ["business in practice mode", { liveMode: false }, "not_live"],
   ] as const)("%s: practice mode", async (_n, s, reason) => {
     allOn();
-    expect(await sopLiveDecision(async () => ({ ...ok, ...s }), Q)).toEqual({
+    expect(
+      await sopLiveDecision(
+        async () => ({ ...ok, ...s }),
+        Q,
+        async () => true,
+      ),
+    ).toEqual({
       live: false,
       reason,
+    });
+  });
+
+  // Third review (R3): with the stored proof missing or wrong, SOP answers stay in practice.
+  it("practice mode when the database does not accept the server's proof", async () => {
+    allOn();
+    expect(
+      await sopLiveDecision(
+        async () => ok,
+        Q,
+        async () => false,
+      ),
+    ).toEqual({
+      live: false,
+      reason: "proof",
     });
   });
 
@@ -72,7 +107,13 @@ describe("Live SOP answers and the switches", () => {
     ["Tom injured his hand, what do I do?"],
   ])("protected topic stays in practice mode: %s", async (q) => {
     allOn();
-    expect(await sopLiveDecision(async () => ok, q)).toEqual({
+    expect(
+      await sopLiveDecision(
+        async () => ok,
+        q,
+        async () => true,
+      ),
+    ).toEqual({
       live: false,
       reason: "protected_topic",
     });
@@ -80,8 +121,14 @@ describe("Live SOP answers and the switches", () => {
 
   it("an operational health question can still go live", async () => {
     allOn();
-    expect((await sopLiveDecision(async () => ok, "When is the health inspection?")).live).toBe(
-      true,
-    );
+    expect(
+      (
+        await sopLiveDecision(
+          async () => ok,
+          "When is the health inspection?",
+          async () => true,
+        )
+      ).live,
+    ).toBe(true);
   });
 });

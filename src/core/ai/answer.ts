@@ -63,9 +63,32 @@ export function parseModelAnswer(text: string): Statement[] | null {
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 // Dates, and times such as 14:30 or 14.30 (not money such as £12.50).
 const DATE_OR_TIME = /\d{1,2}\/\d{1,2}\/\d{2,4}|\d{4}-\d{2}-\d{2}|(?<!£\s?)\b\d{1,2}[:.]\d{2}\b/;
-// A number not glued after a letter (S1, B12) or another number's punctuation. What follows it
-// (a unit, a scale, "am") is read separately by tail(), so "9am", "20p" and "£5k" are figures.
-const DIGITS = /(?<![\p{L}\d.,/:])([-−]?)(£\s?)?(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)/gu;
+// Every run of digits is a figure, whatever comes before it: a letter or full stop ("c.40",
+// "x5", "approx.40"), or the other side of a fraction or ratio ("8/10", "3:1"). Dates and
+// times are caught before this, and source references (S1) are removed first. What follows a
+// number (a unit, a scale, "am") is read by tail(), so "9am", "20p" and "£5k" are figures too.
+const DIGITS = /(?<!\d)([-−]?)(£\s?)?(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)/gu;
+/** Source references the model cites in its text (S1, S12): not figures. */
+const SOURCE_REF = /\bS\d{1,2}\b/g;
+/**
+ * A range ("3-8", "3–8", "between 3 and 8", "from 3 to 8") is never traceable: records hold
+ * values, not ranges, even when both ends happen to be values.
+ */
+const RANGE =
+  /(?<![\d.])\d+(?:\.\d+)?\s*[-–—]\s*\d|\bbetween\s+[-−]?\d[\d.,]*\s+and\s+[-−]?\d|\bfrom\s+[-−]?\d[\d.,]*\s+to\s+[-−]?\d/giu;
+/** Proportions: a figure that needs a ratio-valued field ("half", "a quarter", "½"). */
+const PROPORTIONS: Record<string, number> = {
+  half: 0.5,
+  halves: 0.5,
+  quarter: 0.25,
+  quarters: 0.25,
+  "½": 0.5,
+  "¼": 0.25,
+  "¾": 0.75,
+  "⅓": 0.333,
+  "⅔": 0.667,
+};
+const PROPORTION = /\b(half|halves|quarters?)\b|[½¼¾⅓⅔]/giu;
 
 const NUMBER_WORDS: Record<string, number> = {
   zero: 0,
@@ -162,6 +185,7 @@ const UNIT_KEYS: { unit: RegExp; key: RegExp }[] = [
   { unit: /^(%|per ?cent|percent)$/i, key: /percent|pct|rate|ratio/i },
   { unit: /^(°c?|c|degrees?|celsius)$/i, key: /temp|celsius|degree|(^|_)c$/i },
   { unit: /^(x|fold)$/i, key: /ratio|factor|multiple/i },
+  { unit: /^fraction$/i, key: /ratio|share|proportion|fraction|percent|pct/i },
 ];
 /**
  * Money fields: by the project's convention money is stored as integer pence in a field whose
@@ -222,20 +246,39 @@ function tail(rest: string): { scale: number; unit: string | null; glued: boolea
  * included), numbers that run into a unit or scale ("9am", "20p", "40kg", "£5k", "1.2m", "3x"),
  * money, percentages, and numbers written in words (zero to twenty, the tens, dozen, hundred,
  * first to twentieth, couple, twice, doubled), with scale words (thousand, million) applied.
+ * Digits count whatever precedes them ("c.40", "x5" as a multiple, both sides of "8/10" and
+ * "3:1"); proportions ("half", "a quarter", "½") are figures; a range ("3-8", "between 3
+ * and 8") is a figure that can never be traced.
  * "Several" and "a few" are figures with no value. Ids, source references (S1), the phrase
  * "no one" and a "First," that starts a step are not figures. Dates and times written as
  * dates are handled by the guard.
  */
 export function figuresIn(text: string): Figure[] {
-  const clean = text.replace(UUID, " ");
+  const clean = text.replace(UUID, " ").replace(SOURCE_REF, " ");
   const out: { at: number; figure: Figure }[] = [];
+  for (const m of clean.matchAll(RANGE)) {
+    out.push({ at: m.index ?? 0, figure: { value: "", unit: "range" } });
+  }
+  for (const m of clean.matchAll(PROPORTION)) {
+    const value = PROPORTIONS[m[0].toLowerCase()];
+    out.push({ at: m.index ?? 0, figure: { value: normalise(value), unit: "fraction" } });
+  }
   for (const m of clean.matchAll(DIGITS)) {
     const at = m.index ?? 0;
     const sign = m[1] ? -1 : 1;
     const t = tail(clean.slice(at + m[0].length));
     const value = normalise(sign * Number(m[3].replace(/,/g, "")) * t.scale);
-    const unit = m[2] ? (t.unit === "time" ? "time" : "pounds") : t.unit;
-    out.push({ at, figure: { value, unit, glued: t.glued } });
+    // "x5" and "×5" state a multiple, like "5x".
+    const multiple =
+      !m[1] && !m[2] && /(^|[^\p{L}])[x×]$/u.test(clean.slice(Math.max(0, at - 2), at));
+    const unit = m[2]
+      ? t.unit === "time"
+        ? "time"
+        : "pounds"
+      : multiple && t.unit !== "time"
+        ? "x"
+        : t.unit;
+    out.push({ at, figure: { value, unit, glued: multiple || t.glued } });
   }
   for (const m of clean.matchAll(WORDS)) {
     const at = m.index ?? 0;
@@ -308,7 +351,7 @@ export type GuardContext = {
 };
 
 function supported(f: Figure, ev: Evidence, question: ReadonlySet<string>): boolean {
-  if (f.unit === "time" || f.unit === "vague") return false;
+  if (f.unit === "time" || f.unit === "vague" || f.unit === "range") return false;
   if (f.unit && /^(pounds?|£|gbp|pence|p)$/i.test(f.unit)) {
     const n = Number(f.value);
     const pence = /^(pence|p)$/i.test(f.unit) ? n : Math.round(n * 100);
@@ -320,7 +363,17 @@ function supported(f: Figure, ev: Evidence, question: ReadonlySet<string>): bool
   if (!keys) return false;
   const rule = f.unit ? UNIT_KEYS.find((u) => u.unit.test(f.unit!)) : undefined;
   if (rule) return [...keys].some((k) => rule.key.test(k));
-  if (f.glued && f.unit) return [...keys].some((k) => k.toLowerCase().includes(f.unit!));
+  if (f.glued && f.unit) {
+    // A one-letter unit not listed above ("3t", "3s") is never accepted; a longer one must
+    // be a whole word of the key ("40kg" needs a key such as waste_kg, not one containing "kg").
+    if (f.unit.length < 2) return false;
+    return [...keys].some((k) =>
+      k
+        .toLowerCase()
+        .split(/[^a-z0-9°]+/)
+        .includes(f.unit!),
+    );
+  }
   return true;
 }
 

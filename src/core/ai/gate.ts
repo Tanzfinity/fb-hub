@@ -12,7 +12,9 @@ import { isProtectedTopic } from "./topics";
  *  4. the business has chosen live answers;
  *  5. the business is not paused (ai_settings.core_paused);
  *  6. the business has budget left this month;
- *  7. (Copilot) the question is not about pay, HR or anyone's health.
+ *  7. the question is not about pay, HR or anyone's health;
+ *  8. the database accepts the server's proof (AI_CORE_RUN_SECRET against the stored hash):
+ *     checked by ai_run_begin() for Copilot runs and by ai_live_proof_ok() for SOP answers.
  *
  * Anything else, including a failure to read the business's status, means practice mode.
  * The database checks 4–6 again when a live run starts, and the provider client checks 1–3
@@ -20,14 +22,22 @@ import { isProtectedTopic } from "./topics";
  */
 
 export type LiveBlock =
-  "flags" | "protected_topic" | "not_live" | "paused" | "budget" | "status_unavailable";
+  "flags" | "protected_topic" | "not_live" | "paused" | "budget" | "status_unavailable" | "proof";
 
 export type LiveDecision =
   { live: true; remainingMillipence: number } | { live: false; reason: LiveBlock };
 
 export async function decideLive(
   readStatus: () => Promise<CoreStatus>,
-  options: { question?: string; flags?: boolean } = {},
+  options: {
+    question?: string;
+    flags?: boolean;
+    /**
+     * For live calls that do not start an AI run (SOP answers): whether the database accepts
+     * the server's proof. A Copilot run is checked by ai_run_begin() instead.
+     */
+    proof?: () => Promise<boolean>;
+  } = {},
 ): Promise<LiveDecision> {
   if (!(options.flags ?? liveAvailable())) return { live: false, reason: "flags" };
   if (options.question !== undefined && isProtectedTopic(options.question)) {
@@ -49,5 +59,14 @@ export async function decideLive(
       ? Number.POSITIVE_INFINITY
       : s.monthlyBudgetPence * 1000 - s.usedMillipence;
   if (remaining <= 0) return { live: false, reason: "budget" };
+  if (options.proof) {
+    let accepted = false;
+    try {
+      accepted = await options.proof();
+    } catch {
+      accepted = false;
+    }
+    if (!accepted) return { live: false, reason: "proof" };
+  }
   return { live: true, remainingMillipence: remaining };
 }

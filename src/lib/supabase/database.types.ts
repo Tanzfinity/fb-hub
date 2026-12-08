@@ -1404,6 +1404,10 @@ export type Database = {
         Args: { p_organisation_id: string; p_paused: boolean; p_monthly_budget_pence: number };
         Returns: undefined;
       };
+      ai_live_proof_ok: {
+        Args: { p_organisation_id: string; p_server_proof: string | null };
+        Returns: boolean;
+      };
       ai_run_begin: {
         Args: {
           p_organisation_id: string; p_kind: string; p_location_id: string | null; p_question: string | null;

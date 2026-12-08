@@ -134,8 +134,14 @@ async function begin(
   try {
     return { runId: await deps.audit.beginRun({ ...run, mode }), mode };
   } catch (e) {
-    // A live run refused for budget or pause still gets a practice answer.
-    if (mode === "live" && e instanceof AiRunRefused && e.kind === "limit") {
+    // A live run refused for budget or pause, or because the database does not accept the
+    // server's proof (an activation slip or a rotation half done), still gets a practice answer.
+    if (
+      mode === "live" &&
+      e instanceof AiRunRefused &&
+      (e.kind === "limit" || e.kind === "proof")
+    ) {
+      if (e.kind === "proof") (deps.log ?? noLog).error("ai.live_proof_refused", { kind });
       return { runId: await deps.audit.beginRun({ ...run, mode: "practice" }), mode: "practice" };
     }
     throw e;
