@@ -43,7 +43,7 @@ export function AccountMenu({
   organisations: { id: string; name: string; slug: string }[];
   currentOrgId: string;
   showSecurity: boolean;
-  /** Workspace pages kept out of the top tabs (properties, settings, help). */
+  /** Extra workspace pages to list (the shell shows Properties, Settings and Help in the sidebar foot instead). */
   links?: NavItem[];
   labels: AccountMenuLabels;
 }) {

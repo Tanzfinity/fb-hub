@@ -212,7 +212,7 @@ const SHOTS = [
       await chooseProperty(page, "Oakmere Brasserie");
     },
     markers: (page) => [
-      page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Rota & leave" }),
+      page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Rota" }),
       page.locator("select:visible").first(),
       page
         .getByRole("link", { name: "Next week" })

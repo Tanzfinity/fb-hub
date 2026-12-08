@@ -2,11 +2,23 @@
 
 import { useId, useRef, useTransition } from "react";
 import { usePathname } from "next/navigation";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, MapPin } from "lucide-react";
 import { setCurrentProperty } from "@/core/property-actions";
 import { initialsOf } from "./initials";
 
 /* ---------- Property switch ---------- */
+
+/** The one property someone works at (no switch needed): a long name is cut short, in full as a title. */
+export function PropertyName({ name }: { name: string }) {
+  return (
+    <p className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-sm">
+      <MapPin className="size-4 shrink-0" aria-hidden />
+      <span className="truncate font-semibold" title={name}>
+        {name}
+      </span>
+    </p>
+  );
+}
 
 const ALL = "all";
 
@@ -35,14 +47,14 @@ export function PropertySelect({
   overviewHref: string;
 }) {
   const form = useRef<HTMLFormElement>(null);
-  // Two copies render (phone header, desktop context row), so the id is per instance.
+  // The id is per instance, in case the picker is rendered more than once.
   const selectId = useId();
   const [pending, startTransition] = useTransition();
   const pathname = usePathname();
   const offerAll = properties.length > 1 && pathname === overviewHref;
   const value = offerAll && scopeAll ? ALL : current;
-  const chip =
-    value === ALL ? allInitials : initialsOf(properties.find((p) => p.id === value)?.name ?? "");
+  const shown = value === ALL ? allLabel : (properties.find((p) => p.id === value)?.name ?? "");
+  const chip = value === ALL ? allInitials : initialsOf(shown);
   return (
     <form
       ref={form}
@@ -54,7 +66,7 @@ export function PropertySelect({
       <label htmlFor={selectId} className="sr-only">
         {label}
       </label>
-      <div className="border-input bg-surface-muted hover:bg-tint lg:bg-surface lg:hover:bg-surface-muted relative flex h-11 min-w-0 items-center rounded-full border">
+      <div className="border-input bg-surface-muted hover:bg-tint md:bg-surface md:hover:bg-surface-muted relative flex h-11 min-w-0 items-center rounded-full border">
         <span
           aria-hidden
           className="bg-ink text-ink-foreground pointer-events-none absolute left-1.5 hidden size-8 items-center justify-center rounded-full text-xs font-extrabold sm:flex"
@@ -66,6 +78,8 @@ export function PropertySelect({
           id={selectId}
           name="propertyId"
           defaultValue={value}
+          // A long name is cut short in the box; the title gives it in full.
+          title={shown}
           onChange={() => form.current?.requestSubmit()}
           className="text-foreground h-full max-w-64 min-w-0 cursor-pointer appearance-none truncate rounded-full bg-transparent pr-9 pl-4 text-sm font-bold sm:pl-12"
         >

@@ -19,13 +19,25 @@ export function LogoMark({ className }: { className?: string }) {
   );
 }
 
-/** Wordmark: heavy "Taventra" with a light "Hub" — the mixed-weight signature of the brand. */
-export function Logo({ className }: { className?: string }) {
+/**
+ * Wordmark: heavy "Taventra" with "Hub". On the navy sidebar ("sidebar") "Hub" is turquoise and
+ * bold, as on the approved boards; elsewhere it is light. "Hub" is always shown.
+ */
+export function Logo({
+  className,
+  tone = "default",
+}: {
+  className?: string;
+  tone?: "default" | "sidebar";
+}) {
   return (
     <span className={cn("inline-flex items-center gap-2.5", className)}>
       <LogoMark />
-      <span className="font-display text-xl tracking-tight">
-        <span className="font-extrabold">Taventra</span> <span className="font-light">Hub</span>
+      <span
+        className={cn("font-display tracking-tight", tone === "sidebar" ? "text-2xl" : "text-xl")}
+      >
+        <span className="font-extrabold">Taventra</span>{" "}
+        <span className={tone === "sidebar" ? "text-accent font-bold" : "font-light"}>Hub</span>
       </span>
     </span>
   );

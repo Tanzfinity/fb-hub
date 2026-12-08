@@ -7,7 +7,7 @@ const items: JumpItem[] = [
   { label: "Food safety", href: "/fs", group: "Safety" },
   { label: "Allergens", href: "/al", group: "Safety" },
   { label: "Audits", href: "/au", group: "Safety" },
-  { label: "Rota & leave", href: "/r", group: "People" },
+  { label: "Rota", href: "/r", group: "People" },
   { label: "Timesheets", href: "/ts", group: "People" },
   { label: "Clock in", href: "/c", group: "People" },
   { label: "Team", href: "/tm", group: "People" },
@@ -18,7 +18,7 @@ const labels = (list: JumpItem[]) => list.map((i) => i.label);
 
 describe("filterPages", () => {
   it("puts label-prefix matches first", () => {
-    expect(labels(filterPages(items, "rot"))[0]).toBe("Rota & leave");
+    expect(labels(filterPages(items, "rot"))[0]).toBe("Rota");
     expect(labels(filterPages(items, "ti"))).toEqual(["Timesheets"]);
   });
 
@@ -28,7 +28,7 @@ describe("filterPages", () => {
 
   it("ranks prefix, then contains, then group, keeping order otherwise", () => {
     expect(labels(filterPages(items, "co"))).toEqual(["Control room"]);
-    expect(labels(filterPages(items, "ROTA"))).toEqual(["Rota & leave"]);
+    expect(labels(filterPages(items, "ROTA"))).toEqual(["Rota"]);
     expect(labels(filterPages(items, "e")).slice(0, 2)).toEqual(["Overview", "Checklists & tasks"]);
   });
 

@@ -1,0 +1,136 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { Sidebar } from "./sidebar";
+import { testNavModel as model } from "./test-nav-model";
+
+let pathname = "/app/x/rota";
+vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
+
+const LONG_NAME = "Alexandra Constantinescu-Whitfield-Montgomery of Oakmere";
+const html = () =>
+  renderToStaticMarkup(
+    <Sidebar
+      model={model}
+      home="/app/x"
+      person={{ name: LONG_NAME, role: "Duty Manager", initials: "AC" }}
+      labels={{ main: "Main", newTab: "(opens in a new tab)" }}
+    />,
+  );
+
+/** The <button> whose text includes this label. */
+function buttonFor(markup: string, label: string) {
+  return (
+    markup.match(
+      new RegExp(`<button[^>]*>(?:(?!</button>).)*>${label}<(?:(?!</button>).)*</button>`),
+    )?.[0] ?? ""
+  );
+}
+const listFor = (markup: string, id: string) =>
+  markup.match(new RegExp(`<ul[^>]*id="${id}"[^>]*>(?:(?!</ul>).)*</ul>`))?.[0] ?? "";
+
+const groups = model.entries.flatMap((e) => (e.kind === "group" ? [e] : []));
+
+describe("Sidebar", () => {
+  it("is a 262 px navy column with a turquoise focus ring, hidden in print and below 1280 px", () => {
+    const root = html().match(/^<div[^>]*>/)?.[0] ?? "";
+    expect(root).toContain("data-sidebar");
+    expect(root).toContain("w-[262px]");
+    expect(root).toContain("bg-sidebar");
+    expect(root).toContain("text-sidebar-foreground");
+    expect(root).toContain("[--ring:var(--accent)]");
+    expect(root).toContain("print:hidden");
+    expect(root).toMatch(/\bhidden\b/);
+    expect(root).toContain("xl:flex");
+    expect(root).toContain("sticky");
+    expect(root).toContain("h-dvh");
+  });
+
+  it("shows the brand: the current mark and Taventra Hub, with Hub in turquoise", () => {
+    const markup = html();
+    expect(markup).toMatch(/<a [^>]*href="\/app\/x"[^>]*>.*<svg/);
+    expect(markup).toMatch(/Taventra/);
+    expect(markup).toMatch(/<span class="[^"]*text-accent[^"]*">Hub<\/span>/);
+  });
+
+  it("lists Overview, then the groups, then the single pages, in one main landmark", () => {
+    const markup = html();
+    expect(markup.match(/<nav [^>]*aria-label="Main"/g)).toHaveLength(1);
+    const order = [
+      "overview",
+      ...model.entries.map((e) => (e.kind === "group" ? e.label : e.item.label)),
+      ...model.singles.map((i) => i.label),
+    ];
+    let at = -1;
+    for (const label of order) {
+      const next = markup.indexOf(`>${label}<`, at + 1);
+      expect(next, label).toBeGreaterThan(at);
+      at = next;
+    }
+  });
+
+  it("makes each group a button with a chevron and aria-expanded; the current page's group is open", () => {
+    const markup = html();
+    expect(groups.length).toBeGreaterThan(2);
+    for (const g of groups) {
+      const button = buttonFor(markup, g.label);
+      expect(button, g.label).toContain(`aria-expanded="${g.key === "people"}"`);
+      expect(button).toContain("<svg");
+      const id = button.match(/aria-controls="([^"]+)"/)?.[1] ?? "missing";
+      const list = listFor(markup, id);
+      for (const item of g.items) expect(list).toContain(`href="${item.href}"`);
+      if (g.key === "people") expect(list).not.toMatch(/^<ul[^>]*hidden/);
+      else expect(list).toMatch(/^<ul[^>]*hidden/);
+    }
+  });
+
+  it("marks the current page as a turquoise pill with navy text and icon", () => {
+    const current = html().match(/<a [^>]*aria-current="page"[^>]*>/g) ?? [];
+    expect(current).toHaveLength(1);
+    expect(current[0]).toContain('href="/app/x/rota"');
+    expect(current[0]).toContain("bg-sidebar-active");
+    expect(current[0]).toContain("text-sidebar-active-foreground");
+  });
+
+  it("keeps the approvals count, spoken and shown", () => {
+    const markup = html();
+    expect(markup).toContain('<span class="sr-only"> (13)</span>');
+    expect(markup).toMatch(/<span aria-hidden="true" class="[^"]*"[^>]*>13<\/span>/);
+  });
+
+  it("scrolls the menu on its own and pins the foot: Properties, Settings, Help, then the person", () => {
+    const markup = html();
+    expect(markup).toMatch(/<div [^>]*data-sidebar-menu[^>]*class="[^"]*overflow-y-auto/);
+    const foot = markup.slice(markup.indexOf("data-sidebar-foot"));
+    expect(foot).not.toBe("");
+    expect(model.footer.map((i) => i.label)).toEqual(["properties", "settings", "help"]);
+    let at = -1;
+    for (const item of model.footer) {
+      const next = foot.indexOf(`href="${item.href}"`);
+      expect(next, item.label).toBeGreaterThan(at);
+      at = next;
+    }
+    expect(foot.indexOf(LONG_NAME)).toBeGreaterThan(at);
+    expect(foot).toContain("Duty Manager");
+    // Help opens in a new tab and says so.
+    expect(foot).toMatch(/<a [^>]*target="_blank"[^>]*href="\/help"/);
+    expect(foot).toContain("(opens in a new tab)");
+    // Footer pages are not repeated in the scrolling menu.
+    const menu = markup.slice(0, markup.indexOf("data-sidebar-foot"));
+    for (const item of model.footer) expect(menu).not.toContain(`href="${item.href}"`);
+  });
+
+  it("truncates a long name with its full text as a title", () => {
+    expect(html()).toMatch(new RegExp(`<p [^>]*class="[^"]*truncate[^"]*" title="${LONG_NAME}"`));
+  });
+
+  it("opens whichever group holds the current page", () => {
+    pathname = "/app/x/issues";
+    try {
+      const markup = html();
+      expect(buttonFor(markup, "Operations")).toContain('aria-expanded="true"');
+      expect(buttonFor(markup, "People")).toContain('aria-expanded="false"');
+    } finally {
+      pathname = "/app/x/rota";
+    }
+  });
+});

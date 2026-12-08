@@ -1,18 +1,19 @@
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { Bell, LogOut, MapPin, Search } from "lucide-react";
-import { Logo, LogoMark } from "@/components/brand/logo";
+import { Bell, CalendarDays, LogOut, Search } from "lucide-react";
+import { LogoMark } from "@/components/brand/logo";
 import { SignOutForm } from "@/components/push/sign-out-form";
 import { isFrontline, type OrganisationSummary, type Workspace } from "@/core/tenancy";
 import type { Property } from "@/core/properties";
 import { formatDateTime, formatLongDate } from "@/core/time";
 import { AccountMenu } from "./account-menu";
-import { JumpBox, SearchPopover } from "./jump-box";
+import { SearchPopover } from "./jump-box";
 import { buildManagerTabs, buildNav, buildStaffTabs } from "./nav-items";
 import { flattenNav } from "./nav-model";
 import { initialsOf } from "./initials";
-import { PropertySelect } from "./shell-controls";
-import { TopTabs } from "./top-tabs";
+import { PropertyName, PropertySelect } from "./shell-controls";
+import { Sidebar } from "./sidebar";
+import { NavRail } from "./nav-rail";
 import { BottomTabLink, type NavItem } from "./nav-link";
 
 /**
@@ -41,6 +42,7 @@ export async function AppShell({
   const t = await getTranslations("app");
   const tc = await getTranslations("common");
   const tl = await getTranslations("legal");
+  const tb = await getTranslations("brand");
   const base = `/app/${workspace.organisation.slug}`;
 
   const nav = await buildNav(workspace);
@@ -84,20 +86,29 @@ export async function AppShell({
         overviewHref={base}
       />
     ) : (
-      <p className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-sm">
-        <MapPin className="size-4 shrink-0" aria-hidden />
-        <span className="truncate font-semibold">{property?.name ?? t("noProperties")}</span>
-      </p>
+      <PropertyName name={property?.name ?? t("noProperties")} />
     );
 
   return (
-    // Phones: edge-to-edge ground. Desktop: the app floats in one rounded panel on the ground.
-    <div className="flex min-h-full flex-1 flex-col lg:p-4 xl:p-6 print:p-0">
-      <div className="lg:bg-frame lg:shadow-frame flex min-w-0 flex-1 flex-col lg:mx-auto lg:w-full lg:max-w-[1320px] lg:rounded-[32px] print:shadow-none">
+    // Phones: edge-to-edge ground with a bottom bar. 768 px up: the navy rail (to 1279 px) or the
+    // navy sidebar (1280 px up) flush left, and the page on the ground beside it.
+    <div className="flex min-h-full flex-1">
+      <Sidebar
+        model={nav}
+        home={base}
+        person={{ name: displayName, role: workspace.role.name, initials: initialsOf(displayName) }}
+        labels={{ main: t("nav.mainLabel"), newTab: t("nav.opensInNewTab") }}
+      />
+      <NavRail
+        model={nav}
+        home={base}
+        labels={{ main: t("nav.mainLabel"), brand: tb("name"), newTab: t("nav.opensInNewTab") }}
+      />
+      <div className="flex min-w-0 flex-1 flex-col">
         {workspace.organisation.is_demo ? (
           <div
             data-demo-banner
-            className="bg-accent text-accent-foreground flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-sm sm:px-8 lg:rounded-t-[32px]"
+            className="bg-accent text-accent-foreground flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-sm sm:px-8"
           >
             {workspace.organisation.demo_expires_at ? (
               <>
@@ -124,35 +135,19 @@ export async function AppShell({
             </SignOutForm>
           </div>
         ) : null}
-        {/* Top bar */}
-        <header className="border-border bg-surface lg:bg-frame/90 sticky top-0 z-20 flex h-16 items-center gap-2 border-b px-4 backdrop-blur sm:gap-3 sm:px-8 lg:h-20 lg:gap-4 lg:rounded-t-[32px] lg:border-transparent lg:px-6 print:hidden">
-          <Link href={base} className="shrink-0" aria-label={workspace.organisation.name}>
-            <span className="2xl:hidden">
-              <LogoMark />
-            </span>
-            <span className="hidden 2xl:inline">
-              <Logo />
-            </span>
+        {/* Top bar. Phones: logo, property, search, alerts, sign out. 768 px up (board): property,
+            today's date, search, alerts and the account menu. */}
+        <header className="border-border bg-surface sticky top-0 z-20 flex h-16 items-center gap-2 border-b px-4 sm:gap-3 sm:px-8 md:h-20 md:gap-4 print:hidden">
+          <Link href={base} className="shrink-0 md:hidden" aria-label={workspace.organisation.name}>
+            <LogoMark />
           </Link>
-          <div className="flex min-w-0 flex-1 items-center lg:hidden">{propertyPicker}</div>
-          <div className="hidden min-w-0 flex-1 justify-center-safe lg:flex">
-            <TopTabs
-              model={nav}
-              labels={{
-                main: t("nav.mainLabel"),
-                more: t("nav.more"),
-                showGroup: t.raw("nav.showGroup") as string,
-              }}
-            />
-          </div>
-          <JumpBox
-            className="hidden md:block lg:hidden"
-            items={jumpItems}
-            searchAction={`${base}/search`}
-            labels={jumpLabels}
-          />
+          <div className="flex min-w-0 flex-1 items-center">{propertyPicker}</div>
+          <p className="text-foreground hidden shrink-0 items-center gap-2 text-sm font-semibold whitespace-nowrap md:flex">
+            <CalendarDays className="text-muted-foreground size-5" aria-hidden />
+            {formatLongDate(new Date())}
+          </p>
           <SearchPopover
-            className="hidden lg:block"
+            className="hidden md:block"
             buttonLabel={t("search.label")}
             items={jumpItems}
             searchAction={`${base}/search`}
@@ -180,7 +175,7 @@ export async function AppShell({
               </span>
             ) : null}
           </Link>
-          <div className="hidden lg:block">
+          <div className="hidden md:block">
             <AccountMenu
               initials={initialsOf(displayName)}
               name={displayName}
@@ -188,7 +183,6 @@ export async function AppShell({
               organisations={organisations}
               currentOrgId={workspace.organisation.id}
               showSecurity={!workspace.user.isAnonymous}
-              links={nav.footer}
               labels={{
                 account: t("account.label"),
                 security: tc("security"),
@@ -200,7 +194,7 @@ export async function AppShell({
               }}
             />
           </div>
-          <SignOutForm className="lg:hidden">
+          <SignOutForm className="md:hidden">
             <button
               type="submit"
               className="text-foreground border-border bg-surface hover:bg-surface-muted flex size-11 items-center justify-center rounded-full border"
@@ -211,29 +205,24 @@ export async function AppShell({
           </SignOutForm>
         </header>
 
-        {/* Desktop context row: today's date and the business picker */}
-        <div className="hidden items-center justify-between gap-4 px-8 pt-1 pb-2 lg:flex print:hidden">
-          <p className="text-muted-foreground text-sm font-medium">{formatLongDate(new Date())}</p>
-          <div className="flex min-w-0 items-center">{propertyPicker}</div>
-        </div>
-
         <main
           id="main"
-          className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:px-8 lg:max-w-none lg:pt-4 lg:pb-10"
+          className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:px-8 md:max-w-[1280px] md:pt-8 md:pb-10"
         >
           {children}
         </main>
-
-        {/* Mobile bottom navigation */}
-        <nav
-          aria-label={t("nav.mainLabel")}
-          className="border-border bg-surface fixed inset-x-3 bottom-[calc(0.875rem+env(safe-area-inset-bottom))] z-20 flex h-[66px] items-stretch gap-0.5 rounded-[22px] border p-1 shadow-lg lg:hidden print:hidden"
-        >
-          {mobileItems.map((item) => (
-            <BottomTabLink key={item.href} item={item} />
-          ))}
-        </nav>
       </div>
+
+      {/* Phone bottom navigation (below 768 px) */}
+      <nav
+        data-bottom-bar
+        aria-label={t("nav.mainLabel")}
+        className="border-border bg-surface fixed inset-x-3 bottom-[calc(0.875rem+env(safe-area-inset-bottom))] z-20 flex h-[66px] items-stretch gap-0.5 rounded-[22px] border p-1 shadow-lg md:hidden print:hidden"
+      >
+        {mobileItems.map((item) => (
+          <BottomTabLink key={item.href} item={item} />
+        ))}
+      </nav>
     </div>
   );
 }

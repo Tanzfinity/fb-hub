@@ -94,6 +94,12 @@ export type NavItem = {
   external?: boolean;
 };
 
+/** A navigation icon by name (names cross from server components as plain strings). */
+export function NavIcon({ name, className }: { name: NavItem["icon"]; className?: string }) {
+  const Icon = ICONS[name];
+  return Icon ? <Icon className={className} aria-hidden /> : null;
+}
+
 function useIsActive(item: NavItem) {
   return isNavItemActive(item, usePathname());
 }
@@ -101,11 +107,11 @@ function useIsActive(item: NavItem) {
 /** The current page: a turquoise pill with dark ink (never white text on turquoise). */
 const CURRENT_PILL = "bg-hero text-hero-foreground font-bold";
 
-function ExternalNote({ item, newTab }: { item: NavItem; newTab?: string }) {
+export function ExternalNote({ item, newTab }: { item: NavItem; newTab?: string }) {
   return item.external && newTab ? <span className="sr-only"> {newTab}</span> : null;
 }
 
-const externalProps = (item: NavItem) =>
+export const externalProps = (item: NavItem) =>
   item.external ? { target: "_blank", rel: "noopener" } : undefined;
 
 /** A page as a full-width row in a list (More, Me): icon, label and any count. */
@@ -174,35 +180,7 @@ export function BottomTabLink({ item }: { item: NavItem }) {
   );
 }
 
-/** A pill in the desktop top tabs: pinned pages and one-page groups. */
-export function TopTabLink({ item }: { item: NavItem }) {
-  const active = useIsActive(item);
-  return (
-    <Link
-      href={item.href}
-      aria-current={active ? "page" : undefined}
-      className={cn(
-        "inline-flex h-10 items-center gap-2 rounded-full px-3 text-sm whitespace-nowrap transition-colors",
-        active ? CURRENT_PILL : "text-foreground hover:bg-surface-muted font-medium",
-      )}
-    >
-      <span>
-        {item.short ?? item.label}
-        {item.badge ? <span className="sr-only"> ({item.badge})</span> : null}
-      </span>
-      {item.badge ? (
-        <span
-          aria-hidden
-          className="bg-ink text-ink-foreground min-w-6 rounded-full px-2 text-center text-xs leading-5 font-bold tabular-nums"
-        >
-          {item.badge > 99 ? "99+" : item.badge}
-        </span>
-      ) : null}
-    </Link>
-  );
-}
-
-/** A page inside a top-tab panel. */
+/** A page inside a pop-up panel (the account menu, a rail fly-out). */
 export function TopPanelLink({ item, newTab }: { item: NavItem; newTab?: string }) {
   const active = useIsActive(item);
   const Icon = ICONS[item.icon];

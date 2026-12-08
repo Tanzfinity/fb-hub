@@ -481,7 +481,7 @@
       "approvals": "Approvals",
       "overviewShort": "Overview",
       "reports": "Reports",
-      "rota": "Rota & leave",
+      "rota": "Rota",
       "clock": "Clock in",
       "timesheets": "Timesheets",
       "allergens": "Allergens",
@@ -492,7 +492,6 @@
       "events": "Events",
       "help": "Help",
       "opensInNewTab": "(opens in a new tab)",
-      "showGroup": "Show {group} pages",
       "mainLabel": "Main",
       "managerAssistant": "Manager Assistant"
     },
@@ -5180,8 +5179,8 @@
         "steps": {
           "open": {
             "title": "Open the rota for the right week",
-            "body": "Choose <b>People</b>, then <b>Rota & leave</b> <m>1</m> in the menu, and check the property <m>2</m>. Use the arrows <m>3</m> to move between weeks. <b>Week</b> <m>4</m>, <b>Day</b>, <b>2 weeks</b> and <b>Month</b> change the view.",
-            "alt": "The rota on a computer, with Rota & leave in the menu, the property switch, the next week arrow and the Week view highlighted."
+            "body": "Choose <b>People</b>, then <b>Rota</b> <m>1</m> in the menu, and check the property <m>2</m>. Use the arrows <m>3</m> to move between weeks. <b>Week</b> <m>4</m>, <b>Day</b>, <b>2 weeks</b> and <b>Month</b> change the view.",
+            "alt": "The rota on a computer, with Rota in the menu, the property switch, the next week arrow and the Week view highlighted."
           },
           "add": {
             "title": "Add a shift",
@@ -5636,7 +5635,7 @@
         "steps": {
           "shifts": {
             "title": "See your shifts",
-            "body": "Open <b>People</b>, then <b>Rota & leave</b>, and <b>My shifts</b>. <b>Upcoming shifts</b> <m>1</m> lists when and where you are working. <b>My time</b> <m>2</m> shows the time you clocked for the last two weeks.",
+            "body": "Open <b>People</b>, then <b>Rota</b>, and <b>My shifts</b>. <b>Upcoming shifts</b> <m>1</m> lists when and where you are working. <b>My time</b> <m>2</m> shows the time you clocked for the last two weeks.",
             "alt": "My shifts on a phone, with Upcoming shifts and My time highlighted."
           },
           "leave": {

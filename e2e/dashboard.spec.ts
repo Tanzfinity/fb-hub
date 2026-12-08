@@ -93,13 +93,14 @@ test("Dashboard: menu groups, jump box, overview, small screen and accessibility
     await page.goto(`/app/${slug}`);
   });
 
-  await test.step("the People tab opens its panel and Escape closes it", async () => {
+  await test.step("the People group in the sidebar opens and closes from its button", async () => {
     const people = menu.getByRole("button", { name: "People" });
     await people.click();
     await expect(people).toHaveAttribute("aria-expanded", "true");
     await expect(menu.getByRole("link", { name: "Timesheets" })).toBeVisible();
-    await page.keyboard.press("Escape");
+    await people.press("Enter");
     await expect(people).toHaveAttribute("aria-expanded", "false");
+    await expect(menu.getByRole("link", { name: "Timesheets" })).toBeHidden();
     await expect(people).toBeFocused();
   });
 
