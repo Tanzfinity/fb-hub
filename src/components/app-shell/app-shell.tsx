@@ -7,8 +7,8 @@ import type { Property } from "@/core/properties";
 import { formatDateTime, formatLongDate } from "@/core/time";
 import { AccountMenu } from "./account-menu";
 import { SearchPopover } from "./jump-box";
-import { buildNav } from "./nav-items";
-import { flattenNav } from "./nav-model";
+import { buildNav, navGroupLabels } from "./nav-items";
+import { jumpPages } from "./more-sections";
 import { initialsOf } from "./initials";
 import { PropertyName, PropertySelect } from "./shell-controls";
 import { Sidebar } from "./sidebar";
@@ -58,17 +58,9 @@ export async function AppShell({
     more: t("nav.more"),
   });
 
-  // Pages for the jump box, with their group's name so "safety" finds Allergens.
-  const groupOf = new Map(
-    nav.entries.flatMap((e) =>
-      e.kind === "group" ? e.items.map((i) => [i.href, e.label] as const) : [],
-    ),
-  );
-  const jumpItems = flattenNav(nav).map((i) => ({
-    label: i.label,
-    href: i.href,
-    group: groupOf.get(i.href),
-  }));
+  // Pages for the jump box, with their group's name (one-page groups too, as on the More page),
+  // so "safety" finds Allergens and "rooms" finds Maintenance.
+  const jumpItems = jumpPages(nav, await navGroupLabels());
 
   const displayName = workspace.user.fullName ?? workspace.user.email ?? "";
   const jumpLabels = {
@@ -179,7 +171,7 @@ export async function AppShell({
         />
         <PhoneContext>{propertyPicker("navy")}</PhoneContext>
         {/* Top bar from 768 px (board): property, today's date, search, alerts and the account menu. */}
-        <header className="border-border bg-surface sticky top-0 z-20 hidden h-16 items-center gap-2 border-b px-4 sm:gap-3 sm:px-8 md:flex md:h-20 md:gap-4 print:hidden">
+        <header className="border-border bg-surface sticky top-0 z-20 hidden h-(--app-header-h) items-center gap-2 border-b px-4 sm:gap-3 sm:px-8 md:flex md:gap-4 print:hidden">
           <div className="flex min-w-0 flex-1 items-center">{propertyPicker()}</div>
           <p className="text-foreground hidden shrink-0 items-center gap-2 text-sm font-semibold whitespace-nowrap md:flex">
             <CalendarDays className="text-muted-foreground size-5" aria-hidden />

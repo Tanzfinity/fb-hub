@@ -246,7 +246,7 @@ export function AuditRunner({
       ) : null}
 
       <div
-        className="bg-surface border-border sticky top-16 z-10 rounded-md border p-3 shadow-sm"
+        className="bg-surface border-border sticky top-(--app-header-h) z-10 rounded-md border p-3 shadow-sm"
         aria-live="polite"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-semibold">

@@ -242,7 +242,7 @@ export function ChecklistRunner({
       {syncMessage ? <Alert tone="success">{syncMessage}</Alert> : null}
 
       <div
-        className="bg-surface border-border sticky top-16 z-10 rounded-md border p-3 shadow-sm"
+        className="bg-surface border-border sticky top-(--app-header-h) z-10 rounded-md border p-3 shadow-sm"
         aria-live="polite"
       >
         <div className="flex items-center justify-between text-sm font-semibold">

@@ -3,10 +3,10 @@ import { filterPages, jumpPopup, type JumpItem } from "./jump-filter";
 
 const items: JumpItem[] = [
   { label: "Overview", href: "/o" },
-  { label: "Checklists & tasks", href: "/t", group: "Shift" },
-  { label: "Food safety", href: "/fs", group: "Safety" },
-  { label: "Allergens", href: "/al", group: "Safety" },
-  { label: "Audits", href: "/au", group: "Safety" },
+  { label: "Checklists", href: "/t", group: "Operations" },
+  { label: "Allergens", href: "/al", group: "F&B" },
+  { label: "Food safety", href: "/fs", group: "Safety & Compliance" },
+  { label: "Audits", href: "/au", group: "Safety & Compliance" },
   { label: "Rota", href: "/r", group: "People" },
   { label: "Timesheets", href: "/ts", group: "People" },
   { label: "Clock in", href: "/c", group: "People" },
@@ -19,17 +19,18 @@ const labels = (list: JumpItem[]) => list.map((i) => i.label);
 describe("filterPages", () => {
   it("puts label-prefix matches first", () => {
     expect(labels(filterPages(items, "rot"))[0]).toBe("Rota");
-    expect(labels(filterPages(items, "ti"))).toEqual(["Timesheets"]);
+    // "Operations" holds "ti", so Checklists follows on its group.
+    expect(labels(filterPages(items, "ti"))).toEqual(["Timesheets", "Checklists"]);
   });
 
   it("ranks a label match before pages in a matching group", () => {
-    expect(labels(filterPages(items, "safety"))).toEqual(["Food safety", "Allergens", "Audits"]);
+    expect(labels(filterPages(items, "safety"))).toEqual(["Food safety", "Audits"]);
   });
 
   it("ranks prefix, then contains, then group, keeping order otherwise", () => {
-    expect(labels(filterPages(items, "co"))).toEqual(["Control room"]);
+    expect(labels(filterPages(items, "co"))).toEqual(["Control room", "Food safety", "Audits"]);
     expect(labels(filterPages(items, "ROTA"))).toEqual(["Rota"]);
-    expect(labels(filterPages(items, "e")).slice(0, 2)).toEqual(["Overview", "Checklists & tasks"]);
+    expect(labels(filterPages(items, "e")).slice(0, 2)).toEqual(["Overview", "Checklists"]);
   });
 
   it("ignores case and surrounding spaces", () => {

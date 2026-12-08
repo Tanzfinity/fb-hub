@@ -442,6 +442,20 @@
   --shadow-glow: var(--shadow-glow);
 }
 
+/*
+ * App shell header height: the navy phone header below 768 px (64 px) and the top bar from
+ * 768 px (Tailwind `md`, 80 px). Both headers take their height from it, and sticky page parts
+ * that sit under the header (checklist and audit progress) use it as their `top`.
+ */
+:root {
+  --app-header-h: 4rem;
+}
+@media (width >= 48rem) {
+  :root {
+    --app-header-h: 5rem;
+  }
+}
+
 /* Not inline, so utilities read the variables and .brand-navy can swap them. */
 @theme {
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;

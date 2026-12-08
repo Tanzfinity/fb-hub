@@ -1511,7 +1511,9 @@ export function RotaBoard(props: RotaBoardProps) {
               "overflow-auto",
               full
                 ? "max-h-[calc(100dvh-4.5rem)]"
-                : "max-h-[calc(100dvh-10rem-env(safe-area-inset-bottom))] lg:max-h-[calc(100dvh-6rem)]",
+                : // The grid shows from 768 px, where there is no phone bar: the 80 px top bar
+                  // and a 16 px margin.
+                  "max-h-[calc(100dvh-6rem)]",
             )}
           >
             <table className="w-full min-w-[900px] table-fixed border-separate border-spacing-0 text-sm">
@@ -1763,7 +1765,9 @@ export function RotaBoard(props: RotaBoardProps) {
         {manager ? (
           <aside
             className={cn(
-              "border-border bg-surface flex flex-col gap-3 rounded-lg border p-3 text-sm lg:sticky lg:top-4",
+              "border-border bg-surface flex flex-col gap-3 rounded-lg border p-3 text-sm lg:sticky",
+              // Below the top bar on the page; at the top of the full-screen board's own scroll.
+              full ? "lg:top-4" : "lg:top-[calc(var(--app-header-h)+1rem)]",
               statsOpen ? "lg:w-72" : "lg:w-auto",
             )}
             aria-label={tb("stats.title")}
@@ -1936,7 +1940,7 @@ export function RotaBoard(props: RotaBoardProps) {
             "border-border bg-surface z-50 flex flex-wrap items-center gap-2 rounded-lg border p-3 shadow-lg",
             full
               ? "fixed inset-x-3 bottom-3"
-              : "sticky bottom-[calc(6.5rem+env(safe-area-inset-bottom))] lg:bottom-3",
+              : "sticky bottom-[calc(6.5rem+env(safe-area-inset-bottom))] md:bottom-3",
           )}
         >
           <span className="text-sm font-semibold">{tb("unsavedCount", { n: summary.total })}</span>

@@ -22,7 +22,8 @@ export const PHONE_MENU_PANEL =
 /**
  * The navy phone header (below 768 px), from the approved phone board: the logo and
  * "Taventra Hub", search, notifications and the account menu. It stays at the top while the
- * page scrolls (64 px, which sticky page parts such as a checklist's progress allow for).
+ * page scrolls (64 px, `--app-header-h`, which sticky page parts such as a checklist's progress
+ * use as their `top`).
  * The property picker sits on the navy strip below it (`PhoneContext`), which scrolls away.
  */
 export function PhoneHeader({
@@ -39,7 +40,7 @@ export function PhoneHeader({
   return (
     <header
       data-phone-header
-      className="bg-sidebar text-sidebar-foreground sticky top-0 z-30 flex h-16 items-center gap-2 px-4 md:hidden print:hidden"
+      className="bg-sidebar text-sidebar-foreground sticky top-0 z-30 flex h-(--app-header-h) items-center gap-2 px-4 md:hidden print:hidden"
     >
       <Link
         href={home}

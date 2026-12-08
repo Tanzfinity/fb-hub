@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Navy redesign: Stage N2 review fixes: 08/12/2026
+- Help guides follow the new menu: report an issue from **Issues** (under Operations; on a phone through More), the menu group example is **Safety & Compliance**, the assistant guide opens **Manager Assistant**, the handover guide opens **Handovers**, and two-step sign-in is in the account menu on phones too (no longer under More). The UAT scripts drop the old menu paths (Shift, Handovers & issues, SOP & Knowledge, Daily Briefings, Assistant, Home, theme on More).
+- Phone-only offsets now end at 768px with the bottom bar: the rota save bar and toasts reset at `md:` (was `lg:`), and the rota grid's height allows only for the 80px top bar (it shows from 768px, where there is no phone bar).
+- New `--app-header-h` token (64px below 768px, 80px from 768px) sets the height of the phone header and the top bar; the checklist and audit progress bars stick at it (they slid 16px under the top bar from 768px), and the rota stats panel sticks 1rem below it.
+- The jump box and the More page's filter share one list of pages with their group names (`jumpPages` in `more-sections.ts`), so a word such as "rooms" finds Maintenance in both; tested over the six N2.1 fixtures. The jump-filter test fixtures use the current labels.
+- DESIGN_SYSTEM marks the Stage 2 app layout as superseded by the N2 shell and records the header-height token.
+
 ### Navy redesign: Stage N2.4 More, Search, Notifications and Me: 08/12/2026
 - More lists every page in the menu as list rows, under its group heading (Briefing, Operations, People, F&B, Rooms, Safety & Compliance; one-page groups too), with Overview first, then Tasks, Approvals and Reports, then Properties, Settings and Help. A "Find a page" box filters the list as you type (a page's name or its group's name, as in the jump box), says the number found to screen readers, and offers "Search everything" when nothing matches. The sections come from the menu model (`moreSections` and `filterMoreSections` in `more-sections.ts`, tested over the six N2.1 fixtures); visibility rules are unchanged.
 - Search and Notifications use the list family: the shared search box, results as `ListRow`s under a heading per kind (with the menu's icons), and notifications as list rows with a bell icon, the time and text on one line, and "Unread" as a word (a dot on phones). Notifications are still never prefetched (`ListRow` gains `linkProps`).

@@ -1,5 +1,5 @@
 import type { NavItem } from "./nav-link";
-import { filterPages } from "./jump-filter";
+import { filterPages, type JumpItem } from "./jump-filter";
 import type { NavGroupKey, NavModel } from "./nav-model";
 
 /**
@@ -40,11 +40,28 @@ export function moreSections(
  */
 export function filterMoreSections(sections: MoreSection[], query: string): MoreSection[] {
   if (!query.trim()) return sections;
-  const all = sections.flatMap((s) =>
-    s.items.map((i) => ({ label: i.label, href: i.href, group: s.label })),
-  );
+  const all = pagesOf(sections);
   const found = new Set(filterPages(all, query, all.length).map((p) => p.href));
   return sections
     .map((s) => ({ ...s, items: s.items.filter((i) => found.has(i.href)) }))
     .filter((s) => s.items.length > 0);
+}
+
+/** Each page in the sections with its heading as its group, for `filterPages`. */
+function pagesOf(sections: MoreSection[]): JumpItem[] {
+  return sections.flatMap((s) =>
+    s.items.map((i) => ({ label: i.label, href: i.href, group: s.label })),
+  );
+}
+
+/**
+ * The jump box's pages: the menu in order (Help left out), each with its group's name, one-page
+ * groups included, so a word finds the same pages here as on the More page.
+ */
+export function jumpPages(model: NavModel, groupLabels: Record<NavGroupKey, string>): JumpItem[] {
+  const sections = moreSections(model, groupLabels).map((s) => ({
+    ...s,
+    items: s.items.filter((i) => !i.external),
+  }));
+  return pagesOf(sections);
 }

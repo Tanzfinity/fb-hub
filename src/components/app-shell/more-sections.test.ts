@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { flattenNav, NAV_GROUPS, type NavGroupKey } from "./nav-model";
 import { buildNavFixture, NAV_FIXTURES } from "./test-nav-model";
-import { filterMoreSections, moreSections } from "./more-sections";
+import { filterPages } from "./jump-filter";
+import { filterMoreSections, jumpPages, moreSections } from "./more-sections";
 
 const LABELS: Record<NavGroupKey, string> = {
   briefing: "Briefing",
@@ -69,5 +70,33 @@ describe("filterMoreSections", () => {
 
   it("returns nothing when no page matches", () => {
     expect(filterMoreSections(sections, "zzz")).toEqual([]);
+  });
+});
+
+describe("jumpPages", () => {
+  // Words that name a group, including one-page groups (Rooms holds only Maintenance).
+  const QUERIES = [...Object.values(LABELS), "rooms", "maintenance", "safety", "people"];
+
+  for (const [name, fixture] of Object.entries(NAV_FIXTURES)) {
+    it(`the jump box and the More filter find the same pages for a group's name: ${name}`, () => {
+      const model = buildNavFixture(fixture, LABELS);
+      const sections = moreSections(model, LABELS);
+      const pages = jumpPages(model, LABELS);
+      // The jump box holds the menu's pages (Help left out), in menu order.
+      expect(hrefs(pages)).toEqual(hrefs(flattenNav(model)));
+      for (const q of QUERIES) {
+        // The same pages; the jump box ranks them, the More page keeps menu order.
+        const jump = hrefs(filterPages(pages, q, pages.length)).sort();
+        const more = filterMoreSections(sections, q)
+          .flatMap((s) => s.items)
+          .filter((i) => !i.external);
+        expect(jump, q).toEqual(hrefs(more).sort());
+      }
+    });
+  }
+
+  it("gives a one-page group's page its group's name", () => {
+    const model = buildNavFixture(NAV_FIXTURES["(a) everything on, owner"], LABELS);
+    expect(hrefs(filterPages(jumpPages(model, LABELS), "rooms"))).toEqual(["/app/x/maintenance"]);
   });
 });
