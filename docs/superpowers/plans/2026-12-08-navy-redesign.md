@@ -359,7 +359,31 @@ Mapping of today's items:
 - [ ] **Step 4:** Capture the screenshots, then commit.
 - [ ] **Gate:** owner review of N1 and N2 together on the preview.
 
-### Task N3.1: Overview greeting and illustration
+### Task N2.5: Owner refinements after N2 (approved 08/12/2026)
+
+**Files:**
+- Modify: `src/components/app-shell/phone-tabs.ts` (+ test), `src/components/app-shell/nav-model.ts` (+ test) only if the Briefing order needs it, `src/components/app-shell/app-shell.tsx`
+- Create: `src/components/app-shell/wide-routes.ts` (+ test) and a small client wrapper if the column width must follow the path
+- Docs: CHANGELOG, `docs/ARCHITECTURE.md` decisions table, help guides/UAT lines that describe the phone bar
+
+**Owner decisions (binding):**
+1. Role-aware phone bar, at most five tabs, built only from what the menu model already shows the user (no new permissions, no role names in code):
+   - Approvers (Approvals in their menu): Overview, Briefing, Tasks, Approvals, More (unchanged).
+   - Everyone else ("frontline"): Overview, Briefing, Tasks, **Rota**, More. The fourth tab is the Rota menu item (its existing href and match rules) when it is in the user's menu; otherwise there is no fourth tab.
+   - Tasks falls back to Action Centre as today. Me stays in the account menu.
+2. The Briefing destination is the Briefings page, not Today. The phone tab labelled "Briefing" goes to `/briefings` when the user has that page. If the user's Briefing group has no Briefings page, the tab takes the label of the page it opens (label and destination always match). Today stays a page in the Briefing group. In the sidebar group, Briefings is listed first.
+3. Wide screens: data-dense pages may use the full width beside the sidebar; ordinary forms and content pages keep the 1280 px cap. The list of wide routes lives in one tested module (`isWideRoute(pathname)`): at least the rota board and its planning/day views, timesheets, the allergen chart matrix, and report pages with wide tables. Justify each entry in the file. Nothing else about those pages changes.
+4. No Me link in the desktop sidebar. No property-type field.
+
+- [ ] **Step 1:** Failing tests: `frontline tab bar has Rota as the fourth tab` and `approver tab bar keeps Approvals` over the six N2.1 fixtures; `never more than five tabs`; `Briefing tab opens /briefings and is labelled Briefing`; `Briefing tab label matches its page when there is no Briefings page`; `isWideRoute` true/false cases (rota board yes, rota settings form no, settings no, overview no).
+- [ ] **Step 2:** Run them. Expected: FAIL.
+- [ ] **Step 3:** Implement. Phone widths keep the 44 px targets and the bar never covers content.
+- [ ] **Step 4:** Run `pnpm test`, lint, typecheck. Expected: PASS. Check /rota at 1920 and 2560 (wide) and /settings at 1920 (capped), and the phone bar at 360 for a frontline fixture.
+- [ ] **Step 5:** Commit.
+
+### Task N3.1: Overview header, greeting, scene and Manager Assistant card
+
+Scope split: N3.1 builds the desktop greeting band with the scene, the phone navy hero (property, date, title, four quick tiles) and the Manager Assistant card, as described in the owner scope under N3.2. N3.2 builds the KPI row, Key Priorities, Today's Plan, Health by Area and Covers Forecast, and the final grid at every width.
 
 **Files:**
 - Create: `src/components/brand/overview-scene.tsx`
@@ -402,6 +426,17 @@ Mapping of today's items:
 | Manager Assistant card | Practice mode label, and a question box linking to `/assistant` |
 
 All existing module and permission gates in `registry.tsx` stay.
+
+**Owner scope for N3 (08/12/2026), binding — overrides the table above where they differ:**
+- Desktop (board 1440 × 1000): greeting and landscape; Manager Assistant card; a row of Operational Health card + Arrivals, Departures, Covers, On Shift tiles; Key Priorities + Today's Plan; Operational Health by Area + Covers Forecast. Phone (board 390 × 900): navy hero continuing the N2 header with property and date, page title, four quick tiles (Rooms, F&B, People, Safety → the first page of each group the user has; a tile is hidden if the group is), Operational Health card, Key Priorities, Manager Assistant card.
+- Real data only, from `_dashboard/data.ts` loaders. Missing integration data is honest (`StatTile` "Not connected" / "Unavailable" / "No data"); never a sample number.
+- Operational Health: the approved visual (ring card) with an empty ring and "Not calculated yet"; no percentage, no status pill, no trend. Health by Area: the four rows (Food safety, Cleaning, Staffing, Maintenance) with empty tracks and "Not calculated yet"; no bar fill, no figures. No calculation is written.
+- Arrivals and Departures: today's PMS figures when `gates.pms` and figures exist; otherwise "Not connected" (Set up link only with `pms.manage`). Covers: today's forecast covers (rota forecasts) labelled as a forecast; none → "No data". On Shift: on now / rostered today from the existing shift loader.
+- Key Priorities: the top three existing "Needs you now" / Action Centre items with the count line; each row links to its item. Today's Plan: today's timed items already loaded (due checks, briefings, events with covers, shifts), with "View calendar" linking to the existing calendar. Covers Forecast: daily forecast covers for the week (the data is daily; the board's hourly axis is a recorded deviation), with a Total.
+- Manager Assistant card: the N2.0 assistant style, Practice mode label, a summary sentence built from real counts, and "Open Briefing" to `/briefings` (shown only when the user has that page; otherwise the card links to the Assistant). The phone mic button is not built (voice is N4, option B); the card links to the Assistant instead — recorded deviation.
+- Every existing gate in `registry.tsx`/`gates.ts` stays. Existing cards that are not on the board stay below, restyled with N1 parts.
+- `/today` is NOT changed in N3 (owner: no other modules; it moves to N4). Overview only, plus any shared-component correction, reported.
+- Test at 1440, 1280, 1024, 768, 430, 390, 360, light and dark: no sideways scroll, 0 axe violations, every link and action on the Overview opens its page (200) or does its action.
 
 - [ ] **Step 1:** Write the failing tests:
   - `health panel never renders a percentage`: no `%` and no digit in the ring.
