@@ -1,5 +1,6 @@
 // Webhook intake: the logic behind POST /api/integrations/webhooks/[provider]/[connectionId].
-// Returns 404 while integrations (or this provider) are switched off, refuses oversized or
+// Returns 404 while integrations (or this provider) are switched off in the app flags or in
+// the database (the database switch is the real one: see docs/ACTIVATION.md), refuses oversized or
 // malformed deliveries, and hands the raw body to the database, which checks the signature
 // with the connection's Vault secret and stores each delivery once. Processing happens later
 // (processWebhookDelivery), so the sender gets a quick answer.
@@ -8,11 +9,16 @@ import { isProviderEnabled, type IntegrationFlags } from "./flags";
 import { validateConfig, type ProviderRegistry } from "./registry";
 import { dedupeRecords } from "./external-refs";
 import type { IntegrationStore } from "./store";
-import { WEBHOOK_HEADERS, WEBHOOK_MAX_BYTES } from "./signature";
+import { DELIVERY_ID, EVENT_TYPE, WEBHOOK_HEADERS, WEBHOOK_MAX_BYTES } from "./signature";
 import type { ExternalRecord, WebhookDelivery } from "./types";
 
+/**
+ * The database's answers (20261209400300). "rejected" covers an unknown, wrong-provider or
+ * inactive connection and a bad signature alike, so a caller cannot tell which; the reason is
+ * in the database log only.
+ */
 export type IntakeOutcome =
-  "stored" | "duplicate" | "disabled" | "not_found" | "bad_signature" | "stale" | "bad_request";
+  "stored" | "duplicate" | "disabled" | "rejected" | "stale" | "bad_request";
 
 export type IntakeCall = (args: {
   provider: string;
@@ -25,15 +31,12 @@ export type IntakeCall = (args: {
 }) => Promise<IntakeOutcome | null>;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DELIVERY = /^[A-Za-z0-9._:-]{1,120}$/;
-const EVENT = /^[A-Za-z0-9._:-]{1,80}$/;
 
 const STATUS: Record<IntakeOutcome, number> = {
   stored: 202,
   duplicate: 200,
   disabled: 404,
-  not_found: 404,
-  bad_signature: 401,
+  rejected: 401,
   stale: 401,
   bad_request: 400,
 };
@@ -100,10 +103,10 @@ export async function handleWebhookRequest(
   const signature = req.headers.get(WEBHOOK_HEADERS.signature) ?? "";
   const eventType = req.headers.get(WEBHOOK_HEADERS.event);
   if (
-    !DELIVERY.test(deliveryId) ||
+    !DELIVERY_ID.test(deliveryId) ||
     !/^\d{1,12}$/.test(timestampText) ||
     !/^sha256=[0-9a-f]{64}$/i.test(signature) ||
-    (eventType !== null && !EVENT.test(eventType))
+    (eventType !== null && !EVENT_TYPE.test(eventType))
   ) {
     return json(400, { error: "headers" });
   }
@@ -135,7 +138,7 @@ export async function handleWebhookRequest(
     { event: "webhook", provider: provider.key, connectionId: params.connectionId, code: outcome },
     deps.log,
   );
-  if (outcome === "disabled" || outcome === "not_found") return notFound();
+  if (outcome === "disabled") return notFound();
   return json(STATUS[outcome], { result: outcome });
 }
 

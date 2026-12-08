@@ -33,23 +33,39 @@ _Created 08/12/2026 (agent A5, Integrations). Update it whenever an integration,
 
 ## The configuration switches
 
-Integrations have three independent switches. All three must be on for anything to happen, and each is off by default.
+Every switch is off by default. **The database switches are the real gate.** The webhook intake function `public.integration_webhook_intake` can be called by anyone through the Supabase API directly, without going through the app's route, so only the checks inside the database decide whether a delivery is stored. The app's deployment flags are a second layer.
 
-1. **Deployment flags** (server environment variables, `src/core/integrations/flags.ts`):
-   - `INTEGRATIONS_ENABLED=true` turns the framework on (webhook intake, sync runner). Without it the webhook route answers 404.
-   - `INTEGRATIONS_PROVIDERS=key1,key2` lists the providers allowed on this deployment.
-   - `INTEGRATIONS_ALLOW_MOCKS=true` allows mock providers in a production build. Mocks are otherwise allowed only in development and test builds.
-2. **Platform switch per provider** (`private.integration_providers.enabled`, migration `20261209400100`): seeded `false` for every provider. Switching one on is a reviewed migration (or a future platform-admin action). A connection cannot be made active, and the webhook intake refuses deliveries, while it is off.
-3. **Business switch per connection** (`integration_connections.status`): a manager with `integrations.manage` saves settings (status _configured_) and switches it on (_active_) or off (_disabled_).
+**To stop all webhook intake at once:** set `private.app_settings` key `integrations_enabled` to anything other than `on`, or delete the row (absent means off). From the next call the intake answers `disabled` and stores nothing (suite T13). This is a database change, so on the remote project it needs the owner's approval like any other.
+
+1. **Database switches** (checked first, inside `integration_webhook_intake`, migration `20261209400300`):
+   - `private.app_settings` `integrations_enabled` = `on`: the platform kill switch above. Not set anywhere today.
+   - `private.integration_providers.enabled` per provider (migration `20261209400100`): seeded `false` for every provider. Switching one on is a reviewed migration (or a future platform-admin action). While it is off a connection cannot be made active and the intake answers `disabled`.
+   - `private.app_settings` `integrations_allow_mocks` = `on`: mock providers are refused (`disabled`) unless this is set. It must never be set on a database that holds real businesses.
+2. **Business switch per connection** (`integration_connections.status`): a manager with `integrations.manage` saves settings (status _configured_) and switches it on (_active_) or off (_disabled_). Deliveries to a connection that is not _active_ or _error_ are rejected.
+3. **Deployment flags** (server environment variables, `src/core/integrations/flags.ts`), a second layer in the app only:
+   - `INTEGRATIONS_ENABLED=true` turns the app side on (webhook route, sync runner). Without it the webhook route answers 404 before calling the database. It does not stop a direct call to the database function.
+   - `INTEGRATIONS_PROVIDERS=key1,key2` lists the providers the app will handle on this deployment.
+   - `INTEGRATIONS_ALLOW_MOCKS=true` allows mock providers in a production build of the app. Mocks are otherwise allowed only in development and test builds.
+
+Who manages which connection: a holder of `integrations.manage` manages every **business-wide** connection (no property) in their business, whatever their assignments, and a **property** connection only when they can reach that property (`locations.access_all` or an assignment there). This is deliberate and pinned by suite T14; give `integrations.manage` only to people trusted with the whole business's connections.
 
 Email and SMS have their own setting: `NOTIFY_EMAIL_PROVIDER` and `NOTIFY_SMS_PROVIDER` (default `preview`; `off` disables; a real provider name selects an inert stub until that provider is built).
 
 ## Security requirements that apply to every integration
 
-- Secrets (passwords, API keys, OAuth refresh tokens, webhook signing secrets) live only in Supabase Vault, written by `integration_set_credential` / `integration_rotate_webhook_secret` (two-step sign-in needed) and read only by the service-role claim `integration_claim_run`. They are never in `config`, the repository, logs, audit entries or the browser. `config` refuses keys that look like secrets.
+- Secrets (passwords, API keys, OAuth refresh tokens, webhook signing secrets) live only in Supabase Vault, written by `integration_set_credential` / `integration_rotate_webhook_secret` (two-step sign-in needed) and read only by the service-role claim `integration_claim_run`. They are never in `config`, the repository, logs, audit entries or the browser. `config` refuses, at any depth, keys that look like secrets (containing secret, password, passwd, pwd, token, api_key, private_key, credential, signature or auth_header; exactly `key`; ending in `_key` or `Key`) and string values that look like one (`Bearer …`, `Basic …`, or a URL with user information such as `https://user:pass@host`), in SQL (`private.integration_config_ok`, migration `20261209400500`) and in the app (`configHasSecrets`).
 - The web app has no service-role client (CLAUDE.md). Sync work runs in a worker with the service role (an Edge Function, as `pms-sync` does). That worker does not exist yet for the general framework: building and deploying it is part of activating any provider other than RezLynx.
-- Data minimisation: providers keep only what Taventra Hub needs (the RezLynx rule: counts only, never guest names, contacts or booking references). Webhook payloads are dropped once processed; deliveries are deleted after 30 days and sync runs after 90 days by `private.integration_purge()` (not scheduled yet).
-- Webhooks: per-connection HMAC-SHA256 over `timestamp.delivery_id.body`, five-minute window, one stored copy per delivery id (`src/core/integrations/signature.ts`). A vendor that signs differently needs its own verifier in a reviewed migration.
+- Data minimisation: providers keep only what Taventra Hub needs (the RezLynx rule: counts only, never guest names, contacts or booking references). Webhook payloads are dropped once processed; deliveries (payloads included) are deleted after 30 days and finished sync runs after 90 days by `private.integration_purge()`, scheduled in pg_cron as `integrations-purge` daily at 04:47 UTC (migration `20261209400400`). The job only deletes old rows, so it is harmless while integrations are off.
+- Stuck runs: `private.integration_sweep_runs()`, scheduled as `integrations-sweep` every 10 minutes, cancels queued runs more than 5 minutes past their due time ("not claimed in time") and fails running runs claimed more than 15 minutes ago (`timeout`, "worker did not finish"), marking an active connection as in error. A retry is blocked only by a run that can still be claimed or finished, so a stuck row never blocks retries for good.
+- Retry bound: one provider call per run and at most 5 runs per failure chain (attempt 1 plus up to 4 retries), so at most **5 provider attempts per failure** (`MAX_RUN_ATTEMPTS` in `runner.ts`; `attempt < 5` in `integration_retry_run`). Auth, config and validation failures are never retried. A manager's "Sync now" starts a new chain and is limited to once a minute per connection.
+- Webhooks (signing scheme v2): per-connection HMAC-SHA256, hex, sent as `sha256=<hex>`, over
+
+  ```
+  <unix timestamp>\n<delivery id>\n<event type, or empty>\n<raw body>
+  ```
+
+  (`\n` is a newline). Delivery ids must match `^[A-Za-z0-9_-]{1,128}$` (no dots or newlines) and event types `^[A-Za-z0-9._:-]{1,80}$`, so every field boundary is fixed and the event type is covered by the signature. Five-minute window; one stored copy per delivery id; bodies up to 256 KB and JSON only (`src/core/integrations/signature.ts`, migration `20261209400300`). A vendor that signs differently needs its own verifier in a reviewed migration.
+- Webhook answers: `stored` (202), `duplicate` (200), `disabled` (404), `bad_request` (400), `stale` (401) and `rejected` (401). Unknown connection, wrong provider, inactive connection, no signing secret and a bad signature all give the same `rejected`, so a caller cannot probe which connections exist. The precise reason goes only to the database server log (connection id and reason; never a secret, signature or body).
 - Each new vendor that receives or sends personal data is a sub-processor: update `docs/COMPLIANCE_CHECKLIST.md`, the DPA and the sub-processor list before a live connection.
 - Outbound hosts are fixed allow-lists in code and SQL (the `pms_endpoints` pattern), never free text entered by a business.
 
@@ -57,13 +73,17 @@ Email and SMS have their own setting: `NOTIFY_EMAIL_PROVIDER` and `NOTIFY_SMS_PR
 
 ## 1. Integration framework
 
-- **What it is:** connections, sync runs (history and counts), external references (no duplicate imports), webhook intake, provider registry, retry with back-off, error reporting. Migrations `20261209400000`–`20261209400200`; code in `src/core/integrations/`; route `POST /api/integrations/webhooks/[provider]/[connectionId]`.
+- **What it is:** connections, sync runs (history and counts), external references (no duplicate imports), webhook intake, provider registry, retry with back-off, error reporting. Migrations `20261209400000`–`20261209400500`; code in `src/core/integrations/`; route `POST /api/integrations/webhooks/[provider]/[connectionId]`.
 - **Credentials:** per connection, stored in Vault (see above).
 - **Plan / cost:** none; £0.
-- **Configuration steps:** apply the three migrations (owner approval: a remote migration is an external change); set the deployment flags; switch the provider on in `private.integration_providers`; a manager saves and activates a connection.
+- **Configuration steps:** apply the six migrations (owner approval: a remote migration is an external change); clear the pre-activation items below; set `integrations_enabled` to `on` in `private.app_settings`; switch the provider on in `private.integration_providers`; set the deployment flags; a manager saves and activates a connection.
 - **Activation:** only together with a real provider (sections 6–12). There is no business-facing settings screen for the framework yet.
-- **Verification:** `supabase/tests/integrations_framework_test.sql` (13/13 on the local Postgres 16 harness, 08/12/2026), `catalogue_test.sql`, `table_grants_test.sql`; Vitest suites under `src/core/integrations/`.
-- **Deactivation / fallback:** unset `INTEGRATIONS_ENABLED` (route returns 404 at once); set the provider's `enabled` to `false`; a manager can set a connection to _disabled_ or delete it (its Vault secrets go with it).
+- **Pre-activation items (from the 08/12/2026 review; not done, must be done before any real provider is switched on):**
+  - **M4 Rate limiting.** The webhook route and the anonymous database function have no rate limit. Each call does a little work (a lookup, a Vault read and an HMAC) and a bad call stores nothing, but a flood still costs database time. Add a limit at the edge (hosting firewall or a gateway) before activation; the choice and any cost need the owner's approval.
+  - **M7 Secret rotation has no grace period.** `integration_rotate_webhook_secret` replaces the signing secret at once, so deliveries the vendor signed with the old secret are rejected until the vendor has the new one. Agree a rotation window with each vendor, or add an overlap (accept the previous secret for a short time) in a reviewed migration.
+  - **M8 Vault update and delete not proven on Supabase.** The local harness stands in for Vault; `vault.update_secret` and deleting rows from `vault.secrets` (used by rotation and by connection delete) have not been run on a real Supabase project. Run `integrations_framework_test.sql` on a development branch or the test project, with the owner's approval, before activation.
+- **Verification:** `supabase/tests/integrations_framework_test.sql` (18/18 on the local Postgres 16 harness, 08/12/2026), `catalogue_test.sql`, `table_grants_test.sql`; Vitest suites under `src/core/integrations/`.
+- **Deactivation / fallback:** set `integrations_enabled` to `off` in `private.app_settings` (intake stops at once, nothing stored); set the provider's `enabled` to `false`; unset `INTEGRATIONS_ENABLED` (the route answers 404 too); a manager can set a connection to _disabled_ or delete it with a two-step sign-in (its Vault secrets go with it).
 - **State:** implemented, disabled. Not applied to any remote database.
 
 ## 2. AI provider (Anthropic API)

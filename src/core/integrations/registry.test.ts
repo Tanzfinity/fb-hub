@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { integrationRegistry } from "./index";
 import { isProviderEnabled, readIntegrationFlags } from "./flags";
-import { configHasSecretKeys, createRegistry, validateConfig } from "./registry";
+import { configHasSecrets, createRegistry, validateConfig } from "./registry";
 import { INTEGRATION_KINDS, type AnyProvider } from "./types";
 
 const migration = readFileSync(
@@ -84,10 +84,34 @@ describe("integration registry", () => {
   });
 
   it("spots secret-looking keys at any depth, as the database does", () => {
-    expect(configHasSecretKeys({ property: "A1", nested: [{ ok: 1 }] })).toBe(false);
-    expect(configHasSecretKeys({ apiKey: "x" })).toBe(true);
-    expect(configHasSecretKeys({ auth: { Password: "x" } })).toBe(true);
-    expect(configHasSecretKeys({ list: [{ access_token: "x" }] })).toBe(true);
+    expect(configHasSecrets({ property: "A1", nested: [{ ok: 1 }] })).toBe(false);
+    expect(configHasSecrets({ apiKey: "x" })).toBe(true);
+    expect(configHasSecrets({ auth: { Password: "x" } })).toBe(true);
+    expect(configHasSecrets({ list: [{ access_token: "x" }] })).toBe(true);
+    // review M5: short and suffixed key names, auth headers and URLs with user information
+    for (const bad of [
+      { pwd: "x" },
+      { key: "x" },
+      { Key: "x" },
+      { signing_key: "x" },
+      { clientKey: "x" },
+      { auth_header: "x" },
+      { nested: { authHeader: "x" } },
+      { header: "Bearer abc" },
+      { header: "basic dXNlcjpwYXNz" },
+      { url: "https://user:pass@example.test/feed" },
+      { urls: ["sftp://user@files.example.test/"] },
+    ]) {
+      expect(configHasSecrets(bad), JSON.stringify(bad)).toBe(true);
+    }
+    for (const ok of [
+      { monkey: 1 },
+      { keyboard_layout: "uk" },
+      { url: "https://example.test/feed?at=@home" },
+      { note: "Basically fine" },
+    ]) {
+      expect(configHasSecrets(ok), JSON.stringify(ok)).toBe(false);
+    }
   });
 });
 

@@ -15,6 +15,9 @@ import { noNetwork, type ExternalRecord, type SyncErrorCode, type Transport } fr
  * module that owns them and comes with each real integration; until then the default sink
  * keeps nothing, so a sync records counts only.
  */
+/** Runs in one failure chain (attempt 1 plus up to 4 retries; integration_retry_run). */
+export const MAX_RUN_ATTEMPTS = 5;
+
 export type RecordSink = (
   record: ExternalRecord,
   ref: { entityId: string; isNew: boolean; organisationId: string; connectionId: string },
@@ -69,7 +72,10 @@ export async function runClaimedSync(runId: string, deps: RunDeps): Promise<RunR
           transport: deps.transport ?? noNetwork,
           today: deps.today,
         }),
-      { ...deps.retry, maxAttempts: provider.maxAttempts ?? deps.retry?.maxAttempts },
+      // One provider call per run unless a provider asks for more: the database retries a
+      // failed run (integration_retry_run), so a failure chain makes at most MAX_RUN_ATTEMPTS
+      // provider calls in all.
+      { ...deps.retry, maxAttempts: provider.maxAttempts ?? deps.retry?.maxAttempts ?? 1 },
     );
     recordsIn = result.records.length;
     const { records, skipped } = dedupeRecords(result.records);

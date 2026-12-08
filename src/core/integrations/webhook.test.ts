@@ -19,7 +19,7 @@ function request(body: string, over: Record<string, string> = {}, method = "POST
     "content-type": "application/json",
     "x-taventra-delivery": "d-1",
     "x-taventra-timestamp": String(NOW),
-    "x-taventra-signature": signWebhook(SECRET, NOW, "d-1", body),
+    "x-taventra-signature": signWebhook(SECRET, NOW, "d-1", null, body),
     ...over,
   };
   return new Request("https://example.test/api/integrations/webhooks/mock_pms/" + CONN, {
@@ -37,10 +37,12 @@ function fakeIntake(): IntakeCall & { seen: Set<string> } {
       secret: SECRET,
       timestamp: a.timestamp,
       deliveryId: a.deliveryId,
+      eventType: a.eventType,
       body: a.body,
       signature: a.signature,
       nowSeconds: NOW,
     });
+    if (v === "bad_signature") return "rejected";
     if (v !== "ok") return v;
     if (seen.has(a.deliveryId)) return "duplicate";
     seen.add(a.deliveryId);
@@ -96,7 +98,7 @@ describe("webhook intake route", () => {
   });
 
   it("refuses wrong signatures, stale timestamps and changed bodies with 401", async () => {
-    const wrong = signWebhook("another-secret", NOW, "d-1", body);
+    const wrong = signWebhook("another-secret", NOW, "d-1", null, body);
     expect(
       (await handleWebhookRequest(request(body, { "x-taventra-signature": wrong }), params, deps()))
         .status,
@@ -104,13 +106,37 @@ describe("webhook intake route", () => {
     const old = NOW - 301;
     const stale = request(body, {
       "x-taventra-timestamp": String(old),
-      "x-taventra-signature": signWebhook(SECRET, old, "d-1", body),
+      "x-taventra-signature": signWebhook(SECRET, old, "d-1", null, body),
     });
     expect((await handleWebhookRequest(stale, params, deps())).status).toBe(401);
     const tampered = request(body.replace("4", "5"), {
-      "x-taventra-signature": signWebhook(SECRET, NOW, "d-1", body),
+      "x-taventra-signature": signWebhook(SECRET, NOW, "d-1", null, body),
     });
     expect((await handleWebhookRequest(tampered, params, deps())).status).toBe(401);
+  });
+
+  it("refuses a tampered event type and dotted delivery ids (review M1, M2)", async () => {
+    const signed = { "x-taventra-event": "day.updated" };
+    const sig = signWebhook(SECRET, NOW, "d-1", "day.updated", body);
+    expect(
+      (
+        await handleWebhookRequest(
+          request(body, { ...signed, "x-taventra-signature": sig }),
+          params,
+          deps(),
+        )
+      ).status,
+    ).toBe(202);
+    const swapped = request(body, {
+      "x-taventra-event": "day.deleted",
+      "x-taventra-signature": sig,
+      "x-taventra-delivery": "d-1",
+    });
+    expect((await handleWebhookRequest(swapped, params, deps())).status).toBe(401);
+    expect(
+      (await handleWebhookRequest(request(body, { "x-taventra-delivery": "p6.1" }), params, deps()))
+        .status,
+    ).toBe(400);
   });
 
   it("refuses missing or malformed headers, other content types and oversized bodies", async () => {
@@ -140,11 +166,11 @@ describe("webhook intake route", () => {
     expect((await handleWebhookRequest(request(body, {}, "GET"), params, deps())).status).toBe(405);
   });
 
-  it("maps the database's answers: not found → 404, error → 503", async () => {
+  it("maps the database's answers: rejected → 401, disabled → 404, error → 503", async () => {
     expect(
-      (await handleWebhookRequest(request(body), params, deps({ intake: async () => "not_found" })))
+      (await handleWebhookRequest(request(body), params, deps({ intake: async () => "rejected" })))
         .status,
-    ).toBe(404);
+    ).toBe(401);
     expect(
       (await handleWebhookRequest(request(body), params, deps({ intake: async () => "disabled" })))
         .status,
@@ -179,15 +205,43 @@ describe("webhook intake route", () => {
 });
 
 describe("signature scheme", () => {
+  it("fixes every field boundary: a delivery cannot be re-split or re-typed (review M1, M2)", () => {
+    // the replay the review found: delivery p6.1 + body 23 re-sent as p6 + body 1.23
+    const a = signWebhook(SECRET, NOW, "p6_1", null, "23");
+    expect(signWebhook(SECRET, NOW, "p6", null, "1.23")).not.toBe(a);
+    expect(signWebhook(SECRET, NOW, "p6", null, "_123")).not.toBe(
+      signWebhook(SECRET, NOW, "p6_", null, "123"),
+    );
+    // event type is signed, and moving text between event type and body changes the signature
+    expect(signWebhook(SECRET, NOW, "d", "a.b", "c")).not.toBe(
+      signWebhook(SECRET, NOW, "d", "a", "b.c"),
+    );
+    expect(signWebhook(SECRET, NOW, "d", null, "x")).not.toBe(
+      signWebhook(SECRET, NOW, "d", "e", "x"),
+    );
+    expect(
+      verifyWebhookSignature({
+        secret: SECRET,
+        timestamp: NOW,
+        deliveryId: "p6.1",
+        eventType: null,
+        body: "23",
+        signature: a,
+        nowSeconds: NOW,
+      }),
+    ).toBe("bad_signature");
+  });
+
   it("signs timestamp, delivery id and body together", () => {
-    const sig = signWebhook(SECRET, NOW, "d-1", body);
+    const sig = signWebhook(SECRET, NOW, "d-1", null, body);
     expect(sig).toMatch(/^sha256=[0-9a-f]{64}$/);
-    expect(signWebhook(SECRET, NOW, "d-2", body)).not.toBe(sig);
+    expect(signWebhook(SECRET, NOW, "d-2", null, body)).not.toBe(sig);
     expect(
       verifyWebhookSignature({
         secret: SECRET,
         timestamp: NOW,
         deliveryId: "d-1",
+        eventType: null,
         body,
         signature: sig.toUpperCase().replace("SHA256=", "sha256="),
         nowSeconds: NOW + 299,
@@ -198,6 +252,7 @@ describe("signature scheme", () => {
         secret: SECRET,
         timestamp: NOW,
         deliveryId: "d-2",
+        eventType: null,
         body,
         signature: sig,
         nowSeconds: NOW,
@@ -208,6 +263,7 @@ describe("signature scheme", () => {
         secret: SECRET,
         timestamp: NOW,
         deliveryId: "d-1",
+        eventType: null,
         body,
         signature: "sha256=00",
         nowSeconds: NOW,

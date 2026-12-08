@@ -7,15 +7,16 @@ const OUTCOMES = new Set<IntakeOutcome>([
   "stored",
   "duplicate",
   "disabled",
-  "not_found",
-  "bad_signature",
+  "rejected",
   "stale",
   "bad_request",
 ]);
 
 /**
- * Webhook intake for integrations. 404 while integrations or the provider are switched off
- * (INTEGRATIONS_ENABLED / INTEGRATIONS_PROVIDERS, and private.integration_providers). The
+ * Webhook intake for integrations. 404 while integrations or the provider are switched off.
+ * The real switch is in the database (private.app_settings 'integrations_enabled' and
+ * private.integration_providers.enabled); INTEGRATIONS_ENABLED / INTEGRATIONS_PROVIDERS are a
+ * second layer in front of it. The
  * signature is checked in the database with the connection's Vault secret; nothing is
  * processed here. See src/core/integrations/signature.ts for the scheme.
  */

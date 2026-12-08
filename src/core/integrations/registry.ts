@@ -38,12 +38,25 @@ export function validateConfig<C>(
   return r.success ? { ok: true, config: r.data } : { ok: false };
 }
 
-/** Same rule as private.integration_config_ok: no key anywhere that looks like a secret. */
-const SECRET_KEY = /(secret|password|passwd|token|api_?key|private_?key|credential|signature)/i;
-export function configHasSecretKeys(value: unknown): boolean {
-  if (Array.isArray(value)) return value.some(configHasSecretKeys);
+/**
+ * Same rule as private.integration_config_ok (20261209400500): no key anywhere that looks like
+ * a secret, and no string value that looks like one (a Bearer/Basic header or a URL with user
+ * information). Defence in depth: secrets belong in Vault.
+ */
+const SECRET_KEY =
+  /(secret|password|passwd|pwd|token|api_?key|private_?key|credential|signature|auth_?header)/i;
+const SECRET_KEY_SUFFIX = /(_[Kk][Ee][Yy]|Key)$/;
+const SECRET_VALUE = /^\s*(bearer|basic)\s|^[a-z][a-z0-9+.-]*:\/\/[^/?#\s]*@/i;
+
+function secretKey(k: string): boolean {
+  return SECRET_KEY.test(k) || k.toLowerCase() === "key" || SECRET_KEY_SUFFIX.test(k);
+}
+
+export function configHasSecrets(value: unknown): boolean {
+  if (typeof value === "string") return SECRET_VALUE.test(value);
+  if (Array.isArray(value)) return value.some(configHasSecrets);
   if (value && typeof value === "object") {
-    return Object.entries(value).some(([k, v]) => SECRET_KEY.test(k) || configHasSecretKeys(v));
+    return Object.entries(value).some(([k, v]) => secretKey(k) || configHasSecrets(v));
   }
   return false;
 }

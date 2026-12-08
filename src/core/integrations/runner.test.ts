@@ -4,7 +4,7 @@ import { integrationRegistry } from "./index";
 import { dedupeRecords, resolveRef } from "./external-refs";
 import { readIntegrationFlags } from "./flags";
 import { createRegistry } from "./registry";
-import { runClaimedSync, type RecordSink } from "./runner";
+import { MAX_RUN_ATTEMPTS, runClaimedSync, type RecordSink } from "./runner";
 import { memoryStore } from "./store";
 import type { AnyProvider, ExternalRecord } from "./types";
 
@@ -102,7 +102,7 @@ describe("runClaimedSync with the mock providers", () => {
     expect(result.status).toBe("partial");
   });
 
-  it("retries a timeout in-process, then fails the run and queues a later retry", async () => {
+  it("fails a timed-out run after one provider call and queues a later retry", async () => {
     const m = memoryStore({ c1: conn("mock_spa_booking", { simulate: "timeout" }) }, () => 0);
     const sleep = vi.fn(async () => undefined);
     const run = m.queueRun("c1");
@@ -115,7 +115,7 @@ describe("runClaimedSync with the mock providers", () => {
       retry: { sleep },
       random: () => 0,
     });
-    expect(sleep).toHaveBeenCalledTimes(2);
+    expect(sleep).not.toHaveBeenCalled(); // one provider call per run; the database retries
     expect(result).toEqual({ status: "failed", code: "timeout", retryRunId: "run-2" });
     expect(m.runs.get(run)?.outcome).toEqual({
       status: "failed",
@@ -124,6 +124,40 @@ describe("runClaimedSync with the mock providers", () => {
       detail: "simulated timeout",
     });
     expect(m.runs.get("run-2")).toMatchObject({ attempt: 2, notBefore: 15_000 });
+  });
+
+  it("caps a failure chain at MAX_RUN_ATTEMPTS provider calls (review M10)", async () => {
+    let calls = 0;
+    const flaky: AnyProvider = {
+      key: "flaky",
+      kind: "epos",
+      isMock: true,
+      capabilities: { pull: true, webhooks: false, push: false, fileExport: false },
+      requiresCredential: false,
+      configSchema: z.object({}),
+      sync: async () => {
+        calls++;
+        throw Object.assign(new Error("x"), { name: "TimeoutError" });
+      },
+    };
+    let t = 0;
+    const m = memoryStore({ c1: conn("flaky") }, () => t);
+    const deps = {
+      store: m.store,
+      registry: createRegistry([flaky]),
+      flags: on("flaky"),
+      today: TODAY,
+      ...quiet,
+      random: () => 0,
+    };
+    let run: string | null = m.queueRun("c1");
+    while (run) {
+      t += 10_000_000;
+      const r = await runClaimedSync(run, deps);
+      run = r.status === "failed" ? r.retryRunId : null;
+    }
+    expect(MAX_RUN_ATTEMPTS).toBe(5);
+    expect(calls).toBe(MAX_RUN_ATTEMPTS);
   });
 
   it("does not retry a refused sign-in", async () => {
