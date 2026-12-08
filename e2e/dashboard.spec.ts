@@ -93,14 +93,14 @@ test("Dashboard: menu groups, jump box, overview, small screen and accessibility
     await page.goto(`/app/${slug}`);
   });
 
-  await test.step("the Safety tab opens its panel and Escape closes it", async () => {
-    const safety = menu.getByRole("button", { name: "Safety" });
-    await safety.click();
-    await expect(safety).toHaveAttribute("aria-expanded", "true");
-    await expect(menu.getByRole("link", { name: "Food safety" })).toBeVisible();
+  await test.step("the People tab opens its panel and Escape closes it", async () => {
+    const people = menu.getByRole("button", { name: "People" });
+    await people.click();
+    await expect(people).toHaveAttribute("aria-expanded", "true");
+    await expect(menu.getByRole("link", { name: "Timesheets" })).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(safety).toHaveAttribute("aria-expanded", "false");
-    await expect(safety).toBeFocused();
+    await expect(people).toHaveAttribute("aria-expanded", "false");
+    await expect(people).toBeFocused();
   });
 
   await test.step("an overdue task puts an item in Needs you now", async () => {

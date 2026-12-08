@@ -31,12 +31,12 @@ const model = shapeNav(
     t: (k) => k,
   }),
   {
-    shift: "Shift",
-    safety: "Safety",
+    briefing: "Briefing",
+    operations: "Operations",
     people: "People",
-    property: "Property",
-    knowHow: "Know-how",
-    reports: "Reports",
+    fnb: "F&B",
+    rooms: "Rooms",
+    safety: "Safety & Compliance",
   },
 );
 
@@ -57,7 +57,11 @@ function panel(markup: string, id: string) {
 }
 
 const groups = model.entries.filter((e) => e.kind === "group");
-const folding = model.entries.slice(VISIBLE_AT_LG);
+const entries = [
+  ...model.entries,
+  ...model.singles.map((item) => ({ kind: "link" as const, item })),
+];
+const folding = entries.slice(VISIBLE_AT_LG);
 
 describe("TopTabs", () => {
   it("renders one main navigation landmark", () => {
@@ -90,7 +94,8 @@ describe("TopTabs", () => {
     expect(people).toContain("text-hero-foreground");
     // The panel is closed, so the tab itself tells screen readers it holds the current page.
     expect(people).toContain('aria-current="true"');
-    expect(buttonFor(markup, "Safety")).not.toContain("bg-hero");
+    expect(buttonFor(markup, "Operations")).not.toBe("");
+    expect(buttonFor(markup, "Operations")).not.toContain("bg-hero");
   });
 
   it("shows the approvals count as an ink pill with a spoken count", () => {
@@ -118,6 +123,7 @@ describe("TopTabs", () => {
     const all = [
       ...model.pinned,
       ...model.entries.flatMap((e) => (e.kind === "group" ? e.items : [e.item])),
+      ...model.singles,
     ];
     for (const item of all) expect(markup).toContain(`href="${item.href}"`);
     expect(markup).toMatch(/class="hidden xl:block"/);

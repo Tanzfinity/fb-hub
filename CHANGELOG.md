@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Navy redesign: Stage N2.1 menu groups (data): 08/12/2026
+- The navigation model now follows the approved menu: Overview; Briefing (Today, Briefings, Manager Assistant), Operations (Checklists, Handovers, Issues, Action Centre, SOPs), People (Rota, Clock in, Timesheets, Team), F&B (Allergens, Stock, Events), Rooms (Maintenance), Safety & Compliance (Food safety, Audits); then Tasks, Approvals and Reports as single pages; the foot is unchanged.
+- "Checklists & tasks" and "Handovers & issues" are split into their own entries, and the Action Centre is always listed. Visibility rules are unchanged; empty groups are hidden and one-page groups show as links.
+- `NavModel` gains `singles`; the top tabs, jump box, More and Me pages show them. New messages `app.nav.groups.*`, `app.nav.issues`, `app.nav.sops` and `app.nav.managerAssistant`; unused `app.nav` keys removed. The new sidebar look follows in N2.2.
+
 ### Navy redesign: Stage N2.0 Manager Assistant button style: 08/12/2026
 - New `Button` variant `assistant` (soft mint, navy text, turquoise icon; navy surface with a turquoise edge in dark) and an `AiLabel` chip ("AI", `assistant.aiLabel`). Tokens `--ai-edge` and `--ai-chip` added for light and dark.
 - Used by the Overview "Ask Manager Assistant" link and the briefing page's assistant link. Accessible names unchanged; the chip is `aria-hidden`. Main actions stay turquoise.

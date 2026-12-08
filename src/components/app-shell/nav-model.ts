@@ -3,35 +3,41 @@ import type { NavItem } from "./nav-link";
 
 /**
  * The main navigation as plain data: which pages a person sees (from enabled
- * modules and permissions) and how they are grouped by the job a manager is
- * doing. Pure, so the sidebar, the jump box, the More page and tests share it.
+ * modules and permissions) and how they are grouped in the menu (spec §4 of the
+ * navy redesign). Pure, so the sidebar, the jump box, the More page and tests share it.
  * Hiding links is a convenience; server code and RLS enforce access.
  */
 
-export type NavGroupKey = "shift" | "safety" | "people" | "property" | "knowHow" | "reports";
-export type NavPlacement = "pinned" | NavGroupKey | "footer";
+export type NavGroupKey = "briefing" | "operations" | "people" | "fnb" | "rooms" | "safety";
+/** "single": a page of its own after the groups (Tasks, Approvals, Reports). */
+export type NavPlacement = "pinned" | NavGroupKey | "single" | "footer";
 export type PlacedItem = NavItem & { placement: NavPlacement; external?: boolean };
 export type NavEntry =
   | { kind: "link"; item: NavItem }
   | { kind: "group"; key: NavGroupKey; label: string; icon: string; items: NavItem[] };
-export type NavModel = { pinned: NavItem[]; entries: NavEntry[]; footer: NavItem[] };
+export type NavModel = {
+  pinned: NavItem[];
+  entries: NavEntry[];
+  singles: NavItem[];
+  footer: NavItem[];
+};
 
 export const NAV_GROUPS: readonly NavGroupKey[] = [
-  "shift",
-  "safety",
+  "briefing",
+  "operations",
   "people",
-  "property",
-  "knowHow",
-  "reports",
+  "fnb",
+  "rooms",
+  "safety",
 ];
 
 const GROUP_ICONS: Record<NavGroupKey, string> = {
-  shift: "shift",
-  safety: "safety",
+  briefing: "briefing",
+  operations: "operations",
   people: "people",
-  property: "property",
-  knowHow: "knowHow",
-  reports: "reports",
+  fnb: "fnb",
+  rooms: "rooms",
+  safety: "safety",
 };
 
 const under = (pathname: string, prefix: string) =>
@@ -60,60 +66,44 @@ export function navItemsFor(input: {
 
   // Always at the top.
   add("pinned", { href: base, label: t("overview"), icon: "overview", exact: true });
+
+  // Briefing
   // Today: one property's day on one screen, for people who run a shift.
-  if (!input.frontline) add("pinned", { href: `${base}/today`, label: t("today"), icon: "today" });
-  if (input.approver)
-    add("pinned", {
-      href: `${base}/approvals`,
-      label: t("approvals"),
-      icon: "approvals",
-      badge: input.approvalsBadge || undefined,
-    });
-
-  // Shift
-  add("shift", {
-    href: m.has("tasks")
-      ? `${base}/tasks`
-      : m.has("daily_operations")
-        ? `${base}/checklists`
-        : `${base}/actions`,
-    label: t("workflows"),
-    short: t("short.workflows"),
-    icon: "tasks",
-    match: [`${base}/tasks`, `${base}/checklists`, `${base}/actions`],
-  });
+  if (!input.frontline)
+    add("briefing", { href: `${base}/today`, label: t("today"), icon: "today" });
   if (m.has("briefings"))
-    add("shift", { href: `${base}/briefings`, label: t("briefings"), icon: "briefings" });
-  if (m.has("incidents") || m.has("handovers"))
-    add("shift", {
-      href: m.has("incidents") ? `${base}/issues` : `${base}/handovers`,
-      label: t("incidents"),
-      short: m.has("incidents") ? t("short.issues") : t("short.incidents"),
-      icon: m.has("incidents") ? "issues" : "handovers",
-      match: [`${base}/issues`, `${base}/handovers`],
+    add("briefing", { href: `${base}/briefings`, label: t("briefings"), icon: "briefings" });
+  if (
+    m.has("assistant") &&
+    (can("assistant.ask") || can("assistant.copilot") || can("assistant.manage"))
+  )
+    add("briefing", {
+      href: `${base}/assistant`,
+      label: t("managerAssistant"),
+      short: t("short.assistant"),
+      icon: "assistant",
     });
 
-  // Safety
-  if (m.has("food_safety"))
-    add("safety", {
-      href: `${base}/food-safety`,
-      label: t("foodSafety"),
-      short: t("short.foodSafety"),
-      icon: "foodSafety",
+  // Operations
+  if (m.has("daily_operations"))
+    add("operations", { href: `${base}/checklists`, label: t("checklists"), icon: "checklists" });
+  if (m.has("handovers"))
+    add("operations", { href: `${base}/handovers`, label: t("handovers"), icon: "handovers" });
+  if (m.has("incidents"))
+    add("operations", {
+      href: `${base}/issues`,
+      label: t("issues"),
+      short: t("short.issues"),
+      icon: "issues",
     });
-  if (m.has("allergens"))
-    add("safety", {
-      href: `${base}/allergens`,
-      label: t("allergens"),
-      short: t("short.allergens"),
-      icon: "allergens",
-    });
-  if (m.has("audits") && (can("audits.conduct") || can("audits.manage")))
-    add("safety", {
-      href: `${base}/audits`,
-      label: t("audits"),
-      short: t("short.audits"),
-      icon: "audits",
+  // The Action Centre is core: always there.
+  add("operations", { href: `${base}/actions`, label: t("actions"), icon: "actions" });
+  if (m.has("sop_library"))
+    add("operations", {
+      href: `${base}/sops`,
+      label: t("sops"),
+      short: t("short.knowledge"),
+      icon: "sops",
     });
 
   // People
@@ -137,21 +127,21 @@ export function navItemsFor(input: {
   if (m.has("staff"))
     add("people", {
       href: `${base}/staff`,
-      label: t("workforce"),
+      label: t("staff"),
       short: t("short.workforce"),
       icon: "staff",
     });
 
-  // Property
-  if (m.has("maintenance"))
-    add("property", {
-      href: `${base}/maintenance`,
-      label: t("maintenance"),
-      short: t("short.maintenance"),
-      icon: "maintenance",
+  // F&B
+  if (m.has("allergens"))
+    add("fnb", {
+      href: `${base}/allergens`,
+      label: t("allergens"),
+      short: t("short.allergens"),
+      icon: "allergens",
     });
   if (m.has("stock") && (can("stock.count") || can("stock.manage")))
-    add("property", {
+    add("fnb", {
       href: `${base}/stock`,
       label: t("stock"),
       short: t("short.stock"),
@@ -160,35 +150,49 @@ export function navItemsFor(input: {
   // Every member of a business with Events on: people with no events permission only see the
   // function sheets shared with them (the list is filtered by the database).
   if (m.has("events"))
-    add("property", {
+    add("fnb", {
       href: `${base}/events`,
       label: t("events"),
       short: t("short.events"),
       icon: "events",
     });
 
-  // Know-how
-  if (m.has("sop_library"))
-    add("knowHow", {
-      href: `${base}/sops`,
-      label: t("knowledge"),
-      short: t("short.knowledge"),
-      icon: "sops",
-    });
-  if (
-    m.has("assistant") &&
-    (can("assistant.ask") || can("assistant.copilot") || can("assistant.manage"))
-  )
-    add("knowHow", {
-      href: `${base}/assistant`,
-      label: t("assistant"),
-      short: t("short.assistant"),
-      icon: "assistant",
+  // Rooms
+  if (m.has("maintenance"))
+    add("rooms", {
+      href: `${base}/maintenance`,
+      label: t("maintenance"),
+      short: t("short.maintenance"),
+      icon: "maintenance",
     });
 
-  // Reports
+  // Safety & Compliance
+  if (m.has("food_safety"))
+    add("safety", {
+      href: `${base}/food-safety`,
+      label: t("foodSafety"),
+      short: t("short.foodSafety"),
+      icon: "foodSafety",
+    });
+  if (m.has("audits") && (can("audits.conduct") || can("audits.manage")))
+    add("safety", {
+      href: `${base}/audits`,
+      label: t("audits"),
+      short: t("short.audits"),
+      icon: "audits",
+    });
+
+  // Single pages after the groups
+  if (m.has("tasks")) add("single", { href: `${base}/tasks`, label: t("tasks"), icon: "tasks" });
+  if (input.approver)
+    add("single", {
+      href: `${base}/approvals`,
+      label: t("approvals"),
+      icon: "approvals",
+      badge: input.approvalsBadge || undefined,
+    });
   if (m.has("reporting") && can("reports.view"))
-    add("reports", {
+    add("single", {
       href: `${base}/reports`,
       label: t("reports"),
       short: t("short.reports"),
@@ -220,7 +224,10 @@ function strip(item: PlacedItem): NavItem {
   return copy as NavItem;
 }
 
-/** Pinned pages, then the groups in a fixed order (one-page groups become plain links), then the foot. */
+/**
+ * Overview, then the groups in a fixed order (empty groups left out, one-page groups
+ * become plain links), then the single pages, then the foot.
+ */
 export function shapeNav(items: PlacedItem[], groupLabels: Record<NavGroupKey, string>): NavModel {
   const entries: NavEntry[] = [];
   for (const key of NAV_GROUPS) {
@@ -238,6 +245,7 @@ export function shapeNav(items: PlacedItem[], groupLabels: Record<NavGroupKey, s
   return {
     pinned: items.filter((i) => i.placement === "pinned").map(strip),
     entries,
+    singles: items.filter((i) => i.placement === "single").map(strip),
     footer: items.filter((i) => i.placement === "footer").map(strip),
   };
 }
@@ -255,6 +263,7 @@ export function flattenNav(model: NavModel, opts?: { includeExternal?: boolean }
   const all = [
     ...model.pinned,
     ...model.entries.flatMap((e) => (e.kind === "link" ? [e.item] : e.items)),
+    ...model.singles,
     ...model.footer,
   ];
   return opts?.includeExternal ? all : all.filter((i) => !i.external);

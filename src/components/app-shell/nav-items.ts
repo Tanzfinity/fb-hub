@@ -13,11 +13,10 @@ import {
 } from "./nav-model";
 
 /**
- * Main navigation: pinned pages, groups by the job a manager is doing, and the
- * foot, derived from enabled modules and permissions so people only see what
+ * Main navigation: Overview, the menu groups (Briefing, Operations, People, F&B,
+ * Rooms, Safety & Compliance), the single pages (Tasks, Approvals, Reports) and
+ * the foot, derived from enabled modules and permissions so people only see what
  * applies to them. (A convenience — the server and RLS enforce access.)
- * Existing URLs are kept; related pages share one entry and are reached through
- * section tabs.
  */
 export async function buildNav(ws: Workspace): Promise<NavModel> {
   const t = await getTranslations("app.nav");
@@ -40,7 +39,7 @@ export async function buildNav(ws: Workspace): Promise<NavModel> {
   );
 }
 
-/** Flat list in sidebar order (Help left out), for the More and Me pages. */
+/** Flat list in menu order, singles included (Help left out), for the More and Me pages. */
 export async function buildNavItems(ws: Workspace): Promise<NavItem[]> {
   return flattenNav(await buildNav(ws));
 }

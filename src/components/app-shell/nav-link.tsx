@@ -70,11 +70,12 @@ const ICONS: Record<string, LucideIcon> = {
   assistant: Sparkles,
   help: CircleHelp,
   // Navigation groups
-  shift: ClipboardList,
-  safety: ShieldCheck,
+  briefing: Megaphone,
+  operations: ClipboardList,
   people: Users,
-  property: Hotel,
-  knowHow: BookOpen,
+  fnb: UtensilsCrossed,
+  rooms: Hotel,
+  safety: ShieldCheck,
 };
 
 export type NavItem = {

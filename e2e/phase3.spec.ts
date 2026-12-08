@@ -216,8 +216,9 @@ test("Phase 3: daily operations, procedures, handovers, tasks and the Action Cen
     await expect(
       page
         .getByRole("navigation", { name: "Main" })
-        // Inside the Shift tab's closed panel on desktop.
-        .getByRole("link", { name: "Checklists & tasks", includeHidden: true }),
+        // Tasks is a single page of its own (it may fold into More below 1280px).
+        .getByRole("link", { name: "Tasks", exact: true, includeHidden: true })
+        .first(),
     ).toHaveAttribute("aria-current", "page");
   });
 

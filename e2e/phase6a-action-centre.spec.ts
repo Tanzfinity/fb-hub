@@ -129,10 +129,11 @@ test("Phase 6A/6B: Action Centre owners, snooze, settings and the Today screen",
 
   await test.step("owner runs the day from the Today screen", async () => {
     await page.goto(`/app/${slug}`);
-    await page
-      .getByRole("navigation", { name: "Main" })
-      .getByRole("link", { name: "Today", exact: true })
-      .click();
+    const menu = page.getByRole("navigation", { name: "Main" });
+    // Today sits in the Briefing group: a tab with a panel when it holds more than one page.
+    const briefing = menu.getByRole("button", { name: "Briefing" });
+    if ((await briefing.count()) > 0) await briefing.click();
+    await menu.getByRole("link", { name: "Today", exact: true }).click();
     await page.waitForURL(`**/app/${slug}/today`);
     await expect(page.getByRole("heading", { name: "Today at Main site" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Do now" })).toBeVisible();

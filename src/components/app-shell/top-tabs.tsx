@@ -30,12 +30,17 @@ const PANEL =
 const entryKey = (e: NavEntry) => (e.kind === "group" ? e.key : e.item.href);
 
 /**
- * The desktop navigation: pill tabs across the top bar. Pinned pages and
- * one-page groups are links; each group is a disclosure (button + list of
+ * The desktop navigation: pill tabs across the top bar. Pinned pages, one-page
+ * groups and single pages are links; each group is a disclosure (button + list of
  * links), not an ARIA menu. Escape closes and returns focus to the tab.
  */
 export function TopTabs({ model, labels }: { model: NavModel; labels: TopTabsLabels }) {
   const pathname = usePathname();
+  // Single pages (Tasks, Approvals, Reports) sit after the groups as plain tabs.
+  const entries: NavEntry[] = [
+    ...model.entries,
+    ...model.singles.map((item) => ({ kind: "link" as const, item })),
+  ];
   const idBase = useId();
   const current = activeGroup(model, pathname);
   const [open, setOpen] = useState<string | null>(null);
@@ -68,7 +73,7 @@ export function TopTabs({ model, labels }: { model: NavModel; labels: TopTabsLab
 
   const toggle = (key: string) => setOpen((o) => (o === key ? null : key));
 
-  const folding = model.entries.slice(VISIBLE_AT_LG);
+  const folding = entries.slice(VISIBLE_AT_LG);
   const moreCurrent = folding.some((e) =>
     e.kind === "group" ? e.key === current : isNavItemActive(e.item, pathname),
   );
@@ -88,7 +93,7 @@ export function TopTabs({ model, labels }: { model: NavModel; labels: TopTabsLab
             <TopTabLink item={item} />
           </li>
         ))}
-        {model.entries.map((entry, i) => {
+        {entries.map((entry, i) => {
           const fold = i >= VISIBLE_AT_LG;
           if (entry.kind === "link")
             return (
