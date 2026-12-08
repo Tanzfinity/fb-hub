@@ -1,32 +1,24 @@
--- Taventra Hub · Plan settings for the Action Centre, approvals badge and remaining reports
--- (09/12/2026).
+-- Taventra Hub · JIT off for the Action Centre, approvals badge and remaining reports (09/12/2026).
 --
--- Evidence (local Postgres 16, seeded business of 3 sites and a year of records; see the A2
--- report). Settings only: no query, result, grant or security property changes.
+-- Settings only: no query, result, grant or security property changes.
 --
--- 1. JIT off. These functions run small aggregations whose estimated costs pass Postgres's JIT
---    thresholds (jit_above_cost 100,000; optimise/inline 500,000), so where JIT is on (the
---    Postgres default) a call can spend longer compiling than running. Measured with JIT on vs
---    off: action_centre 138 vs 106 ms. A SET on a function applies to everything it calls.
+-- These functions run small aggregations whose estimated costs can pass Postgres's JIT
+-- thresholds (jit_above_cost 100,000; optimise/inline 500,000). Where JIT is on, a call can spend
+-- longer compiling than running (measured on the local Postgres 16 harness, where JIT is on by
+-- default: the old food safety report took 3,270 ms for 7 days with JIT on and 36 ms with it off).
+-- The live project already runs with jit = off, so this changes nothing there today; it keeps
+-- these functions safe on any database (or future setting) where JIT is on. A SET on a function
+-- applies to everything it calls. The two rewritten reports set it in their own definitions
+-- (20261209100400, 20261209100500).
 --
--- 2. Generic plans for the Action Centre and the badge. private.action_items_for is one
---    37-part UNION ALL whose row-level security expands into many sub-plans. PL/pgSQL plans it
---    afresh for each call's parameters (custom plans), about 20 ms of planning per call even
---    when one kind returns nothing; with a generic plan, kinds not asked for are skipped by
---    one-time filters at run time. Measured per call (owner): one kind 20–30 ms → 3–9 ms;
---    every kind 122 → 99 ms; approvals_count 9 → 5 ms. The escalation sweep asks for its kinds
---    once per person per business every 15 minutes, so it benefits most.
---    private.action_items_for itself is not altered (another migration redefines it, and
---    CREATE OR REPLACE would drop the setting); the callers' settings apply to it.
+-- Considered and not done: plan_cache_mode = force_generic_plan for the Action Centre. It was
+-- faster in one local measurement and slower in an independent one (escalation sweep 200–230 ms
+-- automatic against 260–267 ms generic), so plan choice is left to Postgres.
 
 alter function public.action_centre(uuid) set jit = off;
-alter function public.action_centre(uuid) set plan_cache_mode = force_generic_plan;
 alter function public.action_items(uuid) set jit = off;
-alter function public.action_items(uuid) set plan_cache_mode = force_generic_plan;
 alter function public.approvals_count(uuid) set jit = off;
-alter function public.approvals_count(uuid) set plan_cache_mode = force_generic_plan;
 alter function private.action_escalation_sweep() set jit = off;
-alter function private.action_escalation_sweep() set plan_cache_mode = force_generic_plan;
 
 alter function public.report_labour(uuid, date, date, uuid) set jit = off;
 alter function public.report_audits(uuid, date, date, uuid) set jit = off;

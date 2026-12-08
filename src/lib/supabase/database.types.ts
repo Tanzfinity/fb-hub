@@ -1299,6 +1299,10 @@ export type Database = {
         actor_membership_id: string | null; subject_membership_id: string | null;
         sensitivity: "operational" | "personal" | "restricted"; payload: Json;
       }>;
+      metrics_daily: Tbl<{
+        organisation_id: string; location_id: string; day: string; metric: string; value: number;
+        computed_at: string;
+      }>;
     };
     Views: {
       [_ in never]: never;

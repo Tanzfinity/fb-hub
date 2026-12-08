@@ -23,9 +23,11 @@ const row = (over: Partial<BusinessEventRow> = {}): BusinessEventRow => ({
 });
 
 describe("business event types", () => {
-  it("knows the six trigger kinds", () => {
-    expect(BUSINESS_EVENT_KINDS).toHaveLength(6);
+  it("knows the eight trigger kinds", () => {
+    expect(BUSINESS_EVENT_KINDS).toHaveLength(8);
     expect(isBusinessEventKind("leave.approved")).toBe(true);
+    expect(isBusinessEventKind("leave.cancelled")).toBe(true);
+    expect(isBusinessEventKind("shift.unpublished")).toBe(true);
     expect(isBusinessEventKind("test.unknown")).toBe(false);
   });
 

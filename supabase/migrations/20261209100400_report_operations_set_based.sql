@@ -1,16 +1,17 @@
 -- Taventra Hub · Faster operations report (09/12/2026).
 --
--- Root cause (local Postgres 16, seeded business of 3 sites and a year of records, owner, see the
--- A2 report): for a 365-day period 178 of 266 ms went on the daily checklist series, which counted
--- the materialised due_runs list twice for every day (365 × 4,374 rows scanned twice); briefing
--- acknowledgements were counted with one correlated query per briefing (1,095 queries, each
--- running the acknowledgements' row-level security). The plan's estimated cost (about 349,000)
--- also passed Postgres's JIT thresholds, so where JIT is on every call compiled the plan first.
+-- Root cause (local Postgres 16 harness, seeded business of 3 sites and a year of records, owner;
+-- see the A2 report): for a 365-day period most of the time went on the daily checklist series,
+-- which counted the materialised due_runs list twice for every day (365 × about 4,400 rows,
+-- twice); briefing acknowledgements were counted with one correlated query per briefing (1,095
+-- queries, each running the acknowledgements' row-level security).
 --
 -- Changes, results identical: the per-day counts are one GROUP BY joined to the days; the
--- acknowledgements are one GROUP BY over this period's briefings; JIT is off for this function
--- (it never pays for a query of this size). Same signature, SECURITY INVOKER, search_path '' and
--- grants. Everything else is the query of 20261204104358_p6c_report_operations_today.sql.
+-- acknowledgements are one GROUP BY over this period's briefings. Measured with JIT off (as the
+-- live project runs), independent review: 365 days 253 → 74 ms, 30 days 48 → 23 ms, 7 days
+-- 25 → 22 ms. JIT is also switched off for this function (no effect live, where it is already
+-- off). Same signature, SECURITY INVOKER, search_path '' and grants. Everything else is the query
+-- of 20261204104358_p6c_report_operations_today.sql.
 
 create or replace function public.report_operations(
   p_organisation_id uuid, p_from date, p_to date, p_location_id uuid default null

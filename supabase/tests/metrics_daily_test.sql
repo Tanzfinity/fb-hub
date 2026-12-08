@@ -1,22 +1,25 @@
 -- Taventra Hub · Daily metrics rollups (09/12/2026).
 -- private.metrics_refresh() matches the live report figures; reading follows tenant, Reports
--- module, reports.view and whole-property scope; nobody writes rollups directly; business
--- events keep today's figures fresh through the job queue.
--- Self-rolling-back. success → "METRICS DAILY TESTS PASSED (6/6)". Development database only.
+-- module, reports.view, the properties a person can access and whole-property scope; nobody
+-- writes rollups directly; business events keep today's figures fresh through the job queue;
+-- refreshes of one business are serialised and the nightly run survives one business failing.
+-- Self-rolling-back. success → "METRICS DAILY TESTS PASSED (8/8)". Development database only.
 do $t$
 declare
   ua uuid := gen_random_uuid(); udk uuid := gen_random_uuid(); ub uuid := gen_random_uuid();
+  ugm uuid := gen_random_uuid(); loc2 uuid; k bigint;
   sfx text := substr(md5(random()::text), 1, 8);
   org_a uuid; org_b uuid; loc uuid; dk uuid; fridge uuid; task uuid; today date; r jsonb; fs jsonb;
   n int; v numeric; h1 text; h2 text; ok boolean; passed int := 0;
   c_a text := json_build_object('sub', ua, 'role', 'authenticated')::text;
   c_dk text := json_build_object('sub', udk, 'role', 'authenticated')::text;
   c_b text := json_build_object('sub', ub, 'role', 'authenticated')::text;
+  c_gm text := json_build_object('sub', ugm, 'role', 'authenticated')::text;
 begin
   insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
   select x, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
          'md-' || substr(x::text, 1, 8) || '-' || sfx || '@example.test', now(), now(), now()
-  from unnest(array[ua, udk, ub]) as x;
+  from unnest(array[ua, udk, ub, ugm]) as x;
   insert into public.access_grants (email)
   select email from auth.users where email like '%' || sfx || '%@example.test' on conflict do nothing;
 
@@ -156,6 +159,62 @@ begin
   if private.metrics_run_jobs(1000) <> 0 then raise exception 'METRICS DAILY TEST FAILED: M6 second run found work'; end if;
   passed := passed + 1;
 
-  raise exception 'METRICS DAILY TESTS PASSED (%/6)', passed;
+  -- M7 Property scope: a General Manager (all departments) assigned to one of two sites reads
+  --    that site's rollups and none of the other's; the owner reads both
+  insert into public.locations (organisation_id, name) values (org_a, 'Site A2') returning id into loc2;
+  insert into public.memberships (organisation_id, user_id, role_id)
+  select org_a, ugm, r.id from public.roles r where r.organisation_id = org_a and r.key = 'general_manager';
+  insert into public.employee_assignments (organisation_id, membership_id, location_id)
+  select org_a, m.id, loc from public.memberships m where m.organisation_id = org_a and m.user_id = ugm;
+  perform set_config('request.jwt.claims', c_a, true);
+  set local role authenticated;
+  insert into public.tasks (organisation_id, location_id, title, due_at)
+  values (org_a, loc2, 'Site two task', now() + interval '2 hours') returning id into task;
+  update public.tasks set status = 'done' where id = task;
+  reset role;
+  perform private.metrics_refresh(org_a, today, today);
+  perform set_config('request.jwt.claims', c_gm, true);
+  set local role authenticated;
+  select count(*) filter (where location_id = loc), count(*) filter (where location_id = loc2) into n, k
+  from public.metrics_daily where organisation_id = org_a;
+  reset role;
+  if n = 0 or k <> 0 then
+    raise exception 'METRICS DAILY TEST FAILED: M7 General Manager reads % rows at their site and % at the other', n, k;
+  end if;
+  perform set_config('request.jwt.claims', c_a, true);
+  set local role authenticated;
+  select count(*) into n from public.metrics_daily where organisation_id = org_a and location_id = loc2;
+  reset role;
+  if n = 0 then raise exception 'METRICS DAILY TEST FAILED: M7 owner misses the second site'; end if;
+  passed := passed + 1;
+
+  -- M8 Two refreshes of one business in a row give the same rows and hold that business's
+  --    advisory lock until the transaction ends (a concurrent refresh waits for it); the nightly
+  --    run carries on past a business whose refresh fails
+  select md5(string_agg(location_id::text || metric || value, ',' order by location_id, metric)) into h1
+  from public.metrics_daily where organisation_id = org_a and day = today;
+  perform private.metrics_refresh(org_a, today, today);
+  perform private.metrics_refresh(org_a, today, today);
+  select md5(string_agg(location_id::text || metric || value, ',' order by location_id, metric)) into h2
+  from public.metrics_daily where organisation_id = org_a and day = today;
+  k := hashtextextended('metrics_daily:' || org_a::text, 0);
+  if h1 <> h2 or not exists (
+       select 1 from pg_locks where locktype = 'advisory' and pid = pg_backend_pid() and granted
+         and classid = ((k >> 32) & 4294967295)::oid and objid = (k & 4294967295)::oid) then
+    raise exception 'METRICS DAILY TEST FAILED: M8 repeated refresh changed rows or took no lock';
+  end if;
+  update public.organisations set timezone = 'Not/AZone' where id = org_b;
+  ok := false;
+  begin perform private.metrics_refresh(org_b, today, today); exception when others then ok := true; end;
+  if not ok then raise exception 'METRICS DAILY TEST FAILED: M8 fixture: the broken business refreshed'; end if;
+  delete from public.metrics_daily where organisation_id = org_a;
+  n := private.metrics_nightly();
+  if n < 1 or not exists (select 1 from public.metrics_daily where organisation_id = org_a and day = today)
+     or exists (select 1 from public.metrics_daily where organisation_id = org_b) then
+    raise exception 'METRICS DAILY TEST FAILED: M8 nightly run stopped at a failing business (% done)', n;
+  end if;
+  passed := passed + 1;
+
+  raise exception 'METRICS DAILY TESTS PASSED (%/8)', passed;
 end;
 $t$;

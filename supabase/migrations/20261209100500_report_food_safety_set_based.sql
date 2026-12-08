@@ -1,21 +1,21 @@
 -- Taventra Hub · Faster food safety report (09/12/2026).
 --
--- Root cause (local Postgres 16, seeded business of 3 sites, 24 fridges and a year of records,
--- owner; see the A2 report): the plan's estimated cost was about 723,000 (two correlated EXISTS
--- per equipment-day, and a default 1,000-row guess for each generate_series), far above
--- Postgres's JIT thresholds, so with JIT on (the Postgres default) every call spent about 3 s
--- compiling the plan before running it: 3,270 ms for the dashboard's 7-day call against 36 ms
--- with JIT off, same result. Separately, dates were compared as (recorded_at at time zone)::date,
--- which no index can use, and the per-equipment first reading was found by reading every one of
--- its readings.
+-- Findings (local Postgres 16 harness, seeded business of 3 sites, 24 fridges and a year of
+-- records, owner; see the A2 report): dates were compared as (recorded_at at time zone)::date,
+-- which no index can use; each equipment-day ran two correlated EXISTS probes; the first reading
+-- of each fridge was found by reading all of its readings. The resulting cost estimate (about
+-- 723,000) also triggers JIT compilation where JIT is on (3,270 ms against 36 ms for 7 days on the
+-- harness); the live project runs with jit = off, so that part does not apply there.
 --
--- Changes, results identical: JIT off for this function; periods compared as times
--- (recorded_at >= start of p_from and < start of p_to + 1, the same rows); the days with a
--- reading are read once for the period (DISTINCT equipment and local day) and counted per
--- piece of equipment, and its days in the period are worked out from its first and last day,
--- instead of a row and two EXISTS probes per equipment-day; the first reading is
--- min(recorded_at), which the (equipment_id, recorded_at) index answers directly. Same signature, SECURITY INVOKER,
--- search_path '' and grants. Everything else is 20261204032334_p6c_food_safety_today.sql.
+-- Changes, results identical: periods compared as times (recorded_at >= start of p_from and
+-- < start of p_to + 1, the same rows); the days with a reading are read once for the period
+-- (DISTINCT equipment and local day) and counted per piece of equipment, and its days in the
+-- period are worked out from its first and last day, instead of a row and two EXISTS probes per
+-- equipment-day; the first reading is min(recorded_at), which the (equipment_id, recorded_at)
+-- index answers directly; JIT off for this function. Measured with JIT off, independent review:
+-- 7 days (the dashboard) 48 → 21 ms, 30 days 41 → 20 ms, 365 days 162 → 170 ms (no gain; most of
+-- that time is fs_cleaning_schedule). Same signature, SECURITY INVOKER, search_path '' and grants.
+-- Everything else is 20261204032334_p6c_food_safety_today.sql.
 
 create or replace function public.report_food_safety(
   p_org uuid, p_from date, p_to date, p_location uuid default null

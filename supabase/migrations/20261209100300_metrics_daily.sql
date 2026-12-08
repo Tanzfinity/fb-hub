@@ -17,15 +17,19 @@
 --   corrective_actions.opened      corrective actions opened (with a property)
 --   shifts.planned_minutes         published, non-training shift minutes less breaks, by start day
 --
--- Who can read: members with reports.view in a business with Reports switched on, for a whole
--- property they can see (all departments: departments.access_all, or an assignment at that
--- property with no department). A department-only manager does not see property totals, because
+-- Who can read: members with reports.view in a business with Reports switched on, for a property
+-- they can access (locations.access_all or an assignment there) and all of its departments
+-- (departments.access_all, or an assignment at that property with no department). A department-only manager does not see property totals, because
 -- they would include other departments' records.
 --
 -- Freshness: business events queue a "metrics.refresh_day" job (private.event_handlers, the
 -- outbox); private.metrics_run_jobs() (pg_cron, every 10 minutes) recomputes each affected day
 -- once; private.metrics_nightly() recomputes the last two days of every business to catch edits.
 -- History is filled by private.metrics_refresh(org, from, to) (up to 400 days a call).
+-- Known gaps (nothing reads the table yet): readings and deliveries have no event of their own,
+-- so today's temperature.readings, deliveries.* and corrective_actions.opened refresh when another
+-- event for that business and day arrives, or at night; edits older than two days are not
+-- recomputed unless refreshed by hand.
 
 create table public.metrics_daily (
   organisation_id uuid not null references public.organisations (id) on delete cascade,
@@ -49,6 +53,11 @@ create policy metrics_daily_read on public.metrics_daily
   using (
     organisation_id in (select private.rls_module_orgs('reporting'))
     and organisation_id in (select private.rls_permission_orgs('reports.view'))
+    -- a property I can access ...
+    and (organisation_id in (select private.rls_permission_orgs('locations.access_all'))
+         or (organisation_id, location_id) in
+            (select a.organisation_id, a.location_id from private.rls_assigned_locations() a))
+    -- ... and all of its departments
     and (organisation_id in (select private.rls_all_department_orgs())
          or (organisation_id, location_id) in
             (select a.organisation_id, a.location_id from private.rls_department_assignments() a
@@ -77,6 +86,9 @@ begin
   end if;
   v_start := p_from::timestamp at time zone v_tz;
   v_end := (p_to + 1)::timestamp at time zone v_tz;
+  -- One refresh per business at a time (the job runner, the nightly run and a backfill can
+  -- overlap); the second waits and then recomputes from the committed records.
+  perform pg_advisory_xact_lock(hashtextextended('metrics_daily:' || p_org::text, 0));
 
   delete from public.metrics_daily where organisation_id = p_org and day between p_from and p_to;
 
@@ -158,6 +170,8 @@ begin
                  when 'checklist.completed' then (e.payload ->> 'run_date')::date
                  when 'shift.published'
                    then ((e.payload ->> 'starts_at')::timestamptz at time zone coalesce(o.timezone, 'Europe/London'))::date
+                 when 'shift.unpublished'
+                   then ((e.payload ->> 'starts_at')::timestamptz at time zone coalesce(o.timezone, 'Europe/London'))::date
                end,
                ((c.payload ->> 'occurred_at')::timestamptz at time zone coalesce(o.timezone, 'Europe/London'))::date) as day,
              o.id is not null as org_exists
@@ -198,8 +212,13 @@ declare
   n integer := 0;
 begin
   for o in select id from public.organisations where archived_at is null loop
-    perform private.metrics_refresh(o.id, private.org_today(o.id) - 2, private.org_today(o.id));
-    n := n + 1;
+    -- One business failing must not undo the others.
+    begin
+      perform private.metrics_refresh(o.id, private.org_today(o.id) - 2, private.org_today(o.id));
+      n := n + 1;
+    exception when others then
+      raise warning 'metrics_nightly: business % skipped: %', o.id, sqlerrm;
+    end;
   end loop;
   return n;
 end;
@@ -217,7 +236,7 @@ end $grants$;
 insert into private.event_handlers (event_kind, job_kind)
 values ('checklist.completed', 'metrics.refresh_day'), ('temperature.out_of_range', 'metrics.refresh_day'),
        ('incident.reported', 'metrics.refresh_day'), ('task.completed', 'metrics.refresh_day'),
-       ('shift.published', 'metrics.refresh_day');
+       ('shift.published', 'metrics.refresh_day'), ('shift.unpublished', 'metrics.refresh_day');
 
 select cron.schedule('metrics-jobs', '*/10 * * * *', 'select private.metrics_run_jobs()');
 select cron.schedule('metrics-nightly', '37 2 * * *', 'select private.metrics_nightly()');

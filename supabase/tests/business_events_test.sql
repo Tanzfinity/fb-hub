@@ -1,11 +1,15 @@
 -- Taventra Hub · Business event spine and job queue (09/12/2026).
 -- Triggers write events in the same transaction; reading follows tenant, property, department
 -- and sensitivity rules; nobody writes events or jobs directly; partitions are private; the queue
--- is idempotent, retries with back-off and dead-letters after its last attempt.
--- Self-rolling-back. success → "BUSINESS EVENTS TESTS PASSED (10/10)". Development database only.
+-- is idempotent, retries with back-off and dead-letters after its last attempt. Each kind is read
+-- only by someone who could read its source record (same module and permission); unpublished
+-- shifts and cancelled leave are recorded; a purged person's personal events go and their links
+-- are removed from the rest.
+-- Self-rolling-back. success → "BUSINESS EVENTS TESTS PASSED (14/14)". Development database only.
 do $t$
 declare
   ua uuid := gen_random_uuid(); udk uuid := gen_random_uuid(); ukm uuid := gen_random_uuid(); ub uuid := gen_random_uuid();
+  usv uuid := gen_random_uuid(); sh2 uuid; inc_m uuid; ev_r uuid;
   sfx text := substr(md5(random()::text), 1, 8);
   org_a uuid; org_b uuid; loc uuid; dk uuid; db uuid; tpl uuid; ver uuid; run uuid; task uuid; fridge uuid;
   inc_k uuid; inc_b uuid; sh uuid; lr uuid; m_owner uuid; m_km uuid; ev uuid;
@@ -14,11 +18,12 @@ declare
   c_dk text := json_build_object('sub', udk, 'role', 'authenticated')::text;
   c_km text := json_build_object('sub', ukm, 'role', 'authenticated')::text;
   c_b text := json_build_object('sub', ub, 'role', 'authenticated')::text;
+  c_sv text := json_build_object('sub', usv, 'role', 'authenticated')::text;
 begin
   insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
   select x, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
          'be-' || substr(x::text, 1, 8) || '-' || sfx || '@example.test', now(), now(), now()
-  from unnest(array[ua, udk, ukm, ub]) as x;
+  from unnest(array[ua, udk, ukm, ub, usv]) as x;
   insert into public.access_grants (email)
   select email from auth.users where email like '%' || sfx || '%@example.test' on conflict do nothing;
 
@@ -39,12 +44,13 @@ begin
   on conflict do nothing;
   insert into public.departments (organisation_id, location_id, name, kind) values (org_a, loc, 'Kitchen', 'kitchen') returning id into dk;
   insert into public.departments (organisation_id, location_id, name, kind) values (org_a, loc, 'Bar', 'bar') returning id into db;
-  -- udk: Kitchen department manager; ukm: Kitchen team member
+  -- udk: Kitchen department manager; ukm: Kitchen team member; usv: Kitchen supervisor
+  -- (people.view and rota.view, no rota.manage)
   insert into public.memberships (organisation_id, user_id, role_id)
-  select org_a, x.u, r.id from (values (udk, 'department_manager'), (ukm, 'team_member')) x(u, k)
+  select org_a, x.u, r.id from (values (udk, 'department_manager'), (ukm, 'team_member'), (usv, 'supervisor')) x(u, k)
   join public.roles r on r.organisation_id = org_a and r.key = x.k;
   insert into public.employee_assignments (organisation_id, membership_id, location_id, department_id)
-  select org_a, m.id, loc, dk from public.memberships m where m.organisation_id = org_a and m.user_id in (udk, ukm);
+  select org_a, m.id, loc, dk from public.memberships m where m.organisation_id = org_a and m.user_id in (udk, ukm, usv);
   select id into m_owner from public.memberships where organisation_id = org_a and user_id = ua;
   select id into m_km from public.memberships where organisation_id = org_a and user_id = ukm;
   -- Outbox consumer for completed tasks (fixture only)
@@ -123,32 +129,42 @@ begin
   reset role;
   passed := passed + 1;
 
-  -- E3 Department scope: the Kitchen manager reads the Kitchen issue but not the Bar issue,
-  --    and the team member's leave (people.view over them)
+  -- E3 Department scope: the Kitchen manager reads the Kitchen issue but not the Bar issue, the
+  --    task (tasks.manage), the Kitchen shift and the team member's leave (rota.manage over them)
   perform set_config('request.jwt.claims', c_dk, true);
   set local role authenticated;
   select count(*) into n from public.business_events where organisation_id = org_a and entity_id = inc_k;
   if n <> 1 then raise exception 'BUSINESS EVENTS TEST FAILED: E3 Kitchen manager misses the Kitchen issue'; end if;
   select count(*) into n from public.business_events where organisation_id = org_a and entity_id = inc_b;
   if n <> 0 then raise exception 'BUSINESS EVENTS TEST FAILED: E3 Kitchen manager reads the Bar issue'; end if;
-  select count(*) into n from public.business_events where organisation_id = org_a and entity_id in (task, lr);
-  if n <> 2 then raise exception 'BUSINESS EVENTS TEST FAILED: E3 Kitchen manager reads % of 2 (task, leave)', n; end if;
+  select count(*) into n from public.business_events where organisation_id = org_a and entity_id in (task, lr, sh);
+  if n <> 3 then raise exception 'BUSINESS EVENTS TEST FAILED: E3 Kitchen manager reads % of 3 (task, leave, shift)', n; end if;
   reset role;
   passed := passed + 1;
 
-  -- E4 Sensitivity: the team member (no reports.view) reads only their own personal event
+  -- E4 Per-kind rules: the team member reads what they could read at the source (the checklist and
+  --    temperature at their site, their own shift and leave) and not issues they did not report or
+  --    tasks (no tasks.manage); the supervisor reads the Kitchen shift (rota.view) but not
+  --    someone else's leave (no rota.manage); a restricted event is read by nobody directly
   perform set_config('request.jwt.claims', c_km, true);
   set local role authenticated;
   select count(*) into n from public.business_events where organisation_id = org_a;
-  if n <> 1 or not exists (select 1 from public.business_events where entity_id = lr) then
+  if n <> 4 or exists (select 1 from public.business_events where kind in ('incident.reported', 'task.completed'))
+     or not exists (select 1 from public.business_events where entity_id = lr) then
     raise exception 'BUSINESS EVENTS TEST FAILED: E4 team member reads % events', n;
   end if;
   reset role;
-  -- A restricted event is read by nobody directly, not even the owner
-  ev := private.emit_business_event(org_a, 'test.restricted', 'test', null, loc, null, null, '{}'::jsonb, 'restricted', m_km);
+  perform set_config('request.jwt.claims', c_sv, true);
+  set local role authenticated;
+  if exists (select 1 from public.business_events where kind like 'leave.%')
+     or not exists (select 1 from public.business_events where entity_id = sh) then
+    raise exception 'BUSINESS EVENTS TEST FAILED: E4 supervisor reads another person''s leave or misses the shift';
+  end if;
+  reset role;
+  ev_r := private.emit_business_event(org_a, 'test.restricted', 'test', null, loc, null, null, '{}'::jsonb, 'restricted', m_km);
   perform set_config('request.jwt.claims', c_a, true);
   set local role authenticated;
-  select count(*) into n from public.business_events where id = ev;
+  select count(*) into n from public.business_events where id = ev_r;
   if n <> 0 then raise exception 'BUSINESS EVENTS TEST FAILED: E4 owner reads a restricted event'; end if;
   reset role;
   passed := passed + 1;
@@ -283,6 +299,93 @@ begin
   end if;
   passed := passed + 1;
 
-  raise exception 'BUSINESS EVENTS TESTS PASSED (%/10)', passed;
+  -- E11 Module off => no events of its kinds: with Incidents, Tasks and Rota switched off the
+  --     owner reads none of their events (checklist and temperature still read); back on, all 7
+  update public.organisation_modules set disabled_at = now()
+   where organisation_id = org_a and module_key = 'time_attendance';  -- depends on Rota
+  update public.organisation_modules set disabled_at = now()
+   where organisation_id = org_a and module_key in ('incidents', 'tasks', 'rota');
+  perform set_config('request.jwt.claims', c_a, true);
+  set local role authenticated;
+  select count(*) into n from public.business_events where organisation_id = org_a;
+  if n <> 2 or exists (select 1 from public.business_events
+                       where kind in ('incident.reported', 'task.completed', 'shift.published', 'leave.approved')) then
+    raise exception 'BUSINESS EVENTS TEST FAILED: E11 owner reads % events with modules off', n;
+  end if;
+  reset role;
+  update public.organisation_modules set disabled_at = null
+   where organisation_id = org_a and module_key in ('incidents', 'tasks', 'rota');
+  update public.organisation_modules set disabled_at = null where organisation_id = org_a and module_key = 'time_attendance';
+  perform set_config('request.jwt.claims', c_a, true);
+  set local role authenticated;
+  select count(*) into n from public.business_events where organisation_id = org_a;
+  if n <> 7 then raise exception 'BUSINESS EVENTS TEST FAILED: E11 owner reads % of 7 with modules on', n; end if;
+  reset role;
+  passed := passed + 1;
+
+  -- E12 Unpublishing a shift, deleting a published one and cancelling approved leave each write
+  --     one event (and nothing for an unrelated update or deleting a draft)
+  perform set_config('request.jwt.claims', c_a, true);
+  update public.shifts set status = 'draft' where id = sh;
+  update public.shifts set ends_at = ends_at where id = sh;
+  insert into public.shifts (organisation_id, location_id, department_id, membership_id, starts_at, ends_at, created_by)
+  values (org_a, loc, dk, m_km, now() + interval '2 days', now() + interval '2 days 6 hours', ua) returning id into sh2;
+  update public.shifts set status = 'published', published_at = now() where id = sh2;
+  delete from public.shifts where id = sh2;
+  update public.leave_requests set status = 'cancelled' where id = lr;
+  select count(*) into n from public.business_events where organisation_id = org_a and (
+       (kind = 'shift.unpublished' and entity_id = sh and not (payload ->> 'deleted')::boolean
+        and subject_membership_id = m_km)
+    or (kind = 'shift.unpublished' and entity_id = sh2 and (payload ->> 'deleted')::boolean)
+    or (kind = 'leave.cancelled' and entity_id = lr and sensitivity = 'personal' and subject_membership_id = m_km));
+  if n <> 3 or (select count(*) from public.business_events
+                where organisation_id = org_a and kind in ('shift.unpublished', 'leave.cancelled')) <> 3
+     or (select count(*) from public.business_events where organisation_id = org_a and kind = 'shift.published') <> 2 then
+    raise exception 'BUSINESS EVENTS TEST FAILED: E12 % of 3 cancel/unpublish events (%)', n,
+      (select string_agg(kind || ':' || (entity_id = sh) || ':' || payload::text || ':' || coalesce((subject_membership_id = m_km)::text, 'null'), '; ')
+         from public.business_events where organisation_id = org_a and kind in ('shift.unpublished', 'leave.cancelled'));
+  end if;
+  -- the supervisor reads the unpublished shift but still not the cancelled leave
+  perform set_config('request.jwt.claims', c_sv, true);
+  set local role authenticated;
+  if exists (select 1 from public.business_events where kind like 'leave.%')
+     or not exists (select 1 from public.business_events where kind = 'shift.unpublished' and entity_id = sh) then
+    raise exception 'BUSINESS EVENTS TEST FAILED: E12 supervisor visibility';
+  end if;
+  reset role;
+  passed := passed + 1;
+
+  -- E13 Deleted-people rules: when a deleted person's membership is purged, their personal and
+  --     restricted events are deleted and other events keep the fact but lose the link to them
+  perform set_config('request.jwt.claims', c_km, true);
+  set local role authenticated;
+  insert into public.incident_reports (organisation_id, location_id, department_id, kind, severity, title)
+  values (org_a, loc, dk, 'maintenance', 'low', 'Door sticks') returning id into inc_m;
+  reset role;
+  if not exists (select 1 from public.business_events where entity_id = inc_m and actor_membership_id = m_km) then
+    raise exception 'BUSINESS EVENTS TEST FAILED: E13 fixture: the reporter is not the actor';
+  end if;
+  delete from public.memberships where id = m_km;
+  if exists (select 1 from public.business_events where entity_id = lr or id = ev_r)
+     or exists (select 1 from public.business_events
+                where organisation_id = org_a and (subject_membership_id = m_km or actor_membership_id = m_km))
+     or (select count(*) from public.business_events
+         where organisation_id = org_a and kind like 'shift.%' and subject_membership_id is null) <> 4
+     or not exists (select 1 from public.business_events where entity_id = inc_m and actor_membership_id is null) then
+    raise exception 'BUSINESS EVENTS TEST FAILED: E13 a purged person''s events were not removed or unlinked';
+  end if;
+  passed := passed + 1;
+
+  -- E14 Claiming reads the queue through its partial indexes: expired leases by (locked_until, id)
+  --     among running jobs, due jobs by (run_after, id) among queued ones
+  if not exists (select 1 from pg_indexes where schemaname = 'private' and indexname = 'jobs_lease_idx'
+                 and indexdef like '%(locked_until, id)%running%')
+     or not exists (select 1 from pg_indexes where schemaname = 'private' and indexname = 'jobs_ready_idx'
+                    and indexdef like '%(run_after, id)%queued%') then
+    raise exception 'BUSINESS EVENTS TEST FAILED: E14 queue indexes';
+  end if;
+  passed := passed + 1;
+
+  raise exception 'BUSINESS EVENTS TESTS PASSED (%/14)', passed;
 end;
 $t$;

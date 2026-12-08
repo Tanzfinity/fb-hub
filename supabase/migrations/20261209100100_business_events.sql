@@ -10,12 +10,10 @@
 --   * the payload holds identifiers, codes and counts only: never names, free text, health,
 --     pay or contact details (each trigger lists exactly which fields it copies).
 --
--- Who can read (SELECT, signed-in users only, set-based helpers, SECURITY.md §1u):
---   sensitivity 'operational': members with reports.view, at a property they can access (or
---     org-wide events with no property), in a department they can access;
---   sensitivity 'personal': the person the event is about, or someone who can view them under
---     people.view (rls_viewable_members);
---   sensitivity 'restricted': nobody directly (definer functions only).
+-- Who can read (SELECT, signed-in users only, set-based helpers, SECURITY.md §1u): per kind,
+-- only someone who could read the source record (same module, permission and scope; see the
+-- policy). Sensitivity 'restricted' and unknown kinds: nobody directly (definer functions only).
+-- 'personal' marks events about one person (leave) for consumers such as AI context.
 --
 -- Partitions: private.business_events_ensure_partitions(months_ahead) creates the current month
 -- and the next months (run now and monthly by pg_cron). A default partition catches anything
@@ -48,6 +46,8 @@ create index business_events_org_kind_time_idx on public.business_events (organi
 create index business_events_entity_idx on public.business_events (entity_id) where entity_id is not null;
 create index business_events_subject_idx
   on public.business_events (subject_membership_id) where subject_membership_id is not null;
+create index business_events_actor_idx
+  on public.business_events (actor_membership_id) where actor_membership_id is not null;
 
 alter table public.business_events enable row level security;
 revoke all on table public.business_events from public, anon, authenticated;
@@ -56,35 +56,111 @@ grant select on table public.business_events to authenticated;
 comment on table public.business_events is
   'Append-only business event spine, written only by triggers through private.emit_business_event(). Partitioned by month (partitions in private). Payloads hold identifiers, codes and counts only.';
 comment on column public.business_events.sensitivity is
-  'operational: reports.view at the property; personal: the person or people.view over them; restricted: definer functions only.';
+  'operational or personal (about one person) are read under the per-kind rules of the policy; restricted: definer functions only.';
 comment on column public.business_events.location_id is
   'Soft reference to public.locations (no foreign key, so history survives an archived or deleted property).';
 
+-- Each kind is readable only by someone who could read its source record: the same module and
+-- the same permission and property/department scope as the source table's SELECT policy (where
+-- the source also lets an assignee or creator read, the event shows only the manager and
+-- reporter/subject paths, a subset). Kinds not listed, and sensitivity 'restricted', are read by
+-- nobody directly. All checks are set-based (SECURITY.md §1u).
 create policy business_events_read on public.business_events
   for select to authenticated
   using (
-    organisation_id in (select private.rls_member_orgs())
+    sensitivity <> 'restricted'
+    and organisation_id in (select private.rls_member_orgs())
     and (
-      (sensitivity = 'operational'
-       and organisation_id in (select private.rls_permission_orgs('reports.view'))
-       and (location_id is null
-            or organisation_id in (select private.rls_permission_orgs('locations.access_all'))
-            or (organisation_id, location_id) in
-               (select a.organisation_id, a.location_id from private.rls_assigned_locations() a))
-       and (department_id is null
-            or organisation_id in (select private.rls_all_department_orgs())
-            or (organisation_id, location_id) in
-               (select a.organisation_id, a.location_id from private.rls_department_assignments() a
-                where a.department_id is null)
-            or (organisation_id, location_id, department_id) in
-               (select a.organisation_id, a.location_id, a.department_id from private.rls_department_assignments() a)
-            or (location_id is null
-                and ((organisation_id in (select a.organisation_id from private.rls_department_assignments() a
-                                          where a.department_id is null))
-                     or (organisation_id, department_id) in
-                        (select a.organisation_id, a.department_id from private.rls_department_assignments() a)))))
-      or (sensitivity = 'personal'
-          and subject_membership_id in (select private.rls_viewable_members('people.view')))
+      -- checklist_runs: Daily operations, at a property I can access
+      (kind = 'checklist.completed'
+       and organisation_id in (select private.rls_module_orgs('daily_operations'))
+       and (organisation_id in (select private.rls_permission_orgs('locations.access_all'))
+              or (organisation_id, location_id) in
+                 (select a.organisation_id, a.location_id from private.rls_assigned_locations() a)))
+      -- fs_temperature_logs: Food safety, at a property I can access
+      or (kind = 'temperature.out_of_range'
+          and organisation_id in (select private.rls_module_orgs('food_safety'))
+          and (organisation_id in (select private.rls_permission_orgs('locations.access_all'))
+              or (organisation_id, location_id) in
+                 (select a.organisation_id, a.location_id from private.rls_assigned_locations() a)))
+      -- incident_reports: Incidents; the reporter, or incidents.manage in scope
+      or (kind = 'incident.reported'
+          and organisation_id in (select private.rls_module_orgs('incidents'))
+          and ((organisation_id, actor_membership_id) in
+              (select a.organisation_id, a.membership_id from private.rls_my_memberships() a)
+               or (organisation_id in (select private.rls_permission_orgs('incidents.manage'))
+                   and (organisation_id in (select private.rls_permission_orgs('locations.access_all'))
+              or (organisation_id, location_id) in
+                 (select a.organisation_id, a.location_id from private.rls_assigned_locations() a))
+                   and (department_id is null
+              or organisation_id in (select private.rls_all_department_orgs())
+              or (organisation_id, location_id) in
+                 (select a.organisation_id, a.location_id from private.rls_department_assignments() a
+                  where a.department_id is null)
+              or (organisation_id, location_id, department_id) in
+                 (select a.organisation_id, a.location_id, a.department_id from private.rls_department_assignments() a)
+              or (location_id is null
+                  and (organisation_id in (select a.organisation_id from private.rls_department_assignments() a
+                                           where a.department_id is null)
+                       or (organisation_id, department_id) in
+                          (select a.organisation_id, a.department_id from private.rls_department_assignments() a)))))))
+      -- tasks: Tasks; tasks.manage in scope
+      or (kind = 'task.completed'
+          and organisation_id in (select private.rls_module_orgs('tasks'))
+          and (location_id is null or (organisation_id in (select private.rls_permission_orgs('locations.access_all'))
+              or (organisation_id, location_id) in
+                 (select a.organisation_id, a.location_id from private.rls_assigned_locations() a)))
+          and organisation_id in (select private.rls_permission_orgs('tasks.manage'))
+          and (department_id is null
+              or organisation_id in (select private.rls_all_department_orgs())
+              or (organisation_id, location_id) in
+                 (select a.organisation_id, a.location_id from private.rls_department_assignments() a
+                  where a.department_id is null)
+              or (organisation_id, location_id, department_id) in
+                 (select a.organisation_id, a.location_id, a.department_id from private.rls_department_assignments() a)
+              or (location_id is null
+                  and (organisation_id in (select a.organisation_id from private.rls_department_assignments() a
+                                           where a.department_id is null)
+                       or (organisation_id, department_id) in
+                          (select a.organisation_id, a.department_id from private.rls_department_assignments() a)))))
+      -- shifts: Rota; rota.manage in scope, the person on the shift, or rota.view in scope
+      or (kind in ('shift.published', 'shift.unpublished')
+          and organisation_id in (select private.rls_module_orgs('rota'))
+          and ((organisation_id in (select private.rls_permission_orgs('rota.manage'))
+                and (organisation_id in (select private.rls_permission_orgs('locations.access_all'))
+              or (organisation_id, location_id) in
+                 (select a.organisation_id, a.location_id from private.rls_assigned_locations() a))
+                and (organisation_id in (select private.rls_all_department_orgs())
+              or (organisation_id, location_id) in
+                 (select a.organisation_id, a.location_id from private.rls_department_assignments() a
+                  where a.department_id is null)
+              or (organisation_id, location_id, department_id) in
+                 (select a.organisation_id, a.location_id, a.department_id from private.rls_department_assignments() a)))
+               or (organisation_id, subject_membership_id) in
+              (select a.organisation_id, a.membership_id from private.rls_my_memberships() a)
+               or (organisation_id in (select private.rls_permission_orgs('rota.view'))
+                   and (organisation_id in (select private.rls_permission_orgs('locations.access_all'))
+              or (organisation_id, location_id) in
+                 (select a.organisation_id, a.location_id from private.rls_assigned_locations() a))
+                   and (department_id is null
+              or organisation_id in (select private.rls_all_department_orgs())
+              or (organisation_id, location_id) in
+                 (select a.organisation_id, a.location_id from private.rls_department_assignments() a
+                  where a.department_id is null)
+              or (organisation_id, location_id, department_id) in
+                 (select a.organisation_id, a.location_id, a.department_id from private.rls_department_assignments() a)
+              or (location_id is null
+                  and (organisation_id in (select a.organisation_id from private.rls_department_assignments() a
+                                           where a.department_id is null)
+                       or (organisation_id, department_id) in
+                          (select a.organisation_id, a.department_id from private.rls_department_assignments() a)))))))
+      -- leave_requests: Rota; the person, or rota.manage over them
+      or (kind in ('leave.approved', 'leave.cancelled')
+          and organisation_id in (select private.rls_module_orgs('rota'))
+          and ((organisation_id, subject_membership_id) in
+              (select a.organisation_id, a.membership_id from private.rls_my_memberships() a)
+               or (organisation_id in (select private.rls_permission_orgs('rota.manage'))
+                   and subject_membership_id in (select private.rls_viewable_members('rota.manage')))))
     )
   );
 

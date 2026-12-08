@@ -12,6 +12,11 @@
 --   task.completed              tasks → done                    operational   priority, source_type, due_at, on_time
 --   shift.published             shifts → published              operational   starts_at, ends_at, break_minutes, open, is_training
 --   leave.approved              leave_requests → approved       personal      starts_on, ends_on, days, part_day
+--   shift.unpublished           shifts published → draft/deleted operational  starts_at, ends_at, deleted
+--   leave.cancelled             leave_requests approved → other personal      starts_on, ends_on
+--
+-- The last two supersede an earlier event: a consumer treats the entity's latest event as current.
+-- Who can read each kind is set by the policy in 20261209100100 (the source table's rules).
 --
 -- The trigger functions are SECURITY DEFINER (the caller has no right to write events) with
 -- search_path '' and no grants.
@@ -149,13 +154,60 @@ create trigger leave_requests_event_approved after update of status on public.le
   for each row when (new.status = 'approved' and old.status is distinct from 'approved')
   execute function private.tg_event_leave_approved();
 
+create function private.tg_event_shift_unpublished()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  r public.shifts := case when tg_op = 'DELETE' then old else new end;
+begin
+  -- A shift removed because its business is being deleted needs no event (and could not have one).
+  if tg_op = 'DELETE' and not exists (select 1 from public.organisations o where o.id = r.organisation_id) then
+    return null;
+  end if;
+  perform private.emit_business_event(
+    r.organisation_id, 'shift.unpublished', 'shift', r.id, r.location_id, r.department_id, now(),
+    jsonb_build_object('starts_at', r.starts_at, 'ends_at', r.ends_at, 'deleted', tg_op = 'DELETE'),
+    'operational', old.membership_id);
+  return null;
+end;
+$$;
+
+create trigger shifts_event_unpublished after update of status on public.shifts
+  for each row when (old.status = 'published' and new.status is distinct from 'published')
+  execute function private.tg_event_shift_unpublished();
+create trigger shifts_event_deleted after delete on public.shifts
+  for each row when (old.status = 'published') execute function private.tg_event_shift_unpublished();
+
+create function private.tg_event_leave_cancelled()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform private.emit_business_event(
+    new.organisation_id, 'leave.cancelled', 'leave_request', new.id, null, null, now(),
+    jsonb_build_object('starts_on', new.starts_on, 'ends_on', new.ends_on),
+    'personal', new.membership_id);
+  return null;
+end;
+$$;
+
+create trigger leave_requests_event_cancelled after update of status on public.leave_requests
+  for each row when (old.status = 'approved' and new.status is distinct from 'approved')
+  execute function private.tg_event_leave_cancelled();
+
 do $grants$
 declare f text;
 begin
   foreach f in array array[
     'private.tg_event_checklist_completed()', 'private.tg_event_temperature_out_of_range()',
     'private.tg_event_incident_reported()', 'private.tg_event_task_completed()',
-    'private.tg_event_shift_published()', 'private.tg_event_leave_approved()']
+    'private.tg_event_shift_published()', 'private.tg_event_leave_approved()',
+    'private.tg_event_shift_unpublished()', 'private.tg_event_leave_cancelled()']
   loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
   end loop;

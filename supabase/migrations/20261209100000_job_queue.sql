@@ -38,7 +38,7 @@ create table private.jobs (
 );
 create index jobs_organisation_idx on private.jobs (organisation_id);
 create index jobs_ready_idx on private.jobs (run_after, id) where status = 'queued';
-create index jobs_lease_idx on private.jobs (locked_until) where status = 'running';
+create index jobs_lease_idx on private.jobs (locked_until, id) where status = 'running';
 create index jobs_finished_idx on private.jobs (status, finished_at) where status in ('done', 'dead');
 alter table private.jobs enable row level security;
 revoke all on table private.jobs from public, anon, authenticated;
@@ -111,6 +111,9 @@ volatile
 security definer
 set search_path = ''
 as $$
+declare
+  v_limit integer := greatest(1, least(coalesce(p_limit, 10), 500));
+  v_taken integer;
 begin
   if p_worker is null or btrim(p_worker) = '' then
     raise exception 'A worker name is required.' using errcode = '22023';
@@ -122,15 +125,38 @@ begin
    where j.status = 'running' and j.locked_until < now() and j.attempts >= j.max_attempts
      and (p_kinds is null or j.kind = any (p_kinds));
 
+  -- Two index-friendly passes: first jobs whose worker's lease ran out (jobs_lease_idx), then
+  -- jobs that are due (jobs_ready_idx), up to the limit in all.
   return query
   with picked as (
     select j.id
     from private.jobs j
-    where ((j.status = 'queued' and j.run_after <= now())
-           or (j.status = 'running' and j.locked_until < now()))
+    where j.status = 'running' and j.locked_until < now()
+      and (p_kinds is null or j.kind = any (p_kinds))
+    order by j.locked_until, j.id
+    limit v_limit
+    for update skip locked
+  )
+  update private.jobs j
+     set attempts = j.attempts + 1,
+         locked_until = now() + coalesce(p_lease, interval '5 minutes'),
+         locked_by = left(p_worker, 100), updated_at = now()
+    from picked
+   where j.id = picked.id
+  returning j.*;
+  get diagnostics v_taken = row_count;
+  if v_taken >= v_limit then
+    return;
+  end if;
+
+  return query
+  with picked as (
+    select j.id
+    from private.jobs j
+    where j.status = 'queued' and j.run_after <= now()
       and (p_kinds is null or j.kind = any (p_kinds))
     order by j.run_after, j.id
-    limit greatest(1, least(coalesce(p_limit, 10), 500))
+    limit v_limit - v_taken
     for update skip locked
   )
   update private.jobs j

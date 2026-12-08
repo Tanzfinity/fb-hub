@@ -27,10 +27,11 @@ export const eventQuerySchema = z
 export type EventQuery = z.input<typeof eventQuerySchema>;
 
 /**
- * Reads business events as the signed-in person: RLS decides which they see
- * (reports.view at the property and department for operational events; the person or
- * people.view over them for personal ones; restricted events never). Unknown kinds are
- * skipped. Time range is [from, to).
+ * Reads business events as the signed-in person: RLS decides which they see (each kind
+ * only for someone who could read its source record, with the same module and permission;
+ * restricted events never). Time range is [from, to). The query is limited to the kinds
+ * this build knows (all of them when `kinds` is omitted), so a page is never shortened by
+ * rows of newer kinds that would be dropped here: a page shorter than `limit` is the end.
  */
 export async function listBusinessEvents(
   supabase: Supabase,
@@ -46,7 +47,7 @@ export async function listBusinessEvents(
     .eq("organisation_id", q.organisationId)
     .gte("occurred_at", q.from)
     .lt("occurred_at", q.to);
-  if (q.kinds) req = req.in("kind", q.kinds);
+  req = req.in("kind", q.kinds ?? [...BUSINESS_EVENT_KINDS]);
   if (q.locationId) req = req.eq("location_id", q.locationId);
   if (q.before) {
     // Keyset: strictly older, or the same time with a smaller id (the order's tie-breaker).

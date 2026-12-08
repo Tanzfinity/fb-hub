@@ -10,7 +10,9 @@ export const BUSINESS_EVENT_KINDS = [
   "incident.reported",
   "task.completed",
   "shift.published",
+  "shift.unpublished",
   "leave.approved",
+  "leave.cancelled",
 ] as const;
 
 export type BusinessEventKind = (typeof BUSINESS_EVENT_KINDS)[number];
@@ -46,7 +48,11 @@ export type BusinessEventPayloads = {
     open: boolean;
     is_training: boolean;
   };
+  /** A published shift taken back to draft or deleted (deleted = true). */
+  "shift.unpublished": { starts_at: string; ends_at: string; deleted: boolean };
   "leave.approved": { starts_on: string; ends_on: string; days: number; part_day: boolean };
+  /** Approved leave later cancelled or otherwise moved off approved. */
+  "leave.cancelled": { starts_on: string; ends_on: string };
 };
 
 type EventBase = {
