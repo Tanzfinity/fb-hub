@@ -91,6 +91,23 @@ export async function loadCompliance(ws: Workspace, f: ComplianceFilter): Promis
     departmentIds: depts.get(m.membershipId) ?? [],
   }));
 
+  // Any failed read is an error: the page says so and the CSV route refuses (and records nothing)
+  // rather than showing or exporting a partial or empty team. listTeam has no error of its own,
+  // so a team that cannot be named while the database lists compliance rows counts as one too.
+  const itemPeople = new Set((items.data ?? []).map((i) => i.membership_id));
+  const named = new Set(people.map((p) => p.membershipId));
+  const unnamed = [...itemPeople].some((id) => !named.has(id));
+  const error = Boolean(
+    items.error ||
+    assignments.error ||
+    locations.error ||
+    departments.error ||
+    roles.error ||
+    types.error ||
+    requirements.error ||
+    unnamed,
+  );
+
   return {
     matrix: buildComplianceMatrix(items.data ?? [], people, f),
     locations: locations.data ?? [],
@@ -98,6 +115,6 @@ export async function loadCompliance(ws: Workspace, f: ComplianceFilter): Promis
     roles: roles.data ?? [],
     typeCount: types.count ?? 0,
     requirementCount: requirements.count ?? 0,
-    error: Boolean(items.error || assignments.error),
+    error,
   };
 }

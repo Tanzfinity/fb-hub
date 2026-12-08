@@ -10,9 +10,14 @@
 --   qualification_requirements  type × (role or any) × (department or any); both empty means
 --                               everyone in the business
 --
--- Who may change them: people with staff.manage (as for the skills list). A requirement for the
--- whole business needs all-department access; a department manager may set requirements only for
--- their own departments. Everyone in the business with the Staff module can read them.
+-- Who may change them: people with staff.manage (as for the skills list) add types. Renaming,
+-- archiving or restoring a type changes requirements across the business, so it also needs
+-- all-department access (departments.access_all or locations.access_all). A requirement for the
+-- whole business needs all-department access; otherwise a manager may set requirements only for
+-- departments they can manage under private.can_access_department (their own department, or any
+-- department at a property where they are placed without a department). Everyone in the business
+-- with the Staff module can read them. Type names are unique per business ignoring case,
+-- surrounding spaces and repeated inner spaces.
 -- RLS uses the set-based private.rls_* helpers (SECURITY.md §1u).
 -- Tests: supabase/tests/competency_compliance_test.sql.
 
@@ -30,7 +35,7 @@ create table public.qualification_types (
 comment on table public.qualification_types is
   'Qualifications and certifications a business recognises (obtained externally). Archived, never deleted.';
 create unique index qualification_types_org_name_key
-  on public.qualification_types (organisation_id, lower(btrim(name)));
+  on public.qualification_types (organisation_id, (regexp_replace(lower(btrim(name)), '\s+', ' ', 'g')));
 create index qualification_types_created_by_idx on public.qualification_types (created_by);
 create trigger qualification_types_set_updated_at before update on public.qualification_types
   for each row execute function private.set_updated_at();
@@ -88,13 +93,17 @@ create policy "Staff managers add qualification types"
     coalesce(organisation_id in (select private.rls_module_orgs('staff')), false)
     and coalesce(organisation_id in (select private.rls_permission_orgs('staff.manage')), false)
   );
-create policy "Staff managers edit qualification types"
+create policy "Staff managers with every department edit qualification types"
   on public.qualification_types for update to authenticated
   using (
     coalesce(organisation_id in (select private.rls_module_orgs('staff')), false)
     and coalesce(organisation_id in (select private.rls_permission_orgs('staff.manage')), false)
+    and coalesce(organisation_id in (select private.rls_all_department_orgs()), false)
   )
-  with check (coalesce(organisation_id in (select private.rls_permission_orgs('staff.manage')), false));
+  with check (
+    coalesce(organisation_id in (select private.rls_permission_orgs('staff.manage')), false)
+    and coalesce(organisation_id in (select private.rls_all_department_orgs()), false)
+  );
 
 create policy "Members see the required qualifications"
   on public.qualification_requirements for select to authenticated
@@ -106,8 +115,19 @@ create policy "Staff managers add required qualifications in their departments"
     and coalesce(organisation_id in (select private.rls_permission_orgs('staff.manage')), false)
     and (coalesce(organisation_id in (select private.rls_all_department_orgs()), false)
          or (department_id is not null
-             and coalesce((organisation_id, department_id) in
-                 (select a.organisation_id, a.department_id from private.rls_department_assignments() a), false)))
+             and (coalesce((organisation_id, department_id) in
+                     (select a.organisation_id, a.department_id from private.rls_department_assignments() a), false)
+                  -- placed at the department's whole property (no department on the assignment),
+                  -- or anywhere without a department for a business-wide department, as in
+                  -- private.can_access_department
+                  or coalesce(department_id in
+                     (select dp.id from public.departments dp
+                      where (dp.organisation_id, dp.location_id) in
+                              (select a.organisation_id, a.location_id from private.rls_department_assignments() a
+                               where a.department_id is null)
+                         or (dp.location_id is null and dp.organisation_id in
+                              (select a.organisation_id from private.rls_department_assignments() a
+                               where a.department_id is null))), false))))
   );
 create policy "Staff managers remove required qualifications in their departments"
   on public.qualification_requirements for delete to authenticated
@@ -116,6 +136,17 @@ create policy "Staff managers remove required qualifications in their department
     and coalesce(organisation_id in (select private.rls_permission_orgs('staff.manage')), false)
     and (coalesce(organisation_id in (select private.rls_all_department_orgs()), false)
          or (department_id is not null
-             and coalesce((organisation_id, department_id) in
-                 (select a.organisation_id, a.department_id from private.rls_department_assignments() a), false)))
+             and (coalesce((organisation_id, department_id) in
+                     (select a.organisation_id, a.department_id from private.rls_department_assignments() a), false)
+                  -- placed at the department's whole property (no department on the assignment),
+                  -- or anywhere without a department for a business-wide department, as in
+                  -- private.can_access_department
+                  or coalesce(department_id in
+                     (select dp.id from public.departments dp
+                      where (dp.organisation_id, dp.location_id) in
+                              (select a.organisation_id, a.location_id from private.rls_department_assignments() a
+                               where a.department_id is null)
+                         or (dp.location_id is null and dp.organisation_id in
+                              (select a.organisation_id from private.rls_department_assignments() a
+                               where a.department_id is null))), false))))
   );

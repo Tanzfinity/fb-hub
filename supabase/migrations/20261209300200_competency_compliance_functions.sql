@@ -8,8 +8,9 @@
 --
 -- A person needs a type when a requirement matches their role (or names no role) and one of
 -- their departments (or names no department); archived types are ignored. A certificate counts
--- for a type when it is linked to it, or is unlinked and has the same name ignoring case and
--- spaces. The certificate that expires last wins (no expiry counts as latest).
+-- for a type when it is linked to it, or is unlinked and has the same name ignoring case,
+-- surrounding spaces and repeated inner spaces. The certificate that expires last wins (no expiry
+-- counts as latest).
 --
 -- Both functions are SECURITY INVOKER and set-based: RLS applies, and they list only people the
 -- caller may see (themselves, or people they could manage with staff.view, which carries the
@@ -61,7 +62,9 @@ begin
       on c.organisation_id = p_org
      and c.membership_id = r.membership_id
      and (c.qualification_type_id = r.type_id
-          or (c.qualification_type_id is null and lower(btrim(c.name)) = lower(btrim(r.type_name))))
+          or (c.qualification_type_id is null
+              and regexp_replace(lower(btrim(c.name)), '\s+', ' ', 'g')
+                  = regexp_replace(lower(btrim(r.type_name)), '\s+', ' ', 'g')))
     order by r.membership_id, r.type_id, c.expires_on desc nulls first, c.id
   )
   select r.membership_id, r.type_id, r.type_name,

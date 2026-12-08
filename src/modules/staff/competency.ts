@@ -168,3 +168,27 @@ export function complianceCsvRows(
     }
   return out;
 }
+
+/**
+ * Departments whose requirements a manager without all-department access may set or remove.
+ * Mirrors private.can_access_department (and the requirement RLS): their own department, any
+ * department at a property where they are placed without a department, and business-wide
+ * departments (no property) when they have any placement without a department.
+ * RLS is the real control; this only decides which controls to show.
+ */
+export function manageableDepartmentIds(
+  departments: { id: string; location_id: string | null }[],
+  mine: { location_id: string; department_id: string | null }[],
+): Set<string> {
+  const ownDepts = new Set(mine.flatMap((a) => (a.department_id ? [a.department_id] : [])));
+  const wholeSites = new Set(mine.filter((a) => !a.department_id).map((a) => a.location_id));
+  return new Set(
+    departments
+      .filter(
+        (d) =>
+          ownDepts.has(d.id) ||
+          (d.location_id ? wholeSites.has(d.location_id) : wholeSites.size > 0),
+      )
+      .map((d) => d.id),
+  );
+}

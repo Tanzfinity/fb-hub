@@ -17,6 +17,7 @@ import {
   removeQualificationRequirement,
   setQualificationTypeArchived,
 } from "@/modules/staff/competency-actions";
+import { manageableDepartmentIds } from "@/modules/staff/competency";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("competency.setup");
@@ -39,32 +40,49 @@ export default async function CompetencySetupPage({
   const org = ws.organisation.id;
 
   const supabase = await createClient();
-  const [{ data: types }, { data: requirements }, { data: roles }, { data: departments }, locs] =
-    await Promise.all([
-      supabase
-        .from("qualification_types")
-        .select("id, name, description, archived_at")
-        .eq("organisation_id", org)
-        .order("name"),
-      supabase
-        .from("qualification_requirements")
-        .select("id, qualification_type_id, role_id, department_id")
-        .eq("organisation_id", org)
-        .order("created_at"),
-      supabase
-        .from("roles")
-        .select("id, name")
-        .eq("organisation_id", org)
-        .is("archived_at", null)
-        .order("name"),
-      supabase
-        .from("departments")
-        .select("id, name, location_id")
-        .eq("organisation_id", org)
-        .is("archived_at", null)
-        .order("name"),
-      supabase.from("locations").select("id, name").eq("organisation_id", org),
-    ]);
+  // Same rule as RLS (private.rls_all_department_orgs): these two keys mean every department.
+  const allDepartments = can(ws, "departments.access_all") || can(ws, "locations.access_all");
+  const [
+    { data: types },
+    { data: requirements },
+    { data: roles },
+    { data: departments },
+    locs,
+    { data: mine },
+  ] = await Promise.all([
+    supabase
+      .from("qualification_types")
+      .select("id, name, description, archived_at")
+      .eq("organisation_id", org)
+      .order("name"),
+    supabase
+      .from("qualification_requirements")
+      .select("id, qualification_type_id, role_id, department_id")
+      .eq("organisation_id", org)
+      .order("created_at"),
+    supabase
+      .from("roles")
+      .select("id, name")
+      .eq("organisation_id", org)
+      .is("archived_at", null)
+      .order("name"),
+    supabase
+      .from("departments")
+      .select("id, name, location_id")
+      .eq("organisation_id", org)
+      .is("archived_at", null)
+      .order("name"),
+    supabase.from("locations").select("id, name").eq("organisation_id", org),
+    supabase
+      .from("employee_assignments")
+      .select("location_id, department_id")
+      .eq("membership_id", ws.membershipId),
+  ]);
+  // Which departments' requirements this person may change; the database checks again.
+  const manageable = allDepartments ? null : manageableDepartmentIds(departments ?? [], mine ?? []);
+  const canChange = (departmentId: string | null) =>
+    manageable === null || (departmentId !== null && manageable.has(departmentId));
+  const pickable = (departments ?? []).filter((d) => canChange(d.id));
   const active = (types ?? []).filter((q) => !q.archived_at);
   const typeName = new Map((types ?? []).map((q) => [q.id, q.name]));
   const roleName = new Map((roles ?? []).map((r) => [r.id, r.name]));
@@ -116,20 +134,26 @@ export default async function CompetencySetupPage({
                     ) : null}
                   </span>
                   {q.archived_at ? <Badge tone="neutral">{t("archived")}</Badge> : null}
-                  <ActionForm action={setQualificationTypeArchived}>
-                    <input type="hidden" name="orgSlug" value={slug} />
-                    <input type="hidden" name="typeId" value={q.id} />
-                    <input type="hidden" name="archive" value={q.archived_at ? "false" : "true"} />
-                    <SubmitButton
-                      size="sm"
-                      variant="secondary"
-                      aria-label={t(q.archived_at ? "restoreLabel" : "archiveLabel", {
-                        name: q.name,
-                      })}
-                    >
-                      {t(q.archived_at ? "restore" : "archive")}
-                    </SubmitButton>
-                  </ActionForm>
+                  {allDepartments ? (
+                    <ActionForm action={setQualificationTypeArchived}>
+                      <input type="hidden" name="orgSlug" value={slug} />
+                      <input type="hidden" name="typeId" value={q.id} />
+                      <input
+                        type="hidden"
+                        name="archive"
+                        value={q.archived_at ? "false" : "true"}
+                      />
+                      <SubmitButton
+                        size="sm"
+                        variant="secondary"
+                        aria-label={t(q.archived_at ? "restoreLabel" : "archiveLabel", {
+                          name: q.name,
+                        })}
+                      >
+                        {t(q.archived_at ? "restore" : "archive")}
+                      </SubmitButton>
+                    </ActionForm>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -175,13 +199,19 @@ export default async function CompetencySetupPage({
                       <span className="font-semibold break-words">{name}</span>
                       <span className="text-muted-foreground text-sm">{appliesTo(r)}</span>
                     </span>
-                    <ActionForm action={removeQualificationRequirement}>
-                      <input type="hidden" name="orgSlug" value={slug} />
-                      <input type="hidden" name="requirementId" value={r.id} />
-                      <SubmitButton size="icon" variant="ghost" aria-label={t("remove", { name })}>
-                        <Trash2 aria-hidden />
-                      </SubmitButton>
-                    </ActionForm>
+                    {canChange(r.department_id) ? (
+                      <ActionForm action={removeQualificationRequirement}>
+                        <input type="hidden" name="orgSlug" value={slug} />
+                        <input type="hidden" name="requirementId" value={r.id} />
+                        <SubmitButton
+                          size="icon"
+                          variant="ghost"
+                          aria-label={t("remove", { name })}
+                        >
+                          <Trash2 aria-hidden />
+                        </SubmitButton>
+                      </ActionForm>
+                    ) : null}
                   </li>
                 );
               })}
@@ -189,7 +219,7 @@ export default async function CompetencySetupPage({
           ) : (
             <p className="text-muted-foreground text-sm">{t("noRequirements")}</p>
           )}
-          {active.length ? (
+          {active.length && (allDepartments || pickable.length) ? (
             <ActionForm action={addQualificationRequirement} className="grid gap-4 sm:grid-cols-3">
               <input type="hidden" name="orgSlug" value={slug} />
               <Field id="qr-type" label={t("type")}>
@@ -215,9 +245,15 @@ export default async function CompetencySetupPage({
                 </Select>
               </Field>
               <Field id="qr-department" label={t("department")}>
-                <Select name="departmentId" defaultValue="">
-                  <option value="">{t("anyDepartment")}</option>
-                  {(departments ?? []).map((d) => (
+                <Select name="departmentId" defaultValue="" required={!allDepartments}>
+                  {allDepartments ? (
+                    <option value="">{t("anyDepartment")}</option>
+                  ) : (
+                    <option value="" disabled>
+                      —
+                    </option>
+                  )}
+                  {pickable.map((d) => (
                     <option key={d.id} value={d.id}>
                       {deptLabel(d)}
                     </option>

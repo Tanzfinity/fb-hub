@@ -5,6 +5,7 @@ import {
   complianceQuery,
   countStatuses,
   isCompliant,
+  manageableDepartmentIds,
   parseComplianceFilter,
   type ComplianceItem,
   type CompliancePerson,
@@ -130,5 +131,25 @@ describe("complianceCsvRows", () => {
       ["Zoë", "Team member", "First aid at work", "EXPIRING", "20/12/2026"],
       ["Zoë", "Team member", "Food hygiene level 2", "VALID", "01/01/2028"],
     ]);
+  });
+});
+
+describe("manageableDepartmentIds", () => {
+  const depts = [
+    { id: "k1", location_id: "s1" },
+    { id: "f1", location_id: "s1" },
+    { id: "k2", location_id: "s2" },
+    { id: "all", location_id: null },
+  ];
+  it("allows only own departments for a department placement", () => {
+    const ids = manageableDepartmentIds(depts, [{ location_id: "s1", department_id: "k1" }]);
+    expect([...ids]).toEqual(["k1"]);
+  });
+  it("allows every department at a whole-site placement, and business-wide ones", () => {
+    const ids = manageableDepartmentIds(depts, [{ location_id: "s1", department_id: null }]);
+    expect([...ids]).toEqual(["k1", "f1", "all"]);
+  });
+  it("allows nothing without placements", () => {
+    expect(manageableDepartmentIds(depts, []).size).toBe(0);
   });
 });

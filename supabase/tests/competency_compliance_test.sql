@@ -3,13 +3,15 @@
 -- compliance functions (valid, expiring, expired, missing), department scope, role limits,
 -- isolation between organisations, anon, the Action Centre signals and the audited export.
 -- Records of externally obtained qualifications only: no training of any kind.
--- Self-rolling-back. success → "COMPETENCY TESTS PASSED (12/12)". Development database only.
+-- Self-rolling-back. success → "COMPETENCY TESTS PASSED (16/16)". Development database only.
 do $t$
 declare
   -- uo: owner; ud: department manager (kitchen); uv: supervisor at the site (no department);
-  -- uk: team member in the kitchen; uf: team member front of house; ub: owner of another business
+  -- uk: team member in the kitchen; uf: team member front of house; ub: owner of another business;
+  -- ul: department manager placed at the whole site (no department), so location-wide
   uo uuid := gen_random_uuid(); ud uuid := gen_random_uuid(); uv uuid := gen_random_uuid();
   uk uuid := gen_random_uuid(); uf uuid := gen_random_uuid(); ub uuid := gen_random_uuid();
+  ul uuid := gen_random_uuid(); ml uuid;
   sfx text := substr(md5(random()::text), 1, 8);
   org_a uuid; org_b uuid; loc uuid; kitchen uuid; foh uuid; foh_b uuid;
   md uuid; mv uuid; mk uuid; mf uuid; mo uuid; r_team uuid; r_team_b uuid;
@@ -21,11 +23,12 @@ declare
   c_k text := json_build_object('sub', uk, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_f text := json_build_object('sub', uf, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_b text := json_build_object('sub', ub, 'role', 'authenticated', 'aal', 'aal1')::text;
+  c_l text := json_build_object('sub', ul, 'role', 'authenticated', 'aal', 'aal1')::text;
 begin
   insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
   select x, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
          'cc-' || substr(x::text, 1, 8) || '-' || sfx || '@example.test', now(), now(), now()
-  from unnest(array[uo, ud, uv, uk, uf, ub]) as x;
+  from unnest(array[uo, ud, uv, uk, uf, ub, ul]) as x;
   insert into public.access_grants (email) select email from auth.users where email like '%' || sfx || '%' on conflict do nothing;
 
   perform set_config('request.jwt.claims', c_o, true);
@@ -50,17 +53,18 @@ begin
   insert into public.departments (organisation_id, name, kind)
   values (org_b, 'Front of house', 'foh') returning id into foh_b;
   insert into public.memberships (organisation_id, user_id, role_id)
-  select org_a, x.u, r.id from (values (ud, 'department_manager'), (uv, 'supervisor'), (uk, 'team_member'), (uf, 'team_member')) x(u, k)
+  select org_a, x.u, r.id from (values (ud, 'department_manager'), (ul, 'department_manager'), (uv, 'supervisor'), (uk, 'team_member'), (uf, 'team_member')) x(u, k)
   join public.roles r on r.organisation_id = org_a and r.key = x.k;
   select id into mo from public.memberships where organisation_id = org_a and user_id = uo;
   select id into md from public.memberships where organisation_id = org_a and user_id = ud;
   select id into mv from public.memberships where organisation_id = org_a and user_id = uv;
+  select id into ml from public.memberships where organisation_id = org_a and user_id = ul;
   select id into mk from public.memberships where organisation_id = org_a and user_id = uk;
   select id into mf from public.memberships where organisation_id = org_a and user_id = uf;
   select id into r_team from public.roles where organisation_id = org_a and key = 'team_member';
   select id into r_team_b from public.roles where organisation_id = org_b and key = 'team_member';
   insert into public.employee_assignments (organisation_id, membership_id, location_id, department_id)
-  values (org_a, md, loc, kitchen), (org_a, mv, loc, null), (org_a, mk, loc, kitchen), (org_a, mf, loc, foh);
+  values (org_a, md, loc, kitchen), (org_a, mv, loc, null), (org_a, mk, loc, kitchen), (org_a, mf, loc, foh), (org_a, ml, loc, null);
   today := private.org_today(org_a);
 
   -- C1 Anonymous visitors have nothing: no table access, no functions
@@ -95,7 +99,7 @@ begin
   insert into public.qualification_types (organisation_id, name) values (org_a, 'Fire marshal') returning id into t_fire;
   insert into public.qualification_types (organisation_id, name) values (org_a, 'Personal licence') returning id into t_lic;
   ok := false;
-  begin insert into public.qualification_types (organisation_id, name) values (org_a, ' FIRST AID AT WORK ');
+  begin insert into public.qualification_types (organisation_id, name) values (org_a, ' FIRST  AID   AT WORK ');
   exception when unique_violation then ok := true; end;
   reset role;
   if not ok then raise exception 'COMPETENCY TEST FAILED: C2 duplicate type name accepted'; end if;
@@ -190,7 +194,7 @@ begin
     (org_a, mk, 'Allergen awareness', today - 800, today - 1, t_alg),
     (org_a, mf, 'Fire marshal', today - 10, null, t_fire);
   insert into public.certificates (organisation_id, membership_id, name, issued_on, expires_on)
-  values (org_a, mk, '  first AID at work ', today - 1000, today + 20);
+  values (org_a, mk, '  first  AID at work ', today - 1000, today + 20);
   reset role;
 
   -- C5 Statuses per person and qualification (the owner sees everyone)
@@ -310,7 +314,7 @@ begin
   if n <> 1 then reset role; raise exception 'COMPETENCY TEST FAILED: C10 owner sees % expired allergen items', n; end if;
   select count(*) into n from public.action_items(org_a) where kind = 'certificate_expiring' and title = 'Allergen awareness';
   if n <> 0 then reset role; raise exception 'COMPETENCY TEST FAILED: C10 expired required certificate shown twice'; end if;
-  select count(*) into n from public.action_items(org_a) where kind = 'certificate_expiring' and title like '%first AID%';
+  select count(*) into n from public.action_items(org_a) where kind = 'certificate_expiring' and title like '%first%AID%';
   if n <> 1 then reset role; raise exception 'COMPETENCY TEST FAILED: C10 expiring certificate missing (%)', n; end if;
   reset role;
   perform set_config('request.jwt.claims', c_f, true);
@@ -326,7 +330,7 @@ begin
   -- C11 Linking a certificate to a type: managers may set it; it is kept on the certificate
   perform set_config('request.jwt.claims', c_o, true);
   set local role authenticated;
-  update public.certificates set qualification_type_id = t_aid where membership_id = mk and name like '%first AID%';
+  update public.certificates set qualification_type_id = t_aid where membership_id = mk and name like '%first%AID%';
   get diagnostics n = row_count;
   if n <> 1 then reset role; raise exception 'COMPETENCY TEST FAILED: C11 link not saved'; end if;
   reset role;
@@ -356,6 +360,102 @@ begin
   if n <> 1 then raise exception 'COMPETENCY TEST FAILED: C12 export not recorded (%)', n; end if;
   npass := npass + 1;
 
-  raise exception 'COMPETENCY TESTS PASSED (%/12)', npass;
+  -- C13 Only managers with every department may rename, archive or restore a type (it
+  -- changes requirements across the business); department and location-wide managers cannot
+  foreach s in array array[c_d, c_l] loop
+    perform set_config('request.jwt.claims', s, true);
+    set local role authenticated;
+    update public.qualification_types set archived_at = now() where id = t_fire;
+    get diagnostics n = row_count;
+    if n <> 0 then reset role; raise exception 'COMPETENCY TEST FAILED: C13 department-scoped manager archived a type'; end if;
+    update public.qualification_types set name = 'Renamed' where id = t_hyg;
+    get diagnostics n = row_count;
+    if n <> 0 then reset role; raise exception 'COMPETENCY TEST FAILED: C13 department-scoped manager renamed a type'; end if;
+    update public.qualification_types set archived_at = null where id = t_lic;
+    get diagnostics n = row_count;
+    reset role;
+    if n <> 0 then raise exception 'COMPETENCY TEST FAILED: C13 department-scoped manager restored a type'; end if;
+  end loop;
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  update public.qualification_types set description = 'Checked' where id = t_fire;
+  get diagnostics n = row_count;
+  reset role;
+  if n <> 1 then raise exception 'COMPETENCY TEST FAILED: C13 owner could not edit a type'; end if;
+  npass := npass + 1;
+
+  -- C14 Requirements follow the department rule: a manager placed at the whole site may set
+  -- and remove them for any department there, but not for the whole business; a department
+  -- manager cannot remove whole-business or other departments' requirements
+  perform set_config('request.jwt.claims', c_l, true);
+  set local role authenticated;
+  insert into public.qualification_requirements (organisation_id, qualification_type_id, department_id)
+  values (org_a, t_alg, foh) returning id into req;
+  ok := false;
+  begin insert into public.qualification_requirements (organisation_id, qualification_type_id, role_id)
+        values (org_a, t_alg, r_team);
+  exception when insufficient_privilege then ok := true; end;
+  if not ok then reset role; raise exception 'COMPETENCY TEST FAILED: C14 location-wide manager set a business-wide requirement'; end if;
+  reset role;
+  perform set_config('request.jwt.claims', c_d, true);
+  set local role authenticated;
+  delete from public.qualification_requirements where id = req;   -- front of house: not theirs
+  get diagnostics n = row_count;
+  if n <> 0 then reset role; raise exception 'COMPETENCY TEST FAILED: C14 kitchen manager removed a front of house requirement'; end if;
+  delete from public.qualification_requirements where organisation_id = org_a and department_id is null;
+  get diagnostics n = row_count;
+  reset role;
+  if n <> 0 then raise exception 'COMPETENCY TEST FAILED: C14 department manager removed % business-wide requirements', n; end if;
+  perform set_config('request.jwt.claims', c_l, true);
+  set local role authenticated;
+  delete from public.qualification_requirements where id = req;
+  get diagnostics n = row_count;
+  reset role;
+  if n <> 1 then raise exception 'COMPETENCY TEST FAILED: C14 location-wide manager could not remove their requirement'; end if;
+  npass := npass + 1;
+
+  -- C15 A certificate cannot be linked to an archived type (t_lic was archived in C6)
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  ok := false;
+  begin insert into public.certificates (organisation_id, membership_id, name, qualification_type_id)
+        values (org_a, mf, 'Personal licence', t_lic);
+  exception when sqlstate 'P0001' then ok := true; end;
+  if not ok then reset role; raise exception 'COMPETENCY TEST FAILED: C15 certificate linked to an archived type'; end if;
+  ok := false;
+  begin update public.certificates set qualification_type_id = t_lic where membership_id = mf;
+  exception when sqlstate 'P0001' then ok := true; end;
+  if not ok then reset role; raise exception 'COMPETENCY TEST FAILED: C15 certificate relinked to an archived type'; end if;
+  -- an existing link survives the type being archived later; other edits still work
+  update public.qualification_types set archived_at = now() where id = t_alg;
+  update public.certificates set issuer = 'Council' where membership_id = mk and qualification_type_id = t_alg;
+  get diagnostics n = row_count;
+  reset role;
+  if n <> 1 then raise exception 'COMPETENCY TEST FAILED: C15 unrelated edit blocked (%)', n; end if;
+  npass := npass + 1;
+
+  -- C16 Another business changes nothing and sees no items; anon has no column grants either
+  perform set_config('request.jwt.claims', c_b, true);
+  set local role authenticated;
+  update public.qualification_types set name = 'Hijack' where organisation_id = org_a;
+  get diagnostics n = row_count;
+  if n <> 0 then reset role; raise exception 'COMPETENCY TEST FAILED: C16 other business renamed % types', n; end if;
+  delete from public.qualification_requirements where organisation_id = org_a;
+  get diagnostics n = row_count;
+  if n <> 0 then reset role; raise exception 'COMPETENCY TEST FAILED: C16 other business removed % requirements', n; end if;
+  update public.certificates set qualification_type_id = null where organisation_id = org_a;
+  get diagnostics n = row_count;
+  if n <> 0 then reset role; raise exception 'COMPETENCY TEST FAILED: C16 other business unlinked % certificates', n; end if;
+  select count(*) into n from public.action_items(org_a) where kind in ('qualification_missing', 'qualification_expired');
+  reset role;
+  if n <> 0 then raise exception 'COMPETENCY TEST FAILED: C16 other business sees % items', n; end if;
+  if has_any_column_privilege('anon', 'public.qualification_types', 'select,insert,update')
+     or has_any_column_privilege('anon', 'public.qualification_requirements', 'select,insert,update')
+     or has_column_privilege('anon', 'public.certificates', 'qualification_type_id', 'select,insert,update') then
+    raise exception 'COMPETENCY TEST FAILED: C16 anon has column grants';
+  end if;
+  npass := npass + 1;
+
+  raise exception 'COMPETENCY TESTS PASSED (%/16)', npass;
 end;
 $t$;

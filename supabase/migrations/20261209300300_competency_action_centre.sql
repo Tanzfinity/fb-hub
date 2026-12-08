@@ -9,9 +9,12 @@
 -- Neither kind is operational, so the escalation sweep is unchanged. Records of qualifications
 -- obtained elsewhere only; nothing here assigns or schedules training.
 --
+-- The compliance items are worked out once per call (materialised CTE "comp"), and only when
+-- certificate_expiring or a qualification kind is asked for.
+--
 -- Started from the latest definition (20261207105144_action_items_lazy_checks.sql), copied
--- exactly; the only changes are the extra condition on certificate_expiring and the new part
--- after it. Same signature, SECURITY INVOKER, search_path '' and grants. If another branch
+-- exactly; the only changes are the "comp" CTE, the extra condition on certificate_expiring and
+-- the new part after it. Same signature, SECURITY INVOKER, search_path '' and grants. If another branch
 -- changes this function, merge both changes into one new definition.
 -- Tests: supabase/tests/competency_compliance_test.sql (C10), action_centre_test.sql,
 -- action_sweep_test.sql, rls_phase4_test.sql.
@@ -191,6 +194,13 @@ begin
 
   with org as (
     select id, coalesce(timezone, 'Europe/London') as tz from public.organisations where id = p_organisation_id
+  ),
+  comp as materialized (
+    select ci.membership_id, ci.qualification_type_id, ci.qualification_name, ci.status,
+           ci.certificate_id, ci.expires_on
+    from public.competency_compliance_items(p_organisation_id, 30) ci
+    where (v_all or p_kinds && array['certificate_expiring', 'qualification_missing',
+                                     'qualification_expired']::text[])
   )
   select 'checklist_countersign', 2, ct.name, l.name, cr.completed_at,
          '/checklists/runs/' || cr.id, cr.id, cr.location_id
@@ -286,7 +296,7 @@ begin
     -- An expired certificate that a required qualification rests on shows as
     -- qualification_expired instead (20261209300300), so it is not listed twice.
     and not (ce.expires_on < v_today and ce.id in (
-      select ci.certificate_id from public.competency_compliance_items(p_organisation_id, 30) ci
+      select ci.certificate_id from comp ci
       where ci.status = 'expired' and ci.certificate_id is not null)))
 
   union all
@@ -299,7 +309,7 @@ begin
          md5(case when ci.status = 'missing' then 'qualification_missing:' else 'qualification_expired:' end
              || ci.membership_id || ':' || ci.qualification_type_id)::uuid,
          null::uuid
-  from public.competency_compliance_items(p_organisation_id, 30) ci
+  from comp ci
   join public.memberships m on m.id = ci.membership_id
   left join public.profiles p on p.id = m.user_id
   cross join org

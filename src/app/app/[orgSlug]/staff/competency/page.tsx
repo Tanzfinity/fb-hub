@@ -142,9 +142,10 @@ export default async function CompetencyCompliancePage({
         </Button>
       </form>
 
-      {data.error ? <Alert tone="danger">{t("loadError")}</Alert> : null}
-
-      {data.typeCount === 0 || data.requirementCount === 0 ? (
+      {data.error ? (
+        // Nothing partial is shown: an incomplete team would look like "nobody has gaps".
+        <Alert tone="danger">{t("loadError")}</Alert>
+      ) : data.typeCount === 0 || data.requirementCount === 0 ? (
         <Card>
           <CardContent className="pt-6">
             <EmptyState

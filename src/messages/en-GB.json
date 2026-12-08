@@ -7425,7 +7425,7 @@
       "noTypes": "No qualification types yet.",
       "requirementsTitle": "Who needs what",
       "requirementsDescription": "Leave role or department as \"Any\" to require a qualification more widely. Leaving both as \"Any\" requires it of everyone.",
-      "scopeNote": "Requirements for the whole business need access to every department. Department managers can add and remove requirements for their own departments.",
+      "scopeNote": "Requirements for the whole business, and archiving or restoring a qualification type, need access to every department. Other managers can add and remove requirements for their own departments, or for every department at a property where they work across the whole property.",
       "type": "Qualification",
       "role": "Role",
       "department": "Department",
@@ -7453,7 +7453,8 @@
     "errors": {
       "typeName": "Enter a name between 2 and 120 characters.",
       "requirement": "Choose a qualification.",
-      "notYours": "You can only remove requirements for your own departments."
+      "notYours": "You can only remove requirements for your own departments.",
+      "allDepartments": "Only managers with access to every department can archive or restore a qualification type."
     }
   }
 }

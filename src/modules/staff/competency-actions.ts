@@ -3,6 +3,7 @@
 import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
 import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
+import { can } from "@/core/tenancy";
 
 /**
  * Qualification types and required qualifications (competency compliance). Records of
@@ -41,6 +42,10 @@ const archiveSchema = z.object({ typeId: z.uuid(), archive: z.enum(["true", "fal
 
 export async function setQualificationTypeArchived(_: ActionResult, fd: FormData) {
   return runAction(fd, MANAGE, async ({ ws, supabase, t }) => {
+    // Archiving or restoring changes requirements across the business, so it needs every
+    // department (RLS requires the same).
+    if (!can(ws, "departments.access_all") && !can(ws, "locations.access_all"))
+      throw new ActionError(t("errors.allDepartments"));
     const parsed = archiveSchema.safeParse({
       typeId: fd.get("typeId"),
       archive: fd.get("archive"),

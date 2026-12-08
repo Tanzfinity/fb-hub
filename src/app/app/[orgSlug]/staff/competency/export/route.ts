@@ -23,7 +23,7 @@ export async function GET(
   }
   const f = parseComplianceFilter(Object.fromEntries(request.nextUrl.searchParams));
   const data = await loadCompliance(ws, f);
-  if (data.error) return new Response(null, { status: 400 });
+  if (data.error) return new Response(null, { status: 503 });
   const t = await getTranslations("competency");
   const rows = complianceCsvRows(data.matrix, (s) => t(`status.${s}`), formatDate);
   const logged = await logExport(ws, "competency", {
