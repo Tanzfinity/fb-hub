@@ -1,4 +1,6 @@
 import * as React from "react";
+import Link from "@/components/ui/link";
+import { useTranslations } from "next-intl";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/feedback";
@@ -10,6 +12,11 @@ type BadgeTone = NonNullable<React.ComponentProps<typeof Badge>["tone"]>;
  * One headline figure with an icon, for use inside a `StatTileRow` in a single Card.
  * `period` names the window the figure covers (Now, Today, Last 7 days…). The `hero` variant
  * is the turquoise card used once per page for the figure that matters most.
+ *
+ * Missing figures are never invented: `unavailable` (or a `null`/`undefined` value) shows a word
+ * instead of the figure ("Not connected", "Unavailable" or "No data") and hides the pill. A real
+ * `0` is still shown as 0. `unavailableHref` adds a "Set up" link; pass it only to people who
+ * can manage integrations.
  */
 export function StatTile({
   icon,
@@ -21,20 +28,28 @@ export function StatTile({
   footnote,
   period,
   variant = "plain",
+  unavailable,
+  unavailableHref,
   className,
 }: {
   icon: LucideIcon;
   tone?: React.ComponentProps<typeof IconCircle>["tone"];
   label: string;
   qualifier?: string;
-  value: React.ReactNode;
+  value: React.ReactNode | null;
   pill?: { text: string; tone: BadgeTone };
   footnote?: React.ReactNode;
   period?: string;
   variant?: "plain" | "hero";
+  /** Why the figure is missing: the source is not set up, cannot be reached, or has no records. */
+  unavailable?: "notConnected" | "unavailable" | "noData";
+  /** Where to set the source up; shown only when the figure is missing. */
+  unavailableHref?: string;
   className?: string;
 }) {
+  const t = useTranslations("common");
   const hero = variant === "hero";
+  const missing = unavailable ?? (value === null || value === undefined ? "noData" : undefined);
   return (
     <div
       className={cn(
@@ -57,19 +72,33 @@ export function StatTile({
         </p>
         <p className="mt-0.5 flex flex-wrap items-center gap-2">
           <span
+            data-slot="stat-value"
             className={cn(
-              "text-[28px] leading-tight font-bold tracking-tight tabular-nums",
-              !hero && "text-foreground",
+              missing
+                ? "text-[17px] leading-tight font-semibold"
+                : "text-[28px] leading-tight font-bold tracking-tight tabular-nums",
+              !hero && (missing ? "text-muted-foreground" : "text-foreground"),
             )}
           >
-            {value}
+            {missing ? t(missing) : value}
           </span>
-          {pill ? (
+          {pill && !missing ? (
             <Badge tone={pill.tone} className={hero ? "bg-surface" : undefined}>
               {pill.text}
             </Badge>
           ) : null}
         </p>
+        {missing && unavailableHref ? (
+          <Link
+            href={unavailableHref}
+            className={cn(
+              "focus-visible:ring-ring inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-2 focus-visible:ring-2 focus-visible:outline-none",
+              hero ? "text-hero-foreground" : "text-accent-text",
+            )}
+          >
+            {t("setUp")}
+          </Link>
+        ) : null}
         {footnote || period ? (
           <p className={cn("mt-0.5 text-xs", !hero && "text-muted-foreground")}>
             {period ? <span className="font-semibold">{period}</span> : null}

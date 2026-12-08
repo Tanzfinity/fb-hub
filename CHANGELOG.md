@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Navy redesign: Stage N1.3 honest "no data" states: 08/12/2026
+- `StatTile` shows a word instead of an invented figure: "Not connected", "Unavailable" or "No data" (`unavailable` prop, or a `null`/`undefined` value). A real 0 still shows as 0, and the pill is hidden when the figure is missing.
+- Optional `unavailableHref` adds a "Set up" link (44px tap target) for people who can manage integrations. New `common.notConnected`, `common.unavailable`, `common.noData` and `common.setUp` messages. Callers are unchanged; the Overview wiring is Stage N3.
+
 ### Navy redesign: Stage N1.2 shared components — 08/12/2026
 - Shared components restyled to the navy boards; props, exports and accessible names unchanged, so pages pick the look up without edits.
 - `Card` (and `ListRows`, the hero `StatTile`, `HeroCard`): 20px corners at every width; card titles 18px semibold.

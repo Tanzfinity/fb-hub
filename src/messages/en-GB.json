@@ -15,6 +15,10 @@
     "signOut": "Sign out",
     "skipToContent": "Skip to main content",
     "dismiss": "Dismiss",
+    "notConnected": "Not connected",
+    "unavailable": "Unavailable",
+    "noData": "No data",
+    "setUp": "Set up",
     "theme": {
       "label": "Theme",
       "light": "Light",

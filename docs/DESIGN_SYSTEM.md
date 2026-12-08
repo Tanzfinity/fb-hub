@@ -70,6 +70,7 @@ The landing page, `/help`, `/legal`, `/integrations` and `/demo` keep the navy i
 - Status pills (`Badge`): `success` (good), `warning`, `danger` and `neutral` use the board pairs `success-tint`/`success`, `warning-tint`/`warning`, `danger-tint`/`danger`, `neutral-tint`/`neutral-foreground`, with no border, and always carry their word. `StatusBadge` Done and On time use the good pair; Draft the neutral pair. `IconCircle` and `ListRow` icons use the same tint pairs.
 - `TabsList` `segmented` and `LinkTabs`: the selected chip is turquoise with navy text (`accent`), on a soft pill track.
 - `StatTile`: 13px medium label, 28px bold figure; the `hero` tile is turquoise with navy text and 20px corners. `HeroCard`: 20px corners. `CardTitle`: 18px semibold.
+- `StatTile` missing data (never an invented figure or a misleading 0): **Not connected** = the source integration is not set up; **Unavailable** = it is set up but failed or cannot be reached now; **No data** = connected but nothing recorded for the period (also the default for a `null` value). The word is 17px semibold and replaces the figure, the pill is hidden, and a real 0 still shows as 0. Pass `unavailableHref` ("Set up" link) only to people who can manage integrations.
 
 ### Shared components (Stage 1, 07/12/2026; superseded where N1.2 above differs)
 - `Button`: pills. `primary` teal (dark: turquoise with dark text), `accent` turquoise for the assistant only, `secondary` outline with the field border, `ghost` teal text, `destructive` names the action.

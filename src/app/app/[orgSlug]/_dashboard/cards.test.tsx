@@ -11,6 +11,12 @@ import { CalendarView } from "./calendar-view";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}) }));
+// StatTile reads its words with useTranslations; outside the app there is no provider.
+vi.mock("next-intl", async (orig) => ({
+  ...(await orig<object>()),
+  useTranslations: (namespace: string) =>
+    createTranslator({ locale: "en-GB", messages, namespace: namespace as "app" }),
+}));
 vi.mock("next-intl/server", () => ({
   getTranslations: async (namespace: string) =>
     createTranslator({ locale: "en-GB", messages, namespace: namespace as "app" }),
