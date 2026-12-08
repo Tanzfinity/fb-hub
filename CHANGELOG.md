@@ -4,6 +4,9 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Navy redesign: Stage N2 report: 08/12/2026
+- `docs/redesign/navy-n2-report.md`: what N2 changed, comparison with the approved boards, test results (138 routes, six permission/module setups, five widths in light and dark, accessibility), deviations and the decisions waiting for the owner.
+
 ### Navy redesign: Stage N2 review fixes: 08/12/2026
 - Help guides follow the new menu: report an issue from **Issues** (under Operations; on a phone through More), the menu group example is **Safety & Compliance**, the assistant guide opens **Manager Assistant**, the handover guide opens **Handovers**, and two-step sign-in is in the account menu on phones too (no longer under More). The UAT scripts drop the old menu paths (Shift, Handovers & issues, SOP & Knowledge, Daily Briefings, Assistant, Home, theme on More).
 - Phone-only offsets now end at 768px with the bottom bar: the rota save bar and toasts reset at `md:` (was `lg:`), and the rota grid's height allows only for the 80px top bar (it shows from 768px, where there is no phone bar).
