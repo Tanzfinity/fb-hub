@@ -532,6 +532,28 @@
       "askAssistant": "Ask Manager Assistant",
       "greetingNoName": "Good {period}.",
       "settingsLink": "Dashboard settings",
+      "greetingSub": "Here's your operational overview for today.",
+      "pageTitle": "Operations Dashboard",
+      "quick": {
+        "label": "Today's figures",
+        "arrivals": "Arrivals",
+        "departures": "Departures",
+        "covers": "Covers",
+        "coversForecast": "Forecast",
+        "onShift": "On Shift",
+        "onShiftValue": "{now} / {rostered}",
+        "onShiftNote": "{now} on now of {rostered} rostered"
+      },
+      "assistantCard": {
+        "title": "Manager Assistant",
+        "summaryNeeds": "{count, plural, =0 {Nothing needs you right now.} one {# item needs you now.} other {# items need you now.}}",
+        "summaryApprovals": "{count, plural, =0 {No approvals are waiting.} one {# approval is waiting for you.} other {# approvals are waiting for you.}}",
+        "offerBriefing": "Would you like a full briefing?",
+        "offerAsk": "Ask about your records, plans and checks.",
+        "fallback": "Ask about your records, or get today's full briefing.",
+        "openBriefing": "Open Briefing",
+        "openAssistant": "Open Manager Assistant"
+      },
       "keyFigures": {
         "label": "Key figures",
         "arrivals": "Arrivals",

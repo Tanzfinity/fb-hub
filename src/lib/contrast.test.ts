@@ -182,6 +182,21 @@ describe.each(["light", "dark"] as const)("%s theme contrast", (theme) => {
       ).toBeGreaterThanOrEqual(3);
   });
 
+  // Overview (N3.1): the greeting over the scene's sky and far hills, the phone hero's text on
+  // its navy band, and the Manager Assistant summary where it crosses the card's waves.
+  it.each([
+    ["foreground", "scene-sky-1"],
+    ["foreground", "scene-sky-2"],
+    ["foreground", "scene-hill-far"],
+    ["sidebar-foreground", "hero-band-mid"],
+    ["sidebar-foreground", "hero-band-end"],
+    ["sidebar-muted", "hero-band-mid"],
+    ["foreground", "ai-wave-1"],
+    ["foreground", "ai-wave-2"],
+  ])("--%s is readable on --%s (overview, ≥4.5:1)", (fg, bg) => {
+    expect(contrastRatio(colour(theme, fg), colour(theme, bg))).toBeGreaterThanOrEqual(4.5);
+  });
+
   // Department colours are a categorical set: none may be mistaken for a status colour.
   it("no --dept-* colour equals --warning, --danger or --success", () => {
     const status = ["warning", "danger", "success"].map((n) => colour(theme, n).toLowerCase());

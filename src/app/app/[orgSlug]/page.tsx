@@ -19,23 +19,28 @@ function dayPeriod(date: Date): "morning" | "afternoon" | "evening" {
   return "evening";
 }
 
-/** Below 768 px everything is one column, urgent work first (the Needs you now card, then its list). */
+/**
+ * Below 768 px everything is one column: the navy hero, the urgent work (the Needs you now
+ * card), the Manager Assistant card (after it, as on the phone board), then the list.
+ */
 const PHONE_ORDER: Record<DashCard["key"], string> = {
   header: "order-0",
   key_figures: "order-1",
-  needs_you_now: "order-2",
-  today_glance: "order-3",
-  food_safety: "order-4",
-  calendar: "order-5",
-  checks_week: "order-6",
-  covers_week: "order-7",
-  rooms_week: "order-8",
-  more: "order-9",
+  assistant: "order-2",
+  needs_you_now: "order-3",
+  today_glance: "order-4",
+  food_safety: "order-5",
+  calendar: "order-6",
+  checks_week: "order-7",
+  covers_week: "order-8",
+  rooms_week: "order-9",
+  more: "order-10",
 };
 
 /** The height each card will have, so streaming in does not shift the page. */
 const SKELETON: Record<DashCard["key"], string> = {
   header: "h-16",
+  assistant: "h-[132px]",
   key_figures: "h-[176px]",
   today_glance: "h-[150px]",
   checks_week: "h-[300px]",
@@ -104,8 +109,11 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
   const charts = slot("charts");
 
   return (
-    <div className="flex flex-col gap-6">
+    // `relative isolate`: the header's landscape scene is placed against this grid and drawn
+    // behind the first cards (from 768 px).
+    <div className="relative isolate flex flex-col gap-6">
       {slot("head").map((c) => place(c))}
+      {slot("assistant").map((c) => place(c))}
       {pair(slot("row1-main"), slot("row1-side"))}
       {charts.length ? (
         <div

@@ -43,6 +43,7 @@ vi.mock("./data", () => ({
   loadForecasts: vi.fn(async () => hidden),
   loadEventsToday: vi.fn(async () => hidden),
   loadShiftsToday: vi.fn(async () => hidden),
+  loadApprovals: vi.fn(async () => hidden),
 }));
 const data = await import("./data");
 
@@ -72,6 +73,7 @@ const { DASHBOARD_CARDS } = await import("./registry");
 const { KeyFiguresCard } = await import("./key-figures");
 const { NeedsYouNowList } = await import("./needs-you-now-list");
 const { DashboardHeader } = await import("./header");
+const { ManagerAssistantCard } = await import("./assistant-card");
 
 function ws(modules: ModuleKey[], permissions: PermissionKey[], aal = "aal1"): Workspace {
   return {
@@ -112,6 +114,7 @@ describe("DASHBOARD_CARDS", () => {
   it("lists the cards in the approved order and slots", () => {
     expect(DASHBOARD_CARDS.map((c) => [c.key, c.slot])).toEqual([
       ["header", "head"],
+      ["assistant", "assistant"],
       ["key_figures", "row1-main"],
       ["today_glance", "row1-side"],
       ["checks_week", "charts"],
@@ -374,37 +377,104 @@ describe("NeedsYouNowList rows", () => {
 });
 
 describe("DashboardHeader", () => {
-  it("offers the Ask Manager Assistant pill when the Assistant is in the menu", async () => {
+  it("greets the person by first name on the desktop band and in the phone hero", async () => {
+    const html = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
+    expect(html.match(/Good (morning|afternoon|evening), Priya\./g)).toHaveLength(2);
+  });
+
+  it("draws the decorative scene behind the desktop greeting only", async () => {
+    const html = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
+    expect(html).toMatch(/<svg[^>]*aria-hidden="true"[^>]*class="[^"]*hidden[^"]*md:block/);
+  });
+
+  it("leaves the Ask Manager Assistant entry to the Manager Assistant card", async () => {
+    // The pill moved to the card (N3.1), which has the same gate.
     const html = renderToStaticMarkup(
       await DashboardHeader({ ctx: ctx(ws(["assistant"], ["assistant.ask"])) }),
     );
-    const pill = html.match(/<a[^>]*href="\/app\/x\/assistant"[^>]*>/)?.[0] ?? "";
-    // The assistant style (soft mint, navy text), not a turquoise or hero fill.
-    expect(pill).toContain("bg-ai-surface");
-    expect(pill).not.toContain("bg-accent");
-    expect(pill).not.toContain("bg-hero");
-    expect(html).toContain("Ask Manager Assistant");
-    // The AI chip is decorative, so the link's accessible name stays "Ask Manager Assistant".
-    expect(html).toMatch(/<span aria-hidden="true"[^>]*>AI<\/span>/);
+    expect(html).not.toContain("/assistant");
   });
 
-  it("leaves the pill out without the Assistant module or its permission", async () => {
-    for (const w of [ws([], ["assistant.ask"]), ws(["assistant"], [])]) {
-      const html = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(w) }));
-      expect(html).not.toContain("/assistant");
-    }
+  it("keeps the dashboard settings link for people who manage the organisation", async () => {
+    const withIt = renderToStaticMarkup(
+      await DashboardHeader({ ctx: ctx(ws([], ["org.manage"])) }),
+    );
+    expect(withIt).toContain('href="/app/x/settings#dashboard"');
+    const without = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
+    expect(without).not.toContain("settings#dashboard");
   });
 
   it("leaves the count to the Needs you now card: no count sentence under the greeting", async () => {
     const html = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
-    // The sentence streamed in after the greeting, so its loading bar was the only trace here.
-    expect(html).not.toContain("animate-pulse");
     expect(html).not.toContain("open in the Action Centre");
   });
 
-  it("shows the date once: the context row has it, so the header has no date or clock", async () => {
+  it("shows the date once: only in the phone hero, as the top bar has it from 768 px", async () => {
     const html = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
+    expect(html.match(/data-overview-date/g)).toHaveLength(1);
+    expect(html).toMatch(/<div[^>]*data-phone-hero[^>]*class="[^"]*md:hidden/);
     expect(html).not.toContain("<time");
+  });
+});
+
+describe("ManagerAssistantCard", () => {
+  const assistantWs = (modules: ModuleKey[] = ["assistant"], perms: PermissionKey[] = []) =>
+    ws(modules, ["assistant.ask", ...perms]);
+
+  it("is shown only when the Assistant is in the menu", () => {
+    expect(visible("assistant", assistantWs())).toBe(true);
+    expect(visible("assistant", ws([], ["assistant.ask"]))).toBe(false);
+    expect(visible("assistant", ws(["assistant"], []))).toBe(false);
+  });
+
+  it("shows the title, the AI chip and the Practice mode label", async () => {
+    const html = renderToStaticMarkup(await ManagerAssistantCard({ ctx: ctx(assistantWs()) }));
+    expect(html).toContain("Manager Assistant");
+    expect(html).toMatch(/<span aria-hidden="true"[^>]*>AI<\/span>/);
+    expect(html).toContain("Practice mode");
+  });
+
+  it("builds its summary from the real Needs you now count", async () => {
+    const html = renderToStaticMarkup(await ManagerAssistantCard({ ctx: ctx(assistantWs()) }));
+    expect(html).toContain("2 items need you now.");
+    expect(html).not.toContain("approval");
+  });
+
+  it("adds the approvals count when the person approves", async () => {
+    vi.mocked(data.loadApprovals).mockResolvedValueOnce({ data: 1, error: null });
+    const html = renderToStaticMarkup(await ManagerAssistantCard({ ctx: ctx(assistantWs()) }));
+    expect(html).toContain("1 approval is waiting for you.");
+  });
+
+  it("falls back to a plain offer when the items could not be read", async () => {
+    vi.mocked(actionList.getActionItems).mockResolvedValueOnce(null);
+    const html = renderToStaticMarkup(await ManagerAssistantCard({ ctx: ctx(assistantWs()) }));
+    expect(html).not.toMatch(/\d+ items? needs?/);
+    expect(html).toContain("Ask about your records");
+  });
+
+  it("opens the Briefing when the person has Briefings, and still offers the Assistant", async () => {
+    const html = renderToStaticMarkup(
+      await ManagerAssistantCard({ ctx: ctx(assistantWs(["assistant", "briefings"])) }),
+    );
+    expect(html).toMatch(/<a[^>]*href="\/app\/x\/briefings"[^>]*>.*Open Briefing/);
+    const ask = html.match(/<a[^>]*href="\/app\/x\/assistant"[^>]*>/)?.[0] ?? "";
+    expect(ask).toContain("bg-ai-surface");
+    expect(ask).not.toContain("bg-hero");
+    expect(html).toContain("Ask Manager Assistant");
+  });
+
+  it("opens the Assistant when the person has no Briefings", async () => {
+    const html = renderToStaticMarkup(await ManagerAssistantCard({ ctx: ctx(assistantWs()) }));
+    expect(html).not.toContain("/briefings");
+    expect(html).not.toContain("Open Briefing");
+    expect(html).toMatch(/<a[^>]*href="\/app\/x\/assistant"/);
+  });
+
+  it("has no microphone (voice is a later stage)", async () => {
+    const html = renderToStaticMarkup(await ManagerAssistantCard({ ctx: ctx(assistantWs()) }));
+    expect(html.toLowerCase()).not.toContain("voice");
+    expect(html.toLowerCase()).not.toContain("mic");
   });
 });
 

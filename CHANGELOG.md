@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Navy redesign: Stage N3.1 Overview header and Manager Assistant card: 08/12/2026
+- Desktop (768 px up): the greeting ("Good afternoon, Alex.") and "Here's your operational overview for today." sit over a new decorative landscape (`OverviewScene`, our own SVG of sky, hills and lake in the board's colours, as `--scene-*` tokens), which runs behind the first cards. The dashboard settings link stays for people who manage the organisation.
+- Phone (below 768 px): a navy hero continues the navy header and property strip with today's date, the "Operations Dashboard" title, the greeting and four quick tiles: Arrivals, Departures, Covers (forecast) and On Shift (on now / rostered). Figures come from the overview's existing loaders through `quickFigures` (`_dashboard/quick-figures.ts`, tested), so no query is added; a missing figure reads "Not connected", "Unavailable" or "No data", never a sample number, and Set up shows only to people who manage the hotel system.
+- New Manager Assistant card (shown when the Assistant is in the person's menu, replacing the header's Ask pill): the AI chip and Practice mode label, a summary from real counts (items that need you, and approvals for approvers), "Open Briefing" when the person has Briefings, and Ask Manager Assistant. No microphone yet (voice is a later stage).
+- New tokens `--scene-*`, `--hero-band-*`, `--hero-hill-*` and `--ai-wave-*` in light and dark, with contrast tests for the text that sits on them.
+
 ### Navy redesign: Stage N2.5 owner refinements: 08/12/2026
 - Phone bar by menu: approvers (Approvals in their menu) keep Overview, Briefing, Tasks, Approvals, More; everyone else gets Rota in the fourth slot (when Rota is in their menu), so frontline staff reach their shifts in one tap. Rota's own sub-pages (My shifts, Leave, a shift) light the Rota tab.
 - The Briefing tab opens Briefings and Briefings is now first in the sidebar's Briefing group. Without a Briefings page the tab takes its page's own label (Today, or Manager Assistant), so name and destination always match.

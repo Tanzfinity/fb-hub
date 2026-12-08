@@ -54,6 +54,20 @@
   --ai-edge: #b6d5d1; /* Manager Assistant button edge */
   --ai-chip: #cdf4ee; /* AI label tint */
   --ai-border: linear-gradient(135deg, #20d6be, #bdefe4 55%, #e6efed);
+  --ai-wave-1: #bdefe4; /* Manager Assistant card waves (board aiBg) */
+  --ai-wave-2: #8fe3d3;
+
+  /* Overview scene (board 08/12/2026: sky1, sky2, m1, m2, lake). Decorative only. */
+  --scene-sky-1: #ddeff0;
+  --scene-sky-2: #bfdcdd;
+  --scene-hill-far: #8fb3b3;
+  --scene-hill-near: #5f8f8e;
+  --scene-lake: #b7d9d8;
+  /* Phone Overview hero: continues the navy header strip (board phone head gradient). */
+  --hero-band-mid: #123a4c;
+  --hero-band-end: #17545a;
+  --hero-hill-1: #1b5a62; /* the same in both themes, drawn at 55% */
+  --hero-hill-2: #1f6e70;
 
   /* Sidebar (used from Stage N2) */
   --sidebar: #102c40;
@@ -140,6 +154,15 @@
     --ai-edge: #198684; /* turquoise at 50% over the navy surface */
     --ai-chip: #15525f;
     --ai-border: linear-gradient(135deg, #20d6be, #1d4a55 55%, #21425a);
+    --ai-wave-1: #145250;
+    --ai-wave-2: #18665f;
+    --scene-sky-1: #0e3346;
+    --scene-sky-2: #12475a;
+    --scene-hill-far: #163f52;
+    --scene-hill-near: #0f3243;
+    --scene-lake: #0e2e3f;
+    --hero-band-mid: #0c2a3a;
+    --hero-band-end: #11434b;
     --sidebar: #06141f;
     --sidebar-foreground: #eaf4f2;
     --sidebar-muted: #8fa9b8;
@@ -215,6 +238,15 @@
   --ai-edge: #198684; /* turquoise at 50% over the navy surface */
   --ai-chip: #15525f;
   --ai-border: linear-gradient(135deg, #20d6be, #1d4a55 55%, #21425a);
+  --ai-wave-1: #145250;
+  --ai-wave-2: #18665f;
+  --scene-sky-1: #0e3346;
+  --scene-sky-2: #12475a;
+  --scene-hill-far: #163f52;
+  --scene-hill-near: #0f3243;
+  --scene-lake: #0e2e3f;
+  --hero-band-mid: #0c2a3a;
+  --hero-band-end: #11434b;
   --sidebar: #06141f;
   --sidebar-foreground: #eaf4f2;
   --sidebar-muted: #8fa9b8;
@@ -407,6 +439,17 @@
   --color-ai-surface: var(--ai-surface);
   --color-ai-edge: var(--ai-edge);
   --color-ai-chip: var(--ai-chip);
+  --color-ai-wave-1: var(--ai-wave-1);
+  --color-ai-wave-2: var(--ai-wave-2);
+  --color-scene-sky-1: var(--scene-sky-1);
+  --color-scene-sky-2: var(--scene-sky-2);
+  --color-scene-hill-far: var(--scene-hill-far);
+  --color-scene-hill-near: var(--scene-hill-near);
+  --color-scene-lake: var(--scene-lake);
+  --color-hero-band-mid: var(--hero-band-mid);
+  --color-hero-band-end: var(--hero-band-end);
+  --color-hero-hill-1: var(--hero-hill-1);
+  --color-hero-hill-2: var(--hero-hill-2);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-warning-tint: var(--warning-tint);
@@ -440,6 +483,22 @@
   --shadow-frame: var(--shadow-frame);
   --shadow-lg: var(--shadow-lg);
   --shadow-glow: var(--shadow-glow);
+}
+
+/* OverviewScene's `theme` prop pins the scene to one board's values whatever the app theme. */
+.scene-light {
+  --scene-sky-1: #ddeff0;
+  --scene-sky-2: #bfdcdd;
+  --scene-hill-far: #8fb3b3;
+  --scene-hill-near: #5f8f8e;
+  --scene-lake: #b7d9d8;
+}
+.scene-dark {
+  --scene-sky-1: #0e3346;
+  --scene-sky-2: #12475a;
+  --scene-hill-far: #163f52;
+  --scene-hill-near: #0f3243;
+  --scene-lake: #0e2e3f;
 }
 
 /*

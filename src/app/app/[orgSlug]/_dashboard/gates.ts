@@ -42,6 +42,8 @@ export const gates = {
   assistant: (ws: Workspace) =>
     on(ws, "assistant") &&
     (can(ws, "assistant.ask") || can(ws, "assistant.copilot") || can(ws, "assistant.manage")),
+  /** The Briefings page, as its menu item (the module on). */
+  briefings: (ws: Workspace) => on(ws, "briefings"),
   /** The Copilot page itself: the module on and the Copilot permission (as its menu item). */
   copilot: (ws: Workspace) => on(ws, "assistant") && can(ws, "assistant.copilot"),
 } as const;

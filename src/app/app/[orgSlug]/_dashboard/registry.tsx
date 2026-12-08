@@ -3,6 +3,7 @@ import type { Workspace } from "@/core/tenancy";
 import type { PropertyScope } from "@/core/properties";
 import { gates } from "./gates";
 import { DashboardHeader } from "./header";
+import { ManagerAssistantCard } from "./assistant-card";
 import { KeyFiguresCard } from "./key-figures";
 import { TodayGlanceCard } from "./today-glance";
 import { ChecksWeekCard, CoversWeekCard, RoomsWeekCard } from "./week-charts";
@@ -25,6 +26,7 @@ export type DashCtx = {
 export type DashCard = {
   key:
     | "header"
+    | "assistant"
     | "key_figures"
     | "today_glance"
     | "checks_week"
@@ -34,7 +36,16 @@ export type DashCard = {
     | "calendar"
     | "food_safety"
     | "more";
-  slot: "head" | "row1-main" | "row1-side" | "charts" | "wide" | "row4-main" | "row4-side" | "more";
+  slot:
+    | "head"
+    | "assistant"
+    | "row1-main"
+    | "row1-side"
+    | "charts"
+    | "wide"
+    | "row4-main"
+    | "row4-side"
+    | "more";
   /** The module and permission gate (the same as the card's loaders). */
   visible: (ctx: DashCtx) => boolean;
   Card: (p: { ctx: DashCtx }) => Promise<React.ReactNode>;
@@ -48,6 +59,13 @@ const always = () => true;
  */
 export const DASHBOARD_CARDS: DashCard[] = [
   { key: "header", slot: "head", visible: always, Card: DashboardHeader },
+  // The same rule as the Assistant's place in the menu (it replaced the header's Ask pill).
+  {
+    key: "assistant",
+    slot: "assistant",
+    visible: ({ ws }) => gates.assistant(ws),
+    Card: ManagerAssistantCard,
+  },
   {
     key: "key_figures",
     slot: "row1-main",
