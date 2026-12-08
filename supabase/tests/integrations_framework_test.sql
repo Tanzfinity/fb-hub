@@ -292,6 +292,14 @@ begin
   if n <> 1 or run is not null then
     raise exception 'INTEGRATIONS TEST FAILED: T10 retry claim (%) or auth retry (%)', n, run;
   end if;
+  -- a manager can still ask for a sync on a connection in error (once the minute has passed)
+  update public.integration_connections set last_sync_requested_at = now() - interval '2 minutes' where id = conn;
+  perform set_config('request.jwt.claims', c_o2, true);
+  set local role authenticated;
+  run := public.integration_request_sync(conn);
+  reset role;
+  if run is null then raise exception 'INTEGRATIONS TEST FAILED: T10 no sync on a connection in error'; end if;
+  delete from public.integration_sync_runs where id = run;
   npass := npass + 1;
 
   -- T11 External references: the same external id maps to the first record, once

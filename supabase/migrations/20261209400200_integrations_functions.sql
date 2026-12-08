@@ -15,8 +15,8 @@
 --    returns it once (two-step sign-in needed).
 --  * integration_delete_connection: removes the connection, its Vault secrets and its
 --    history, references and deliveries.
---  * integration_request_sync: queues a manual sync, at most once a minute, for an active
---    connection.
+--  * integration_request_sync: queues a manual sync, at most once a minute, for a
+--    connection that is on (active, or in error after a failed sync).
 -- Service role only (a future worker; execute revoked from public, anon and authenticated):
 --  * integration_claim_run: the single-use claim (pms_claim_job pattern): a queued run, not
 --    claimed, due and under 5 minutes overdue, on an active connection whose provider is on.
@@ -260,7 +260,7 @@ declare
   v_id uuid;
   v_run uuid;
 begin
-  if v.status <> 'active'
+  if v.status not in ('active', 'error')
      or not exists (select 1 from private.integration_providers p where p.key = v.provider and p.enabled) then
     raise exception 'Switch the connection on first.' using errcode = 'P0001';
   end if;
