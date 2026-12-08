@@ -1,7 +1,7 @@
 // Integration errors and how they are reported. A sync failure is recorded as one of a fixed
 // list of codes plus a short detail that providers build from fixed text: never a reply body,
 // a credential or anyone's personal data.
-import type { SyncErrorCode } from "./types";
+import type { SyncErrorCode } from "./types.ts";
 
 export class IntegrationError extends Error {
   constructor(
@@ -31,7 +31,14 @@ export function classifyError(e: unknown): { code: SyncErrorCode; detail: string
 }
 
 export type IntegrationLogEntry = {
-  event: "sync_finished" | "sync_failed" | "sync_skipped" | "webhook" | "webhook_failed";
+  event:
+    | "sync_finished"
+    | "sync_failed"
+    | "sync_skipped"
+    | "webhook"
+    | "webhook_failed"
+    | "worker_refused"
+    | "worker_finished";
   provider: string;
   runId?: string;
   connectionId?: string;

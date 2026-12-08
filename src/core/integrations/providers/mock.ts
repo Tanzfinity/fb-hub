@@ -4,15 +4,20 @@
 //   { "simulate": "timeout" | "auth" | "rate_limited" | "fault" | "partial" }
 // They are not live integrations and must never be described as one.
 import { z } from "zod";
-import { IntegrationError } from "../errors";
+import { IntegrationError } from "../errors.ts";
 import {
   accountingSuppliers,
   eposHours,
   pmsDays,
   spaAppointments,
   tableReservations,
-} from "../fixtures/mock-data";
-import type { Capabilities, ExternalRecord, IntegrationKind, IntegrationProvider } from "../types";
+} from "../fixtures/mock-data.ts";
+import type {
+  Capabilities,
+  ExternalRecord,
+  IntegrationKind,
+  IntegrationProvider,
+} from "../types.ts";
 
 const mockConfig = z.object({
   simulate: z.enum(["none", "timeout", "auth", "rate_limited", "fault", "partial"]).default("none"),

@@ -1,7 +1,7 @@
 // Fixture data for the mock providers. Invented, data-minimised examples: no names, contact
 // details, booking references from real systems, health information or card data. They do
 // not describe any vendor's file or API format.
-import type { ExternalRecord } from "../types";
+import type { ExternalRecord } from "../types.ts";
 
 export function addDays(day: string, n: number): string {
   return new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);

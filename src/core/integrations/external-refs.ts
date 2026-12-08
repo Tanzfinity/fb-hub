@@ -2,8 +2,8 @@
 // The database enforces it (integration_external_refs is unique per connection, external type
 // and external id, and integration_upsert_ref returns the record already mapped); these
 // helpers also remove repeats inside one batch and tell new records from updates.
-import type { IntegrationStore } from "./store";
-import type { ExternalRecord } from "./types";
+import type { IntegrationStore } from "./store.ts";
+import type { ExternalRecord } from "./types.ts";
 
 const SNAKE = /^[a-z][a-z0-9_]{1,40}$/;
 

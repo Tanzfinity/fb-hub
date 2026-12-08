@@ -2,7 +2,7 @@
 // service-role-only integration_* functions (20261209400200): it is for a future worker
 // (Edge Function or job runner), because the web app deliberately has no service-role
 // client. The memory store backs tests and local development.
-import type { SyncErrorCode } from "./types";
+import type { SyncErrorCode } from "./types.ts";
 
 export type ClaimedRun = {
   runId: string;

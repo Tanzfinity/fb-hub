@@ -1,6 +1,6 @@
 // The provider registry: every provider the code knows about, looked up by key. The keys must
 // match private.integration_providers (seeded by 20261209400100); registry.test.ts checks it.
-import type { AnyProvider, IntegrationKind } from "./types";
+import type { AnyProvider, IntegrationKind } from "./types.ts";
 
 export type ProviderRegistry = {
   get(key: string): AnyProvider | undefined;

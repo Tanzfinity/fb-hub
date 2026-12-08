@@ -7,7 +7,7 @@
 //
 // Mock providers are allowed outside production builds without the last flag, but still only
 // when listed in INTEGRATIONS_PROVIDERS. See docs/ACTIVATION.md.
-import type { AnyProvider } from "./types";
+import type { AnyProvider } from "./types.ts";
 
 type Env = Record<string, string | undefined>;
 
