@@ -9,6 +9,7 @@ const labels: PhoneTabLabels = {
   tasks: "Tasks",
   actionCentre: "Action Centre",
   approvals: "Approvals",
+  rota: "Rota",
   more: "More",
 };
 const rel = (href: string) => (href === base ? "/" : href.slice(base.length));
@@ -21,7 +22,7 @@ const summary = (name: keyof typeof NAV_FIXTURES) =>
 const EXPECTED: Record<keyof typeof NAV_FIXTURES, string[]> = {
   "(a) everything on, owner": [
     "Overview /",
-    "Briefing /today",
+    "Briefing /briefings",
     "Tasks /tasks",
     "Approvals /approvals",
     "More /more",
@@ -30,25 +31,27 @@ const EXPECTED: Record<keyof typeof NAV_FIXTURES, string[]> = {
     "Overview /",
     "Briefing /briefings",
     "Tasks /tasks",
+    "Rota /rota",
     "More /more",
   ],
   "(c) events on, no events permission": [
     "Overview /",
-    "Briefing /today",
+    "today /today",
     "Action Centre /actions",
+    "Rota /rota",
     "More /more",
   ],
   "(d) time_attendance without rota": [
     "Overview /",
-    "Briefing /today",
+    "today /today",
     "Action Centre /actions",
     "Approvals /approvals",
     "More /more",
   ],
-  "(e) one module only": ["Overview /", "Briefing /today", "Action Centre /actions", "More /more"],
+  "(e) one module only": ["Overview /", "today /today", "Action Centre /actions", "More /more"],
   "(f) no optional modules (core only)": [
     "Overview /",
-    "Briefing /today",
+    "today /today",
     "Action Centre /actions",
     "Approvals /approvals",
     "More /more",
@@ -67,6 +70,31 @@ describe("phone tabs", () => {
     expect(none?.badge).toBeUndefined();
   });
 
+  it("frontline tab bar has Rota as the fourth tab", () => {
+    const tabs = tabsOf("(b) frontline staff with a few modules");
+    expect(tabs[3].label).toBe("Rota");
+    expect(tabs[3].href).toBe(`${base}/rota`);
+    expect(tabs.map((t) => t.label)).not.toContain("Approvals");
+  });
+
+  it("approver tab bar keeps Approvals", () => {
+    const tabs = tabsOf("(a) everything on, owner");
+    expect(tabs[3].label).toBe("Approvals");
+    expect(tabs.map((t) => t.label)).not.toContain("Rota");
+  });
+
+  it("Briefing tab opens /briefings and is labelled Briefing", () => {
+    const tab = tabsOf("(a) everything on, owner")[1];
+    expect([tab.label, rel(tab.href)]).toEqual(["Briefing", "/briefings"]);
+  });
+
+  it("Briefing tab label matches its page when there is no Briefings page", () => {
+    const tab = tabsOf("(c) events on, no events permission")[1];
+    expect([tab.label, rel(tab.href)]).toEqual(["today", "/today"]);
+    const only = tabsOf("(e) one module only")[1];
+    expect([only.label, rel(only.href)]).toEqual(["today", "/today"]);
+  });
+
   it("sends Briefing to Manager Assistant when it is the only Briefing page", () => {
     const tabs = phoneTabs(
       buildNavFixture({
@@ -81,7 +109,7 @@ describe("phone tabs", () => {
     );
     expect(tabs.map((t) => `${t.label} ${rel(t.href)}`)).toEqual([
       "Overview /",
-      "Briefing /assistant",
+      "managerAssistant /assistant",
       "Action Centre /actions",
       "More /more",
     ]);
@@ -123,6 +151,16 @@ describe("the lit phone tab", () => {
     expect(lit("/tasks/1")).toBe("Tasks");
     expect(lit("/approvals")).toBe("Approvals");
     expect(lit("/more")).toBe("More");
+  });
+
+  it("lights Rota and its sub-pages on the frontline bar", () => {
+    const front = tabsOf("(b) frontline staff with a few modules");
+    const at = (path: string) => front[activePhoneTab(front, base + path)]?.label;
+    expect(at("/rota")).toBe("Rota");
+    expect(at("/rota/me")).toBe("Rota");
+    expect(at("/rota/leave")).toBe("Rota");
+    expect(at("/rota/shifts/3")).toBe("Rota");
+    expect(at("/stock")).toBe("More");
   });
 
   it("lights More for pages without a tab of their own", () => {

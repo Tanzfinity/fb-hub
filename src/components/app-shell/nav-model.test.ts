@@ -55,8 +55,8 @@ const FIXTURES: Record<
     ],
     after: [
       "/",
-      "/today",
       "/briefings",
+      "/today",
       "/assistant",
       "/checklists",
       "/handovers",
@@ -228,7 +228,7 @@ describe("navigation model", () => {
     ]);
     const groups = model.entries.flatMap((e) => (e.kind === "group" ? [e] : []));
     expect(groups.map((g) => labels(g.items))).toEqual([
-      ["today", "briefings", "managerAssistant"],
+      ["briefings", "today", "managerAssistant"],
       ["checklists", "handovers", "issues", "actions", "sops"],
       ["rota", "clock", "timesheets", "staff"],
       ["allergens", "stock", "events"],

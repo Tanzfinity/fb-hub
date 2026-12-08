@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Navy redesign: Stage N2.5 owner refinements: 08/12/2026
+- Phone bar by menu: approvers (Approvals in their menu) keep Overview, Briefing, Tasks, Approvals, More; everyone else gets Rota in the fourth slot (when Rota is in their menu), so frontline staff reach their shifts in one tap. Rota's own sub-pages (My shifts, Leave, a shift) light the Rota tab.
+- The Briefing tab opens Briefings and Briefings is now first in the sidebar's Briefing group. Without a Briefings page the tab takes its page's own label (Today, or Manager Assistant), so name and destination always match.
+- Wide screens: data-dense pages (rota board, planning, week plan and range views, timesheets, allergen chart, report pages) use the full width beside the sidebar; every other page keeps the 1280 px column. One tested list: `src/components/app-shell/wide-routes.ts`.
+
 ### Navy redesign: Stage N2 report: 08/12/2026
 - `docs/redesign/navy-n2-report.md`: what N2 changed, comparison with the approved boards, test results (138 routes, six permission/module setups, five widths in light and dark, accessibility), deviations and the decisions waiting for the owner.
 

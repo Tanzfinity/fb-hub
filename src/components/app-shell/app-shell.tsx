@@ -16,6 +16,7 @@ import { NavRail } from "./nav-rail";
 import { NotificationsLink } from "./notifications-link";
 import { NAVY_ICON_BUTTON, PHONE_MENU_PANEL, PhoneContext, PhoneHeader } from "./phone-header";
 import { PhoneTabBar } from "./phone-bar";
+import { MainColumn } from "./main-column";
 import { phoneTabs } from "./phone-tabs";
 
 /**
@@ -48,13 +49,14 @@ export async function AppShell({
   const base = `/app/${workspace.organisation.slug}`;
 
   const nav = await buildNav(workspace);
-  // Phones: Overview, Briefing, Tasks (or the Action Centre), Approvals and More, from the menu.
+  // Phones: Overview, Briefing, Tasks (or the Action Centre), Approvals (or Rota for frontline staff) and More, from the menu.
   const tabs = phoneTabs(nav, base, {
     overview: t("nav.overview"),
     briefing: t("nav.briefing"),
     tasks: t("nav.tasks"),
     actionCentre: t("nav.actions"),
     approvals: t("nav.approvals"),
+    rota: t("nav.rota"),
     more: t("nav.more"),
   });
 
@@ -191,12 +193,7 @@ export async function AppShell({
           {accountMenu()}
         </header>
 
-        <main
-          id="main"
-          className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:px-8 md:max-w-[1280px] md:pt-8 md:pb-10"
-        >
-          {children}
-        </main>
+        <MainColumn>{children}</MainColumn>
       </div>
 
       {/* Phone bottom navigation (below 768 px); the page above is padded clear of it. */}
