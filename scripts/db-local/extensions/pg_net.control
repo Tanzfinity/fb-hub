@@ -1,0 +1,7 @@
+# Taventra Hub local test stand-in for pg_net (LOCAL TEST ONLY: never sends a request).
+# Installed by scripts/db-local/up.sh. taventra-local-stub
+comment = 'LOCAL TEST STAND-IN for pg_net: queues requests, never sends them'
+default_version = '0.0.0_local'
+relocatable = false
+schema = net
+trusted = true
