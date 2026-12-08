@@ -252,7 +252,8 @@ begin
   end if;
   update private.jobs set run_after = now() - interval '1 second' where id = j1;
   perform private.claim_jobs('worker-a', 1, array['test.send']);
-  if not private.complete_job(j1, 'worker-a') or (select status from private.jobs where id = j1) <> 'done' then
+  ok := private.complete_job(j1, 'worker-a');  -- (a check in the same statement would not see the update)
+  if not ok or (select status from private.jobs where id = j1) <> 'done' then
     raise exception 'BUSINESS EVENTS TEST FAILED: E9 completion';
   end if;
   passed := passed + 1;
@@ -269,7 +270,8 @@ begin
   if st <> 'dead' or n <> 0 or (select finished_at from private.jobs where id = j2) is null then
     raise exception 'BUSINESS EVENTS TEST FAILED: E10 not dead-lettered (%)', st;
   end if;
-  if not private.requeue_job(j2) or (select status || attempts from private.jobs where id = j2) <> 'queued0' then
+  ok := private.requeue_job(j2);
+  if not ok or (select status || attempts from private.jobs where id = j2) <> 'queued0' then
     raise exception 'BUSINESS EVENTS TEST FAILED: E10 requeue';
   end if;
   j1 := private.enqueue_job('test.lease', '{}'::jsonb, 'lease-' || sfx, org_a, now() - interval '1 second', 1);
