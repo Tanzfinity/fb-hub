@@ -6,6 +6,9 @@
  *  - AI_CORE_LIVE=1         feature flag for the live adapter. It also needs the provider key
  *                           on the server, and the organisation's own setting (mode "live",
  *                           not paused, within budget). The owner has not approved live use.
+ *  - AI_CORE_RUN_SECRET     server-only proof the database asks for before it starts a live run
+ *                           (ai_run_begin checks its SHA-256 against a stored hash). Without it
+ *                           (32+ characters) live use is off.
  *
  * Per-organisation pause lives in the database (ai_settings.core_paused) and is checked by
  * the gateway and again by ai_run_begin().
@@ -25,9 +28,17 @@ export function providerKeyPresent(env: Env = process.env): boolean {
   return Boolean(env.ANTHROPIC_API_KEY);
 }
 
+/** The server's proof for starting live runs, or null when it is not set (or too short). */
+export function runSecret(env: Env = process.env): string | null {
+  const s = env.AI_CORE_RUN_SECRET;
+  return s && s.length >= 32 ? s : null;
+}
+
 /** The live adapter may be used at all (before per-organisation checks). */
 export function liveAvailable(env: Env = process.env): boolean {
-  return !killSwitchOn(env) && liveFlagOn(env) && providerKeyPresent(env);
+  return (
+    !killSwitchOn(env) && liveFlagOn(env) && providerKeyPresent(env) && runSecret(env) !== null
+  );
 }
 
 /**

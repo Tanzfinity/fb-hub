@@ -40,9 +40,16 @@ export function isLiveConfigured(): boolean {
   return liveAvailable();
 }
 
-/** The gate for a live SOP answer: the same one as the Copilot's. */
-export function sopLiveDecision(readStatus: () => Promise<CoreStatus>): Promise<LiveDecision> {
-  return decideLive(readStatus);
+/**
+ * The gate for a live SOP answer: the same one as the Copilot's, protected topics included,
+ * so a question about pay, sickness or someone's health is answered from SOPs in practice
+ * mode and never reaches the provider.
+ */
+export function sopLiveDecision(
+  readStatus: () => Promise<CoreStatus>,
+  question: string,
+): Promise<LiveDecision> {
+  return decideLive(readStatus, { question });
 }
 
 function client() {

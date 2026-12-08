@@ -33,6 +33,12 @@ export const MAX_TOOL_CALLS = 8;
 const MAX_TURNS = 5;
 const MAX_TOKENS = 4000;
 
+const AUDIT_FAILED = (tool: string): ToolPayload => ({
+  tool,
+  status: "error",
+  message: "This run could not be recorded, so no tools can be used. Answer with what you have.",
+});
+
 /** Runs tools for one run: policy, cache, call limit, source numbering and audit. */
 export class ToolExecutor {
   readonly records: ToolCallRecord[] = [];
@@ -55,7 +61,14 @@ export class ToolExecutor {
     return this.ctx.scope;
   }
 
+  /** True once an audit write failed: the run is failed and no further tool runs. */
+  get auditFailed() {
+    return this.auditBroken;
+  }
+  private auditBroken = false;
+
   async call(name: string, input: unknown): Promise<ToolPayload> {
+    if (this.auditBroken) return AUDIT_FAILED(name);
     const key = `${name}:${JSON.stringify(input ?? {})}`;
     const cached = this.cache.get(key);
     if (cached) return payloadOf(name, cached.result);
@@ -74,8 +87,8 @@ export class ToolExecutor {
     this.cache.set(key, record);
     if (this.audit) {
       const r = record.result;
-      await this.audit.store
-        .recordToolCall(this.audit.runId, {
+      try {
+        await this.audit.store.recordToolCall(this.audit.runId, {
           seq: this.records.length,
           // Only registered tools are recorded by name (the database checks the list).
           tool: this.registry.get(name) ? name : "unknown_tool",
@@ -86,10 +99,19 @@ export class ToolExecutor {
           input: auditInput(input),
           sources: r.status === "ok" ? r.sources : [],
           durationMs: record.durationMs,
-        })
-        // The audit write is checked by the database; a failure must not hide the answer,
-        // but it is never silent either.
-        .catch(() => this.log.error("ai.tool_call_audit_failed", { tool: name }));
+        });
+      } catch (e) {
+        // Nothing reaches the model or the answer without its audit row: the result is
+        // withheld, the run is failed and no further tool runs in it.
+        this.auditBroken = true;
+        this.records.pop();
+        this.cache.delete(key);
+        this.log.error("ai.tool_call_audit_failed", {
+          tool: name,
+          error: (e as Error)?.name,
+        });
+        return AUDIT_FAILED(name);
+      }
     }
     return payloadOf(name, record.result);
   }

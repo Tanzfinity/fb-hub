@@ -1,6 +1,7 @@
 import type { Supabase } from "@/core/server-action";
 import type { Json } from "@/lib/supabase/database.types";
 import type { StatementLabel } from "./answer";
+import { runSecret } from "./flags";
 import type { ProviderId } from "./types";
 
 /**
@@ -126,6 +127,8 @@ export function supabaseAuditStore(db: Supabase, organisationId: string): AiAudi
         p_mode: run.mode,
         p_authority_level: run.level,
         p_request_id: run.requestId,
+        // Only a live run needs the server's proof; it is never sent to the browser.
+        p_server_proof: run.mode === "live" ? runSecret() : null,
       });
       if (error) {
         throw new AiRunRefused(error.code === "42501" ? "forbidden" : "limit", error.message);
@@ -249,7 +252,12 @@ export class MemoryAuditStore implements AiAuditStore {
   async finishRun(runId: string, finish: RunFinish) {
     const run = this.runs.get(runId);
     if (!run || run.closed) throw new AiAuditError("finish", "42501");
-    if (run.mode === "practice" && finish.provider === "anthropic") {
+    // As the database: the provider must match the run's mode. In tests the mock provider
+    // stands in for the live one; a live run never closes as practice.
+    if (
+      (run.mode === "practice" && finish.provider === "anthropic") ||
+      (run.mode === "live" && finish.provider === "practice")
+    ) {
       throw new AiAuditError("finish", "P0001");
     }
     run.closed = true;

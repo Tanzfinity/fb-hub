@@ -225,6 +225,8 @@ export async function askManagerCopilot(
     };
     outcome = "error";
   }
+  // A tool call that could not be audited fails the run (its result was withheld).
+  if (executor.auditFailed) outcome = "error";
 
   const statements = [...result.statements];
   if (result.removedUntraced > 0) {
@@ -233,7 +235,9 @@ export async function askManagerCopilot(
   const live = gateway !== practice;
   await finish(deps, runId, {
     outcome,
-    provider: fallback || !live ? "practice" : gateway.provider.id,
+    // A live run is recorded as its live provider (fallback says the answer came from
+    // practice); the database refuses a live run closed as practice.
+    provider: mode === "live" ? (live ? gateway.provider.id : "anthropic") : "practice",
     model: live ? gateway.lastModel : null,
     inputTokens: live ? gateway.usage.inputTokens : 0,
     outputTokens: live ? gateway.usage.outputTokens : 0,
@@ -321,6 +325,7 @@ export async function dailyBriefing(deps: CopilotDeps): Promise<CopilotResult> {
     statements = [{ text: deps.t("statements.error"), label: "unknown", sources: [] }];
     outcome = "error";
   }
+  if (executor.auditFailed) outcome = "error";
   await finish(deps, runId, {
     outcome,
     provider: "practice",

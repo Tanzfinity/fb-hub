@@ -138,8 +138,9 @@ export async function askSop(_: ActionResult, fd: FormData): Promise<ActionResul
       }
 
       // The AI Core's one gate: global switches, the business's live mode, pause and budget.
-      const decision = await sopLiveDecision(() =>
-        supabaseAuditStore(supabase, ws.organisation.id).status(),
+      const decision = await sopLiveDecision(
+        () => supabaseAuditStore(supabase, ws.organisation.id).status(),
+        q,
       );
       const mode: Mode = decision.live ? "live" : "practice";
       const id = await begin(ctx, "sop", locationId, q, mode);

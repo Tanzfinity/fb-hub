@@ -54,10 +54,14 @@ type ActionRow = {
  * or an injury: incidents (any kind, accidents and guest illness included), leave, missed
  * clock-ins, claims, swaps, availability, timesheets and certificates. Their title and detail
  * are never passed on; the item is shown by its kind only (aiCore.maskedItems.<kind>).
+ * Other titles (tasks, corrective actions, events, maintenance) are free text that can name
+ * people, so the tool is labelled personal.
  */
 export const MASKED_ACTION_KINDS: ReadonlySet<string> = new Set([
   "incident_open",
   "certificate_expiring",
+  "qualification_missing",
+  "qualification_expired",
   "clock_in_missing",
   "leave_pending",
   "claim_pending",
@@ -73,7 +77,7 @@ export const actionCentreTool = defineTool({
   input: locationInput,
   modules: [],
   permission: "assistant.copilot",
-  sensitivity: "operational",
+  sensitivity: "personal",
   access: "read",
   maxLevel: 1,
   async run(ctx, input) {
@@ -484,21 +488,26 @@ export const approvalsWaitingTool = defineTool({
   },
 });
 
-/** Incident kinds whose titles can carry health information (shown by kind only). */
+/**
+ * Incident kinds whose titles can carry health information or name a person (shown by kind
+ * only). Maintenance and stock reports keep their titles. The tool is labelled personal.
+ */
 export const MASKED_INCIDENT_KINDS: ReadonlySet<string> = new Set([
   "accident",
   "guest",
   "food_safety",
+  "security",
+  "other",
 ]);
 
 export const incidentsOpenTool = defineTool({
   name: "incidents_open",
   description:
-    "Open and in-progress issue and incident reports this person can see, with kind, severity and date. Descriptions are not included.",
+    "Open and in-progress issue and incident reports this person can see, with kind, severity and date. Descriptions are not included; accident, guest, food safety, security and other reports are shown by kind only (title null, masked true).",
   input: locationInput,
   modules: ["incidents"],
   permission: "incidents.report",
-  sensitivity: "operational",
+  sensitivity: "personal",
   access: "read",
   maxLevel: 1,
   async run(ctx, input) {

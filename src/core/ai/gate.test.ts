@@ -30,6 +30,7 @@ function allOn() {
   vi.stubEnv("AI_CORE_KILL_SWITCH", "");
   vi.stubEnv("AI_CORE_LIVE", "1");
   vi.stubEnv("ANTHROPIC_API_KEY", "test-key-not-real");
+  vi.stubEnv("AI_CORE_RUN_SECRET", "test-run-secret-not-real-0123456789");
 }
 
 describe("The one live gate (review I2)", () => {
@@ -141,9 +142,23 @@ describe("Server-only audit writes (review I1)", () => {
       join(process.cwd(), "supabase/migrations/20261209200500_ai_core_server_writes.sql"),
       "utf8",
     );
-    const seeded = [...sql.matchAll(/\('([a-z_]+)', '(operational|personal)', '(read|write)'\)/g)]
-      .map((m) => `${m[1]}:${m[2]}:${m[3]}`)
-      .sort();
+    const tools = new Map(
+      [...sql.matchAll(/\('([a-z_]+)', '(operational|personal)', '(read|write)'\)/g)].map((m) => [
+        m[1],
+        { sensitivity: m[2], access: m[3] },
+      ]),
+    );
+    // Later changes to the list (second review, N4).
+    const later = readFileSync(
+      join(process.cwd(), "supabase/migrations/20261209200900_ai_core_personal_tools.sql"),
+      "utf8",
+    );
+    for (const m of later.matchAll(
+      /set sensitivity = '(operational|personal)'\s+where name in \(([^)]*)\)/g,
+    )) {
+      for (const name of m[2].match(/[a-z_]+/g) ?? []) tools.get(name)!.sensitivity = m[1];
+    }
+    const seeded = [...tools].map(([n, t]) => `${n}:${t.sensitivity}:${t.access}`).sort();
     const code = OPERATIONAL_TOOLS.map((t) => `${t.name}:${t.sensitivity}:${t.access}`).sort();
     expect(seeded).toEqual(code);
   });

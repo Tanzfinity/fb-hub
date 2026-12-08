@@ -105,7 +105,129 @@ describe("faithfulness guard: traceable figures", () => {
   });
 });
 
+// Second review (N2): the re-review's probe data and every phrasing it found kept.
+const probe = {
+  due: "08/12/2026 14:30",
+  open_items: 3,
+  total_open: 3,
+  temp_c: 8,
+  jobs: [{ title: "Ice machine" }],
+};
+
+describe("faithfulness guard: evasions from the re-review (N2)", () => {
+  it.each([
+    ["The delivery is due at 9am."],
+    ["Waste cost 20p per cover."],
+    ["Waste was 40kg today."],
+    ["The walk-in is at 5C."],
+    ["Overtime ran to 12hrs."],
+    ["Spend is £5k over budget."],
+    ["Sales were 1.2m."],
+    ["Sales were £3m."],
+    ["It is 3x the usual waste."],
+    ["Up 3-fold."],
+    ["Three thousand pounds were lost."],
+    ["3 million in sales."],
+    ["Spend is £3 over budget."],
+    ["The fridge read -8°C."],
+    ["The fridge read −8°C."],
+    ["The fifth fridge failed."],
+    ["Twelfth time this month."],
+    ["The twentieth fridge failed."],
+    ["A couple of fridges failed."],
+    ["Several fridges failed."],
+    ["Revenue doubled this week."],
+    ["Fridge 2 failed twice."],
+  ])("removes %s", (text) => {
+    const g = guardStatements([verified(text)], ctx(probe));
+    expect(g.removedUntraced).toBe(1);
+    expect(g.statements).toEqual([]);
+  });
+
+  it.each([["Due at 9am."], ["Costs 20p each."], ["7 jobs are overdue."], ["A dozen fridges."]])(
+    "removes %s when no tool data is cited, never showing it as unknown",
+    (text) => {
+      for (const s of [
+        verified(text, []),
+        { text, label: "unknown" as const, sources: [] },
+        { text, label: "recommendation" as const, sources: [] },
+      ]) {
+        const g = guardStatements([s], ctx(probe));
+        expect(g.removedUntraced).toBe(1);
+        expect(g.statements).toEqual([]);
+      }
+    },
+  );
+
+  it("removes a figure with no tool data even when the question has it", () => {
+    const g = guardStatements([{ text: "Over 7 days, check.", label: "unknown", sources: [] }], {
+      ...ctx(probe),
+      question: "What happened over the last 7 days?",
+    });
+    expect(g.removedUntraced).toBe(1);
+  });
+
+  it("keeps the sign: -8 is not 8, and 8 is not -8", () => {
+    expect(
+      guardStatements([verified("The fridge read -8°C.")], ctx({ temp_c: -8 })).removedUntraced,
+    ).toBe(0);
+    expect(
+      guardStatements([verified("The fridge read 8°C.")], ctx({ temp_c: -8 })).removedUntraced,
+    ).toBe(1);
+  });
+
+  it("matches money only against a money-valued field (pence)", () => {
+    const data = { waste_cost_pence: 1250, open_items: 3 };
+    expect(guardStatements([verified("Waste cost £12.50.")], ctx(data)).removedUntraced).toBe(0);
+    expect(guardStatements([verified("Waste cost 1250p.")], ctx(data)).removedUntraced).toBe(0);
+    expect(guardStatements([verified("Waste cost £3.")], ctx(data)).removedUntraced).toBe(1);
+  });
+
+  it("applies scale words and suffixes before matching", () => {
+    const data = { sales_pence: 500000 };
+    expect(guardStatements([verified("Sales were £5k.")], ctx(data)).removedUntraced).toBe(0);
+    expect(
+      guardStatements([verified("Sales were five thousand pounds.")], ctx(data)).removedUntraced,
+    ).toBe(0);
+    expect(guardStatements([verified("Sales were £5.")], ctx(data)).removedUntraced).toBe(1);
+  });
+
+  it("keeps ordinal words that match a value, and a leading 'First,'", () => {
+    expect(
+      guardStatements([verified("The third check is overdue.")], ctx(probe)).removedUntraced,
+    ).toBe(0);
+    expect(
+      guardStatements(
+        [{ text: "First, open the Action Centre.", label: "recommendation", sources: [] }],
+        ctx(probe),
+      ).removedUntraced,
+    ).toBe(0);
+  });
+
+  it("keeps a unit-suffixed figure when the matching field holds it", () => {
+    expect(
+      guardStatements([verified("Overtime ran to 12hrs.")], ctx({ overtime_hours: 12 }))
+        .removedUntraced,
+    ).toBe(0);
+    expect(
+      guardStatements([verified("The walk-in is at 5C.")], ctx({ temp_c: 5 })).removedUntraced,
+    ).toBe(0);
+  });
+});
+
 describe("figuresIn", () => {
+  it("reads numbers that run straight into letters or units, with scale and sign", () => {
+    expect(figuresIn("9am, 20p, 40kg, £5k, 1.2m, 3x, -8°C").map((f) => f.value)).toEqual([
+      "9",
+      "20",
+      "40",
+      "5000",
+      "1200000",
+      "3",
+      "-8",
+    ]);
+  });
+
   it("reads digits, thousands, decimals, money, percentages and number words", () => {
     expect(
       figuresIn("1,200 covers, £3.50, 12% and twenty-one, plus a dozen").map((f) => f.value),

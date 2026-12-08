@@ -122,13 +122,25 @@ describe("Model routing and cost", () => {
 });
 
 describe("Flags", () => {
-  it("live use needs the flag and the key, and the kill switch beats both", () => {
+  it("live use needs the flag, the key and the run secret, and the kill switch beats all", () => {
+    const secret = "s".repeat(32);
     expect(liveAvailable({})).toBe(false);
     expect(liveAvailable({ AI_CORE_LIVE: "1" })).toBe(false);
     expect(liveAvailable({ ANTHROPIC_API_KEY: "x" })).toBe(false);
-    expect(liveAvailable({ AI_CORE_LIVE: "1", ANTHROPIC_API_KEY: "x" })).toBe(true);
+    expect(liveAvailable({ AI_CORE_LIVE: "1", ANTHROPIC_API_KEY: "x" })).toBe(false);
     expect(
-      liveAvailable({ AI_CORE_LIVE: "1", ANTHROPIC_API_KEY: "x", AI_CORE_KILL_SWITCH: "1" }),
+      liveAvailable({ AI_CORE_LIVE: "1", ANTHROPIC_API_KEY: "x", AI_CORE_RUN_SECRET: "short" }),
+    ).toBe(false);
+    expect(
+      liveAvailable({ AI_CORE_LIVE: "1", ANTHROPIC_API_KEY: "x", AI_CORE_RUN_SECRET: secret }),
+    ).toBe(true);
+    expect(
+      liveAvailable({
+        AI_CORE_LIVE: "1",
+        ANTHROPIC_API_KEY: "x",
+        AI_CORE_RUN_SECRET: secret,
+        AI_CORE_KILL_SWITCH: "1",
+      }),
     ).toBe(false);
     expect(killSwitchOn({ AI_CORE_KILL_SWITCH: "1" })).toBe(true);
   });

@@ -61,10 +61,11 @@ export function parseModelAnswer(text: string): Statement[] | null {
 }
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
-const DATE_OR_TIME = /\d{1,2}\/\d{1,2}\/\d{2,4}|\d{4}-\d{2}-\d{2}|\b\d{1,2}[:.]\d{2}\b/;
-// A number not glued to a letter (S1, B12) or to another number's punctuation.
-const DIGITS =
-  /(?<![\p{L}\d.,/:])(£\s?)?(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?:st|nd|rd|th)?(?![\p{L}\d])(\s*%|\s+\p{L}+)?/gu;
+// Dates, and times such as 14:30 or 14.30 (not money such as £12.50).
+const DATE_OR_TIME = /\d{1,2}\/\d{1,2}\/\d{2,4}|\d{4}-\d{2}-\d{2}|(?<!£\s?)\b\d{1,2}[:.]\d{2}\b/;
+// A number not glued after a letter (S1, B12) or another number's punctuation. What follows it
+// (a unit, a scale, "am") is read separately by tail(), so "9am", "20p" and "£5k" are figures.
+const DIGITS = /(?<![\p{L}\d.,/:])([-−]?)(£\s?)?(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)/gu;
 
 const NUMBER_WORDS: Record<string, number> = {
   zero: 0,
@@ -97,52 +98,164 @@ const NUMBER_WORDS: Record<string, number> = {
   ninety: 90,
   hundred: 100,
   dozen: 12,
+  // Ordinal words, first to twentieth.
+  first: 1,
+  second: 2,
+  third: 3,
+  fourth: 4,
+  fifth: 5,
+  sixth: 6,
+  seventh: 7,
+  eighth: 8,
+  ninth: 9,
+  tenth: 10,
+  eleventh: 11,
+  twelfth: 12,
+  thirteenth: 13,
+  fourteenth: 14,
+  fifteenth: 15,
+  sixteenth: 16,
+  seventeenth: 17,
+  eighteenth: 18,
+  nineteenth: 19,
+  twentieth: 20,
+  // Counts and multiples written as words.
+  couple: 2,
+  twice: 2,
 };
+/** Multiples: the figure is a ratio, so it needs a ratio-valued field. */
+const MULTIPLE_WORDS: Record<string, number> = { doubled: 2, tripled: 3, trebled: 3 };
+/** Quantities with no exact value: never traceable to a record. */
+const VAGUE_WORDS = ["several", "a few", "a handful of"];
 const TENS = "twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety";
 const ONES = "one|two|three|four|five|six|seven|eight|nine";
 const WORDS = new RegExp(
-  `(?<!\\bno\\s)\\b(?:(${TENS})[- ](${ONES})|(${Object.keys(NUMBER_WORDS).join("|")}))\\b(\\s+\\p{L}+)?`,
+  `(?<!\\bno\\s)\\b(?:(${TENS})[- ](${ONES})|(${[
+    ...Object.keys(NUMBER_WORDS),
+    ...Object.keys(MULTIPLE_WORDS),
+  ].join("|")})|(${VAGUE_WORDS.join("|")}))\\b`,
   "giu",
 );
 
+const SCALE: Record<string, number> = {
+  k: 1e3,
+  thousand: 1e3,
+  m: 1e6,
+  mn: 1e6,
+  million: 1e6,
+  bn: 1e9,
+  billion: 1e9,
+};
+
 /**
- * What a figure measures, judged from the word after it, and the data keys that can hold such
- * a value. A figure with no recognised unit may match a value under any key.
+ * What a figure measures, judged from its unit, and the data keys that can hold such a value.
+ * A figure whose unit is a separate word not listed here (a noun: "3 jobs") may match a value
+ * under any key; a unit glued to the number and not listed here ("40kg") must appear in the key.
+ * Money ("£", "pounds", "p", "pence") is handled separately: see MONEY_KEY.
  */
 const UNIT_KEYS: { unit: RegExp; key: RegExp }[] = [
-  { unit: /^(hours?|hrs?)$/i, key: /hour|hrs/i },
+  { unit: /^(hours?|hrs?|h)$/i, key: /hour|hrs/i },
   { unit: /^(minutes?|mins?)$/i, key: /minute|mins/i },
   { unit: /^covers?$/i, key: /cover/i },
   { unit: /^(days?|nights?)$/i, key: /day|night/i },
   { unit: /^weeks?$/i, key: /week/i },
   { unit: /^(%|per ?cent|percent)$/i, key: /percent|pct|rate|ratio/i },
-  { unit: /^(pence|p|pounds?|gbp)$/i, key: /pence|cost|amount|total|price|spend|value/i },
+  { unit: /^(°c?|c|degrees?|celsius)$/i, key: /temp|celsius|degree|(^|_)c$/i },
+  { unit: /^(x|fold)$/i, key: /ratio|factor|multiple/i },
 ];
+/**
+ * Money fields: by the project's convention money is stored as integer pence in a field whose
+ * name contains "pence" (cost_pence, budget_pence). A money figure matches only such a field,
+ * never a count ("£3" is not supported by total_open: 3).
+ */
+const MONEY_KEY = /pence/i;
 
-export type Figure = { value: string; unit: string | null };
+export type Figure = {
+  value: string;
+  /** "pounds" or "pence" for money, "time" for 9am, "vague" for "several", else the unit. */
+  unit: string | null;
+  /** True when the unit was written against the number ("40kg"), not as a separate word. */
+  glued?: boolean;
+};
 
 const normalise = (n: number) => String(Math.round(n * 1000) / 1000);
 
+/** Reads what follows a number: a glued suffix, a percentage, a scale and a unit word. */
+function tail(rest: string): { scale: number; unit: string | null; glued: boolean } {
+  let scale = 1;
+  let unit: string | null = null;
+  let glued = false;
+  let s = rest;
+  const suffix = /^-?([\p{L}°]+)/u.exec(s);
+  if (suffix) {
+    const word = suffix[1].toLowerCase();
+    s = s.slice(suffix[0].length);
+    if (/^(st|nd|rd|th)$/.test(word)) unit = null;
+    else if (/^(am|pm)$/.test(word)) return { scale, unit: "time", glued: true };
+    else if (SCALE[word]) scale = SCALE[word];
+    else if (word === "p") return { scale, unit: "pence", glued: true };
+    else {
+      unit = word;
+      glued = true;
+    }
+  }
+  const pct = /^\s*%/.exec(s);
+  if (pct) return { scale, unit: "%", glued: false };
+  const scaleWord = /^\s+(thousand|million|billion)\b/iu.exec(s);
+  if (scaleWord) {
+    scale *= SCALE[scaleWord[1].toLowerCase()];
+    s = s.slice(scaleWord[0].length);
+  }
+  if (!unit) {
+    const word = /^\s+(\p{L}+)/u.exec(s);
+    if (word) {
+      const w = word[1].toLowerCase();
+      if (/^(am|pm)$/.test(w)) return { scale, unit: "time", glued: false };
+      unit = w;
+    }
+  }
+  return { scale, unit, glued };
+}
+
 /**
- * The figures a text states: digits (thousands separators, decimals and ordinals included),
- * money, percentages and numbers written in words. Ids, source references (S1) and the
- * phrase "no one" are not figures. Dates and times are handled by the guard.
+ * The figures a text states: digits (thousands separators, decimals, signs and ordinals
+ * included), numbers that run into a unit or scale ("9am", "20p", "40kg", "£5k", "1.2m", "3x"),
+ * money, percentages, and numbers written in words (zero to twenty, the tens, dozen, hundred,
+ * first to twentieth, couple, twice, doubled), with scale words (thousand, million) applied.
+ * "Several" and "a few" are figures with no value. Ids, source references (S1), the phrase
+ * "no one" and a "First," that starts a step are not figures. Dates and times written as
+ * dates are handled by the guard.
  */
 export function figuresIn(text: string): Figure[] {
   const clean = text.replace(UUID, " ");
   const out: { at: number; figure: Figure }[] = [];
   for (const m of clean.matchAll(DIGITS)) {
-    const unit = m[1] ? "pounds" : (m[3]?.trim() ?? "");
-    out.push({
-      at: m.index ?? 0,
-      figure: { value: normalise(Number(m[2].replace(/,/g, ""))), unit: unit || null },
-    });
+    const at = m.index ?? 0;
+    const sign = m[1] ? -1 : 1;
+    const t = tail(clean.slice(at + m[0].length));
+    const value = normalise(sign * Number(m[3].replace(/,/g, "")) * t.scale);
+    const unit = m[2] ? (t.unit === "time" ? "time" : "pounds") : t.unit;
+    out.push({ at, figure: { value, unit, glued: t.glued } });
   }
   for (const m of clean.matchAll(WORDS)) {
-    const value = m[1]
+    const at = m.index ?? 0;
+    const after = clean.slice(at + m[0].length);
+    if (m[4]) {
+      out.push({ at, figure: { value: "", unit: "vague" } });
+      continue;
+    }
+    const word = (m[3] ?? "").toLowerCase();
+    // "First, …", "the first is …" and "first of all" order things; they are not counts.
+    if (word === "first" && /^(\s*,|\s+(is|was|of|step|thing)\b)/i.test(after)) continue;
+    if (MULTIPLE_WORDS[word]) {
+      out.push({ at, figure: { value: normalise(MULTIPLE_WORDS[word]), unit: "x", glued: true } });
+      continue;
+    }
+    const base = m[1]
       ? NUMBER_WORDS[m[1].toLowerCase()] + NUMBER_WORDS[m[2].toLowerCase()]
-      : NUMBER_WORDS[m[3].toLowerCase()];
-    out.push({ at: m.index ?? 0, figure: { value: normalise(value), unit: m[4]?.trim() || null } });
+      : NUMBER_WORDS[word];
+    const t = tail(after);
+    out.push({ at, figure: { value: normalise(base * t.scale), unit: t.unit } });
   }
   return out.sort((a, b) => a.at - b.at).map((x) => x.figure);
 }
@@ -151,7 +264,8 @@ export function figuresIn(text: string): Figure[] {
 type Evidence = { values: Map<string, Set<string>>; quotes: Set<string> };
 
 function addValue(ev: Evidence, n: number, key: string) {
-  for (const v of [n, Math.abs(n), Math.round(n * 10) / 10, Math.round(Math.abs(n) * 10) / 10]) {
+  // The sign is kept: a reading of -8 does not support "8", nor 8 "-8".
+  for (const v of [n, Math.round(n * 10) / 10]) {
     const k = normalise(v);
     const keys = ev.values.get(k) ?? new Set<string>();
     keys.add(key);
@@ -193,30 +307,53 @@ export type GuardContext = {
   today: string;
 };
 
-function traced(text: string, ev: Evidence, question: ReadonlySet<string>): boolean {
+function supported(f: Figure, ev: Evidence, question: ReadonlySet<string>): boolean {
+  if (f.unit === "time" || f.unit === "vague") return false;
+  if (f.unit && /^(pounds?|£|gbp|pence|p)$/i.test(f.unit)) {
+    const n = Number(f.value);
+    const pence = /^(pence|p)$/i.test(f.unit) ? n : Math.round(n * 100);
+    const keys = ev.values.get(normalise(pence));
+    return !!keys && [...keys].some((k) => MONEY_KEY.test(k));
+  }
+  if (question.has(f.value)) return true;
+  const keys = ev.values.get(f.value);
+  if (!keys) return false;
+  const rule = f.unit ? UNIT_KEYS.find((u) => u.unit.test(f.unit!)) : undefined;
+  if (rule) return [...keys].some((k) => rule.key.test(k));
+  if (f.glued && f.unit) return [...keys].some((k) => k.toLowerCase().includes(f.unit!));
+  return true;
+}
+
+function traced(
+  text: string,
+  ev: Evidence,
+  question: ReadonlySet<string>,
+  hasData: boolean,
+): boolean {
   let rest = text.replace(UUID, " ");
   for (const q of [...ev.quotes].sort((a, b) => b.length - a.length)) {
     rest = rest.split(q).join(" ");
   }
   // A date or time not quoted exactly from a cited record (or today) is not traceable.
   if (DATE_OR_TIME.test(rest)) return false;
-  return figuresIn(rest).every((f) => {
-    if (question.has(f.value)) return true;
-    const keys = ev.values.get(f.value);
-    if (!keys) return false;
-    const unit = f.unit ? UNIT_KEYS.find((u) => u.unit.test(f.unit!)) : undefined;
-    return !unit || [...keys].some((k) => unit.key.test(k));
-  });
+  const figures = figuresIn(rest);
+  // With no tool data cited there is nothing a figure could come from.
+  if (!hasData) return figures.length === 0;
+  return figures.every((f) => supported(f, ev, question));
 }
 
 /**
- * The faithfulness guard. A statement survives only if every figure in it is a numeric value
- * (or a count of items) in the data of the sources it cites, with a matching unit where it
- * names one, or a figure from the question. Dates, times and names containing digits must be
- * quoted exactly; digits inside them never count as values. A statement that fails is removed
- * (never shown as verified). A fact label without a valid source becomes "unknown".
+ * The faithfulness guard: a heuristic, not proof. A statement survives only if every figure in
+ * it (see figuresIn) is a numeric value, or a count of items, in the data of the sources it
+ * cites, with a matching unit where it names one; money must match a pence field, a negative
+ * figure a negative value, and a figure from the question is allowed when the statement cites
+ * data. Dates, times and names containing digits must be quoted exactly; digits inside them
+ * never count as values. A statement with any unmatched figure is removed, never shown (as
+ * verified or as unknown); a statement citing no tool data may hold no figure at all, except
+ * today's date. A fact label without a valid source becomes "unknown".
  *
- * This is a heuristic, not proof: it cannot judge wording that has no figures in it.
+ * It cannot judge wording without figures ("too warm", "improving"), and a true value in the
+ * records can still be attached to the wrong subject.
  */
 export function guardStatements(statements: Statement[], ctx: GuardContext): GuardResult {
   let removedUntraced = 0;
@@ -228,7 +365,7 @@ export function guardStatements(statements: Statement[], ctx: GuardContext): Gua
     const sources = [...new Set(s.sources.filter((id) => ctx.sources.has(id)))];
     const ev: Evidence = { values: new Map(), quotes: new Set(todayQuotes) };
     for (const id of sources) collect(ctx.sources.get(id), "", ev);
-    if (!traced(s.text, ev, questionFigures)) {
+    if (!traced(s.text, ev, questionFigures, sources.length > 0)) {
       removedUntraced += 1;
       continue;
     }

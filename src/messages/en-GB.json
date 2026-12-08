@@ -7439,6 +7439,8 @@
     "maskedItems": {
       "incident_open": "An open incident report",
       "certificate_expiring": "A certificate expiring",
+      "qualification_missing": "A required qualification missing",
+      "qualification_expired": "A required qualification expired",
       "clock_in_missing": "A missed clock-in",
       "leave_pending": "A leave request waiting",
       "claim_pending": "A shift claim waiting",
@@ -7449,7 +7451,9 @@
     "maskedIncidents": {
       "accident": "Accident report",
       "guest": "Guest report",
-      "food_safety": "Food safety report"
+      "food_safety": "Food safety report",
+      "security": "Security report",
+      "other": "Other report"
     }
   },
   "competency": {

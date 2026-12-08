@@ -5,7 +5,8 @@
 -- a run the server started), registered tools and in-order tool calls, cost rules (practice
 -- runs cost nothing, a per-run cap, known providers and model shapes), immutability once
 -- closed, the live pause switch and monthly budget, who may read the status and spend, the
--- hourly rate limit, request links, proposals, closing stale runs and the 90-day purge.
+-- hourly rate limit, request links, proposals, closing stale runs, the 90-day purge, the
+-- server proof needed to start a live run, and providers that must match the run mode.
 -- Self-rolling-back. success → "AI CORE TESTS PASSED (n/n)". Development database only.
 do $t$
 declare
@@ -17,7 +18,8 @@ declare
   sfx text := substr(md5(random()::text), 1, 8);
   org_a uuid; org_b uuid; loc uuid; loc2 uuid; mm uuid; ms uuid;
   r1 uuid; k1 text; r2 uuid; k2 text; rb uuid; kb text; rq uuid; old_run uuid; stale uuid; fresh uuid;
-  n int; ok boolean; npass int := 0; total constant int := 18;
+  n int; ok boolean; npass int := 0; total constant int := 20;
+  proof text := md5(random()::text) || md5(random()::text);
   st record;
   c_o text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_m text := json_build_object('sub', um, 'role', 'authenticated', 'aal', 'aal1')::text;
@@ -79,14 +81,15 @@ begin
   if has_table_privilege('anon', 'public.ai_runs', 'select')
      or has_table_privilege('anon', 'public.ai_tool_calls', 'select')
      or has_table_privilege('anon', 'public.ai_proposals', 'select')
-     or has_function_privilege('anon', 'public.ai_run_begin(uuid, text, uuid, text, text, integer, uuid)', 'execute')
+     or has_function_privilege('anon', 'public.ai_run_begin(uuid, text, uuid, text, text, integer, uuid, text)', 'execute')
      or has_function_privilege('anon', 'public.ai_run_tool_call(uuid, uuid, text, integer, text, text, text, jsonb, jsonb, integer)', 'execute')
      or has_function_privilege('anon', 'public.ai_run_finish(uuid, uuid, text, text, text, text, integer, integer, bigint, boolean, integer, jsonb)', 'execute')
      or has_function_privilege('anon', 'public.ai_core_status(uuid)', 'execute')
      or has_function_privilege('anon', 'public.ai_set_core_controls(uuid, boolean, integer)', 'execute')
      or has_function_privilege('authenticated', 'private.purge_ai_core()', 'execute')
      or has_function_privilege('authenticated', 'private.ai_close_stale_runs()', 'execute')
-     or has_function_privilege('authenticated', 'private.ai_run_key_ok(uuid, text)', 'execute') then
+     or has_function_privilege('authenticated', 'private.ai_run_key_ok(uuid, text)', 'execute')
+     or has_function_privilege('authenticated', 'private.ai_server_proof_ok(text)', 'execute') then
     raise exception 'AI CORE TEST FAILED: C2 anon (or a signed-in person) has access it should not';
   end if;
   npass := npass + 1;
@@ -102,7 +105,8 @@ begin
      or has_table_privilege('authenticated', 'public.ai_proposals', 'update')
      or has_table_privilege('authenticated', 'public.ai_proposals', 'delete')
      or has_table_privilege('authenticated', 'private.ai_run_keys', 'select')
-     or has_table_privilege('authenticated', 'private.ai_core_tools', 'select') then
+     or has_table_privilege('authenticated', 'private.ai_core_tools', 'select')
+     or has_table_privilege('authenticated', 'private.ai_server_secret', 'select') then
     raise exception 'AI CORE TEST FAILED: C3 direct privilege granted';
   end if;
   perform set_config('request.jwt.claims', c_m, true);
@@ -145,8 +149,8 @@ begin
   set local role authenticated;
   select b.run_id, b.run_key into r1, k1
   from public.ai_run_begin(org_a, 'copilot', loc, '  What needs my attention?  ', 'practice', 1, null) b;
-  perform public.ai_run_tool_call(org_a, r1, k1, 1, 'action_centre_items', 'ok', null,
-    '{}'::jsonb, '[{"id":"S1","kind":"action_centre"}]'::jsonb, 12);
+  perform public.ai_run_tool_call(org_a, r1, k1, 1, 'checklists_today', 'ok', null,
+    '{}'::jsonb, '[{"id":"S1","kind":"checklists"}]'::jsonb, 12);
   perform public.ai_run_tool_call(org_a, r1, k1, 2, 'certificates_expiring', 'not_permitted', 'permission',
     '{"days":30}'::jsonb, '[]'::jsonb, 0);
   reset role;
@@ -302,13 +306,15 @@ begin
     where id = r2 and status = 'closed' and cost_millipence = 0 and input_tokens = 0 and output_tokens = 0
           and model is null) into ok;
   if n <> 3 or not ok then raise exception 'AI CORE TEST FAILED: C11 practice cost rules (% of 3)', n; end if;
-  -- live: cap
+  -- live: cap. The server's proof is set up here (fixture: a random value, hash only).
+  delete from private.ai_server_secret;
+  insert into private.ai_server_secret (secret_hash) values (sha256(convert_to(proof, 'UTF8')));
   insert into public.ai_settings (organisation_id, mode) values (org_a, 'live')
   on conflict (organisation_id) do update set mode = 'live';
   perform set_config('request.jwt.claims', c_m, true);
   set local role authenticated;
   select b.run_id, b.run_key into r2, k2
-  from public.ai_run_begin(org_a, 'copilot', loc, 'What needs my attention?', 'live', 1, null) b;
+  from public.ai_run_begin(org_a, 'copilot', loc, 'What needs my attention?', 'live', 1, null, proof) b;
   perform public.ai_run_finish(org_a, r2, k2, 'answered', 'anthropic', 'claude-test-1', 1000, 100, 900000000000, false, 0, '[]'::jsonb);
   reset role;
   select cost_millipence::int into n from public.ai_runs where id = r2;
@@ -321,7 +327,7 @@ begin
   perform set_config('request.jwt.claims', c_m, true);
   set local role authenticated;
   n := 0;
-  begin perform public.ai_run_begin(org_a, 'copilot', loc, 'What needs my attention?', 'live', 1, null);
+  begin perform public.ai_run_begin(org_a, 'copilot', loc, 'What needs my attention?', 'live', 1, null, proof);
   exception when raise_exception then n := n + 1; end;
   begin perform public.ai_set_core_controls(org_a, false, 500);
   exception when insufficient_privilege then n := n + 1; end;
@@ -331,13 +337,13 @@ begin
   set local role authenticated;
   perform public.ai_set_core_controls(org_a, true, 500);
   perform set_config('request.jwt.claims', c_m, true);
-  begin perform public.ai_run_begin(org_a, 'copilot', loc, 'What needs my attention?', 'live', 1, null);
+  begin perform public.ai_run_begin(org_a, 'copilot', loc, 'What needs my attention?', 'live', 1, null, proof);
   exception when raise_exception then n := n + 1; end;
   -- budget 20p: the capped 20p run above has used it all
   perform set_config('request.jwt.claims', c_o, true);
   perform public.ai_set_core_controls(org_a, false, 20);
   perform set_config('request.jwt.claims', c_m, true);
-  begin perform public.ai_run_begin(org_a, 'copilot', loc, 'What needs my attention?', 'live', 1, null);
+  begin perform public.ai_run_begin(org_a, 'copilot', loc, 'What needs my attention?', 'live', 1, null, proof);
   exception when raise_exception then n := n + 1; end;
   -- practice runs still work when the live budget is used up
   select b.run_id into r2 from public.ai_run_begin(org_a, 'copilot', loc, 'What needs my attention?', 'practice', 1, null) b;
@@ -345,7 +351,7 @@ begin
   perform set_config('request.jwt.claims', c_o, true);
   perform public.ai_set_core_controls(org_a, false, 500);
   perform set_config('request.jwt.claims', c_m, true);
-  select b.run_id into rq from public.ai_run_begin(org_a, 'copilot', loc, 'What needs my attention?', 'live', 1, null) b;
+  select b.run_id into rq from public.ai_run_begin(org_a, 'copilot', loc, 'What needs my attention?', 'live', 1, null, proof) b;
   reset role;
   select exists (select 1 from public.audit_logs
   where organisation_id = org_a and entity_type = 'assistant_settings' and actor_id = uo) into ok;
@@ -462,6 +468,61 @@ begin
   if n <> 1 then raise exception 'AI CORE TEST FAILED: C18 recent run purged'; end if;
   select count(*) into n from cron.job where jobname = 'purge-ai-core';
   if n <> 1 then raise exception 'AI CORE TEST FAILED: C18 purge not scheduled'; end if;
+  npass := npass + 1;
+
+  -- C19 Only the server starts a live run: without the proof, with a wrong one, or with the
+  -- right one while no secret is stored (fail closed), a live run is refused; practice runs
+  -- need no proof (business is in live mode with budget left here)
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  n := 0;
+  begin perform public.ai_run_begin(org_a, 'copilot', loc, 'What needs my attention?', 'live', 1, null);
+  exception when insufficient_privilege then n := n + 1; end;
+  begin perform public.ai_run_begin(org_a, 'copilot', loc, 'What needs my attention?', 'live', 1, null, 'x' || proof);
+  exception when insufficient_privilege then n := n + 1; end;
+  begin perform public.ai_run_begin(org_a, 'copilot', loc, 'What needs my attention?', 'live', 1, null, left(proof, 31));
+  exception when insufficient_privilege then n := n + 1; end;
+  select b.run_id into r2 from public.ai_run_begin(org_a, 'copilot', loc, 'What needs my attention?', 'practice', 1, null) b;
+  select b.run_id into rq from public.ai_run_begin(org_a, 'copilot', loc, 'What needs my attention?', 'live', 1, null, proof) b;
+  reset role;
+  delete from private.ai_server_secret;
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  begin perform public.ai_run_begin(org_a, 'copilot', loc, 'What needs my attention?', 'live', 1, null, proof);
+  exception when insufficient_privilege then n := n + 1; end;
+  reset role;
+  if n <> 4 or r2 is null or rq is null then
+    raise exception 'AI CORE TEST FAILED: C19 live run without the server proof (% of 4)', n;
+  end if;
+  insert into private.ai_server_secret (secret_hash) values (sha256(convert_to(proof, 'UTF8')));
+  npass := npass + 1;
+
+  -- C20 The provider and model must match the run's mode: a live run cannot close as practice
+  -- or mock (or with a test model), a practice run cannot close with a provider model
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  select b.run_id, b.run_key into r2, k2
+  from public.ai_run_begin(org_a, 'copilot', loc, 'What needs my attention?', 'live', 1, null, proof) b;
+  n := 0;
+  begin perform public.ai_run_finish(org_a, r2, k2, 'answered', 'practice', null, 0, 0, 20000, true, 0, '[]'::jsonb);
+  exception when raise_exception then n := n + 1; end;
+  begin perform public.ai_run_finish(org_a, r2, k2, 'answered', 'mock', 'mock-x', 0, 0, 20000, false, 0, '[]'::jsonb);
+  exception when raise_exception then n := n + 1; end;
+  begin perform public.ai_run_finish(org_a, r2, k2, 'answered', 'anthropic', 'mock-x', 0, 0, 0, false, 0, '[]'::jsonb);
+  exception when raise_exception then n := n + 1; end;
+  perform public.ai_run_finish(org_a, r2, k2, 'answered', 'anthropic', null, 0, 0, 0, true, 0, '[]'::jsonb);
+  select b.run_id, b.run_key into rb, kb
+  from public.ai_run_begin(org_a, 'copilot', loc, 'What needs my attention?', 'practice', 1, null) b;
+  begin perform public.ai_run_finish(org_a, rb, kb, 'answered', 'practice', 'claude-test-1', 0, 0, 0, false, 0, '[]'::jsonb);
+  exception when raise_exception then n := n + 1; end;
+  perform public.ai_run_finish(org_a, rb, kb, 'answered', 'mock', 'mock-x', 0, 0, 0, false, 0, '[]'::jsonb);
+  reset role;
+  select exists (select 1 from public.ai_runs where id = r2 and status = 'closed' and provider = 'anthropic' and fallback)
+     and exists (select 1 from public.ai_runs where id = rb and status = 'closed' and provider = 'mock')
+    into ok;
+  if n <> 4 or not ok then
+    raise exception 'AI CORE TEST FAILED: C20 provider must match the run mode (% of 4)', n;
+  end if;
   npass := npass + 1;
 
   raise exception 'AI CORE TESTS PASSED (%/%)', npass, total;

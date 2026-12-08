@@ -1408,6 +1408,7 @@ export type Database = {
         Args: {
           p_organisation_id: string; p_kind: string; p_location_id: string | null; p_question: string | null;
           p_mode: string; p_authority_level: number; p_request_id: string | null;
+          p_server_proof?: string | null;
         };
         Returns: { run_id: string; run_key: string }[];
       };
