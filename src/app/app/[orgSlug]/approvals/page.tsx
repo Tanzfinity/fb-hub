@@ -17,8 +17,8 @@ import {
 import { PageHeader } from "@/components/app-shell/page-header";
 import { HeroCard } from "@/components/ui/hero-card";
 import { cappedTotal, largestKind } from "@/core/hero-figures";
-import { LIST_ICON_TONE, ListRows } from "@/components/ui/list-row";
-import { cn } from "@/lib/utils";
+import { ListRows } from "@/components/ui/list-row";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { Badge, EmptyState } from "@/components/ui/feedback";
 import { Input, Label, Textarea } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
@@ -110,24 +110,14 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
           aria-labelledby="sops-title"
           className="flex scroll-mt-24 flex-col gap-3"
         >
-          <div className="flex flex-col gap-1">
-            <h2
-              id="sops-title"
-              className="flex items-center gap-2 text-lg font-extrabold tracking-tight"
-            >
-              <span
-                className={cn(
-                  "inline-flex size-9 shrink-0 items-center justify-center rounded-full [&_svg]:size-4",
-                  LIST_ICON_TONE.accent,
-                )}
-              >
-                <BookOpenCheck aria-hidden />
-              </span>
-              {t("sops")}
-              <Badge tone="neutral">{counts.sops}</Badge>
-            </h2>
-            <p className="text-muted-foreground text-sm">{t("sopsHint")}</p>
-          </div>
+          <SectionHeading
+            id="sops-title"
+            icon={BookOpenCheck}
+            iconTone="accent"
+            title={t("sops")}
+            count={counts.sops}
+            description={t("sopsHint")}
+          />
           <ListRows>
             {a.sops.map((s) => (
               <li key={s.versionId} className="flex flex-col gap-3 px-4 py-4">
@@ -196,24 +186,14 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
           aria-labelledby="handovers-title"
           className="flex scroll-mt-24 flex-col gap-3"
         >
-          <div className="flex flex-col gap-1">
-            <h2
-              id="handovers-title"
-              className="flex items-center gap-2 text-lg font-extrabold tracking-tight"
-            >
-              <span
-                className={cn(
-                  "inline-flex size-9 shrink-0 items-center justify-center rounded-full [&_svg]:size-4",
-                  LIST_ICON_TONE.accent,
-                )}
-              >
-                <MessagesSquare aria-hidden />
-              </span>
-              {t("handovers")}
-              <Badge tone="neutral">{counts.handovers}</Badge>
-            </h2>
-            <p className="text-muted-foreground text-sm">{t("handoversHint")}</p>
-          </div>
+          <SectionHeading
+            id="handovers-title"
+            icon={MessagesSquare}
+            iconTone="accent"
+            title={t("handovers")}
+            count={counts.handovers}
+            description={t("handoversHint")}
+          />
           <ListRows>
             {a.handovers.map((h) => (
               <li
@@ -254,24 +234,14 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
           aria-labelledby="issues-title"
           className="flex scroll-mt-24 flex-col gap-3"
         >
-          <div className="flex flex-col gap-1">
-            <h2
-              id="issues-title"
-              className="flex items-center gap-2 text-lg font-extrabold tracking-tight"
-            >
-              <span
-                className={cn(
-                  "inline-flex size-9 shrink-0 items-center justify-center rounded-full [&_svg]:size-4",
-                  LIST_ICON_TONE.accent,
-                )}
-              >
-                <TriangleAlert aria-hidden />
-              </span>
-              {t("issues")}
-              <Badge tone="neutral">{counts.issues}</Badge>
-            </h2>
-            <p className="text-muted-foreground text-sm">{t("issuesHint")}</p>
-          </div>
+          <SectionHeading
+            id="issues-title"
+            icon={TriangleAlert}
+            iconTone="accent"
+            title={t("issues")}
+            count={counts.issues}
+            description={t("issuesHint")}
+          />
           <ListRows>
             {a.issues.map((i) => (
               <li
@@ -309,24 +279,14 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
           aria-labelledby="leave-title"
           className="flex scroll-mt-24 flex-col gap-3"
         >
-          <div className="flex flex-col gap-1">
-            <h2
-              id="leave-title"
-              className="flex items-center gap-2 text-lg font-extrabold tracking-tight"
-            >
-              <span
-                className={cn(
-                  "inline-flex size-9 shrink-0 items-center justify-center rounded-full [&_svg]:size-4",
-                  LIST_ICON_TONE.accent,
-                )}
-              >
-                <CalendarDays aria-hidden />
-              </span>
-              {t("leave")}
-              <Badge tone="neutral">{counts.leave}</Badge>
-            </h2>
-            <p className="text-muted-foreground text-sm">{t("leaveHint")}</p>
-          </div>
+          <SectionHeading
+            id="leave-title"
+            icon={CalendarDays}
+            iconTone="accent"
+            title={t("leave")}
+            count={counts.leave}
+            description={t("leaveHint")}
+          />
           <ListRows>
             {a.leave.map((l) => (
               <li key={l.id} className="flex flex-col gap-3 px-4 py-4">
@@ -380,24 +340,14 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
           aria-labelledby="claims-title"
           className="flex scroll-mt-24 flex-col gap-3"
         >
-          <div className="flex flex-col gap-1">
-            <h2
-              id="claims-title"
-              className="flex items-center gap-2 text-lg font-extrabold tracking-tight"
-            >
-              <span
-                className={cn(
-                  "inline-flex size-9 shrink-0 items-center justify-center rounded-full [&_svg]:size-4",
-                  LIST_ICON_TONE.accent,
-                )}
-              >
-                <CalendarPlus aria-hidden />
-              </span>
-              {t("claims")}
-              <Badge tone="neutral">{counts.claims}</Badge>
-            </h2>
-            <p className="text-muted-foreground text-sm">{t("claimsHint")}</p>
-          </div>
+          <SectionHeading
+            id="claims-title"
+            icon={CalendarPlus}
+            iconTone="accent"
+            title={t("claims")}
+            count={counts.claims}
+            description={t("claimsHint")}
+          />
           <ListRows>
             {a.claims.map((c) => (
               <li
@@ -447,24 +397,14 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
           aria-labelledby="swaps-title"
           className="flex scroll-mt-24 flex-col gap-3"
         >
-          <div className="flex flex-col gap-1">
-            <h2
-              id="swaps-title"
-              className="flex items-center gap-2 text-lg font-extrabold tracking-tight"
-            >
-              <span
-                className={cn(
-                  "inline-flex size-9 shrink-0 items-center justify-center rounded-full [&_svg]:size-4",
-                  LIST_ICON_TONE.accent,
-                )}
-              >
-                <Repeat aria-hidden />
-              </span>
-              {t("swaps")}
-              <Badge tone="neutral">{counts.swaps}</Badge>
-            </h2>
-            <p className="text-muted-foreground text-sm">{t("swapsHint")}</p>
-          </div>
+          <SectionHeading
+            id="swaps-title"
+            icon={Repeat}
+            iconTone="accent"
+            title={t("swaps")}
+            count={counts.swaps}
+            description={t("swapsHint")}
+          />
           <ListRows>
             {a.swaps.map((w) => (
               <li
@@ -519,24 +459,14 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
           aria-labelledby="availability-title"
           className="flex scroll-mt-24 flex-col gap-3"
         >
-          <div className="flex flex-col gap-1">
-            <h2
-              id="availability-title"
-              className="flex items-center gap-2 text-lg font-extrabold tracking-tight"
-            >
-              <span
-                className={cn(
-                  "inline-flex size-9 shrink-0 items-center justify-center rounded-full [&_svg]:size-4",
-                  LIST_ICON_TONE.accent,
-                )}
-              >
-                <CalendarClock aria-hidden />
-              </span>
-              {t("availability")}
-              <Badge tone="neutral">{counts.availability}</Badge>
-            </h2>
-            <p className="text-muted-foreground text-sm">{t("availabilityHint")}</p>
-          </div>
+          <SectionHeading
+            id="availability-title"
+            icon={CalendarClock}
+            iconTone="accent"
+            title={t("availability")}
+            count={counts.availability}
+            description={t("availabilityHint")}
+          />
           <ActionForm action={decideAvailability} className="flex flex-col gap-4">
             <input type="hidden" name="orgSlug" value={slug} />
             <ListRows>

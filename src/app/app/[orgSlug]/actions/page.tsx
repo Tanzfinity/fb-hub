@@ -7,6 +7,7 @@ import { getActionItems, ManagedActionList } from "@/components/action-centre/ac
 import { CheckboxTile } from "@/components/ui/checkbox-tile";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { HeroCard } from "@/components/ui/hero-card";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { LIST_ICON_TONE, ListRow, ListRows } from "@/components/ui/list-row";
 import { queueFigures } from "@/core/hero-figures";
 import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
@@ -152,12 +153,11 @@ export default async function ActionCentrePage({
         aria-labelledby="needs-attention-title"
         className="flex scroll-mt-24 flex-col gap-4"
       >
-        <div className="flex flex-col gap-1">
-          <h2 id="needs-attention-title" className="text-lg font-extrabold tracking-tight">
-            {t("needsAttention")}
-          </h2>
-          {manage ? <p className="text-muted-foreground text-sm">{t("manageHint")}</p> : null}
-        </div>
+        <SectionHeading
+          id="needs-attention-title"
+          title={t("needsAttention")}
+          description={manage ? t("manageHint") : undefined}
+        />
         <nav aria-label={t("filters.label")} className="flex flex-col gap-2">
           {properties.length > 1 ? (
             <div className="flex flex-wrap gap-2">
@@ -222,12 +222,11 @@ export default async function ActionCentrePage({
 
       {snoozed.length ? (
         <section aria-labelledby="snoozed-title" className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1">
-            <h2 id="snoozed-title" className="text-lg font-extrabold tracking-tight">
-              {t("snoozedTitle", { count: snoozed.length })}
-            </h2>
-            <p className="text-muted-foreground text-sm">{t("snoozedDescription")}</p>
-          </div>
+          <SectionHeading
+            id="snoozed-title"
+            title={t("snoozedTitle", { count: snoozed.length })}
+            description={t("snoozedDescription")}
+          />
           <ManagedActionList
             ws={ws}
             items={snoozed}
@@ -243,12 +242,11 @@ export default async function ActionCentrePage({
         aria-labelledby="corrective-title"
         className="flex scroll-mt-24 flex-col gap-3"
       >
-        <div className="flex flex-col gap-1">
-          <h2 id="corrective-title" className="text-lg font-extrabold tracking-tight">
-            {t("correctiveTitle")}
-          </h2>
-          <p className="text-muted-foreground text-sm">{t("correctiveDescription")}</p>
-        </div>
+        <SectionHeading
+          id="corrective-title"
+          title={t("correctiveTitle")}
+          description={t("correctiveDescription")}
+        />
         {!open?.length ? (
           <EmptyState icon={AlertTriangle} title={t("noOpenCorrective")} />
         ) : (
@@ -354,9 +352,7 @@ export default async function ActionCentrePage({
 
       {resolved?.length ? (
         <section aria-labelledby="resolved-title" className="flex flex-col gap-3">
-          <h2 id="resolved-title" className="text-lg font-extrabold tracking-tight">
-            {t("recentlyResolved")}
-          </h2>
+          <SectionHeading id="resolved-title" title={t("recentlyResolved")} />
           <ListRows>
             {resolved.map((ca) => (
               <ListRow

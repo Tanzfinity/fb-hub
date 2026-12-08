@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { CheckCircle2, Plus, SquareCheckBig } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { SettingsNav } from "@/components/app-shell/settings-nav";
 import { HeroCard } from "@/components/ui/hero-card";
 import { ListRow, ListRows } from "@/components/ui/list-row";
+import { LinkTabs } from "@/components/ui/link-tabs";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { queueFigures } from "@/core/hero-figures";
 import { overdueLabel } from "@/core/late-by";
 import { taskRowView } from "@/modules/tasks/row-view";
-import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
+import { Alert, EmptyState } from "@/components/ui/feedback";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -98,9 +99,11 @@ export default async function TasksPage({
   const heroTarget = hero.firstUrgent;
 
   const tabs = [
-    { href: `${base}?view=mine`, label: t("views.mine") },
-    ...(manager ? [{ href: `${base}?view=team`, label: t("views.team") }] : []),
-    { href: `${base}?view=done`, label: t("views.done") },
+    { href: `${base}?view=mine`, label: t("views.mine"), active: view === "mine" },
+    ...(manager
+      ? [{ href: `${base}?view=team`, label: t("views.team"), active: view === "team" }]
+      : []),
+    { href: `${base}?view=done`, label: t("views.done"), active: view === "done" },
   ];
 
   return (
@@ -128,8 +131,8 @@ export default async function TasksPage({
         />
       ) : null}
 
-      <details className="group bg-surface-muted rounded-2xl">
-        <summary className="text-primary flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-2xl px-5 py-3 font-semibold [&::-webkit-details-marker]:hidden">
+      <details className="group bg-surface shadow-card rounded-[20px] border border-(--card-edge)">
+        <summary className="text-primary flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-[20px] px-5 py-3 font-semibold [&::-webkit-details-marker]:hidden">
           <Plus className="size-5" aria-hidden />
           {t("newTask")}
         </summary>
@@ -222,16 +225,14 @@ export default async function TasksPage({
         </div>
       </details>
 
-      <SettingsNav items={tabs.map((tab) => ({ ...tab, exact: true }))} label={t("title")} />
+      <LinkTabs tabs={tabs} label={t("title")} />
 
       <section
         id="task-list"
         aria-labelledby="task-list-title"
         className="flex scroll-mt-24 flex-col gap-3"
       >
-        <h2 id="task-list-title" className="text-lg font-extrabold tracking-tight">
-          {t(`views.${view}`)}
-        </h2>
+        <SectionHeading id="task-list-title" title={t(`views.${view}`)} />
         {visible.length === 0 ? (
           <EmptyState icon={SquareCheckBig} title={t(`empty.${view}`)} />
         ) : (
@@ -262,14 +263,10 @@ export default async function TasksPage({
                   title={task.title}
                   meta={meta}
                   className={row.overdue ? "bg-danger/8" : undefined}
-                  trailing={
-                    <span className="flex shrink-0 flex-wrap justify-end gap-1.5">
-                      {row.done ? (
-                        <Badge tone="neutral">{t(`statuses.${task.status}`)}</Badge>
-                      ) : (
-                        <Badge tone={row.pill}>{t(`priorities.${task.priority}`)}</Badge>
-                      )}
-                    </span>
+                  status={
+                    row.done
+                      ? { label: t(`statuses.${task.status}`), tone: "neutral" }
+                      : { label: t(`priorities.${task.priority}`), tone: row.pill }
                   }
                 />
               );

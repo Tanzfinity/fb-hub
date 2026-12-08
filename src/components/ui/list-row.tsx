@@ -2,6 +2,13 @@ import * as React from "react";
 import Link from "@/components/ui/link";
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/feedback";
+
+/** A row's status word as a pill (the board's priority rows): Critical, Overdue, High… */
+export type RowStatus = {
+  label: string;
+  tone: NonNullable<React.ComponentProps<typeof Badge>["tone"]>;
+};
 
 /** The tinted circle behind a row icon, per tone (also used by rows that need more than one line). */
 export const LIST_ICON_TONE = {
@@ -35,6 +42,7 @@ export function ListRow({
   title,
   meta,
   trailing,
+  status,
   fullTitle = false,
   linkProps,
   className,
@@ -49,6 +57,11 @@ export function ListRow({
   title: React.ReactNode;
   meta?: React.ReactNode;
   trailing?: React.ReactNode;
+  /**
+   * The status in words, as a pill before the chevron. Use it on urgent rows so the tone is
+   * never the only signal (a red icon alone does not say "Critical").
+   */
+  status?: RowStatus;
   className?: string;
 }) {
   const body = (
@@ -79,6 +92,11 @@ export function ListRow({
         ) : null}
       </span>
       {trailing}
+      {status ? (
+        <Badge data-slot="row-status" tone={status.tone}>
+          {status.label}
+        </Badge>
+      ) : null}
       {href ? <RowChevron /> : null}
     </>
   );
