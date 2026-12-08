@@ -60,8 +60,13 @@ Every figure is real or says honestly that it is missing. None of the board's sa
 | Leak check on every commit | 0 |
 | Sample-data render (agents), 1440, 1280, 1024, 768, 430, 390, 360 × light and dark | No sideways scroll; no axe violations in the new markup; new tap targets 44 px or more. Two layout bugs found and fixed this way (scene not stretching at 768/1024; Assistant card cramped at 768). |
 | Live render, demo account, 1440 × 1000 and 390 × 900, light and dark | Captured before the database slowdown (§5). Layout matches the boards; see §4. |
-| **Live sweep: seven widths × two themes with axe, every Overview link, N2.5 wide pages and phone tabs** | **Pending: the live database is throttled (§5).** Results will be added here. |
-| **e2e `dashboard`, `phase3` (read-only, demo account)** | **Pending, same reason.** |
+| Live database re-check, 21:38 UTC 08/12/2026 (demo user, one call each) | `approvals_count` 99 ms, `action_centre` 437 ms (19.5 s and 21.2 s at 19:32), so the slowdown in §5 has cleared |
+| Live sweep on `b6ad4e2`, demo account, 1440, 1280, 1024, 768, 430, 390, 360 × light and dark | Overview loads (200); **no sideways scroll and 0 axe violations in all 14 views**. Screenshots in the session scratchpad (`n3live/`) |
+| Tap targets under 44 px at 430, 390 and 360 (both themes) | **Open finding.** Two icon-only links at 36 px, and six text links in card footers at about 20 px tall: "Open handovers", "Open allergens", "2 open issues", "No open issues", "Show more (2)", "Open the rota". They pass WCAG 2.5.8 (24 px or spaced) only where spacing allows, and miss the project's 44 px phone rule. Fix proposed for approval, not done |
+| Every link on the Overview (21) | All 200; slowest 10.4 s (first load of a page after the server start) |
+| N2.5 wide pages at 1920 | `/rota` main 1658 px, `/rota/planning` capped at 1280 px, `/allergens/chart` 1658 px; no sideways scroll |
+| Phone bar at 360 | Five tabs: Overview, Briefing, Tasks, Approvals (11), More. The current page is marked (Briefing on `/briefings`; More on `/rota`, which sits under More) |
+| e2e `dashboard`, `phase3` | **Not run.** Both specs write data (they create a workspace, invitations, a checklist, tasks and an SOP) and neither honours `E2E_READ_ONLY`, so running them would write to the live database. Needs a development database or a read-only variant |
 
 ## 4. Comparison with the approved boards
 
