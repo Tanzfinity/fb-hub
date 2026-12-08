@@ -1,0 +1,7 @@
+# Taventra Hub local test stand-in for pg_cron (LOCAL TEST ONLY: never runs a job).
+# Installed by scripts/db-local/up.sh. taventra-local-stub
+comment = 'LOCAL TEST STAND-IN for pg_cron: records schedules, never runs them'
+default_version = '0.0.0_local'
+relocatable = false
+schema = pg_catalog
+trusted = true
