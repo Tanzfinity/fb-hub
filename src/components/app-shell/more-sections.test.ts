@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+import { flattenNav, NAV_GROUPS, type NavGroupKey } from "./nav-model";
+import { buildNavFixture, NAV_FIXTURES } from "./test-nav-model";
+import { filterMoreSections, moreSections } from "./more-sections";
+
+const LABELS: Record<NavGroupKey, string> = {
+  briefing: "Briefing",
+  operations: "Operations",
+  people: "People",
+  fnb: "F&B",
+  rooms: "Rooms",
+  safety: "Safety & Compliance",
+};
+const hrefs = (items: { href: string }[]) => items.map((i) => i.href);
+
+describe("moreSections", () => {
+  for (const [name, fixture] of Object.entries(NAV_FIXTURES)) {
+    it(`More lists every flattenNav item under its group heading: ${name}`, () => {
+      const model = buildNavFixture(fixture, LABELS);
+      const sections = moreSections(model, LABELS);
+
+      // Every page in the menu (Help included), once each, in menu order.
+      expect(sections.flatMap((s) => hrefs(s.items))).toEqual(
+        hrefs(flattenNav(model, { includeExternal: true })),
+      );
+
+      // Overview first, the groups in their fixed order, then the singles, then the foot.
+      const order = ["pinned", ...NAV_GROUPS, "single", "footer"];
+      const keys = sections.map((s) => s.key);
+      expect(keys).toEqual(order.filter((k) => keys.includes(k as never)));
+
+      // Each group's pages sit under that group's heading, one-page groups included.
+      for (const entry of model.entries) {
+        const section = sections.find((s) => s.key === entry.key);
+        expect(section?.label).toBe(LABELS[entry.key]);
+        expect(hrefs(section?.items ?? [])).toEqual(
+          hrefs(entry.kind === "link" ? [entry.item] : entry.items),
+        );
+      }
+      // No empty sections, and only groups carry a heading.
+      for (const s of sections) {
+        expect(s.items.length).toBeGreaterThan(0);
+        expect(!!s.label).toBe((NAV_GROUPS as readonly string[]).includes(s.key));
+      }
+      expect(sections.find((s) => s.key === "footer")?.items.at(-1)?.href).toBe("/help");
+    });
+  }
+});
+
+describe("filterMoreSections", () => {
+  const model = buildNavFixture(NAV_FIXTURES["(a) everything on, owner"], LABELS);
+  const sections = moreSections(model, LABELS);
+
+  it("keeps everything when nothing is typed", () => {
+    expect(filterMoreSections(sections, "  ")).toEqual(sections);
+  });
+
+  it("keeps matching pages under their headings, case-insensitively, and drops empty sections", () => {
+    const found = filterMoreSections(sections, "STOCK");
+    expect(found.map((s) => s.key)).toEqual(["fnb"]);
+    expect(hrefs(found[0].items)).toEqual(["/app/x/stock"]);
+  });
+
+  it("matches a group's name, so “people” lists the whole group", () => {
+    const found = filterMoreSections(sections, "people");
+    const people = sections.find((s) => s.key === "people")!;
+    expect(found.find((s) => s.key === "people")?.items).toEqual(people.items);
+  });
+
+  it("returns nothing when no page matches", () => {
+    expect(filterMoreSections(sections, "zzz")).toEqual([]);
+  });
+});

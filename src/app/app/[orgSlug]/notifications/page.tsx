@@ -1,17 +1,15 @@
 import type { Metadata } from "next";
-import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
 import { Bell } from "lucide-react";
-import { RowChevron } from "@/components/ui/list-row";
+import { ListRow, ListRows } from "@/components/ui/list-row";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Card, CardContent } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/feedback";
+import { Card } from "@/components/ui/card";
+import { Badge, EmptyState } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspace } from "@/core/tenancy";
 import { formatDateTime } from "@/core/time";
-import { cn } from "@/lib/utils";
 import { markAllNotificationsRead } from "./actions";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -50,51 +48,44 @@ export default async function NotificationsPage({
           ) : undefined
         }
       />
-      <Card>
-        <CardContent className="pt-5 sm:pt-6">
-          {!items?.length ? (
-            <EmptyState icon={Bell} title={t("empty")} />
-          ) : (
-            <ul className="divide-border flex flex-col divide-y">
-              {items.map((n) => (
-                <li key={n.id}>
-                  <Link
-                    href={`/app/${ws.organisation.slug}/notifications/${n.id}`}
-                    prefetch={false}
-                    className="hover:bg-surface-muted -mx-3 flex min-h-14 items-center gap-3 rounded-md px-3 py-3"
-                  >
+      {!items?.length ? (
+        <Card>
+          <EmptyState icon={Bell} title={t("empty")} />
+        </Card>
+      ) : (
+        <ListRows label={t("title")}>
+          {items.map((n) => (
+            <ListRow
+              key={n.id}
+              href={`/app/${ws.organisation.slug}/notifications/${n.id}`}
+              // Opening a notification marks it as read, so it is never prefetched.
+              linkProps={{ prefetch: false }}
+              icon={Bell}
+              tone={n.read_at ? "neutral" : "accent"}
+              title={
+                <span className={n.read_at ? "text-muted-foreground font-medium" : "font-bold"}>
+                  {n.title}
+                </span>
+              }
+              meta={[formatDateTime(n.created_at), n.body].filter(Boolean).join(" · ")}
+              trailing={
+                n.read_at ? null : (
+                  <>
+                    {/* The word from 640 px; a dot on phones, where the title needs the room. */}
+                    <Badge tone="accent" className="max-sm:sr-only">
+                      {t("unread")}
+                    </Badge>
                     <span
-                      className={cn(
-                        "size-2.5 shrink-0 rounded-full",
-                        n.read_at ? "bg-transparent" : "bg-primary",
-                      )}
                       aria-hidden
+                      className="bg-primary size-2.5 shrink-0 rounded-full sm:hidden"
                     />
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span
-                        className={cn(
-                          "relative truncate",
-                          n.read_at ? "text-muted-foreground font-medium" : "font-bold",
-                        )}
-                      >
-                        {n.title}
-                        {!n.read_at ? <span className="sr-only"> ({t("unread")})</span> : null}
-                      </span>
-                      {n.body ? (
-                        <span className="text-muted-foreground truncate text-sm">{n.body}</span>
-                      ) : null}
-                      <span className="text-muted-foreground text-[13px] tabular-nums">
-                        {formatDateTime(n.created_at)}
-                      </span>
-                    </span>
-                    <RowChevron />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
+                  </>
+                )
+              }
+            />
+          ))}
+        </ListRows>
+      )}
     </div>
   );
 }

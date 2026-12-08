@@ -1,0 +1,50 @@
+import type { NavItem } from "./nav-link";
+import { filterPages } from "./jump-filter";
+import type { NavGroupKey, NavModel } from "./nav-model";
+
+/**
+ * One list on the More page. Only the menu groups carry a heading; Overview, the single pages
+ * (Tasks, Approvals, Reports) and the foot (Properties, Settings, Help) stand on their own.
+ */
+export type MoreSection = {
+  key: "pinned" | NavGroupKey | "single" | "footer";
+  label?: string;
+  items: NavItem[];
+};
+
+/**
+ * The whole menu as the More page lists it: Overview, each group under its heading (one-page
+ * groups too), the single pages, then the foot with Help. Read straight from the menu model, so
+ * it holds exactly what the sidebar shows (`flattenNav` with Help).
+ */
+export function moreSections(
+  model: NavModel,
+  groupLabels: Record<NavGroupKey, string>,
+): MoreSection[] {
+  const sections: MoreSection[] = [
+    { key: "pinned", items: model.pinned },
+    ...model.entries.map((e) => ({
+      key: e.key,
+      label: groupLabels[e.key],
+      items: e.kind === "link" ? [e.item] : e.items,
+    })),
+    { key: "single", items: model.singles },
+    { key: "footer", items: model.footer },
+  ];
+  return sections.filter((s) => s.items.length > 0);
+}
+
+/**
+ * The sections with only the pages matching what was typed (a page's name, or its group's
+ * name, as in the jump box), kept in menu order under their headings. Empty sections drop out.
+ */
+export function filterMoreSections(sections: MoreSection[], query: string): MoreSection[] {
+  if (!query.trim()) return sections;
+  const all = sections.flatMap((s) =>
+    s.items.map((i) => ({ label: i.label, href: i.href, group: s.label })),
+  );
+  const found = new Set(filterPages(all, query, all.length).map((p) => p.href));
+  return sections
+    .map((s) => ({ ...s, items: s.items.filter((i) => found.has(i.href)) }))
+    .filter((s) => s.items.length > 0);
+}

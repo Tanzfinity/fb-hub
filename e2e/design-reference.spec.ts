@@ -6,7 +6,8 @@ import { expect, test, type Page } from "@playwright/test";
  * ground, card corners, the typeface and the page title size; the 72 px icon rail at 768–1279 px
  * with keyboard fly-outs; the sidebar menu scrolling on its own while the foot stays visible; and no
  * sideways scroll at the desktop and tablet widths; and, below 768 px, the navy phone header and
- * the bottom bar (five tabs, 44 px targets, a readable current tab) that never covers the page.
+ * the bottom bar (five tabs, 44 px targets, a readable current tab) that never covers the page; and
+ * the More page listing the menu under its group headings, with a box that filters it.
  *
  * Signs in as E2E_OWNER_* and only browses, so it can run against the demo account. With
  * E2E_READ_ONLY=1 every test that writes data is skipped.
@@ -356,12 +357,53 @@ for (const width of [390, 360])
     }
   });
 
+for (const dark of [false, true])
+  test(`More lists the menu under its group headings and filters as you type (${dark ? "dark" : "light"})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const base = await signIn(page, { dark });
+    await page.goto(`${base}/more`);
+    const menu = page.getByRole("main").getByRole("navigation", { name: "More" });
+    // Headings are the menu groups, in menu order (whichever the demo shows).
+    const groups = ["Briefing", "Operations", "People", "F&B", "Rooms", "Safety & Compliance"];
+    const headings = await menu.locator("h2").allTextContents();
+    expect(headings.length).toBeGreaterThan(0);
+    expect(headings).toEqual(groups.filter((g) => headings.includes(g)));
+    const links = menu.getByRole("link");
+    await expect(links.first()).toHaveText("Overview");
+    await expect(links.last()).toHaveText(/^Help/);
+    for (const link of await links.all()) {
+      const box = await link.boundingBox();
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    }
+    // The box is reached by keyboard and filters the list; with no match it offers full search.
+    const box = menu.getByRole("searchbox", { name: "Find a page" });
+    await box.focus();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    await expect(box).toBeFocused();
+    await page.keyboard.type("overv");
+    await expect(links).toHaveText(["Overview"]);
+    await box.fill("zzqq");
+    await expect(links).toHaveText(["Search everything for “zzqq”"]);
+    await expect(links).toHaveAttribute("href", `${base}/search?q=zzqq`);
+  });
+
 test("no sideways scroll at 430, 390 and 360 px", async ({ page }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(480_000);
   const base = await signIn(page);
   for (const width of [430, 390, 360]) {
     await page.setViewportSize({ width, height: 844 });
-    for (const path of ["", "/settings", "/approvals"]) {
+    for (const path of [
+      "",
+      "/settings",
+      "/approvals",
+      "/more",
+      "/search?q=cl",
+      "/notifications",
+      "/me",
+    ]) {
       await page.goto(base + path);
       await expect(page.locator("h1").first()).toBeVisible();
       await noSidewaysScroll(page);

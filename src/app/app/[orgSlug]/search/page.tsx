@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { Search } from "lucide-react";
-import { RowChevron } from "@/components/ui/list-row";
+import { BookOpen, ClipboardCheck, Search, SquareCheckBig, UserRound } from "lucide-react";
+import { ListRow, ListRows } from "@/components/ui/list-row";
+import { SearchField } from "@/components/ui/search-field";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { listTeam } from "@/core/people";
@@ -16,6 +16,14 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 type Hit = { href: string; title: string; detail?: string };
+
+/** One icon per kind of result, as in the menu. */
+const GROUP_ICONS = {
+  tasks: SquareCheckBig,
+  procedures: BookOpen,
+  checklists: ClipboardCheck,
+  people: UserRound,
+} as const;
 
 /** Escapes LIKE wildcards so a search for "50%" means the text "50%". */
 const likeTerm = (q: string) => `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
@@ -37,7 +45,7 @@ export default async function SearchPage({
   const base = `/app/${ws.organisation.slug}`;
   const m = ws.enabledModules;
 
-  const groups: { key: string; hits: Hit[] }[] = [];
+  const groups: { key: keyof typeof GROUP_ICONS; hits: Hit[] }[] = [];
   if (q.length >= 2) {
     const supabase = await createClient();
     const term = likeTerm(q);
@@ -116,24 +124,18 @@ export default async function SearchPage({
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <PageHeader title={t("title")} />
-      <form role="search" className="relative">
-        <label htmlFor="search-page-input" className="sr-only">
-          {t("label")}
-        </label>
-        <Search
-          className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2"
-          aria-hidden
-        />
-        <input
+      <form role="search">
+        <SearchField
           id="search-page-input"
+          label={t("label")}
+          hideLabel
           name="q"
-          type="search"
           defaultValue={q}
           minLength={2}
           maxLength={80}
           autoFocus={!q}
           placeholder={t("placeholder")}
-          className="border-input bg-surface focus-visible:border-primary h-12 w-full rounded-full border pr-5 pl-12 text-base sm:text-[15px]"
+          enterKeyHint="search"
         />
       </form>
       {q.length < 2 ? (
@@ -144,29 +146,22 @@ export default async function SearchPage({
         </Card>
       ) : (
         found.map((g) => (
-          <Card key={g.key}>
-            <CardHeader>
-              <CardTitle>{t(`groups.${g.key}`)}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ul className="divide-border flex flex-col divide-y">
-                {g.hits.map((h) => (
-                  <li key={h.href + h.title}>
-                    <Link
-                      href={h.href}
-                      className="hover:bg-surface-muted -mx-3 flex min-h-11 items-center gap-3 rounded-md px-3 py-2.5"
-                    >
-                      <span className="min-w-0 flex-1 truncate font-bold">{h.title}</span>
-                      {h.detail ? (
-                        <span className="text-muted-foreground text-sm">{h.detail}</span>
-                      ) : null}
-                      <RowChevron />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
+          <section key={g.key} aria-labelledby={`search-${g.key}`} className="flex flex-col gap-2">
+            <h2 id={`search-${g.key}`} className="eyebrow px-1">
+              {t(`groups.${g.key}`)}
+            </h2>
+            <ListRows>
+              {g.hits.map((h) => (
+                <ListRow
+                  key={h.href + h.title}
+                  href={h.href}
+                  icon={GROUP_ICONS[g.key]}
+                  title={h.title}
+                  meta={h.detail}
+                />
+              ))}
+            </ListRows>
+          </section>
         ))
       )}
     </div>

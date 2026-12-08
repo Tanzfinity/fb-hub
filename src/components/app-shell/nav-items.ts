@@ -31,15 +31,16 @@ export async function buildNav(ws: Workspace): Promise<NavModel> {
     seeSettings: canSeeSettings(ws),
     t: (key) => t(key as Parameters<typeof t>[0]),
   });
-  return shapeNav(
-    items,
-    Object.fromEntries(
-      NAV_GROUPS.map((g) => [g, t(`groups.${g}` as Parameters<typeof t>[0])]),
-    ) as Record<NavGroupKey, string>,
-  );
+  return shapeNav(items, await navGroupLabels());
 }
 
-/** Flat list in menu order, singles included (Help left out), for the More and Me pages. */
+/** The menu groups' names (Briefing, Operations, …), as headings for the More page. */
+export async function navGroupLabels(): Promise<Record<NavGroupKey, string>> {
+  const t = await getTranslations("app.nav.groups");
+  return Object.fromEntries(NAV_GROUPS.map((g) => [g, t(g)])) as Record<NavGroupKey, string>;
+}
+
+/** Flat list in menu order, singles included (Help left out), for the Me page. */
 export async function buildNavItems(ws: Workspace): Promise<NavItem[]> {
   return flattenNav(await buildNav(ws));
 }

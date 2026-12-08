@@ -36,7 +36,6 @@ import {
   Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { CountPill } from "./count-pill";
 import { isNavItemActive } from "./nav-model";
 
 // Icons are resolved on the client so server components can pass plain strings.
@@ -82,8 +81,6 @@ const ICONS: Record<string, LucideIcon> = {
 export type NavItem = {
   href: string;
   label: string;
-  /** Shorter label for the phone tab bar. */
-  short?: string;
   icon: keyof typeof ICONS;
   exact?: boolean;
   badge?: number;
@@ -114,34 +111,6 @@ export function ExternalNote({ item, newTab }: { item: NavItem; newTab?: string 
 
 export const externalProps = (item: NavItem) =>
   item.external ? { target: "_blank", rel: "noopener" } : undefined;
-
-/** A page as a full-width row in a list (More, Me): icon, label and any count. */
-export function SidebarLink({ item, newTab }: { item: NavItem; newTab?: string }) {
-  const active = useIsActive(item);
-  const Icon = ICONS[item.icon];
-  return (
-    <Link
-      href={item.href}
-      {...externalProps(item)}
-      aria-current={active ? "page" : undefined}
-      className={cn(
-        "relative flex min-h-11 items-center gap-3 rounded-full px-3.5 py-2.5 text-[15px] leading-snug font-medium transition-colors",
-        active ? CURRENT_PILL : "text-foreground hover:bg-surface-muted",
-      )}
-    >
-      <Icon
-        className={cn("size-5 shrink-0", active ? "text-hero-foreground" : "text-muted-foreground")}
-        aria-hidden
-      />
-      <span className="flex-1">
-        {item.label}
-        {item.badge ? <span className="sr-only"> ({item.badge})</span> : null}
-        <ExternalNote item={item} newTab={newTab} />
-      </span>
-      <CountPill count={item.badge} tone="ink" />
-    </Link>
-  );
-}
 
 /** A page inside a pop-up panel (the account menu, a rail fly-out). */
 export function TopPanelLink({ item, newTab }: { item: NavItem; newTab?: string }) {

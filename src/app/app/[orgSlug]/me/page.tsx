@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { IdCard, LogOut, ShieldCheck } from "lucide-react";
-import { RowChevron } from "@/components/ui/list-row";
+import { IdCard, ShieldCheck } from "lucide-react";
+import { ListRow, ListRows } from "@/components/ui/list-row";
 import { buildNavItems } from "@/components/app-shell/nav-items";
-import { SidebarLink } from "@/components/app-shell/nav-link";
-import { ThemeSwitch } from "@/components/app-shell/theme-switch";
+import { NavRow } from "@/components/app-shell/more-menu";
+import { PreferencesCard } from "@/components/app-shell/preferences-card";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label, Select } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
@@ -13,7 +12,6 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { removeBirthday, shareBirthday } from "./actions";
 import { PushToggle } from "@/components/push/push-toggle";
-import { SignOutForm } from "@/components/push/sign-out-form";
 import { LegalLinksCard } from "@/components/legal/legal-links-card";
 import { getWorkspace } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
@@ -28,7 +26,7 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
   const { orgSlug } = await params;
   const ws = await getWorkspace(orgSlug);
   const t = await getTranslations("me");
-  const tc = await getTranslations("common");
+  const tn = await getTranslations("app.nav");
   const tb = await getTranslations("me.birthday");
   const supabase = await createClient();
   const [items, { properties }, { data: birthday }] = await Promise.all([
@@ -54,25 +52,64 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
       .map((p) => p[0]?.toUpperCase())
       .join("") || "?";
 
+  // Your own staff record (with Workforce on) and two-step sign-in (not for guest sessions).
+  const accountRows = [
+    ws.enabledModules.has("staff") ? (
+      <ListRow
+        key="record"
+        href={`/app/${ws.organisation.slug}/staff/${ws.membershipId}`}
+        icon={IdCard}
+        title={t("record")}
+        meta={t("recordHint")}
+        fullTitle
+      />
+    ) : null,
+    ws.user.isAnonymous ? null : (
+      <ListRow
+        key="security"
+        href={`/account/security?next=${encodeURIComponent(`/app/${ws.organisation.slug}/me`)}`}
+        icon={ShieldCheck}
+        title={t("security")}
+        meta={t("securityHint")}
+        fullTitle
+      />
+    ),
+  ].filter(Boolean);
+
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       <Card>
-        <CardContent className="flex items-center gap-4 pt-6">
-          <span
-            className="bg-ink text-ink-foreground flex size-16 shrink-0 items-center justify-center rounded-full text-xl font-extrabold"
-            aria-hidden
-          >
-            {initials}
-          </span>
-          <div className="min-w-0">
-            <h1 className="truncate text-2xl font-extrabold tracking-tight">{name}</h1>
-            <p className="text-muted-foreground truncate text-sm">{ws.user.email}</p>
-            <p className="text-sm">
-              {ws.role.name} · {ws.organisation.name}
-            </p>
+        <CardContent className="flex flex-col gap-4 pt-(--card-pad)">
+          <div className="flex items-center gap-4">
+            <span
+              className="bg-ink text-ink-foreground flex size-16 shrink-0 items-center justify-center rounded-full text-xl font-extrabold"
+              aria-hidden
+            >
+              {initials}
+            </span>
+            <div className="min-w-0">
+              <h1
+                title={name}
+                className="truncate text-[26px] leading-tight font-semibold tracking-[-0.025em] sm:text-[30px]"
+              >
+                {name}
+              </h1>
+              <p className="text-muted-foreground truncate text-sm">{ws.user.email}</p>
+              <p className="text-sm font-semibold">
+                {ws.role.name} · {ws.organisation.name}
+              </p>
+            </div>
           </div>
+          {properties.length ? (
+            <div className="border-border flex flex-col gap-0.5 border-t pt-3">
+              <h2 className="eyebrow">{t("properties")}</h2>
+              <p className="text-sm">{properties.map((p) => p.name).join(", ")}</p>
+            </div>
+          ) : null}
         </CardContent>
       </Card>
+
+      {accountRows.length ? <ListRows>{accountRows}</ListRows> : null}
 
       <Card>
         <CardHeader>
@@ -89,7 +126,7 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
               </span>
               <ActionForm action={removeBirthday}>
                 <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
-                <SubmitButton size="sm" variant="secondary">
+                <SubmitButton size="md" variant="secondary">
                   {tb("remove")}
                 </SubmitButton>
               </ActionForm>
@@ -117,72 +154,26 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
                   ))}
                 </Select>
               </div>
-              <SubmitButton size="sm">{tb("share")}</SubmitButton>
+              <SubmitButton size="md">{tb("share")}</SubmitButton>
             </ActionForm>
           )}
         </CardContent>
       </Card>
 
-      {properties.length ? (
-        <section aria-labelledby="me-properties" className="flex flex-col gap-2">
-          <h2 id="me-properties" className="eyebrow">
-            {t("properties")}
-          </h2>
-          <p className="text-sm">{properties.map((p) => p.name).join(", ")}</p>
-        </section>
-      ) : null}
-
       {ws.user.isAnonymous ? null : <PushToggle />}
 
-      {ws.enabledModules.has("staff") ? (
-        <Link
-          href={`/app/${ws.organisation.slug}/staff/${ws.membershipId}`}
-          className="border-border bg-surface hover:bg-surface-muted flex min-h-16 items-center gap-3 rounded-md border p-4 shadow-md"
-        >
-          <IdCard className="text-accent-text size-6" aria-hidden />
-          <span className="flex-1">
-            <span className="block font-bold">{t("record")}</span>
-            <span className="text-muted-foreground text-sm">{t("recordHint")}</span>
-          </span>
-          <RowChevron />
-        </Link>
-      ) : null}
-
-      {ws.user.isAnonymous ? null : (
-        <Link
-          href={`/account/security?next=${encodeURIComponent(`/app/${ws.organisation.slug}/me`)}`}
-          className="border-border bg-surface hover:bg-surface-muted flex min-h-16 items-center gap-3 rounded-md border p-4 shadow-md"
-        >
-          <ShieldCheck className="text-accent-text size-6" aria-hidden />
-          <span className="flex-1">
-            <span className="block font-bold">{t("security")}</span>
-            <span className="text-muted-foreground text-sm">{t("securityHint")}</span>
-          </span>
-          <RowChevron />
-        </Link>
-      )}
-
-      <nav
-        aria-label={t("everything")}
-        className="bg-surface border-border flex flex-col gap-0.5 rounded-md border p-2 shadow-md"
-      >
-        <p className="text-muted-foreground px-3.5 pt-1 pb-1.5 text-[13px] font-semibold">
+      <nav aria-labelledby="me-everything" className="flex flex-col gap-2">
+        <h2 id="me-everything" className="eyebrow px-1">
           {t("everything")}
-        </p>
-        {items.map((item) => (
-          <SidebarLink key={item.href} item={item} />
-        ))}
-        <ThemeSwitch className="my-2" />
-        <SignOutForm>
-          <button
-            type="submit"
-            className="text-foreground hover:bg-surface-muted flex min-h-11 w-full items-center gap-3 rounded-full px-3.5 text-[15px] font-medium"
-          >
-            <LogOut className="text-muted-foreground size-5" aria-hidden />
-            {tc("signOut")}
-          </button>
-        </SignOutForm>
+        </h2>
+        <ListRows>
+          {items.map((item) => (
+            <NavRow key={item.href} item={item} newTab={tn("opensInNewTab")} />
+          ))}
+        </ListRows>
       </nav>
+
+      <PreferencesCard />
       <LegalLinksCard />
     </div>
   );

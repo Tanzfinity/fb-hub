@@ -32,6 +32,13 @@ describe("ListRow", () => {
     expect(html).toMatch(/<a [^>]*href="\/a"[^>]*>[\s\S]*Opening checks[\s\S]*Done 07\/12 08:40/);
   });
 
+  it("passes extra link settings to the row's link", () => {
+    const html = renderToStaticMarkup(
+      <ListRow href="/a" icon={ClipboardCheck} title="T" linkProps={{ target: "_blank" }} />,
+    );
+    expect(html).toMatch(/<a [^>]*target="_blank"[^>]*href="\/a"/);
+  });
+
   it("is a plain row without a link or chevron when there is no href", () => {
     const html = renderToStaticMarkup(<ListRow icon={ClipboardCheck} title="T" />);
     expect(html).not.toContain("<a ");

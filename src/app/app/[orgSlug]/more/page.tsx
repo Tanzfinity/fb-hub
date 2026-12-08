@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import Link from "@/components/ui/link";
-import { LifeBuoy, LogOut } from "lucide-react";
-import { buildNavItems } from "@/components/app-shell/nav-items";
-import { SidebarLink } from "@/components/app-shell/nav-link";
-import { ThemeSwitch } from "@/components/app-shell/theme-switch";
+import { buildNav, navGroupLabels } from "@/components/app-shell/nav-items";
+import { moreSections } from "@/components/app-shell/more-sections";
+import { MoreMenu } from "@/components/app-shell/more-menu";
+import { PreferencesCard } from "@/components/app-shell/preferences-card";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { PushToggle } from "@/components/push/push-toggle";
-import { SignOutForm } from "@/components/push/sign-out-form";
 import { LegalLinksCard } from "@/components/legal/legal-links-card";
 import { getWorkspace } from "@/core/tenancy";
 
@@ -16,44 +14,27 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("more") };
 }
 
-/** Full navigation for phones, where the bottom bar shows only the main destinations. */
+/**
+ * Every page in the menu, under its group heading, with a box to find one: the phone bar's
+ * fifth tab, since the bar itself shows only the main destinations.
+ */
 export default async function MorePage({ params }: PageProps<"/app/[orgSlug]/more">) {
   const { orgSlug } = await params;
   const ws = await getWorkspace(orgSlug);
   const t = await getTranslations("app.nav");
-  const tc = await getTranslations("common");
-  const th = await getTranslations("help");
-  const items = await buildNavItems(ws);
+  const [nav, groupLabels] = await Promise.all([buildNav(ws), navGroupLabels()]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <PageHeader title={t("more")} />
+      <MoreMenu
+        sections={moreSections(nav, groupLabels)}
+        label={t("more")}
+        searchHref={`/app/${ws.organisation.slug}/search`}
+        newTab={t("opensInNewTab")}
+      />
       {ws.user.isAnonymous ? null : <PushToggle />}
-      <nav
-        aria-label={t("more")}
-        className="bg-surface border-border flex flex-col gap-0.5 rounded-md border p-2 shadow-md"
-      >
-        {items.map((item) => (
-          <SidebarLink key={item.href} item={item} />
-        ))}
-        <Link
-          href="/help"
-          className="text-foreground hover:bg-surface-muted flex min-h-11 w-full items-center gap-3 rounded-full px-3.5 text-[15px] font-medium"
-        >
-          <LifeBuoy className="text-muted-foreground size-5" aria-hidden />
-          {th("appLink")}
-        </Link>
-        <ThemeSwitch className="my-2" />
-        <SignOutForm>
-          <button
-            type="submit"
-            className="text-foreground hover:bg-surface-muted flex min-h-11 w-full items-center gap-3 rounded-full px-3.5 text-[15px] font-medium"
-          >
-            <LogOut className="text-muted-foreground size-5" aria-hidden />
-            {tc("signOut")}
-          </button>
-        </SignOutForm>
-      </nav>
+      <PreferencesCard />
       <LegalLinksCard />
     </div>
   );

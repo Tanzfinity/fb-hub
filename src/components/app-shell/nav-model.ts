@@ -80,7 +80,6 @@ export function navItemsFor(input: {
     add("briefing", {
       href: `${base}/assistant`,
       label: t("managerAssistant"),
-      short: t("short.assistant"),
       icon: "assistant",
     });
 
@@ -93,7 +92,6 @@ export function navItemsFor(input: {
     add("operations", {
       href: `${base}/issues`,
       label: t("issues"),
-      short: t("short.issues"),
       icon: "issues",
     });
   // The Action Centre is core: always there.
@@ -102,7 +100,6 @@ export function navItemsFor(input: {
     add("operations", {
       href: `${base}/sops`,
       label: t("sops"),
-      short: t("short.knowledge"),
       icon: "sops",
     });
 
@@ -111,7 +108,6 @@ export function navItemsFor(input: {
     add("people", {
       href: `${base}/rota`,
       label: t("rota"),
-      short: t("short.rota"),
       icon: "rota",
       exclude: [`${base}/rota/timesheets`, `${base}/rota/clocking`],
     });
@@ -128,7 +124,6 @@ export function navItemsFor(input: {
     add("people", {
       href: `${base}/staff`,
       label: t("staff"),
-      short: t("short.workforce"),
       icon: "staff",
     });
 
@@ -137,14 +132,12 @@ export function navItemsFor(input: {
     add("fnb", {
       href: `${base}/allergens`,
       label: t("allergens"),
-      short: t("short.allergens"),
       icon: "allergens",
     });
   if (m.has("stock") && (can("stock.count") || can("stock.manage")))
     add("fnb", {
       href: `${base}/stock`,
       label: t("stock"),
-      short: t("short.stock"),
       icon: "stock",
     });
   // Every member of a business with Events on: people with no events permission only see the
@@ -153,7 +146,6 @@ export function navItemsFor(input: {
     add("fnb", {
       href: `${base}/events`,
       label: t("events"),
-      short: t("short.events"),
       icon: "events",
     });
 
@@ -162,7 +154,6 @@ export function navItemsFor(input: {
     add("rooms", {
       href: `${base}/maintenance`,
       label: t("maintenance"),
-      short: t("short.maintenance"),
       icon: "maintenance",
     });
 
@@ -171,14 +162,12 @@ export function navItemsFor(input: {
     add("safety", {
       href: `${base}/food-safety`,
       label: t("foodSafety"),
-      short: t("short.foodSafety"),
       icon: "foodSafety",
     });
   if (m.has("audits") && (can("audits.conduct") || can("audits.manage")))
     add("safety", {
       href: `${base}/audits`,
       label: t("audits"),
-      short: t("short.audits"),
       icon: "audits",
     });
 
@@ -195,7 +184,6 @@ export function navItemsFor(input: {
     add("single", {
       href: `${base}/reports`,
       label: t("reports"),
-      short: t("short.reports"),
       icon: "reports",
     });
 

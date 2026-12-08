@@ -458,20 +458,6 @@
         "rooms": "Rooms",
         "safety": "Safety & Compliance"
       },
-      "short": {
-        "workforce": "Team",
-        "knowledge": "SOPs",
-        "issues": "Issues",
-        "reports": "Reports",
-        "rota": "Rota",
-        "allergens": "Allergens",
-        "foodSafety": "Food safety",
-        "maintenance": "Maintenance",
-        "audits": "Audits",
-        "stock": "Stock",
-        "events": "Events",
-        "assistant": "Assistant"
-      },
       "briefings": "Briefings",
       "briefing": "Briefing",
       "me": "Me",
@@ -773,6 +759,12 @@
       "switchBusiness": "Switch business",
       "newBusiness": "New business"
     }
+  },
+  "moreMenu": {
+    "find": "Find a page",
+    "found": "{count, plural, one {# page} other {# pages}}",
+    "none": "No pages match “{q}”",
+    "searchFor": "Search everything for “{q}”"
   },
   "moduleCategories": {
     "operations": "Operations",
@@ -1292,7 +1284,7 @@
     "markAllRead": "Mark all as read",
     "allRead": "All notifications marked as read.",
     "empty": "No notifications yet.",
-    "unread": "unread"
+    "unread": "Unread"
   },
   "checklists": {
     "title": "Checklists",

@@ -36,9 +36,12 @@ export function ListRow({
   meta,
   trailing,
   fullTitle = false,
+  linkProps,
   className,
 }: {
   href?: string;
+  /** Extra link settings for a linked row, e.g. `{ prefetch: false }` when opening it acts. */
+  linkProps?: Omit<React.ComponentProps<typeof Link>, "href" | "className" | "children">;
   /** Wrap the title instead of cutting it to one line, for text that must be read in full. */
   fullTitle?: boolean;
   icon: LucideIcon;
@@ -83,6 +86,7 @@ export function ListRow({
   if (!href) return <div className={rowClass}>{body}</div>;
   return (
     <Link
+      {...linkProps}
       href={href}
       className={cn(rowClass, "hover:bg-surface-muted focus-visible:outline-offset-[-3px]")}
     >

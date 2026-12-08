@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { BellOff, BellRing, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { IconCircle } from "@/components/ui/icon-circle";
 import { Alert } from "@/components/ui/feedback";
 import { base64UrlToBytes, VAPID_PUBLIC_KEY } from "@/lib/push";
 import { removePushSubscription, savePushSubscription } from "@/core/push-actions";
@@ -113,12 +115,9 @@ export function PushToggle() {
   }
 
   return (
-    <section
-      aria-labelledby="push-title"
-      className="border-border bg-surface flex flex-col gap-3 rounded-lg border p-4"
-    >
+    <Card role="region" aria-labelledby="push-title" className="flex flex-col gap-3 p-(--card-pad)">
       <div className="flex items-start gap-3">
-        <BellRing className="text-accent-text mt-0.5 size-6 shrink-0" aria-hidden />
+        <IconCircle icon={BellRing} size="sm" />
         <div className="flex-1">
           <h2 id="push-title" className="font-semibold">
             {t("title")}
@@ -161,6 +160,6 @@ export function PushToggle() {
         </Button>
       ) : null}
       <p className="text-muted-foreground text-xs">{t("privacy")}</p>
-    </section>
+    </Card>
   );
 }
