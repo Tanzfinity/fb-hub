@@ -28,8 +28,8 @@ export type EventQuery = z.input<typeof eventQuerySchema>;
 
 /**
  * Reads business events as the signed-in person: RLS decides which they see (each kind
- * only for someone who could read its source record, with the same module and permission;
- * restricted events never). Time range is [from, to). The query is limited to the kinds
+ * under its source record's rules as the record was when the event was written: same module,
+ * permission and scope; an event outlives a deleted source row; restricted events never). Time range is [from, to). The query is limited to the kinds
  * this build knows (all of them when `kinds` is omitted), so a page is never shortened by
  * rows of newer kinds that would be dropped here: a page shorter than `limit` is the end.
  */

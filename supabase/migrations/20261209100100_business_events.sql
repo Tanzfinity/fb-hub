@@ -11,8 +11,10 @@
 --     pay or contact details (each trigger lists exactly which fields it copies).
 --
 -- Who can read (SELECT, signed-in users only, set-based helpers, SECURITY.md §1u): per kind,
--- only someone who could read the source record (same module, permission and scope; see the
--- policy). Sensitivity 'restricted' and unknown kinds: nobody directly (definer functions only).
+-- the source table's module, permission and scope rules applied to the event's own columns, i.e.
+-- who could read the record as it was when the event was written (see the policy). An event
+-- outlives its source: a deleted published shift's events stay readable to its old assignee and
+-- rota.view holders (20261209100200, known behaviour). Sensitivity 'restricted' and unknown kinds: nobody directly (definer functions only).
 -- 'personal' marks events about one person (leave) for consumers such as AI context.
 --
 -- Partitions: private.business_events_ensure_partitions(months_ahead) creates the current month
@@ -60,7 +62,7 @@ comment on column public.business_events.sensitivity is
 comment on column public.business_events.location_id is
   'Soft reference to public.locations (no foreign key, so history survives an archived or deleted property).';
 
--- Each kind is readable only by someone who could read its source record: the same module and
+-- Each kind is readable by the rules of its source record as it was when the event was written: the same module and
 -- the same permission and property/department scope as the source table's SELECT policy (where
 -- the source also lets an assignee or creator read, the event shows only the manager and
 -- reporter/subject paths, a subset). Kinds not listed, and sensitivity 'restricted', are read by

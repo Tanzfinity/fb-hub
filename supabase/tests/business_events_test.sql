@@ -2,7 +2,7 @@
 -- Triggers write events in the same transaction; reading follows tenant, property, department
 -- and sensitivity rules; nobody writes events or jobs directly; partitions are private; the queue
 -- is idempotent, retries with back-off and dead-letters after its last attempt. Each kind is read
--- only by someone who could read its source record (same module and permission); unpublished
+-- under its source record's rules (same module and permission, as the record was); unpublished
 -- shifts and cancelled leave are recorded; a purged person's personal events go and their links
 -- are removed from the rest.
 -- Self-rolling-back. success → "BUSINESS EVENTS TESTS PASSED (14/14)". Development database only.

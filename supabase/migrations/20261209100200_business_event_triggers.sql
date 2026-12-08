@@ -16,7 +16,18 @@
 --   leave.cancelled             leave_requests approved → other personal      starts_on, ends_on
 --
 -- The last two supersede an earlier event: a consumer treats the entity's latest event as current.
--- Who can read each kind is set by the policy in 20261209100100 (the source table's rules).
+-- Who can read each kind is set by the policy in 20261209100100, which applies the source table's
+-- module and permission rules to the event's own columns (property, department, person).
+--
+-- Known behaviour:
+--   * An event outlives its source row. Events for a published shift that was later deleted stay
+--     readable to the person who was on it and to rota.view holders in scope, although the shift
+--     itself is gone; the rules are "who could read the record as it was", not "as it is now".
+--   * Editing a published shift (times, person, property) writes no event; only publishing,
+--     unpublishing and deleting do. So the planned-minutes metric in metrics_daily picks up such
+--     edits only at the nightly recompute (20261209100300).
+--   * The nightly metrics run (private.metrics_nightly) runs in one transaction and holds each
+--     business's refresh lock until it finishes; event-driven refreshes for those businesses wait.
 --
 -- The trigger functions are SECURITY DEFINER (the caller has no right to write events) with
 -- search_path '' and no grants.
@@ -136,7 +147,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  -- Personal: readable only by the person and those who can view them (people.view).
+  -- Personal: readable only by the person and those with rota.manage over them (Rota module).
   -- The leave type is left out (it can reveal sickness).
   perform private.emit_business_event(
     new.organisation_id, 'leave.approved', 'leave_request', new.id, null, null,
@@ -160,16 +171,15 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
-declare
-  r public.shifts := case when tg_op = 'DELETE' then old else new end;
 begin
+  -- Everything comes from OLD: the event describes the published shift that was withdrawn.
   -- A shift removed because its business is being deleted needs no event (and could not have one).
-  if tg_op = 'DELETE' and not exists (select 1 from public.organisations o where o.id = r.organisation_id) then
+  if tg_op = 'DELETE' and not exists (select 1 from public.organisations o where o.id = old.organisation_id) then
     return null;
   end if;
   perform private.emit_business_event(
-    r.organisation_id, 'shift.unpublished', 'shift', r.id, r.location_id, r.department_id, now(),
-    jsonb_build_object('starts_at', r.starts_at, 'ends_at', r.ends_at, 'deleted', tg_op = 'DELETE'),
+    old.organisation_id, 'shift.unpublished', 'shift', old.id, old.location_id, old.department_id, now(),
+    jsonb_build_object('starts_at', old.starts_at, 'ends_at', old.ends_at, 'deleted', tg_op = 'DELETE'),
     'operational', old.membership_id);
   return null;
 end;
