@@ -7459,6 +7459,14 @@
       "allDepartments": "Only managers with access to every department can archive or restore a qualification type."
     }
   },
+  "integrationSettings": {
+    "saved": "Connection settings saved.",
+    "errors": {
+      "unknownProvider": "Choose a system from the list.",
+      "secretInSettings": "Settings must not include passwords, keys, tokens or sign-in details. Store those as the connection's credential.",
+      "notValid": "Check the settings: some are missing or not in the expected format."
+    }
+  },
   "notifyChannels": {
     "templates": {
       "integrationSyncFailed": {

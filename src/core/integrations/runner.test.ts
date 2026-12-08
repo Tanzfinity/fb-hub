@@ -4,7 +4,7 @@ import { integrationRegistry } from "./index";
 import { dedupeRecords, resolveRef } from "./external-refs";
 import { readIntegrationFlags } from "./flags";
 import { createRegistry } from "./registry";
-import { MAX_RUN_ATTEMPTS, runClaimedSync, type RecordSink } from "./runner";
+import { MAX_CALLS_PER_RUN, MAX_RUN_ATTEMPTS, runClaimedSync, type RecordSink } from "./runner";
 import { memoryStore } from "./store";
 import type { AnyProvider, ExternalRecord } from "./types";
 
@@ -158,6 +158,47 @@ describe("runClaimedSync with the mock providers", () => {
     }
     expect(MAX_RUN_ATTEMPTS).toBe(5);
     expect(calls).toBe(MAX_RUN_ATTEMPTS);
+  });
+
+  it("makes one provider call per run even when a provider or caller asks for more (review N1)", async () => {
+    let calls = 0;
+    const greedy: AnyProvider = {
+      key: "greedy",
+      kind: "epos",
+      isMock: true,
+      capabilities: { pull: true, webhooks: false, push: false, fileExport: false },
+      requiresCredential: false,
+      configSchema: z.object({}),
+      maxAttempts: 9,
+      sync: async () => {
+        calls++;
+        throw Object.assign(new Error("x"), { name: "TimeoutError" });
+      },
+    };
+    const m = memoryStore({ c1: conn("greedy") });
+    const result = await runClaimedSync(m.queueRun("c1"), {
+      store: m.store,
+      registry: createRegistry([greedy]),
+      flags: on("greedy"),
+      today: TODAY,
+      log: () => undefined,
+      retry: { sleep: async () => undefined, maxAttempts: 7 },
+      random: () => 0,
+    });
+    expect(result).toMatchObject({ status: "failed", code: "timeout" });
+    expect(MAX_CALLS_PER_RUN).toBe(1);
+    expect(calls).toBe(1);
+  });
+
+  it("queues at most one retry per failed run, however often it is asked (review N1)", async () => {
+    const m = memoryStore({ c1: conn("mock_epos") });
+    const run = m.queueRun("c1");
+    await m.store.claimRun(run);
+    await m.store.finishRun(run, { status: "failed", recordsIn: 0, code: "timeout", detail: null });
+    const first = await m.store.retryRun(run, 0);
+    expect(first).not.toBeNull();
+    expect(await m.store.retryRun(run, 0)).toBeNull();
+    expect(await m.store.retryRun(run, 0)).toBeNull();
   });
 
   it("does not retry a refused sign-in", async () => {

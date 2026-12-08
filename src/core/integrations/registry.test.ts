@@ -3,7 +3,12 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { integrationRegistry } from "./index";
 import { isProviderEnabled, readIntegrationFlags } from "./flags";
-import { configHasSecrets, createRegistry, validateConfig } from "./registry";
+import {
+  checkConnectionSettings,
+  configHasSecrets,
+  createRegistry,
+  validateConfig,
+} from "./registry";
 import { INTEGRATION_KINDS, type AnyProvider } from "./types";
 
 const migration = readFileSync(
@@ -112,6 +117,88 @@ describe("integration registry", () => {
     ]) {
       expect(configHasSecrets(ok), JSON.stringify(ok)).toBe(false);
     }
+  });
+
+  it("spots the bypasses found in re-review N2, with separators and case normalised", () => {
+    const keys = [
+      "x-api-key",
+      "X-API-KEY",
+      "X_Api_Key",
+      "accesskey",
+      "ACCESSKEY",
+      "access-key",
+      "AccessKey",
+      "pass",
+      "PASS",
+      "passphrase",
+      "Pass-Phrase",
+      "authorization",
+      "Authorization",
+      "auth",
+      "X-Auth",
+      "cookie",
+      "Set-Cookie",
+      "session",
+      "Session",
+      "sessionId",
+      "jwt",
+      "JWT",
+      "to​ken",
+      "bearer",
+    ];
+    for (const k of keys) expect(configHasSecrets({ [k]: "s" }), k).toBe(true);
+    const values = [
+      "Token abc123",
+      "token abc123",
+      "Digest username=x",
+      "Negotiate YIIB",
+      "AWS4-HMAC-SHA256 Credential=x",
+      "Bearer abc",
+      "Basic dXNlcjpwYXNz",
+      " Bearer abc",
+      "Bearer​abc",
+      "//user:pass@pms.example.test/feed",
+      "//user@pms.example.test",
+      "user:pass@pms.example.test",
+      "HTTPS://u:p@h.example.test",
+      "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.sig",
+    ];
+    for (const v of values) expect(configHasSecrets({ header: v }), JSON.stringify(v)).toBe(true);
+    for (const ok of [
+      { passenger_count: 2 },
+      { monkey: "x" },
+      { keys_total: 3 },
+      { keyboard: "uk" },
+      { contact: "ops@hotel.example.test" },
+      { url: "https://pms.example.test/a@b" },
+      { note: "Basically fine" },
+    ]) {
+      expect(configHasSecrets(ok), JSON.stringify(ok)).toBe(false);
+    }
+    // "<auth scheme> <word>" is refused even when it is prose: the rule errs on refusing
+    expect(configHasSecrets({ label: "Basic plan" })).toBe(true);
+  });
+
+  it("checks settings before they are saved: provider, secrets on the raw input, then schema", () => {
+    const registry = createRegistry([
+      provider({ key: "strict_one", configSchema: z.object({ property_code: z.string() }) }),
+    ]);
+    expect(checkConnectionSettings(registry, "nope", {})).toEqual({
+      ok: false,
+      reason: "unknownProvider",
+    });
+    // the schema would strip the unknown key, so the raw input must be checked first
+    expect(
+      checkConnectionSettings(registry, "strict_one", { property_code: "A1", "x-api-key": "s" }),
+    ).toEqual({ ok: false, reason: "secretInSettings" });
+    expect(checkConnectionSettings(registry, "strict_one", { property_code: 7 })).toEqual({
+      ok: false,
+      reason: "notValid",
+    });
+    expect(checkConnectionSettings(registry, "strict_one", { property_code: "A1" })).toEqual({
+      ok: true,
+      config: { property_code: "A1" },
+    });
   });
 });
 

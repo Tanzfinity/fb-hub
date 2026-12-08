@@ -103,7 +103,10 @@ export interface IntegrationProvider<C = Record<string, unknown>> {
   requiresCredential: boolean;
   /** Non-secret settings. Must never describe a password, key or token. */
   configSchema: z.ZodType<C>;
-  /** Tries per sync inside one run (default 3). 1 keeps a client's own retry rules intact. */
+  /**
+   * Ignored by the runner, which makes exactly one call per run (MAX_CALLS_PER_RUN); retries
+   * are separate runs queued by the database. Kept so existing providers still type-check.
+   */
   maxAttempts?: number;
   sync?(ctx: SyncContext<C>): Promise<SyncResult>;
   /** Turns a verified webhook delivery into records (no network). */
