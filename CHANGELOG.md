@@ -4,6 +4,42 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Backend: report speed-ups, business events, daily metrics and job queue: 08/12/2026
+- Business event spine: `public.business_events`, partitioned by month and append-only, written by triggers in the same transaction when a checklist is completed, a temperature reading is out of range, an issue is reported, a task is completed, a shift is published or unpublished (or a published shift deleted), and leave is approved or cancelled. Payloads hold identifiers, codes, times and counts only. Each kind is readable under its source record's module, permission and scope rules, applied as the record was when the event was written.
+- Job queue `private.jobs` with idempotency keys, leases, exponential back-off and dead letters, fed by outbox handlers on business events.
+- Daily metrics `public.metrics_daily` (property level), kept fresh from events every 10 minutes and recomputed nightly for the last two days. Reading needs Reports, `reports.view`, access to the property and whole-property scope. Nothing reads it yet; a one-off backfill needs owner approval.
+- Deleted people: when a deleted person's membership is purged, their personal business events (leave) are deleted and other events lose the link to them.
+- Faster reports with unchanged results (local, JIT off as on live): the operations report for a year 253 → 74 ms; the food safety report for 7 or 30 days roughly halves. The Action Centre, approvals count and escalation sweep use generic plans, about 10–20% faster locally, to be verified on live. This does not explain the live slowness; that needs EXPLAIN on live with the owner's permission.
+- Known behaviour (recorded in migration 20261209100200): events outlive their source row; edits to a published shift write no event, so planned minutes catch up at the nightly run; the nightly run holds each business's refresh lock until it finishes.
+- Migrations 20261209100000–20261209100600 (not applied to the live database). New suites `business_events_test.sql` (14/14) and `metrics_daily_test.sql` (8/8), local PostgreSQL 16.
+
+### Integration framework, switched off: 08/12/2026
+- Integration connections, sync runs, external references and signed webhook deliveries; permission `integrations.manage` (Owner, Admin); a provider registry with mock providers for PMS, EPOS, reservations, spa booking, accounting and payroll; the existing RezLynx client registered through an adapter (behaviour unchanged); a generic payroll CSV exporter (not wired to a route); the webhook intake at `/api/integrations/webhooks/[provider]/[connectionId]` (404 while off).
+- Email and SMS channels with a development preview only: nothing is sent.
+- Webhook intake stops at a database switch (`integrations_enabled`, absent = off), refuses mock providers unless `integrations_allow_mocks` is on, signs the timestamp, delivery id, event type and body, and gives one `rejected` answer for every connection or signature failure. Stuck sync runs are swept every 10 minutes and old deliveries and runs purged daily. Connection settings refuse secret-like keys and values (a wider check from 20261209400600, in SQL and in the new `saveIntegrationSettings` server action); deleting a connection needs two-step sign-in. A failed sync run gets at most one retry and each run makes one provider call, so a failure makes at most 5 provider attempts.
+- New `docs/ACTIVATION.md` lists what each external dependency needs before activation. Every provider is off; there is no sync worker or settings screen yet.
+- Migrations 20261209400000–20261209400600 (apply together, in one go; not applied to the live database). New suite `integrations_framework_test.sql` (18/18), local PostgreSQL 16; `catalogue_test.sql` allows the new anonymous intake function.
+
+### Navy redesign: Stages N5–N8: 08/12/2026
+- N5 tasks, approvals, actions and issues; N6 safety and daily operations; N7a people and time; N7b rooms, stock and events; N8 reports, settings and standalone pages, all restyled to the navy boards. No data, action, permission or route changed. Stage reports: `docs/redesign/navy-n5-report.md` to `navy-n8-report.md`. N4 (Briefing and Assistant) is not done: the AI Core work changes those pages.
+- New shared `SectionHeading`; `ListRow` gains a `status` pill (urgent rows show a word, not colour alone); `SettingsNav` uses the section-tab pill; Key Priorities rows show Critical, Important or To do as a word.
+- Print: dark token blocks apply on screens only, so printouts use the light tokens; the new `.paper` scope restates every light token (focus ring included) for print previews. The clock-in poster fits a 360 px phone.
+- Phone tap targets on report periods, the rota view switch, rota and settings controls are 44 px; the Tasks view switch now marks the current view.
+- Tests: `section-heading`, `list-row`, `settings-nav`, `print-theme` and `dept-colours` (56 cases) unit tests; `e2e/auth-reflow.spec.ts` (9/9 against a local build, 0 axe violations on four auth pages at 360 px); `e2e/print-dark.spec.ts` written, not run (needs test accounts). Signed-in browser and axe checks are pending (no database).
+
+### Qualification compliance (People & Workforce): 08/12/2026
+- Businesses list the qualification types they recognise and which roles and/or departments require them (`/staff/competency/setup`, `staff.manage`). A Compliance view under Workforce shows each person's required qualifications as valid, expiring soon (30/60/90 days), expired or missing, with filters and an audited CSV download (`staff.view`).
+- Profiles show required qualifications, and a certificate can be linked to a qualification type; unlinked certificates still count when the name matches. Existing certificates cannot yet be linked from the screen.
+- The Action Centre gains "Required qualification missing" and "Required qualification expired"; an expired certificate behind a requirement is no longer listed twice.
+- Records only: no training features, and the product does not verify certificates or certify compliance.
+- Migrations 20261209300000–20261209300400 (not applied to the live database). New suite `competency_compliance_test.sql` (16/16), local PostgreSQL 16. Browser checks are pending (no database).
+- Draft design only, not built: `docs/superpowers/specs/2026-12-09-housekeeping-rooms-design.md`.
+
+### Quality: local database harness, structured logging and CI database job: 08/12/2026
+- `scripts/db-local/`: a disposable local PostgreSQL 16 with stand-ins for Supabase's auth, storage, Vault, pg_cron and pg_net. `up.sh --migrate` applies every migration, `test.sh` runs the SQL suites (all, or the ones named), `down.sh` deletes it. Each worktree gets its own data directory and port. It is not a substitute for checks on real Supabase (Postgres 17): see `scripts/db-local/README.md` for the differences.
+- `src/lib/log/`: structured JSON server logs (one line per event, stdout and stderr, `LOG_LEVEL`) with mandatory redaction of sensitive keys, tokens, JWTs and email addresses; no external provider. `runAction` and `throwDbError` log failures with a request id and never log input values or user ids.
+- CI: a new `database` job builds the harness on Ubuntu 24.04 and runs every migration and suite. CI runs on pull requests and on pushes to `main` and the default branch.
+
 ### Navy redesign: Stage N3 report: 08/12/2026
 - `docs/redesign/navy-n3-report.md`: what N3 changed on the Overview, where each figure comes from, test results, the comparison with the approved boards and its deviations, the live database incident of 08/12/2026, N2.5, and the decisions for the owner. The live seven-width sweep and e2e run are pending until the live database recovers.
 
