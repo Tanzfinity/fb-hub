@@ -42,7 +42,7 @@ export function AssignOpenShift({
         name="membershipId"
         required
         defaultValue=""
-        className="h-9 px-2 pr-7 text-xs"
+        className="h-11 px-2 pr-7 text-base sm:h-9 sm:text-xs"
       >
         <option value="" disabled>
           {labels.choose}

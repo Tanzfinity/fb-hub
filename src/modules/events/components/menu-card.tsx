@@ -185,6 +185,7 @@ export function MenuCard({
           <Button
             type="button"
             size="sm"
+            className="h-11 sm:h-9"
             variant="ghost"
             aria-label={t("withdrawVersion", { version: m.version })}
             data-withdraw-id={m.id}
@@ -207,6 +208,7 @@ export function MenuCard({
               <Button
                 type="button"
                 size="sm"
+                className="h-11 sm:h-9"
                 variant="destructive"
                 disabled={withdrawing}
                 aria-busy={withdrawing}
@@ -217,6 +219,7 @@ export function MenuCard({
               <Button
                 type="button"
                 size="sm"
+                className="h-11 sm:h-9"
                 variant="ghost"
                 disabled={withdrawing}
                 onClick={() => {

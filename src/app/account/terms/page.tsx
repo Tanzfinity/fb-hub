@@ -68,7 +68,7 @@ export default async function AcceptTermsPage({ searchParams }: PageProps<"/acco
             </p>
             <AcceptForm next={next} />
             <form action={signOut} className="text-center">
-              <Button type="submit" variant="ghost" size="sm">
+              <Button type="submit" variant="ghost" size="sm" className="h-11 sm:h-9">
                 {t("signOut")}
               </Button>
             </form>

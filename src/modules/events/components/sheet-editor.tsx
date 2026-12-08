@@ -277,7 +277,7 @@ export function SheetEditor({
                     type="button"
                     size="sm"
                     variant="ghost"
-                    className="mt-2"
+                    className="mt-2 h-11 sm:h-9"
                     onClick={() => {
                       setDietary((ds) => ds.filter((x) => x.key !== d.key));
                       setDirty(true);
@@ -294,7 +294,7 @@ export function SheetEditor({
             type="button"
             variant="secondary"
             size="sm"
-            className="self-start"
+            className="h-11 self-start sm:h-9"
             disabled={dietary.length >= MAX_SHEET_ROWS}
             onClick={() => {
               setDietary((ds) => [

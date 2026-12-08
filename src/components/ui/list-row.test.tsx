@@ -73,7 +73,7 @@ describe("ListRow", () => {
     expect(html).toContain("rounded-[20px]");
   });
 
-  it("urgent rows show the word Overdue/Critical, not colour alone", () => {
+  it("shows a status word as a visible pill, so tone is not the only signal", () => {
     const html = renderToStaticMarkup(
       <ListRow
         href="/a"
@@ -90,7 +90,8 @@ describe("ListRow", () => {
     expect(pill).toContain("bg-danger-solid");
     expect(pill).toContain("whitespace-nowrap");
     expect(pill).not.toContain("sr-only");
-    // "Overdue" leads the meta line, so a cut-off meta still starts with the word.
+    // The meta line keeps its danger colour. Putting "Overdue" first is up to the page
+    // (overdueLabel in src/core/late-by.ts); ListRow shows the meta as given.
     expect(html).toMatch(/class="[^"]*text-danger[^"]*"[^>]*>Overdue · 3 h late/);
     // The pill sits before the chevron.
     expect(html.indexOf("Critical")).toBeLessThan(html.lastIndexOf("<svg"));

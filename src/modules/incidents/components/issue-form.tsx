@@ -222,7 +222,13 @@ export function IssueForm({
               alt={t("form.photoPreview")}
               className="border-border size-28 rounded-md border object-cover"
             />
-            <Button type="button" variant="ghost" size="sm" onClick={() => setPhoto(null)}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-11 sm:h-9"
+              onClick={() => setPhoto(null)}
+            >
               <X aria-hidden />
               {t("form.removePhoto")}
             </Button>

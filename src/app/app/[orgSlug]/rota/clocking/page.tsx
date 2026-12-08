@@ -188,7 +188,7 @@ export default async function ClockingSetupPage({
               dangerouslySetInnerHTML={{ __html: qrSvg }}
             />
             <div className="flex flex-col gap-3">
-              <Button asChild variant="secondary" size="sm">
+              <Button asChild variant="secondary" size="sm" className="h-11 sm:h-9">
                 <Link href={`/app/${slug}/rota/clocking/poster`} target="_blank">
                   <Printer aria-hidden />
                   {t("printPoster")}
@@ -197,7 +197,7 @@ export default async function ClockingSetupPage({
               <ActionForm action={rotateQr}>
                 <input type="hidden" name="orgSlug" value={slug} />
                 <input type="hidden" name="locationId" value={current.id} />
-                <SubmitButton size="sm" variant="ghost">
+                <SubmitButton size="sm" className="h-11 sm:h-9" variant="ghost">
                   {t("rotate")}
                 </SubmitButton>
               </ActionForm>

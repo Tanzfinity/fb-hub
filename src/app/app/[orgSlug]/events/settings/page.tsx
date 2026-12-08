@@ -71,7 +71,7 @@ export default async function EventsSettingsPage({
             <p className="text-muted-foreground text-sm">{tt("description")}</p>
           </div>
           {active.length < MAX_TEMPLATES ? (
-            <Button asChild size="sm" className="self-start">
+            <Button asChild size="sm" className="h-11 self-start sm:h-9">
               <Link href={`${base}/templates/new`}>
                 <Plus aria-hidden />
                 {tt("new")}
@@ -105,6 +105,7 @@ export default async function EventsSettingsPage({
                       <input type="hidden" name="templateId" value={x.id} />
                       <SubmitButton
                         size="sm"
+                        className="h-11 sm:h-9"
                         variant="secondary"
                         aria-label={tt("duplicateName", { name: x.name })}
                       >
@@ -117,6 +118,7 @@ export default async function EventsSettingsPage({
                       <input type="hidden" name="archived" value="1" />
                       <SubmitButton
                         size="sm"
+                        className="h-11 sm:h-9"
                         variant="ghost"
                         aria-label={tt("archiveName", { name: x.name })}
                       >
@@ -150,6 +152,7 @@ export default async function EventsSettingsPage({
                       <input type="hidden" name="archived" value="0" />
                       <SubmitButton
                         size="sm"
+                        className="h-11 sm:h-9"
                         variant="secondary"
                         aria-label={tt("restoreName", { name: x.name })}
                       >

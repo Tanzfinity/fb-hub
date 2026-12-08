@@ -52,6 +52,7 @@ export async function FieldsManager({
                 </div>
                 <SubmitButton
                   size="sm"
+                  className="h-11 sm:h-9"
                   variant="secondary"
                   aria-label={t("saveName", { name: f.name })}
                 >
@@ -91,6 +92,7 @@ export async function FieldsManager({
                   <input type="hidden" name="archived" value="1" />
                   <SubmitButton
                     size="sm"
+                    className="h-11 sm:h-9"
                     variant="ghost"
                     aria-label={t("archiveName", { name: f.name })}
                   >
@@ -119,7 +121,9 @@ export async function FieldsManager({
               placeholder={t("addPlaceholder")}
             />
           </div>
-          <SubmitButton size="sm">{t("add")}</SubmitButton>
+          <SubmitButton size="sm" className="h-11 sm:h-9">
+            {t("add")}
+          </SubmitButton>
         </ActionForm>
       )}
 
@@ -139,6 +143,7 @@ export async function FieldsManager({
                   <input type="hidden" name="archived" value="0" />
                   <SubmitButton
                     size="sm"
+                    className="h-11 sm:h-9"
                     variant="secondary"
                     aria-label={t("restoreName", { name: f.name })}
                   >

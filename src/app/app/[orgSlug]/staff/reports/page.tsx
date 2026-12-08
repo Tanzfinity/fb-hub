@@ -288,13 +288,13 @@ export default async function WorkforceReportsPage({
       >
         <div className="flex flex-col gap-1">
           <Label htmlFor="wr-from">{t("from")}</Label>
-          <Input id="wr-from" name="from" type="date" defaultValue={from} className="h-9" />
+          <Input id="wr-from" name="from" type="date" defaultValue={from} className="sm:h-9" />
         </div>
         <div className="flex flex-col gap-1">
           <Label htmlFor="wr-to">{t("to")}</Label>
-          <Input id="wr-to" name="to" type="date" defaultValue={to} className="h-9" />
+          <Input id="wr-to" name="to" type="date" defaultValue={to} className="sm:h-9" />
         </div>
-        <Button type="submit" size="sm">
+        <Button type="submit" size="sm" className="h-11 sm:h-9">
           {t("show")}
         </Button>
         <p className="text-muted-foreground text-sm">

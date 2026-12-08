@@ -156,7 +156,7 @@ export function SheetLinesEditor({
         type="button"
         variant="secondary"
         size="sm"
-        className="self-start"
+        className="h-11 self-start sm:h-9"
         disabled={lines.length >= MAX_SHEET_ROWS}
         onClick={() => {
           const last = lines[lines.length - 1];

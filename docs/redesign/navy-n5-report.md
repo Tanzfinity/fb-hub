@@ -29,7 +29,7 @@ The seven pages were already on the shared parts from the mint Stage 5, so N5 is
 
 ## 2. Plan step 1: the urgent-row test
 
-`src/components/ui/list-row.test.tsx` › "urgent rows show the word Overdue/Critical, not colour alone": written first and seen failing (no `status` slot), then passing. It checks the status word is a visible pill with `whitespace-nowrap`, not `sr-only`, before the chevron, and that "Overdue · 3 h late" leads the red meta line.
+`src/components/ui/list-row.test.tsx` › "shows a status word as a visible pill, so tone is not the only signal" (renamed in the review fixes; it was "urgent rows show the word Overdue/Critical, not colour alone"): written first and seen failing (no `status` slot), then passing. It checks the status word is a visible pill with `whitespace-nowrap`, not `sr-only`, before the chevron, and that the meta line keeps its danger colour. ListRow does not put "Overdue" first: the pages build the meta line with `overdueLabel` (`src/core/late-by.ts`, tested in `late-by.test.ts`), and no test checks the order on a page.
 
 ## 3. The phase6a "Snoozed (1)" failure
 

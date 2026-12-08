@@ -53,7 +53,7 @@ export async function TemplatesPanel({
               required
               placeholder={t("nameHint")}
             />
-            <SubmitButton size="sm" variant="secondary" className="self-start">
+            <SubmitButton size="sm" variant="secondary" className="h-11 self-start sm:h-9">
               {t("save")}
             </SubmitButton>
           </ActionForm>

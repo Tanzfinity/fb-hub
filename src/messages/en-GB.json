@@ -282,6 +282,7 @@
           "body": "Staff ask questions in their own words and get answers from your published procedures, with the source to check. Managers can ask about records they can already see; nothing changes until a person acts."
         },
         "reports": {
+          "scopeLabel": "Which properties to include",
           "title": "Reports",
           "body": "Checks, tasks, issues and hours across your properties, including the rota against hours actually worked."
         }
@@ -7349,8 +7350,5 @@
         "needs": "BrightPay, Sage 50 Payroll, Moneysoft Payroll Manager or IRIS Payroll Business. Each can import hours from a file; no supplier account or approval is needed."
       }
     }
-  },
-  "redesign": {
-    "reportsScope": "Which properties to include"
   }
 }

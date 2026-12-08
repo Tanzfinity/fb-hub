@@ -548,7 +548,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button asChild variant="secondary" size="sm">
+        <Button asChild variant="secondary" size="sm" className="h-11 sm:h-9">
           <Link
             href={link({ week: addDays(monday, -7), day: addDays(selectedDay, -7) })}
             aria-label={t("previousWeek")}
@@ -560,7 +560,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
           <CalendarDays className="size-4" aria-hidden />
           {t("weekOf", { start: formatDate(days[0]), end: formatDate(days[6]) })}
         </p>
-        <Button asChild variant="secondary" size="sm">
+        <Button asChild variant="secondary" size="sm" className="h-11 sm:h-9">
           <Link
             href={link({ week: addDays(monday, 7), day: addDays(selectedDay, 7) })}
             aria-label={t("nextWeek")}

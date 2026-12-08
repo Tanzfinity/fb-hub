@@ -97,7 +97,7 @@ export default async function TemplatesPage({
                   <ActionForm action={archiveChecklistTemplate}>
                     <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
                     <input type="hidden" name="templateId" value={tpl.id} />
-                    <SubmitButton variant="ghost" size="sm">
+                    <SubmitButton variant="ghost" size="sm" className="h-11 sm:h-9">
                       {t("archive")}
                     </SubmitButton>
                   </ActionForm>
@@ -122,7 +122,7 @@ export default async function TemplatesPage({
                     <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
                     <input type="hidden" name="templateId" value={tpl.id} />
                     <input type="hidden" name="archive" value="false" />
-                    <SubmitButton variant="secondary" size="sm">
+                    <SubmitButton variant="secondary" size="sm" className="h-11 sm:h-9">
                       {t("restore")}
                     </SubmitButton>
                   </ActionForm>

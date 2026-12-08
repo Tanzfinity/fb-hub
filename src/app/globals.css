@@ -642,50 +642,101 @@ body:has(.brand-navy) {
   .rota-chip[data-dragging] {
     @apply opacity-40;
   }
+
+  /*
+   * Paper: the on-screen preview of a print or poster page (rota print, clock-in poster, event
+   * function sheet, QR plates) stays light in the dark theme, as the printout will be. It restates
+   * the light :root value of every token the dark theme changes (src/lib/print-theme.test.ts
+   * checks they match), so text, lines, focus rings and department tints inside it are the light
+   * ones. In the components layer, so Tailwind utilities on the same element still win.
+   */
+  .paper {
+    color-scheme: light;
+    --background: #e8f7f3;
+    --ground: #e8f7f3;
+    --frame: #f4fbf9;
+    --card-edge: transparent;
+    --shadow-card: 0 1px 2px rgb(16 44 64 / 0.05), 0 10px 28px rgb(16 44 64 / 0.08);
+    --shadow-frame: 0 30px 80px rgb(16 44 64 / 0.12);
+    --surface: #ffffff;
+    --surface-muted: #eef5f4;
+    --table-head: #eef5f4;
+    --tint: #d7f6ec;
+    --tint-foreground: #0b5f54;
+    --border: #e6efed;
+    --input: #70878a;
+    --foreground: #102c40;
+    --muted-foreground: #4f6676;
+    --primary: #0a7266;
+    --primary-hover: #086357;
+    --primary-foreground: #ffffff;
+    --accent: #20d6be;
+    --accent-foreground: #102c40;
+    --accent-text: #0a7266;
+    --highlight: #14a893;
+    --hero: #20d6be;
+    --hero-foreground: #102c40;
+    --ink: #102c40;
+    --ink-foreground: #ffffff;
+    --ink-muted: #9db4c2;
+    --panel: #102c40;
+    --panel-foreground: #eaf4f2;
+    --ai-surface: #f3fbf9;
+    --ai-edge: #b6d5d1;
+    --ai-chip: #cdf4ee;
+    --ai-border: linear-gradient(135deg, #20d6be, #bdefe4 55%, #e6efed);
+    --ai-wave-1: #bdefe4;
+    --ai-wave-2: #8fe3d3;
+    --scene-sky-1: #ddeff0;
+    --scene-sky-2: #bfdcdd;
+    --scene-hill-far: #8fb3b3;
+    --scene-hill-near: #5f8f8e;
+    --scene-lake: #b7d9d8;
+    --hero-band-mid: #123a4c;
+    --hero-band-end: #17545a;
+    --sidebar: #102c40;
+    --sidebar-foreground: #ffffff;
+    --sidebar-muted: #9db4c2;
+    --sidebar-active: #20d6be;
+    --sidebar-active-foreground: #102c40;
+    --success: #0b6b4f;
+    --success-tint: #d7f6ec;
+    --warning: #945a00;
+    --warning-tint: #fff1d6;
+    --danger: #c42b23;
+    --danger-foreground: #ffffff;
+    --danger-tint: #fdecec;
+    --danger-solid: #c42b23;
+    --danger-solid-foreground: #ffffff;
+    --neutral-tint: #eef2f4;
+    --neutral-foreground: #102c40;
+    --info: #1f5f99;
+    --leave: #6b3fa8;
+    --ring: #102c40;
+    --chart-line: #0b8f7d;
+    --chart-highlight: #102c40;
+    --chart-track: #e3eeec;
+    --chart-covers: #2e6fa3;
+    --sea-glass: #8fe3d3;
+    --dept-teal: #1c9b91;
+    --dept-blue: #2e69a3;
+    --dept-violet: #7c4dbd;
+    --dept-pink: #c2417f;
+    --dept-red: #c0392b;
+    --dept-orange: #c2611a;
+    --dept-amber: #a87500;
+    --dept-green: #2f8a4c;
+    --dept-slate: #64748b;
+    --shadow-sm: none;
+    --shadow-md: 0 1px 2px rgb(16 44 64 / 0.05), 0 8px 24px -12px rgb(16 44 64 / 0.14);
+    --shadow-lg: 0 24px 48px -20px rgb(16 44 64 / 0.4);
+    --shadow-glow: none;
+    background-color: var(--surface);
+    color: var(--foreground);
+  }
 }
 
 /* Department colour helpers: set --dept, then use the dept-* utilities. */
-/*
- * Paper: the on-screen preview of a print or poster page (rota print, clock-in poster, event
- * function sheet) stays light in the dark theme, as the printout will be. It restates the light
- * :root values (src/lib/print-theme.test.ts checks they match), so text, lines and department
- * tints inside it are the light ones.
- */
-.paper {
-  color-scheme: light;
-  --card-edge: transparent;
-  --surface: #ffffff;
-  --surface-muted: #eef5f4;
-  --table-head: #eef5f4;
-  --tint: #d7f6ec;
-  --tint-foreground: #0b5f54;
-  --border: #e6efed;
-  --input: #70878a;
-  --foreground: #102c40;
-  --muted-foreground: #4f6676;
-  --primary: #0a7266;
-  --accent-text: #0a7266;
-  --success: #0b6b4f;
-  --success-tint: #d7f6ec;
-  --warning: #945a00;
-  --warning-tint: #fff1d6;
-  --danger: #c42b23;
-  --danger-tint: #fdecec;
-  --neutral-tint: #eef2f4;
-  --neutral-foreground: #102c40;
-  --dept-teal: #1c9b91;
-  --dept-blue: #2e69a3;
-  --dept-violet: #7c4dbd;
-  --dept-pink: #c2417f;
-  --dept-red: #c0392b;
-  --dept-orange: #c2611a;
-  --dept-amber: #a87500;
-  --dept-green: #2f8a4c;
-  --dept-slate: #64748b;
-  background-color: var(--surface);
-  color: var(--foreground);
-}
-
 .dept-teal {
   --dept: var(--dept-teal);
 }

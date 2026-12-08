@@ -37,12 +37,12 @@ export default async function PosterPage({
     errorCorrectionLevel: "M",
   });
   return (
-    <div className="paper mx-auto flex max-w-xl flex-col items-center gap-6 p-8 text-center">
+    <div className="paper mx-auto flex max-w-xl flex-col items-center gap-6 p-4 text-center sm:p-8">
       <p className="text-sm font-semibold">{ws.organisation.name}</p>
-      <h1 className="text-4xl font-bold">{t("heading")}</h1>
+      <h1 className="text-3xl font-bold sm:text-4xl">{t("heading")}</h1>
       <p className="text-xl">{current.name}</p>
       <div
-        className="w-80"
+        className="w-full max-w-80 [&_svg]:h-auto [&_svg]:w-full"
         role="img"
         aria-label={t("alt")}
         dangerouslySetInnerHTML={{ __html: svg }}

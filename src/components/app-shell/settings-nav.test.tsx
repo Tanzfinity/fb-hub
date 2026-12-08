@@ -34,4 +34,15 @@ describe("SettingsNav", () => {
       expect(other).toContain("h-11");
     }
   });
+
+  it("leaves room for the 3px focus outline inside the scrolling strip", () => {
+    // The nav scrolls sideways, which also clips vertically: 1.5 (6px) covers the 3px outline
+    // plus its 2px offset (globals.css :focus-visible).
+    expect(html).toMatch(/<ul class="[^"]*\bpy-1\.5\b/);
+    expect(html).toMatch(/<nav[^>]*class="[^"]*\bsm:px-1\.5\b/);
+  });
+
+  it("the current pill's focus outline uses the text colour, not the turquoise of its fill", () => {
+    expect(link("People")).toContain("focus-visible:outline-foreground");
+  });
 });

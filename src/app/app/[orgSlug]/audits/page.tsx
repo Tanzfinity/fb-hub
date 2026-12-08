@@ -153,7 +153,7 @@ export default async function AuditsPage({
                         </span>
                       </div>
                       {s.in_progress_run ? (
-                        <Button asChild size="sm" variant="secondary">
+                        <Button asChild size="sm" className="h-11 sm:h-9" variant="secondary">
                           <Link href={`${base}/runs/${s.in_progress_run}`}>{t("open")}</Link>
                         </Button>
                       ) : (
@@ -162,7 +162,7 @@ export default async function AuditsPage({
                           <input type="hidden" name="templateId" value={s.template_id} />
                           <input type="hidden" name="locationId" value={s.location_id} />
                           <ClientIdField />
-                          <SubmitButton size="sm">
+                          <SubmitButton size="sm" className="h-11 sm:h-9">
                             <Play aria-hidden />
                             {t("start")}
                           </SubmitButton>

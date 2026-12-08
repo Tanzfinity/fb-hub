@@ -91,6 +91,7 @@ export function MfaManager({
                   type="button"
                   variant="secondary"
                   size="sm"
+                  className="h-11 sm:h-9"
                   disabled={busy}
                   onClick={() => remove(f.id)}
                 >

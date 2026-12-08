@@ -345,7 +345,14 @@ export function TemplateBuilder({
           </ol>
           <div className="flex flex-wrap gap-2">
             {CHECK_KINDS.map((k) => (
-              <Button key={k} type="button" variant="secondary" size="sm" onClick={() => add(k)}>
+              <Button
+                key={k}
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="h-11 sm:h-9"
+                onClick={() => add(k)}
+              >
                 <Plus aria-hidden />
                 {tc(`kinds.${k}`)}
               </Button>

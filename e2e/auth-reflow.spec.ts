@@ -15,6 +15,8 @@ const PAGES = ["/sign-in", "/sign-up", "/forgot-password", "/request-access"];
 test("print uses the light tokens in the dark theme (N6 print rule)", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("fbhub-theme", "dark"));
   await page.goto("/sign-in");
+  // The two colours are the --foreground token: dark theme #EAF4F2 = rgb(234, 244, 242), light
+  // theme #102C40 = rgb(16, 44, 64) (src/app/globals.css). Update both if that token changes.
   const ink = () => page.evaluate(() => getComputedStyle(document.querySelector("main")!).color);
   expect(await ink()).toBe("rgb(234, 244, 242)"); // dark foreground on screen
   await page.emulateMedia({ media: "print" });

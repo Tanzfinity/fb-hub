@@ -23,7 +23,7 @@ The tile and hover token swaps are app-wide (a handful of files outside N6 use t
 
 ## 2. Plan step 1
 
-`src/lib/print-theme.test.ts` › "allergen chart print view keeps light colours in dark mode": written first and seen failing (6 dark blocks not screen-only), then passing. It parses `globals.css` and checks every dark block sits inside a screen-only media query and the light `:root` stays unconditional. The plan asked for a Playwright print-media check on the chart; that page needs a signed-in database session, so the same mechanism is checked in a real browser on the sign-in page instead (`e2e/auth-reflow.spec.ts` › "print uses the light tokens in the dark theme", passing on a local build, see the N8 report).
+`src/lib/print-theme.test.ts` (first version, then titled "allergen chart print view keeps light colours in dark mode"; rewritten in the review fixes, see the N8 report): written first and seen failing (6 dark blocks not screen-only), then passing. It parses `globals.css` and checks every dark block sits inside a screen-only media query and the light `:root` stays unconditional. The plan asked for a Playwright print-media check on the chart; that page needs a signed-in database session, so the same mechanism is checked in a real browser on the sign-in page instead (`e2e/auth-reflow.spec.ts` › "print uses the light tokens in the dark theme", passing on a local build, see the N8 report).
 
 ## 3. Checks
 

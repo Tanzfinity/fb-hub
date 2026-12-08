@@ -223,7 +223,7 @@ export default async function PeoplePage({ params }: PageProps<"/app/[orgSlug]/s
                       <ActionForm action={revokeInvitation} hideSuccess>
                         <input type="hidden" name="orgSlug" value={workspace.organisation.slug} />
                         <input type="hidden" name="invitationId" value={inv.id} />
-                        <SubmitButton variant="ghost" size="sm">
+                        <SubmitButton variant="ghost" size="sm" className="h-11 sm:h-9">
                           {t("withdraw")}
                         </SubmitButton>
                       </ActionForm>
