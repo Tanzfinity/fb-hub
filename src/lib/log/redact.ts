@@ -21,6 +21,9 @@ export const SENSITIVE_KEY_PARTS = [
   "apikey",
   "privatekey",
   "credential",
+  // AI Core run keys and the server's run proof (run_key, runKey, serverProof).
+  "runkey",
+  "serverproof",
   "signature",
   "ninumber",
   "nationalinsurance",

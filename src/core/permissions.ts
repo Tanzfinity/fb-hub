@@ -57,6 +57,7 @@ export const PERMISSIONS = [
   "assistant.ask",
   "assistant.copilot",
   "assistant.manage",
+  "assistant.audit",
   "pms.manage",
   "pms.view",
   "integrations.manage",

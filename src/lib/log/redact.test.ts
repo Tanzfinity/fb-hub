@@ -25,6 +25,11 @@ describe("isSensitiveKey", () => {
     "privateKey",
     "bank_account",
     "sort_code",
+    "run_key",
+    "runKey",
+    "p_run_key",
+    "serverProof",
+    "p_server_proof",
   ])("treats %s as sensitive", (key) => {
     expect(isSensitiveKey(key)).toBe(true);
   });
