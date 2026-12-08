@@ -143,7 +143,7 @@ test("Phase 2: organisation setup, invitations, roles and access", async ({ brow
     await staffPage.waitForURL(`**/app/${slug}`);
     // Team members have no management permissions, so Settings is hidden.
     await expect(staffPage.getByRole("link", { name: "Settings & permissions" })).toHaveCount(0);
-    await expect(staffPage.getByText("Main site").first()).toBeVisible();
+    await expect(staffPage.getByText("Main site").filter({ visible: true }).first()).toBeVisible();
   });
 
   await test.step("a used link cannot be reused", async () => {

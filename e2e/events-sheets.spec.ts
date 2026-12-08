@@ -123,8 +123,10 @@ test("Events sheets: fields, template, writers, issued sheet, menu, readers and 
     await page.getByLabel("Expected guests").fill("80");
     await page.getByLabel("Cake").fill("Three tier");
     await page.getByRole("button", { name: "Add booking" }).click();
-    await page.waitForURL(new RegExp(`/app/${slug}/events/[0-9a-f-]{36}$`));
-    eventUrl = page.url();
+    // A new booking opens with ?saved=1 (and a warning if a step failed).
+    await page.waitForURL(new RegExp(`/app/${slug}/events/[0-9a-f-]{36}(\\?|$)`));
+    expect(new URL(page.url()).searchParams.get("warning")).toBeNull();
+    eventUrl = page.url().split("?")[0];
     // Confirm so the team can see it.
     await page.getByRole("button", { name: "Confirm", exact: true }).click();
     await expect(page.getByText("Confirmed", { exact: true }).first()).toBeVisible();
