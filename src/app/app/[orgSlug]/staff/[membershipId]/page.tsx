@@ -25,6 +25,13 @@ import { EMPLOYMENT_TYPES, SKILL_LEVELS } from "@/modules/staff/constants";
 import { listTeam } from "@/core/people";
 import { HrPanel } from "@/modules/hr/components/hr-panel";
 
+const QUALIFICATION_TONE = {
+  valid: "success",
+  expiring: "warning",
+  expired: "danger",
+  missing: "danger",
+} as const;
+
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("staff");
   return { title: t("profileTitle") };
@@ -53,6 +60,8 @@ export default async function StaffMemberPage({
     { data: certs },
     { data: skills },
     { data: memberSkills },
+    { data: qualificationTypes },
+    { data: required },
   ] = await Promise.all([
     supabase.from("staff_profiles").select("*").eq("membership_id", membershipId).maybeSingle(),
     supabase
@@ -77,10 +86,21 @@ export default async function StaffMemberPage({
       .is("archived_at", null)
       .order("name"),
     supabase.from("staff_skills").select("skill_id, level").eq("membership_id", membershipId),
+    supabase
+      .from("qualification_types")
+      .select("id, name")
+      .eq("organisation_id", ws.organisation.id)
+      .is("archived_at", null)
+      .order("name"),
+    supabase
+      .rpc("competency_compliance_items", { p_org: ws.organisation.id })
+      .eq("membership_id", membershipId)
+      .order("qualification_name"),
   ]);
   const doneSteps = new Map((progress ?? []).map((p) => [p.step_id, p.completed_at]));
   const levelOf = new Map((memberSkills ?? []).map((s) => [s.skill_id, s.level]));
   const today = londonToday();
+  const tq = await getTranslations("competency");
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
@@ -212,6 +232,35 @@ export default async function StaffMemberPage({
         ) : null}
       </Card>
 
+      {required?.length ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{tq("member.title")}</CardTitle>
+            <CardDescription>{tq("member.description")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ul className="divide-border flex flex-col divide-y">
+              {required.map((q) => (
+                <li
+                  key={q.qualification_type_id}
+                  className="flex flex-wrap items-center gap-3 py-3"
+                >
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="font-semibold break-words">{q.qualification_name}</span>
+                    {q.expires_on ? (
+                      <span className="text-muted-foreground text-sm">
+                        {tq("member.expires", { date: formatDate(q.expires_on) })}
+                      </span>
+                    ) : null}
+                  </span>
+                  <Badge tone={QUALIFICATION_TONE[q.status]}>{tq(`status.${q.status}`)}</Badge>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      ) : null}
+
       <Card>
         <CardHeader>
           <CardTitle>{t("certificates.title")}</CardTitle>
@@ -287,7 +336,25 @@ export default async function StaffMemberPage({
                 >
                   <Input name="issuer" maxLength={120} />
                 </Field>
-                <span className="hidden sm:block" />
+                {qualificationTypes?.length ? (
+                  <Field
+                    id="cert-type"
+                    label={tq("member.typeLabel")}
+                    hint={tq("member.typeHint")}
+                    optionalLabel={t("optional")}
+                  >
+                    <Select name="qualificationTypeId" defaultValue="">
+                      <option value="">{tq("member.noType")}</option>
+                      {qualificationTypes.map((q) => (
+                        <option key={q.id} value={q.id}>
+                          {q.name}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                ) : (
+                  <span className="hidden sm:block" />
+                )}
                 <Field
                   id="cert-issued"
                   label={t("certificates.issuedOn")}

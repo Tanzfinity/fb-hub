@@ -2,6 +2,7 @@
 node_modules
 pnpm-lock.yaml
 supabase/.temp
+.claude
 src/lib/supabase/database.types.ts
 docs
 *.md

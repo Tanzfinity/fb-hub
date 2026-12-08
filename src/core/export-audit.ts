@@ -2,7 +2,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import type { Workspace } from "@/core/tenancy";
 
-export type ExportKind = "rota" | "timesheets" | "payroll";
+export type ExportKind = "rota" | "timesheets" | "payroll" | "competency";
 
 /**
  * Records a download in the audit log: who, what, which week or period and

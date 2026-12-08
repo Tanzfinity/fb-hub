@@ -44,7 +44,9 @@ for f in "$DB_LOCAL_DIR"/extensions/*; do
     echo "db-local: real $base extension found; not installing the stand-in" >&2
     continue
   fi
-  if [[ -w "$EXT_DIR" ]]; then
+  if cmp -s "$f" "$EXT_DIR/$name"; then
+    continue
+  elif [[ -w "$EXT_DIR" ]]; then
     cp "$f" "$EXT_DIR/$name"
   else
     sudo -n cp "$f" "$EXT_DIR/$name"

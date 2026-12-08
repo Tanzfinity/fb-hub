@@ -148,6 +148,8 @@ const certificateSchema = z.object({
   issuer: text(120),
   issuedOn: optionalDate,
   expiresOn: optionalDate,
+  /** Optional link to a qualification type (competency compliance). */
+  qualificationTypeId: z.union([z.uuid(), z.literal("")]).default(""),
 });
 
 export async function addCertificate(_: ActionResult, fd: FormData) {
@@ -164,6 +166,7 @@ export async function addCertificate(_: ActionResult, fd: FormData) {
       issuer: d.issuer || null,
       issued_on: d.issuedOn || null,
       expires_on: d.expiresOn || null,
+      qualification_type_id: d.qualificationTypeId || null,
     });
     if (error) await throwDbError(error);
     return { message: t("certificates.added") };
