@@ -3,8 +3,11 @@
 -- append-only event history; starting and finishing cleans (with the checklists engine),
 -- inspection, sending back, assignment, priority, occupancy and service. Checks anon has
 -- nothing, nobody writes the tables directly, role limits, department scope and isolation
--- between organisations.
--- Self-rolling-back. success → "HOUSEKEEPING TESTS PASSED (16/16)". Development database only.
+-- between organisations. H16–H21 and the end of H22 (fixes, 20261209310500): room checklist
+-- runs respect assignment, cannot be skipped or completed once the room has moved on,
+-- out-of-order rooms are not finished or inspected, a device id belongs to one room, and
+-- switching the module off does not strand open checklist runs.
+-- Self-rolling-back. success → "HOUSEKEEPING TESTS PASSED (22/22)". Development database only.
 do $t$
 declare
   -- uo: owner; um: department manager in Housekeeping (head housekeeper); us: supervisor in
@@ -18,6 +21,7 @@ declare
   mm uuid; ms uuid; ma uuid; ma2 uuid; mf uuid;
   tpl uuid; ver uuid; item1 uuid; item2 uuid; itpl uuid; iver uuid; iitem uuid;
   rt_dbl uuid; rt_twin uuid; rt_b uuid; r101 uuid; r102 uuid; r103 uuid; r_lobby uuid; r_b uuid;
+  r105 uuid; r106 uuid; r107 uuid; run3 uuid;
   run uuid; run2 uuid; n int; ok boolean; npass int := 0; s text; st record; cid uuid;
   c_o text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_m text := json_build_object('sub', um, 'role', 'authenticated', 'aal', 'aal1')::text;
@@ -540,21 +544,231 @@ begin
   end if;
   npass := npass + 1;
 
-  -- H16 Module switched off: nothing visible and every function refuses; assignees list is
-  -- only for inspectors
+  -- H16 An attendant cannot finish a room assigned to someone else by completing its cleaning
+  -- checklist on the checklists screen; the assigned attendant can
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  r105 := public.hk_save_room(org_a, null, loc, rt_dbl, '105', 'First', 'East', hk);
+  r106 := public.hk_save_room(org_a, null, loc, rt_dbl, '106', 'First', 'East', hk);
+  r107 := public.hk_save_room(org_a, null, loc, rt_dbl, '107', 'First', 'East', hk);
+  reset role;
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  perform public.hk_assign(org_a, array[r105], ma);
+  reset role;
+  perform set_config('request.jwt.claims', c_a, true);
+  set local role authenticated;
+  run := public.hk_start_clean(org_a, r105, gen_random_uuid());
+  reset role;
+  perform set_config('request.jwt.claims', c_a2, true);
+  set local role authenticated;
+  insert into public.checklist_responses (client_id, organisation_id, run_id, item_id, value_bool, responded_at)
+  select gen_random_uuid(), org_a, run, i, true, now() from unnest(array[item1, item2]) i;
+  ok := false;
+  begin update public.checklist_runs set status = 'completed' where id = run;
+  exception when sqlstate 'P0001' then ok := true; end;
+  reset role;
+  if not ok or (select status from public.checklist_runs where id = run) <> 'in_progress'
+     or (select cleanliness from public.hk_room_status where room_id = r105) <> 'in_progress' then
+    raise exception 'HOUSEKEEPING TEST FAILED: H16 attendant finished a room assigned to someone else through its checklist';
+  end if;
+  perform set_config('request.jwt.claims', c_a, true);
+  set local role authenticated;
+  update public.checklist_runs set status = 'completed' where id = run;
+  reset role;
+  if (select cleanliness from public.hk_room_status where room_id = r105) <> 'clean' then
+    raise exception 'HOUSEKEEPING TEST FAILED: H16 assigned attendant could not finish through the checklist';
+  end if;
+  npass := npass + 1;
+
+  -- H17 When the room type has an inspection checklist, a room passes only through it: no pass
+  -- without the checklist, and a retired checklist stops inspections instead of skipping them
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  ok := false;
+  begin perform public.hk_inspect(org_a, r105, true, null, gen_random_uuid());
+  exception when sqlstate 'P0001' then ok := true; end;
+  reset role;
+  if not ok or (select cleanliness from public.hk_room_status where room_id = r105) <> 'clean' then
+    raise exception 'HOUSEKEEPING TEST FAILED: H17 room passed without its inspection checklist';
+  end if;
+  update public.checklist_templates set archived_at = now() where id = itpl;
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  ok := false;
+  begin perform public.hk_start_inspection(org_a, r105, gen_random_uuid());
+  exception when sqlstate 'P0001' then ok := true; end;
+  if ok then
+    ok := false;
+    begin perform public.hk_inspect(org_a, r105, true, null, gen_random_uuid());
+    exception when sqlstate 'P0001' then ok := true; end;
+  end if;
+  reset role;
+  update public.checklist_templates set archived_at = null where id = itpl;
+  if not ok or (select cleanliness from public.hk_room_status where room_id = r105) <> 'clean' then
+    raise exception 'HOUSEKEEPING TEST FAILED: H17 retired inspection checklist skipped';
+  end if;
+  npass := npass + 1;
+
+  -- H18 After a failed inspection its checklist run no longer counts: nobody can complete it
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  run2 := public.hk_start_inspection(org_a, r105, gen_random_uuid());
+  perform public.hk_inspect(org_a, r105, false, 'Hair in the sink', gen_random_uuid());
+  reset role;
+  perform set_config('request.jwt.claims', c_a, true);
+  set local role authenticated;
+  insert into public.checklist_responses (client_id, organisation_id, run_id, item_id, value_bool, responded_at)
+  values (gen_random_uuid(), org_a, run2, iitem, true, now());
+  ok := false;
+  begin update public.checklist_runs set status = 'completed' where id = run2;
+  exception when sqlstate 'P0001' then ok := true; end;
+  reset role;
+  if not ok then raise exception 'HOUSEKEEPING TEST FAILED: H18 attendant completed a failed inspection run'; end if;
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  ok := false;
+  begin update public.checklist_runs set status = 'completed' where id = run2;
+  exception when sqlstate 'P0001' then ok := true; end;
+  reset role;
+  if not ok or (select status from public.checklist_runs where id = run2) <> 'in_progress'
+     or (select cleanliness from public.hk_room_status where room_id = r105) <> 'dirty' then
+    raise exception 'HOUSEKEEPING TEST FAILED: H18 failed inspection run completed';
+  end if;
+  npass := npass + 1;
+
+  -- H19 "Departed" and "back in service" leave no run that still counts
+  perform set_config('request.jwt.claims', c_a, true);
+  set local role authenticated;
+  run := public.hk_start_clean(org_a, r106, gen_random_uuid());
+  insert into public.checklist_responses (client_id, organisation_id, run_id, item_id, value_bool, responded_at)
+  select gen_random_uuid(), org_a, run, i, true, now() from unnest(array[item1, item2]) i;
+  perform public.hk_finish_clean(org_a, r106, gen_random_uuid());
+  reset role;
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  run2 := public.hk_start_inspection(org_a, r106, gen_random_uuid());
+  reset role;
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  perform public.hk_set_occupancy(org_a, r106, 'departed');
+  reset role;
+  select * into st from public.hk_room_status where room_id = r106;
+  if st.cleanliness <> 'dirty' or st.current_run_id is not null or st.current_run_kind is not null then
+    raise exception 'HOUSEKEEPING TEST FAILED: H19 departed room kept its inspection run %', row_to_json(st);
+  end if;
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  insert into public.checklist_responses (client_id, organisation_id, run_id, item_id, value_bool, responded_at)
+  values (gen_random_uuid(), org_a, run2, iitem, true, now());
+  ok := false;
+  begin update public.checklist_runs set status = 'completed' where id = run2;
+  exception when sqlstate 'P0001' then ok := true; end;
+  reset role;
+  if not ok or (select cleanliness from public.hk_room_status where room_id = r106) <> 'dirty' then
+    raise exception 'HOUSEKEEPING TEST FAILED: H19 inspection run completed after departure';
+  end if;
+  -- Out of order mid-clean: the clean cannot be finished; back in service the old run is void
+  perform set_config('request.jwt.claims', c_a, true);
+  set local role authenticated;
+  run3 := public.hk_start_clean(org_a, r106, gen_random_uuid());
+  insert into public.checklist_responses (client_id, organisation_id, run_id, item_id, value_bool, responded_at)
+  select gen_random_uuid(), org_a, run3, i, true, now() from unnest(array[item1, item2]) i;
+  reset role;
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  perform public.hk_set_service(org_a, r106, 'out_of_order', 'Broken window');
+  reset role;
+  perform set_config('request.jwt.claims', c_a, true);
+  set local role authenticated;
+  ok := false;
+  begin perform public.hk_finish_clean(org_a, r106, gen_random_uuid());
+  exception when sqlstate 'P0001' then ok := true; end;
+  if ok then
+    ok := false;
+    begin update public.checklist_runs set status = 'completed' where id = run3;
+    exception when sqlstate 'P0001' then ok := true; end;
+  end if;
+  reset role;
+  if not ok then raise exception 'HOUSEKEEPING TEST FAILED: H19 clean finished in an out-of-order room'; end if;
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  perform public.hk_set_service(org_a, r106, 'in_service', null);
+  reset role;
+  perform set_config('request.jwt.claims', c_a, true);
+  set local role authenticated;
+  ok := false;
+  begin update public.checklist_runs set status = 'completed' where id = run3;
+  exception when sqlstate 'P0001' then ok := true; end;
+  reset role;
+  if not ok or (select status from public.checklist_runs where id = run3) <> 'in_progress'
+     or (select cleanliness from public.hk_room_status where room_id = r106) <> 'dirty' then
+    raise exception 'HOUSEKEEPING TEST FAILED: H19 run from before the room went out of order completed';
+  end if;
+  npass := npass + 1;
+
+  -- H20 An out-of-order room is not inspected or sent back
+  perform set_config('request.jwt.claims', c_a, true);
+  set local role authenticated;
+  run := public.hk_start_clean(org_a, r107, gen_random_uuid());
+  insert into public.checklist_responses (client_id, organisation_id, run_id, item_id, value_bool, responded_at)
+  select gen_random_uuid(), org_a, run, i, true, now() from unnest(array[item1, item2]) i;
+  perform public.hk_finish_clean(org_a, r107, gen_random_uuid());
+  reset role;
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  perform public.hk_set_service(org_a, r107, 'out_of_order', 'Smell of smoke');
+  reset role;
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  ok := false;
+  begin perform public.hk_start_inspection(org_a, r107, gen_random_uuid());
+  exception when sqlstate 'P0001' then ok := true; end;
+  if ok then
+    ok := false;
+    begin perform public.hk_inspect(org_a, r107, false, 'Smells', gen_random_uuid());
+    exception when sqlstate 'P0001' then ok := true; end;
+  end if;
+  reset role;
+  if not ok or (select cleanliness from public.hk_room_status where room_id = r107) <> 'clean' then
+    raise exception 'HOUSEKEEPING TEST FAILED: H20 out-of-order room inspected';
+  end if;
+  npass := npass + 1;
+
+  -- H21 A device id belongs to one room: a retry returns the same run; another room is refused
+  cid := gen_random_uuid();
+  perform set_config('request.jwt.claims', c_a, true);
+  set local role authenticated;
+  run := public.hk_start_clean(org_a, r105, cid);
+  run2 := public.hk_start_clean(org_a, r105, cid);
+  ok := false;
+  begin perform public.hk_start_clean(org_a, r_lobby, cid);
+  exception when sqlstate 'P0001' then ok := true; end;
+  reset role;
+  if run is null or run2 is distinct from run then
+    raise exception 'HOUSEKEEPING TEST FAILED: H21 retry returned another run';
+  end if;
+  if not ok or (select cleanliness from public.hk_room_status where room_id = r_lobby) <> 'dirty' then
+    raise exception 'HOUSEKEEPING TEST FAILED: H21 device id reused for another room';
+  end if;
+  npass := npass + 1;
+
+  -- H22 Module switched off: nothing visible and every function refuses; assignees list is
+  -- only for inspectors; an open room checklist can still be completed
+  select current_run_id into run3 from public.hk_room_status where room_id = r102;   -- ua2's clean (H10)
   perform set_config('request.jwt.claims', c_s, true);
   set local role authenticated;
   select count(*) into n from public.hk_assignees(org_a, loc) a where a.membership_id in (ma, ma2);
-  if n <> 2 then reset role; raise exception 'HOUSEKEEPING TEST FAILED: H16 assignees (%)', n; end if;
+  if n <> 2 then reset role; raise exception 'HOUSEKEEPING TEST FAILED: H22 assignees (%)', n; end if;
   if exists (select 1 from public.hk_assignees(org_a, loc) a where a.membership_id = mf) then
-    reset role; raise exception 'HOUSEKEEPING TEST FAILED: H16 front office offered as an assignee';
+    reset role; raise exception 'HOUSEKEEPING TEST FAILED: H22 front office offered as an assignee';
   end if;
   reset role;
   perform set_config('request.jwt.claims', c_a, true);
   set local role authenticated;
   select count(*) into n from public.hk_assignees(org_a, loc);
   reset role;
-  if n <> 0 then raise exception 'HOUSEKEEPING TEST FAILED: H16 attendant listed assignees'; end if;
+  if n <> 0 then raise exception 'HOUSEKEEPING TEST FAILED: H22 attendant listed assignees'; end if;
   update public.organisation_modules set disabled_at = now() where organisation_id = org_a and module_key = 'housekeeping';
   perform set_config('request.jwt.claims', c_o, true);
   set local role authenticated;
@@ -564,14 +778,24 @@ begin
   select n + count(*) into n from public.hk_room_types;
   select n + count(*) into n from public.hk_settings;
   select n + count(*) into n from public.hk_board(org_a, loc);
-  if n <> 0 then reset role; raise exception 'HOUSEKEEPING TEST FAILED: H16 % rows visible with the module off', n; end if;
+  if n <> 0 then reset role; raise exception 'HOUSEKEEPING TEST FAILED: H22 % rows visible with the module off', n; end if;
   ok := false;
   begin perform public.hk_start_clean(org_a, r102, gen_random_uuid());
   exception when insufficient_privilege then ok := true; end;
   reset role;
-  if not ok then raise exception 'HOUSEKEEPING TEST FAILED: H16 function ran with the module off'; end if;
+  if not ok then raise exception 'HOUSEKEEPING TEST FAILED: H22 function ran with the module off'; end if;
+  perform set_config('request.jwt.claims', c_a2, true);
+  set local role authenticated;
+  insert into public.checklist_responses (client_id, organisation_id, run_id, item_id, value_bool, responded_at)
+  select gen_random_uuid(), org_a, run3, i, true, now() from unnest(array[item1, item2]) i;
+  update public.checklist_runs set status = 'completed' where id = run3;
+  reset role;
+  if run3 is null or (select status from public.checklist_runs where id = run3) <> 'completed'
+     or (select cleanliness from public.hk_room_status where room_id = r102) <> 'in_progress' then
+    raise exception 'HOUSEKEEPING TEST FAILED: H22 open room checklist stranded with the module off';
+  end if;
   npass := npass + 1;
 
-  raise exception 'HOUSEKEEPING TESTS PASSED (%/16)', npass;
+  raise exception 'HOUSEKEEPING TESTS PASSED (%/22)', npass;
 end;
 $t$;
