@@ -33,6 +33,7 @@ import {
   createTimesheetsFromRota,
 } from "@/modules/time/actions";
 import { loadTimesheetWeek } from "@/modules/time/data";
+import { BreakStepper } from "@/modules/time/components/break-stepper";
 import { recordNoShow } from "@/modules/rota/absence-actions";
 import { TableScroll } from "@/components/ui/table-scroll";
 import {
@@ -88,13 +89,27 @@ export default async function TimesheetsPage({
     p_from: monday,
     p_to: addDays(monday, 6),
   };
-  const [data, rotaCost, clockedCost, fromRota] = await Promise.all([
+  const [data, rotaCost, clockedCost, fromRota, bandsRes] = await Promise.all([
     loadTimesheetWeek(ws, current.id, monday),
     showCost ? supabase.rpc("labour_cost", costArgs) : null,
     showCost ? supabase.rpc("labour_cost_actual", costArgs) : null,
     // Finished published shifts and whether a timesheet would be created (preview only).
     supabase.rpc("rota_timesheet_candidates", { p_location: current.id, p_week: monday }),
+    // Under-18 bands, for the break warning (rota managers only; never a date of birth).
+    can(ws, "rota.manage")
+      ? supabase.rpc("rota_young_workers", {
+          p_org: ws.organisation.id,
+          p_from: monday,
+          p_to: addDays(monday, 6),
+        })
+      : Promise.resolve({
+          data: [] as { membership_id: string; from_date: string; to_date: string }[],
+        }),
   ]);
+  const youngOn = (membershipId: string, day: string) =>
+    (bandsRes.data ?? []).some(
+      (b) => b.membership_id === membershipId && b.from_date <= day && day <= b.to_date,
+    );
   const candidates = fromRota.error ? [] : (fromRota.data ?? []);
   const toCreate = candidates.filter((c) => c.state === "create");
   const alreadyDone = candidates.length - toCreate.length;
@@ -364,6 +379,20 @@ export default async function TimesheetsPage({
                           </span>
                         </div>
                         {e.managerNote ? <p className="text-sm">{e.managerNote}</p> : null}
+                        {e.status === "completed" &&
+                        e.clockOutAt &&
+                        e.membershipId !== ws.membershipId ? (
+                          <BreakStepper
+                            orgSlug={slug}
+                            entryId={e.id}
+                            current={r.breakMinutes}
+                            plannedBreak={r.shift?.breakMinutes ?? null}
+                            spanMinutes={Math.round(
+                              (Date.parse(e.clockOutAt) - Date.parse(e.clockInAt)) / 60000,
+                            )}
+                            young={youngOn(e.membershipId, day)}
+                          />
+                        ) : null}
                         {e.status === "completed" ? (
                           <div className="flex flex-wrap items-start gap-3">
                             {e.membershipId !== ws.membershipId ? (

@@ -6,6 +6,8 @@ import { ActionError, invalidInput, runAction, throwDbError } from "@/core/serve
 import { londonLocalToIso } from "@/core/time";
 import { publicEnv } from "@/lib/env";
 import { weekBounds } from "@/modules/rota/week";
+import { breakMinutes } from "./attendance";
+import { breakEdit } from "./break-edit";
 
 /**
  * Time and attendance actions. Clock events go through database functions that
@@ -181,6 +183,83 @@ export async function correctEntry(_: ActionResult, fd: FormData) {
     if (error) await throwDbError(error);
     if (!data?.length) return invalidInput();
     return { message: t("entrySaved") };
+  });
+}
+
+/**
+ * Sets the break on a finished timesheet line: more, less or none. Cutting a
+ * break pays more time, so it needs a note; managers cannot change their own.
+ */
+export async function setBreak(_: ActionResult, fd: FormData) {
+  return runAction(fd, MANAGE, async ({ ws, supabase, t }) => {
+    const parsed = z
+      .object({
+        entryId: z.uuid(),
+        minutes: z.coerce.number().int().min(0).max(600),
+        note: z.string().trim().max(300),
+      })
+      .safeParse({
+        entryId: fd.get("entryId"),
+        minutes: fd.get("minutes"),
+        note: fd.get("note") ?? "",
+      });
+    if (!parsed.success) return invalidInput();
+    const d = parsed.data;
+    const org = ws.organisation.id;
+    const [entryRes, breaksRes] = await Promise.all([
+      supabase
+        .from("time_entries")
+        .select(
+          "id, membership_id, shift_id, clock_in_at, clock_out_at, break_minutes_override, status",
+        )
+        .eq("id", d.entryId)
+        .eq("organisation_id", org)
+        .maybeSingle(),
+      supabase
+        .from("time_breaks")
+        .select("entry_id, started_at, ended_at")
+        .eq("entry_id", d.entryId),
+    ]);
+    if (entryRes.error) await throwDbError(entryRes.error);
+    if (breaksRes.error) await throwDbError(breaksRes.error);
+    const e = entryRes.data;
+    if (!e || e.status !== "completed" || e.membership_id === ws.membershipId)
+      return invalidInput();
+    const current = breakMinutes(
+      {
+        id: e.id,
+        membershipId: e.membership_id,
+        shiftId: e.shift_id,
+        clockInAt: e.clock_in_at,
+        clockOutAt: e.clock_out_at,
+        breakMinutesOverride: e.break_minutes_override,
+        inOutside: false,
+        outOutside: false,
+        inDistanceM: null,
+        status: e.status,
+      },
+      (breaksRes.data ?? []).map((b) => ({
+        entryId: b.entry_id,
+        startedAt: b.started_at,
+        endedAt: b.ended_at,
+      })),
+      new Date().toISOString(),
+    );
+    const edit = breakEdit({ current, next: d.minutes, spanMinutes: 0, young: false });
+    if (edit.needsNote && d.note.length < 3) throw new ActionError(t("errors.breakNote"));
+    const { data, error } = await supabase
+      .from("time_entries")
+      .update({
+        break_minutes_override: edit.next,
+        ...(d.note ? { manager_note: d.note } : {}),
+      })
+      .eq("id", d.entryId)
+      .eq("organisation_id", org)
+      .eq("status", "completed")
+      .select("id");
+    if (error) await throwDbError(error);
+    if (!data?.length) return invalidInput();
+    return { message: t("breakSaved") };
   });
 }
 

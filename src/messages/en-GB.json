@@ -4031,7 +4031,8 @@
     "errors": {
       "pinMismatch": "The two PINs don't match.",
       "settings": "Check the method, the location (both numbers or neither) and the distance (25–2,000 m).",
-      "times": "Check the clock-in and clock-out times: the finish must be after the start."
+      "times": "Check the clock-in and clock-out times: the finish must be after the start.",
+      "breakNote": "Say why the break is shorter (at least 3 characters)."
     },
     "pinSaved": "PIN saved. Use it on the tablet at your property.",
     "settingsSaved": "Clocking settings saved.",
@@ -4230,7 +4231,21 @@
         "none": "Every finished shift this week has time recorded."
       },
       "recordNoShow": "Record as no-show",
-      "recordNoShowFor": "Record {name} as a no-show on {date}"
+      "recordNoShowFor": "Record {name} as a no-show on {date}",
+      "breakEdit": {
+        "label": "Break",
+        "less": "5 minutes less break",
+        "more": "5 minutes more break",
+        "none": "None",
+        "minutes": "{n} min",
+        "noBreak": "No break taken",
+        "paid": "Paid {h}h {m}m",
+        "warn": "No break on a shift over 6 hours",
+        "warnYoung": "Under-18 with no break over 4½ hours",
+        "note": "Why is the break shorter?",
+        "notePlaceholder": "For example: too busy, covered the pass",
+        "save": "Save break"
+      }
     },
     "flags": {
       "late": "Late {minutes} min",
@@ -4264,7 +4279,8 @@
     "fromRota": {
       "chooseOne": "Tick at least one shift.",
       "created": "{count, plural, =0 {No timesheets created: they already have time recorded.} one {# timesheet created from the rota. Check and approve it below.} other {# timesheets created from the rota. Check and approve them below.}}"
-    }
+    },
+    "breakSaved": "Break saved."
   },
   "departmentColours": {
     "teal": "Teal",
