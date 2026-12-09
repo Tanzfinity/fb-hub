@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Leave requests v3: subject access export and manager overlap checks: 10/12/2026
+- Owner decisions of 09/12/2026. Managers' internal notes on leave and unavailability requests are included when a person asks for a copy of their data. The internal note field now says so. Someone with `people.manage` can download one person's whole request history as CSV (Settings → People → the person → "Download request history"), internal notes included. Every download is recorded in the audit log (who, whom, how many rows; never the contents), in the same transaction that reads the rows.
+- Leave a manager records (the Record leave form and the rota leave window) now runs the same overlap check as a staff request: it is refused over the person's own booked or requested leave, as for staff. The person's unavailability on those dates, and colleagues in the same department already off, are shown as warnings that the manager must tick to confirm. They never block, as for staff.
+- Migrations 20261210101000–20261210101100 (not applied to the live database). `leave_requests_v2_test.sql` is now 32/32 (local PostgreSQL 16). Two Vitest tests were added.
+
 ### Published to live: 10/12/2026
 - Every migration up to 20261210300100 is applied to the live database, including the integration framework, housekeeping, AI core, competency and the showcase demo steps 25 and 26.
 - New migration 20261210300200 rewrites `private.integration_config_ok` with an ASCII-only source (regex `\uXXXX` escapes). The copy applied by hand had lost seven Unicode space characters from its whitespace class, which weakened the check for credentials hidden behind those spaces. Live now matches the original file exactly.

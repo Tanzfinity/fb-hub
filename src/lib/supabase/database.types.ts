@@ -2097,6 +2097,40 @@ export type Database = {
         Args: { p_id: string };
         Returns: undefined;
       };
+      leave_record_warnings: {
+        Args: {
+          p_org: string;
+          p_membership: string;
+          p_from: string;
+          p_to: string;
+          p_start_time?: string | null;
+          p_end_time?: string | null;
+        };
+        Returns: Json;
+      };
+      leave_request_history_export: {
+        Args: { p_org: string; p_membership: string };
+        Returns: {
+          request_kind: "leave" | "unavailability";
+          request_id: string;
+          leave_type: string | null;
+          starts_on: string | null;
+          ends_on: string | null;
+          weekday: number | null;
+          start_time: string | null;
+          end_time: string | null;
+          status: string;
+          note: string | null;
+          decision_note: string | null;
+          internal_note: string | null;
+          requested_at: string;
+          event: string | null;
+          event_at: string | null;
+          event_by: string | null;
+          event_note: string | null;
+          event_internal: boolean | null;
+        }[];
+      };
       respond_clarification: {
         Args: { p_kind: "leave" | "unavailability"; p_id: string; p_note: string };
         Returns: undefined;

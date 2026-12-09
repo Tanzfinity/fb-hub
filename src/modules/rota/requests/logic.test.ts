@@ -4,6 +4,8 @@ import {
   canWithdraw,
   groupMyRequests,
   leaveOverlaps,
+  needsConfirm,
+  parseRecordWarnings,
   requestWindow,
   shiftsDuring,
   teamOverlap,
@@ -269,5 +271,52 @@ describe("busyDays", () => {
     );
     expect(out.map((d) => d.name)).toEqual(["Christmas party", "Peak", "Christmas Day"]);
     expect(out.map((d) => d.kind)).toEqual(["event", "blackout", "bank_holiday"]);
+  });
+});
+
+describe("record warnings (leave a manager records)", () => {
+  it("reads the database's warnings and asks for a confirm only for unavailability or cover", () => {
+    const w = parseRecordWarnings({
+      leave: false,
+      unavailability: [
+        {
+          weekday: null,
+          starts_on: "2027-05-01",
+          ends_on: "2027-05-01",
+          start_time: "18:00",
+          end_time: "23:00",
+          status: "approved",
+          note: "College",
+        },
+      ],
+      team_off: 2,
+    });
+    expect(w).toEqual({
+      leave: false,
+      teamOff: 2,
+      unavailability: [
+        {
+          weekday: null,
+          startsOn: "2027-05-01",
+          endsOn: "2027-05-01",
+          startTime: "18:00",
+          endTime: "23:00",
+          status: "approved",
+          note: "College",
+        },
+      ],
+    });
+    expect(needsConfirm(w)).toBe(true);
+    expect(needsConfirm({ ...w, unavailability: [] })).toBe(true);
+    expect(needsConfirm({ ...w, unavailability: [], teamOff: 0 })).toBe(false);
+  });
+
+  it("treats a missing or malformed answer as no warnings, never as a block", () => {
+    expect(parseRecordWarnings(null)).toEqual({ leave: false, unavailability: [], teamOff: 0 });
+    expect(parseRecordWarnings({ leave: "yes", unavailability: "x", team_off: "3" })).toEqual({
+      leave: false,
+      unavailability: [],
+      teamOff: 0,
+    });
   });
 });

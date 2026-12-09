@@ -116,7 +116,7 @@ export function toCsv(rows: (string | number | null)[][]): string {
       row
         .map((cell) => {
           let s = cell === null ? "" : String(cell);
-          if (/^[=+\-@]/.test(s)) s = `'${s}`;
+          if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
           return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
         })
         .join(","),

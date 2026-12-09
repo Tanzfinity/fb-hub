@@ -272,6 +272,20 @@ export default async function RotaLeavePage({ params }: PageProps<"/app/[orgSlug
                 {t("record.noteHint")}
               </p>
             </div>
+            <div className="flex flex-col gap-1 sm:col-span-2">
+              <label className="border-border flex min-h-11 items-start gap-2 rounded-md border p-3 text-sm">
+                <input
+                  type="checkbox"
+                  name="confirmCover"
+                  className="accent-primary mt-0.5 size-4"
+                  aria-describedby="rec-cover-hint"
+                />
+                {t("record.confirmCover")}
+              </label>
+              <p id="rec-cover-hint" className="text-muted-foreground text-xs">
+                {t("record.confirmCoverHint")}
+              </p>
+            </div>
             <SubmitButton className="sm:justify-self-start">{t("record.submit")}</SubmitButton>
           </ActionForm>
           {(recorded.data ?? []).length ? (
