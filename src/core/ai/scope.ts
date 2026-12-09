@@ -81,6 +81,8 @@ export type WorkspaceLike = {
   membershipId: string;
   permissions: ReadonlySet<string>;
   workspaceLevel?: unknown;
+  /** False when the level is the app's fallback (the database has no level rule yet). */
+  workspaceLevelFromDatabase?: unknown;
   departmentIds?: unknown;
   managedDepartmentIds?: unknown;
   allDepartments?: unknown;
@@ -109,7 +111,11 @@ export async function resolveDepartmentScope(
   db: Supabase,
 ): Promise<ResolvedDepartmentScope> {
   const org = ws.organisation.id;
-  const level: WorkspaceLevel = isLevel(ws.workspaceLevel) ? ws.workspaceLevel : "staff";
+  // A fallback level (no level rule in the database yet) is never trusted by the AI: staff.
+  const level: WorkspaceLevel =
+    ws.workspaceLevelFromDatabase !== false && isLevel(ws.workspaceLevel)
+      ? ws.workspaceLevel
+      : "staff";
   const wsDepartments = idSet(ws.departmentIds);
 
   const [assignments, departments] = await Promise.all([

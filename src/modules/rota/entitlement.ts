@@ -73,7 +73,9 @@ export function fixedEntitlement(input: {
  */
 export function roundAccrual(hours: number): number {
   const whole = Math.floor(hours);
-  return hours - whole >= 0.5 ? whole + 1 : round2(hours);
+  if (hours - whole >= 0.5) return whole + 1;
+  // Kept to four decimals, rounded up, so it never falls below the figure or reaches half.
+  return Math.max(0, Math.ceil(hours * 10_000 - 1e-6) / 10_000);
 }
 
 /** The start of the pay period a date falls in: Monday of its week, or the 1st of its month. */
@@ -116,7 +118,7 @@ export function accrueIrregular(input: {
     });
   if (!periods.length) return { periods, accruedHours: 0, capHours: null };
   const capHours = round2(STATUTORY_WEEKS * (total / 60 / weeks.size));
-  const sum = round2(periods.reduce((n, p) => n + p.accruedHours, 0));
+  const sum = Math.round(periods.reduce((n, p) => n + p.accruedHours, 0) * 10_000) / 10_000;
   return { periods, accruedHours: Math.min(sum, capHours), capHours };
 }
 
@@ -146,24 +148,34 @@ export type TakenRequest = {
   endTime: string | null;
   /** Hours each day counts for when a manager recorded them; null: the normal day. */
   hoursPerDay: number | null;
-  /** The bank holiday type: its days count even on a bank holiday. */
+  /** The bank holiday type (kept for information; bank holidays follow the normal rule). */
   bankHolidayType?: boolean;
 };
 
 const minutesOf = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 
+/** The contract in force on a date: its working days and normal day's hours. */
+export type DayContract = { workingDays: number[] | null; dayHours: number };
+
 /**
  * Hours of allowance leave booked (approved) and requested (waiting or asked about) in the
- * leave year: only the person's working days, never a bank holiday unless the leave is the
- * bank holiday type; part days count their own hours.
+ * leave year. One rule for every day, bank holidays included (review C, I7): a day counts
+ * when it is one of the person's normal working days under the contract in force that day,
+ * at that contract's normal day (part days count their own hours). A bank holiday on a
+ * working day inside a holiday therefore uses balance, exactly as payroll pays it once; a
+ * bank holiday on a day they do not work uses nothing.
  */
 export function leaveTaken(input: {
   year: { from: string; to: string };
   workingDays: number[] | null;
-  bankHolidays: Set<string>;
   dayHours: number;
   requests: TakenRequest[];
+  /** The contract on a date, when it changed during the year; else the fields above. */
+  contractOn?: (date: string) => DayContract;
 }): { bookedHours: number; pendingHours: number } {
+  const on =
+    input.contractOn ??
+    (() => ({ workingDays: input.workingDays, dayHours: input.dayHours }) as DayContract);
   let booked = 0;
   let pending = 0;
   for (const r of input.requests) {
@@ -171,17 +183,17 @@ export function leaveTaken(input: {
     const isBooked = r.status === "approved";
     const isPending = r.status === "pending" || r.status === "clarification_requested";
     if (!isBooked && !isPending) continue;
-    const perDay =
+    const partDay =
       r.startTime && r.endTime
         ? Math.max(0, minutesOf(r.endTime) - minutesOf(r.startTime)) / 60
-        : (r.hoursPerDay ?? input.dayHours);
+        : r.hoursPerDay;
     const from = r.startsOn > input.year.from ? r.startsOn : input.year.from;
     const to = r.endsOn < input.year.to ? r.endsOn : input.year.to;
     let hours = 0;
     for (let d = from; d <= to; d = addDays(d, 1)) {
-      if (!countsAsLeaveDay(d, input.workingDays, r.startsOn, r.endsOn)) continue;
-      if (input.bankHolidays.has(d) && !r.bankHolidayType) continue;
-      hours += perDay;
+      const c = on(d);
+      if (!countsAsLeaveDay(d, c.workingDays, r.startsOn, r.endsOn)) continue;
+      hours += partDay ?? c.dayHours;
     }
     if (isBooked) booked += hours;
     else pending += hours;
@@ -189,10 +201,19 @@ export function leaveTaken(input: {
   return { bookedHours: round2(booked), pendingHours: round2(pending) };
 }
 
+/** A contract as recorded from a date (rota_contract_history). */
+export type ContractPeriod = {
+  from: string;
+  contractedHours: number | null;
+  workingDays: number[] | null;
+  basisOverride: "fixed" | "irregular" | null;
+};
+
 /** What the database returns for one person (public.leave_entitlement_facts). */
 export type EntitlementFacts = {
   membershipId: string;
   employmentType: string | null;
+  /** Today's contract (used when no dated contracts are given). */
   basisOverride: "fixed" | "irregular" | null;
   workingDays: number[] | null;
   contractedHours: number | null;
@@ -200,8 +221,14 @@ export type EntitlementFacts = {
   defaultLeaveDays: number;
   leaveYearStartMonth: number;
   leaveHoursOverride: number | null;
-  rolledUp: boolean;
+  /** Rolled-up holiday pay switched on or off from a pay period's first day. */
+  rolledUpChanges: { from: string; on: boolean }[];
   payPeriod: PayPeriod;
+  /** Employment dates (memberships.starts_on / ends_on). */
+  startsOn: string | null;
+  endsOn: string | null;
+  /** Dated contracts, oldest first; empty: today's contract applies all year. */
+  contracts: ContractPeriod[];
   bankHolidays: string[];
   /** Approved timesheet minutes per day in the leave year (irregular hours only). */
   workedDays: { date: string; minutes: number }[];
@@ -235,44 +262,110 @@ export type HolidayBalance =
       leftDays: number | null;
       /** Irregular hours: hours worked on approved timesheets so far this leave year. */
       workedHours: number | null;
+      /** Rolled-up holiday pay is on today; this is the balance built up before it. */
+      rolledUp: boolean;
     };
+
+/** Whether rolled-up holiday pay applies on a date (the latest change on or before it). */
+export function rolledUpOn(changes: { from: string; on: boolean }[], date: string): boolean {
+  let on = false;
+  let at = "";
+  for (const c of changes) if (c.from <= date && c.from >= at) [on, at] = [c.on, c.from];
+  return on;
+}
+
+const daysBetween = (from: string, to: string) =>
+  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000) + 1;
 
 /** The person's holiday balance for the leave year containing `today`. */
 export function holidayBalance(f: EntitlementFacts, today: string): HolidayBalance {
-  const basis = holidayBasis(f.employmentType, f.basisOverride);
   const { from, to } = leaveYear(today, f.leaveYearStartMonth);
+  const contracts: ContractPeriod[] = f.contracts.length
+    ? [...f.contracts].sort((a, b) => a.from.localeCompare(b.from))
+    : [
+        {
+          from: "0000-01-01",
+          contractedHours: f.contractedHours,
+          workingDays: f.workingDays,
+          basisOverride: f.basisOverride,
+        },
+      ];
+  const contractAt = (date: string) => {
+    let c = contracts[0]!;
+    for (const x of contracts) if (x.from <= date) c = x;
+    return c;
+  };
+  const dayOf = (c: ContractPeriod) =>
+    normalDayHours({
+      contractedHours: c.contractedHours,
+      workingDays: c.workingDays,
+      orgDayHours: f.orgDayHours,
+    });
+  const basisOf = (c: ContractPeriod) => holidayBasis(f.employmentType, c.basisOverride);
+
+  const now = contractAt(today);
+  const basis = basisOf(now);
   if (basis === "agency") return { basis, hasBalance: false, reason: "agency", from, to };
-  if (basis === "irregular" && f.rolledUp)
-    return { basis, hasBalance: false, reason: "rolled_up", from, to };
   if (basis === "irregular" && from < IRREGULAR_RULES_FROM && f.leaveHoursOverride === null)
     return { basis, hasBalance: false, reason: "before_rules", from, to };
 
-  const knownDay = basis === "fixed" || Boolean(f.contractedHours && f.contractedHours > 0);
-  const dayHours = normalDayHours(f);
-  let entitlementHours: number;
-  let workedHours: number | null = null;
-  if (basis === "fixed") {
-    entitlementHours = fixedEntitlement({
-      daysPerWeek: daysPerWeek(f.workingDays),
-      dayHours,
-      orgDefaultDays: f.defaultLeaveDays,
-    }).hours;
-  } else {
-    const inYear = f.workedDays.filter((d) => d.date >= from && d.date <= to && d.date <= today);
-    entitlementHours = accrueIrregular({ days: inYear, period: f.payPeriod }).accruedHours;
-    workedHours = round2(inYear.reduce((n, d) => n + d.minutes, 0) / 60);
+  // Employed part of the year, split at each contract change (review C, I6).
+  const eFrom = f.startsOn && f.startsOn > from ? f.startsOn : from;
+  const eTo = f.endsOn && f.endsOn < to ? f.endsOn : to;
+  const yearDays = daysBetween(from, to);
+  let fixedHours = 0;
+  const irregularDays: { date: string; minutes: number }[] = [];
+  let anyIrregular = false;
+  if (eFrom <= eTo) {
+    const starts = [eFrom, ...contracts.map((c) => c.from).filter((d) => d > eFrom && d <= eTo)];
+    starts.forEach((s, i) => {
+      const end = i + 1 < starts.length ? addDays(starts[i + 1]!, -1) : eTo;
+      const c = contractAt(s);
+      const b = basisOf(c);
+      if (b === "fixed") {
+        const annual = fixedEntitlement({
+          daysPerWeek: daysPerWeek(c.workingDays),
+          dayHours: dayOf(c),
+          orgDefaultDays: f.defaultLeaveDays,
+        }).hours;
+        fixedHours += (annual * daysBetween(s, end)) / yearDays;
+      } else if (b === "irregular") {
+        anyIrregular = true;
+        // Hours worked while rolled-up holiday pay was off build up a balance (I5).
+        for (const d of f.workedDays)
+          if (
+            d.date >= s &&
+            d.date <= end &&
+            d.date <= today &&
+            !rolledUpOn(f.rolledUpChanges, periodStart(d.date, f.payPeriod))
+          )
+            irregularDays.push(d);
+      }
+    });
   }
+  const accrued = accrueIrregular({ days: irregularDays, period: f.payPeriod }).accruedHours;
+  let entitlementHours = fixedHours + accrued;
+  const rolledUp = basis === "irregular" && rolledUpOn(f.rolledUpChanges, today);
   const manual = f.leaveHoursOverride !== null;
   if (manual) entitlementHours = f.leaveHoursOverride!;
+  if (rolledUp && !manual && entitlementHours <= 0)
+    return { basis, hasBalance: false, reason: "rolled_up", from, to };
+
+  const knownDay = basis === "fixed" || Boolean(now.contractedHours && now.contractedHours > 0);
+  const dayHours = dayOf(now);
   const taken = leaveTaken({
     year: { from, to },
-    workingDays: f.workingDays,
-    bankHolidays: new Set(f.bankHolidays),
+    workingDays: now.workingDays,
     dayHours,
     requests: f.requests,
+    contractOn: (d) => {
+      const c = contractAt(d);
+      return { workingDays: c.workingDays, dayHours: dayOf(c) };
+    },
   });
   const leftHours = round2(entitlementHours - taken.bookedHours);
   const asDays = (h: number) => (knownDay ? round2(h / dayHours) : null);
+  const inYear = f.workedDays.filter((d) => d.date >= from && d.date <= to && d.date <= today);
   return {
     basis,
     hasBalance: true,
@@ -288,6 +381,10 @@ export function holidayBalance(f: EntitlementFacts, today: string): HolidayBalan
     bookedDays: asDays(taken.bookedHours),
     pendingDays: asDays(taken.pendingHours),
     leftDays: asDays(leftHours),
-    workedHours,
+    workedHours:
+      basis === "irregular" || anyIrregular
+        ? round2(inYear.reduce((n, d) => n + d.minutes, 0) / 60)
+        : null,
+    rolledUp,
   };
 }

@@ -181,13 +181,17 @@ export default async function WorkforceReportsPage({
   // Leave balances by contract type (hours) need the team, so they come second.
   const startMonth = rotaSettings.data?.leave_year_start_month ?? 1;
   const year = access.leave ? leaveYear(today, startMonth) : { from: yearFrom, to: yearTo };
+  let holidayFailed = false;
   const holiday = access.leave
     ? await loadHolidayBalances(
         supabase,
         org,
         team.map((m) => m.membershipId),
         today,
-      )
+      ).catch(() => {
+        holidayFailed = true;
+        return new Map<string, HolidayBalance>();
+      })
     : new Map<string, HolidayBalance>();
 
   const nameOf = new Map(team.map((m) => [m.membershipId, m.name]));
@@ -649,7 +653,8 @@ export default async function WorkforceReportsPage({
             </CardDescription>
             <p className="text-muted-foreground text-xs">{t("leave.accuracy")}</p>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex flex-col gap-3">
+            {holidayFailed ? <Alert tone="danger">{t("leave.failed")}</Alert> : null}
             <TableScroll>
               <Table className="min-w-[560px]">
                 <caption className="sr-only">{t("leave.title")}</caption>

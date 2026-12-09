@@ -245,6 +245,9 @@ begin
   if not found then
     insert into public.rota_settings (organisation_id, rolled_up_holiday_pay) values (org_a, true);
   end if;
+  -- The setting is dated (review C, I5): a change made in an earlier pay period (fixture).
+  insert into private.rolled_up_holiday_pay_changes (organisation_id, effective_from, rolled_up)
+  values (org_a, wk - 7, true);
   perform set_config('request.jwt.claims', c_a2, true);
   set local role authenticated;
   select count(*) into n from public.payroll_export(org_a, wk, wk + 13) e
@@ -333,21 +336,21 @@ begin
   reset role;
   passed := passed + 1;
 
-  -- LC10 The return date: the person or their manager adds it later; it must be after the
-  --      start; nobody else; only sick reports; no direct update
+  -- LC10 The return date: the person ("I'm back", not after today; review C) or their manager
+  --      adds it later; it must be after the start; nobody else; only sick reports; no direct update
   perform set_config('request.jwt.claims', c_s, true);
   set local role authenticated;
-  perform public.set_sick_return(sk, td + 3);
   ok := false;
   begin perform public.set_sick_return(sk, td);
   exception when raise_exception then ok := true; end;
   if not ok then raise exception 'LEAVE CONTRACTS TEST FAILED: LC10 return before the start accepted'; end if;
+  perform public.set_sick_return(sk, td + 1);
   ok := false;
   begin update public.leave_requests set ends_on = td + 30 where id = sk;
   exception when insufficient_privilege then ok := true; end;
   if not ok then raise exception 'LEAVE CONTRACTS TEST FAILED: LC10 direct update allowed'; end if;
   reset role;
-  if (select ends_on from public.leave_requests where id = sk) <> td + 2 then
+  if (select ends_on from public.leave_requests where id = sk) <> td then
     raise exception 'LEAVE CONTRACTS TEST FAILED: LC10 return date not stored';
   end if;
   perform set_config('request.jwt.claims', c_t, true);
@@ -395,9 +398,12 @@ begin
   passed := passed + 1;
 
   -- LC12 SSP estimate: sick days on qualifying (working) days, min(weekly rate, 80% of average
-  --      weekly earnings over the 8 weeks before) ÷ qualifying days a week
-  -- ms: hourly £12, 40 h in the 8 weeks before → AWE £60, 80% = £48 a week, 3 days → £16 a day.
+  --      weekly earnings in the relevant period) ÷ qualifying days a week (review C: weekly pay,
+  --      paydays on Sundays; earnings include holiday pay)
+  -- ms: hourly £12, 40 h worked (£480) and 24 h of paid holiday (£288) in the 8 weeks to the
+  --     Sunday before → AWE £96, 80% = £76.80 a week, 3 days → £25.60 a day.
   -- mt: salary £52,000 → AWE £1,000, 80% = £800 > £123.25 → £123.25 ÷ 5 = £24.65 a day.
+  update public.rota_settings set holiday_pay_period = 'weekly' where organisation_id = org_a;
   insert into public.time_entries (organisation_id, location_id, membership_id, clock_in_at, clock_out_at, method, status, break_minutes_override)
   select org_a, loc, ms, (wk - 7 + i) + time '09:00', (wk - 7 + i) + time '17:00', 'manager', 'approved', 0
   from generate_series(0, 4) i;
@@ -406,7 +412,7 @@ begin
   perform public.record_leave(org_a, ms, t_sick, wk + 7, wk + 8);
   perform public.record_leave(org_a, mt, t_sick, wk + 7, wk + 8);
   select count(*) into n from public.payroll_export(org_a, wk, wk + 13) e
-    where e.membership_id = ms and e.sick_days = 2 and e.ssp_days = 2 and e.ssp_estimate_pence = 3200;
+    where e.membership_id = ms and e.sick_days = 2 and e.ssp_days = 2 and e.ssp_estimate_pence = 5120;
   select count(*) into n2 from public.payroll_export(org_a, wk, wk + 13) e
     where e.membership_id = mt and e.sick_days = 2 and e.ssp_estimate_pence = 4930;
   if n <> 1 or n2 <> 1 then

@@ -202,7 +202,7 @@ export async function loadMyRequests(ws: Workspace) {
         .eq("organisation_id", org)
         .order("sort_order")
         .order("name"),
-      loadHolidayBalances(supabase, org, [me], today),
+      loadHolidayBalances(supabase, org, [me], today).catch(() => new Map()),
       supabase
         .from("rota_events")
         .select("id, location_id, name, starts_on, ends_on")

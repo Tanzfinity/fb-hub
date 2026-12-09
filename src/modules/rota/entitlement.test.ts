@@ -74,7 +74,7 @@ describe("roundAccrual", () => {
     expect(roundAccrual(4.5)).toBe(5);
     expect(roundAccrual(4.83)).toBe(5);
     expect(roundAccrual(4.49)).toBe(4.49);
-    expect(roundAccrual(4.123)).toBe(4.12);
+    expect(roundAccrual(4.123)).toBe(4.123);
     expect(roundAccrual(3)).toBe(3);
     expect(roundAccrual(0)).toBe(0);
   });
@@ -107,8 +107,8 @@ describe("accrueIrregular", () => {
       ["2025-12-29", 10],
       ["2026-01-05", 20],
     ]);
-    // 10 × 12.07% = 1.207; 20 × 12.07% = 2.414.
-    expect(r.accruedHours).toBe(3.62);
+    // 10 × 12.07% = 1.207; 20 × 12.07% = 2.414 (kept to four decimals, never rounded down).
+    expect(r.accruedHours).toBe(3.621);
   });
 
   it("caps the year at 5.6 times the average week worked", () => {
@@ -149,24 +149,22 @@ describe("leaveTaken", () => {
   const year = { from: "2026-01-01", to: "2026-12-31" };
   const base = { kind: "annual_leave", startTime: null, endTime: null, hoursPerDay: null };
 
-  it("counts working days only, never weekends or bank holidays (fixes the old count)", () => {
-    // Thu 24/12 to Tue 29/12/2026, working Monday to Friday: Fri 25/12 and Mon 28/12 are
-    // bank holidays and 26–27/12 a weekend, so only Thu 24 and Tue 29 count.
+  it("counts working days only, bank holidays on working days included (review C, I7)", () => {
+    // Thu 24/12 to Tue 29/12/2026, working Monday to Friday: 26–27/12 are a weekend. Fri 25/12
+    // and Mon 28/12 are bank holidays on working days, so they use balance (payroll pays them).
     const r = leaveTaken({
       year,
       workingDays: [1, 2, 3, 4, 5],
-      bankHolidays: new Set(["2026-12-25", "2026-12-28"]),
       dayHours: 8,
       requests: [{ ...base, status: "approved", startsOn: "2026-12-24", endsOn: "2026-12-29" }],
     });
-    expect(r).toEqual({ bookedHours: 16, pendingHours: 0 });
+    expect(r).toEqual({ bookedHours: 32, pendingHours: 0 });
   });
 
   it("counts a bank holiday booked as the bank holiday type", () => {
     const r = leaveTaken({
       year,
       workingDays: null,
-      bankHolidays: new Set(["2026-12-25"]),
       dayHours: 8,
       requests: [
         {
@@ -185,7 +183,6 @@ describe("leaveTaken", () => {
     const r = leaveTaken({
       year,
       workingDays: [1, 2, 3, 4, 5],
-      bankHolidays: new Set(),
       dayHours: 7.5,
       requests: [
         {
@@ -227,7 +224,6 @@ describe("leaveTaken", () => {
     const r = leaveTaken({
       year,
       workingDays: null,
-      bankHolidays: new Set(),
       dayHours: 8,
       requests: [{ ...base, status: "approved", startsOn: "2026-12-31", endsOn: "2027-01-04" }],
     });
@@ -246,8 +242,11 @@ describe("holidayBalance", () => {
     defaultLeaveDays: 28,
     leaveYearStartMonth: 1,
     leaveHoursOverride: null,
-    rolledUp: false,
+    rolledUpChanges: [],
     payPeriod: "monthly",
+    startsOn: null,
+    endsOn: null,
+    contracts: [],
     bankHolidays: [],
     workedDays: [],
     requests: [],
@@ -313,7 +312,10 @@ describe("holidayBalance", () => {
   });
 
   it("irregular hours with rolled-up holiday pay have no balance", () => {
-    const b = holidayBalance(facts({ employmentType: "casual", rolledUp: true }), "2026-12-09");
+    const b = holidayBalance(
+      facts({ employmentType: "casual", rolledUpChanges: [{ from: "2000-01-01", on: true }] }),
+      "2026-12-09",
+    );
     expect(b).toMatchObject({ basis: "irregular", hasBalance: false, reason: "rolled_up" });
   });
 

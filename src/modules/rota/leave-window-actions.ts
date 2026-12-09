@@ -194,15 +194,15 @@ export async function previewLeave(input: z.input<typeof whenSchema>): Promise<A
       let balance: LeavePreview["balance"] = null;
       if (type.data.uses_allowance) {
         const today = londonToday();
-        const b = (await loadHolidayBalances(supabase, org, [d.membershipId], today)).get(
-          d.membershipId,
-        );
+        const b = (
+          await loadHolidayBalances(supabase, org, [d.membershipId], today).catch(() => new Map())
+        ).get(d.membershipId);
         if (b?.hasBalance) {
-          // This leave, counted the same way as the balance (working days, no bank holidays).
+          // This leave, counted the same way as the balance and payroll (normal working days,
+          // bank holidays on them included).
           const asked = leaveTaken({
             year: { from: b.from, to: b.to },
             workingDays: workingDays.data?.working_days ?? null,
-            bankHolidays: new Set((bank.data ?? []).map((x) => x.holiday_on)),
             dayHours: b.dayHours ?? dayHours,
             requests: [
               {

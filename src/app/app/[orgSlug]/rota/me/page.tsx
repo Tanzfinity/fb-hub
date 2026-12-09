@@ -80,7 +80,7 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
         .in("status", ["offered", "accepted"])
         .order("created_at", { ascending: false })
         .limit(30),
-      loadHolidayBalances(supabase, org, [ws.membershipId], today),
+      loadHolidayBalances(supabase, org, [ws.membershipId], today).catch(() => new Map()),
       listTeam(ws),
       timeOn
         ? supabase

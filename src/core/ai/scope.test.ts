@@ -181,6 +181,22 @@ describe("resolveDepartmentScope (adapter for the workspace)", () => {
     expect([...s.managedDepartmentIds]).toEqual([DEPT_KITCHEN]);
   });
 
+  it("a fallback level (database without the level migration) is staff for the AI (review S, N1)", async () => {
+    const { db } = fakeDb(PERSONAS.staff);
+    const s = await resolveDepartmentScope(
+      {
+        ...ws,
+        workspaceLevel: "management",
+        workspaceLevelFromDatabase: false,
+        departmentIds: [DEPT_KITCHEN],
+        managedDepartmentIds: [DEPT_KITCHEN],
+      },
+      db,
+    );
+    expect(s.workspaceLevel).toBe("staff");
+    expect(s.managedDepartmentIds.size).toBe(0);
+  });
+
   it("a staff level from the workspace never carries managed departments", async () => {
     const { db } = fakeDb(PERSONAS.staff);
     const s = await resolveDepartmentScope(

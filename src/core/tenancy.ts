@@ -45,6 +45,8 @@ export type Workspace = {
   jobPositions: JobPositionSummary[];
   /** Management, department or staff experience (presentation only; see workspace-level.ts). */
   workspaceLevel: WorkspaceLevel;
+  /** False when `workspaceLevel` is the app's fallback (the database has no level rule yet). */
+  workspaceLevelFromDatabase: boolean;
 };
 
 export type JobPositionSummary = { id: string; name: string };
@@ -108,6 +110,7 @@ export const getWorkspace = cache(async (slug: string): Promise<Workspace> => {
     workspaceLevel: isWorkspaceLevel(ctx.workspace_level)
       ? ctx.workspace_level
       : fallbackWorkspaceLevel(new Set(ctx.permissions)),
+    workspaceLevelFromDatabase: isWorkspaceLevel(ctx.workspace_level),
   };
 });
 
