@@ -93,5 +93,5 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [ ] Fresh test database project (Both): The Ireland one is 234 migrations behind.
 - [ ] 8–12 customer interviews (You)
 - [ ] Rebuild the Oakmere demo before customer demos (Claude): Only when you ask.
-- [ ] Delete leftover e2e test businesses (Claude)
+- [x] Delete leftover e2e test businesses (Claude): done 09/12/2026
 - [ ] Pilot and launch (8F) (Both): When you say it's time.

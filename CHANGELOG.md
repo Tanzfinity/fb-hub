@@ -6,6 +6,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ### Holiday balance rounding and e2e specs brought up to date: 09/12/2026
 - **Fix:** "days left" on a person's holiday balance could differ by 0.01 from the allowance sentence beside it (1.77 against 1.76 days for 14.12 hours), because it was worked out from hours that were already rounded. Days now come from the exact hours. New Vitest case in `src/modules/rota/entitlement.test.ts`.
+- **E2E run 09/12/2026, all 10 remaining specs pass** against a local build on the live database: `access`, `phase3`, `phase4`, `phase5a-allergens`, `phase5b-food-safety`, `stage-e`, `stage-h`, `stage-h2`, `stage-h3`, `stage-h-planning`. The e2e owner account was a platform admin only during the runs (removed, 0 rows left), and every test business the runs created was deleted (3 real businesses remain).
 - **E2E:** `stage-h`, `stage-h3` and `stage-h-planning` updated for approved changes: the staff phone bar's "My shifts" tab (08/12/2026), the History list inside each request row, and leave by contract's balance in hours (the planning spec now also checks that days left match the allowance).
 
 ### Overview first load: one more try after a timeout: 09/12/2026
