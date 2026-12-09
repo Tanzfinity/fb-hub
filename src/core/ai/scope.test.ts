@@ -5,22 +5,66 @@ import { atLeast, deriveDepartmentScope, resolveDepartmentScope } from "./scope"
 const KITCHEN = [{ department_id: DEPT_KITCHEN }];
 
 describe("Workspace level from permissions and assignments (never role names)", () => {
-  it("every department plus a report or manage permission is management", () => {
-    const s = deriveDepartmentScope(new Set(["locations.access_all", "reports.view"]), []);
+  it("management: reports.view, a management-grade manage permission and no department limit", () => {
+    const s = deriveDepartmentScope(
+      new Set(["locations.access_all", "reports.view", "rota.manage"]),
+      [],
+    );
     expect(s).toMatchObject({ workspaceLevel: "management", allDepartments: true });
     expect(
-      deriveDepartmentScope(new Set(["departments.access_all", "rota.manage"]), KITCHEN)
+      deriveDepartmentScope(new Set(["reports.view", "staff.manage"]), [{ department_id: null }])
         .workspaceLevel,
     ).toBe("management");
   });
 
+  it("reports.view and access to every property without a manage permission is staff", () => {
+    expect(
+      deriveDepartmentScope(new Set(["locations.access_all", "reports.view"]), []).workspaceLevel,
+    ).toBe("staff");
+  });
+
   it("an assignment with no department reads as every department there (can_access_department)", () => {
-    const s = deriveDepartmentScope(new Set(["rota.manage"]), [{ department_id: null }]);
+    const s = deriveDepartmentScope(new Set(["reports.view", "rota.manage"]), [
+      { department_id: null },
+    ]);
     expect(s).toMatchObject({ workspaceLevel: "management", allDepartments: true });
   });
 
-  it("a manage permission and a department assignment is a department manager of it", () => {
-    const s = deriveDepartmentScope(new Set(["rota.manage", "checklists.complete"]), KITCHEN);
+  it("a manage permission without reports.view is never above staff", () => {
+    for (const assignments of [[{ department_id: null }], KITCHEN]) {
+      expect(deriveDepartmentScope(new Set(["rota.manage"]), assignments).workspaceLevel).toBe(
+        "staff",
+      );
+    }
+  });
+
+  it("supervisor-grade keys give at most department level, even with no department", () => {
+    for (const key of [
+      "tasks.manage",
+      "incidents.manage",
+      "actions.manage",
+      "actions.resolve",
+      "briefings.publish",
+      "handovers.acknowledge",
+    ]) {
+      const s = deriveDepartmentScope(new Set(["reports.view", key]), [{ department_id: null }]);
+      expect(s.workspaceLevel, key).toBe("department");
+    }
+  });
+
+  it("departments.access_all alone does not make management (only an unscoped assignment or locations.access_all does)", () => {
+    const s = deriveDepartmentScope(
+      new Set(["departments.access_all", "reports.view", "rota.manage"]),
+      KITCHEN,
+    );
+    expect(s).toMatchObject({ workspaceLevel: "department", allDepartments: true });
+  });
+
+  it("reports.view, a manage permission and a department assignment is a department manager of it", () => {
+    const s = deriveDepartmentScope(
+      new Set(["reports.view", "rota.manage", "checklists.complete"]),
+      KITCHEN,
+    );
     expect(s.workspaceLevel).toBe("department");
     expect(s.allDepartments).toBe(false);
     expect([...s.managedDepartmentIds]).toEqual([DEPT_KITCHEN]);
@@ -36,15 +80,10 @@ describe("Workspace level from permissions and assignments (never role names)", 
     expect(s.managedDepartmentIds.size).toBe(0);
   });
 
-  it("access to every property without a report or manage permission is still staff", () => {
-    expect(
-      deriveDepartmentScope(new Set(["locations.access_all", "checklists.complete"]), [])
-        .workspaceLevel,
-    ).toBe("staff");
-  });
-
   it("manage permissions with no assignment at all is staff (nothing to manage)", () => {
-    expect(deriveDepartmentScope(new Set(["rota.manage"]), []).workspaceLevel).toBe("staff");
+    expect(deriveDepartmentScope(new Set(["reports.view", "rota.manage"]), []).workspaceLevel).toBe(
+      "staff",
+    );
   });
 
   it("levels are ordered staff < department < management", () => {

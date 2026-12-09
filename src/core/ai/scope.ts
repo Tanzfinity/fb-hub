@@ -4,13 +4,30 @@ import type { Supabase } from "@/core/server-action";
  * Who is asking, as the AI Core sees it: their workspace level and departments.
  *
  * Workspace levels (permissions and assignments only, never role names):
- *   - management:  sees every department at their properties (departments.access_all, or
- *                  locations.access_all, or an assignment with no department, which
- *                  private.can_access_department() reads as "every department here") AND holds
- *                  a report or manage permission (MANAGEMENT_PERMISSIONS).
- *   - department:  not management, holds a report or manage permission, and is assigned to at
- *                  least one department: they manage those departments (managedDepartmentIds).
+ *   - management:  holds reports.view AND a management-grade manage permission
+ *                  (MANAGEMENT_PERMISSIONS) AND is not limited to departments: they have
+ *                  locations.access_all, or an assignment with no department (which
+ *                  private.can_access_department() reads as "every department at that property").
+ *   - department:  not management, holds reports.view AND any manage or lead permission
+ *                  (MANAGEMENT_PERMISSIONS or LEAD_PERMISSIONS), and is assigned to at least one
+ *                  department or to none (unscoped). They manage the departments they are
+ *                  assigned to (managedDepartmentIds).
  *   - staff:       everyone else.
+ *
+ * What this guarantees: no single permission granted by mistake raises a team member to
+ * management, because management needs reports.view and a management-grade manage permission
+ * together, and a team member holds neither. Supervisor-grade keys (LEAD_PERMISSIONS) never
+ * reach management, whatever the assignment. One slipped key also never reaches department
+ * level, which needs reports.view plus a manage or lead key. Two or more slipped keys can, so the
+ * level is a second layer on top of each tool's permission check, the property boundary and
+ * RLS, not a replacement for correct roles.
+ *
+ * Known limit (review M1): allDepartments is not tied to a property. An assignment with no
+ * department at one property counts as "every department" (and, with the keys above, as
+ * management) at every property the person is assigned to, while the database rule
+ * (private.can_access_department) checks per property. The AI filter is therefore looser than
+ * RLS here, never tighter: RLS still decides which rows each query returns, and
+ * assignedLocationIds still bounds the properties.
  *
  * The workspace type is being extended with the same fields by another change (workspace
  * foundation). Until it is, `resolveDepartmentScope` derives them from the person's own
@@ -30,26 +47,33 @@ export function atLeast(level: WorkspaceLevel, min: WorkspaceLevel): boolean {
   return levelRank(level) >= levelRank(min);
 }
 
-/** Permissions that mean someone runs a team or a department (manage rights). */
-export const MANAGE_PERMISSIONS: readonly string[] = [
+/** Manage permissions held by people who run a property or a department (not by supervisors). */
+export const MANAGEMENT_PERMISSIONS: readonly string[] = [
   "org.manage",
   "people.manage",
   "staff.manage",
   "rota.manage",
-  "tasks.manage",
   "checklists.manage",
-  "incidents.manage",
-  "actions.resolve",
-  "actions.manage",
   "food_safety.manage",
   "maintenance.manage",
   "housekeeping.manage",
+];
+
+/**
+ * Lead (supervisor-grade) permissions: the supervisor template holds these. With reports.view
+ * they give department level at most, never management.
+ */
+export const LEAD_PERMISSIONS: readonly string[] = [
+  "tasks.manage",
+  "incidents.manage",
+  "actions.manage",
+  "actions.resolve",
   "briefings.publish",
   "handovers.acknowledge",
 ];
 
-/** Report or manage permissions: with access to every department, they make management. */
-export const MANAGEMENT_PERMISSIONS: readonly string[] = ["reports.view", ...MANAGE_PERMISSIONS];
+/** Required for any level above staff. */
+export const REPORTS_PERMISSION = "reports.view";
 
 const ALL_DEPARTMENT_PERMISSIONS = ["departments.access_all", "locations.access_all"];
 
@@ -73,14 +97,18 @@ export function deriveDepartmentScope(
   const departmentIds = new Set(
     assignments.map((a) => a.department_id).filter((d): d is string => Boolean(d)),
   );
+  const unscopedAssignment = assignments.some((a) => a.department_id === null);
   const allDepartments =
-    ALL_DEPARTMENT_PERMISSIONS.some((p) => permissions.has(p)) ||
-    assignments.some((a) => a.department_id === null);
-  const reportsOrManages = MANAGEMENT_PERMISSIONS.some((p) => permissions.has(p));
+    ALL_DEPARTMENT_PERMISSIONS.some((p) => permissions.has(p)) || unscopedAssignment;
+  // Not limited to departments: departments.access_all alone does not count (decision I1).
+  const unscoped = permissions.has("locations.access_all") || unscopedAssignment;
+  const reports = permissions.has(REPORTS_PERMISSION);
+  const manages = MANAGEMENT_PERMISSIONS.some((p) => permissions.has(p));
+  const leads = manages || LEAD_PERMISSIONS.some((p) => permissions.has(p));
   const workspaceLevel: WorkspaceLevel =
-    allDepartments && reportsOrManages
+    reports && manages && unscoped
       ? "management"
-      : reportsOrManages && departmentIds.size > 0
+      : reports && leads && (departmentIds.size > 0 || unscoped)
         ? "department"
         : "staff";
   return {

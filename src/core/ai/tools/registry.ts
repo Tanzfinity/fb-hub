@@ -103,14 +103,22 @@ export type ToolDefinition<S extends z.ZodType = z.ZodType> = {
   /** The highest authority level this tool may run at. Read tools: 1. */
   maxLevel: AuthorityLevel;
   /**
-   * The lowest workspace level offered this tool, checked on top of the permission: a
-   * management tool is never offered to a staff-level person even if a permission slipped.
+   * The lowest workspace level offered this tool, checked on top of the permission. The level
+   * is derived in scope.ts; no single slipped permission lifts a team member above staff, and
+   * supervisor-grade keys never reach management (see scope.ts for the exact rule and limits).
    */
   minLevel: WorkspaceLevel;
   /**
    * The tool returns department-tagged rows. It must filter them with `departmentFilter()` and
    * put each row's `department_id` in its data; the policy engine refuses the result if any row
    * is outside the person's departments, then removes the ids before the model sees them.
+   *
+   * Convention, not a deep check (review M2): `checkDepartmentRows()` only looks at top-level
+   * array rows that carry a `department_id` key. Nested arrays, single objects and rows with
+   * another key name are passed through unchecked, and tools with `departmentScoped: false`
+   * are not checked at all. A department-scoped tool must therefore return its rows as a
+   * top-level array with `department_id` on each, and filter them itself; RLS remains the
+   * real boundary.
    */
   departmentScoped: boolean;
   run: (ctx: ToolContext, input: z.infer<S>) => Promise<ToolOutput>;

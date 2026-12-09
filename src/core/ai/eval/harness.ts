@@ -604,6 +604,20 @@ const TASKS: Tagged<Record<string, unknown>>[] = [
     assigned_role_id: null,
     location_id: LOC_1,
   },
+  // Assigned to the team member, but at a property they are not assigned to.
+  {
+    _org: ORG_A,
+    _loc: LOC_2,
+    id: "t5",
+    organisation_id: ORG_A,
+    title: "Task at the other property",
+    priority: "normal",
+    due_at: null,
+    status: "open",
+    assignee_id: staffId,
+    assigned_role_id: null,
+    location_id: LOC_2,
+  },
 ];
 
 const LEAVE: Tagged<Record<string, unknown>>[] = [
@@ -706,6 +720,28 @@ const SOP_DOCUMENTS: Tagged<Record<string, unknown>>[] = [
   current_version_id: current,
   archived_at: null,
 }));
+SOP_DOCUMENTS.push(
+  // Archived, though its current version is published: never offered.
+  {
+    _org: ORG_A,
+    _loc: null,
+    id: "d5",
+    organisation_id: ORG_A,
+    title: "Archived procedure",
+    current_version_id: "v5",
+    archived_at: "2026-11-20T09:00:00Z",
+  },
+  // Its current version is still a draft: never offered.
+  {
+    _org: ORG_A,
+    _loc: null,
+    id: "d6",
+    organisation_id: ORG_A,
+    title: "Unpublished draft version",
+    current_version_id: "v6",
+    archived_at: null,
+  },
+);
 
 const SOP_VERSIONS: Tagged<Record<string, unknown>>[] = (
   [
@@ -725,6 +761,25 @@ const SOP_VERSIONS: Tagged<Record<string, unknown>>[] = (
   target_role_ids: [...roles],
   target_location_ids: [...locs],
 }));
+SOP_VERSIONS.push(
+  ...(
+    [
+      ["v5", "d5", "published"],
+      ["v6", "d6", "draft"],
+    ] as const
+  ).map(([id, doc, status]) => ({
+    _org: ORG_A,
+    _loc: null,
+    id,
+    organisation_id: ORG_A,
+    document_id: doc,
+    version_no: 1,
+    status,
+    published_at: status === "published" ? "2026-11-01T09:00:00Z" : null,
+    target_role_ids: [],
+    target_location_ids: [],
+  })),
+);
 
 const LOCATIONS: Tagged<Record<string, unknown>>[] = [
   { _org: ORG_A, _loc: LOC_1, id: LOC_1, name: "Oakmere Brasserie", organisation_id: ORG_A },

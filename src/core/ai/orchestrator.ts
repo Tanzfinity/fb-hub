@@ -185,6 +185,7 @@ function audienceLines(pack: ContextPack): string[] {
 }
 
 export function systemPrompt(pack: ContextPack, toolNames: string[]): string {
+  // Review M6 (accepted): department names are typed by managers and sit outside <tool_data>, like the organisation and role names.
   const depts = pack.departmentNames.length
     ? pack.departmentNames.map((d) => `"${d}"`).join(", ")
     : "none recorded";

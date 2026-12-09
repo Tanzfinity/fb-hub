@@ -214,7 +214,13 @@ export const myTasksTool = defineTool({
     const now = londonLocalToIso(`${scope.today}T00:00`)!;
     const tasks = rows
       .filter((t) => t.status === "open" && isOwnTask(scope, t))
-      .filter((t) => !t.location_id || !scope.locationId || t.location_id === scope.locationId)
+      // The property boundary always applies; a named property narrows it further.
+      .filter(
+        (t) =>
+          !t.location_id ||
+          (canUseLocation(scope, t.location_id) &&
+            (!scope.locationId || t.location_id === scope.locationId)),
+      )
       .sort(
         (a, b) =>
           (PRIORITY_ORDER[a.priority] ?? 9) - (PRIORITY_ORDER[b.priority] ?? 9) ||
@@ -357,13 +363,19 @@ export const myRequestsTool = defineTool({
 type SopVersionRow = {
   id: string;
   document_id: string;
+  status: string;
   version_no: number;
   published_at: string | null;
   target_role_ids: string[] | null;
   target_location_ids: string[] | null;
 };
 
-type SopDocumentRow = { id: string; title: string; current_version_id: string | null };
+type SopDocumentRow = {
+  id: string;
+  title: string;
+  current_version_id: string | null;
+  archived_at: string | null;
+};
 
 export const proceduresForMeTool = defineTool({
   name: "procedures_for_me",
@@ -392,7 +404,9 @@ export const proceduresForMeTool = defineTool({
     const [versionsRes, docsRes] = await Promise.all([
       ctx.db
         .from("sop_versions")
-        .select("id, document_id, version_no, published_at, target_role_ids, target_location_ids")
+        .select(
+          "id, document_id, status, version_no, published_at, target_role_ids, target_location_ids",
+        )
         .eq("organisation_id", scope.organisationId)
         .eq("status", "published")
         .order("document_id")
@@ -400,7 +414,7 @@ export const proceduresForMeTool = defineTool({
         .limit(1000),
       ctx.db
         .from("sop_documents")
-        .select("id, title, current_version_id")
+        .select("id, title, current_version_id, archived_at")
         .eq("organisation_id", scope.organisationId)
         .is("archived_at", null)
         .order("title")
@@ -420,9 +434,11 @@ export const proceduresForMeTool = defineTool({
         locs.some((l) => places.includes(l));
       return roleOk && locOk;
     };
-    const byId = new Map(versions.map((v) => [v.id, v]));
+    // Re-checked in code, not only in the query: published versions of live documents only.
+    const byId = new Map(versions.filter((v) => v.status === "published").map((v) => [v.id, v]));
     const needle = input.search?.toLowerCase() ?? null;
     const procedures = docs.flatMap((d) => {
+      if (d.archived_at) return [];
       const v = d.current_version_id ? byId.get(d.current_version_id) : undefined;
       if (!v || !forMe(v)) return [];
       if (needle && !d.title.toLowerCase().includes(needle)) return [];

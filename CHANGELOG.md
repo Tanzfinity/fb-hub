@@ -4,6 +4,14 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### AI Core: role-aware tools: 09/12/2026
+- The AI Core now knows each person's workspace level (management, department manager or staff) and departments, worked out from permissions and assignments (never role names). Management needs `reports.view`, a management-grade manage permission and no department limit; supervisor-grade keys give department level at most, so one permission granted by mistake never lifts a team member above staff.
+- Every AI tool declares a minimum level, checked on top of its permission. Labour and certificates are management only; the Action Centre, approvals and the food safety summary need department level.
+- Department-scoped tools stay inside the person's departments. A kitchen manager never sees the restaurant's issue reports; a result containing another department's row is refused. Known limit: a no-department assignment counts at all the person's properties (RLS still checks per property).
+- Four staff tools about the person only: my shifts (published, next 14 days, as announced), my tasks (within their properties), my requests (leave and availability, status as stored) and procedures for me (published, not archived, re-checked in code). They are tested but not switched on: that needs a migration listing them in the AI tool catalogue, and an owner decision. AI Core stays off and mock-only.
+- The assistant's instructions now include the person's level and department names; staff instructions state what they cannot see.
+- Tests: `src/core/ai/eval/role-aware.test.ts`, `src/core/ai/eval/role-level.test.ts`, `src/core/ai/scope.test.ts`. Docs: `docs/AI_CORE.md` (Role-aware AI), `docs/SECURITY.md` §1af.
+
 ### Housekeeping v0 (slices 1–2), switched off by default: 09/12/2026
 - New optional module **Housekeeping** (`housekeeping`, department-scoped): room types, rooms (bulk add), per-property settings, a live room board, room detail with history, cleaning and inspection workflow (optionally driven by Daily Operations "on demand" checklists), bulk assignment and priority, occupancy and out-of-service.
 - Permissions `housekeeping.view`, `housekeeping.clean`, `housekeeping.inspect`, `housekeeping.manage`. Per-property settings: inspection required (default on), occupancy editable by viewers (default off), check-in time (default 15:00, not yet used).

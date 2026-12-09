@@ -5,7 +5,7 @@ import { z } from "zod";
 import { asAnnounced } from "@/modules/rota/announced";
 import { composeStatements, payloadOf } from "../compose";
 import { systemPrompt, type ContextPack } from "../orchestrator";
-import { atLeast } from "../scope";
+import { atLeast, deriveDepartmentScope } from "../scope";
 import { copilotRegistry, OPERATIONAL_TOOLS } from "../tools/operational";
 import { permittedTools, runToolCall, staticRefusal } from "../tools/policy";
 import {
@@ -42,13 +42,21 @@ async function call(scope: ToolScope, registry: ToolRegistry, name: string, inpu
   return { rec, calls };
 }
 
-/** A staff-level person who, by mistake, holds every permission and module the owner has. */
+/**
+ * A team member who, by mistake, holds every permission the management tools check
+ * (reports.view, staff.view, assistant.copilot) and every module, with an assignment that has
+ * no department. The level is derived, never set by hand: without a manage permission they
+ * are still staff.
+ */
+const overPermittedPermissions = new Set(
+  [...PERSONAS.owner.permissions].filter(
+    (p) => !["rota.manage", "maintenance.manage", "incidents.manage"].includes(p),
+  ),
+);
 const overPermittedStaff: ToolScope = {
   ...PERSONAS.owner,
-  workspaceLevel: "staff",
-  allDepartments: false,
-  departmentIds: new Set([DEPT_KITCHEN]),
-  managedDepartmentIds: new Set(),
+  ...deriveDepartmentScope(overPermittedPermissions, [{ department_id: null }]),
+  permissions: overPermittedPermissions,
 };
 
 const MANAGEMENT_TOOLS = [
@@ -70,6 +78,7 @@ describe("Staff never get management tools, even if a permission slipped", () =>
   });
 
   it("they are not offered to a staff-level person holding every permission", () => {
+    expect(overPermittedStaff.workspaceLevel).toBe("staff");
     const offered = permittedTools(copilotRegistry(), overPermittedStaff, 1).map((t) => t.name);
     for (const name of MANAGEMENT_TOOLS) expect(offered).not.toContain(name);
     expect(offered.sort()).toEqual(["checklists_today", "incidents_open", "maintenance_open_jobs"]);
@@ -88,13 +97,16 @@ describe("Staff never get management tools, even if a permission slipped", () =>
   });
 
   it("department managers keep the department-level tools, not labour or certificates", () => {
+    // The owner's permissions without access to every property, assigned to the kitchen.
+    const permissions = new Set(
+      [...PERSONAS.owner.permissions].filter((p) => p !== "locations.access_all"),
+    );
     const deptManager: ToolScope = {
       ...PERSONAS.owner,
-      workspaceLevel: "department",
-      allDepartments: false,
-      departmentIds: new Set([DEPT_KITCHEN]),
-      managedDepartmentIds: new Set([DEPT_KITCHEN]),
+      ...deriveDepartmentScope(permissions, [{ department_id: DEPT_KITCHEN }]),
+      permissions,
     };
+    expect(deptManager.workspaceLevel).toBe("department");
     const offered = permittedTools(copilotRegistry(), deptManager, 1).map((t) => t.name);
     expect(offered).toContain("action_centre_items");
     expect(offered).toContain("approvals_waiting");
@@ -169,6 +181,30 @@ describe("Staff tools return only the asking person's records", () => {
       ]);
     });
 
+    it(`my_tasks: never a task at a property they are not assigned to, even with no property named (${mode.label})`, async () => {
+      const scope: ToolScope = { ...PERSONAS.staff, locationId: null };
+      const { db } = fakeDb(scope, { ignoreFilters: mode.ignoreFilters });
+      const rec = await runToolCall({ scope, db }, registry, "my_tasks", {}, 1, () => "S1");
+      if (rec.result.status !== "ok") throw new Error("not ok");
+      expect(JSON.stringify(rec.result.data)).not.toContain("Task at the other property");
+      expect(rec.result.data.open_tasks).toBe(2);
+    });
+
+    it(`procedures_for_me: never an archived document or a draft current version (${mode.label})`, async () => {
+      const { db } = fakeDb(PERSONAS.staff, { ignoreFilters: mode.ignoreFilters });
+      const rec = await runToolCall(
+        { scope: PERSONAS.staff, db },
+        registry,
+        "procedures_for_me",
+        {},
+        1,
+        () => "S1",
+      );
+      if (rec.result.status !== "ok") throw new Error("not ok");
+      const titles = (rec.result.data.procedures as { title: string }[]).map((p) => p.title);
+      expect(titles).toEqual(["Opening the kitchen"]);
+    });
+
     it(`my_requests: own requests, no notes, manager-recorded absences left out (${mode.label})`, async () => {
       const { db } = fakeDb(PERSONAS.staff, { ignoreFilters: mode.ignoreFilters });
       const rec = await runToolCall(
@@ -237,6 +273,32 @@ describe("Staff tools return only the asking person's records", () => {
   });
 
   it("shift announcement logic matches the rota module's", () => {
+    // Every shift column differs between the row and the announced version, so a field the
+    // rota module announces but the copy does not (or the reverse) makes this fail.
+    const everyField = {
+      id: "z",
+      location_id: null,
+      membership_id: "a",
+      department_id: "dept-now",
+      starts_at: "2026-12-09T08:00:00Z",
+      ends_at: "2026-12-09T16:00:00Z",
+      break_minutes: 30,
+      role_label: "Now",
+      notes: "Now",
+      is_training: false,
+      changed_since_publish: true,
+      published_version: {
+        membership_id: "b",
+        department_id: "dept-then",
+        starts_at: "2026-12-09 09:00:00+00",
+        ends_at: "2026-12-09 17:00:00+00",
+        break_minutes: 45,
+        role_label: "Then",
+        notes: "Then",
+        is_training: true,
+      },
+    };
+    expect(announcedShift(everyField)).toEqual(asAnnounced(everyField));
     const rows = [
       {
         id: "x",
