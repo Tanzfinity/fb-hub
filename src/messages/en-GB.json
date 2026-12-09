@@ -3207,7 +3207,19 @@
       "under18": "Under 18",
       "under16": "Under 16",
       "timeOff": "{time} off",
-      "barBreak": "{worked} + {brk} break"
+      "barBreak": "{worked} + {brk} break",
+      "rowAdd": {
+        "button": "Add shift for {name}",
+        "title": "Another shift for {name} · {day}",
+        "start": "Start",
+        "end": "Finish",
+        "break": "Break (minutes)",
+        "department": "Department",
+        "noDepartment": "No department",
+        "overnight": "Finishes the next morning.",
+        "cancel": "Cancel",
+        "check": "Check and save"
+      }
     },
     "print": {
       "title": "Print the rota",

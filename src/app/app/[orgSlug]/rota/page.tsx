@@ -33,6 +33,7 @@ import { AddShiftPanel } from "@/modules/rota/components/add-shift-panel";
 import { ShiftForm } from "@/modules/rota/components/shift-form";
 import { TemplatesPanel } from "@/modules/rota/components/templates-panel";
 import { DayView } from "@/modules/rota/components/day-view";
+import { RowAddShift } from "@/modules/rota/components/row-add-shift";
 import { DAY_SORTS, type DaySort } from "@/modules/rota/day-rows";
 import { StaffingChart } from "@/modules/rota/components/staffing-chart";
 import { AssignOpenShift } from "@/modules/rota/components/assign-open-shift";
@@ -657,6 +658,28 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
             sortHref={(x) => link({ dsort: x })}
             bands={manager ? data.bands : []}
             warnings={manager ? shiftWarnings : {}}
+            rowAction={
+              manager && !calendar.locked
+                ? (r, track) => (
+                    <RowAddShift
+                      orgSlug={slug}
+                      locationId={current.id}
+                      week={monday}
+                      day={selectedDay}
+                      dayLabel={dayLabel(selectedDay)}
+                      membershipId={r.membershipId!}
+                      name={r.name}
+                      fromHour={track.from}
+                      toHour={track.to}
+                      departmentId={r.shifts[0].department_id}
+                      departments={data.plannable}
+                      requireDepartment={!data.scope.all}
+                      names={Object.fromEntries(name)}
+                      days={boardProps.days}
+                    />
+                  )
+                : undefined
+            }
             assign={
               manager
                 ? (s) => (

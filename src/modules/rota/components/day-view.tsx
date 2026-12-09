@@ -71,7 +71,7 @@ export async function DayView({
   /** Working-time messages by shift id (managers only). */
   warnings?: Record<string, string[]>;
   /** Managers: a control on each person's row, e.g. add a second shift. */
-  rowAction?: (row: DayRow) => ReactNode;
+  rowAction?: (row: DayRow, track: { from: number; to: number }) => ReactNode;
 }) {
   const t = await getTranslations("rota.view");
   const dept = new Map(departments.map((d) => [d.id, d]));
@@ -150,7 +150,7 @@ export async function DayView({
     return (
       <span
         key={`${a.id}-gap`}
-        className="absolute inset-y-0 flex items-center justify-center"
+        className="pointer-events-none absolute inset-y-0 flex items-center justify-center"
         style={{ left: pct(x), width: `calc(${pct(y)} - ${pct(x)})` }}
       >
         <span className="border-accent absolute inset-x-1 top-1/2 border-t-2 border-dashed" />
@@ -218,7 +218,7 @@ export async function DayView({
                   const d = first.department_id ? dept.get(first.department_id) : undefined;
                   const who = r.membershipId ? r.name || t("someone") : t("open");
                   const picker = !r.membershipId && assign ? assign(first) : null;
-                  const action = r.membershipId && rowAction ? rowAction(r) : null;
+                  const action = r.membershipId && rowAction ? rowAction(r, { from, to }) : null;
                   return (
                     <li
                       key={r.membershipId ?? first.id}
@@ -261,7 +261,6 @@ export async function DayView({
                             </span>
                           ) : null}
                           {picker}
-                          {action}
                         </span>
                       </div>
                       <div
@@ -277,6 +276,7 @@ export async function DayView({
                             aria-hidden
                           />
                         ))}
+                        {action}
                         {r.shifts.map((s, i) => [i > 0 ? gap(r.shifts[i - 1], s) : null, bar(s)])}
                       </div>
                     </li>
