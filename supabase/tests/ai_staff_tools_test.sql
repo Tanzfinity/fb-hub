@@ -40,7 +40,7 @@ begin
   select o, 'module', key, 'manual' from public.modules, unnest(array[org_a, org_b]) o
   where status = 'available';
   insert into public.organisation_modules (organisation_id, module_key)
-  values (org_a, 'assistant'), (org_b, 'assistant') on conflict do nothing;
+  values (org_a, 'assistant'), (org_b, 'assistant'), (org_a, 'rota'), (org_a, 'tasks') on conflict do nothing;
 
   perform set_config('request.jwt.claims', c_o, true);
   insert into public.roles (organisation_id, key, name) values (org_a, 'copilot_only_' || sfx, 'Copilot only')

@@ -76,7 +76,7 @@ begin
   if not ok then raise exception 'AI CORE TEST FAILED: C1 used the AI Core with the module off'; end if;
   npass := npass + 1;
   insert into public.organisation_modules (organisation_id, module_key)
-  values (org_a, 'assistant'), (org_b, 'assistant') on conflict do nothing;
+  values (org_a, 'assistant'), (org_b, 'assistant'), (org_a, 'daily_operations') on conflict do nothing;
 
   -- C2 Anon has nothing: no table privilege and no function
   if has_table_privilege('anon', 'public.ai_runs', 'select')

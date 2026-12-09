@@ -1,7 +1,13 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { deriveDepartmentScope, type AssignmentRow } from "../scope";
+import {
+  deriveDepartmentScope,
+  LEAD_PERMISSIONS,
+  MANAGEMENT_PERMISSIONS,
+  REPORTS_PERMISSION,
+  type AssignmentRow,
+} from "../scope";
 import { assistantRegistry } from "../tools/assistant-registry";
 import { OPERATIONAL_TOOLS } from "../tools/operational";
 import { permittedTools, runToolCall } from "../tools/policy";
@@ -144,5 +150,30 @@ describe("The database's tool list names the staff tools (migration 202612104000
       );
     }
     expect(rows.size).toBe(STAFF_TOOLS.length + OPERATIONAL_TOOLS.length);
+  });
+});
+
+describe("The database checks modules and level like the code (migration 20261210400100)", () => {
+  const sql = readFileSync(
+    join(process.cwd(), "supabase/migrations/20261210400100_ai_core_tool_level_modules.sql"),
+    "utf8",
+  );
+  const list = (s: string) => [...s.matchAll(/'([a-z_.]+)'/g)].map((m) => m[1]);
+
+  it("each tool's modules in the database match the registry", () => {
+    const rows = new Map(
+      [...sql.matchAll(/\('([a-z_]+)', array\[([^\]]*)\]/g)].map((m) => [m[1], list(m[2])]),
+    );
+    for (const t of [...STAFF_TOOLS, ...OPERATIONAL_TOOLS]) {
+      expect(rows.get(t.name), t.name).toEqual([...t.modules]);
+    }
+    expect(rows.size).toBe(STAFF_TOOLS.length + OPERATIONAL_TOOLS.length);
+  });
+
+  it("the level helper uses the same key lists as deriveDepartmentScope", () => {
+    const arrays = [...sql.matchAll(/unnest\(array\[([^\]]*)\]\) k/g)].map((m) => list(m[1]));
+    expect(arrays).toEqual([[...MANAGEMENT_PERMISSIONS], [...LEAD_PERMISSIONS]]);
+    expect(sql).toContain(`has_permission(p_organisation_id, '${REPORTS_PERMISSION}')`);
+    expect(sql).toContain("has_permission(p_organisation_id, 'locations.access_all')");
   });
 });
