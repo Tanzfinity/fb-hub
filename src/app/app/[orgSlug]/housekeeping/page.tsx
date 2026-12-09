@@ -136,13 +136,17 @@ export default async function HousekeepingBoardPage({
               const id = `hk-group-${i}`;
               return (
                 <section
-                  key={g.label ?? "none"}
+                  key={`${g.kind ?? "none"}:${g.label ?? ""}`}
                   aria-labelledby={id}
                   className="flex flex-col gap-3"
                 >
                   <SectionHeading
                     id={id}
-                    title={g.label ? t("group", { label: g.label }) : t("noFloor")}
+                    title={
+                      g.kind === "floor" && g.label
+                        ? t("group", { label: g.label })
+                        : (g.label ?? t("noFloor"))
+                    }
                     count={g.rooms.length}
                   />
                   <ListRows>

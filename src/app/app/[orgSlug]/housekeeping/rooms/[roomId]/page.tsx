@@ -203,7 +203,7 @@ export default async function RoomPage({
             )
           ) : null}
 
-          {status.cleanliness === "in_progress" && canWork ? (
+          {status.cleanliness === "in_progress" && inService && canWork ? (
             run && runOpen ? (
               <RunCard
                 title={t("room.cleaningChecklist")}
@@ -258,30 +258,28 @@ export default async function RoomPage({
                   ) : (
                     <Alert tone="info">{t("room.checklistNoAccess")}</Alert>
                   )
+                ) : type?.inspect_template_id && ws.enabledModules.has("daily_operations") ? (
+                  // The room type has an inspection checklist: the room passes only through it.
+                  <ActionForm action={startInspection}>
+                    <input type="hidden" name="orgSlug" value={slug} />
+                    <input type="hidden" name="roomId" value={room.id} />
+                    <ClientIdField />
+                    <SubmitButton variant="accent" className="w-full sm:w-auto sm:self-start">
+                      <ClipboardCheck aria-hidden />
+                      {t("room.openInspection")}
+                    </SubmitButton>
+                  </ActionForm>
                 ) : (
-                  <div className="flex flex-col gap-3 sm:flex-row">
-                    {type?.inspect_template_id && ws.enabledModules.has("daily_operations") ? (
-                      <ActionForm action={startInspection}>
-                        <input type="hidden" name="orgSlug" value={slug} />
-                        <input type="hidden" name="roomId" value={room.id} />
-                        <ClientIdField />
-                        <SubmitButton variant="secondary" className="w-full sm:w-auto">
-                          <ClipboardCheck aria-hidden />
-                          {t("room.openInspection")}
-                        </SubmitButton>
-                      </ActionForm>
-                    ) : null}
-                    <ActionForm action={inspectRoom}>
-                      <input type="hidden" name="orgSlug" value={slug} />
-                      <input type="hidden" name="roomId" value={room.id} />
-                      <input type="hidden" name="passed" value="1" />
-                      <ClientIdField />
-                      <SubmitButton variant="accent" className="w-full sm:w-auto">
-                        <CheckCircle2 aria-hidden />
-                        {t("room.passInspection")}
-                      </SubmitButton>
-                    </ActionForm>
-                  </div>
+                  <ActionForm action={inspectRoom}>
+                    <input type="hidden" name="orgSlug" value={slug} />
+                    <input type="hidden" name="roomId" value={room.id} />
+                    <input type="hidden" name="passed" value="1" />
+                    <ClientIdField />
+                    <SubmitButton variant="accent" className="w-full sm:w-auto sm:self-start">
+                      <CheckCircle2 aria-hidden />
+                      {t("room.passInspection")}
+                    </SubmitButton>
+                  </ActionForm>
                 )}
                 <ActionForm action={inspectRoom}>
                   <input type="hidden" name="orgSlug" value={slug} />

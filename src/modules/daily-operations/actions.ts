@@ -14,6 +14,7 @@ import {
 import { getWorkspace, requirePermission } from "@/core/tenancy";
 import { uuidSchema } from "@/core/schemas";
 import { londonToday } from "@/core/time";
+import { safeReturnTo } from "./return-to";
 import { checklistTemplateSchema, responseSchema, type ResponseInput } from "./schemas";
 
 const NS = "checklists";
@@ -218,11 +219,9 @@ export async function completeRun(_: ActionResult, fd: FormData) {
       if (!data?.length) return invalidInput();
       // A page that embeds the runner (a room's cleaning checklist) can ask to come back to
       // itself; only a plain path inside this workspace is accepted.
-      const returnTo = String(fd.get("returnTo") ?? "");
       destination =
-        returnTo.startsWith(`${base}/`) && /^\/app\/[a-z0-9-]+(\/[A-Za-z0-9-]+)+$/.test(returnTo)
-          ? returnTo
-          : `${base}/checklists/runs/${runId.data}`;
+        safeReturnTo(String(fd.get("returnTo") ?? ""), base) ??
+        `${base}/checklists/runs/${runId.data}`;
     },
   );
   if (destination && result.status === "success") redirect(destination);

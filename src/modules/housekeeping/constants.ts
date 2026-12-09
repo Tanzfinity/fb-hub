@@ -114,18 +114,31 @@ export function sortRooms<T extends BoardRoom>(rooms: T[]): T[] {
   );
 }
 
-/** Rooms grouped by floor (or area when there is no floor), groups in natural order. */
-export function groupRooms<T extends BoardRoom>(
-  rooms: T[],
-): { label: string | null; rooms: T[] }[] {
-  const groups = new Map<string, T[]>();
+export type RoomGroup<T> = {
+  /** "floor" for a floor, "area" for an area (no floor), null for rooms with neither. */
+  kind: "floor" | "area" | null;
+  label: string | null;
+  rooms: T[];
+};
+
+/**
+ * Rooms grouped by floor (or area when there is no floor): floors first, then areas, then
+ * rooms with neither, each in natural order.
+ */
+export function groupRooms<T extends BoardRoom>(rooms: T[]): RoomGroup<T>[] {
+  const groups = new Map<string, RoomGroup<T>>();
   for (const r of rooms) {
-    const key = r.floor ?? r.zone ?? "";
-    groups.set(key, [...(groups.get(key) ?? []), r]);
+    const kind = r.floor ? "floor" : r.zone ? "area" : null;
+    const label = r.floor ?? r.zone ?? null;
+    const key = `${kind ?? ""}:${label ?? ""}`;
+    const group = groups.get(key) ?? { kind, label, rooms: [] };
+    group.rooms.push(r);
+    groups.set(key, group);
   }
-  return [...groups.entries()]
-    .sort(([a], [b]) => (a === "" ? 1 : b === "" ? -1 : compareRoomNumbers(a, b)))
-    .map(([label, rs]) => ({ label: label || null, rooms: rs }));
+  const rank = (g: RoomGroup<T>) => (g.kind === "floor" ? 0 : g.kind === "area" ? 1 : 2);
+  return [...groups.values()].sort(
+    (a, b) => rank(a) - rank(b) || compareRoomNumbers(a.label ?? "", b.label ?? ""),
+  );
 }
 
 /** Counts for the board's summary. */

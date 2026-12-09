@@ -81,6 +81,17 @@ describe("sortRooms and groupRooms", () => {
       room({ number: "G1", zone: "Garden" }),
     ]);
     expect(groups.map((g) => g.label)).toEqual(["1", "2", "Garden", null]);
+    expect(groups.map((g) => g.kind)).toEqual(["floor", "floor", "area", null]);
+  });
+  it("keeps a floor and an area with the same name apart", () => {
+    const groups = groupRooms([
+      room({ number: "1", zone: "2" }),
+      room({ number: "2", floor: "2" }),
+    ]);
+    expect(groups.map((g) => [g.kind, g.label])).toEqual([
+      ["floor", "2"],
+      ["area", "2"],
+    ]);
   });
   it("compares numbers naturally", () => {
     expect(compareRoomNumbers("2", "10")).toBeLessThan(0);
