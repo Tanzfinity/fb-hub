@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Showcase demo: qualifications and housekeeping: 10/12/2026
+- The Oakmere showcase demo now shows competency compliance: seven qualification types (Level 2 and Level 3 Food Safety and Hygiene, Allergen Awareness, Personal Licence, Emergency First Aid at Work, Fire Marshal, Manual Handling), required by role and department, with certificates for the demo staff: most in date, a few expiring within 30 days, two expired and two missing, so the compliance page and the Action Centre show each case.
+- The demo hotel now has a housekeeping room board: four room types and 40 rooms over four floors, rooms assigned to five room attendants, early arrivals raised in priority, rooms dirty, being cleaned, clean awaiting inspection and inspected, one sent back with a note, two out of order and one out of service. Everything goes through the module's own functions, with a dated history.
+- Migrations 20261210300000–20261210300100. Builder steps 25 and 26 are skipped with a warning if they fail.
+
 ### Housekeeping v0 (slices 1–2), switched off by default: 09/12/2026
 - New optional module **Housekeeping** (`housekeeping`, department-scoped): room types, rooms (bulk add), per-property settings, a live room board, room detail with history, cleaning and inspection workflow (optionally driven by Daily Operations "on demand" checklists), bulk assignment and priority, occupancy and out-of-service.
 - Permissions `housekeeping.view`, `housekeeping.clean`, `housekeeping.inspect`, `housekeeping.manage`. Per-property settings: inspection required (default on), occupancy editable by viewers (default off), check-in time (default 15:00, not yet used).
