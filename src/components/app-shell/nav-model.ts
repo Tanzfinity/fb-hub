@@ -57,6 +57,8 @@ export function navItemsFor(input: {
   approver: boolean;
   approvalsBadge?: number;
   seeSettings: boolean;
+  /** The person has at least one department page to open (hasDepartmentPages). */
+  departments?: boolean;
   t: (key: string) => string;
 }): PlacedItem[] {
   const { base, modules: m, can, t } = input;
@@ -98,6 +100,13 @@ export function navItemsFor(input: {
     });
   // The Action Centre is core: always there.
   add("operations", { href: `${base}/actions`, label: t("actions"), icon: "actions" });
+  // One workspace page per department the person can open (core: no module).
+  if (input.departments)
+    add("operations", {
+      href: `${base}/departments`,
+      label: t("departments"),
+      icon: "departments",
+    });
   if (m.has("sop_library"))
     add("operations", {
       href: `${base}/sops`,
@@ -113,6 +122,9 @@ export function navItemsFor(input: {
       icon: "rota",
       exclude: [`${base}/rota/timesheets`, `${base}/rota/clocking`],
     });
+  // Everyone on the rota asks for leave and sets unavailability on their own requests page.
+  if (m.has("rota"))
+    add("people", { href: `${base}/requests`, label: t("requests"), icon: "requests" });
   if (m.has("time_attendance") && can("time.clock"))
     add("people", { href: `${base}/clock`, label: t("clock"), icon: "clock" });
   if (m.has("time_attendance") && can("time.manage"))

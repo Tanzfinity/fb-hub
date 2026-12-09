@@ -4,6 +4,8 @@ import {
   flattenNav,
   isNavItemActive,
   NAV_GROUPS,
+  navItemsFor,
+  shapeNav,
   type NavGroupKey,
   type NavModel,
 } from "./nav-model";
@@ -64,6 +66,7 @@ const FIXTURES: Record<
       "/actions",
       "/sops",
       "/rota",
+      "/requests",
       "/clock",
       "/rota/timesheets",
       "/staff",
@@ -79,7 +82,7 @@ const FIXTURES: Record<
       "/settings/locations",
       "/settings",
     ],
-    added: ["/checklists", "/handovers", "/actions"],
+    added: ["/checklists", "/handovers", "/actions", "/requests"],
   },
   "(b) frontline staff with a few modules": {
     fixture: NAV_FIXTURES["(b) frontline staff with a few modules"],
@@ -102,18 +105,19 @@ const FIXTURES: Record<
       "/actions",
       "/sops",
       "/rota",
+      "/requests",
       "/clock",
       "/allergens",
       "/stock",
       "/tasks",
     ],
-    added: ["/checklists", "/actions"],
+    added: ["/checklists", "/actions", "/requests"],
   },
   "(c) events on, no events permission": {
     fixture: NAV_FIXTURES["(c) events on, no events permission"],
     before: ["/", "/today", "/actions", "/rota", "/events"],
-    after: ["/", "/today", "/actions", "/rota", "/events"],
-    added: [],
+    after: ["/", "/today", "/actions", "/rota", "/requests", "/events"],
+    added: ["/requests"],
   },
   "(d) time_attendance without rota": {
     fixture: NAV_FIXTURES["(d) time_attendance without rota"],
@@ -153,8 +157,11 @@ const FIXTURES: Record<
   },
 };
 
-/** The only pages allowed to be new: the split-out parts of the old combined items. */
-const SPLIT_OUT = ["/tasks", "/checklists", "/actions", "/handovers"];
+/**
+ * The only pages allowed to be new: the split-out parts of the old combined items, and the
+ * role-based workspace pages (09/12/2026): My requests and Departments.
+ */
+const SPLIT_OUT = ["/tasks", "/checklists", "/actions", "/handovers", "/requests", "/departments"];
 
 const rel = (href: string) => (href === base ? "/" : href.slice(base.length));
 const hrefsOf = (model: NavModel) => flattenNav(model).map((i) => rel(i.href));
@@ -230,7 +237,7 @@ describe("navigation model", () => {
     expect(groups.map((g) => labels(g.items))).toEqual([
       ["briefings", "today", "managerAssistant"],
       ["checklists", "handovers", "issues", "actions", "sops"],
-      ["rota", "clock", "timesheets", "staff"],
+      ["rota", "requests", "clock", "timesheets", "staff"],
       ["allergens", "stock", "events"],
       ["foodSafety", "audits"],
     ]);
@@ -246,14 +253,37 @@ describe("navigation model", () => {
     expect(labels(model.footer)).toEqual(["properties", "settings", "help"]);
   });
 
-  it("renders a group with one page as a link", () => {
+  it("renders a group with one page as a link (Rota and My requests make People a group)", () => {
     const model = build(FIXTURES["(c) events on, no events permission"].fixture);
-    expect(model.entries.every((e) => e.kind === "link")).toBe(true);
-    expect(model.entries.map((e) => e.kind === "link" && rel(e.item.href))).toEqual([
+    expect(model.entries.map((e) => (e.kind === "link" ? rel(e.item.href) : e.key))).toEqual([
       "/today",
       "/actions",
-      "/rota",
+      "people",
       "/events",
+    ]);
+  });
+
+  it("adds Departments to Operations only for people with a department page", () => {
+    const fixture = FIXTURES["(e) one module only"].fixture;
+    expect(hrefsOf(build(fixture))).not.toContain("/departments");
+    const withDepts = shapeNav(
+      navItemsFor({
+        base,
+        modules: new Set(fixture.modules),
+        can: () => false,
+        frontline: true,
+        approver: false,
+        seeSettings: false,
+        departments: true,
+        t: (k) => k,
+      }),
+      groupLabels,
+    );
+    const ops = withDepts.entries.find((e) => e.key === "operations");
+    expect(ops?.kind === "group" && ops.items.map((i) => rel(i.href))).toEqual([
+      "/checklists",
+      "/actions",
+      "/departments",
     ]);
   });
 

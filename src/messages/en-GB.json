@@ -477,7 +477,13 @@
       "opensInNewTab": "(opens in a new tab)",
       "mainLabel": "Main",
       "managerAssistant": "Manager Assistant",
-      "housekeeping": "Housekeeping"
+      "housekeeping": "Housekeeping",
+      "home": "Home",
+      "myShifts": "My shifts",
+      "requestsTab": "Requests",
+      "clockTab": "Clock",
+      "requests": "My requests",
+      "departments": "Departments"
     },
     "allLocations": "All properties",
     "noLocations": "No properties yet",
@@ -2167,7 +2173,16 @@
     "clockKiosk": "Use the tablet at your property",
     "clockQr": "Scan the QR code at your property",
     "clockOpen": "Open",
-    "loadFailed": "Some of this page couldn't be loaded just now, so it may be incomplete. Refresh the page to try again."
+    "loadFailed": "Some of this page couldn't be loaded just now, so it may be incomplete. Refresh the page to try again.",
+    "cardFailed": "This card couldn't be loaded just now. Refresh the page to try again.",
+    "nextShifts": "Your next shifts",
+    "toAcknowledge": "{count, plural, one {# to acknowledge} other {# to acknowledge}}",
+    "myRequests": "My requests",
+    "requestsWaiting": "{count, plural, one {# request open} other {# requests open}}",
+    "requestsNoneWaiting": "Nothing waiting for a decision",
+    "requestsNextLeave": "Next time off {date}",
+    "procedures": "Procedures for you",
+    "noProcedures": "No procedures for your role yet."
   },
   "me": {
     "title": "Me",
@@ -2187,6 +2202,31 @@
       "share": "Share",
       "saved": "Birthday shared.",
       "removed": "Birthday removed."
+    },
+    "myRecord": {
+      "title": "My record",
+      "hint": "What your business holds about your work here. Ask your manager if something is wrong.",
+      "loadFailed": "Some of your record couldn't be loaded just now. Refresh the page to try again.",
+      "email": "Email",
+      "phone": "Phone",
+      "role": "Role",
+      "positions": "Job positions",
+      "employment": "Employment type",
+      "started": "Started",
+      "lastDay": "Last day",
+      "whereIWork": "Where I work",
+      "noAssignments": "You're not assigned to a property yet.",
+      "wholeProperty": "Whole property",
+      "unknownPlace": "A property",
+      "unknownDept": "A department",
+      "primary": "Main",
+      "hrLink": "Pay, contract and other HR details (two-step sign-in)",
+      "qualificationsTitle": "Qualifications and certificates",
+      "qualificationsHint": "Qualifications your role or department needs, and the certificates on your record.",
+      "required": "Required for your role",
+      "certificates": "Certificates",
+      "noCertificates": "No certificates on your record yet.",
+      "expires": "Expires {date}"
     }
   },
   "push": {
@@ -8158,6 +8198,139 @@
       "restoreRoom": "Use this room again",
       "restoreRoomBody": "It goes back on the board as it was.",
       "retiredTitle": "No longer in use"
+    }
+  },
+  "workspaceCustomise": {
+    "open": "Customise",
+    "title": "Customise this page",
+    "intro": "Move cards up or down, or hide the ones you don't need. Only you see these changes, and you only ever see cards you have access to.",
+    "boardNote": "On phones the cards follow your order. On larger screens the overview keeps its layout; hidden cards are hidden everywhere.",
+    "save": "Save layout",
+    "cancel": "Cancel",
+    "reset": "Use the default layout",
+    "alwaysShown": "Always shown",
+    "hiddenBadge": "Hidden",
+    "moveUp": "Move {card} up",
+    "moveDown": "Move {card} down",
+    "hide": "Hide {card}",
+    "show": "Show {card}",
+    "saved": "Layout saved.",
+    "failed": "Your layout couldn't be saved. Try again.",
+    "dashboardCards": {
+      "header": "Greeting",
+      "assistant": "Manager Assistant",
+      "health": "Operational health",
+      "key_figures": "Key figures",
+      "priorities": "Key priorities",
+      "plan": "Today's plan",
+      "health_areas": "Health by area",
+      "covers_forecast": "Covers forecast",
+      "today_glance": "Today at a glance",
+      "checks_week": "Checks this week",
+      "rooms_week": "Rooms this week",
+      "needs_you_now": "Needs you now",
+      "calendar": "Calendar",
+      "food_safety": "Food safety",
+      "more": "More for today"
+    },
+    "staffCards": {
+      "report_issue": "Report an issue",
+      "clock": "Clock",
+      "next_shifts": "My next shifts",
+      "briefings": "Today's briefing",
+      "my_tasks": "My tasks",
+      "my_requests": "My requests",
+      "checks": "Today's checks",
+      "procedures": "Procedures for you",
+      "my_reports": "My reports",
+      "waiting": "Waiting for you"
+    },
+    "departmentCards": {
+      "manage": "Manage this department",
+      "on_shift": "On shift today",
+      "tasks": "Open tasks",
+      "briefings": "Today's briefings",
+      "issues": "Open issues",
+      "rooms": "Rooms",
+      "food_safety": "Food safety",
+      "allergens": "Allergens",
+      "stock": "Stock",
+      "events": "Events",
+      "procedures": "Procedures",
+      "tasksOwn": "Your tasks",
+      "issuesOwn": "Your issues"
+    }
+  },
+  "departmentPage": {
+    "title": "Department",
+    "indexTitle": "Departments",
+    "indexIntro": "Each department has its own page with the work that matters to it today.",
+    "allDepartments": "All departments",
+    "wholeBusiness": "Whole business",
+    "youRunThis": "You run this",
+    "noneTitle": "No departments to show",
+    "noneBody": "You're not assigned to a department yet. Ask your manager to add you to one.",
+    "noCards": "Nothing to show here yet with the modules switched on for you.",
+    "cardFailed": "This card couldn't be loaded just now. Refresh the page to try again.",
+    "seeAll": "See all",
+    "due": "Due {time}",
+    "manage": {
+      "title": "Manage this department",
+      "none": "Your permissions don't include any management pages for this department.",
+      "rota": "Plan the rota",
+      "approvals": "Approvals",
+      "tasks": "Tasks",
+      "briefing": "Publish a briefing",
+      "team": "Team",
+      "settings": "Department settings"
+    },
+    "onShift": {
+      "title": "On shift today",
+      "open": "Open the rota",
+      "empty": "Nobody is on the published rota for this department today.",
+      "people": "{count, plural, one {# person} other {# people}} on shift"
+    },
+    "tasks": {
+      "title": "Open tasks",
+      "empty": "No open tasks for this department that you can see.",
+      "titleOwn": "Your tasks",
+      "emptyOwn": "You have no open tasks in this department."
+    },
+    "briefings": {
+      "title": "Today's briefings",
+      "empty": "No briefing for this department today."
+    },
+    "issues": {
+      "title": "Open issues",
+      "empty": "No open issues for this department that you can see.",
+      "titleOwn": "Your issues",
+      "emptyOwn": "You have no open issues in this department."
+    },
+    "rooms": {
+      "title": "Rooms",
+      "count": "{count, plural, =0 {No rooms in this department} one {# room in this department} other {# rooms in this department}}"
+    },
+    "links": {
+      "foodSafety": {
+        "title": "Food safety",
+        "detail": "Temperatures, deliveries and cleaning records"
+      },
+      "allergens": {
+        "title": "Allergens",
+        "detail": "Approved dish information for the team"
+      },
+      "stock": {
+        "title": "Stock",
+        "detail": "Counts and stock levels"
+      },
+      "events": {
+        "title": "Events",
+        "detail": "Function sheets and upcoming events"
+      },
+      "procedures": {
+        "title": "Procedures",
+        "detail": "The business's published SOPs"
+      }
     }
   }
 }

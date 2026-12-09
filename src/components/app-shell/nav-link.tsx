@@ -35,6 +35,8 @@ import {
   Package,
   PartyPopper,
   Sparkles,
+  Network,
+  CalendarClock,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isNavItemActive } from "./nav-model";
@@ -71,6 +73,8 @@ const ICONS: Record<string, LucideIcon> = {
   events: PartyPopper,
   assistant: Sparkles,
   help: CircleHelp,
+  departments: Network,
+  requests: CalendarClock,
   // Navigation groups
   briefing: Megaphone,
   operations: ClipboardList,

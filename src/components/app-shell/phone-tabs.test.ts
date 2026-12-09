@@ -178,3 +178,70 @@ describe("the lit phone tab", () => {
     expect(activePhoneTab(tabs, "/account/security")).toBe(-1);
   });
 });
+
+describe("the staff tab set (workspace level staff)", () => {
+  const staffLabels: PhoneTabLabels = {
+    ...labels,
+    home: "Home",
+    myShifts: "My shifts",
+    requests: "Requests",
+    clock: "Clock",
+  };
+  const staffTabs = (fixture: Parameters<typeof buildNavFixture>[0]) =>
+    phoneTabs(buildNavFixture(fixture), base, staffLabels, { level: "staff" }).map(
+      (t) => `${t.label} ${rel(t.href)}`,
+    );
+
+  it("Home, My shifts, Tasks, Requests and More for staff on the rota", () => {
+    expect(staffTabs(NAV_FIXTURES["(b) frontline staff with a few modules"])).toEqual([
+      "Home /",
+      "My shifts /rota/me",
+      "Tasks /tasks",
+      "Requests /requests",
+      "More /more",
+    ]);
+  });
+
+  it("is chosen by the level: the same menu at management level is unchanged", () => {
+    const fixture = NAV_FIXTURES["(b) frontline staff with a few modules"];
+    const mgmt = phoneTabs(buildNavFixture(fixture), base, staffLabels, { level: "management" });
+    expect(mgmt.map((t) => t.label)).toEqual(["Overview", "Briefing", "Tasks", "Rota", "More"]);
+  });
+
+  it("without the rota: Home, Tasks, Briefing, Clock when they clock in, then More", () => {
+    expect(
+      staffTabs({
+        modules: ["tasks", "briefings", "time_attendance"],
+        perms: ["time.clock"],
+        frontline: true,
+        approver: false,
+        seeSettings: false,
+      }),
+    ).toEqual(["Home /", "Tasks /tasks", "Briefing /briefings", "Clock /clock", "More /more"]);
+  });
+
+  it("never offers Approvals to staff, and never more than five tabs", () => {
+    const tabs = phoneTabs(
+      buildNavFixture({ ...NAV_FIXTURES["(a) everything on, owner"] }),
+      base,
+      staffLabels,
+      { level: "staff" },
+    );
+    expect(tabs.length).toBeLessThanOrEqual(5);
+    expect(tabs.map((t) => t.label)).not.toContain("Approvals");
+  });
+
+  it("lights My shifts on rota sub-pages but not on Timesheets", () => {
+    const tabs = phoneTabs(
+      buildNavFixture(NAV_FIXTURES["(b) frontline staff with a few modules"]),
+      base,
+      staffLabels,
+      { level: "staff" },
+    );
+    const at = (path: string) => tabs[activePhoneTab(tabs, base + path)]?.label;
+    expect(at("/rota/me")).toBe("My shifts");
+    expect(at("/rota/leave")).toBe("My shifts");
+    expect(at("/rota/timesheets")).toBe("More");
+    expect(at("/requests/new")).toBe("Requests");
+  });
+});

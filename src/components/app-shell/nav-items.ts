@@ -1,6 +1,7 @@
 import "server-only";
 import { getTranslations } from "next-intl/server";
 import { can, canSeeSettings, isFrontline, type Workspace } from "@/core/tenancy";
+import { hasDepartmentPages } from "@/core/department-access";
 import { canApprove, countApprovals } from "@/components/approvals/approvals";
 import type { NavItem } from "./nav-link";
 import {
@@ -29,6 +30,7 @@ export async function buildNav(ws: Workspace): Promise<NavModel> {
     approver,
     approvalsBadge: approver ? ((await countApprovals(ws)) ?? undefined) : undefined,
     seeSettings: canSeeSettings(ws),
+    departments: hasDepartmentPages(ws),
     t: (key) => t(key as Parameters<typeof t>[0]),
   });
   return shapeNav(items, await navGroupLabels());

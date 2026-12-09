@@ -1,15 +1,19 @@
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { Skeleton } from "@/components/ui/feedback";
-import { getWorkspace, isFrontline } from "@/core/tenancy";
+import { getWorkspace } from "@/core/tenancy";
 import { getPropertyScope } from "@/core/properties";
 import { londonToday } from "@/core/time";
+import { editableLayout } from "@/core/workspace-customise";
+import { getPreference, getTemplate, layoutFor } from "@/core/workspace-prefs";
 import { cn } from "@/lib/utils";
 import { StaffHome } from "@/components/staff-home/staff-home";
+import { CustomiseBoard } from "@/components/workspace/customise-board";
+import { cardNames, customiseLabels } from "@/components/workspace/customise-labels";
 import { timeZone } from "@/i18n/request";
 import { DASHBOARD_CARDS, type DashCtx } from "./_dashboard/registry";
 import { parseMonth } from "./_dashboard/format";
-import { SKELETON } from "./_dashboard/layout";
+import { phoneOrderFor, SKELETON } from "./_dashboard/layout";
 import { OverviewGrid } from "./_dashboard/grid";
 
 function dayPeriod(date: Date): "morning" | "afternoon" | "evening" {
@@ -26,8 +30,9 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
   const workspace = await getWorkspace(orgSlug);
   const t = await getTranslations("app.dashboard");
 
-  // Frontline staff get their own phone-first home rather than the manager overview.
-  if (isFrontline(workspace)) {
+  // Staff (workspace level "staff", from permissions and assignments) get their own
+  // phone-first home built from cards rather than the manager overview.
+  if (workspace.workspaceLevel === "staff") {
     const firstName = (workspace.user.fullName ?? "").split(" ")[0] || workspace.user.email || "";
     const greeting = (
       <div className="flex flex-col gap-1">
@@ -43,21 +48,54 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
     return <StaffHome ws={workspace} greeting={greeting} />;
   }
 
-  const [scope, sp] = await Promise.all([getPropertyScope(workspace), searchParams]);
+  const [scope, sp, template, pref] = await Promise.all([
+    getPropertyScope(workspace),
+    searchParams,
+    getTemplate(workspace, "dashboard"),
+    getPreference(workspace, "dashboard"),
+  ]);
   const today = londonToday();
   const query: Record<string, string> = {};
   for (const [k, v] of Object.entries(sp)) if (k !== "month" && typeof v === "string") query[k] = v;
   const ctx: DashCtx = { ws: workspace, scope, today, month: parseMonth(sp.month, today), query };
-  const cards = DASHBOARD_CARDS.filter((c) => c.visible(ctx));
+  // Only cards the person's modules and permissions allow; their layout (or the business's
+  // template) can then hide or reorder them. The greeting band always stays, first.
+  const allowed = DASHBOARD_CARDS.filter((c) => c.visible(ctx));
+  const header = allowed.filter((c) => c.key === "header");
+  const custom = allowed.filter((c) => c.key !== "header");
+  const shown = layoutFor(custom, template, pref);
+  const phoneOrder = phoneOrderFor(
+    shown.map((c) => c.key),
+    template,
+    pref,
+  );
+  const tc = await getTranslations("workspaceCustomise");
+  const [labels, names] = await Promise.all([
+    customiseLabels(tc("boardNote")),
+    cardNames(
+      "dashboardCards",
+      custom.map((c) => c.key),
+    ),
+  ]);
 
   return (
-    <OverviewGrid
-      cards={cards}
-      render={(card) => (
-        <Suspense fallback={<Skeleton className={cn("w-full rounded-lg", SKELETON[card.key])} />}>
-          <card.Card ctx={ctx} />
-        </Suspense>
-      )}
-    />
+    <CustomiseBoard
+      orgSlug={workspace.organisation.slug}
+      surface="dashboard"
+      cards={editableLayout(custom, template, pref)}
+      names={names}
+      labels={labels}
+      placement="bottom"
+    >
+      <OverviewGrid
+        cards={[...header, ...shown]}
+        phoneOrder={phoneOrder}
+        render={(card) => (
+          <Suspense fallback={<Skeleton className={cn("w-full rounded-lg", SKELETON[card.key])} />}>
+            <card.Card ctx={ctx} />
+          </Suspense>
+        )}
+      />
+    </CustomiseBoard>
   );
 }
