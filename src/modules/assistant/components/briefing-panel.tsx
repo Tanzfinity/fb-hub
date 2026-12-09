@@ -7,6 +7,7 @@ import { ClipboardList, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
+import { SectionHeading } from "@/components/ui/section-heading";
 import type { ActionResult } from "@/core/action-result";
 import type { Answer } from "../constants";
 import { AnswerCard } from "./ask-panel";
@@ -28,9 +29,12 @@ export function BriefingPanel({
   return (
     <div className="flex flex-col gap-4">
       <Card>
-        <CardContent className="flex flex-col gap-3 pt-6">
-          <h2 className="text-lg font-extrabold tracking-tight">{t("briefingHeading")}</h2>
-          <p className="text-muted-foreground text-sm">{t("briefingHint")}</p>
+        <CardContent className="flex flex-col gap-4 pt-6">
+          <SectionHeading
+            title={t("briefingHeading")}
+            description={t("briefingHint")}
+            icon={ClipboardList}
+          />
           <form action={action}>
             <input type="hidden" name="orgSlug" value={orgSlug} />
             <BriefingButton label={t("briefingButton")} />
@@ -57,7 +61,13 @@ export function BriefingPanel({
 function BriefingButton({ label }: { label: string }) {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" variant="secondary" disabled={pending} aria-busy={pending}>
+    <Button
+      type="submit"
+      variant="secondary"
+      disabled={pending}
+      aria-busy={pending}
+      className="w-full sm:w-auto"
+    >
       {pending ? <Loader2 className="animate-spin" aria-hidden /> : <ClipboardList aria-hidden />}
       {label}
     </Button>

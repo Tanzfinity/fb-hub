@@ -1,4 +1,5 @@
 import * as React from "react";
+import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/form-controls";
 import { cn } from "@/lib/utils";
@@ -10,6 +11,54 @@ export function SparkMark() {
       <svg viewBox="0 0 24 24" className="fill-hero-foreground size-4" aria-hidden="true">
         <path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9z" />
       </svg>
+    </span>
+  );
+}
+
+/**
+ * The board's Manager Assistant mark (Overview card and the Assistant pages): a turquoise
+ * sparkle in a white circle with a soft ring. Decorative.
+ */
+export function AssistantMark({ className }: { className?: string }) {
+  return (
+    <span
+      className={cn(
+        "bg-surface text-accent-text ring-surface-muted inline-flex size-12 shrink-0 items-center justify-center rounded-full ring-[5px] md:size-16 md:ring-[6px]",
+        className,
+      )}
+    >
+      <Sparkles aria-hidden className="size-6 md:size-7" />
+    </span>
+  );
+}
+
+/**
+ * The board's mint waves in the bottom-right corner of a Manager Assistant card. Decorative;
+ * the card needs `relative isolate overflow-hidden`.
+ */
+export function AssistantWaves({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 640 120"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      focusable="false"
+      className={cn(
+        "pointer-events-none absolute right-0 bottom-0 -z-10 h-28 w-3/5 lg:h-full lg:w-1/2",
+        className,
+      )}
+    >
+      <path d="M90 120C220 70 330 20 460 30s140 30 180-10v100z" className="fill-ai-wave-1" />
+      <path d="M220 120c120-40 220-70 300-60s90 20 120 0v60z" className="fill-ai-wave-2" />
+    </svg>
+  );
+}
+
+/** The answer mode as a tint pill ("Practice mode" or "AI answers are on"), always in words. */
+export function ModePill({ label }: { label: string }) {
+  return (
+    <span className="bg-tint text-tint-foreground rounded-full px-2.5 py-0.5 text-xs font-bold">
+      {label}
     </span>
   );
 }

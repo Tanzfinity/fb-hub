@@ -7,14 +7,20 @@ import { BookOpen, CheckCircle2, Loader2, Send, ShieldAlert, Sparkles } from "lu
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
-import { AI_SURFACE, SparkMark } from "@/components/assistant/assistant-panel";
+import { AiLabel } from "@/components/assistant/ai-label";
+import {
+  AI_SURFACE,
+  AssistantMark,
+  AssistantWaves,
+  ModePill,
+} from "@/components/assistant/assistant-panel";
 import { Card, CardContent } from "@/components/ui/card";
 import { Alert, Badge } from "@/components/ui/feedback";
 import { Label, Textarea } from "@/components/ui/form-controls";
 import Link from "@/components/ui/link";
 import { cn } from "@/lib/utils";
 import type { ActionResult } from "@/core/action-result";
-import { MAX_QUESTION, type Answer } from "../constants";
+import { MAX_QUESTION, type Answer, type Mode } from "../constants";
 
 type Asked = { question: string; answer: Answer; at: number };
 
@@ -29,6 +35,7 @@ export function AskPanel({
   createTask,
   examples,
   banner,
+  mode,
   initialQuestion,
 }: {
   orgSlug: string;
@@ -36,8 +43,10 @@ export function AskPanel({
   ask: (state: ActionResult, fd: FormData) => Promise<ActionResult>;
   createTask?: (state: ActionResult, fd: FormData) => Promise<ActionResult>;
   examples: string[];
-  /** The mode note (`ModeBanner`), shown under the panel heading. */
+  /** The mode note (`ModeBanner` with `pill={false}`), shown under the panel heading. */
   banner?: React.ReactNode;
+  /** The answer mode, shown in words beside the title ("Practice mode"). */
+  mode?: Mode;
   /** A question from a link (`?q=`): it fills the box and is never sent by itself. */
   initialQuestion?: string;
 }) {
@@ -61,19 +70,39 @@ export function AskPanel({
 
   return (
     <div className="flex flex-col gap-6">
+      {/* The board's Manager Assistant card: assistant surface, mint waves, mark, AI chip and
+          the mode in words. The waves sit behind the content; the field and pills keep their own
+          backgrounds. */}
       <section
         aria-labelledby={headingId}
-        className={cn("flex flex-col gap-4 p-4 sm:p-6", AI_SURFACE)}
+        className={cn(
+          "shadow-card relative isolate flex flex-col gap-5 overflow-hidden p-4 sm:p-6",
+          AI_SURFACE,
+          "md:rounded-[24px]",
+        )}
       >
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-3">
-            <SparkMark />
-            <h2 id={headingId} className="text-lg font-extrabold tracking-tight">
-              {t("panelTitle")}
-            </h2>
+        <AssistantWaves className="lg:h-28 lg:w-2/5" />
+        <div className="flex min-w-0 items-center gap-4">
+          <AssistantMark />
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2
+                id={headingId}
+                className="text-[17px] font-semibold tracking-[-0.01em] md:text-2xl"
+              >
+                {t("panelTitle")}
+              </h2>
+              <AiLabel label={t("aiLabel")} />
+              {mode ? (
+                <ModePill
+                  label={mode === "live" ? t("banner.liveTitle") : t("banner.practiceTitle")}
+                />
+              ) : null}
+            </div>
           </div>
-          {banner}
         </div>
+        {/* Full width on phones; from 768px it lines up with the title beside the mark. */}
+        {banner ? <div className="-mt-2 md:-mt-4 md:pl-20">{banner}</div> : null}
         <form ref={formRef} action={action} className="flex flex-col gap-3">
           <input type="hidden" name="orgSlug" value={orgSlug} />
           <Label htmlFor={`ask-${kind}`}>
@@ -97,17 +126,17 @@ export function AskPanel({
             placeholder={kind === "sop" ? t("sop.placeholder") : t("copilot.placeholder")}
             aria-describedby={`ask-${kind}-hint`}
           />
-          <p id={`ask-${kind}-hint`} className="text-muted-foreground text-sm">
-            {t("enterHint", { max: MAX_QUESTION })}
-          </p>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p id={`ask-${kind}-hint`} className="text-muted-foreground text-sm">
+              {t("enterHint", { max: MAX_QUESTION })}
+            </p>
+            <SendButton label={t("send")} />
+          </div>
           {state.status === "error" && state.message ? (
             <Alert tone="danger" key={state.at}>
               {state.message}
             </Alert>
           ) : null}
-          <div className="flex flex-wrap items-center gap-2">
-            <AskButton label={t("ask")} />
-          </div>
         </form>
         {examples.length ? (
           <div className="flex flex-col gap-2">
@@ -137,10 +166,16 @@ export function AskPanel({
   );
 }
 
-function AskButton({ label }: { label: string }) {
+function SendButton({ label }: { label: string }) {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" variant="accent" disabled={pending} aria-busy={pending}>
+    <Button
+      type="submit"
+      variant="accent"
+      disabled={pending}
+      aria-busy={pending}
+      className="min-h-11 w-full shrink-0 sm:w-auto"
+    >
       {pending ? <Loader2 className="animate-spin" aria-hidden /> : <Send aria-hidden />}
       {label}
     </Button>
@@ -163,7 +198,7 @@ export function AnswerCard({
     <Card className={safety ? "border-warning/40" : undefined}>
       <CardContent className="flex flex-col gap-4 pt-6">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <p className="font-medium">{asked.question}</p>
+          <p className="min-w-0 flex-1 font-semibold break-words">{asked.question}</p>
           <Badge tone={a.mode === "live" ? "info" : "neutral"}>
             {a.mode === "live" ? t("modeLive") : t("modePractice")}
           </Badge>
@@ -176,7 +211,7 @@ export function AnswerCard({
             ))}
           </Alert>
         ) : (
-          <div className="flex flex-col gap-2">
+          <div className="flex max-w-[70ch] flex-col gap-2 text-base leading-7">
             {a.paragraphs.map((p, i) => (
               <p key={i}>{p}</p>
             ))}
@@ -220,7 +255,7 @@ export function AnswerCard({
                   {a.automation === "routine" ? (
                     s.taskId ? (
                       <Link
-                        className="text-success flex items-center gap-1 text-sm underline"
+                        className="text-success inline-flex min-h-11 items-center gap-1 text-sm underline"
                         href={`/app/${orgSlug}/tasks/${s.taskId}`}
                       >
                         <CheckCircle2 className="size-4" aria-hidden />
@@ -336,7 +371,7 @@ function CreateTaskButton({
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <input type="hidden" name="title" value={title} />
       <input type="hidden" name="detail" value={detail ?? ""} />
-      <SubmitButton size="sm" variant="secondary">
+      <SubmitButton size="sm" variant="secondary" className="h-11 sm:h-9">
         {t("suggested.create")}
       </SubmitButton>
     </ActionForm>

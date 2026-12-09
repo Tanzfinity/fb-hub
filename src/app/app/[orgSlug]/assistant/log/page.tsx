@@ -4,7 +4,7 @@ import { BookOpen, History, Sparkles } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { AssistantTabs } from "@/components/app-shell/section-tabs";
 import { ListRow, ListRows } from "@/components/ui/list-row";
-import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
+import { Alert, EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { displayName, listPeople } from "@/core/people";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
@@ -54,7 +54,7 @@ export default async function AssistantLogPage({
       <PageHeader title={t("title")} description={t("hint")} />
       <AssistantTabs ws={ws} />
       {error ? <Alert tone="danger">{t("loadError")}</Alert> : null}
-      {rows.length === 0 ? (
+      {error ? null : rows.length === 0 ? (
         <EmptyState icon={History} title={t("noneTitle")} body={t("none")} />
       ) : (
         <ListRows label={t("title")}>
@@ -77,7 +77,7 @@ export default async function AssistantLogPage({
               ]
                 .filter(Boolean)
                 .join(" · ")}
-              trailing={<Badge tone={OUTCOME_TONE[r.outcome]}>{t(`outcome.${r.outcome}`)}</Badge>}
+              status={{ label: t(`outcome.${r.outcome}`), tone: OUTCOME_TONE[r.outcome] }}
             />
           ))}
         </ListRows>

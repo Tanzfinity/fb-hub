@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { AssistantTabs } from "@/components/app-shell/section-tabs";
+import { Card, CardContent } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { askSop } from "@/modules/assistant/actions";
@@ -44,11 +45,16 @@ export default async function AssistantSopPage({
           kind="sop"
           ask={askSop}
           examples={[t("example1"), t("example2"), t("example3")]}
-          banner={<ModeBanner ws={ws} mode={settings.mode} />}
+          banner={<ModeBanner ws={ws} mode={settings.mode} pill={false} />}
+          mode={settings.mode}
           initialQuestion={linkedQuestion(sp.q)}
         />
       ) : (
-        <ModeBanner ws={ws} mode={settings.mode} />
+        <Card>
+          <CardContent className="pt-6">
+            <ModeBanner ws={ws} mode={settings.mode} />
+          </CardContent>
+        </Card>
       )}
     </div>
   );
