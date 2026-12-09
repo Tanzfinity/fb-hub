@@ -2535,7 +2535,8 @@
       "between": "from {from} to {to}",
       "from": "from {from}",
       "until": "until {to}",
-      "allDay": "all day"
+      "allDay": "all day",
+      "hours": "{hours, plural, one {# hour} other {# hours}}"
     },
     "events": {
       "submitted": "Sent",

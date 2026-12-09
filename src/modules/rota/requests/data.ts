@@ -37,6 +37,8 @@ export type RequestItem = MyRequest & {
   events: RequestEvent[];
   /** The latest open question from a manager, when the status is clarification_requested. */
   question: string | null;
+  /** Paid hours per day of a part-day leave request; null for a normal day or unavailability. */
+  hours: number | null;
 };
 
 type LeaveRow = {
@@ -52,6 +54,7 @@ type LeaveRow = {
   note: string | null;
   decision_note: string | null;
   recorded_by: string | null;
+  hours_per_day: number | null;
   created_at: string;
 };
 type AvailabilityRow = {
@@ -78,7 +81,7 @@ type EventRow = {
 };
 
 const LEAVE_COLUMNS =
-  "id, membership_id, leave_type_id, kind, starts_on, ends_on, start_time, end_time, status, note, decision_note, recorded_by, created_at";
+  "id, membership_id, leave_type_id, kind, starts_on, ends_on, start_time, end_time, status, note, decision_note, recorded_by, hours_per_day, created_at";
 const AVAILABILITY_COLUMNS =
   "id, membership_id, weekday, starts_on, ends_on, start_time, end_time, status, note, decision_note, created_at";
 const EVENT_COLUMNS = "id, request_id, event, note, internal, actor_membership_id, created_at";
@@ -126,6 +129,7 @@ function toItems(
       createdAt: l.created_at,
       events: byRequest.get(l.id) ?? [],
       question: question(l.id, l.status),
+      hours: l.hours_per_day === null ? null : Number(l.hours_per_day),
     })),
     ...availability.map((a) => ({
       id: a.id,
@@ -145,6 +149,7 @@ function toItems(
       createdAt: a.created_at,
       events: byRequest.get(a.id) ?? [],
       question: question(a.id, a.status),
+      hours: null,
     })),
   ].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }

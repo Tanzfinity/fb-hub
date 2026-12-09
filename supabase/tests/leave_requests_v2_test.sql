@@ -626,6 +626,63 @@ begin
   if n <> 0 or n2 < 4 then raise exception 'LEAVE REQUESTS V2 TEST FAILED: V23 manager titles (% name the type of %)', n, n2; end if;
   passed := passed + 1;
 
-  raise exception 'LEAVE REQUESTS V2 TESTS PASSED (%/23)', passed;
+  -- V24 Pay: a requester cannot set hours_per_day; a direct insert asking for 24 hours is stored
+  --     without them and pays the normal day (private.paid_leave_days)
+  n := round(private.leave_day_hours(ms) * 60)::int;
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  insert into public.leave_requests (organisation_id, leave_type_id, starts_on, ends_on, hours_per_day)
+  values (org_a, t_auto, d + 130, d + 130, 24) returning id into lv;
+  reset role;
+  if (select hours_per_day from public.leave_requests where id = lv) is not null
+     or (select status from public.leave_requests where id = lv) <> 'approved'
+     or (select minutes from private.paid_leave_days(org_a, d + 130, d + 130) where membership_id = ms) <> n then
+    raise exception 'LEAVE REQUESTS V2 TEST FAILED: V24 requester-set hours (% h, % min, normal day %)',
+      (select hours_per_day from public.leave_requests where id = lv),
+      (select minutes from private.paid_leave_days(org_a, d + 130, d + 130) where membership_id = ms), n;
+  end if;
+  passed := passed + 1;
+
+  -- V25 Pay: a 09:00–11:00 staff request stores 2 hours and pays 120 minutes
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  lv := public.request_leave(org_a, t_auto, d + 131, d + 131, '09:00', '11:00', null);
+  reset role;
+  if (select hours_per_day from public.leave_requests where id = lv) is distinct from 2.00
+     or (select minutes from private.paid_leave_days(org_a, d + 131, d + 131) where membership_id = ms) <> 120 then
+    raise exception 'LEAVE REQUESTS V2 TEST FAILED: V25 part day pays % minutes',
+      (select minutes from private.paid_leave_days(org_a, d + 131, d + 131) where membership_id = ms);
+  end if;
+  passed := passed + 1;
+
+  -- V26 Pay: a full-day staff request is unchanged (no hours stored, the normal day is paid)
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  lv := public.request_leave(org_a, t_auto, d + 132, d + 132, null, null, null);
+  reset role;
+  if (select hours_per_day from public.leave_requests where id = lv) is not null
+     or (select minutes from private.paid_leave_days(org_a, d + 132, d + 132) where membership_id = ms) <> n then
+    raise exception 'LEAVE REQUESTS V2 TEST FAILED: V26 full day pays % minutes (normal %)',
+      (select minutes from private.paid_leave_days(org_a, d + 132, d + 132) where membership_id = ms), n;
+  end if;
+  passed := passed + 1;
+
+  -- V27 Pay: a manager-recorded part day keeps the manager's hours (3 h → 180 minutes);
+  --     hours above 24 are refused on every path
+  perform set_config('request.jwt.claims', c_k, true);
+  set local role authenticated;
+  lv := public.record_leave(org_a, ms, t_auto, d + 133, d + 133, 3, null, '09:00', '13:00');
+  ok := false;
+  begin perform public.record_leave(org_a, ms, t_auto, d + 134, d + 134, 25, null);
+  exception when others then ok := true; end;
+  reset role;
+  if (select hours_per_day from public.leave_requests where id = lv) is distinct from 3.00
+     or (select minutes from private.paid_leave_days(org_a, d + 133, d + 133) where membership_id = ms) <> 180 or not ok then
+    raise exception 'LEAVE REQUESTS V2 TEST FAILED: V27 manager part day pays % minutes (over 24 refused: %)',
+      (select minutes from private.paid_leave_days(org_a, d + 133, d + 133) where membership_id = ms), ok;
+  end if;
+  passed := passed + 1;
+
+  raise exception 'LEAVE REQUESTS V2 TESTS PASSED (%/27)', passed;
 end;
 $t$;

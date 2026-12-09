@@ -24,8 +24,9 @@ export function whenText(r: RequestItem, t: T, tw: TW) {
         ? formatDate(r.startsOn)
         : `${formatDate(r.startsOn)} – ${formatDate(r.endsOn)}`;
   }
+  const hours = r.hours !== null && times ? ` (${t("when.hours", { hours: r.hours })})` : "";
   return times
-    ? `${dates}, ${times}`
+    ? `${dates}, ${times}${hours}`
     : r.kind === "unavailability"
       ? `${dates}, ${t("when.allDay")}`
       : dates;
