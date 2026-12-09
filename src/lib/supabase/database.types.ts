@@ -2257,6 +2257,10 @@ export type Database = {
           detail: number | null;
         }[];
       };
+      rota_young_workers: {
+        Args: { p_org: string; p_from: string; p_to: string };
+        Returns: { membership_id: string; band: "u16" | "u18"; from_date: string; to_date: string }[];
+      };
       labour_cost_actual: {
         Args: { p_org: string; p_location: string; p_from: string; p_to: string };
         Returns: {
