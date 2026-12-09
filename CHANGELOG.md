@@ -4,6 +4,14 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Operational Health score: 09/12/2026
+Owner approved the calculation as proposed (`docs/superpowers/specs/2026-12-08-operational-health-score.md`).
+- **The Overview ring now shows a real score** from records kept in Taventra Hub over the last 7 days: the plain average of four areas, with the status in words (90+ On track, 75–89 Needs attention, below 75 At risk) and the change on last week in points. Under it: "Last 7 days, based on what you can see" and that it is not an inspection rating and does not confirm the business is safe or compliant.
+- **Areas:** food safety (each piece of equipment's daily reading made by 12:00), cleaning (periods signed off), staffing (published shifts with someone assigned who clocked in within 5 minutes; just "assigned" when Time & Attendance is off or the viewer does not manage clocking), maintenance (open jobs with a due date that are not overdue; jobs with no due date are left out). An area needs 5 due items for a score; otherwise "Not enough data yet". An area whose module is off, or that the person cannot see, is left out. The property switcher applies.
+- **"Operational Health by Area"** fills each bar in its status colour with the percentage at the end.
+- New migration `20261210900000_operational_health` (one read-only function, no tables). Suite `operational_health_test.sql` 12/12; all 71 suites pass on the local harness. **Not yet applied to the live database** (needs the owner's go-ahead); until it is, the live Overview says the score couldn't be loaded.
+- Checked: format, lint, typecheck, 1,999 unit tests (new `health.test.ts`, rewritten `health-panel.test.tsx`).
+
 ### Header backgrounds part 2: saved to your account, and your own photo: 09/12/2026
 - **Your background follows you.** Saving in "Change background" now stores the choice in your account for that business (new table `header_backgrounds`), so it shows on any device you sign in on. Only you can see it. The old cookie is read only until your first save, which deletes it.
 - **Upload your own photo.** JPEG, PNG or WebP; it is made smaller on your device, then stored in a private bucket (`header-photos`) in a folder named after the business and you, and shown through a one-hour signed link under a navy shade so the white text stays readable. Replacing or removing it deletes the old file; removing a person from the workspace deletes theirs. The demo workspace cannot upload photos.

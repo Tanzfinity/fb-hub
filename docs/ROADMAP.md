@@ -4,7 +4,7 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 
 ## Your decisions
 
-- [ ] Approve how the Operational Health score is worked out (You): The ring shows "Not calculated yet" until a calculation is approved.
+- [x] Approve how the Operational Health score is worked out (You): approved as proposed 09/12/2026.
 - [ ] Answer the five housekeeping design questions (You): From the Housekeeping & Rooms design draft.
 - [ ] Decide how Spa & Wellness consultation data is stored (D-P4) (You): Wellness data is sensitive: consent and privacy controls first.
 - [ ] Decide what to do with the training leftovers (D-P6) (You): A "training" certificate source and the rota's training-shift flag.
@@ -21,7 +21,7 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [x] Header background part 2: save the choice to the person's account and upload your own photo (Claude): done 09/12/2026.
 - [ ] Spa & Wellness v0 (Claude): After the storage decision (D-P4).
 - [ ] Housekeeping: finish and switch on (Claude): v0 is built and switched off; finish after your answers.
-- [ ] Operational Health score (Claude): After you approve the calculation. Real records only.
+- [ ] Operational Health score (Claude): Built and tested 09/12/2026; waiting for your approval to add its database function to the live database.
 - [ ] Front Office & Guest beyond the hotel figures (Claude)
 - [ ] Finance & Commercial (Claude)
 - [ ] Guest Intelligence (Claude)

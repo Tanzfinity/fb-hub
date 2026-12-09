@@ -1,6 +1,6 @@
 # Operational Health score: calculation proposal
 
-**Status:** proposal for the owner's approval. Nothing in this document is built. Until it is approved, the Overview shows the health ring and the "health by area" panel in their approved design, in a **"Not calculated yet"** state, with no number (see section 7).
+**Status:** approved as proposed by the owner on 09/12/2026 and built (migration `20261210900000_operational_health`, suite `operational_health_test.sql`). Section 7 below describes the state before approval. Earlier text: proposal for the owner's approval. Nothing in this document was built. Until it is approved, the Overview shows the health ring and the "health by area" panel in their approved design, in a **"Not calculated yet"** state, with no number (see section 7).
 
 **Date:** 08/12/2026. **Owner decision needed:** sections 3–6 and the open questions in section 9.
 

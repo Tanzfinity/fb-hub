@@ -3,6 +3,8 @@ import { createTranslator } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 import messages from "@/messages/en-GB.json";
 import type { Workspace } from "@/core/tenancy";
+import type { Loaded } from "./data";
+import type { HealthArea } from "./health";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}) }));
@@ -24,29 +26,74 @@ const ws = (modules: string[], permissions: string[]) =>
     permissions: new Set(permissions),
   }) as unknown as Workspace;
 
+const areas = (
+  scores: [HealthArea["key"], number | null, number | null, number?][],
+): Loaded<HealthArea[]> => ({
+  data: scores.map(([key, score, prevScore, due]) => ({
+    key,
+    due: due ?? 10,
+    done: 0,
+    score,
+    prevScore,
+  })),
+  error: null,
+});
+const failed: Loaded<HealthArea[]> = { data: null, error: "failed" };
+
 describe("HealthPanel", () => {
-  it("shows the title and Not calculated yet", async () => {
-    const html = renderToStaticMarkup(await HealthPanel({ state: "notCalculated" }));
+  it("shows the average score, its status in words and the change on last week", async () => {
+    const html = renderToStaticMarkup(
+      await HealthPanel({
+        health: areas([
+          ["foodSafety", 95, 90],
+          ["cleaning", 89, 80],
+          ["staffing", null, 70],
+        ]),
+      }),
+    );
     expect(html).toContain("Operational Health");
-    expect(html).toContain("Not calculated yet");
+    expect(html).toContain(">92%<"); // (95 + 89) / 2
+    expect(html).toContain('data-status="onTrack"');
+    expect(html).toContain("On track");
+    expect(html).toContain("+12 pts vs last week"); // last week (90 + 80 + 70) / 3 = 80
+    expect(html).toContain('aria-label="Operational Health 92 per cent, On track"');
+    expect(html).toContain("stroke-dasharray");
+    expect(textOf(html)).toContain("It is not an inspection rating");
   });
 
-  it("never renders a percentage: no % and no digit, in the ring or anywhere in its text", async () => {
-    const html = renderToStaticMarkup(await HealthPanel({ state: "notCalculated" }));
-    const ring = html.match(/<svg[\s\S]*?<\/svg>/)?.[0] ?? "";
-    expect(ring).not.toBe("");
-    expect(ring).not.toContain("<text");
-    expect(textOf(ring)).not.toMatch(/[\d%]/);
-    expect(textOf(html)).not.toMatch(/[\d%]/);
-    expect(html).not.toMatch(/aria-label="[^"]*\d/);
+  it("uses the bands: 75 needs attention, 74 at risk", async () => {
+    const at = renderToStaticMarkup(await HealthPanel({ health: areas([["cleaning", 75, null]]) }));
+    expect(at).toContain("Needs attention");
+    expect(at).not.toContain("vs last week");
+    const risk = renderToStaticMarkup(await HealthPanel({ health: areas([["cleaning", 74, 80]]) }));
+    expect(risk).toContain("At risk");
+    expect(risk).toContain("−6 pts vs last week");
   });
 
-  it("draws an empty ring: the track only, no arc, no status pill and no trend", async () => {
-    const html = renderToStaticMarkup(await HealthPanel({ state: "notCalculated" }));
-    const ring = html.match(/<svg[\s\S]*?<\/svg>/)?.[0] ?? "";
-    expect(ring.match(/<circle/g)).toHaveLength(1);
-    expect(ring).not.toContain("stroke-dasharray");
-    expect(html).not.toMatch(/On track|vs\. last week|↑|↓/);
+  it("says No data yet with no score, never a percentage", async () => {
+    for (const health of [areas([]), areas([["foodSafety", null, 100, 3]])]) {
+      const html = renderToStaticMarkup(await HealthPanel({ health }));
+      expect(html).toContain("No data yet");
+      const ring = html.match(/<svg[\s\S]*?<\/svg>/)?.[0] ?? "";
+      expect(ring.match(/<circle/g)).toHaveLength(1);
+      expect(textOf(ring)).not.toMatch(/[\d%]/);
+      expect(textOf(html)).not.toMatch(/\d+%|On track|At risk|vs last week/);
+    }
+  });
+
+  it("explains too few records only when the person has areas to score", async () => {
+    const none = renderToStaticMarkup(await HealthPanel({ health: areas([]) }));
+    expect(none).not.toContain("not enough records");
+    const few = renderToStaticMarkup(
+      await HealthPanel({ health: areas([["cleaning", null, null, 3]]) }),
+    );
+    expect(few).toContain("not enough records");
+  });
+
+  it("says so when the score could not be loaded", async () => {
+    const html = renderToStaticMarkup(await HealthPanel({ health: failed }));
+    expect(html).toContain("couldn&#x27;t be loaded");
+    expect(textOf(html)).not.toMatch(/\d+%/);
   });
 });
 
@@ -55,36 +102,56 @@ describe("HealthByArea", () => {
     ["food_safety", "reporting", "rota", "maintenance"],
     ["reports.view", "rota.view"],
   );
+  const health = areas([
+    ["foodSafety", 95, null],
+    ["cleaning", 80, null],
+    ["staffing", null, null, 3],
+    ["maintenance", 60, null],
+  ]);
 
-  it("shows the four areas in board order with empty tracks and Not calculated yet", async () => {
-    const html = renderToStaticMarkup(await HealthByArea({ ws: everything }));
+  it("shows the four areas in board order with a bar and figure each", async () => {
+    const html = renderToStaticMarkup(await HealthByArea({ ws: everything, health }));
     expect(html).toContain("Operational Health by Area");
-    expect(html).toContain("Not calculated yet");
     const names = [...html.matchAll(/data-area="([^"]+)"/g)].map((m) => m[1]);
     expect(names).toEqual(["foodSafety", "cleaning", "staffing", "maintenance"]);
-    expect(html).toContain("Food safety");
-    expect(html).toContain("Cleaning");
-    expect(html).toContain("Staffing");
-    expect(html).toContain("Maintenance");
+    expect(html).toContain("95%");
+    expect(html).toContain("width:95%");
+    expect(html).toContain("bg-success"); // 95 on track
+    expect(html).toContain("bg-warning"); // 80 needs attention
+    expect(html).toContain("bg-danger"); // 60 at risk
+    expect(html.match(/data-fill/g)).toHaveLength(3);
   });
 
-  it("has no bar fill and no figures", async () => {
-    const html = renderToStaticMarkup(await HealthByArea({ ws: everything }));
-    expect(html.match(/data-track/g)).toHaveLength(4);
+  it("says Not enough data yet below 5 due items, and No data with nothing due", async () => {
+    const html = renderToStaticMarkup(
+      await HealthByArea({
+        ws: everything,
+        health: areas([
+          ["staffing", null, null, 3],
+          ["maintenance", null, null, 0],
+        ]),
+      }),
+    );
+    expect(html).toContain("Not enough data yet");
+    expect(html).toContain(">No data<");
     expect(html).not.toContain("data-fill");
-    expect(html).not.toMatch(/style="[^"]*width/);
-    expect(textOf(html)).not.toMatch(/[\d%]/);
   });
 
   it("hides an area the person cannot see elsewhere", async () => {
     const html = renderToStaticMarkup(
-      await HealthByArea({ ws: ws(["rota", "maintenance"], ["rota.view"]) }),
+      await HealthByArea({ ws: ws(["rota", "maintenance"], ["rota.view"]), health }),
     );
     const names = [...html.matchAll(/data-area="([^"]+)"/g)].map((m) => m[1]);
     expect(names).toEqual(["staffing", "maintenance"]);
   });
 
   it("renders nothing when no area is open to the person", async () => {
-    expect(await HealthByArea({ ws: ws([], []) })).toBeNull();
+    expect(await HealthByArea({ ws: ws([], []), health })).toBeNull();
+  });
+
+  it("says so when the scores could not be loaded", async () => {
+    const html = renderToStaticMarkup(await HealthByArea({ ws: everything, health: failed }));
+    expect(html).toContain("couldn&#x27;t be loaded");
+    expect(html).not.toContain("data-area");
   });
 });

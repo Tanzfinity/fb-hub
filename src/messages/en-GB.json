@@ -534,7 +534,6 @@
       },
       "health": {
         "title": "Operational Health",
-        "notCalculated": "Not calculated yet",
         "byArea": "Operational Health by Area",
         "areasLabel": "Areas",
         "areas": {
@@ -542,7 +541,24 @@
           "cleaning": "Cleaning",
           "staffing": "Staffing",
           "maintenance": "Maintenance"
-        }
+        },
+        "noData": "No data yet",
+        "noDataHint": "There are not enough records from the last 7 days to work out a score.",
+        "failed": "The health score couldn't be loaded just now. Refresh the page to try again.",
+        "ringLabel": "Operational Health {score} per cent, {status}",
+        "status": {
+          "onTrack": "On track",
+          "attention": "Needs attention",
+          "atRisk": "At risk"
+        },
+        "change": "{change} pts vs last week",
+        "basis": "Last 7 days, based on what you can see.",
+        "disclaimer": "A summary of records kept in Taventra Hub. It is not an inspection rating and does not confirm that your business is safe or compliant.",
+        "areaNoData": "No data",
+        "areaTooFew": "Not enough data yet",
+        "areaValue": "{score}%",
+        "areaLabel": "{area}: {value}",
+        "noChange": "No change vs last week"
       },
       "priorities": {
         "title": "Key Priorities",

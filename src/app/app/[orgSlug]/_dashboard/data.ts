@@ -12,6 +12,7 @@ import { getTodaysChecklists } from "@/components/overview/todays-checklists";
 import { getFigures, type PmsDailyFigures } from "@/modules/pms/queries";
 import type { FoodSafetyRow } from "@/modules/reporting/insights";
 import { gates, labourScoped } from "./gates";
+import { toHealthAreas, type HealthArea } from "./health";
 import { weekWindow, type CalEvent, type CalLeave, type EntryRow, type ShiftRow } from "./shape";
 
 /**
@@ -525,5 +526,25 @@ export const loadCalendar = cache(
 
     const [ev, lv] = await Promise.all([events(), leave()]);
     return { events: ev, leave: lv };
+  },
+);
+
+/**
+ * Operational Health per area (`operational_health`, owner approval 09/12/2026): this week's
+ * and last week's counts for the areas the person may see, for one property or every property
+ * they can see. Shared by the ring and the by-area card (one query). The function leaves out
+ * areas whose module is off or that the person cannot see, so an empty list means "no data".
+ */
+export const loadHealth = cache(
+  async (ws: Workspace, scope: PropertyScope): Promise<Loaded<HealthArea[]>> => {
+    if (scope.locationIds.length === 0) return ok([]);
+    const location = scope.mode === "one" ? (scope.current?.id ?? null) : null;
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("operational_health", {
+      p_org: ws.organisation.id,
+      p_location: location,
+    });
+    if (error || !data) return failed("operational health", error);
+    return ok(toHealthAreas(data));
   },
 );

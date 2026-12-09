@@ -8,6 +8,7 @@ import { KeyFiguresCard } from "./key-figures";
 import { TodayGlanceCard } from "./today-glance";
 import { ChecksWeekCard, CoversForecastCard, RoomsWeekCard } from "./week-charts";
 import { HealthByArea, HealthPanel, healthAreas } from "./health-panel";
+import { loadHealth } from "./data";
 import { KeyPrioritiesCard } from "./key-priorities";
 import { TodaysPlanCard } from "./todays-plan";
 import { NeedsYouNowCard } from "./needs-you-now";
@@ -78,12 +79,13 @@ export const DASHBOARD_CARDS: DashCard[] = [
     visible: ({ ws }) => gates.assistant(ws),
     Card: ManagerAssistantCard,
   },
-  // Operational Health: "Not calculated yet" until its calculation is approved (no data read).
+  // Operational Health (calculation approved 09/12/2026): always shown; with no areas the
+  // person can see, or too few records, it says "No data yet".
   {
     key: "health",
     slot: "kpi-main",
     visible: always,
-    Card: async () => HealthPanel({ state: "notCalculated" }),
+    Card: async ({ ctx }) => HealthPanel({ health: await loadHealth(ctx.ws, ctx.scope) }),
   },
   // Always: a figure the person cannot see says so in words ("Not connected", "No data").
   { key: "key_figures", slot: "kpi-side", visible: always, Card: KeyFiguresCard },
@@ -98,7 +100,8 @@ export const DASHBOARD_CARDS: DashCard[] = [
     key: "health_areas",
     slot: "insight-main",
     visible: ({ ws }) => healthAreas(ws).length > 0,
-    Card: async ({ ctx }) => HealthByArea({ ws: ctx.ws }),
+    Card: async ({ ctx }) =>
+      HealthByArea({ ws: ctx.ws, health: await loadHealth(ctx.ws, ctx.scope) }),
   },
   {
     key: "covers_forecast",

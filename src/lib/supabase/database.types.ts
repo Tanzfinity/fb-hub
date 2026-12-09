@@ -2377,6 +2377,18 @@ export type Database = {
         Args: { p_org: string; p_ops: Json };
         Returns: Json;
       };
+      operational_health: {
+        Args: { p_org: string; p_location?: string | null };
+        Returns: {
+          area: string;
+          due: number;
+          done: number;
+          score: number | null;
+          prev_due: number;
+          prev_done: number;
+          prev_score: number | null;
+        }[];
+      };
       set_header_background: {
         Args: { p_org: string; p_background: string; p_photo_path?: string | null };
         Returns: string | null;

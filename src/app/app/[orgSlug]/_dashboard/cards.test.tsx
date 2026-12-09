@@ -83,6 +83,7 @@ vi.mock("./data", () => ({
   loadShiftsToday: vi.fn(async () => hidden),
   loadApprovals: vi.fn(async () => hidden),
   loadChecksToday: vi.fn(async () => hidden),
+  loadHealth: vi.fn(async () => ({ data: [], error: null })),
 }));
 const data = await import("./data");
 
