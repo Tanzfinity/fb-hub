@@ -120,13 +120,13 @@ begin
   perform set_config('request.jwt.claims', c_s, true);
   set local role authenticated;
   ok := false;
-  begin update public.leave_requests set status = 'cancelled' where id = lv;
+  begin perform public.withdraw_request('leave', lv);
   exception when raise_exception then ok := true; end;
   if not ok then raise exception 'LEAVE TYPES TEST FAILED: L5 person withdrew a recorded no-show'; end if;
   reset role;
   perform set_config('request.jwt.claims', c_a, true);
   set local role authenticated;
-  update public.leave_requests set status = 'cancelled' where id = lv;
+  perform public.cancel_leave(lv);
   select count(*) into n from public.leave_requests where id = lv and status = 'cancelled';
   if n <> 1 then raise exception 'LEAVE TYPES TEST FAILED: L5 manager could not withdraw a recorded absence'; end if;
   passed := passed + 1;
@@ -257,13 +257,13 @@ begin
   insert into public.leave_requests (organisation_id, leave_type_id, starts_on, ends_on)
   values (org_a, t_hol, d + 20, d + 20) returning id into lv;
   ok := false;
-  begin update public.leave_requests set status = 'cancelled' where id = (r->>'id')::uuid;
+  begin perform public.withdraw_request('leave', (r->>'id')::uuid);
   exception when raise_exception then ok := true; end;
   if not ok then raise exception 'LEAVE TYPES TEST FAILED: L11 person deleted recorded leave'; end if;
   reset role;
   perform set_config('request.jwt.claims', c_a, true);
   set local role authenticated;
-  update public.leave_requests set status = 'cancelled' where id = lv;
+  perform public.cancel_leave(lv);
   reset role;
   select count(*) into n from public.notifications
     where recipient_id = us and title like 'Holiday leave deleted by a manager:%';
@@ -272,8 +272,8 @@ begin
   set local role authenticated;
   insert into public.leave_requests (organisation_id, leave_type_id, starts_on, ends_on)
   values (org_a, t_hol, d + 21, d + 21) returning id into lv;
-  update public.leave_requests set status = 'cancelled' where id = lv;
-  select count(*) into n from public.leave_requests where id = lv and status = 'cancelled';
+  perform public.withdraw_request('leave', lv);
+  select count(*) into n from public.leave_requests where id = lv and status = 'withdrawn';
   if n <> 1 then raise exception 'LEAVE TYPES TEST FAILED: L11 person could not cancel own request'; end if;
   passed := passed + 1;
 

@@ -141,8 +141,8 @@ begin
           monday + 14, monday + 18, 'Family holiday')
   returning id into lv;
   ok := false;
-  begin update public.leave_requests set status = 'approved' where id = lv;
-  exception when raise_exception then ok := true; end;
+  begin perform public.decide_request('leave', lv, true);
+  exception when insufficient_privilege then ok := true; end;
   if not ok then raise exception 'ROTA TEST FAILED: T6 requester approved own leave'; end if;
   reset role;
   perform set_config('request.jwt.claims', c_t, true);
@@ -152,7 +152,7 @@ begin
   reset role;
   perform set_config('request.jwt.claims', c_a, true);
   set local role authenticated;
-  update public.leave_requests set status = 'approved', decision_note = 'Enjoy it' where id = lv;
+  perform public.decide_request('leave', lv, true, 'Enjoy it');
   reset role;
   select count(*) into n from public.notifications where recipient_id = us and kind = 'leave.decided';
   if n <> 1 then raise exception 'ROTA TEST FAILED: T6 requester not told'; end if;

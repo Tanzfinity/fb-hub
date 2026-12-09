@@ -11,10 +11,11 @@ declare
   us uuid := gen_random_uuid();  -- kitchen staff
   ut uuid := gen_random_uuid();  -- restaurant staff
   ub uuid := gen_random_uuid();  -- owner org B
+  uh uuid := gen_random_uuid();  -- HR & Payroll member in the kitchen (audit.view)
   sfx text := substr(md5(random()::text), 1, 8);
   org_a uuid; org_b uuid; loc uuid; dk uuid; dr uuid;
-  ma uuid; mk uuid; mr uuid; ms uuid; mt uuid;
-  t_hol uuid; t_noshow uuid; t_auto uuid;
+  ma uuid; mk uuid; mr uuid; ms uuid; mt uuid; mh uuid;
+  t_hol uuid; t_noshow uuid; t_auto uuid; t_mat uuid; td date;
   lv uuid; lv2 uuid; lv3 uuid; av uuid; av2 uuid; n int; n2 int; ok boolean; passed int := 0; s text;
   d date := current_date + 40;
   c_a text := json_build_object('sub', ua, 'role', 'authenticated')::text;
@@ -23,11 +24,12 @@ declare
   c_s text := json_build_object('sub', us, 'role', 'authenticated')::text;
   c_t text := json_build_object('sub', ut, 'role', 'authenticated')::text;
   c_b text := json_build_object('sub', ub, 'role', 'authenticated')::text;
+  c_h text := json_build_object('sub', uh, 'role', 'authenticated')::text;
 begin
   insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
   select x, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
          'lr-' || substr(x::text, 1, 8) || '-' || sfx || '@example.test', now(), now(), now()
-  from unnest(array[ua, uk, ur, us, ut, ub]) as x;
+  from unnest(array[ua, uk, ur, us, ut, ub, uh]) as x;
   insert into public.access_grants (email) select email from auth.users where email like '%' || sfx || '%' on conflict do nothing;
 
   perform set_config('request.jwt.claims', c_a, true);
@@ -54,17 +56,20 @@ begin
   values (org_a, loc, 'Restaurant', 'foh') returning id into dr;
   insert into public.memberships (organisation_id, user_id, role_id)
   select org_a, x.u, r.id
-  from (values (uk, 'department_manager'), (ur, 'department_manager'), (us, 'team_member'), (ut, 'team_member')) x(u, k)
+  from (values (uk, 'department_manager'), (ur, 'department_manager'), (us, 'team_member'), (ut, 'team_member'), (uh, 'hr_payroll')) x(u, k)
   join public.roles r on r.organisation_id = org_a and r.key = x.k;
   select id into ma from public.memberships where organisation_id = org_a and user_id = ua;
   select id into mk from public.memberships where organisation_id = org_a and user_id = uk;
   select id into mr from public.memberships where organisation_id = org_a and user_id = ur;
   select id into ms from public.memberships where organisation_id = org_a and user_id = us;
   select id into mt from public.memberships where organisation_id = org_a and user_id = ut;
+  select id into mh from public.memberships where organisation_id = org_a and user_id = uh;
   insert into public.employee_assignments (organisation_id, membership_id, location_id, department_id)
-  values (org_a, mk, loc, dk), (org_a, mr, loc, dr), (org_a, ms, loc, dk), (org_a, mt, loc, dr);
+  values (org_a, mk, loc, dk), (org_a, mr, loc, dr), (org_a, ms, loc, dk), (org_a, mt, loc, dr), (org_a, mh, loc, dk);
   select id into t_hol from public.leave_types where organisation_id = org_a and system_key = 'holiday';
   select id into t_noshow from public.leave_types where organisation_id = org_a and system_key = 'no_show';
+  select id into t_mat from public.leave_types where organisation_id = org_a and system_key = 'maternity';
+  td := private.org_today(org_a);
   insert into public.leave_types (organisation_id, name, needs_approval, staff_can_request)
   values (org_a, 'Lieu day', false, true) returning id into t_auto;
 
@@ -371,7 +376,7 @@ begin
      or has_function_privilege('anon', 'public.request_unavailability(uuid,smallint,date,date,time,time,text)', 'execute')
      or has_function_privilege('anon', 'public.withdraw_request(text,uuid)', 'execute')
      or has_function_privilege('anon', 'public.decide_request(text,uuid,boolean,text,text)', 'execute')
-     or has_function_privilege('anon', 'public.request_clarification(text,uuid,text)', 'execute')
+     or has_function_privilege('anon', 'public.request_clarification(text,uuid,text,text)', 'execute')
      or has_function_privilege('anon', 'public.respond_clarification(text,uuid,text)', 'execute') then
     raise exception 'LEAVE REQUESTS V2 TEST FAILED: V13 anon has access';
   end if;
@@ -427,6 +432,200 @@ begin
   end if;
   passed := passed + 1;
 
-  raise exception 'LEAVE REQUESTS V2 TESTS PASSED (%/15)', passed;
+  -- V16 Internal notes never reach the audit log: an HR & Payroll requester (audit.view) cannot
+  --     read their manager's internal note anywhere; no audit row holds an internal note
+  perform set_config('request.jwt.claims', c_h, true);
+  set local role authenticated;
+  lv := public.request_leave(org_a, t_hol, d + 100, d + 101, null, null, 'Hospital appointment');
+  reset role;
+  perform set_config('request.jwt.claims', c_k, true);
+  set local role authenticated;
+  perform public.decide_request('leave', lv, false, 'Sorry, busy week', 'SECRET-V16 performance concerns');
+  reset role;
+  perform set_config('request.jwt.claims', c_h, true);
+  set local role authenticated;
+  if not private.has_permission(org_a, 'audit.view') then
+    raise exception 'LEAVE REQUESTS V2 TEST FAILED: V16 fixture: HR & Payroll lacks audit.view';
+  end if;
+  select count(*) into n from public.audit_logs where entity_id = lv;
+  select count(*) into n2 from public.audit_logs where changes::text like '%SECRET-V16%';
+  if n < 2 or n2 <> 0 then
+    raise exception 'LEAVE REQUESTS V2 TEST FAILED: V16 audit (% rows, % with the internal note)', n, n2;
+  end if;
+  select count(*) into n from public.leave_request_events where request_id = lv and (internal or note like '%SECRET%');
+  select count(*) into n2 from public.notifications where (title || body) like '%SECRET-V16%';
+  if n <> 0 or n2 <> 0 then raise exception 'LEAVE REQUESTS V2 TEST FAILED: V16 note shown to requester (%/%)', n, n2; end if;
+  reset role;
+  select count(*) into n from public.audit_logs
+    where (entity_type = 'leave_requests' and changes ? 'internal_note') or changes::text like '%SECRET-V16%';
+  if n <> 0 then raise exception 'LEAVE REQUESTS V2 TEST FAILED: V16 % audit rows hold an internal note', n; end if;
+  if not exists (select 1 from public.leave_request_events where request_id = lv and internal and note like 'SECRET-V16%') then
+    raise exception 'LEAVE REQUESTS V2 TEST FAILED: V16 internal note not kept in the history';
+  end if;
+  passed := passed + 1;
+
+  -- V17 No direct updates: the person cannot cancel approved leave that has started, nor forge the
+  --     manager's note, by writing to the table
+  if has_table_privilege('authenticated', 'public.leave_requests', 'update')
+     or has_column_privilege('authenticated', 'public.leave_requests', 'status', 'update')
+     or has_column_privilege('authenticated', 'public.leave_requests', 'decision_note', 'update') then
+    raise exception 'LEAVE REQUESTS V2 TEST FAILED: V17 signed-in users may update leave directly';
+  end if;
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  lv2 := public.request_leave(org_a, t_auto, td, td + 1, null, null, null);
+  ok := false;
+  begin perform public.withdraw_request('leave', lv2);
+  exception when others then ok := true; end;
+  if not ok then raise exception 'LEAVE REQUESTS V2 TEST FAILED: V17 started leave withdrawn'; end if;
+  ok := false;
+  begin update public.leave_requests set status = 'cancelled', decision_note = 'forged manager note' where id = lv2;
+  exception when insufficient_privilege then ok := true; end;
+  if not ok then raise exception 'LEAVE REQUESTS V2 TEST FAILED: V17 direct cancel of started leave'; end if;
+  reset role;
+  if (select status from public.leave_requests where id = lv2) <> 'approved'
+     or (select decision_note from public.leave_requests where id = lv2) is not null then
+    raise exception 'LEAVE REQUESTS V2 TEST FAILED: V17 started leave changed';
+  end if;
+  passed := passed + 1;
+
+  -- V18 The trigger enforces the same rules for any writer (defence in depth): nothing changes
+  --     outside the request functions; the person cannot cancel started leave, cancel (rather
+  --     than withdraw) an open request, or set the manager's notes or the dates
+  lv := (select id from public.leave_requests where membership_id = ms and status = 'pending' order by starts_on limit 1);
+  perform set_config('request.jwt.claims', c_k, true);
+  ok := false;
+  begin update public.leave_requests set status = 'approved' where id = lv;
+  exception when others then ok := true; end;
+  if not ok then raise exception 'LEAVE REQUESTS V2 TEST FAILED: V18 status changed outside the functions'; end if;
+  perform set_config('request.jwt.claims', c_s, true);
+  perform set_config('fbhub.request_fn', 'on', true);
+  ok := false;
+  begin update public.leave_requests set status = 'cancelled' where id = lv2;
+  exception when others then ok := true; end;
+  if not ok then raise exception 'LEAVE REQUESTS V2 TEST FAILED: V18 person cancelled started leave'; end if;
+  ok := false;
+  begin update public.leave_requests set status = 'cancelled' where id = lv;
+  exception when others then ok := true; end;
+  if not ok then raise exception 'LEAVE REQUESTS V2 TEST FAILED: V18 person cancelled an open request'; end if;
+  ok := false;
+  begin update public.leave_requests set status = 'withdrawn', decision_note = 'forged' where id = lv;
+  exception when others then ok := true; end;
+  if not ok then raise exception 'LEAVE REQUESTS V2 TEST FAILED: V18 person set the manager note'; end if;
+  ok := false;
+  begin update public.leave_requests set status = 'withdrawn', ends_on = ends_on + 1 where id = lv;
+  exception when others then ok := true; end;
+  if not ok then raise exception 'LEAVE REQUESTS V2 TEST FAILED: V18 person changed the dates'; end if;
+  ok := false;
+  begin update public.leave_requests set status = 'withdrawn', decided_at = now() where id = lv;
+  exception when others then ok := true; end;
+  if not ok then raise exception 'LEAVE REQUESTS V2 TEST FAILED: V18 person set decision fields'; end if;
+  perform set_config('fbhub.request_fn', '', true);
+  if (select status from public.leave_requests where id = lv) <> 'pending'
+     or (select status from public.leave_requests where id = lv2) <> 'approved' then
+    raise exception 'LEAVE REQUESTS V2 TEST FAILED: V18 rows changed';
+  end if;
+  passed := passed + 1;
+
+  -- V19 Managers cancel leave through cancel_leave (department scope, never their own); the
+  --     person is told; a user deleted elsewhere only clears references
+  perform set_config('request.jwt.claims', c_r, true);
+  set local role authenticated;
+  ok := false;
+  begin perform public.cancel_leave(lv2);
+  exception when insufficient_privilege then ok := true; end;
+  if not ok then raise exception 'LEAVE REQUESTS V2 TEST FAILED: V19 out-of-scope manager cancelled'; end if;
+  reset role;
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  ok := false;
+  begin perform public.cancel_leave(lv);
+  exception when insufficient_privilege then ok := true; end;
+  if not ok then raise exception 'LEAVE REQUESTS V2 TEST FAILED: V19 staff used cancel_leave'; end if;
+  reset role;
+  perform set_config('request.jwt.claims', c_k, true);
+  set local role authenticated;
+  perform public.cancel_leave(lv2);
+  ok := false;
+  begin perform public.cancel_leave(lv2);
+  exception when others then ok := true; end;
+  if not ok then raise exception 'LEAVE REQUESTS V2 TEST FAILED: V19 cancelled twice'; end if;
+  reset role;
+  if (select status from public.leave_requests where id = lv2) <> 'cancelled'
+     or not exists (select 1 from public.notifications where recipient_id = us and kind = 'leave.decided'
+                    and title like '%deleted by a manager%')
+     or has_function_privilege('anon', 'public.cancel_leave(uuid)', 'execute') then
+    raise exception 'LEAVE REQUESTS V2 TEST FAILED: V19 manager cancel';
+  end if;
+  update public.leave_requests set decided_by = null where membership_id = ms and decided_by = uk;
+  update public.leave_requests set department_id = null where membership_id = ms;
+  passed := passed + 1;
+
+  -- V20 Asking a question keeps the manager's internal note (history only, never the person)
+  perform set_config('request.jwt.claims', c_k, true);
+  set local role authenticated;
+  perform public.request_clarification('leave', lv, 'Is this the whole day?', 'INTERNAL-V20 check cover');
+  select count(*) into n from public.leave_request_events where request_id = lv and internal and note = 'INTERNAL-V20 check cover';
+  if n <> 1 then raise exception 'LEAVE REQUESTS V2 TEST FAILED: V20 internal note on a question dropped (%)', n; end if;
+  reset role;
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  select count(*) into n from public.leave_request_events where request_id = lv and internal;
+  if n <> 0 then raise exception 'LEAVE REQUESTS V2 TEST FAILED: V20 requester sees the internal note'; end if;
+  reset role;
+  if exists (select 1 from public.notifications where (title || body) like '%INTERNAL-V20%') then
+    raise exception 'LEAVE REQUESTS V2 TEST FAILED: V20 internal note notified';
+  end if;
+  passed := passed + 1;
+
+  -- V21 No requests for the past: leave starting before today and one-off unavailability starting
+  --     before today are refused (a weekly rule may not end before today); today is fine
+  perform set_config('request.jwt.claims', c_t, true);
+  set local role authenticated;
+  ok := false;
+  begin perform public.request_leave(org_a, t_hol, td - 1, td + 1, null, null, null);
+  exception when others then ok := true; end;
+  if not ok then raise exception 'LEAVE REQUESTS V2 TEST FAILED: V21 past leave requested'; end if;
+  ok := false;
+  begin
+    insert into public.leave_requests (organisation_id, leave_type_id, starts_on, ends_on)
+    values (org_a, t_hol, td - 3, td - 2);
+  exception when others then ok := true; end;
+  if not ok then raise exception 'LEAVE REQUESTS V2 TEST FAILED: V21 past leave inserted directly'; end if;
+  ok := false;
+  begin perform public.request_unavailability(org_a, null, td - 1, td, null, null, null);
+  exception when others then ok := true; end;
+  if not ok then raise exception 'LEAVE REQUESTS V2 TEST FAILED: V21 past unavailability'; end if;
+  ok := false;
+  begin perform public.request_unavailability(org_a, 2::smallint, td - 30, td - 1, null, null, null);
+  exception when others then ok := true; end;
+  if not ok then raise exception 'LEAVE REQUESTS V2 TEST FAILED: V21 weekly rule ending in the past'; end if;
+  perform public.request_leave(org_a, t_hol, td, td, null, null, null);
+  perform public.request_unavailability(org_a, null, td, td, null, null, null);
+  perform public.request_unavailability(org_a, 2::smallint, td - 30, null, null, null, null);
+  reset role;
+  passed := passed + 1;
+
+  -- V22 Overlap checks are serialised per person (advisory lock), so two requests at once
+  --     cannot both pass
+  if pg_get_functiondef('private.leave_before_write()'::regprocedure) not like '%pg_advisory_xact_lock%' then
+    raise exception 'LEAVE REQUESTS V2 TEST FAILED: V22 overlap check not serialised';
+  end if;
+  passed := passed + 1;
+
+  -- V23 Managers' notification titles never name the type of leave (it can reveal sickness on a
+  --     lock screen); the page shows it
+  perform set_config('request.jwt.claims', c_t, true);
+  set local role authenticated;
+  lv := public.request_leave(org_a, t_mat, d + 120, d + 121, null, null, null);
+  perform public.withdraw_request('leave', lv);
+  reset role;
+  select count(*) filter (where title ilike '%maternity%'), count(*) into n, n2 from public.notifications
+    where recipient_id in (ur, ua) and kind in ('leave.requested', 'leave.withdrawn', 'leave.changed')
+      and title like '%' || to_char(d + 120, 'DD/MM/YYYY') || '%';
+  if n <> 0 or n2 < 4 then raise exception 'LEAVE REQUESTS V2 TEST FAILED: V23 manager titles (% name the type of %)', n, n2; end if;
+  passed := passed + 1;
+
+  raise exception 'LEAVE REQUESTS V2 TESTS PASSED (%/23)', passed;
 end;
 $t$;
