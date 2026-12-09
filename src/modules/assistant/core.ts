@@ -5,7 +5,7 @@ import type { CopilotDeps, CopilotResult } from "@/core/ai/copilot";
 import { levelForAutomation } from "@/core/ai/flags";
 import { resolveDepartmentScope } from "@/core/ai/scope";
 import { AnthropicProvider } from "@/core/ai/providers/anthropic";
-import { copilotRegistry } from "@/core/ai/tools/operational";
+import { assistantRegistry } from "@/core/ai/tools/assistant-registry";
 import type { ActionContext, Translate } from "@/core/server-action";
 import { formatDate } from "@/core/time";
 import { getLogger } from "@/lib/log";
@@ -51,7 +51,8 @@ export async function copilotDeps(
     db: supabase,
     t: (await getTranslations("aiCore")) as unknown as Translate,
     audit: supabaseAuditStore(supabase, ws.organisation.id),
-    registry: copilotRegistry(),
+    // Staff-level people get exactly the staff tools; managers the operational ones as well.
+    registry: assistantRegistry(dept.workspaceLevel),
     pack: {
       organisationName: ws.organisation.name,
       propertyName: property?.name ?? null,

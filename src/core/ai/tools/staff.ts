@@ -33,9 +33,9 @@ import { createRegistry, defineTool, unwrap, type ToolRegistry } from "./registr
  * person typed; shift notes are a manager's free text). Leave a manager recorded for the person
  * (absences, no-shows) is left out: it is an attendance record, not a request.
  *
- * These tools are NOT in the Copilot's registry: the database's tool list
- * (private.ai_core_tools) does not name them yet, so an audited run would refuse them. See
- * docs/AI_CORE.md, "Role-aware AI".
+ * Wired 10/12/2026: assistantRegistry() (./assistant-registry.ts) offers exactly these to a
+ * staff-level person, and these plus the operational tools to managers; the database's tool
+ * list (private.ai_core_tools, migration 20261210400000) names them. See docs/AI_CORE.md.
  */
 
 const noInput = z.object({}).strict();
@@ -474,10 +474,7 @@ export const STAFF_TOOLS = [
   proceduresForMeTool,
 ] as const;
 
-/**
- * The staff tool pack. Not used by an audited run until the database's tool list names these
- * tools (a migration; see docs/AI_CORE.md).
- */
+/** The staff tool pack on its own (the assistant uses assistantRegistry()). */
 export function staffRegistry(): ToolRegistry {
   return createRegistry(STAFF_TOOLS as never);
 }
