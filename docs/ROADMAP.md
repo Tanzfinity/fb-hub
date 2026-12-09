@@ -9,7 +9,7 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [ ] Decide how Spa & Wellness consultation data is stored (D-P4) (You): Wellness data is sensitive: consent and privacy controls first.
 - [ ] Decide what to do with the training leftovers (D-P6) (You): A "training" certificate source and the rota's training-shift flag.
 - [ ] Send your workplace's function sheet (You): So the Events function sheet can match it exactly.
-- [ ] Approve role workspaces and leave by contract (You): Built and on live; waiting for your look and approval.
+- [x] Approve role workspaces and leave by contract (You): Approved by the owner 09/12/2026.
 - [ ] Re-check Maintenance, Audits, Stock and Events (7A–7D) (You): Approved "for now"; you said you would come back to them.
 - [ ] Re-check Assistant, security review and help guides (8A, 8B, 8D) (You)
 - [ ] Approve the legal page drafts (8E) (You): Needed before any legal page goes on the website.
