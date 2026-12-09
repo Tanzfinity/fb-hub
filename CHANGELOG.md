@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Housekeeping v0 (slices 1–2), switched off by default: 09/12/2026
+- New optional module **Housekeeping** (`housekeeping`, department-scoped): room types, rooms (bulk add), per-property settings, a live room board, room detail with history, cleaning and inspection workflow (optionally driven by Daily Operations "on demand" checklists), bulk assignment and priority, occupancy and out-of-service.
+- Permissions `housekeeping.view`, `housekeeping.clean`, `housekeeping.inspect`, `housekeeping.manage`. Per-property settings: inspection required (default on), occupancy editable by viewers (default off), check-in time (default 15:00, not yet used).
+- Review fixes: only the assignee or a supervisor can complete an assigned room's cleaning run; a room with an inspection checklist passes only by completing that run; a run that is no longer the room's current one is refused; out-of-order rooms cannot be cleaned or inspected; retry ids are tied to the room. The checklist runner accepts an in-workspace `returnTo` (checked by `safeReturnTo`).
+- Migrations 20261209310000–20261209310600 (not applied to the live database). SQL suite `housekeeping_test.sql` (22/22, local PostgreSQL 16). Known minors left: with the module off an old inspection run can still be completed (the room is unchanged); the room page offers a retired inspection checklist; old runs stay "In progress" in Checklists history.
+
 ### Overview phone tap targets: 09/12/2026
 - Every link and button on the Overview is now at least 44 × 44 CSS px on phones: the ten controls the owner marked (including "Show more" and "Open the rota", which no longer crowd each other), plus seven more found by measurement (department issue links, "See all in the Action Centre", the calendar month arrows and day cells, tab triggers). Appearance unchanged; only the touch area grew. Measured at 360, 390 and 430 px in light and dark: 0 small controls, 0 overlaps, no sideways scroll.
 - Implementation breakdown for the role-based workspaces requirement: `docs/superpowers/plans/2026-12-09-role-workspaces-breakdown.md`.
