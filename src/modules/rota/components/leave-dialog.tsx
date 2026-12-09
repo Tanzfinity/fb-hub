@@ -9,6 +9,7 @@ import { Input, Label, Select, Textarea } from "@/components/ui/form-controls";
 import { addDays, formatDate } from "@/core/time";
 import { cn } from "@/lib/utils";
 import { previewLeave, saveLeave, type LeavePreview } from "../leave-window-actions";
+import { needsConfirm, type UnavailabilityWarning } from "../requests/logic";
 import { londonParts } from "../working-time";
 
 export type LeaveTypeOption = {
@@ -58,6 +59,7 @@ export function LeaveDialog({
   onSaved: (message: string | undefined) => void;
 }) {
   const t = useTranslations("rota.leaveWindow");
+  const tw = useTranslations("rota.weekdays");
   const ref = useRef<HTMLDialogElement>(null);
   const ids = useId();
   const [step, setStep] = useState<1 | 2>(1);
@@ -75,6 +77,7 @@ export function LeaveDialog({
   const [until, setUntil] = useState(addDays(initial.date, 1));
 
   const [preview, setPreview] = useState<LeavePreview | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
   const [overlap, setOverlap] = useState<Overlap>("vacate");
   const [hours, setHours] = useState("");
   const [dept, setDept] = useState("");
@@ -119,6 +122,7 @@ export function LeaveDialog({
       if (r.status !== "success" || !r.data) return setError(r.message || t("errors.generic"));
       const p = r.data as LeavePreview;
       setPreview(p);
+      setConfirmed(false);
       setHours(String(p.hoursPerDay));
       setDept(p.departmentId ?? "");
       setOverlap(p.shifts.length ? "vacate" : "keep");
@@ -127,6 +131,22 @@ export function LeaveDialog({
   };
 
   const reasonMissing = !!type?.reasonRequired && note.trim().length === 0;
+  const mustConfirm = !!preview && needsConfirm(preview.warnings);
+  const confirmMissing = mustConfirm && !confirmed;
+  const unavailableText = (u: UnavailabilityWarning) => {
+    const dates =
+      u.weekday !== null
+        ? t("warnings.weekly", { day: tw(String(u.weekday)) })
+        : u.startsOn && u.endsOn && u.startsOn !== u.endsOn
+          ? `${formatDate(u.startsOn)} – ${formatDate(u.endsOn)}`
+          : u.startsOn
+            ? formatDate(u.startsOn)
+            : "";
+    const times = u.startTime && u.endTime ? `${u.startTime}–${u.endTime}` : t("warnings.allDay");
+    return `${dates}, ${times}${u.note ? ` · “${u.note}”` : ""}${
+      u.status === "approved" ? "" : ` · ${t("warnings.notDecided")}`
+    }`;
+  };
   const hoursNumber = Number(hours);
   const hoursOk = hours !== "" && hoursNumber > 0 && hoursNumber <= 24;
 
@@ -134,6 +154,7 @@ export function LeaveDialog({
     setError(null);
     if (reasonMissing) return setError(t("errors.reason"));
     if (!hoursOk) return setError(t("errors.hours"));
+    if (confirmMissing) return setError(t("errors.confirm"));
     start(async () => {
       const r = await saveLeave({
         ...when(),
@@ -142,6 +163,7 @@ export function LeaveDialog({
         departmentId: dept || null,
         pending: asPending,
         overlap: preview?.shifts.length ? overlap : "keep",
+        confirmed,
       });
       if (r.status === "success") return setDone({ message: r.message });
       setError(r.message || t("errors.generic"));
@@ -323,6 +345,29 @@ export function LeaveDialog({
 
         {step === 2 && preview && type ? (
           <>
+            {mustConfirm ? (
+              <section className="flex flex-col gap-2">
+                <Alert tone="warning" title={t("warnings.title")}>
+                  <ul className="list-disc pl-5">
+                    {preview.warnings.unavailability.map((u, i) => (
+                      <li key={i}>{t("warnings.unavailable", { when: unavailableText(u) })}</li>
+                    ))}
+                    {preview.warnings.teamOff > 0 ? (
+                      <li>{t("warnings.teamOff", { n: preview.warnings.teamOff })}</li>
+                    ) : null}
+                  </ul>
+                </Alert>
+                <label className="border-border flex min-h-11 items-start gap-2 rounded-md border p-3 text-sm">
+                  <input
+                    type="checkbox"
+                    className="accent-primary mt-0.5 size-4"
+                    checked={confirmed}
+                    onChange={(e) => setConfirmed(e.target.checked)}
+                  />
+                  {t("warnings.confirm")}
+                </label>
+              </section>
+            ) : null}
             {preview.shifts.length ? (
               <section className="flex flex-col gap-2">
                 <Alert tone="warning" title={t("overlaps", { n: preview.shifts.length })}>
@@ -514,7 +559,10 @@ export function LeaveDialog({
                 <ArrowRight aria-hidden />
               </Button>
             ) : (
-              <Button onClick={submit} disabled={pending || reasonMissing || !hoursOk}>
+              <Button
+                onClick={submit}
+                disabled={pending || reasonMissing || !hoursOk || confirmMissing}
+              >
                 <Check aria-hidden />
                 {t("submit")}
               </Button>

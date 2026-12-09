@@ -1,3 +1,4 @@
+import type { WorkspaceLevel } from "@/core/workspace-level";
 import type { NavItem } from "./nav-link";
 import { isNavItemActive, type NavModel } from "./nav-model";
 
@@ -9,7 +10,65 @@ export type PhoneTabLabels = {
   approvals: string;
   rota: string;
   more: string;
+  /** Staff tab set only (see staffPhoneTabs). */
+  home?: string;
+  myShifts?: string;
+  requests?: string;
+  clock?: string;
 };
+
+/** Every page in the menu, flat (groups, links and single pages). */
+function menuPages(model: NavModel): NavItem[] {
+  return [
+    ...model.entries.flatMap((e) => (e.kind === "link" ? [e.item] : e.items)),
+    ...model.singles,
+  ];
+}
+
+/**
+ * The staff tab set (workspace level "staff", worked out from permissions and assignments,
+ * never role names): Home, then up to three of My shifts, Tasks (or the Action Centre),
+ * Requests, Briefing and Clock in, in that order of preference and only when the menu has the
+ * page, then More. Staff never get Approvals here (they have nothing to approve).
+ */
+function staffPhoneTabs(model: NavModel, base: string, labels: PhoneTabLabels): NavItem[] {
+  const all = menuPages(model);
+  const find = (href: string) => all.find((i) => i.href === `${base}${href}`);
+  const tabs: NavItem[] = [];
+  const overview = model.pinned[0];
+  if (overview) tabs.push({ ...overview, label: labels.home ?? labels.overview, icon: "home" });
+
+  const middle: NavItem[] = [];
+  const rota = find("/rota");
+  if (rota)
+    middle.push({
+      href: `${base}/rota/me`,
+      label: labels.myShifts ?? labels.rota,
+      icon: "rota",
+      match: [rota.href],
+      exclude: rota.exclude,
+    });
+  const tasks = find("/tasks");
+  const actions = find("/actions");
+  if (tasks) middle.push({ href: tasks.href, label: labels.tasks, icon: "tasks" });
+  else if (actions)
+    middle.push({ href: actions.href, label: labels.actionCentre, icon: "actions" });
+  const requests = find("/requests");
+  if (requests)
+    middle.push({
+      href: requests.href,
+      label: labels.requests ?? requests.label,
+      icon: "requests",
+    });
+  const briefings = find("/briefings");
+  if (briefings) middle.push({ href: briefings.href, label: labels.briefing, icon: "briefings" });
+  const clock = find("/clock");
+  if (clock) middle.push({ href: clock.href, label: labels.clock ?? clock.label, icon: "clock" });
+
+  tabs.push(...middle.slice(0, 3));
+  tabs.push({ href: `${base}/more`, label: labels.more, icon: "more" });
+  return tabs;
+}
 
 /**
  * The phone bottom bar, derived from the menu so it never offers a page the menu does not:
@@ -18,7 +77,13 @@ export type PhoneTabLabels = {
  * Approvals (with its count) for anyone who has it in their menu, otherwise Rota when the Rota
  * page is in their menu (frontline staff); with neither there is no fourth tab.
  */
-export function phoneTabs(model: NavModel, base: string, labels: PhoneTabLabels): NavItem[] {
+export function phoneTabs(
+  model: NavModel,
+  base: string,
+  labels: PhoneTabLabels,
+  opts?: { level?: WorkspaceLevel },
+): NavItem[] {
+  if (opts?.level === "staff") return staffPhoneTabs(model, base, labels);
   const tabs: NavItem[] = [];
   const overview = model.pinned[0];
   if (overview) tabs.push({ ...overview, label: labels.overview, icon: "home" });
@@ -41,10 +106,7 @@ export function phoneTabs(model: NavModel, base: string, labels: PhoneTabLabels)
     });
   }
 
-  const all = [
-    ...model.entries.flatMap((e) => (e.kind === "link" ? [e.item] : e.items)),
-    ...model.singles,
-  ];
+  const all = menuPages(model);
   const tasks = all.find((i) => i.href === `${base}/tasks`);
   const actions = all.find((i) => i.href === `${base}/actions`);
   if (tasks) tabs.push({ href: tasks.href, label: labels.tasks, icon: "tasks" });

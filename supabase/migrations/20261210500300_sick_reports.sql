@@ -10,7 +10,8 @@
 --   record that is waiting or confirmed; never overlapping other leave.
 -- * A manager confirms with decide_request or records sickness with record_leave, as before.
 --
--- private.leave_before_write is recreated from its latest version (20261210100950) with three
+-- private.leave_before_write is recreated from its latest version (20261210101000, which adds
+-- the leave v3 overlap check on recorded leave) with three
 -- small additions marked "Stream C": the sick report may use the manager-recorded sick type, it
 -- is always pending, and set_sick_return may change ends_on only. Nothing else changes.
 
@@ -58,6 +59,13 @@ begin
         new.status := 'approved';
         new.decided_by := (select auth.uid());
         new.decided_at := now();
+      end if;
+      -- The same overlap check as a staff request, serialised per person the same way.
+      perform pg_advisory_xact_lock(hashtextextended('leave_request:' || new.membership_id::text, 0));
+      if private.leave_overlaps(new.organisation_id, new.membership_id, new.starts_on, new.ends_on,
+                                new.start_time, new.end_time, null) then
+        raise exception 'This person already has leave booked or requested on these dates. Decide or cancel that first.'
+          using errcode = 'P0001';
       end if;
       return new;
     end if;

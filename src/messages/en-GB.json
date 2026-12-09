@@ -477,7 +477,13 @@
       "opensInNewTab": "(opens in a new tab)",
       "mainLabel": "Main",
       "managerAssistant": "Manager Assistant",
-      "housekeeping": "Housekeeping"
+      "housekeeping": "Housekeeping",
+      "home": "Home",
+      "myShifts": "My shifts",
+      "requestsTab": "Requests",
+      "clockTab": "Clock",
+      "requests": "My requests",
+      "departments": "Departments"
     },
     "allLocations": "All properties",
     "noLocations": "No properties yet",
@@ -1009,6 +1015,35 @@
         "title": "Tell your team how you use their information",
         "description": "As the employer, you decide how staff information is used in Taventra Hub, so the privacy notice for your team comes from you. Start from our template: fill in the highlighted parts (for example how long you keep clock-in locations), then give it to your staff before they start using the app. It is a starting point, not legal advice.",
         "link": "Open the staff privacy notice template (new tab)"
+      },
+      "requestHistory": {
+        "title": "Holiday and unavailability requests",
+        "description": "For a subject access request: download everything this person has asked for, with the history, managers' notes and internal notes. The download is recorded in the audit log.",
+        "download": "Download request history (CSV)",
+        "yes": "Yes",
+        "kinds": {
+          "leave": "Leave",
+          "unavailability": "Unavailability"
+        },
+        "csv": {
+          "kind": "Request",
+          "type": "Type of leave",
+          "weekday": "Every",
+          "from": "From",
+          "to": "To",
+          "start": "Start time",
+          "end": "End time",
+          "status": "Status",
+          "note": "Note from the person",
+          "decisionNote": "Note to the person",
+          "internalNote": "Internal note (managers)",
+          "requestedAt": "Requested",
+          "event": "History",
+          "eventAt": "When",
+          "eventBy": "By",
+          "eventNote": "History note",
+          "eventInternal": "Internal (managers only)"
+        }
       }
     },
     "roles": {
@@ -2138,7 +2173,16 @@
     "clockKiosk": "Use the tablet at your property",
     "clockQr": "Scan the QR code at your property",
     "clockOpen": "Open",
-    "loadFailed": "Some of this page couldn't be loaded just now, so it may be incomplete. Refresh the page to try again."
+    "loadFailed": "Some of this page couldn't be loaded just now, so it may be incomplete. Refresh the page to try again.",
+    "cardFailed": "This card couldn't be loaded just now. Refresh the page to try again.",
+    "nextShifts": "Your next shifts",
+    "toAcknowledge": "{count, plural, one {# to acknowledge} other {# to acknowledge}}",
+    "myRequests": "My requests",
+    "requestsWaiting": "{count, plural, one {# request open} other {# requests open}}",
+    "requestsNoneWaiting": "Nothing waiting for a decision",
+    "requestsNextLeave": "Next time off {date}",
+    "procedures": "Procedures for you",
+    "noProcedures": "No procedures for your role yet."
   },
   "me": {
     "title": "Me",
@@ -2158,6 +2202,31 @@
       "share": "Share",
       "saved": "Birthday shared.",
       "removed": "Birthday removed."
+    },
+    "myRecord": {
+      "title": "My record",
+      "hint": "What your business holds about your work here. Ask your manager if something is wrong.",
+      "loadFailed": "Some of your record couldn't be loaded just now. Refresh the page to try again.",
+      "email": "Email",
+      "phone": "Phone",
+      "role": "Role",
+      "positions": "Job positions",
+      "employment": "Employment type",
+      "started": "Started",
+      "lastDay": "Last day",
+      "whereIWork": "Where I work",
+      "noAssignments": "You're not assigned to a property yet.",
+      "wholeProperty": "Whole property",
+      "unknownPlace": "A property",
+      "unknownDept": "A department",
+      "primary": "Main",
+      "hrLink": "Pay, contract and other HR details (two-step sign-in)",
+      "qualificationsTitle": "Qualifications and certificates",
+      "qualificationsHint": "Qualifications your role or department needs, and the certificates on your record.",
+      "required": "Required for your role",
+      "certificates": "Certificates",
+      "noCertificates": "No certificates on your record yet.",
+      "expires": "Expires {date}"
     }
   },
   "push": {
@@ -2678,7 +2747,7 @@
       "note": "Note for the person",
       "noteHint": "They see this with the decision. To ask a question, write it here.",
       "internalNote": "Internal note",
-      "internalHint": "Only managers see this. It is never sent to the person.",
+      "internalHint": "Only managers see this in Taventra Hub. The person can see internal notes if they ask for a copy of their data.",
       "approve": "Approve",
       "decline": "Decline",
       "ask": "Ask a question"
@@ -3185,7 +3254,9 @@
         "noteHint": "Don't include health or other sensitive details.",
         "submit": "Record",
         "recent": "Recorded in the last 60 days",
-        "withdraw": "Withdraw"
+        "withdraw": "Withdraw",
+        "confirmCover": "I have checked the cover",
+        "confirmCoverHint": "Needed when the person has said they cannot work then, or colleagues in the same department are already off. Leave over their own booked or requested leave is refused."
       },
       "types": {
         "title": "Types of leave",
@@ -3270,7 +3341,8 @@
         "type": "Check the name and settings. Only paid types can use the annual leave allowance.",
         "typeInUse": "This type has been used, so it can't be deleted. Archive it instead.",
         "record": "Choose a person, a type and dates.",
-        "dates": "The end date must be on or after the start date."
+        "dates": "The end date must be on or after the start date.",
+        "confirmCover": "Check before recording: {unavailable, plural, =0 {} one {the person has said they cannot work on # of these dates. } other {the person has said they cannot work on # of these dates. }}{team, plural, =0 {} one {# colleague in the same department is already off. } other {# colleagues in the same department are already off. }}Tick “I have checked the cover” to record it anyway."
       },
       "typeAdded": "Type of leave added.",
       "typeSaved": "Type of leave saved.",
@@ -3895,7 +3967,18 @@
         "when": "Check the dates and times.",
         "reason": "This type of leave needs a reason.",
         "hours": "Enter the hours per day (up to 24).",
-        "generic": "Something went wrong. Try again."
+        "generic": "Something went wrong. Try again.",
+        "overlap": "This person already has leave booked or requested on these dates. Decide or cancel that first.",
+        "confirm": "Tick the box to confirm you have checked the unavailability and cover."
+      },
+      "warnings": {
+        "title": "Check before recording",
+        "unavailable": "Said they cannot work: {when}",
+        "weekly": "Every {day}",
+        "allDay": "all day",
+        "notDecided": "not decided yet",
+        "teamOff": "{n, plural, one {# colleague in the same department is} other {# colleagues in the same department are}} already off on these dates.",
+        "confirm": "I have checked this and want to record the leave anyway"
       }
     }
   },
@@ -8174,6 +8257,139 @@
       "restoreRoom": "Use this room again",
       "restoreRoomBody": "It goes back on the board as it was.",
       "retiredTitle": "No longer in use"
+    }
+  },
+  "workspaceCustomise": {
+    "open": "Customise",
+    "title": "Customise this page",
+    "intro": "Move cards up or down, or hide the ones you don't need. Only you see these changes, and you only ever see cards you have access to.",
+    "boardNote": "On phones the cards follow your order. On larger screens the overview keeps its layout; hidden cards are hidden everywhere.",
+    "save": "Save layout",
+    "cancel": "Cancel",
+    "reset": "Use the default layout",
+    "alwaysShown": "Always shown",
+    "hiddenBadge": "Hidden",
+    "moveUp": "Move {card} up",
+    "moveDown": "Move {card} down",
+    "hide": "Hide {card}",
+    "show": "Show {card}",
+    "saved": "Layout saved.",
+    "failed": "Your layout couldn't be saved. Try again.",
+    "dashboardCards": {
+      "header": "Greeting",
+      "assistant": "Manager Assistant",
+      "health": "Operational health",
+      "key_figures": "Key figures",
+      "priorities": "Key priorities",
+      "plan": "Today's plan",
+      "health_areas": "Health by area",
+      "covers_forecast": "Covers forecast",
+      "today_glance": "Today at a glance",
+      "checks_week": "Checks this week",
+      "rooms_week": "Rooms this week",
+      "needs_you_now": "Needs you now",
+      "calendar": "Calendar",
+      "food_safety": "Food safety",
+      "more": "More for today"
+    },
+    "staffCards": {
+      "report_issue": "Report an issue",
+      "clock": "Clock",
+      "next_shifts": "My next shifts",
+      "briefings": "Today's briefing",
+      "my_tasks": "My tasks",
+      "my_requests": "My requests",
+      "checks": "Today's checks",
+      "procedures": "Procedures for you",
+      "my_reports": "My reports",
+      "waiting": "Waiting for you"
+    },
+    "departmentCards": {
+      "manage": "Manage this department",
+      "on_shift": "On shift today",
+      "tasks": "Open tasks",
+      "briefings": "Today's briefings",
+      "issues": "Open issues",
+      "rooms": "Rooms",
+      "food_safety": "Food safety",
+      "allergens": "Allergens",
+      "stock": "Stock",
+      "events": "Events",
+      "procedures": "Procedures",
+      "tasksOwn": "Your tasks",
+      "issuesOwn": "Your issues"
+    }
+  },
+  "departmentPage": {
+    "title": "Department",
+    "indexTitle": "Departments",
+    "indexIntro": "Each department has its own page with the work that matters to it today.",
+    "allDepartments": "All departments",
+    "wholeBusiness": "Whole business",
+    "youRunThis": "You run this",
+    "noneTitle": "No departments to show",
+    "noneBody": "You're not assigned to a department yet. Ask your manager to add you to one.",
+    "noCards": "Nothing to show here yet with the modules switched on for you.",
+    "cardFailed": "This card couldn't be loaded just now. Refresh the page to try again.",
+    "seeAll": "See all",
+    "due": "Due {time}",
+    "manage": {
+      "title": "Manage this department",
+      "none": "Your permissions don't include any management pages for this department.",
+      "rota": "Plan the rota",
+      "approvals": "Approvals",
+      "tasks": "Tasks",
+      "briefing": "Publish a briefing",
+      "team": "Team",
+      "settings": "Department settings"
+    },
+    "onShift": {
+      "title": "On shift today",
+      "open": "Open the rota",
+      "empty": "Nobody is on the published rota for this department today.",
+      "people": "{count, plural, one {# person} other {# people}} on shift"
+    },
+    "tasks": {
+      "title": "Open tasks",
+      "empty": "No open tasks for this department that you can see.",
+      "titleOwn": "Your tasks",
+      "emptyOwn": "You have no open tasks in this department."
+    },
+    "briefings": {
+      "title": "Today's briefings",
+      "empty": "No briefing for this department today."
+    },
+    "issues": {
+      "title": "Open issues",
+      "empty": "No open issues for this department that you can see.",
+      "titleOwn": "Your issues",
+      "emptyOwn": "You have no open issues in this department."
+    },
+    "rooms": {
+      "title": "Rooms",
+      "count": "{count, plural, =0 {No rooms in this department} one {# room in this department} other {# rooms in this department}}"
+    },
+    "links": {
+      "foodSafety": {
+        "title": "Food safety",
+        "detail": "Temperatures, deliveries and cleaning records"
+      },
+      "allergens": {
+        "title": "Allergens",
+        "detail": "Approved dish information for the team"
+      },
+      "stock": {
+        "title": "Stock",
+        "detail": "Counts and stock levels"
+      },
+      "events": {
+        "title": "Events",
+        "detail": "Function sheets and upcoming events"
+      },
+      "procedures": {
+        "title": "Procedures",
+        "detail": "The business's published SOPs"
+      }
     }
   },
   "holiday": {

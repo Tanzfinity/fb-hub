@@ -3,7 +3,51 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}) }));
 
-const { PHONE_ORDER, SKELETON } = await import("./layout");
+const { PHONE_ORDER, SKELETON, ORDER_AT, phoneOrderClass, phoneOrderFor } =
+  await import("./layout");
+
+describe("a person's own phone order (customise mode)", () => {
+  it("keeps the board's order when they have none", () => {
+    expect(phoneOrderClass("health", null)).toBe(PHONE_ORDER.health);
+  });
+
+  it("puts the header first, then their cards in their order, unknown ones last", () => {
+    const custom = ["calendar", "health"];
+    expect(phoneOrderClass("header", custom)).toBe("order-0");
+    expect(phoneOrderClass("calendar", custom)).toBe("order-1");
+    expect(phoneOrderClass("health", custom)).toBe("order-2");
+    expect(phoneOrderClass("more", custom)).toBe(ORDER_AT[ORDER_AT.length - 1]);
+  });
+
+  it("has a static class for every card position (Tailwind sees each one)", () => {
+    expect(ORDER_AT.length).toBeGreaterThanOrEqual(Object.keys(PHONE_ORDER).length);
+  });
+});
+
+describe("phoneOrderFor: whose order the phone follows", () => {
+  const shown = ["calendar", "health"];
+  const tpl = (order?: string[]) => ({ doc: order ? { order } : null });
+
+  it("follows the person's own saved order when they have one, over the template's", () => {
+    expect(phoneOrderFor(shown, tpl(["health", "calendar"]), { order: ["calendar"] })).toEqual(
+      shown,
+    );
+  });
+
+  it("follows the template's order when the person has saved nothing", () => {
+    expect(phoneOrderFor(shown, tpl(["calendar", "health"]), null)).toEqual(shown);
+    expect(phoneOrderFor(shown, tpl(["calendar"]), { order: [], hidden: [] })).toEqual(shown);
+  });
+
+  it("keeps the board's phone order when the person only hid cards", () => {
+    expect(phoneOrderFor(shown, tpl(["calendar", "health"]), { hidden: ["more"] })).toBeNull();
+  });
+
+  it("keeps the board's phone order when nobody set an order", () => {
+    expect(phoneOrderFor(shown, tpl(), null)).toBeNull();
+    expect(phoneOrderFor(shown, tpl(), { hidden: ["more"] })).toBeNull();
+  });
+});
 
 /** The cards in phone order (the number in each `order-N`). */
 const phoneOrder = () =>

@@ -7,6 +7,8 @@ import { addDays, londonToday } from "@/core/time";
 import { daysInside } from "./planning";
 import { leaveTaken, normalDayHours } from "./entitlement";
 import { loadHolidayBalances } from "./entitlement-data";
+import { recordWarnings } from "./leave-warnings";
+import { needsConfirm, type RecordWarnings } from "./requests/logic";
 import { londonParts, workedHours } from "./working-time";
 
 /**
@@ -67,6 +69,8 @@ export type LeavePreview = {
     /** What is left once this leave is added. */
     after: number;
   } | null;
+  /** The person's unavailability and the department's cover on those dates (confirm, never a block). */
+  warnings: RecordWarnings;
 };
 
 const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
@@ -84,7 +88,15 @@ export async function previewLeave(input: z.input<typeof whenSchema>): Promise<A
       if (!parsed.success) throw new ActionError(t("errors.when"));
       const d = parsed.data;
       const org = ws.organisation.id;
-      const [type, shifts, settings, workingDays, assignment, bank] = await Promise.all([
+      const [warnings, type, shifts, settings, workingDays, assignment, bank] = await Promise.all([
+        recordWarnings(supabase, {
+          org,
+          membershipId: d.membershipId,
+          from: d.startsOn,
+          to: d.endsOn,
+          startTime: d.startTime,
+          endTime: d.endTime,
+        }),
         supabase
           .from("leave_types")
           .select("uses_allowance, archived_at, system_key")
@@ -131,6 +143,8 @@ export async function previewLeave(input: z.input<typeof whenSchema>): Promise<A
         if (r.error) await throwDbError(r.error);
       }
       if (!type.data || type.data.archived_at) return invalidInput();
+      // The same rule as a staff request: no leave over the person's open or approved leave.
+      if (warnings.leave) throw new ActionError(t("errors.overlap"));
 
       const overlap: LeaveOverlap[] = (shifts.data ?? [])
         .map((s) => {
@@ -222,6 +236,7 @@ export async function previewLeave(input: z.input<typeof whenSchema>): Promise<A
           assignment.data?.department_id ??
           null,
         balance,
+        warnings,
       };
       return { status: "success", message: "", data: preview };
     },
@@ -234,6 +249,8 @@ const saveSchema = z.object({
   departmentId: z.uuid().nullable(),
   pending: z.boolean(),
   overlap: z.enum(["keep", "vacate", "delete"]),
+  /** The manager has seen the unavailability and cover warnings and records anyway. */
+  confirmed: z.boolean().default(false),
 });
 
 /** Saves the leave and applies the choice for overlapping shifts, in one transaction. */
@@ -246,6 +263,16 @@ export async function saveLeave(
     if (!when.success) throw new ActionError(t("errors.when"));
     if (!rest.success) return invalidInput();
     const d = { ...when.data, ...rest.data };
+    const warnings = await recordWarnings(supabase, {
+      org: ws.organisation.id,
+      membershipId: d.membershipId,
+      from: d.startsOn,
+      to: d.endsOn,
+      startTime: d.startTime,
+      endTime: d.endTime,
+    });
+    if (warnings.leave) throw new ActionError(t("errors.overlap"));
+    if (needsConfirm(warnings) && !d.confirmed) throw new ActionError(t("errors.confirm"));
     const { data, error } = await supabase.rpc("record_leave_with_shifts", {
       p_org: ws.organisation.id,
       p_membership: d.membershipId,

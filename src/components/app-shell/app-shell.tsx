@@ -50,15 +50,25 @@ export async function AppShell({
 
   const nav = await buildNav(workspace);
   // Phones: Overview, Briefing, Tasks (or the Action Centre), Approvals (or Rota for frontline staff) and More, from the menu.
-  const tabs = phoneTabs(nav, base, {
-    overview: t("nav.overview"),
-    briefing: t("nav.briefing"),
-    tasks: t("nav.tasks"),
-    actionCentre: t("nav.actions"),
-    approvals: t("nav.approvals"),
-    rota: t("nav.rota"),
-    more: t("nav.more"),
-  });
+  // Staff-level people get their own set (Home, My shifts, Tasks, Requests, More), by level.
+  const tabs = phoneTabs(
+    nav,
+    base,
+    {
+      overview: t("nav.overview"),
+      briefing: t("nav.briefing"),
+      tasks: t("nav.tasks"),
+      actionCentre: t("nav.actions"),
+      approvals: t("nav.approvals"),
+      rota: t("nav.rota"),
+      more: t("nav.more"),
+      home: t("nav.home"),
+      myShifts: t("nav.myShifts"),
+      requests: t("nav.requestsTab"),
+      clock: t("nav.clockTab"),
+    },
+    { level: workspace.workspaceLevel },
+  );
 
   // Pages for the jump box, with their group's name (one-page groups too, as on the More page),
   // so "safety" finds Allergens and "rooms" finds Maintenance.

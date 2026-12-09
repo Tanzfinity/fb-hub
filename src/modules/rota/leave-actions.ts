@@ -10,6 +10,8 @@ import {
   type Supabase,
 } from "@/core/server-action";
 import { BANK_HOLIDAY_REGIONS, standardBankHolidays } from "./bank-holidays";
+import { recordWarnings } from "./leave-warnings";
+import { needsConfirm } from "./requests/logic";
 
 /**
  * Leave types, bank holidays and leave recorded by managers. Changing types and
@@ -254,6 +256,20 @@ export async function recordLeave(_: ActionResult, fd: FormData) {
     if (!parsed.success) throw new ActionError(t("errors.record"));
     const d = parsed.data;
     if (d.endsOn < d.startsOn) throw new ActionError(t("errors.dates"));
+    // As in the rota leave window: unavailability and cover need an explicit confirm.
+    const warnings = await recordWarnings(supabase, {
+      org: ws.organisation.id,
+      membershipId: d.membershipId,
+      from: d.startsOn,
+      to: d.endsOn,
+    });
+    if (needsConfirm(warnings) && !on(fd, "confirmCover"))
+      throw new ActionError(
+        t("errors.confirmCover", {
+          unavailable: warnings.unavailability.length,
+          team: warnings.teamOff,
+        }),
+      );
     const { error } = await supabase.rpc("record_leave", {
       p_org: ws.organisation.id,
       p_membership: d.membershipId,

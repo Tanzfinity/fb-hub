@@ -67,4 +67,8 @@ describe("reports helpers", () => {
       ]),
     ).toBe('a,"say ""hi""","x,y"\r\n1,,\'=SUM(A1)');
   });
+  it("neutralises cells that start with a tab or carriage return", () => {
+    expect(toCsv([["\t=1+1"]])).toBe("'\t=1+1");
+    expect(toCsv([["\r=1+1"]])).toBe('"\'\r=1+1"');
+  });
 });
