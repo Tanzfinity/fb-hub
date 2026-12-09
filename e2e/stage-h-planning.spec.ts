@@ -234,8 +234,16 @@ test("Stage H1b: rota planning, templates, swaps and leave balance", async ({ br
 
   await test.step("the team member sees their leave balance and offers a shift", async () => {
     await phone.goto(`/app/${slug}/rota/me`);
-    await expect(phone.getByText("Days left")).toBeVisible();
-    await expect(phone.getByText(/days of holiday left this leave year/)).toBeVisible();
+    // Leave by contract (09/12/2026): the balance is in hours, with days where the normal
+    // day is known. With nothing booked, the days left match the allowance sentence exactly.
+    const balance = phone.getByRole("heading", { name: "Holiday and unavailability" });
+    await expect(balance).toBeVisible();
+    await expect(phone.getByText("Left", { exact: true })).toBeVisible();
+    const sentence = phone.getByText(/hours \([\d.]+ days\) from /);
+    await expect(sentence).toBeVisible();
+    const allowanceDays = (await sentence.textContent())!.match(/\(([\d.]+) days\)/)![1];
+    const leftDays = phone.locator("dt", { hasText: "Left" }).locator("~ dd").nth(1);
+    await expect(leftDays).toHaveText(`${allowanceDays} days`);
     await phone.getByText("Can't make it? Offer this shift").first().click();
     await phone.getByLabel("Note (optional)").first().fill("Dentist");
     await phone.getByRole("button", { name: "Offer shift" }).first().click();

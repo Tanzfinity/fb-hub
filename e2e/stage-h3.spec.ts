@@ -166,7 +166,8 @@ test("Stage H3a: types of leave, bank holidays and recorded absences", async ({ 
     await shot(page, "h3a-rota");
 
     await phone.goto(`/app/${slug}/requests`);
-    const row = phone.getByRole("listitem").filter({ hasText: "No-show" });
+    // The request row holds its own History list, so the outer row is the first match.
+    const row = phone.getByRole("listitem").filter({ hasText: "No-show" }).first();
     await expect(row).toBeVisible();
     await expect(row.getByRole("button", { name: /Cancel this leave|Withdraw/ })).toHaveCount(0);
   });

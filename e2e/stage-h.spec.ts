@@ -158,8 +158,9 @@ test("Stage H1: rota, open shifts, leave and approvals", async ({ browser }) => 
     await expect(phone.getByText("Your next shift")).toBeVisible();
     await expect(phone.getByText(/14:00–23:00/)).toBeVisible();
     const tabs = phone.getByRole("navigation", { name: "Main" }).last();
-    await tabs.getByRole("link", { name: "Rota", exact: true }).click();
-    await phone.waitForURL(`**/app/${slug}/rota`);
+    // Staff phone bar (08/12/2026): "My shifts" opens their own rota page.
+    await tabs.getByRole("link", { name: "My shifts", exact: true }).click();
+    await phone.waitForURL(`**/app/${slug}/rota/me`);
     await phone.goto(`/app/${slug}/rota?week=${week}`);
     await expect(phone.getByText("Draft")).toHaveCount(0);
     await phone.getByRole("button", { name: "Claim" }).click();

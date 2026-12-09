@@ -363,7 +363,10 @@ export function holidayBalance(f: EntitlementFacts, today: string): HolidayBalan
       return { workingDays: c.workingDays, dayHours: dayOf(c) };
     },
   });
-  const leftHours = round2(entitlementHours - taken.bookedHours);
+  // Days come from the exact hours, never from already-rounded ones (rounding twice made
+  // "days left" differ from the allowance by 0.01).
+  const leftExact = entitlementHours - taken.bookedHours;
+  const leftHours = round2(leftExact);
   const asDays = (h: number) => (knownDay ? round2(h / dayHours) : null);
   const inYear = f.workedDays.filter((d) => d.date >= from && d.date <= to && d.date <= today);
   return {
@@ -380,7 +383,7 @@ export function holidayBalance(f: EntitlementFacts, today: string): HolidayBalan
     entitlementDays: asDays(entitlementHours),
     bookedDays: asDays(taken.bookedHours),
     pendingDays: asDays(taken.pendingHours),
-    leftDays: asDays(leftHours),
+    leftDays: asDays(leftExact),
     workedHours:
       basis === "irregular" || anyIrregular
         ? round2(inYear.reduce((n, d) => n + d.minutes, 0) / 60)

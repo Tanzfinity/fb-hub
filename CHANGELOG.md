@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Holiday balance rounding and e2e specs brought up to date: 09/12/2026
+- **Fix:** "days left" on a person's holiday balance could differ by 0.01 from the allowance sentence beside it (1.77 against 1.76 days for 14.12 hours), because it was worked out from hours that were already rounded. Days now come from the exact hours. New Vitest case in `src/modules/rota/entitlement.test.ts`.
+- **E2E:** `stage-h`, `stage-h3` and `stage-h-planning` updated for approved changes: the staff phone bar's "My shifts" tab (08/12/2026), the History list inside each request row, and leave by contract's balance in hours (the planning spec now also checks that days left match the allowance).
+
 ### Overview first load: one more try after a timeout: 09/12/2026
 Owner chose the no-cost fix (option 2) for the Overview's Action Centre and health score sometimes saying they could not be loaded.
 - **Cause (measured):** the queries are light once the database is warm (live, demo business: Action Centre 0.2 s, health score 0.04 s, approvals count 0.02 s). The failures were 8-second statement timeouts (code 57014) on the free Nano database when it was cold and the Overview sent its burst of parallel queries; Vercel logged 19 of them for 11 people since 04/12/2026.

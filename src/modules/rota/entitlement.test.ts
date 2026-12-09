@@ -286,6 +286,13 @@ describe("holidayBalance", () => {
     });
   });
 
+  it("days left are worked out from the exact hours, so they match the allowance when nothing is booked", () => {
+    // 14.1166 h at 8 h a day is 1.7646 days. Rounding the hours first (14.12) and then
+    // dividing gave 1.765 → 1.77 days left against an allowance of 1.76 days (e2e 09/12/2026).
+    const b = holidayBalance(facts({ leaveHoursOverride: 14.1166 }), "2026-12-09");
+    expect(b).toMatchObject({ leftHours: 14.12, entitlementDays: 1.76, leftDays: 1.76 });
+  });
+
   it("a manager's figure in hours replaces the calculation", () => {
     const b = holidayBalance(facts({ leaveHoursOverride: 100 }), "2026-12-09");
     expect(b).toMatchObject({ entitlementHours: 100, manual: true, leftDays: 12.5 });
