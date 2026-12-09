@@ -1,6 +1,6 @@
 # Clock-in tablet: PIN pad, unique PINs and clock photos — design
 
-Owner request 09/12/2026. Status: **draft for owner approval**.
+Owner request 09/12/2026. Status: **approved by the owner 09/12/2026** with the manager-can-see-PIN correction; tablet mock-up to be shown before building.
 
 ## Why
 
@@ -43,7 +43,7 @@ Stop staff clocking in for each other on the shared tablet (owner, 09/12/2026). 
 
 - **Issued by the system.** A new definer function creates a 4-digit PIN for a membership, unique among that business's active PINs, never a weak one (all the same digit, 1234, 4321, 0123 and similar sequences). Called when a person joins (invitation accepted or added by a manager) and by a manager's **"Issue a new PIN"** button on the person's profile.
 - **Existing PINs are replaced.** A one-off step gives every active member of every business with time & attendance a new unique PIN; the old self-chosen PINs stop working. Each person sees theirs on their Clock in page; managers are told to let the team know (no email is sent — there is no email provider yet).
-- **Seeing the PIN.** The person can see their own PIN on their Clock in page whenever signed in (so a forgotten PIN does not need a manager). A manager sees a newly issued PIN once, to hand over. The onboarding page shows the step "Tell {name} their clock-in PIN".
+- **Seeing the PIN (owner correction 09/12/2026).** The person can see their own PIN on their Clock in page whenever signed in. **Managers who can manage time (`time.manage`) for the person's property can also see the PIN at any time**, from the person's profile, so a forgotten PIN can be read out without issuing a new one. Each time a manager reveals a PIN it is recorded (who, whose, when) in the audit log; the PIN itself is never logged. The onboarding page shows the step "Tell {name} their clock-in PIN".
 - **Storage (builder's detail, my call).** A keyed hash for lookup and the uniqueness rule (unique index on organisation + hash), plus the PIN encrypted with Vault so the person can see it — the same Vault approach as HR data. Never logged, never in plain text in a table.
 - **Self-set PIN removed.** `set_clock_pin` (staff choosing their own) is withdrawn.
 - **Wrong PINs.** The tablet cannot know who is guessing, so lockout is **per tablet**: after 5 wrong PINs in a row it pauses for 2 minutes and shows a countdown. Every wrong attempt is counted in the database, not the browser.
@@ -84,16 +84,17 @@ Stop staff clocking in for each other on the shared tablet (owner, 09/12/2026). 
 ### Security summary
 
 - Tablet stays anon with its secret link; every tablet function checks the link and the module.
-- PIN: keyed hash + Vault; per-tablet lockout; never returned except to its owner (Clock in page) or once to the manager who issued it.
+- PIN: keyed hash + Vault; per-tablet lockout; returned only to its owner (Clock in page) or to a time manager for that person's property (each reveal audited).
 - Photo ticket: one use, 2 minutes, hashed, bound to one event; the Edge Function holds the only write key (Supabase secret).
 - Bucket private; paths prefixed with org id; signed URLs only (project rule).
-- SQL suite (new): cross-business isolation, anon gets nothing beyond the tablet functions, staff cannot read others' photos, manager outside the property cannot, PIN uniqueness, weak PINs never issued, per-tablet lockout, ticket single-use and expiry.
+- SQL suite (new): cross-business isolation, only the person and time managers for their property can reveal a PIN (and each reveal is audited), anon gets nothing beyond the tablet functions, staff cannot read others' photos, manager outside the property cannot, PIN uniqueness, weak PINs never issued, per-tablet lockout, ticket single-use and expiry.
 
 ## Decided by the owner
 
 - No names until a PIN is typed; big centred number pad (09/12/2026).
 - Purpose: stop staff clocking in for each other (09/12/2026).
 - 4-digit PIN, created by the system, unique, given at onboarding (09/12/2026).
+- Managers can see a person's PIN when they forget it (09/12/2026).
 - No photo → still clock in, marked "No photo" for the manager (09/12/2026).
 - Photos go through a Supabase Edge Function into private storage (approach A, 09/12/2026).
 
