@@ -38,7 +38,7 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 
 - [ ] HR: staff documents (Claude)
 - [ ] HR: tips (Claude)
-- [ ] HR: minimum-wage age checks (Claude)
+- [x] HR: minimum-wage age checks (Claude): payroll export blocked when an hourly rate is below the minimum for the person's age; warnings when the date of birth or apprenticeship start is missing; on the live database 09/12/2026.
 - [ ] Rota: shift reminders (Claude): Needs a scheduled job.
 - [ ] Rota: holiday pay for irregular hours (Claude)
 - [ ] Leave: document uploads (Claude)
@@ -82,6 +82,7 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [ ] Data subject request procedure (Both)
 - [ ] Breach runbook, tested (Both)
 - [ ] Young-worker checks and irregular-hours holiday (12.07%) (Claude)
+- [ ] Add the April 2027 minimum wage rates by migration once the government confirms them, before 01/04/2027 (Claude)
 - [ ] Re-check allergen sources and safety wording (Both): The product never claims to guarantee safety or compliance.
 - [ ] Full WCAG 2.2 AA audit with screen readers (Both): NVDA, VoiceOver, TalkBack; keyboard review of rota drag and drop.
 
