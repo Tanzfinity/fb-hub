@@ -1797,6 +1797,8 @@
       "jobTitle": "Job title",
       "employmentType": "Employment type",
       "startDate": "Start date",
+      "apprenticeshipStart": "Apprenticeship start",
+      "apprenticeshipStartHint": "Used for the minimum wage check: from age 19, the apprentice rate applies only in the first year.",
       "phone": "Phone",
       "notes": "Manager notes",
       "notesHint": "Visible to managers at this person's properties and to the person themselves. Don't record health or other sensitive information here.",
@@ -4607,7 +4609,11 @@
       "variance": "{minutes} min against the rota on {date}",
       "not_on_rota": "worked without a shift on {date}",
       "short_break": "{n} min break after more than 6 hours on {date}",
-      "no_timesheet": "a shift on {date} with no time and no leave"
+      "no_timesheet": "a shift on {date} with no time and no leave",
+      "below_minimum": "paid below the minimum wage for their age ({minimum} an hour) from {date}",
+      "min_wage_no_dob": "add a date of birth to check the minimum wage (rate below {minimum} an hour from {date})",
+      "apprentice_year": "check the apprenticeship year: below {minimum} an hour from {date} unless in the first year",
+      "notLegalAdvice": "This check uses the official minimum wage rates. It is not legal advice; your payroll provider remains responsible for paying correctly."
     }
   },
   "workforceReports": {

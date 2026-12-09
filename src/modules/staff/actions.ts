@@ -19,6 +19,7 @@ const profileSchema = z.object({
   jobTitle: text(80),
   employmentType: z.union([z.enum(EMPLOYMENT_TYPES), z.literal("")]).default(""),
   startDate: optionalDate,
+  apprenticeshipStart: optionalDate,
   phone: text(30),
   notes: text(2000),
 });
@@ -32,6 +33,9 @@ export async function saveStaffProfile(_: ActionResult, fd: FormData) {
       job_title: d.jobTitle || null,
       employment_type: d.employmentType || null,
       start_date: d.startDate || null,
+      // Only apprentices have an apprenticeship start (used by the minimum wage check).
+      apprenticeship_start:
+        d.employmentType === "apprentice" ? d.apprenticeshipStart || null : null,
       phone: d.phone || null,
       notes: d.notes || null,
     };

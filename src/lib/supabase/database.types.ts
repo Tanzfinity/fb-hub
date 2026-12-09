@@ -1228,6 +1228,7 @@ export type Database = {
       staff_profiles: Tbl<{
         membership_id: string; organisation_id: string; job_title: string | null; employment_type: string | null;
         start_date: string | null; phone: string | null; notes: string | null; updated_at: string;
+        apprenticeship_start: string | null;
       }>;
       onboarding_steps: Tbl<{
         id: string; organisation_id: string; title: string; position: number; archived_at: string | null; created_at: string;

@@ -118,7 +118,7 @@ export default async function StaffMemberPage({
         </CardHeader>
         <CardContent>
           {manage ? (
-            <ActionForm action={saveStaffProfile} className="grid gap-4 sm:grid-cols-2">
+            <ActionForm action={saveStaffProfile} className="group grid gap-4 sm:grid-cols-2">
               <input type="hidden" name="orgSlug" value={slug} />
               <input type="hidden" name="membershipId" value={membershipId} />
               <Field id="jobTitle" label={t("details.jobTitle")}>
@@ -137,6 +137,21 @@ export default async function StaffMemberPage({
               <Field id="startDate" label={t("details.startDate")}>
                 <Input type="date" name="startDate" defaultValue={profile?.start_date ?? ""} />
               </Field>
+              {/* Shown only while "Apprentice" is the chosen type (no script needed). */}
+              <div className="hidden group-has-[option[value=apprentice]:checked]:block">
+                <Field
+                  id="apprenticeshipStart"
+                  label={t("details.apprenticeshipStart")}
+                  hint={t("details.apprenticeshipStartHint")}
+                >
+                  <Input
+                    type="date"
+                    name="apprenticeshipStart"
+                    min="1990-01-01"
+                    defaultValue={profile?.apprenticeship_start ?? ""}
+                  />
+                </Field>
+              </div>
               <Field id="phone" label={t("details.phone")}>
                 <Input type="tel" name="phone" maxLength={30} defaultValue={profile?.phone ?? ""} />
               </Field>
@@ -159,6 +174,16 @@ export default async function StaffMemberPage({
                   t("details.startDate"),
                   profile?.start_date ? formatDate(profile.start_date) : null,
                 ],
+                ...(profile?.employment_type === "apprentice"
+                  ? [
+                      [
+                        t("details.apprenticeshipStart"),
+                        profile.apprenticeship_start
+                          ? formatDate(profile.apprenticeship_start)
+                          : null,
+                      ],
+                    ]
+                  : []),
                 [t("details.phone"), profile?.phone],
               ].map(([label, value]) => (
                 <div key={label as string}>

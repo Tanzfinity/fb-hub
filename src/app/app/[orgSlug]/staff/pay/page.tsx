@@ -95,7 +95,11 @@ export default async function PayPage({
       n: c.detail ?? 0,
       date: c.date ? formatDate(c.date) : "",
       minutes: c.detail === null ? "" : `${c.detail > 0 ? "+" : "−"}${Math.abs(c.detail)}`,
+      // Minimum wage checks carry the hourly minimum in pence.
+      minimum: c.detail === null ? "" : formatPence(c.detail),
     });
+  const MIN_WAGE_KEYS = new Set(["below_minimum", "min_wage_no_dob", "apprentice_year"]);
+  const showsMinWage = [...blocking, ...warnings].some((c) => MIN_WAGE_KEYS.has(c.key));
   const rate = new Map((current.data ?? []).map((r) => [r.membership_id, r]));
   const query = new URLSearchParams({ from, to, ...(loc ? { location: loc } : {}) }).toString();
 
@@ -218,6 +222,9 @@ export default async function PayPage({
                       ))}
                     </ul>
                   </Alert>
+                ) : null}
+                {showsMinWage ? (
+                  <p className="text-muted-foreground text-xs">{t("checks.notLegalAdvice")}</p>
                 ) : null}
                 <p className="text-muted-foreground text-xs">
                   <Link
