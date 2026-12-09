@@ -52,9 +52,11 @@ A6 builds `scripts/db-local/` first: a throwaway local Postgres (16, installed i
 | 14 | Email and SMS channel abstraction with development preview | A5 | none | done, merged 08/12 (preview only; nothing is sent) |
 | 15 | Activation register (`docs/ACTIVATION.md`) and feature flags for every external dependency | A5 | 13, 14 | done, merged 08/12 |
 | 16 | Redesign N5 (tasks, approvals, actions, issues) then N6, N7a, N7b, N8 | A1 | none | done, merged 08/12; signed-in browser and axe checks pending (no database) |
-| 17 | Redesign N4 (Briefing and Assistant) | A1 | 8, owner approval of N3 | queued |
+| 17 | Redesign N4 (Briefing and Assistant) | A1 | 8, owner approval of N3 | done, merged 09/12 |
 | 18 | N3 live verification | lead | live database recovery | done 08/12 (7c3e208): 14 views, 0 axe violations, no sideways scroll; eight small phone tap targets open; awaiting owner approval |
 | 19 | Independent review of every agent branch before merge | A6 + lead | each branch | ongoing |
+| 20 | Role-based workspaces (master requirement 09/12): W foundation, A role-aware AI, L leave and unavailability requests (v2, v3), U workspaces UI, S whole-feature security pass and fixes, C leave by contract type, sick reports, SSP estimate, absence types | lead + agents | owner requirement | done, merged into `claude/mint-redesign` at b335f3a (10/12): 1973 tests, 69/69 local SQL suites, build OK; every stream independently reviewed. Not applied to the live database; signed-in browser, axe and screenshots pending (need the migrations on a database with auth); awaiting owner approval |
+| 21 | From 10/12 the owner asked for no more agents: the lead does all work directly | lead | — | in force |
 
 ## Capability register
 
