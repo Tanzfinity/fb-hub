@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Action Centre speed, part 1: 09/12/2026
+- **The Action Centre asks about your permissions and modules once per load** instead of up to 22 separate checks. Two new helpers, `private.my_permission_keys(org)` and `private.my_modules(org, modules)`, give the same answers as `private.has_permission()` and `private.module_member()` (the business's granted modules are worked out once instead of up to 9 times). Nothing changes in what anyone sees.
+- New migration `20261211000000_action_centre_prologue` (two read-only helpers; `private.action_items_for` copied from its latest definition with only the opening part changed). New suite `action_centre_speed_test.sql` 8/8. A side-by-side check on the local harness against the previous definition gave identical rows in the same order for an owner, a department manager, a supervisor in a department with a module list and a team member, for the full list, every kind on its own and mixed lists (172 comparisons). Local timings: first call on a new connection about 121 ms before, 103 ms after; repeat calls about 50 ms before, 38 ms after. Not yet applied to the live database.
+
 ### Operational Health score: 09/12/2026
 Owner approved the calculation as proposed (`docs/superpowers/specs/2026-12-08-operational-health-score.md`).
 - **The Overview ring now shows a real score** from records kept in Taventra Hub over the last 7 days: the plain average of four areas, with the status in words (90+ On track, 75–89 Needs attention, below 75 At risk) and the change on last week in points. Under it: "Last 7 days, based on what you can see" and that it is not an inspection rating and does not confirm the business is safe or compliant.

@@ -23,6 +23,7 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [ ] Housekeeping: finish and switch on (Claude): v0 is built and switched off; finish after your answers.
 - [x] Operational Health score (Claude): built, tested and added to the live database 09/12/2026.
 - [ ] Operational Health speed (Claude): the score's database function takes about 0.5 s on live and timed out once while the database was busy; make the temperature and clock-in checks cheaper.
+- [ ] Action Centre speed, part 1 (Claude): permissions and modules worked out once per load; built and tested locally, waiting for the go-ahead to apply to the live database.
 - [ ] Front Office & Guest beyond the hotel figures (Claude)
 - [ ] Finance & Commercial (Claude)
 - [ ] Guest Intelligence (Claude)
