@@ -53,6 +53,9 @@ export function londonParts(iso: string) {
   return { date, weekday, minutes };
 }
 
+/** The working day a shift belongs to: the London date it starts on. */
+export const workingDate = (iso: string) => londonParts(iso).date;
+
 /**
  * Warnings for one week. `shifts` should include the people's shifts for the
  * previous 16 weeks as well (for the 17-week average and the rest before the
@@ -88,11 +91,22 @@ export function workingTimeWarnings(input: {
     const inWeek = shifts.filter((s) => ms(s.startsAt) >= weekStart && ms(s.startsAt) < weekEnd);
     if (inWeek.length === 0) continue;
 
-    // Daily rest: 11 consecutive hours between shifts.
+    // Daily rest: 11 consecutive hours between working days. Shifts starting on
+    // the same London date are one working day (a split shift), so the gap
+    // between them is not daily rest; the first shift of each day is measured
+    // from the latest finish of the days before.
     for (let i = 1; i < shifts.length; i++) {
       const cur = shifts[i];
       if (ms(cur.startsAt) < weekStart || ms(cur.startsAt) >= weekEnd) continue;
-      const gap = (ms(cur.startsAt) - ms(shifts[i - 1].endsAt)) / H;
+      const day = workingDate(cur.startsAt);
+      if (workingDate(shifts[i - 1].startsAt) === day) continue;
+      const lastEnd = Math.max(
+        ...shifts
+          .slice(0, i)
+          .filter((s) => workingDate(s.startsAt) < day)
+          .map((s) => ms(s.endsAt)),
+      );
+      const gap = (ms(cur.startsAt) - lastEnd) / H;
       if (gap < DAILY_REST_HOURS) {
         out.push({
           kind: "rest_between",

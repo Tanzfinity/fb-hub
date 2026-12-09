@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { workedHours, workingTimeWarnings, type WtShift } from "./working-time";
+import { workedHours, workingDate, workingTimeWarnings, type WtShift } from "./working-time";
 import { mondayOf, parseWeek, shiftTimes, weekBounds } from "./week";
 
 // Week of Monday 07/12/2026 (GMT, so London time = UTC).
@@ -41,6 +41,27 @@ describe("Working Time checks", () => {
   it("flags less than 11 hours between shifts", () => {
     const w = run([shift(0, "15:00", "23:00"), shift(1, "07:00", "15:00")]);
     expect(w).toContainEqual(expect.objectContaining({ kind: "rest_between", value: 8 }));
+  });
+  it("split shift gap is not a rest breach", () => {
+    expect(run([shift(1, "11:00", "15:00", 0), shift(1, "18:00", "22:00", 0)])).toEqual([]);
+  });
+  it("split shift then early start next day is a breach", () => {
+    const next = shift(2, "07:00", "15:00");
+    const w = run([shift(1, "11:00", "15:00", 0), shift(1, "18:00", "22:00", 0), next]);
+    expect(w.filter((x) => x.kind === "rest_between")).toEqual([
+      expect.objectContaining({ shiftId: next.id, value: 9 }),
+    ]);
+  });
+  it("overnight shift then next day", () => {
+    const next = shift(2, "10:00", "18:00");
+    const w = run([shift(1, "22:00", "02:00", 0), next]);
+    expect(w.filter((x) => x.kind === "rest_between")).toEqual([
+      expect.objectContaining({ shiftId: next.id, value: 8 }),
+    ]);
+  });
+  it("workingDate is the London date a shift starts", () => {
+    expect(workingDate("2026-07-01T23:30:00Z")).toBe("2026-07-02");
+    expect(workingDate("2026-12-15T23:30:00Z")).toBe("2026-12-15");
   });
   it("flags a missing 20-minute break on a shift over 6 hours", () => {
     expect(kinds(run([shift(0, "09:00", "16:00", 0)]))).toEqual(["break"]);

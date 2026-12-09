@@ -42,11 +42,11 @@ describe("checkRota", () => {
   it("reports problems the changes cause, not old ones elsewhere", () => {
     const shifts = [
       s({}),
-      // Ann again at 22:00 the same day: too little rest.
+      // Ann again at 01:00 the next day: too little rest.
       s({
         id: "s2",
-        startsAt: "2026-12-08T22:00:00.000Z",
-        endsAt: "2026-12-09T02:00:00.000Z",
+        startsAt: "2026-12-09T01:00:00.000Z",
+        endsAt: "2026-12-09T05:00:00.000Z",
         breakMinutes: 0,
       }),
       // Bob has a 10-hour shift without a break, but nobody touched it.
@@ -57,10 +57,10 @@ describe("checkRota", () => {
       shifts,
       touchedShifts: new Set(["s2"]),
       touchedPeople: new Set(["ann"]),
-      touchedDays: new Set(["2026-12-08"]),
+      touchedDays: new Set(["2026-12-09"]),
     });
     expect(issues.map((i) => i.rule)).toEqual(["rest_between"]);
-    expect(issues[0]).toMatchObject({ level: "override", shiftId: "s2", date: "2026-12-08" });
+    expect(issues[0]).toMatchObject({ level: "override", shiftId: "s2", date: "2026-12-09" });
   });
 
   it("checks leave, days off, skills, contracted hours, staffing and blackouts", () => {
