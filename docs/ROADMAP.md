@@ -1,0 +1,91 @@
+# Taventra Hub roadmap
+
+What is left to do, ticked off as we go. The same list is on the shared checklist page; Claude keeps both in step. Updated 09/12/2026.
+
+## Your decisions
+
+- [ ] Approve how the Operational Health score is worked out (You): The ring shows "Not calculated yet" until a calculation is approved.
+- [ ] Answer the five housekeeping design questions (You): From the Housekeeping & Rooms design draft.
+- [ ] Decide how Spa & Wellness consultation data is stored (D-P4) (You): Wellness data is sensitive: consent and privacy controls first.
+- [ ] Decide what to do with the training leftovers (D-P6) (You): A "training" certificate source and the rota's training-shift flag.
+- [ ] Send your workplace's function sheet (You): So the Events function sheet can match it exactly.
+- [ ] Approve role workspaces and leave by contract (You): Built and on live; waiting for your look and approval.
+- [ ] Re-check Maintenance, Audits, Stock and Events (7A–7D) (You): Approved "for now"; you said you would come back to them.
+- [ ] Re-check Assistant, security review and help guides (8A, 8B, 8D) (You)
+- [ ] Approve the legal page drafts (8E) (You): Needed before any legal page goes on the website.
+- [ ] Re-check rota R1–R6 and gaps G1–G6 (You)
+
+## Product areas to build
+
+- [ ] Spa & Wellness v0 (Claude): After the storage decision (D-P4).
+- [ ] Housekeeping: finish and switch on (Claude): v0 is built and switched off; finish after your answers.
+- [ ] Operational Health score (Claude): After you approve the calculation. Real records only.
+- [ ] Front Office & Guest beyond the hotel figures (Claude)
+- [ ] Finance & Commercial (Claude)
+- [ ] Guest Intelligence (Claude)
+- [ ] Regulatory Intelligence (Claude): Information only, never presented as legal advice.
+- [ ] Group & Enterprise tools for multi-property groups (Claude)
+- [ ] Intelligence & Business Strategy (Claude)
+- [ ] Switch on live AI answers (Both): After the AI budget and key (paid list).
+- [ ] Connect real integration providers (Both): Each needs a partner agreement, credentials and a DPA.
+
+## Deferred features
+
+- [ ] HR: staff documents (Claude)
+- [ ] HR: tips (Claude)
+- [ ] HR: minimum-wage age checks (Claude)
+- [ ] Rota: shift reminders (Claude): Needs a scheduled job.
+- [ ] Rota: holiday pay for irregular hours (Claude)
+- [ ] Leave: document uploads (Claude)
+- [ ] Allergens: customer requirements, menus, PPDS labels, free-from claims (Claude)
+- [ ] Food safety: HACCP plan builder (Claude)
+- [ ] Food safety: supplier approval (Claude)
+- [ ] Food safety: probe and sensor integrations (Both): Paid hardware.
+- [ ] Stock: till link and purchase orders (Claude)
+- [ ] Events: online enquiries, contracts, invoices, calendar view (Claude)
+- [ ] Photo retention periods for maintenance and audits (Claude)
+- [ ] Paging for businesses with over 1,000 people (Claude)
+
+## Paid services
+
+- [ ] Vercel Pro (hosting that allows commercial use) (You): Hobby is personal and non-commercial only.
+- [ ] Supabase Pro and a bigger database (You): Backups, no pausing; today's slowdowns come from the free instance.
+- [ ] Email provider for invitations and password resets (You)
+- [ ] Domain (You)
+- [ ] ICO data protection fee (You): £52 a year (£47 by direct debit).
+- [ ] Legal review (You): Terms, privacy policy, DPA, cookies, allergen and food safety wording.
+- [ ] Penetration test (You): Before scale.
+- [ ] AI budget and API key (You): Only if you want live AI answers.
+
+## Settings and company details
+
+- [ ] Supabase sign-in emails still say "F&B Hub" (You): Authentication → Emails, every template.
+- [ ] Leaked-password protection (You): Pro plan, or approve the free in-app check.
+- [ ] pg_net extension in the public schema (You): Security advisor warning to review.
+- [ ] Company email, phone, company number and ICO number on the website (Both): In src/legal/company.ts.
+- [ ] Decide whether to delete the old paused Ireland project (You): Before about 02/03/2027.
+- [ ] Vendor logo permissions or partner status (You)
+- [ ] Guestline interface and test credentials for RezLynx (You)
+
+## Legal and compliance
+
+- [ ] DPA and sub-processor list (Both)
+- [ ] Privacy notice and staff privacy notice template (Both)
+- [ ] Record of processing (Both)
+- [ ] Finish the DPIAs (Both): Clock-in location, HR and pay, sickness.
+- [ ] Retention schedule with automatic deletion (Both): Needs a scheduled job and your permission.
+- [ ] Data subject request procedure (Both)
+- [ ] Breach runbook, tested (Both)
+- [ ] Young-worker checks and irregular-hours holiday (12.07%) (Claude)
+- [ ] Re-check allergen sources and safety wording (Both): The product never claims to guarantee safety or compliance.
+- [ ] Full WCAG 2.2 AA audit with screen readers (Both): NVDA, VoiceOver, TalkBack; keyboard review of rota drag and drop.
+
+## Testing and launch
+
+- [ ] Signed-in browser checks of the latest pages on live (Claude)
+- [ ] Load test with several managers at once (Claude)
+- [ ] Fresh test database project (Both): The Ireland one is 234 migrations behind.
+- [ ] 8–12 customer interviews (You)
+- [ ] Rebuild the Oakmere demo before customer demos (Claude): Only when you ask.
+- [ ] Delete leftover e2e test businesses (Claude)
+- [ ] Pilot and launch (8F) (Both): When you say it's time.

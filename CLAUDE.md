@@ -78,6 +78,7 @@ Use the installed plugins where they fit; skill names are in brackets.
 - **Verify before claiming done.** Run the commands above and quote the results; say plainly what was not run (`superpowers:verification-before-completion`).
 - **Review significant changes.** Before committing a migration, a security-relevant change or a change of more than a few files, run a code review (`code-review` or `superpowers:requesting-code-review`) and handle the findings (`superpowers:receiving-code-review`).
 - **Library facts come from Context7.** Look up current docs before using a Next.js 16, Supabase, next-intl, Tailwind 4 or Playwright API you have not already used here.
+- **Roadmap checklist (owner, 09/12/2026).** What is left lives in `docs/ROADMAP.md` and on the shared checklist page (claude.ai artifact XSjoVdmbq7Fbnd1VhnFa5z, collection `items`). When an item is finished, tick it in both (set `done` and `doneAt` with `ArtifactData`, change `[ ]` to `[x]` with the date); add new items to both.
 - **Record decisions.** Architecture or product decisions go in the decisions table in docs/ARCHITECTURE.md, with a CHANGELOG entry; new duties go in COMPLIANCE_CHECKLIST.md.
 
 ## Integrations (read-only unless the owner approves a change)
