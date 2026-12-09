@@ -8,7 +8,10 @@ import { weekBounds, weekDays } from "./week";
 import { asAnnounced } from "./announced";
 import { coverage, type Cover } from "./planning";
 import { planningScope, plansDepartment } from "./scope";
-import { REFERENCE_WEEKS, workingTimeWarnings, type WtWarning } from "./working-time";
+import { REFERENCE_WEEKS, workingTimeWarnings } from "./working-time";
+import { withYoungWorkers, type RotaWarning, type YoungBand } from "./young-workers";
+
+type BandRow = { membership_id: string; band: string; from_date: string; to_date: string };
 
 export type RotaShift = {
   id: string;
@@ -67,6 +70,7 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
     daysOffRes,
     profilesRes,
     removalsRes,
+    bandsRes,
   ] = await Promise.all([
     listTeam(ws),
     // This week's shifts at every property (people also work elsewhere).
@@ -200,6 +204,14 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
           .gte("shift_starts_at", startIso)
           .lt("shift_starts_at", endIso)
       : Promise.resolve({ count: 0 }),
+    // Under-16 / under-18 age bands for the young-worker warnings (never a date of birth).
+    manager
+      ? supabase.rpc("rota_young_workers", {
+          p_org: org,
+          p_from: monday,
+          p_to: addDays(monday, 6),
+        })
+      : none,
   ]);
   // Departments each person is assigned to at this property (primary first).
   const memberDepts = new Map<string, string[]>();
@@ -251,21 +263,22 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
   const availability = availabilityRes.data ?? [];
   const settings = peopleRes.data ?? [];
 
-  let warnings: WtWarning[] = [];
+  let warnings: RotaWarning[] = [];
   if (manager) {
     const ids = new Set(people.map((p) => p.membershipId));
-    warnings = workingTimeWarnings({
+    const wtShifts = [...(historyRes.data ?? []), ...allShifts]
+      .filter((s) => s.membership_id && ids.has(s.membership_id))
+      .map((s) => ({
+        id: s.id,
+        membershipId: s.membership_id!,
+        startsAt: s.starts_at,
+        endsAt: s.ends_at,
+        breakMinutes: s.break_minutes,
+      }));
+    const adult = workingTimeWarnings({
       weekStartIso: startIso,
       weekEndIso: endIso,
-      shifts: [...(historyRes.data ?? []), ...allShifts]
-        .filter((s) => s.membership_id && ids.has(s.membership_id))
-        .map((s) => ({
-          id: s.id,
-          membershipId: s.membership_id!,
-          startsAt: s.starts_at,
-          endsAt: s.ends_at,
-          breakMinutes: s.break_minutes,
-        })),
+      shifts: wtShifts,
       optedOut: new Set(settings.filter((p) => p.wtr_opt_out).map((p) => p.membership_id)),
       leave: leave
         .filter((l) => l.status === "approved")
@@ -278,6 +291,20 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
         startsOn: a.starts_on,
         endsOn: a.ends_on,
       })),
+    });
+    // A failed band lookup shows the adult warnings only; saving re-checks and fails closed.
+    const bands: YoungBand[] = ((bandsRes.data as BandRow[] | null) ?? []).map((b) => ({
+      membershipId: b.membership_id,
+      band: b.band as YoungBand["band"],
+      fromDate: b.from_date,
+      toDate: b.to_date,
+    }));
+    warnings = withYoungWorkers({
+      adult,
+      shifts: wtShifts,
+      bands,
+      weekStartIso: startIso,
+      weekEndIso: endIso,
     });
   }
 

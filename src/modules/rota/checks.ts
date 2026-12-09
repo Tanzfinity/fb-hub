@@ -1,6 +1,7 @@
 import { addDays } from "@/core/time";
 import { coverage, type Requirement } from "./planning";
 import { londonParts, workedHours, workingTimeWarnings, type WtShift } from "./working-time";
+import { withYoungWorkers, YOUNG_RULES, type YoungBand } from "./young-workers";
 
 /**
  * The checks run before rota changes are saved or published. Each rule has a
@@ -26,6 +27,7 @@ export const RULES = [
   "understaffed",
   "over_contract",
   "blackout",
+  ...YOUNG_RULES,
 ] as const;
 export type Rule = (typeof RULES)[number];
 export const LEVELS = ["block", "override", "warn", "off"] as const;
@@ -36,7 +38,8 @@ export const DEFAULT_RULES: Rules = {
   on_leave: "override",
   unavailable: "warn",
   day_off: "warn",
-  rest_between: "override",
+  // Owner 09/12/2026: a short rest between working days is flagged but does not stop the rota.
+  rest_between: "warn",
   break: "warn",
   weekly_rest: "override",
   over_48_week: "warn",
@@ -45,6 +48,14 @@ export const DEFAULT_RULES: Rules = {
   understaffed: "warn",
   over_contract: "warn",
   blackout: "override",
+  young_daily_hours: "override",
+  young_weekly_hours: "override",
+  young_rest_between: "override",
+  young_weekly_rest: "override",
+  young_break: "override",
+  young_night_core: "block",
+  young_night_edge: "override",
+  under_16: "override",
 };
 
 /** Saved rules with defaults for anything missing or unknown. */
@@ -106,6 +117,8 @@ export function checkRota(input: {
   skills: ReadonlyMap<string, ReadonlySet<string>>;
   requirements: Requirement[];
   blackouts: { startsOn: string; endsOn: string; name: string }[];
+  /** Who is under 16 / under 18 on which dates (no dates of birth). */
+  youngBands?: YoungBand[];
 }): Issue[] {
   const out: Issue[] = [];
   const add = (i: Omit<Issue, "key" | "level">) => {
@@ -117,26 +130,34 @@ export function checkRota(input: {
     if (!out.some((x) => x.key === key)) out.push({ ...i, level, key });
   };
   const assigned = input.shifts.filter((s) => s.membershipId);
+  const bands = input.youngBands ?? [];
+  const wtShifts: WtShift[] = [
+    ...input.otherShifts.filter((s) => input.touchedPeople.has(s.membershipId)),
+    ...assigned
+      .filter((s) => input.touchedPeople.has(s.membershipId!))
+      .map((s) => ({
+        id: s.id,
+        membershipId: s.membershipId!,
+        startsAt: s.startsAt,
+        endsAt: s.endsAt,
+        breakMinutes: s.breakMinutes,
+      })),
+  ];
   const wt = workingTimeWarnings({
     weekStartIso: input.weekStartIso,
     weekEndIso: input.weekEndIso,
-    shifts: [
-      ...input.otherShifts.filter((s) => input.touchedPeople.has(s.membershipId)),
-      ...assigned
-        .filter((s) => input.touchedPeople.has(s.membershipId!))
-        .map((s) => ({
-          id: s.id,
-          membershipId: s.membershipId!,
-          startsAt: s.startsAt,
-          endsAt: s.endsAt,
-          breakMinutes: s.breakMinutes,
-        })),
-    ],
+    shifts: wtShifts,
     optedOut: input.optedOut,
     leave: input.leave,
     unavailable: input.unavailable,
   });
-  for (const w of wt) {
+  for (const w of withYoungWorkers({
+    adult: wt,
+    shifts: wtShifts,
+    bands,
+    weekStartIso: input.weekStartIso,
+    weekEndIso: input.weekEndIso,
+  })) {
     if (w.shiftId && !input.touchedShifts.has(w.shiftId)) continue;
     const s = w.shiftId ? input.shifts.find((x) => x.id === w.shiftId) : undefined;
     add({
@@ -145,6 +166,7 @@ export function checkRota(input: {
       shiftId: w.shiftId ?? null,
       date: s ? londonParts(s.startsAt).date : null,
       value: w.value,
+      detail: "detail" in w ? w.detail : undefined,
     });
   }
 

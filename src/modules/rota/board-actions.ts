@@ -113,72 +113,89 @@ async function buildReview(
     if (c.op === "leave" && c.ends_on < c.starts_on) throw new ActionError(t("quick.errors.dates"));
   }
 
-  const [shiftsRes, leaveRes, availRes, offRes, peopleRes, skillsRes, reqRes, settingsRes] =
-    await Promise.all([
-      fetchAllInWindows(historyStart, endIso, 4, (a, b, from, to) =>
-        supabase
-          .from("shifts")
-          .select(
-            "id, location_id, membership_id, department_id, starts_at, ends_at, break_minutes, role_label, is_training, required_skill_id, status",
-          )
-          .eq("organisation_id", org)
-          .gte("starts_at", a)
-          .lt("starts_at", b)
-          .order("starts_at")
-          .order("id")
-          .range(from, to),
-      ),
+  const [
+    shiftsRes,
+    leaveRes,
+    availRes,
+    offRes,
+    peopleRes,
+    skillsRes,
+    reqRes,
+    settingsRes,
+    bandsRes,
+  ] = await Promise.all([
+    fetchAllInWindows(historyStart, endIso, 4, (a, b, from, to) =>
       supabase
-        .from("leave_requests")
-        .select("membership_id, starts_on, ends_on")
+        .from("shifts")
+        .select(
+          "id, location_id, membership_id, department_id, starts_at, ends_at, break_minutes, role_label, is_training, required_skill_id, status",
+        )
+        .eq("organisation_id", org)
+        .gte("starts_at", a)
+        .lt("starts_at", b)
+        .order("starts_at")
+        .order("id")
+        .range(from, to),
+    ),
+    supabase
+      .from("leave_requests")
+      .select("membership_id, starts_on, ends_on")
+      .eq("organisation_id", org)
+      .eq("status", "approved")
+      .lte("starts_on", addDays(d.week, 7))
+      .gte("ends_on", addDays(d.week, -1)),
+    // Rules in force around this week (as candidateContext reads them).
+    fetchAll((a, b) =>
+      supabase
+        .from("availability")
+        .select("membership_id, weekday, start_time, end_time, starts_on, ends_on")
         .eq("organisation_id", org)
         .eq("status", "approved")
-        .lte("starts_on", addDays(d.week, 7))
-        .gte("ends_on", addDays(d.week, -1)),
-      // Rules in force around this week (as candidateContext reads them).
-      fetchAll((a, b) =>
-        supabase
-          .from("availability")
-          .select("membership_id, weekday, start_time, end_time, starts_on, ends_on")
-          .eq("organisation_id", org)
-          .eq("status", "approved")
-          .or(`starts_on.is.null,starts_on.lte.${addDays(d.week, 7)}`)
-          .or(`ends_on.is.null,ends_on.gte.${addDays(d.week, -1)}`)
-          .order("membership_id")
-          .order("id")
-          .range(a, b),
-      ),
+        .or(`starts_on.is.null,starts_on.lte.${addDays(d.week, 7)}`)
+        .or(`ends_on.is.null,ends_on.gte.${addDays(d.week, -1)}`)
+        .order("membership_id")
+        .order("id")
+        .range(a, b),
+    ),
+    supabase
+      .from("rota_days_off")
+      .select("membership_id, day")
+      .eq("organisation_id", org)
+      .gte("day", d.week)
+      .lte("day", addDays(d.week, 6)),
+    supabase
+      .from("rota_people")
+      .select("membership_id, wtr_opt_out, contracted_hours")
+      .eq("organisation_id", org),
+    fetchAll((a, b) =>
       supabase
-        .from("rota_days_off")
-        .select("membership_id, day")
+        .from("staff_skills")
+        .select("membership_id, skill_id")
         .eq("organisation_id", org)
-        .gte("day", d.week)
-        .lte("day", addDays(d.week, 6)),
-      supabase
-        .from("rota_people")
-        .select("membership_id, wtr_opt_out, contracted_hours")
-        .eq("organisation_id", org),
-      fetchAll((a, b) =>
-        supabase
-          .from("staff_skills")
-          .select("membership_id, skill_id")
-          .eq("organisation_id", org)
-          .order("membership_id")
-          .order("skill_id")
-          .range(a, b),
-      ),
-      supabase
-        .from("staffing_requirements")
-        .select("id, weekday, start_time, end_time, headcount, department_id, role_label")
-        .eq("organisation_id", org)
-        .eq("location_id", d.locationId),
-      supabase
-        .from("rota_settings")
-        .select("validation_rules")
-        .eq("organisation_id", org)
-        .maybeSingle(),
-    ]);
+        .order("membership_id")
+        .order("skill_id")
+        .range(a, b),
+    ),
+    supabase
+      .from("staffing_requirements")
+      .select("id, weekday, start_time, end_time, headcount, department_id, role_label")
+      .eq("organisation_id", org)
+      .eq("location_id", d.locationId),
+    supabase
+      .from("rota_settings")
+      .select("validation_rules")
+      .eq("organisation_id", org)
+      .maybeSingle(),
+    // Under-16 / under-18 age bands only (never a date of birth).
+    supabase.rpc("rota_young_workers", {
+      p_org: org,
+      p_from: d.week,
+      p_to: addDays(d.week, 6),
+    }),
+  ]);
   if (shiftsRes.error) await throwDbError(shiftsRes.error);
+  // Fail closed: without the bands the young-worker rules cannot be checked.
+  if (bandsRes.error) await throwDbError(bandsRes.error);
   const all = shiftsRes.data ?? [];
   const inWeek = (s: { location_id: string; starts_at: string }) =>
     s.location_id === d.locationId && s.starts_at >= startIso && s.starts_at < endIso;
@@ -298,6 +315,12 @@ async function buildReview(
     touchedShifts,
     touchedPeople,
     touchedDays,
+    youngBands: (bandsRes.data ?? []).map((b) => ({
+      membershipId: b.membership_id,
+      band: b.band as "u16" | "u18",
+      fromDate: b.from_date,
+      toDate: b.to_date,
+    })),
     leave: [...leave, ...newLeave],
     newLeave,
     unavailable: (availRes.data ?? []).map((a) => ({

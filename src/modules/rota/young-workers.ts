@@ -1,5 +1,5 @@
 import { addDays, londonLocalToIso } from "@/core/time";
-import { workedHours, workingDate, type WtShift } from "./working-time";
+import { workedHours, workingDate, type WtShift, type WtWarning } from "./working-time";
 
 /**
  * Working Time checks for young workers (16–17, and a single flag for under-16s),
@@ -186,4 +186,39 @@ export function youngWorkerWarnings(input: {
       });
   }
   return out;
+}
+
+/** A rota warning: an adult Working Time warning or a young-worker one. */
+export type RotaWarning = WtWarning | YwWarning;
+
+const REPLACED = new Set(["rest_between", "break", "weekly_rest", "over_48_week", "average_48"]);
+
+/**
+ * Adds the young-worker warnings to the adult ones. For someone under 18 the
+ * young-worker rules replace the adult rest, break and 48-hour rules: on the
+ * shift's date for shift rules, in the week for weekly ones.
+ */
+export function withYoungWorkers(input: {
+  adult: WtWarning[];
+  shifts: WtShift[];
+  bands: YoungBand[];
+  weekStartIso: string;
+  weekEndIso: string;
+}): RotaWarning[] {
+  if (input.bands.length === 0) return input.adult;
+  const byId = new Map(input.shifts.map((s) => [s.id, s]));
+  const youngInWeek = new Set(
+    input.shifts
+      .filter((s) => s.startsAt >= input.weekStartIso && s.startsAt < input.weekEndIso)
+      .filter((s) => bandOn(input.bands, s.membershipId, workingDate(s.startsAt)))
+      .map((s) => s.membershipId),
+  );
+  const adult = input.adult.filter((w) => {
+    if (!REPLACED.has(w.kind)) return true;
+    const sh = w.shiftId ? byId.get(w.shiftId) : undefined;
+    return sh
+      ? !bandOn(input.bands, w.membershipId, workingDate(sh.startsAt))
+      : !youngInWeek.has(w.membershipId);
+  });
+  return [...adult, ...youngWorkerWarnings(input)];
 }

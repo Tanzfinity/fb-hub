@@ -106,7 +106,7 @@ export function ReviewDialog({
     const who = i.membershipId ? (names.get(i.membershipId) ?? t("someone")) : t("everyone");
     const what =
       i.rule in WT_KEYS
-        ? say(tw, i.rule, { value: i.value ?? 0 })
+        ? say(tw, i.rule, { value: i.value ?? 0, detail: i.detail ?? "" })
         : say(t, `issue.${i.rule}`, { value: i.value ?? 0, detail: i.detail ?? "" });
     return [who, dayLabel(i.date), what].filter(Boolean).join(" · ");
   };
@@ -244,4 +244,12 @@ const WT_KEYS = {
   average_48: 1,
   on_leave: 1,
   unavailable: 1,
+  young_daily_hours: 1,
+  young_weekly_hours: 1,
+  young_rest_between: 1,
+  young_weekly_rest: 1,
+  young_break: 1,
+  young_night_core: 1,
+  young_night_edge: 1,
+  under_16: 1,
 };

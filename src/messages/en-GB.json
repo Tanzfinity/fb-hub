@@ -2787,7 +2787,15 @@
       "over_48_week": "{value} h this week, over 48 h with no opt-out recorded",
       "average_48": "Averaging {value} h a week over 17 weeks, with no opt-out recorded",
       "on_leave": "On approved leave that day",
-      "unavailable": "Said they aren't available then"
+      "unavailable": "Said they aren't available then",
+      "young_daily_hours": "{value} h on this day: over 8 h for an under-18",
+      "young_weekly_hours": "{value} h this week: over 40 h for an under-18 (no averaging or opt-out)",
+      "young_rest_between": "Only {value} h rest before this shift (12 h for under-18s)",
+      "young_weekly_rest": "Longest rest this week is {value} h (48 h for under-18s{detail, select, reduced {, below the 36 h minimum} other {}})",
+      "young_break": "Over 4½ hours with a {value}-minute break (30 minutes for under-18s)",
+      "young_night_core": "Under-18s must not work between midnight and 4am",
+      "young_night_edge": "Under-18 working late or early: only in exceptional cases, supervised. Say who supervises.",
+      "under_16": "Under 16: check their council work permit and the hours they may work"
     },
     "form": {
       "person": "Who",
@@ -3565,7 +3573,15 @@
         "skills": "The shift needs a skill they do not have in the skills matrix.",
         "understaffed": "Fewer people are planned than your staffing levels need for this period.",
         "over_contract": "Their planned hours this week are above their contracted hours.",
-        "blackout": "Leave falls in a period your organisation marked as a blackout."
+        "blackout": "Leave falls in a period your organisation marked as a blackout.",
+        "young_daily_hours": "Workers under 18 may not normally work more than 8 hours a day. Time at more than one job counts.",
+        "young_weekly_hours": "Workers under 18 may not normally work more than 40 hours a week. There is no averaging and no opt-out.",
+        "young_rest_between": "Workers under 18 are entitled to 12 hours' rest between working days. A split day may break this up.",
+        "young_weekly_rest": "Workers under 18 are entitled to 48 hours' rest each week. It can be cut to 36 hours only for technical or organisational reasons.",
+        "young_break": "Workers under 18 are entitled to a 30-minute break when they work more than 4½ hours in a day.",
+        "young_night_core": "Under-18s in hotels, restaurants and bars must not work between midnight and 4am.",
+        "young_night_edge": "Under-18s may work late evening or early morning in hospitality only in exceptional cases, supervised by an adult, with compensatory rest. If their contract has work after 10pm, the restricted period is 11pm to 7am.",
+        "under_16": "Children under school-leaving age need a council work permit, and their hours are limited by local byelaws."
       },
       "history": {
         "open": "Edit history and publications"
@@ -3682,7 +3698,15 @@
         "skills": "Skills",
         "understaffed": "Understaffed",
         "over_contract": "Over contracted hours",
-        "blackout": "Blackout dates"
+        "blackout": "Blackout dates",
+        "young_daily_hours": "Under-18: daily hours",
+        "young_weekly_hours": "Under-18: weekly hours",
+        "young_rest_between": "Under-18: rest between days",
+        "young_weekly_rest": "Under-18: weekly rest",
+        "young_break": "Under-18: rest break",
+        "young_night_core": "Under-18: midnight to 4am",
+        "young_night_edge": "Under-18: late or early work",
+        "under_16": "Under 16"
       }
     },
     "rules": {

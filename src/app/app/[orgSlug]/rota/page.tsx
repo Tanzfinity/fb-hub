@@ -44,7 +44,8 @@ import { hourlyStaffing, sortPeople, type RotaSort } from "@/modules/rota/planni
 import { ViewToolbar } from "@/modules/rota/components/view-toolbar";
 import { parseWeek } from "@/modules/rota/week";
 import { matchesDept, memberInDept, parseDeptFilter } from "@/modules/rota/dept-filter";
-import { workedHours, type WtWarning } from "@/modules/rota/working-time";
+import { workedHours } from "@/modules/rota/working-time";
+import type { RotaWarning } from "@/modules/rota/young-workers";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { PmsDayLine, PmsPracticeNote } from "@/modules/pms/components/pms-day-line";
 import { getFigures, type PmsDailyFigures } from "@/modules/pms/queries";
@@ -171,8 +172,8 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
   };
   const name = new Map(allPeople.map((p) => [p.membershipId, p.name]));
   const dept = new Map(data.departments.map((d) => [d.id, d.name]));
-  const warningsByShift = new Map<string, WtWarning[]>();
-  const warningsByPerson = new Map<string, WtWarning[]>();
+  const warningsByShift = new Map<string, RotaWarning[]>();
+  const warningsByPerson = new Map<string, RotaWarning[]>();
   for (const w of data.warnings) {
     if (w.shiftId) warningsByShift.set(w.shiftId, [...(warningsByShift.get(w.shiftId) ?? []), w]);
     warningsByPerson.set(w.membershipId, [...(warningsByPerson.get(w.membershipId) ?? []), w]);
@@ -191,7 +192,8 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
         (!a.starts_on || a.starts_on <= day) &&
         (!a.ends_on || day <= a.ends_on),
     );
-  const warnText = (w: WtWarning) => tk(w.kind, { value: w.value ?? 0 });
+  const warnText = (w: RotaWarning) =>
+    tk(w.kind, { value: w.value ?? 0, detail: "detail" in w ? (w.detail ?? "") : "" });
   const contracted = new Map(data.settings.map((p) => [p.membership_id, p.contracted_hours]));
   // For the shift form: who is already working, on leave or unavailable each day.
   const dayStatus: Record<string, Record<string, string>> = {};
