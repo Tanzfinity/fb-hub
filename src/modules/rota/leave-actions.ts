@@ -270,17 +270,12 @@ export async function recordLeave(_: ActionResult, fd: FormData) {
 
 /** A manager withdraws leave they recorded (for example, a no-show recorded by mistake). */
 export async function withdrawRecordedLeave(_: ActionResult, fd: FormData) {
-  return runAction(fd, MANAGE, async ({ ws, supabase, t }) => {
+  return runAction(fd, MANAGE, async ({ supabase, t }) => {
     const id = z.uuid().safeParse(fd.get("leaveId"));
     if (!id.success) return invalidInput();
-    const { data, error } = await supabase
-      .from("leave_requests")
-      .update({ status: "cancelled" })
-      .eq("id", id.data)
-      .eq("organisation_id", ws.organisation.id)
-      .select("id");
+    // Managers in scope only, never their own leave; checked by the function.
+    const { error } = await supabase.rpc("cancel_leave", { p_id: id.data });
     if (error) await throwDbError(error);
-    if (!data?.length) return invalidInput();
     return { message: t("withdrawn") };
   });
 }

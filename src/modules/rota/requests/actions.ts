@@ -1,0 +1,195 @@
+"use server";
+
+import { z } from "zod";
+import type { ActionResult } from "@/core/action-result";
+import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
+
+/**
+ * Holiday and unavailability requests. Each action goes workspace → rota module →
+ * (permission) → Zod → one database function, which checks the caller again
+ * (public.request_leave, request_unavailability, withdraw_request, decide_request,
+ * request_clarification, respond_clarification).
+ */
+const NS = "requests";
+const blank = (v: unknown) => (v === "" || v === null || v === undefined ? null : v);
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const kind = z.enum(["leave", "unavailability"]);
+
+const leaveSchema = z
+  .object({
+    typeId: z.uuid(),
+    startsOn: z.string().regex(DATE),
+    endsOn: z.preprocess(blank, z.string().regex(DATE).nullable()),
+    partDay: z.boolean(),
+    start: z.preprocess(blank, z.string().regex(TIME).nullable()),
+    end: z.preprocess(blank, z.string().regex(TIME).nullable()),
+    note: z.string().trim().max(300).default(""),
+  })
+  .transform((d) => ({ ...d, endsOn: d.partDay ? d.startsOn : (d.endsOn ?? d.startsOn) }));
+
+export async function requestLeave(_: ActionResult, fd: FormData) {
+  return runAction(fd, { namespace: NS, module: "rota" }, async ({ ws, supabase, t }) => {
+    const parsed = leaveSchema.safeParse({
+      typeId: fd.get("typeId"),
+      startsOn: fd.get("startsOn"),
+      endsOn: fd.get("endsOn"),
+      partDay: fd.get("partDay") === "part",
+      start: fd.get("start"),
+      end: fd.get("end"),
+      note: fd.get("note") ?? "",
+    });
+    if (!parsed.success) throw new ActionError(t("errors.leave"));
+    const d = parsed.data;
+    if (d.endsOn < d.startsOn) throw new ActionError(t("errors.dates"));
+    if (d.partDay && (!d.start || !d.end || d.end <= d.start))
+      throw new ActionError(t("errors.times"));
+    const { data, error } = await supabase.rpc("request_leave", {
+      p_org: ws.organisation.id,
+      p_type: d.typeId,
+      p_from: d.startsOn,
+      p_to: d.endsOn,
+      p_start_time: d.partDay ? d.start : null,
+      p_end_time: d.partDay ? d.end : null,
+      p_note: d.note || null,
+    });
+    if (error) await throwDbError(error);
+    const { data: row } = await supabase
+      .from("leave_requests")
+      .select("status")
+      .eq("id", data ?? "")
+      .maybeSingle();
+    return { message: t(row?.status === "approved" ? "leaveBooked" : "leaveSent") };
+  });
+}
+
+const unavailabilitySchema = z
+  .object({
+    repeat: z.enum(["once", "weekly"]),
+    weekday: z.preprocess(blank, z.coerce.number().int().min(1).max(7).nullable()),
+    from: z.preprocess(blank, z.string().regex(DATE).nullable()),
+    to: z.preprocess(blank, z.string().regex(DATE).nullable()),
+    allDay: z.boolean(),
+    start: z.preprocess(blank, z.string().regex(TIME).nullable()),
+    end: z.preprocess(blank, z.string().regex(TIME).nullable()),
+    note: z.string().trim().max(300).default(""),
+  })
+  .refine((d) => d.allDay || (d.start && d.end && d.end > d.start), { path: ["start"] })
+  .refine((d) => d.repeat === "weekly" || d.from !== null, { path: ["from"] })
+  .refine((d) => d.repeat === "once" || d.weekday !== null, { path: ["weekday"] });
+
+export async function requestUnavailability(_: ActionResult, fd: FormData) {
+  return runAction(fd, { namespace: NS, module: "rota" }, async ({ ws, supabase, t }) => {
+    const parsed = unavailabilitySchema.safeParse({
+      repeat: fd.get("repeat"),
+      weekday: fd.get("weekday"),
+      from: fd.get("from"),
+      to: fd.get("to"),
+      allDay: fd.get("allDay") === "on",
+      start: fd.get("start"),
+      end: fd.get("end"),
+      note: fd.get("note") ?? "",
+    });
+    if (!parsed.success) throw new ActionError(t("errors.unavailability"));
+    const d = parsed.data;
+    const from = d.from;
+    const to = d.repeat === "once" ? (d.to ?? d.from) : d.to;
+    if (from && to && to < from) throw new ActionError(t("errors.dates"));
+    const { data, error } = await supabase.rpc("request_unavailability", {
+      p_org: ws.organisation.id,
+      p_weekday: d.repeat === "weekly" ? d.weekday : null,
+      p_from: from,
+      p_to: to,
+      p_start_time: d.allDay ? null : d.start,
+      p_end_time: d.allDay ? null : d.end,
+      p_note: d.note || null,
+    });
+    if (error) await throwDbError(error);
+    const { data: row } = await supabase
+      .from("availability")
+      .select("status")
+      .eq("id", data ?? "")
+      .maybeSingle();
+    return {
+      message: t(row?.status === "approved" ? "unavailabilitySaved" : "unavailabilitySent"),
+    };
+  });
+}
+
+const refSchema = z.object({ kind, id: z.uuid() });
+
+/** The person withdraws an open request, or cancels approved leave/unavailability. */
+export async function withdrawRequest(_: ActionResult, fd: FormData) {
+  return runAction(fd, { namespace: NS, module: "rota" }, async ({ supabase, t }) => {
+    const parsed = refSchema.safeParse({ kind: fd.get("kind"), id: fd.get("requestId") });
+    if (!parsed.success) return invalidInput();
+    const { data, error } = await supabase.rpc("withdraw_request", {
+      p_kind: parsed.data.kind,
+      p_id: parsed.data.id,
+    });
+    if (error) await throwDbError(error);
+    return { message: t(data === "cancelled" ? "cancelled" : "withdrawn") };
+  });
+}
+
+/** The person answers a manager's question; the request goes back to waiting. */
+export async function respondClarification(_: ActionResult, fd: FormData) {
+  return runAction(fd, { namespace: NS, module: "rota" }, async ({ supabase, t }) => {
+    const parsed = refSchema
+      .extend({ note: z.string().trim().min(1).max(300) })
+      .safeParse({ kind: fd.get("kind"), id: fd.get("requestId"), note: fd.get("note") ?? "" });
+    if (!parsed.success) throw new ActionError(t("errors.answer"));
+    const { error } = await supabase.rpc("respond_clarification", {
+      p_kind: parsed.data.kind,
+      p_id: parsed.data.id,
+      p_note: parsed.data.note,
+    });
+    if (error) await throwDbError(error);
+    return { message: t("answered") };
+  });
+}
+
+const decisionSchema = refSchema.extend({
+  decision: z.enum(["approve", "decline", "clarify"]),
+  note: z.string().trim().max(300).default(""),
+  internalNote: z.string().trim().max(500).default(""),
+});
+
+/** A rota manager approves, declines or asks a question (with an internal note). */
+export async function decideRequest(_: ActionResult, fd: FormData) {
+  return runAction(
+    fd,
+    { namespace: NS, module: "rota", permissions: ["rota.manage"] },
+    async ({ supabase, t }) => {
+      const parsed = decisionSchema.safeParse({
+        kind: fd.get("kind"),
+        id: fd.get("requestId"),
+        decision: fd.get("decision"),
+        note: fd.get("note") ?? "",
+        internalNote: fd.get("internalNote") ?? "",
+      });
+      if (!parsed.success) return invalidInput();
+      const d = parsed.data;
+      if (d.decision === "clarify") {
+        if (!d.note) throw new ActionError(t("errors.question"));
+        const { error } = await supabase.rpc("request_clarification", {
+          p_kind: d.kind,
+          p_id: d.id,
+          p_note: d.note,
+          p_internal_note: d.internalNote || null,
+        });
+        if (error) await throwDbError(error);
+        return { message: t("asked") };
+      }
+      const { error } = await supabase.rpc("decide_request", {
+        p_kind: d.kind,
+        p_id: d.id,
+        p_approve: d.decision === "approve",
+        p_note: d.note || null,
+        p_internal_note: d.internalNote || null,
+      });
+      if (error) await throwDbError(error);
+      return { message: t(d.decision === "approve" ? "approved" : "declined") };
+    },
+  );
+}

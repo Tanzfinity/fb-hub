@@ -1,0 +1,141 @@
+"use client";
+
+import { useState } from "react";
+import { useTranslations } from "next-intl";
+import { ActionForm } from "@/components/forms/action-form";
+import { SubmitButton } from "@/components/forms/submit-button";
+import { Input, Label, Select, Textarea } from "@/components/ui/form-controls";
+import { requestLeave } from "../actions";
+import { ChoiceTiles } from "./choice-tiles";
+
+export type RequestableType = {
+  id: string;
+  name: string;
+  needsApproval: boolean;
+  usesAllowance: boolean;
+  reasonRequired: boolean;
+  reasonPrompt: string | null;
+};
+
+/** Staff: ask for holiday or another type of leave, for whole days or part of one day. */
+export function LeaveRequestForm({
+  orgSlug,
+  today,
+  types,
+  defaultTypeId,
+}: {
+  orgSlug: string;
+  today: string;
+  types: RequestableType[];
+  defaultTypeId: string;
+}) {
+  const t = useTranslations("requests.leaveForm");
+  const [typeId, setTypeId] = useState(defaultTypeId);
+  const [span, setSpan] = useState<"whole" | "part">("whole");
+  const [from, setFrom] = useState("");
+  const [round, setRound] = useState(0);
+  const type = types.find((x) => x.id === typeId);
+
+  if (!types.length) return <p className="text-muted-foreground text-sm">{t("noTypes")}</p>;
+  return (
+    <ActionForm
+      key={round}
+      action={requestLeave}
+      className="grid gap-4 sm:grid-cols-2"
+      onSuccess={() => {
+        setRound((n) => n + 1);
+        setFrom("");
+        setSpan("whole");
+      }}
+    >
+      <input type="hidden" name="orgSlug" value={orgSlug} />
+      <input type="hidden" name="partDay" value={span} />
+      <div className="flex flex-col gap-2 sm:col-span-2">
+        <Label htmlFor="lr-type">{t("type")}</Label>
+        <Select
+          id="lr-type"
+          name="typeId"
+          required
+          value={typeId}
+          onChange={(e) => setTypeId(e.target.value)}
+          aria-describedby="lr-type-hint"
+        >
+          {types.map((k) => (
+            <option key={k.id} value={k.id}>
+              {k.name}
+            </option>
+          ))}
+        </Select>
+        <p id="lr-type-hint" className="text-muted-foreground text-xs">
+          {[
+            type?.needsApproval ? t("needsApproval") : t("noApproval"),
+            type?.usesAllowance ? t("usesAllowance") : t("noAllowance"),
+          ].join(" ")}
+        </p>
+      </div>
+      <ChoiceTiles
+        name="span"
+        legend={t("span")}
+        className="sm:col-span-2"
+        value={span}
+        onChange={(v) => setSpan(v as "whole" | "part")}
+        options={[
+          { value: "whole", label: t("wholeDays") },
+          { value: "part", label: t("partDay") },
+        ]}
+      />
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="lr-from">{span === "part" ? t("date") : t("from")}</Label>
+        <Input
+          id="lr-from"
+          name="startsOn"
+          type="date"
+          required
+          min={today}
+          value={from}
+          onChange={(e) => setFrom(e.target.value)}
+        />
+      </div>
+      {span === "whole" ? (
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="lr-to">{t("to")}</Label>
+          <Input id="lr-to" name="endsOn" type="date" required min={from || today} />
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-3">
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="lr-start">{t("startTime")}</Label>
+            <Input id="lr-start" name="start" type="time" required />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="lr-end">{t("endTime")}</Label>
+            <Input id="lr-end" name="end" type="time" required />
+          </div>
+        </div>
+      )}
+      <div className="flex flex-col gap-2 sm:col-span-2">
+        <Label htmlFor="lr-note">
+          {type?.reasonRequired ? t("reason") : t("note")}
+          {type?.reasonRequired ? null : (
+            <span className="text-muted-foreground ml-1 font-normal">({t("optional")})</span>
+          )}
+        </Label>
+        <Textarea
+          id="lr-note"
+          name="note"
+          maxLength={300}
+          rows={2}
+          required={type?.reasonRequired}
+          aria-describedby="lr-note-hint"
+        />
+        <p id="lr-note-hint" className="text-muted-foreground text-xs">
+          {type?.reasonRequired && type.reasonPrompt ? `${type.reasonPrompt} ` : ""}
+          {t("noteHint")}
+        </p>
+      </div>
+      <SubmitButton size="md" className="sm:justify-self-start">
+        {t("submit")}
+      </SubmitButton>
+    </ActionForm>
+  );
+}

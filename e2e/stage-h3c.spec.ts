@@ -137,16 +137,18 @@ test("Stage H3c: availability approval, rota views, workforce reports and birthd
   });
 
   await test.step("Sam adds dated availability; it waits for approval", async () => {
-    await phone.goto(`/app/${slug}/rota/me`);
-    await phone.locator("#av-day").selectOption({ label: "Thu" });
-    await phone.locator("#av-start").fill("09:00");
-    await phone.locator("#av-end").fill("12:00");
-    await phone.locator("#av-from").fill(today);
-    await phone.locator("#av-to").fill(plusDays(today, 60));
-    await phone.getByRole("button", { name: "Add" }).last().click();
-    await expect(phone.getByText("Sent to your manager to approve.")).toBeVisible();
-    await expect(phone.getByText("Waiting for approval")).toBeVisible();
-    await expect(phone.getByText(`From ${ddmmyyyy(today)} to`)).toBeVisible();
+    await phone.goto(`/app/${slug}/requests?new=unavailability`);
+    await phone.getByText("Every week", { exact: true }).click();
+    await phone.locator("#un-day").selectOption({ label: "Thu" });
+    await phone.locator("#un-from").fill(today);
+    await phone.locator("#un-to").fill(plusDays(today, 60));
+    await phone.getByText("Some hours", { exact: true }).click();
+    await phone.locator("#un-start").fill("09:00");
+    await phone.locator("#un-end").fill("12:00");
+    await phone.getByRole("button", { name: "Send", exact: true }).click();
+    await expect(phone.getByText("Sent to your manager for approval.")).toBeVisible();
+    await expect(phone.getByRole("heading", { name: "Waiting for a decision" })).toBeVisible();
+    await expect(phone.getByText(`from ${ddmmyyyy(today)} to`)).toBeVisible();
   });
 
   await test.step("owner approves it from Approvals", async () => {
@@ -155,8 +157,8 @@ test("Stage H3c: availability approval, rota views, workforce reports and birthd
     await expect(page.getByText(`Dates: ${ddmmyyyy(today)} to`)).toBeVisible();
     await page.getByRole("button", { name: "Approve selected" }).click();
     await expect(page.getByText("1 entry approved.")).toBeVisible();
-    await phone.goto(`/app/${slug}/rota/me`);
-    await expect(phone.getByText("Waiting for approval")).toHaveCount(0);
+    await phone.goto(`/app/${slug}/requests`);
+    await expect(phone.getByRole("heading", { name: "Waiting for a decision" })).toHaveCount(0);
   });
 
   await test.step("week totals, sorting, the staffing chart and longer views", async () => {

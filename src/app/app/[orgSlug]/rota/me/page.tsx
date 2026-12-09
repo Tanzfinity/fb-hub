@@ -2,20 +2,16 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, Badge } from "@/components/ui/feedback";
+import { Badge } from "@/components/ui/feedback";
 import { Input, Label, Select } from "@/components/ui/form-controls";
-import { CheckboxTile } from "@/components/ui/checkbox-tile";
+import { buttonVariants } from "@/components/ui/button";
+import Link from "@/components/ui/link";
+import { CalendarClock, CalendarDays } from "lucide-react";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { addDays, formatDate, isoToLondonLocal, londonToday, nowMs } from "@/core/time";
-import {
-  addAvailability,
-  cancelLeave,
-  removeAvailability,
-  requestLeave,
-} from "@/modules/rota/actions";
+import { formatDate, isoToLondonLocal, londonToday, nowMs } from "@/core/time";
 import { weekBounds } from "@/modules/rota/week";
 import { leaveBalance, leaveYear } from "@/modules/rota/planning";
 import { offerShift, takeShift, withdrawOffer } from "@/modules/rota/planning-actions";
@@ -45,6 +41,7 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
   requireModule(ws, "rota");
   const t = await getTranslations("rota");
   const tw = await getTranslations("rota.weekdays");
+  const trq = await getTranslations("requests");
   const supabase = await createClient();
   const org = ws.organisation.id;
   const today = londonToday();
@@ -59,125 +56,78 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
   const startMonth = settingsRow?.leave_year_start_month ?? 1;
   const year = leaveYear(today, startMonth);
   const timeOn = ws.enabledModules.has("time_attendance") && can(ws, "time.clock");
-  const [
-    shifts,
-    leave,
-    availability,
-    claims,
-    locations,
-    swaps,
-    mine,
-    yearLeave,
-    team,
-    leaveTypes,
-    myTime,
-    pinStatus,
-    removed,
-    blackouts,
-  ] = await Promise.all([
-    supabase
-      .from("shifts")
-      .select(
-        "id, location_id, membership_id, starts_at, ends_at, break_minutes, role_label, notes, is_training, changed_since_publish, published_version, previous_version, published_at",
-      )
-      .eq("organisation_id", org)
-      .or(mineOrAnnouncedMine(ws.membershipId))
-      .eq("status", "published")
-      .gte("ends_at", from)
-      .order("starts_at")
-      .limit(60),
-    supabase
-      .from("leave_requests")
-      .select(
-        "id, kind, leave_type_id, recorded_by, starts_on, ends_on, status, note, decision_note",
-      )
-      .eq("organisation_id", org)
-      .eq("membership_id", ws.membershipId)
-      .gte("ends_on", addDays(today, -60))
-      .order("starts_on", { ascending: false }),
-    supabase
-      .from("availability")
-      .select("id, weekday, start_time, end_time, note, status, starts_on, ends_on, decision_note")
-      .eq("organisation_id", org)
-      .eq("membership_id", ws.membershipId)
-      .or(`ends_on.is.null,ends_on.gte.${today}`)
-      .order("weekday"),
-    supabase
-      .from("shift_claims")
-      .select("id, status, shift_id, created_at")
-      .eq("organisation_id", org)
-      .eq("membership_id", ws.membershipId)
-      .order("created_at", { ascending: false })
-      .limit(10),
-    supabase.from("locations").select("id, name").eq("organisation_id", org),
-    supabase
-      .from("shift_swaps")
-      .select(
-        "id, shift_id, from_membership_id, to_membership_id, taker_membership_id, return_shift_id, status, note, created_at",
-      )
-      .eq("organisation_id", org)
-      .in("status", ["offered", "accepted"])
-      .order("created_at", { ascending: false })
-      .limit(30),
-    supabase
-      .from("rota_people")
-      .select("leave_days")
-      .eq("membership_id", ws.membershipId)
-      .maybeSingle(),
-    supabase
-      .from("leave_requests")
-      .select("kind, status, starts_on, ends_on, start_time, end_time")
-      .eq("organisation_id", org)
-      .eq("membership_id", ws.membershipId)
-      .eq("kind", "annual_leave")
-      .lte("starts_on", year.to)
-      .gte("ends_on", year.from),
-    listTeam(ws),
-    supabase
-      .from("leave_types")
-      .select(
-        "id, name, system_key, staff_can_request, archived_at, reason_required, reason_prompt",
-      )
-      .eq("organisation_id", org)
-      .order("sort_order")
-      .order("name"),
-    timeOn
-      ? supabase
-          .from("time_entries")
-          .select(
-            "id, membership_id, shift_id, clock_in_at, clock_out_at, break_minutes_override, in_outside, out_outside, in_distance_m, status",
-          )
-          .eq("organisation_id", org)
-          .eq("membership_id", ws.membershipId)
-          .gte("clock_in_at", new Date(nowMs() - 14 * 864e5).toISOString())
-          .order("clock_in_at", { ascending: false })
-      : Promise.resolve({ data: [] as never[] }),
-    timeOn
-      ? supabase.rpc("clock_status", {
-          p_org: org,
-          p_location: [...ws.assignedLocationIds][0] ?? "00000000-0000-0000-0000-000000000000",
-        })
-      : Promise.resolve({ data: null }),
-    // Shifts of mine removed at a publication (RLS: only announced removals of my own shifts).
-    supabase
-      .from("shift_history")
-      .select("id, before, shift_starts_at, announced_at")
-      .eq("organisation_id", org)
-      .eq("action", "cancelled")
-      .not("announced_at", "is", null)
-      .gte("shift_starts_at", new Date(nowMs() - 864e5).toISOString())
-      .order("announced_at", { ascending: false })
-      .limit(10),
-    // Blackout dates at my properties (RLS: everyone at the property sees them).
-    supabase
-      .from("rota_events")
-      .select("id, location_id, name, starts_on, ends_on")
-      .eq("organisation_id", org)
-      .eq("kind", "blackout")
-      .gte("ends_on", today)
-      .order("starts_on")
-      .limit(10),
-  ]);
+  const [shifts, claims, locations, swaps, mine, yearLeave, team, myTime, pinStatus, removed] =
+    await Promise.all([
+      supabase
+        .from("shifts")
+        .select(
+          "id, location_id, membership_id, starts_at, ends_at, break_minutes, role_label, notes, is_training, changed_since_publish, published_version, previous_version, published_at",
+        )
+        .eq("organisation_id", org)
+        .or(mineOrAnnouncedMine(ws.membershipId))
+        .eq("status", "published")
+        .gte("ends_at", from)
+        .order("starts_at")
+        .limit(60),
+      supabase
+        .from("shift_claims")
+        .select("id, status, shift_id, created_at")
+        .eq("organisation_id", org)
+        .eq("membership_id", ws.membershipId)
+        .order("created_at", { ascending: false })
+        .limit(10),
+      supabase.from("locations").select("id, name").eq("organisation_id", org),
+      supabase
+        .from("shift_swaps")
+        .select(
+          "id, shift_id, from_membership_id, to_membership_id, taker_membership_id, return_shift_id, status, note, created_at",
+        )
+        .eq("organisation_id", org)
+        .in("status", ["offered", "accepted"])
+        .order("created_at", { ascending: false })
+        .limit(30),
+      supabase
+        .from("rota_people")
+        .select("leave_days")
+        .eq("membership_id", ws.membershipId)
+        .maybeSingle(),
+      supabase
+        .from("leave_requests")
+        .select("kind, status, starts_on, ends_on, start_time, end_time")
+        .eq("organisation_id", org)
+        .eq("membership_id", ws.membershipId)
+        .eq("kind", "annual_leave")
+        .lte("starts_on", year.to)
+        .gte("ends_on", year.from),
+      listTeam(ws),
+      timeOn
+        ? supabase
+            .from("time_entries")
+            .select(
+              "id, membership_id, shift_id, clock_in_at, clock_out_at, break_minutes_override, in_outside, out_outside, in_distance_m, status",
+            )
+            .eq("organisation_id", org)
+            .eq("membership_id", ws.membershipId)
+            .gte("clock_in_at", new Date(nowMs() - 14 * 864e5).toISOString())
+            .order("clock_in_at", { ascending: false })
+        : Promise.resolve({ data: [] as never[] }),
+      timeOn
+        ? supabase.rpc("clock_status", {
+            p_org: org,
+            p_location: [...ws.assignedLocationIds][0] ?? "00000000-0000-0000-0000-000000000000",
+          })
+        : Promise.resolve({ data: null }),
+      // Shifts of mine removed at a publication (RLS: only announced removals of my own shifts).
+      supabase
+        .from("shift_history")
+        .select("id, before, shift_starts_at, announced_at")
+        .eq("organisation_id", org)
+        .eq("action", "cancelled")
+        .not("announced_at", "is", null)
+        .gte("shift_starts_at", new Date(nowMs() - 864e5).toISOString())
+        .order("announced_at", { ascending: false })
+        .limit(10),
+    ]);
   const timeIds = (myTime.data ?? []).map((e) => e.id);
   const { data: myBreaks } = timeIds.length
     ? await supabase
@@ -212,9 +162,6 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
       (w.to_membership_id === null || w.to_membership_id === ws.membershipId) &&
       shiftById.has(w.shift_id),
   );
-  const typeRows = leaveTypes.data ?? [];
-  const typeName = new Map(typeRows.map((x) => [x.id, x.name]));
-  const requestable = typeRows.filter((x) => x.staff_can_request && !x.archived_at);
   const entitlement = Number(mine.data?.leave_days ?? settingsRow?.default_leave_days ?? 28);
   const balance = leaveBalance({
     today,
@@ -223,7 +170,8 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
     dayHours: Number(settingsRow?.leave_day_hours ?? 8),
     requests: (yearLeave.data ?? []).map((l) => ({
       kind: l.kind,
-      status: l.status,
+      // A request waiting for the person's answer still counts as requested.
+      status: l.status === "clarification_requested" ? "pending" : l.status,
       startsOn: l.starts_on,
       endsOn: l.ends_on,
       startTime: l.start_time,
@@ -529,10 +477,10 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
 
       <Card>
         <CardHeader>
-          <CardTitle>{t("me.leave")}</CardTitle>
-          <CardDescription>{t("me.leaveHint")}</CardDescription>
+          <CardTitle>{trq("card.title")}</CardTitle>
+          <CardDescription>{trq("card.hint", { left: balance.left })}</CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-6">
+        <CardContent className="flex flex-col gap-4">
           <dl className="grid grid-cols-3 gap-3 text-center">
             {(
               [
@@ -542,211 +490,33 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
               ] as const
             ).map(([k, v]) => (
               <div key={k} className="bg-surface-muted rounded-md p-3">
-                <dt className="text-muted-foreground text-xs">{t(`balance.${k}`)}</dt>
+                <dt className="text-muted-foreground text-xs">{trq(`balance.${k}`)}</dt>
                 <dd className="text-2xl font-bold tabular-nums">{v}</dd>
               </div>
             ))}
           </dl>
-          <p className="text-muted-foreground -mt-3 text-xs">
-            {t("balance.hint", {
-              entitlement: balance.entitlement,
-              from: formatDate(balance.from),
-              to: formatDate(balance.to),
-            })}
-          </p>
-          {(blackouts.data ?? []).length ? (
-            <Alert tone="warning" title={t("me.blackoutsTitle")}>
-              <p className="text-muted-foreground text-xs">{t("me.blackoutsHint")}</p>
-              <ul className="mt-2 flex flex-col gap-1">
-                {(blackouts.data ?? []).map((b) => (
-                  <li key={b.id}>
-                    {b.name} ·{" "}
-                    {b.starts_on === b.ends_on
-                      ? formatDate(b.starts_on)
-                      : `${formatDate(b.starts_on)} – ${formatDate(b.ends_on)}`}
-                    {locations.data && locations.data.length > 1
-                      ? ` · ${place.get(b.location_id) ?? ""}`
-                      : ""}
-                  </li>
-                ))}
-              </ul>
-            </Alert>
-          ) : null}
-          <ActionForm action={requestLeave} className="grid gap-4 sm:grid-cols-2">
-            <input type="hidden" name="orgSlug" value={slug} />
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="leave-kind">{t("me.kind")}</Label>
-              <Select
-                id="leave-kind"
-                name="typeId"
-                required
-                defaultValue={
-                  (requestable.find((k) => k.system_key === "holiday") ?? requestable[0])?.id ?? ""
-                }
-                aria-describedby="leave-kind-hint"
-              >
-                {requestable.map((k) => (
-                  <option key={k.id} value={k.id}>
-                    {k.reason_required ? t("me.needsReason", { name: k.name }) : k.name}
-                  </option>
-                ))}
-              </Select>
-              <p id="leave-kind-hint" className="text-muted-foreground text-xs">
-                {t("me.kindHint")}
-              </p>
-            </div>
-            <div className="hidden sm:block" />
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="leave-from">{t("me.from")}</Label>
-              <Input id="leave-from" name="startsOn" type="date" required min={today} />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="leave-to">{t("me.to")}</Label>
-              <Input id="leave-to" name="endsOn" type="date" required min={today} />
-            </div>
-            <div className="flex flex-col gap-2 sm:col-span-2">
-              <Label htmlFor="leave-note">{t("me.note")}</Label>
-              <Input
-                id="leave-note"
-                name="note"
-                maxLength={300}
-                aria-describedby="leave-note-hint"
-              />
-              <p id="leave-note-hint" className="text-muted-foreground text-xs">
-                {[
-                  ...requestable
-                    .filter((k) => k.reason_required && k.reason_prompt)
-                    .map((k) => `${k.name}: ${k.reason_prompt}`),
-                  t("me.noteHint"),
-                ].join(" ")}
-              </p>
-            </div>
-            <SubmitButton size="md" className="sm:justify-self-start">
-              {t("me.requestLeave")}
-            </SubmitButton>
-          </ActionForm>
-          {(leave.data ?? []).length ? (
-            <ul className="divide-border flex flex-col divide-y">
-              {(leave.data ?? []).map((l) => (
-                <li key={l.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 text-sm">
-                  <span className="font-semibold">
-                    {formatDate(l.starts_on)}
-                    {l.ends_on !== l.starts_on ? ` – ${formatDate(l.ends_on)}` : ""}
-                  </span>
-                  <span className="text-muted-foreground">
-                    {typeName.get(l.leave_type_id) ?? t(`leaveKinds.${l.kind}`)}
-                  </span>
-                  <Badge tone={STATUS_TONE[l.status as keyof typeof STATUS_TONE] ?? "neutral"}>
-                    {t(`status.${l.status}`)}
-                  </Badge>
-                  {l.decision_note ? <span className="w-full">{l.decision_note}</span> : null}
-                  {!l.recorded_by &&
-                  (l.status === "pending" || (l.status === "approved" && l.starts_on > today)) ? (
-                    <ActionForm action={cancelLeave} className="ml-auto">
-                      <input type="hidden" name="orgSlug" value={slug} />
-                      <input type="hidden" name="leaveId" value={l.id} />
-                      <SubmitButton size="sm" variant="secondary">
-                        {t("me.cancel")}
-                      </SubmitButton>
-                    </ActionForm>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("me.availability")}</CardTitle>
-          <CardDescription>{t("me.availabilityHint")}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-6">
-          {(availability.data ?? []).length ? (
-            <ul className="divide-border flex flex-col divide-y">
-              {(availability.data ?? []).map((a) => (
-                <li key={a.id} className="flex items-center gap-3 py-2 text-sm">
-                  <span className="w-28 font-semibold">{tw(String(a.weekday))}</span>
-                  <span>
-                    {a.start_time
-                      ? `${a.start_time.slice(0, 5)}–${a.end_time?.slice(0, 5)}`
-                      : t("notAvailableAllDay")}
-                    {a.note ? ` · ${a.note}` : ""}
-                    {a.starts_on || a.ends_on ? (
-                      <span className="text-muted-foreground block text-xs">
-                        {a.starts_on && a.ends_on
-                          ? t("me.availabilityRange", {
-                              from: formatDate(a.starts_on),
-                              to: formatDate(a.ends_on),
-                            })
-                          : a.starts_on
-                            ? t("me.availabilityFrom", { from: formatDate(a.starts_on) })
-                            : t("me.availabilityUntil", { to: formatDate(a.ends_on!) })}
-                      </span>
-                    ) : null}
-                    {a.status === "declined" && a.decision_note ? (
-                      <span className="text-muted-foreground block text-xs">{a.decision_note}</span>
-                    ) : null}
-                  </span>
-                  {a.status !== "approved" ? (
-                    <Badge tone={a.status === "pending" ? "warning" : "danger"}>
-                      {t(`me.availabilityStatus.${a.status}`)}
-                    </Badge>
-                  ) : null}
-                  <ActionForm action={removeAvailability} className="ml-auto">
-                    <input type="hidden" name="orgSlug" value={slug} />
-                    <input type="hidden" name="availabilityId" value={a.id} />
-                    <SubmitButton size="sm" variant="ghost">
-                      {t("me.remove")}
-                    </SubmitButton>
-                  </ActionForm>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          <ActionForm action={addAvailability} className="grid gap-4 sm:grid-cols-2">
-            <input type="hidden" name="orgSlug" value={slug} />
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="av-day">{t("me.weekday")}</Label>
-              <Select id="av-day" name="weekday" defaultValue="1">
-                {[1, 2, 3, 4, 5, 6, 7].map((d) => (
-                  <option key={d} value={d}>
-                    {tw(String(d))}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <CheckboxTile name="allDay" value="on" label={t("me.allDay")} className="self-end" />
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="av-start">{t("me.notFrom")}</Label>
-              <Input id="av-start" name="start" type="time" />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="av-end">{t("me.notUntil")}</Label>
-              <Input id="av-end" name="end" type="time" />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="av-from">{t("me.availabilityFromLabel")}</Label>
-              <Input id="av-from" name="from" type="date" min={today} />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="av-to">{t("me.availabilityToLabel")}</Label>
-              <Input id="av-to" name="to" type="date" min={today} />
-            </div>
-            <div className="flex flex-col gap-2 sm:col-span-2">
-              <Label htmlFor="av-note">{t("me.note")}</Label>
-              <Input
-                id="av-note"
-                name="note"
-                maxLength={120}
-                placeholder={t("me.availabilityNoteHint")}
-              />
-            </div>
-            <SubmitButton size="md" className="sm:justify-self-start">
-              {t("me.addAvailability")}
-            </SubmitButton>
-          </ActionForm>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Link
+              href={`/app/${slug}/requests?new=leave#leave`}
+              className={buttonVariants({ variant: "primary", size: "lg" })}
+            >
+              <CalendarDays aria-hidden />
+              {trq("newLeave")}
+            </Link>
+            <Link
+              href={`/app/${slug}/requests?new=unavailability#unavailability`}
+              className={buttonVariants({ variant: "secondary", size: "lg" })}
+            >
+              <CalendarClock aria-hidden />
+              {trq("newUnavailability")}
+            </Link>
+          </div>
+          <Link
+            href={`/app/${slug}/requests`}
+            className="text-accent-text inline-flex min-h-11 items-center self-start text-sm font-semibold hover:underline"
+          >
+            {trq("card.myRequests")}
+          </Link>
         </CardContent>
       </Card>
     </div>

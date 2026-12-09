@@ -117,7 +117,8 @@ export function rankCandidates(input: {
   leave: { membershipId: string; startsOn: string; endsOn: string }[];
   unavailable: {
     membershipId: string;
-    weekday: number;
+    /** 1 = Monday; null for a one-off entry that covers every day from startsOn to endsOn. */
+    weekday: number | null;
     startTime: string | null;
     endTime: string | null;
     /** Optional date range (YYYY-MM-DD) the entry applies to; open-ended if missing. */
@@ -148,7 +149,8 @@ export function rankCandidates(input: {
       blockers.push("leave");
     if (
       input.unavailable.some((u) => {
-        if (u.membershipId !== person || u.weekday !== day.weekday) return false;
+        if (u.membershipId !== person || (u.weekday !== null && u.weekday !== day.weekday))
+          return false;
         if (!inRange(day.date, u.startsOn, u.endsOn)) return false;
         if (!u.startTime || !u.endTime) return true;
         return day.minutes < minutesOf(u.endTime) && endMinutes > minutesOf(u.startTime);
@@ -236,7 +238,7 @@ export function leaveBalance(input: {
       days *= Math.min(1, hours / dayHours);
     }
     if (r.status === "approved") booked += days;
-    else if (r.status === "pending") pending += days;
+    else if (r.status === "pending" || r.status === "clarification_requested") pending += days;
   }
   return {
     from,

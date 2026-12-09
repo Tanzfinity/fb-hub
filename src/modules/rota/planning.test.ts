@@ -178,6 +178,24 @@ describe("leave balance", () => {
     expect(b).toMatchObject({ booked: 5, pending: 2, left: 23 });
   });
 
+  it("counts a request waiting for the person's answer as requested, not withdrawn ones", () => {
+    const b = leaveBalance({
+      today: "2026-12-02",
+      startMonth: 1,
+      entitlement: 28,
+      requests: [
+        {
+          kind: "annual_leave",
+          status: "clarification_requested",
+          startsOn: "2026-12-21",
+          endsOn: "2026-12-23",
+        },
+        { kind: "annual_leave", status: "withdrawn", startsOn: "2026-08-01", endsOn: "2026-08-03" },
+      ],
+    });
+    expect(b).toMatchObject({ booked: 0, pending: 3, left: 28 });
+  });
+
   it("counts part-day leave as a share of a leave day", () => {
     const part = { kind: "annual_leave", startsOn: "2026-06-01", endsOn: "2026-06-01" };
     const b = leaveBalance({
