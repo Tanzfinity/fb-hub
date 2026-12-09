@@ -209,7 +209,10 @@ async function BriefingsCard({ ws }: Props) {
           <Card key={b.id}>
             <CardHeader>
               <CardTitle>
-                <Link href={`${base}/briefings/${b.id}`} className="hover:underline">
+                <Link
+                  href={`${base}/briefings/${b.id}`}
+                  className="inline-flex min-h-11 items-center hover:underline"
+                >
                   {b.title}
                 </Link>
               </CardTitle>

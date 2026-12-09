@@ -8208,14 +8208,14 @@
       "tasks": "Open tasks",
       "briefings": "Today's briefings",
       "issues": "Open issues",
-      "checks": "Today's checks",
       "rooms": "Rooms",
-      "maintenance": "Maintenance",
       "food_safety": "Food safety",
       "allergens": "Allergens",
       "stock": "Stock",
       "events": "Events",
-      "procedures": "Procedures"
+      "procedures": "Procedures",
+      "tasksOwn": "Your tasks",
+      "issuesOwn": "Your issues"
     }
   },
   "departmentPage": {
@@ -8249,7 +8249,9 @@
     },
     "tasks": {
       "title": "Open tasks",
-      "empty": "No open tasks for this department that you can see."
+      "empty": "No open tasks for this department that you can see.",
+      "titleOwn": "Your tasks",
+      "emptyOwn": "You have no open tasks in this department."
     },
     "briefings": {
       "title": "Today's briefings",
@@ -8257,21 +8259,13 @@
     },
     "issues": {
       "title": "Open issues",
-      "empty": "No open issues for this department that you can see."
-    },
-    "checks": {
-      "title": "Today's checks at this property",
-      "none": "No checks scheduled today.",
-      "done": "All done for today.",
-      "left": "{count, plural, one {# checklist to do} other {# checklists to do}}"
+      "empty": "No open issues for this department that you can see.",
+      "titleOwn": "Your issues",
+      "emptyOwn": "You have no open issues in this department."
     },
     "rooms": {
       "title": "Rooms",
       "count": "{count, plural, =0 {No rooms in this department} one {# room in this department} other {# rooms in this department}}"
-    },
-    "maintenance": {
-      "title": "Maintenance at this property",
-      "open": "{count, plural, =0 {No open jobs} one {# open job} other {# open jobs}}"
     },
     "links": {
       "foodSafety": {

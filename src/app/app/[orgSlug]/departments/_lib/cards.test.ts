@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { SURFACE_PATTERN } from "@/core/workspace-prefs-core";
-import { cardsForKind, departmentCards, departmentSurface, GENERIC_CARDS } from "./cards";
+import {
+  cardsForKind,
+  DEPARTMENT_CARD_KEYS,
+  departmentCards,
+  departmentSurface,
+  GENERIC_CARDS,
+  ownItemsOnly,
+} from "./cards";
 
 const ALL_MODULES = [
   "rota",
@@ -56,6 +63,51 @@ describe("department pages: cards by kind", () => {
   it("manage controls come first, and only for someone who runs the department", () => {
     expect(keys("bar", who(["tasks"]), true)).toEqual(["manage", "tasks"]);
     expect(keys("bar", who(["tasks"]), false)).toEqual(["tasks"]);
+  });
+});
+
+describe("department pages show only that department's figures", () => {
+  it("never offers cards for records with no department tag (checks, maintenance jobs)", () => {
+    expect(DEPARTMENT_CARD_KEYS).not.toContain("checks");
+    expect(DEPARTMENT_CARD_KEYS).not.toContain("maintenance");
+    for (const kind of [
+      "kitchen",
+      "foh",
+      "bar",
+      "housekeeping",
+      "maintenance",
+      "reception",
+      "events",
+      "other",
+    ]) {
+      const all = keys(
+        kind,
+        who(ALL_MODULES, ["rota.view", "stock.count", "housekeeping.view"]),
+        true,
+      );
+      expect(all, kind).not.toContain("checks");
+      expect(all, kind).not.toContain("maintenance");
+    }
+  });
+});
+
+describe("ownItemsOnly: tasks and issues labelled as the person's own", () => {
+  const ws = (level: string, perms: string[] = []) => ({
+    workspaceLevel: level,
+    permissions: new Set(perms),
+  });
+
+  it("staff always see 'your' labels", () => {
+    expect(ownItemsOnly("tasks", ws("staff"))).toBe(true);
+    expect(ownItemsOnly("issues", ws("staff"))).toBe(true);
+    expect(ownItemsOnly("tasks", ws("staff", ["tasks.manage"]))).toBe(true);
+  });
+
+  it("leads see department labels only with the manage key that opens the department's rows", () => {
+    expect(ownItemsOnly("tasks", ws("department", ["tasks.manage"]))).toBe(false);
+    expect(ownItemsOnly("issues", ws("department", ["incidents.manage"]))).toBe(false);
+    expect(ownItemsOnly("tasks", ws("department", ["incidents.manage"]))).toBe(true);
+    expect(ownItemsOnly("issues", ws("management", ["tasks.manage"]))).toBe(true);
   });
 });
 

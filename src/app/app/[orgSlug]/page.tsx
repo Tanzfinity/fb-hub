@@ -13,7 +13,7 @@ import { cardNames, customiseLabels } from "@/components/workspace/customise-lab
 import { timeZone } from "@/i18n/request";
 import { DASHBOARD_CARDS, type DashCtx } from "./_dashboard/registry";
 import { parseMonth } from "./_dashboard/format";
-import { SKELETON } from "./_dashboard/layout";
+import { phoneOrderFor, SKELETON } from "./_dashboard/layout";
 import { OverviewGrid } from "./_dashboard/grid";
 
 function dayPeriod(date: Date): "morning" | "afternoon" | "evening" {
@@ -64,7 +64,11 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
   const header = allowed.filter((c) => c.key === "header");
   const custom = allowed.filter((c) => c.key !== "header");
   const shown = layoutFor(custom, template, pref);
-  const ordered = (pref?.order?.length ?? 0) > 0 || (template.doc?.order?.length ?? 0) > 0;
+  const phoneOrder = phoneOrderFor(
+    shown.map((c) => c.key),
+    template,
+    pref,
+  );
   const tc = await getTranslations("workspaceCustomise");
   const [labels, names] = await Promise.all([
     customiseLabels(tc("boardNote")),
@@ -85,7 +89,7 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
     >
       <OverviewGrid
         cards={[...header, ...shown]}
-        phoneOrder={ordered ? shown.map((c) => c.key) : null}
+        phoneOrder={phoneOrder}
         render={(card) => (
           <Suspense fallback={<Skeleton className={cn("w-full rounded-lg", SKELETON[card.key])} />}>
             <card.Card ctx={ctx} />

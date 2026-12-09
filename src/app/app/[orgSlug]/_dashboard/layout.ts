@@ -53,6 +53,26 @@ export function phoneOrderClass(key: DashCard["key"], custom: readonly string[] 
   return ORDER_AT[Math.min(i < 0 ? ORDER_AT.length - 1 : i + 1, ORDER_AT.length - 1)];
 }
 
+type OrderDoc = { order?: unknown; hidden?: unknown } | null | undefined;
+const hasKeys = (v: unknown) => Array.isArray(v) && v.some((k) => typeof k === "string");
+
+/**
+ * Whose order the phone follows. `shown` is the list layoutFor produced: the person's own
+ * preference when they saved one, otherwise the template. So it is a chosen order only when
+ * the doc it came from set one: the person's own order when they saved one; the template's
+ * when they saved nothing. A person who only hid cards keeps the board's phone order (layoutFor
+ * then ignores the template, so `shown` would be in the plain card order, not a chosen one).
+ */
+export function phoneOrderFor(
+  shown: readonly string[],
+  template: { doc: OrderDoc },
+  pref: OrderDoc,
+): string[] | null {
+  const prefSaved = !!pref && (hasKeys(pref.order) || hasKeys(pref.hidden));
+  const doc = prefSaved ? pref : template.doc;
+  return doc && hasKeys(doc.order) ? [...shown] : null;
+}
+
 /**
  * The height each card will have, so streaming in does not shift the page. The header is the
  * phone hero (about 250 px) below 768 px and the greeting band above it.

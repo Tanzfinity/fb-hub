@@ -19,6 +19,7 @@ import {
   DEPARTMENT_MANDATORY,
   departmentCards,
   departmentSurface,
+  ownItemsOnly,
 } from "../_lib/cards";
 import { DEPARTMENT_CARD_COMPONENTS, WIDE_DEPARTMENT_CARDS } from "../_lib/department-cards";
 
@@ -57,9 +58,12 @@ export default async function DepartmentPage({
     getTemplate(ws, surface),
     getPreference(ws, surface),
     customiseLabels(),
-    cardNames("departmentCards", DEPARTMENT_CARD_KEYS),
+    cardNames("departmentCards", [...DEPARTMENT_CARD_KEYS, "tasksOwn", "issuesOwn"]),
     getCurrentProperty(ws),
   ]);
+  // The editor names tasks and issues the way the cards do ("Your tasks" for own items only).
+  if (ownItemsOnly("tasks", ws)) names.tasks = names.tasksOwn;
+  if (ownItemsOnly("issues", ws)) names.issues = names.issuesOwn;
   const mandatory = {
     ...template,
     mandatoryKeys: [...template.mandatoryKeys, ...DEPARTMENT_MANDATORY],

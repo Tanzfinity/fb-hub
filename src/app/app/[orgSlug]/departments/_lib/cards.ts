@@ -8,6 +8,11 @@ import type { PermissionKey } from "@/core/permissions";
  * generic set. Each card has a module and permission gate; the person's layout (or the
  * business's template for that kind) can then reorder or hide them. Pure, so it is tested
  * without a database; every card reads its rows under the person's own RLS.
+ *
+ * Department leads must never see another department's figures (owner, 10/12/2026), so a
+ * department page only has cards for records tagged with a department. Checklists and
+ * maintenance jobs have no department tag, so they are not offered here; people reach them
+ * from their own pages.
  */
 
 export const DEPARTMENT_CARD_KEYS = [
@@ -16,9 +21,7 @@ export const DEPARTMENT_CARD_KEYS = [
   "tasks",
   "briefings",
   "issues",
-  "checks",
   "rooms",
-  "maintenance",
   "food_safety",
   "allergens",
   "stock",
@@ -35,7 +38,6 @@ const GATES: Record<DepartmentCardKey, Gate> = {
   tasks: { modules: ["tasks"] },
   briefings: { modules: ["briefings"] },
   issues: { modules: ["incidents"] },
-  checks: { modules: ["daily_operations"] },
   rooms: {
     modules: ["housekeeping"],
     anyOf: [
@@ -45,7 +47,6 @@ const GATES: Record<DepartmentCardKey, Gate> = {
       "housekeeping.manage",
     ],
   },
-  maintenance: { modules: ["maintenance"] },
   food_safety: { modules: ["food_safety"] },
   allergens: { modules: ["allergens"] },
   stock: { modules: ["stock"], anyOf: ["stock.count", "stock.manage"] },
@@ -59,8 +60,6 @@ export const GENERIC_CARDS: readonly DepartmentCardKey[] = [
   "tasks",
   "briefings",
   "issues",
-  "checks",
-  "maintenance",
   "procedures",
 ];
 
@@ -68,29 +67,18 @@ export const GENERIC_CARDS: readonly DepartmentCardKey[] = [
 const KIND_CARDS: Record<string, readonly DepartmentCardKey[]> = {
   kitchen: [
     "on_shift",
-    "checks",
     "food_safety",
     "allergens",
     "tasks",
     "stock",
     "issues",
     "briefings",
-    "maintenance",
     "procedures",
   ],
-  foh: ["on_shift", "briefings", "tasks", "allergens", "events", "checks", "issues", "procedures"],
-  bar: ["on_shift", "stock", "checks", "tasks", "allergens", "issues", "briefings", "procedures"],
-  housekeeping: [
-    "on_shift",
-    "rooms",
-    "tasks",
-    "issues",
-    "maintenance",
-    "checks",
-    "briefings",
-    "procedures",
-  ],
-  maintenance: ["maintenance", "tasks", "issues", "on_shift", "checks", "procedures"],
+  foh: ["on_shift", "briefings", "tasks", "allergens", "events", "issues", "procedures"],
+  bar: ["on_shift", "stock", "tasks", "allergens", "issues", "briefings", "procedures"],
+  housekeeping: ["on_shift", "rooms", "tasks", "issues", "briefings", "procedures"],
+  maintenance: ["tasks", "issues", "on_shift", "procedures"],
   reception: ["on_shift", "briefings", "rooms", "tasks", "events", "issues", "procedures"],
   events: ["events", "on_shift", "tasks", "briefings", "allergens", "procedures"],
 };
@@ -128,6 +116,22 @@ export function departmentCards(
     ...cardsForKind(kind),
   ];
   return keys.filter(ok).map((key) => ({ key }));
+}
+
+/** Cards whose rows a person sees only partly unless they hold the key that manages them. */
+const DEPARTMENT_TOTAL_KEY = { tasks: "tasks.manage", issues: "incidents.manage" } as const;
+
+/**
+ * Whether the tasks or issues card should show (and say it shows) only the person's own items.
+ * RLS gives the whole department's rows only to holders of tasks.manage / incidents.manage;
+ * everyone else sees their own, so the card is labelled "Your tasks" / "Your issues". Staff
+ * always get their own items, whatever keys they hold.
+ */
+export function ownItemsOnly(
+  card: keyof typeof DEPARTMENT_TOTAL_KEY,
+  who: { workspaceLevel: string; permissions: ReadonlySet<string> },
+): boolean {
+  return who.workspaceLevel === "staff" || !who.permissions.has(DEPARTMENT_TOTAL_KEY[card]);
 }
 
 /** The preference and template surface for a kind's page (member_preferences.surface). */

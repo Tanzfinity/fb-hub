@@ -4,7 +4,6 @@ import {
   BedDouble,
   BookOpen,
   CalendarDays,
-  ClipboardCheck,
   Megaphone,
   Package,
   PartyPopper,
@@ -13,7 +12,6 @@ import {
   SquareCheckBig,
   TriangleAlert,
   UtensilsCrossed,
-  Wrench,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, Badge } from "@/components/ui/feedback";
@@ -28,12 +26,14 @@ import {
   londonLocalToIso,
   londonToday,
 } from "@/core/time";
-import type { DepartmentCardKey } from "./cards";
+import { ownItemsOnly, type DepartmentCardKey } from "./cards";
 
 /**
  * The shared cards of a department page. Each reads only its own rows, narrowed to the
- * department (or, for records with no department tag, to its property), under the person's
- * own RLS; a failed query shows a warning, never an empty card. Manage links only appear for
+ * department, under the person's own RLS; a failed query shows a warning, never an empty card.
+ * Records with no department tag (checklists, maintenance jobs) have no card here. Tasks and
+ * issues show the department's open items only to holders of the key that manages them;
+ * everyone else (and every staff member) sees, and is told they see, only their own. Manage links only appear for
  * people who run the department, and only for pages their permissions open.
  */
 
@@ -193,13 +193,20 @@ async function OnShiftCard({ ws, dept }: Props) {
 
 async function TasksCard({ ws, dept }: Props) {
   const t = await getTranslations("departmentPage");
+  const own = ownItemsOnly("tasks", ws);
   const supabase = await createClient();
-  const { data, count, error } = await supabase
+  let q = supabase
     .from("tasks")
     .select("id, title, due_at", { count: "exact" })
     .eq("organisation_id", ws.organisation.id)
     .eq("department_id", dept.id)
-    .eq("status", "open")
+    .eq("status", "open");
+  // Mine, my role's, or ones I set (as RLS allows without tasks.manage).
+  if (own)
+    q = q.or(
+      `assignee_id.eq.${ws.user.id},assigned_role_id.eq.${ws.role.id},created_by.eq.${ws.user.id}`,
+    );
+  const { data, count, error } = await q
     .order("due_at", { ascending: true, nullsFirst: false })
     .order("id")
     .limit(5);
@@ -207,10 +214,10 @@ async function TasksCard({ ws, dept }: Props) {
   return (
     <ListCard
       icon={SquareCheckBig}
-      title={t("tasks.title")}
+      title={own ? t("tasks.titleOwn") : t("tasks.title")}
       href={`${base(ws)}/tasks`}
       seeAll={t("seeAll")}
-      empty={t("tasks.empty")}
+      empty={own ? t("tasks.emptyOwn") : t("tasks.empty")}
       count={count ?? 0}
     >
       <ul className="flex flex-col gap-1">
@@ -270,13 +277,17 @@ async function BriefingsCard({ ws, dept }: Props) {
 
 async function IssuesCard({ ws, dept }: Props) {
   const t = await getTranslations("departmentPage");
+  const own = ownItemsOnly("issues", ws);
   const supabase = await createClient();
-  const { data, count, error } = await supabase
+  let q = supabase
     .from("incident_reports")
     .select("id, title, reported_at", { count: "exact" })
     .eq("organisation_id", ws.organisation.id)
     .eq("department_id", dept.id)
-    .neq("status", "resolved")
+    .neq("status", "resolved");
+  // Ones I reported or am handling (as RLS allows without incidents.manage).
+  if (own) q = q.or(`reported_by.eq.${ws.user.id},assigned_to.eq.${ws.user.id}`);
+  const { data, count, error } = await q
     .order("reported_at", { ascending: false })
     .order("id")
     .limit(5);
@@ -284,10 +295,10 @@ async function IssuesCard({ ws, dept }: Props) {
   return (
     <ListCard
       icon={TriangleAlert}
-      title={t("issues.title")}
+      title={own ? t("issues.titleOwn") : t("issues.title")}
       href={`${base(ws)}/issues`}
       seeAll={t("seeAll")}
-      empty={t("issues.empty")}
+      empty={own ? t("issues.emptyOwn") : t("issues.empty")}
       count={count ?? 0}
     >
       <ul className="flex flex-col gap-1">
@@ -300,32 +311,6 @@ async function IssuesCard({ ws, dept }: Props) {
         ))}
       </ul>
     </ListCard>
-  );
-}
-
-async function ChecksCard({ ws, dept }: Props) {
-  const t = await getTranslations("departmentPage");
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("todays_checklists", {
-    p_organisation_id: ws.organisation.id,
-  });
-  if (error) return <LoadFailed />;
-  // Checklists carry no department: the department's property (all, for a business-wide one).
-  const rows = (data ?? []).filter((r) => !dept.location_id || r.location_id === dept.location_id);
-  const left = rows.filter((r) => r.run_status !== "completed").length;
-  return (
-    <TileLink
-      href={`${base(ws)}/checklists`}
-      icon={ClipboardCheck}
-      title={t("checks.title")}
-      detail={
-        rows.length === 0
-          ? t("checks.none")
-          : left === 0
-            ? t("checks.done")
-            : t("checks.left", { count: left })
-      }
-    />
   );
 }
 
@@ -349,31 +334,8 @@ async function RoomsCard({ ws, dept }: Props) {
   );
 }
 
-async function MaintenanceCard({ ws, dept }: Props) {
-  const t = await getTranslations("departmentPage");
-  const supabase = await createClient();
-  let q = supabase
-    .from("mt_jobs")
-    .select("id", { count: "exact", head: true })
-    .eq("organisation_id", ws.organisation.id)
-    .in("status", ["reported", "assigned", "waiting"]);
-  // Jobs carry no department: the department's property.
-  if (dept.location_id) q = q.eq("location_id", dept.location_id);
-  const { count, error } = await q;
-  if (error) return <LoadFailed />;
-  return (
-    <TileLink
-      href={`${base(ws)}/maintenance`}
-      icon={Wrench}
-      tone={count ? "warning" : "primary"}
-      title={t("maintenance.title")}
-      detail={t("maintenance.open", { count: count ?? 0 })}
-    />
-  );
-}
-
 function linkCard(
-  icon: typeof Wrench,
+  icon: typeof Megaphone,
   path: string,
   key: "foodSafety" | "allergens" | "stock" | "events" | "procedures",
 ) {
@@ -399,9 +361,7 @@ export const DEPARTMENT_CARD_COMPONENTS: Record<
   tasks: TasksCard,
   briefings: BriefingsCard,
   issues: IssuesCard,
-  checks: ChecksCard,
   rooms: RoomsCard,
-  maintenance: MaintenanceCard,
   food_safety: linkCard(ShieldCheck, "/food-safety", "foodSafety"),
   allergens: linkCard(UtensilsCrossed, "/allergens", "allergens"),
   stock: linkCard(Package, "/stock", "stock"),
