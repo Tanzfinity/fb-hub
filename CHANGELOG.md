@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Published to live: 10/12/2026
+- Every migration up to 20261210300100 is applied to the live database, including the integration framework, housekeeping, AI core, competency and the showcase demo steps 25 and 26.
+- New migration 20261210300200 rewrites `private.integration_config_ok` with an ASCII-only source (regex `\uXXXX` escapes). The copy applied by hand had lost seven Unicode space characters from its whitespace class, which weakened the check for credentials hidden behind those spaces. Live now matches the original file exactly.
+
 ### Showcase demo: qualifications and housekeeping: 10/12/2026
 - The Oakmere showcase demo now shows competency compliance: seven qualification types (Level 2 and Level 3 Food Safety and Hygiene, Allergen Awareness, Personal Licence, Emergency First Aid at Work, Fire Marshal, Manual Handling), required by role and department, with certificates for the demo staff: most in date, a few expiring within 30 days, two expired and two missing, so the compliance page and the Action Centre show each case.
 - The demo hotel now has a housekeeping room board: four room types and 40 rooms over four floors, rooms assigned to five room attendants, early arrivals raised in priority, rooms dirty, being cleaned, clean awaiting inspection and inspected, one sent back with a note, two out of order and one out of service. Everything goes through the module's own functions, with a dated history.
