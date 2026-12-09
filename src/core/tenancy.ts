@@ -8,6 +8,10 @@ import { getSessionClaims, type CurrentUser } from "./auth";
 import { redirect } from "next/navigation";
 import { ForbiddenError, isPermissionKey, type PermissionKey } from "./permissions";
 import type { ModuleKey } from "./modules";
+import { fallbackWorkspaceLevel, isWorkspaceLevel, type WorkspaceLevel } from "./workspace-level";
+
+export type { WorkspaceLevel } from "./workspace-level";
+export { WORKSPACE_LEAD_PERMISSIONS } from "./workspace-level";
 
 export type Workspace = {
   user: CurrentUser;
@@ -29,7 +33,21 @@ export type Workspace = {
   unreadCount: number;
   /** Properties the user is assigned to (property selector when not access_all). */
   assignedLocationIds: ReadonlySet<string>;
+  /** Departments the user is assigned to (not archived). */
+  departmentIds: ReadonlySet<string>;
+  /** Kinds (departments.kind) of those departments. */
+  departmentKinds: ReadonlySet<string>;
+  /** Properties where an assignment has no department: the user works across the whole property. */
+  wholePropertyLocationIds: ReadonlySet<string>;
+  /** Departments the user runs (lead permission + can_manage_department rules, visible to them). */
+  managedDepartmentIds: ReadonlySet<string>;
+  /** Job positions on the user's assignments. */
+  jobPositions: JobPositionSummary[];
+  /** Management, department or staff experience (presentation only; see workspace-level.ts). */
+  workspaceLevel: WorkspaceLevel;
 };
+
+export type JobPositionSummary = { id: string; name: string };
 
 export type OrganisationSummary = Pick<Tables<"organisations">, "id" | "name" | "slug">;
 
@@ -81,6 +99,15 @@ export const getWorkspace = cache(async (slug: string): Promise<Workspace> => {
     organisations: ctx.organisations,
     unreadCount: ctx.unread ?? 0,
     assignedLocationIds: new Set(ctx.assigned_location_ids),
+    departmentIds: new Set(ctx.department_ids ?? []),
+    departmentKinds: new Set(ctx.department_kinds ?? []),
+    wholePropertyLocationIds: new Set(ctx.whole_property_location_ids ?? []),
+    managedDepartmentIds: new Set(ctx.managed_department_ids ?? []),
+    jobPositions: ctx.job_positions ?? [],
+    // A database without the 10/12/2026 migration has no level yet: keep today's split.
+    workspaceLevel: isWorkspaceLevel(ctx.workspace_level)
+      ? ctx.workspace_level
+      : fallbackWorkspaceLevel(new Set(ctx.permissions)),
   };
 });
 
@@ -97,6 +124,13 @@ type WorkspaceContext = {
   organisations: OrganisationSummary[];
   unread: number;
   assigned_location_ids: string[];
+  // Added 10/12/2026 (optional until the migration is applied everywhere).
+  department_ids?: string[];
+  department_kinds?: string[];
+  whole_property_location_ids?: string[];
+  managed_department_ids?: string[];
+  job_positions?: JobPositionSummary[];
+  workspace_level?: string;
 };
 
 export function can(workspace: Workspace, permission: PermissionKey): boolean {
@@ -147,6 +181,15 @@ const TEAM_LEAD_PERMISSIONS: PermissionKey[] = [
  */
 export function isFrontline(workspace: Workspace): boolean {
   return !canSeeSettings(workspace) && !TEAM_LEAD_PERMISSIONS.some((p) => can(workspace, p));
+}
+
+/**
+ * Which workspace the person gets: management, department or staff. Worked out in SQL from
+ * permissions and assignments (never role names). Presentation only — RLS and server actions
+ * enforce access. isFrontline() is unchanged; a person it calls frontline is always "staff" here.
+ */
+export function workspaceLevel(workspace: Workspace): WorkspaceLevel {
+  return workspace.workspaceLevel;
 }
 
 /** Roles the current user may assign: active roles whose every permission they hold. */
