@@ -937,10 +937,15 @@ export type Database = {
         start_time: string | null; end_time: string | null; department_id: string | null;
       }>;
       availability: Tbl<{
-        id: string; organisation_id: string; membership_id: string; weekday: number;
+        id: string; organisation_id: string; membership_id: string; weekday: number | null;
         start_time: string | null; end_time: string | null; note: string | null; created_at: string;
         status: string; starts_on: string | null; ends_on: string | null; decided_by: string | null;
         decided_at: string | null; decision_note: string | null;
+      }>;
+      leave_request_events: Tbl<{
+        id: string; organisation_id: string; membership_id: string;
+        request_kind: "leave" | "unavailability"; request_id: string; event: string;
+        actor_membership_id: string | null; note: string | null; internal: boolean; created_at: string;
       }>;
       birthdays: Tbl<{ membership_id: string; organisation_id: string; birth_day: number; birth_month: number; created_at: string }>;
       rota_people: Tbl<{
@@ -2041,6 +2046,36 @@ export type Database = {
       rotate_clock_qr: { Args: { p_location: string }; Returns: string };
       create_kiosk_link: { Args: { p_location: string }; Returns: string };
       kiosk_info: { Args: { p_token: string }; Returns: Json };
+      request_leave: {
+        Args: {
+          p_org: string; p_type: string; p_from: string; p_to: string;
+          p_start_time?: string | null; p_end_time?: string | null; p_note?: string | null;
+        };
+        Returns: string;
+      };
+      request_unavailability: {
+        Args: {
+          p_org: string; p_weekday: number | null; p_from: string | null; p_to: string | null;
+          p_start_time?: string | null; p_end_time?: string | null; p_note?: string | null;
+        };
+        Returns: string;
+      };
+      withdraw_request: { Args: { p_kind: "leave" | "unavailability"; p_id: string }; Returns: string };
+      decide_request: {
+        Args: {
+          p_kind: "leave" | "unavailability"; p_id: string; p_approve: boolean;
+          p_note?: string | null; p_internal_note?: string | null;
+        };
+        Returns: undefined;
+      };
+      request_clarification: {
+        Args: { p_kind: "leave" | "unavailability"; p_id: string; p_note: string };
+        Returns: undefined;
+      };
+      respond_clarification: {
+        Args: { p_kind: "leave" | "unavailability"; p_id: string; p_note: string };
+        Returns: undefined;
+      };
       record_leave: {
         Args: {
           p_org: string; p_membership: string; p_type: string; p_from: string; p_to: string;

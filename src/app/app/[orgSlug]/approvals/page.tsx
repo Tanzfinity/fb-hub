@@ -28,7 +28,8 @@ import { createClient } from "@/lib/supabase/server";
 import { displayName, listPeople, listTeam } from "@/core/people";
 import { getWorkspace } from "@/core/tenancy";
 import { formatDate, formatDateTime, isoToLondonLocal } from "@/core/time";
-import { decideAvailability, decideClaim, decideLeave } from "@/modules/rota/actions";
+import { decideAvailability, decideClaim } from "@/modules/rota/actions";
+import { decideRequest } from "@/modules/rota/requests/actions";
 import { decideSwap } from "@/modules/rota/planning-actions";
 import { mondayOf } from "@/modules/rota/week";
 import { transitionSop } from "@/modules/sops/actions";
@@ -54,6 +55,7 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
   const supabase = await createClient();
   const tr = await getTranslations("rota");
   const tw = await getTranslations("rota.weekdays");
+  const trq = await getTranslations("requests");
   const [a, people, team, { data: locations }] = await Promise.all([
     getApprovals(ws),
     listPeople(ws),
@@ -76,6 +78,14 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
   const first = (Object.keys(counts) as (keyof typeof counts)[]).find((k) => counts[k] > 0);
   const member = new Map(team.map((m) => [m.membershipId, m.name]));
   const local = (iso: string) => isoToLondonLocal(iso);
+  const reviewLink = (
+    <Link
+      href={`${base}/approvals/requests`}
+      className="text-accent-text inline-flex min-h-11 items-center text-sm font-semibold hover:underline sm:min-h-9"
+    >
+      {trq("review.link")}
+    </Link>
+  );
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
@@ -286,6 +296,7 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
             title={t("leave")}
             count={counts.leave}
             description={t("leaveHint")}
+            action={reviewLink}
           />
           <ListRows>
             {a.leave.map((l) => (
@@ -300,21 +311,30 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
                     })}
                   </p>
                   {l.note ? <p className="text-muted-foreground text-sm">{l.note}</p> : null}
-                  <Link
-                    href={`${base}/rota?week=${mondayOf(l.startsOn)}`}
-                    className="bg-surface-muted text-primary hover:bg-tint mt-2 inline-flex min-h-11 items-center rounded-full px-3.5 text-sm font-semibold sm:min-h-9"
-                  >
-                    {t("openRota")}
-                  </Link>
+                  <span className="mt-2 flex flex-wrap gap-2">
+                    <Link
+                      href={`${base}/rota?week=${mondayOf(l.startsOn)}`}
+                      className="bg-surface-muted text-primary hover:bg-tint inline-flex min-h-11 items-center rounded-full px-3.5 text-sm font-semibold sm:min-h-9"
+                    >
+                      {t("openRota")}
+                    </Link>
+                    <Link
+                      href={`${base}/approvals/requests?person=${l.membershipId}`}
+                      className="bg-surface-muted text-primary hover:bg-tint inline-flex min-h-11 items-center rounded-full px-3.5 text-sm font-semibold sm:min-h-9"
+                    >
+                      {trq("review.link")}
+                    </Link>
+                  </span>
                 </div>
-                <ActionForm action={decideLeave} className="flex-row flex-wrap items-end gap-3">
+                <ActionForm action={decideRequest} className="flex-row flex-wrap items-end gap-3">
                   <input type="hidden" name="orgSlug" value={slug} />
-                  <input type="hidden" name="leaveId" value={l.id} />
+                  <input type="hidden" name="kind" value="leave" />
+                  <input type="hidden" name="requestId" value={l.id} />
                   <div className="flex min-w-56 flex-1 flex-col gap-1">
                     <Label htmlFor={`leave-note-${l.id}`}>{t("decisionNote")}</Label>
-                    <Input id={`leave-note-${l.id}`} name="decisionNote" maxLength={300} />
+                    <Input id={`leave-note-${l.id}`} name="note" maxLength={300} />
                   </div>
-                  <SubmitButton size="sm" className="h-11 sm:h-9" name="decision" value="approved">
+                  <SubmitButton size="sm" className="h-11 sm:h-9" name="decision" value="approve">
                     <CheckCircle2 aria-hidden />
                     {t("approveLeave")}
                   </SubmitButton>
@@ -323,9 +343,18 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
                     className="h-11 sm:h-9"
                     variant="secondary"
                     name="decision"
-                    value="declined"
+                    value="decline"
                   >
                     {t("declineLeave")}
+                  </SubmitButton>
+                  <SubmitButton
+                    size="sm"
+                    className="h-11 sm:h-9"
+                    variant="ghost"
+                    name="decision"
+                    value="clarify"
+                  >
+                    {trq("review.ask")}
                   </SubmitButton>
                 </ActionForm>
               </li>
@@ -466,6 +495,7 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
             title={t("availability")}
             count={counts.availability}
             description={t("availabilityHint")}
+            action={reviewLink}
           />
           <ActionForm action={decideAvailability} className="flex flex-col gap-4">
             <input type="hidden" name="orgSlug" value={slug} />
@@ -485,11 +515,13 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
                         {member.get(v.membershipId) ?? t("someone")}
                       </span>
                       {" · "}
-                      {tw(String(v.weekday))}{" "}
+                      {v.weekday !== null
+                        ? `${tw(String(v.weekday))} `
+                        : `${formatDate(v.startsOn)}${v.endsOn !== v.startsOn ? ` – ${formatDate(v.endsOn)}` : ""} `}
                       {v.startTime && v.endTime
                         ? `${v.startTime.slice(0, 5)}–${v.endTime.slice(0, 5)}`
                         : tr("notAvailableAllDay")}
-                      {v.startsOn || v.endsOn ? (
+                      {v.weekday !== null && (v.startsOn || v.endsOn) ? (
                         <span className="text-muted-foreground block">
                           {t("availabilityDates", {
                             from: v.startsOn ? formatDate(v.startsOn) : "—",

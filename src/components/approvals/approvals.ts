@@ -49,7 +49,8 @@ export type Approvals = {
   availability: {
     id: string;
     membershipId: string;
-    weekday: number;
+    /** 1 = Monday for a weekly rule; null for specific dates (startsOn to endsOn). */
+    weekday: number | null;
     startTime: string | null;
     endTime: string | null;
     startsOn: string | null;

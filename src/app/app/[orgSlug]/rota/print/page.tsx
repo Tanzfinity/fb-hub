@@ -82,7 +82,13 @@ export default async function PrintRotaPage({
         day <= l.ends_on,
     );
   const blocksOn = (person: string, day: string) =>
-    data.availability.filter((a) => a.membership_id === person && a.weekday === dow(day));
+    data.availability.filter(
+      (a) =>
+        a.membership_id === person &&
+        (a.weekday === null || a.weekday === dow(day)) &&
+        (!a.starts_on || a.starts_on <= day) &&
+        (!a.ends_on || day <= a.ends_on),
+    );
   const personDept = (id: string) =>
     data.memberDepts.get(id)?.[0] ??
     shifts.find((s) => s.membership_id === id && s.department_id)?.department_id ??
