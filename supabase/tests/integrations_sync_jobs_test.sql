@@ -6,14 +6,17 @@
 -- private.claim_jobs, and claim nothing (jobs untouched) while the integrations_enabled kill
 -- switch is off, the provider is switched off, mocks are not allowed, or the provider is not
 -- a mock. The settings screen's two read functions answer integrations.manage holders only.
+-- Review fixes (20261209410300): Sync now is refused and nothing is queued while the kill
+-- switch is off; the sweep and the claim retire queued jobs whose run is closed, overdue or gone.
 -- Nothing is granted to anon.
--- Self-rolling-back. success → "INTEGRATIONS SYNC JOBS TESTS PASSED (10/10)". Development database only.
+-- Self-rolling-back. success → "INTEGRATIONS SYNC JOBS TESTS PASSED (13/13)". Development database only.
 do $t$
 declare
   uo uuid := gen_random_uuid(); us uuid := gen_random_uuid(); ub uuid := gen_random_uuid();
   sfx text := substr(md5(random()::text), 1, 8);
   org_a uuid; org_b uuid; loc uuid; loc_b uuid; ms uuid;
-  conn uuid; conn_b uuid; conn_r uuid; run uuid; run2 uuid; run_b uuid; run_r uuid; other bigint;
+  conn uuid; conn_b uuid; conn_r uuid; run uuid; run2 uuid; run_b uuid; run_r uuid; run_x uuid; run_y uuid;
+  other bigint;
   n int; ok boolean; npass int := 0; bad text; v text;
   j private.jobs;
   r record;
@@ -321,6 +324,72 @@ begin
   if not ok then raise exception 'INTEGRATIONS SYNC JOBS TEST FAILED: S10 a team member read the overview'; end if;
   npass := npass + 1;
 
-  raise exception 'INTEGRATIONS SYNC JOBS TESTS PASSED (%/10)', npass;
+  -- S11 Kill switch off (review I1): Sync now is refused with its own hint and queues
+  -- nothing, and a run queued any other way puts no job on the queue
+  update public.integration_connections set last_sync_requested_at = now() - interval '2 minutes' where id = conn;
+  update private.app_settings set value = 'off' where key = 'integrations_enabled';
+  select count(*) into n from private.jobs where organisation_id = org_a and kind like 'integration.sync.%';
+  perform set_config('request.jwt.claims', c_o2, true);
+  set local role authenticated;
+  v := null;
+  begin perform public.integration_request_sync(conn);
+  exception when raise_exception then get stacked diagnostics v = pg_exception_hint; end;
+  reset role;
+  if v is distinct from 'integration_platform_off' then
+    raise exception 'INTEGRATIONS SYNC JOBS TEST FAILED: S11 Sync now accepted with the kill switch off (hint %)', v;
+  end if;
+  insert into public.integration_sync_runs (organisation_id, connection_id, trigger) values (org_a, conn, 'schedule')
+  returning id into run_x;
+  if exists (select 1 from private.jobs where idempotency_key = 'integration.sync:' || run_x)
+     or (select count(*) from private.jobs where organisation_id = org_a and kind like 'integration.sync.%') <> n then
+    raise exception 'INTEGRATIONS SYNC JOBS TEST FAILED: S11 a job was queued with the kill switch off';
+  end if;
+  delete from public.integration_sync_runs where id = run_x;
+  update private.app_settings set value = 'on' where key = 'integrations_enabled';
+  npass := npass + 1;
+
+  -- S12 The sweep retires queued sync jobs whose run is closed, overdue or gone (connection
+  -- deleted); a job whose run can still run is left alone; retired jobs are then purged
+  insert into public.integration_sync_runs (organisation_id, connection_id, trigger) values (org_a, conn, 'schedule')
+  returning id into run_x;
+  update public.integration_sync_runs set status = 'cancelled', finished_at = now() where id = run_x;
+  insert into public.integration_sync_runs (organisation_id, connection_id, trigger, queued_at)
+  values (org_a, conn, 'schedule', now() - interval '6 minutes') returning id into run_y;
+  delete from public.integration_connections where id = conn_b;
+  perform private.integration_sweep_runs();
+  select string_agg(r2.k || '=' || coalesce(j2.status, 'missing'), ', ') into bad
+  from (values (run_x::text), (run_y::text), (run_b::text)) r2(k)
+  left join private.jobs j2 on j2.idempotency_key = 'integration.sync:' || r2.k
+  where j2.status is distinct from 'done';
+  if bad is not null then
+    raise exception 'INTEGRATIONS SYNC JOBS TEST FAILED: S12 jobs not retired: %', bad;
+  end if;
+  if (select status from private.jobs where idempotency_key = 'integration.sync:' || run) <> 'queued'
+     or (select status from private.jobs where idempotency_key = 'integration.sync:' || run_r) <> 'queued' then
+    raise exception 'INTEGRATIONS SYNC JOBS TEST FAILED: S12 a job whose run can still run was retired';
+  end if;
+  update private.jobs set finished_at = now() - interval '15 days'
+  where idempotency_key in ('integration.sync:' || run_x, 'integration.sync:' || run_y, 'integration.sync:' || run_b);
+  perform private.purge_jobs();
+  if exists (select 1 from private.jobs
+             where idempotency_key in ('integration.sync:' || run_x, 'integration.sync:' || run_y, 'integration.sync:' || run_b)) then
+    raise exception 'INTEGRATIONS SYNC JOBS TEST FAILED: S12 retired jobs not purged';
+  end if;
+  npass := npass + 1;
+
+  -- S13 The claim retires (never returns) a due job whose run has already closed, so a slower
+  -- worker schedule cannot leave such jobs behind (review I2)
+  insert into public.integration_sync_runs (organisation_id, connection_id, trigger) values (org_a, conn, 'schedule')
+  returning id into run_x;
+  update public.integration_sync_runs set status = 'cancelled', finished_at = now() where id = run_x;
+  set local role service_role;
+  select count(*) into n from public.integration_claim_sync_jobs('worker-3', 10, null) c where c.run_id = run_x;
+  reset role;
+  if n <> 0 or (select status from private.jobs where idempotency_key = 'integration.sync:' || run_x) <> 'done' then
+    raise exception 'INTEGRATIONS SYNC JOBS TEST FAILED: S13 a closed run''s job was claimed or left queued (%)', n;
+  end if;
+  npass := npass + 1;
+
+  raise exception 'INTEGRATIONS SYNC JOBS TESTS PASSED (%/13)', npass;
 end;
 $t$;
