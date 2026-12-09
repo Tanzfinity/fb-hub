@@ -7,17 +7,30 @@ import { deptClass } from "@/core/department-colours";
 import { isoToLondonLocal } from "@/core/time";
 import { cn } from "@/lib/utils";
 import type { RotaShift } from "../data";
+import { DAY_SORTS, dayRows, type DayRow, type DaySort } from "../day-rows";
+import type { YoungBand } from "../young-workers";
 
 const local = (iso: string) => isoToLondonLocal(iso);
+const hhmm = (iso: string) => local(iso).slice(11, 16);
 const minutesOn = (iso: string, day: string) => {
   const l = local(iso);
   const mins = Number(l.slice(11, 13)) * 60 + Number(l.slice(14, 16));
   return l.slice(0, 10) === day ? mins : l.slice(0, 10) > day ? 24 * 60 + mins : 0;
 };
+/** 270 → "4h 30m", 240 → "4h", 20 → "20m". */
+export const duration = (mins: number) => {
+  const h = Math.floor(mins / 60);
+  const m = Math.round(mins % 60);
+  return [h ? `${h}h` : "", m ? `${m}m` : ""].filter(Boolean).join(" ") || "0m";
+};
+const worked = (s: RotaShift) =>
+  Math.max(0, (Date.parse(s.ends_at) - Date.parse(s.starts_at)) / 60000 - s.break_minutes);
 
 /**
- * Who is working on one day, as a timeline: one bar per shift, coloured by
- * department, with leave and unavailability underneath.
+ * Who is working on one day, as a timeline with one row per person: a split
+ * shift is two bars on the same row with the time off between them. Open
+ * shifts get a row each. Leave and unavailability are listed underneath.
+ * Desktop only; phones get the agenda list (DayAgenda).
  */
 export async function DayView({
   day,
@@ -30,6 +43,11 @@ export async function DayView({
   shiftHref,
   trainingLabel,
   assign,
+  sort = "start",
+  sortHref,
+  bands = [],
+  warnings = {},
+  rowAction,
 }: {
   day: string;
   shifts: RotaShift[];
@@ -45,18 +63,103 @@ export async function DayView({
   trainingLabel?: string;
   /** Managers get a picker under each open shift to name someone from their team. */
   assign?: (s: RotaShift) => ReactNode;
+  sort?: DaySort;
+  /** Link for each sort option (keeps the other page settings). */
+  sortHref?: (s: DaySort) => string;
+  /** Under-16 / under-18 bands (managers only). */
+  bands?: YoungBand[];
+  /** Working-time messages by shift id (managers only). */
+  warnings?: Record<string, string[]>;
+  /** Managers: a control on each person's row, e.g. add a second shift. */
+  rowAction?: (row: DayRow) => ReactNode;
 }) {
   const t = await getTranslations("rota.view");
   const dept = new Map(departments.map((d) => [d.id, d]));
-  const sorted = [...shifts].sort((a, b) => a.starts_at.localeCompare(b.starts_at));
-  const startMin = Math.min(7 * 60, ...sorted.map((s) => minutesOn(s.starts_at, day)));
-  const endMin = Math.max(23 * 60, ...sorted.map((s) => minutesOn(s.ends_at, day)));
+  const rows = dayRows({
+    day,
+    shifts,
+    names,
+    departments: new Map(departments.map((d) => [d.id, d.name])),
+    bands,
+    sort,
+  });
+  const startMin = Math.min(7 * 60, ...shifts.map((s) => minutesOn(s.starts_at, day)));
+  const endMin = Math.max(23 * 60, ...shifts.map((s) => minutesOn(s.ends_at, day)));
   const from = Math.floor(startMin / 60);
   const to = Math.min(Math.ceil(endMin / 60), 30);
   const span = (to - from) * 60;
   const hours = Array.from({ length: to - from + 1 }, (_, i) => from + i);
   const pct = (m: number) => `${((m - from * 60) / span) * 100}%`;
-  const working = new Set(sorted.filter((s) => s.membership_id).map((s) => s.membership_id)).size;
+  const working = rows.filter((r) => r.membershipId).length;
+
+  const bar = (s: RotaShift) => {
+    const d = s.department_id ? dept.get(s.department_id) : undefined;
+    const a = minutesOn(s.starts_at, day);
+    const b = minutesOn(s.ends_at, day);
+    const warn = warnings[s.id] ?? [];
+    const label = [
+      s.break_minutes
+        ? t("barBreak", { worked: duration(worked(s)), brk: duration(s.break_minutes) })
+        : duration(worked(s)),
+      s.role_label,
+      d?.name,
+      s.status === "draft" ? t("draft") : null,
+      s.is_training ? trainingLabel : null,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    const time = `${hhmm(s.starts_at)}–${hhmm(s.ends_at)}`;
+    const className = cn(
+      "absolute inset-y-1 flex items-center overflow-hidden rounded-md border px-2 text-xs whitespace-nowrap",
+      warn.length
+        ? "bg-warning-tint border-warning text-foreground border-2"
+        : [deptClass(d?.colour), "dept-tint dept-edge border-border"],
+      s.status === "draft" && "border-dashed",
+    );
+    const style = { left: pct(a), width: `calc(${pct(b)} - ${pct(a)})` };
+    const content = (
+      <>
+        <span className="sr-only">{time} · </span>
+        <span className="truncate">{label}</span>
+        {warn.length ? <span className="sr-only"> · {warn.join(" · ")}</span> : null}
+      </>
+    );
+    const title = [time, label, ...warn].join("\n");
+    return shiftHref ? (
+      <Link
+        key={s.id}
+        href={shiftHref(s.id)}
+        className={cn(className, "hover:brightness-95")}
+        style={style}
+        title={title}
+      >
+        {content}
+      </Link>
+    ) : (
+      <span key={s.id} className={className} style={style} title={title}>
+        {content}
+      </span>
+    );
+  };
+
+  /** The dashed line between two bars of a split shift, with the time off. */
+  const gap = (a: RotaShift, b: RotaShift) => {
+    const x = minutesOn(a.ends_at, day);
+    const y = minutesOn(b.starts_at, day);
+    if (y <= x) return null;
+    return (
+      <span
+        key={`${a.id}-gap`}
+        className="absolute inset-y-0 flex items-center justify-center"
+        style={{ left: pct(x), width: `calc(${pct(y)} - ${pct(x)})` }}
+      >
+        <span className="border-accent absolute inset-x-1 top-1/2 border-t-2 border-dashed" />
+        <span className="bg-surface text-accent-text relative rounded px-1 text-[11px] font-semibold whitespace-nowrap">
+          {t("timeOff", { time: duration(y - x) })}
+        </span>
+      </span>
+    );
+  };
 
   return (
     <Card>
@@ -67,18 +170,38 @@ export async function DayView({
             {bankHoliday ? <Badge tone="accent">{bankHoliday}</Badge> : null}
           </span>
           <span className="text-muted-foreground text-sm font-normal">
-            {t("daySummary", { people: working, shifts: sorted.length })}
+            {t("daySummary", { people: working, shifts: shifts.length })}
           </span>
         </CardTitle>
+        {sortHref && rows.length > 1 ? (
+          <nav aria-label={t("daySort")} className="flex flex-wrap items-center gap-1 text-xs">
+            <span className="text-muted-foreground mr-1">{t("daySort")}</span>
+            {DAY_SORTS.map((s) => (
+              <Link
+                key={s}
+                href={sortHref(s)}
+                aria-current={s === sort ? "true" : undefined}
+                className={cn(
+                  "rounded-full border px-2.5 py-1",
+                  s === sort
+                    ? "bg-primary text-primary-foreground border-primary"
+                    : "border-border hover:bg-surface-muted",
+                )}
+              >
+                {t(`daySorts.${s}`)}
+              </Link>
+            ))}
+          </nav>
+        ) : null}
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        {sorted.length === 0 ? (
+        {rows.length === 0 ? (
           <p className="text-muted-foreground text-sm">{t("nobody")}</p>
         ) : (
           <div className="overflow-x-auto">
-            <div className="min-w-[640px]">
+            <div className="min-w-[900px]">
               {/* Hour scale */}
-              <div className="relative ml-40 h-6 text-[11px]" aria-hidden>
+              <div className="relative ml-[290px] h-6 text-[11px]" aria-hidden>
                 {hours.slice(0, -1).map((h) => (
                   <span
                     key={h}
@@ -90,49 +213,62 @@ export async function DayView({
                 ))}
               </div>
               <ul className="flex flex-col gap-1.5" aria-label={t("dayTitle")}>
-                {sorted.map((s) => {
-                  const d = s.department_id ? dept.get(s.department_id) : undefined;
-                  const a = minutesOn(s.starts_at, day);
-                  const b = minutesOn(s.ends_at, day);
-                  const label = `${local(s.starts_at).slice(11, 16)}–${local(s.ends_at).slice(11, 16)}`;
-                  const who = s.membership_id
-                    ? (names.get(s.membership_id) ?? t("someone"))
-                    : t("open");
-                  const detail = [s.role_label, d?.name].filter(Boolean).join(" · ");
-                  const bar = (
-                    <>
-                      <span className="font-semibold tabular-nums">{label}</span>
-                      {detail ? (
-                        <span className="text-muted-foreground truncate"> · {detail}</span>
-                      ) : null}
-                      {s.status === "draft" ? (
-                        <span className="text-muted-foreground"> · {t("draft")}</span>
-                      ) : null}
-                      {s.is_training && trainingLabel ? (
-                        <span className="font-semibold"> · {trainingLabel}</span>
-                      ) : null}
-                    </>
-                  );
-                  const barClass = cn(
-                    deptClass(d?.colour),
-                    "dept-tint dept-edge border-border absolute inset-y-0 flex items-center overflow-hidden rounded-md border px-2 text-xs whitespace-nowrap",
-                    s.status === "draft" && "border-dashed",
-                  );
-                  const picker = !s.membership_id && assign ? assign(s) : null;
+                {rows.map((r) => {
+                  const first = r.shifts[0];
+                  const d = first.department_id ? dept.get(first.department_id) : undefined;
+                  const who = r.membershipId ? r.name || t("someone") : t("open");
+                  const picker = !r.membershipId && assign ? assign(first) : null;
+                  const action = r.membershipId && rowAction ? rowAction(r) : null;
                   return (
-                    <li key={s.id} className="flex items-start gap-2">
-                      <div className="flex w-38 shrink-0 flex-col gap-1">
+                    <li
+                      key={r.membershipId ?? first.id}
+                      className="border-border/60 flex items-stretch gap-2 border-b pb-1.5 last:border-b-0"
+                    >
+                      <div className="flex w-[282px] shrink-0 items-start gap-2">
                         <span
                           className={cn(
-                            "flex h-9 items-center truncate text-sm",
-                            s.membership_id ? "font-medium" : "text-muted-foreground italic",
+                            deptClass(d?.colour),
+                            "dept-tint dept-edge border-border mt-1 w-16 shrink-0 truncate rounded border px-1 py-0.5 text-center text-[11px]",
                           )}
+                          title={d?.name ?? t("noDepartment")}
                         >
-                          {who}
+                          {d?.name ?? "—"}
                         </span>
-                        {picker}
+                        <span className="flex w-24 shrink-0 flex-col text-xs leading-5 tabular-nums">
+                          {r.shifts.map((s) => (
+                            <span key={s.id}>
+                              {hhmm(s.starts_at)}–{hhmm(s.ends_at)}
+                            </span>
+                          ))}
+                        </span>
+                        <span className="flex min-w-0 flex-1 flex-col gap-1">
+                          <span
+                            className={cn(
+                              "truncate text-sm leading-6",
+                              r.membershipId ? "font-medium" : "text-muted-foreground italic",
+                            )}
+                          >
+                            {who}
+                          </span>
+                          {r.split || r.young ? (
+                            <span className="flex flex-wrap gap-1">
+                              {r.split ? <Badge tone="accent">{t("split")}</Badge> : null}
+                              {r.young ? (
+                                <Badge tone="warning">
+                                  {r.young === "u16" ? t("under16") : t("under18")}
+                                </Badge>
+                              ) : null}
+                            </span>
+                          ) : null}
+                          {picker}
+                          {action}
+                        </span>
                       </div>
-                      <div className="bg-surface-muted/50 relative h-9 flex-1 rounded-md">
+                      <div
+                        className="bg-surface-muted/50 relative min-h-10 flex-1 rounded-md"
+                        aria-label={who}
+                        role="group"
+                      >
                         {hours.map((h) => (
                           <span
                             key={h}
@@ -141,22 +277,7 @@ export async function DayView({
                             aria-hidden
                           />
                         ))}
-                        {shiftHref ? (
-                          <Link
-                            href={shiftHref(s.id)}
-                            className={cn(barClass, "hover:brightness-95")}
-                            style={{ left: pct(a), width: `calc(${pct(b)} - ${pct(a)})` }}
-                          >
-                            {bar}
-                          </Link>
-                        ) : (
-                          <span
-                            className={barClass}
-                            style={{ left: pct(a), width: `calc(${pct(b)} - ${pct(a)})` }}
-                          >
-                            {bar}
-                          </span>
-                        )}
+                        {r.shifts.map((s, i) => [i > 0 ? gap(r.shifts[i - 1], s) : null, bar(s)])}
                       </div>
                     </li>
                   );

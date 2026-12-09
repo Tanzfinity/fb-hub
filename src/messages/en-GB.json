@@ -3193,7 +3193,21 @@
         "name": "By name",
         "hours": "Most hours first",
         "start": "Earliest start"
-      }
+      },
+      "daySort": "Order",
+      "daySorts": {
+        "start": "Start",
+        "finish": "Finish",
+        "first": "First name",
+        "last": "Last name",
+        "department": "Department",
+        "length": "Hours"
+      },
+      "split": "Split",
+      "under18": "Under 18",
+      "under16": "Under 16",
+      "timeOff": "{time} off",
+      "barBreak": "{worked} + {brk} break"
     },
     "print": {
       "title": "Print the rota",
@@ -3987,7 +4001,8 @@
         "teamOff": "{n, plural, one {# colleague in the same department is} other {# colleagues in the same department are}} already off on these dates.",
         "confirm": "I have checked this and want to record the leave anyway"
       }
-    }
+    },
+    "split": "Split"
   },
   "time": {
     "done": {

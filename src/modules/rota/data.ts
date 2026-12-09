@@ -264,6 +264,7 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
   const settings = peopleRes.data ?? [];
 
   let warnings: RotaWarning[] = [];
+  let bands: YoungBand[] = [];
   if (manager) {
     const ids = new Set(people.map((p) => p.membershipId));
     const wtShifts = [...(historyRes.data ?? []), ...allShifts]
@@ -293,7 +294,7 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
       })),
     });
     // A failed band lookup shows the adult warnings only; saving re-checks and fails closed.
-    const bands: YoungBand[] = ((bandsRes.data as BandRow[] | null) ?? []).map((b) => ({
+    bands = ((bandsRes.data as BandRow[] | null) ?? []).map((b) => ({
       membershipId: b.membership_id,
       band: b.band as YoungBand["band"],
       fromDate: b.from_date,
@@ -383,6 +384,8 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
     memberDepts,
     claims: claimsRes.data ?? [],
     warnings,
+    /** Under-16 / under-18 bands this week (managers only; never a date of birth). */
+    bands,
   };
 }
 

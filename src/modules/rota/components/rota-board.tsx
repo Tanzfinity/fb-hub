@@ -743,6 +743,11 @@ export function RotaBoard(props: RotaBoardProps) {
               {t("quick.dayOff")}
             </Badge>
           ) : null}
+          {mine.length > 1 ? (
+            <Badge tone="accent" className="self-start text-[10px]">
+              {t("split")}
+            </Badge>
+          ) : null}
           {leave && editable && "id" in leave && leave.id ? (
             <LeaveMenu
               label={leaveText}

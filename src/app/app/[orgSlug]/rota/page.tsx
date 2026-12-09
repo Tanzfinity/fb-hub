@@ -33,6 +33,7 @@ import { AddShiftPanel } from "@/modules/rota/components/add-shift-panel";
 import { ShiftForm } from "@/modules/rota/components/shift-form";
 import { TemplatesPanel } from "@/modules/rota/components/templates-panel";
 import { DayView } from "@/modules/rota/components/day-view";
+import { DAY_SORTS, type DaySort } from "@/modules/rota/day-rows";
 import { StaffingChart } from "@/modules/rota/components/staffing-chart";
 import { AssignOpenShift } from "@/modules/rota/components/assign-open-shift";
 import {
@@ -139,6 +140,9 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
   const inDept = (s: { department_id: string | null }) => matchesDept(deptSel, s.department_id);
   const shifts = allWeekShifts.filter(inDept);
   const openShifts = allOpen.filter(inDept);
+  const daySort: DaySort = (DAY_SORTS as readonly string[]).includes(String(sp.dsort))
+    ? (sp.dsort as DaySort)
+    : "start";
   const sort: RotaSort = sp.sort === "hours" || sp.sort === "start" ? sp.sort : "name";
   const shiftHours = (x: (typeof shifts)[number]) =>
     workedHours({ startsAt: x.starts_at, endsAt: x.ends_at, breakMinutes: x.break_minutes });
@@ -166,6 +170,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
       dept: deptFilter,
       group,
       sort,
+      dsort: daySort,
       ...over,
     });
     return `${base}?${q.toString()}`;
@@ -604,6 +609,24 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
 
       {view === "day" ? (
         <>
+          {manager ? (
+            <StaffingChart
+              rows={hourlyStaffing(
+                selectedDay,
+                shifts
+                  .filter((x) => x.membership_id && !x.is_training)
+                  .map((x) => ({ startsAt: x.starts_at, endsAt: x.ends_at })),
+                data.requirements
+                  .filter((r) => matchesDept(deptSel, r.department_id))
+                  .map((r) => ({
+                    weekday: r.weekday,
+                    startTime: r.start_time,
+                    endTime: r.end_time,
+                    headcount: r.headcount,
+                  })),
+              )}
+            />
+          ) : null}
           <DayView
             day={selectedDay}
             bankHoliday={data.bankHolidays.get(selectedDay) ?? null}
@@ -630,6 +653,10 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
             }
             shiftHref={manager ? (id) => `${base}/shifts/${id}?week=${monday}` : undefined}
             trainingLabel={t("training.badge")}
+            sort={daySort}
+            sortHref={(x) => link({ dsort: x })}
+            bands={manager ? data.bands : []}
+            warnings={manager ? shiftWarnings : {}}
             assign={
               manager
                 ? (s) => (
@@ -643,24 +670,6 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
                 : undefined
             }
           />
-          {manager ? (
-            <StaffingChart
-              rows={hourlyStaffing(
-                selectedDay,
-                shifts
-                  .filter((x) => x.membership_id && !x.is_training)
-                  .map((x) => ({ startsAt: x.starts_at, endsAt: x.ends_at })),
-                data.requirements
-                  .filter((r) => matchesDept(deptSel, r.department_id))
-                  .map((r) => ({
-                    weekday: r.weekday,
-                    startTime: r.start_time,
-                    endTime: r.end_time,
-                    headcount: r.headcount,
-                  })),
-              )}
-            />
-          ) : null}
         </>
       ) : (
         <>
