@@ -7993,5 +7993,83 @@
       "events": "Events",
       "procedures": "Procedures"
     }
+  },
+  "departmentPage": {
+    "title": "Department",
+    "indexTitle": "Departments",
+    "indexIntro": "Each department has its own page with the work that matters to it today.",
+    "allDepartments": "All departments",
+    "wholeBusiness": "Whole business",
+    "youRunThis": "You run this",
+    "noneTitle": "No departments to show",
+    "noneBody": "You're not assigned to a department yet. Ask your manager to add you to one.",
+    "noCards": "Nothing to show here yet with the modules switched on for you.",
+    "cardFailed": "This card couldn't be loaded just now. Refresh the page to try again.",
+    "seeAll": "See all",
+    "due": "Due {time}",
+    "manage": {
+      "title": "Manage this department",
+      "none": "Your permissions don't include any management pages for this department.",
+      "rota": "Plan the rota",
+      "approvals": "Approvals",
+      "tasks": "Tasks",
+      "briefing": "Publish a briefing",
+      "team": "Team",
+      "settings": "Department settings"
+    },
+    "onShift": {
+      "title": "On shift today",
+      "open": "Open the rota",
+      "empty": "Nobody is on the published rota for this department today.",
+      "people": "{count, plural, one {# person} other {# people}} on shift"
+    },
+    "tasks": {
+      "title": "Open tasks",
+      "empty": "No open tasks for this department that you can see."
+    },
+    "briefings": {
+      "title": "Today's briefings",
+      "empty": "No briefing for this department today."
+    },
+    "issues": {
+      "title": "Open issues",
+      "empty": "No open issues for this department that you can see."
+    },
+    "checks": {
+      "title": "Today's checks at this property",
+      "none": "No checks scheduled today.",
+      "done": "All done for today.",
+      "left": "{count, plural, one {# checklist to do} other {# checklists to do}}"
+    },
+    "rooms": {
+      "title": "Rooms",
+      "count": "{count, plural, =0 {No rooms in this department} one {# room in this department} other {# rooms in this department}}"
+    },
+    "maintenance": {
+      "title": "Maintenance at this property",
+      "open": "{count, plural, =0 {No open jobs} one {# open job} other {# open jobs}}"
+    },
+    "links": {
+      "foodSafety": {
+        "title": "Food safety",
+        "detail": "Temperatures, deliveries and cleaning records"
+      },
+      "allergens": {
+        "title": "Allergens",
+        "detail": "Approved dish information for the team"
+      },
+      "stock": {
+        "title": "Stock",
+        "detail": "Counts and stock levels"
+      },
+      "events": {
+        "title": "Events",
+        "detail": "Function sheets and upcoming events"
+      },
+      "procedures": {
+        "title": "Procedures",
+        "detail": "The business's published SOPs"
+      }
+    }
   }
 }

@@ -20,6 +20,7 @@ import { createClient } from "@/lib/supabase/server";
 import { can, type Workspace } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
 import { formatDate, formatDateTime, isoToLondonLocal, londonToday, nowMs } from "@/core/time";
+import { TileLink } from "@/components/workspace/tile-link";
 import { BriefingAck } from "@/modules/briefings/components/briefing-ack";
 import { asAnnounced, mineOrAnnouncedMine } from "@/modules/rota/announced";
 import type { StaffCardKey } from "./cards";
@@ -290,45 +291,6 @@ async function MyTasksCard({ ws }: Props) {
         )}
       </CardContent>
     </Card>
-  );
-}
-
-function TileLink({
-  href,
-  icon: Icon,
-  tone,
-  title,
-  detail,
-}: {
-  href: string;
-  icon: typeof ClipboardCheck;
-  tone: "primary" | "warning";
-  title: string;
-  detail: string;
-}) {
-  return (
-    <Link
-      href={href}
-      className="border-border bg-surface hover:bg-surface-muted flex h-full min-h-11 items-center gap-4 rounded-[20px] border p-5"
-    >
-      <span
-        className={
-          tone === "warning"
-            ? "bg-warning/12 flex size-12 shrink-0 items-center justify-center rounded-full"
-            : "bg-primary/10 flex size-12 shrink-0 items-center justify-center rounded-full"
-        }
-      >
-        <Icon
-          className={tone === "warning" ? "text-warning size-6" : "text-primary size-6"}
-          aria-hidden
-        />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block font-semibold">{title}</span>
-        <span className="text-muted-foreground text-sm">{detail}</span>
-      </span>
-      <ChevronRight className="text-muted-foreground size-4" aria-hidden />
-    </Link>
   );
 }
 
