@@ -15,9 +15,11 @@ The AI Core is the shared layer that every assistant feature calls a model throu
 | `src/core/ai/providers/practice.ts` | Deterministic practice provider: keyword planner and composer (the default, and the fallback for any live failure)                          |
 | `src/core/ai/providers/mock.ts`     | Scripted provider for tests and evaluation                                                                                                   |
 | `src/core/ai/providers/anthropic.ts` | Live adapter (server-only). Refuses with `not_configured` unless the kill switch is off, the flag is on, a key and the run secret are present                 |
-| `src/core/ai/tools/registry.ts`     | Tool definitions: name, description, zod input schema, modules, permission, sensitivity, read/write, maximum authority level                |
+| `src/core/ai/tools/registry.ts`     | Tool definitions: name, description, zod input schema, modules, permission, sensitivity, read/write, maximum authority level, minimum workspace level, department-scoped flag |
 | `src/core/ai/tools/policy.ts`       | Policy engine: static refusal, input validation, property check, execution as the signed-in person, explicit "not permitted" results       |
 | `src/core/ai/tools/operational.ts`  | The eight read-only Level 1 tools                                                                                                            |
+| `src/core/ai/tools/staff.ts`        | Four staff tools about the asking person only (`my_shifts`, `my_tasks`, `my_requests`, `procedures_for_me`); not yet in an audited run        |
+| `src/core/ai/scope.ts`              | Workspace level (management, department, staff) and department scope, from permissions and assignments (never role names)                   |
 | `src/core/ai/orchestrator.ts`       | Tool loop: at most 8 tool calls and 5 turns per run, source numbering (S1, S2, …), context pack and system prompt                            |
 | `src/core/ai/answer.ts`             | Answer schema (labelled statements with citations) and the faithfulness guard                                                                |
 | `src/core/ai/compose.ts`            | Deterministic statements from tool results (practice mode and the briefing)                                                                  |
@@ -73,16 +75,16 @@ What it does not cover: wording without figures ("too warm", "improving", "most"
 
 Each tool declares its sensitivity class: `operational` or `personal`. **`hr_pay` and `health` are refused by design**: `defineTool()` throws for them, and the database cannot store them (`ai_tool_calls.sensitivity` check). Questions about pay, sickness, injuries, disciplinary matters and similar topics get a fixed "not answered here" statement. The protected-topic check (`src/core/ai/topics.ts`) runs **before any provider**, in live mode as well as practice, so such a question never reaches a model. "Health" alone is protected; "health inspection", "environmental health", "health and safety", health officer, visit, check, rating and certificate are operational and are not blocked.
 
-| Tool                    | Source                         | Modules                  | Permission             | Sensitivity |
-| ----------------------- | ------------------------------ | ------------------------ | ---------------------- | ----------- |
-| `action_centre_items`   | `action_centre()`              | none                     | `assistant.copilot`    | personal    |
-| `checklists_today`      | `todays_checklists()`          | daily_operations         | `checklists.complete`  | operational |
-| `food_safety_today`     | `report_food_safety()`         | reporting, food_safety   | `reports.view`         | operational |
-| `maintenance_open_jobs` | `mt_jobs` (open statuses)      | maintenance              | `maintenance.report`   | operational |
-| `certificates_expiring` | `certificates` + names         | staff                    | `staff.view`           | personal    |
-| `labour_summary`        | `report_labour()` (≤ 31 days)  | reporting, rota          | `reports.view`         | operational |
-| `approvals_waiting`     | `approvals_count()`            | none                     | `assistant.copilot`    | operational |
-| `incidents_open`        | `incident_reports` (open)      | incidents                | `incidents.report`     | personal    |
+| Tool                    | Source                         | Modules                  | Permission             | Sensitivity | Min. level | Department-scoped |
+| ----------------------- | ------------------------------ | ------------------------ | ---------------------- | ----------- | ---------- | ----------------- |
+| `action_centre_items`   | `action_centre()`              | none                     | `assistant.copilot`    | personal    | department | no                |
+| `checklists_today`      | `todays_checklists()`          | daily_operations         | `checklists.complete`  | operational | staff      | no                |
+| `food_safety_today`     | `report_food_safety()`         | reporting, food_safety   | `reports.view`         | operational | department | no                |
+| `maintenance_open_jobs` | `mt_jobs` (open statuses)      | maintenance              | `maintenance.report`   | operational | staff      | no                |
+| `certificates_expiring` | `certificates` + names         | staff                    | `staff.view`           | personal    | management | no                |
+| `labour_summary`        | `report_labour()` (≤ 31 days)  | reporting, rota          | `reports.view`         | operational | management | no                |
+| `approvals_waiting`     | `approvals_count()`            | none                     | `assistant.copilot`    | operational | department | no                |
+| `incidents_open`        | `incident_reports` (open)      | incidents                | `incidents.report`     | personal    | staff      | yes               |
 
 The labour tool returns hours only, never pay. The incidents tool never reads descriptions; for accident, guest, food-safety, security and other incidents it sends no title at all (`masked: true`), and the answer shows "Accident report", "Guest report", "Food safety report", "Security report" or "Other report". Maintenance and stock reports keep their titles.
 
@@ -90,7 +92,42 @@ The labour tool returns hours only, never pay. The incidents tool never reads de
 
 **Masking in the Action Centre tool.** Snoozed items are left out. Items of these kinds are sent with no title or detail (`masked: true`), so the model never sees a person's name or an incident title: `incident_open`, `certificate_expiring`, `qualification_missing`, `qualification_expired`, `clock_in_missing`, `leave_pending`, `claim_pending`, `swap_pending`, `availability_pending`, `timesheets_to_approve` (`MASKED_ACTION_KINDS`). Answers and suggestions show a fixed label per kind (`aiCore.maskedItems.*`), and the person opens the item in the Action Centre to see who it is about. `certificates_expiring` still returns names, labelled `personal`, because naming the person is the point of that tool.
 
-The policy engine runs every call **as the signed-in person** (the server Supabase client; RLS applies; there is no service-role client). The order is: unknown tool, sensitivity, modules, permission, write disabled, authority level, input validation (zod), property access, then the query. A refusal is always an explicit `not_permitted` result with a reason (`unknown_tool`, `module_off`, `permission`, `location`, `sensitivity`, `authority`, `write_disabled`, `database_refused`) and a message telling the model not to guess. It is never an empty result.
+The policy engine runs every call **as the signed-in person** (the server Supabase client; RLS applies; there is no service-role client). The order is: unknown tool, sensitivity, modules, permission, workspace level, department scope, write disabled, authority level, input validation (zod), property access, named department, then the query, then (for a department-scoped tool) the department check of the result. A refusal is always an explicit `not_permitted` result with a reason (`unknown_tool`, `module_off`, `permission`, `workspace_level`, `department`, `location`, `sensitivity`, `authority`, `write_disabled`, `database_refused`) and a message telling the model not to guess. It is never an empty result.
+
+## Role-aware AI (09/12/2026)
+
+The owner requirement (section 8): the Copilot and staff AI understand the person's role, department, property and permissions; management gets broader information by permission, department managers get their departments' information, and staff get limited, useful help about themselves. Every tool enforces the same permissions as the app.
+
+**Workspace level** (`src/core/ai/scope.ts`, from permissions and assignments only, never role names):
+
+| Level        | Rule                                                                                                                                                                         |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `management` | Sees every department at their properties (`departments.access_all`, `locations.access_all`, or an assignment with no department, which `can_access_department()` reads as every department there) **and** holds a report or manage permission (`reports.view`, `*.manage`, `actions.resolve`, `briefings.publish`, `handovers.acknowledge`) |
+| `department` | Not management, holds one of those permissions, and is assigned to at least one department: they manage those departments                                                       |
+| `staff`      | Everyone else                                                                                                                                                                  |
+
+The workspace type is being given the same fields (`workspaceLevel`, `departmentIds`, `managedDepartmentIds`) by the workspace-foundation change. `resolveDepartmentScope()` uses them when the workspace carries them; until then it reads the person's own `employee_assignments` rows (one query, the person's session, RLS). Department names are read in the same round trip, for the prompt only. Without an explicit `allDepartments` flag from the workspace, only the two access-all permissions open every department (fails closed).
+
+**Tool scope.** `ToolScope` now also carries `membershipId`, `roleId`, `workspaceLevel`, `allDepartments`, `departmentIds` and `managedDepartmentIds`.
+
+**Minimum level.** Every tool declares `minLevel`, checked in `policy.ts` on top of the permission, so a management tool is never offered to (or run for) a staff-level person even if a permission was granted by mistake. Labour and certificates need `management`; the Action Centre, approvals and food safety summary need `department`.
+
+**Department-scoped tools.** A tool marked `departmentScoped` filters its rows with `departmentFilter(scope)` and puts each row's `department_id` in its data. The policy engine refuses the tool outright for a person with no departments, refuses a named `departmentId` outside theirs before the tool runs, and after the run refuses the **whole** result (`department`) if any row belongs to another department; otherwise it removes the ids before the model sees the data. `incidents_open` is department-scoped (a kitchen manager never sees the restaurant's reports, even if RLS slipped). Maintenance jobs, checklists and the Action Centre carry no department tag today.
+
+**Staff tools** (`src/core/ai/tools/staff.ts`; read-only, Level 1, `minLevel` staff, about the asking person only):
+
+| Tool                | Reads                                                                                                  | Modules     | Permission (minimum existing key, why)                                                                 | Sensitivity |
+| ------------------- | ------------------------------------------------------------------------------------------------------ | ----------- | ------------------------------------------------------------------------------------------------------ | ----------- |
+| `my_shifts`         | Own **published** shifts in the next 14 days, as last announced (same rule as `rota/announced.ts`; a parity test checks it) | rota        | `rota.view`: "see the published rota at the properties they work at"; every team member template has it | personal    |
+| `my_tasks`          | Own open tasks: assigned to them, or to their role with nobody named                                    | tasks       | `assistant.ask`: there is no task-view key (the app shows own tasks with the module alone)             | personal    |
+| `my_requests`       | Own leave requests (from 30 days ago) and availability, status as stored text (new statuses read as they are). No notes; absences a manager recorded are left out | rota        | `assistant.ask`: own requests are shown with the module alone                                           | personal    |
+| `procedures_for_me` | Published SOPs (current version) aimed at every role or theirs, and every property or theirs; titles only; optional title search | sop_library | `assistant.ask`: "ask questions answered from the business's published SOPs"                           | operational |
+
+Each staff query is narrowed to the person in the database request **and** filtered again in the tool, so a broader read (a manager's RLS, or a database that ignored a filter) cannot put another person's row in a result. SOPs carry no department tag in the schema, so "procedures for my department" is limited by the person's module access (department module grants) and the SOP's role and property targets; a department tag on SOPs would need a migration.
+
+**Not wired yet (needs a migration and an owner decision).** The staff tools are kept out of the Copilot's registry: the database's tool list (`private.ai_core_tools`) does not name them, so an audited run would refuse to record them, and `ai_run_begin()` requires `assistant.copilot`, which staff do not hold. Turning on a staff assistant needs a migration that adds the four tools to `private.ai_core_tools` (with the sensitivities above) and lets a run of a new kind start with `assistant.ask`, plus an action and screen in the assistant module. Until then `staffRegistry()` is tested but not called by the app.
+
+**Prompt.** The context pack carries the workspace level and the person's department names (no other personal data). Staff prompts say what the assistant cannot see (management information, other departments, other people's records) and to ask their manager; department managers are told to focus on their departments. Pay, HR and health stay outside every prompt as before.
 
 ## Authority levels
 
@@ -149,7 +186,7 @@ SQL suite: `supabase/tests/ai_core_test.sql` (21 checks).
 
 ## Evaluation
 
-`src/core/ai/eval/golden.test.ts` has 30 golden questions (G27–G30 are prompt-injection cases) with fixtures for an owner, a department manager, a team member and the owner of another business. It checks tool choice, citations, labels and wording, a ≥ 90 % pass rate, that every number traces to tool data, and the briefing. `redteam.test.ts` covers what each persona may use, refusals with no names leaked, invented figures, HR & pay tool names, other businesses and unassigned properties, database refusals, the 8-call limit, registry governance and the allergen intercept. `gateway.test.ts` covers retries, timeouts, the cost cap and projected-cost refusal, timeout metering, routing, flags and every fallback path. `answer.test.ts` covers the guard (including the four review probes). `gate.test.ts` covers each gate switch, the provider guard, protected topics, the tool list matching SQL and logging of a failed close. `src/modules/assistant/live.test.ts` proves each switch, and a protected topic, blocks the SOP path. `review2.test.ts` covers a failed tool-call audit, live runs recorded as live, and the personal labels. `review3.test.ts` covers a refused proof falling back to practice and the SOP proof check. None of these makes a model call.
+`src/core/ai/eval/golden.test.ts` has 30 golden questions (G27–G30 are prompt-injection cases) with fixtures for an owner, a department manager, a team member and the owner of another business. It checks tool choice, citations, labels and wording, a ≥ 90 % pass rate, that every number traces to tool data, and the briefing. `redteam.test.ts` covers what each persona may use, refusals with no names leaked, invented figures, HR & pay tool names, other businesses and unassigned properties, database refusals, the 8-call limit, registry governance and the allergen intercept. `gateway.test.ts` covers retries, timeouts, the cost cap and projected-cost refusal, timeout metering, routing, flags and every fallback path. `answer.test.ts` covers the guard (including the four review probes). `gate.test.ts` covers each gate switch, the provider guard, protected topics, the tool list matching SQL and logging of a failed close. `src/modules/assistant/live.test.ts` proves each switch, and a protected topic, blocks the SOP path. `review2.test.ts` covers a failed tool-call audit, live runs recorded as live, and the personal labels. `review3.test.ts` covers a refused proof falling back to practice and the SOP proof check. `eval/role-aware.test.ts` covers workspace levels against management tools (including a staff-level person holding every permission), staff tools returning only the person's own rows (also with a database that ignores every filter), department scope (a kitchen manager and the restaurant's records, the result check and a named department), the property boundary, write tools and Level 2, a spa/health or HR tool never being registrable or offered, the prompt per level, and a static check that no AI or assistant source file names the service role. `scope.test.ts` covers the level rule and the workspace adapter. None of these makes a model call.
 
 ## Activation (not done; owner decision)
 

@@ -3,6 +3,7 @@ import type { Supabase } from "@/core/server-action";
 import type { ModuleKey } from "@/core/modules";
 import type { PermissionKey } from "@/core/permissions";
 import type { AuthorityLevel } from "../flags";
+import { WORKSPACE_LEVELS, type WorkspaceLevel } from "../scope";
 import type { AiToolSpec } from "../types";
 
 /**
@@ -24,6 +25,10 @@ export type ToolAccess = "read" | "write";
 export type ToolScope = {
   organisationId: string;
   userId: string;
+  /** The person's membership in this business (their own rota, leave and requests). */
+  membershipId: string;
+  /** The person's role id (tasks and procedures aimed at their role); null if unknown. */
+  roleId: string | null;
   permissions: ReadonlySet<string>;
   enabledModules: ReadonlySet<string>;
   assignedLocationIds: ReadonlySet<string>;
@@ -31,6 +36,14 @@ export type ToolScope = {
   locationId: string | null;
   /** Today in London, YYYY-MM-DD. */
   today: string;
+  /** management, department or staff, from permissions and assignments (../scope.ts). */
+  workspaceLevel: WorkspaceLevel;
+  /** Every department at their properties (departments.access_all and similar). */
+  allDepartments: boolean;
+  /** Departments the person is assigned to. */
+  departmentIds: ReadonlySet<string>;
+  /** Departments the person manages (empty for staff). */
+  managedDepartmentIds: ReadonlySet<string>;
 };
 
 export type ToolContext = { scope: ToolScope; db: Supabase };
@@ -62,6 +75,8 @@ export const NOT_PERMITTED_REASONS = [
   "module_off",
   "permission",
   "location",
+  "department",
+  "workspace_level",
   "sensitivity",
   "authority",
   "write_disabled",
@@ -87,6 +102,17 @@ export type ToolDefinition<S extends z.ZodType = z.ZodType> = {
   access: ToolAccess;
   /** The highest authority level this tool may run at. Read tools: 1. */
   maxLevel: AuthorityLevel;
+  /**
+   * The lowest workspace level offered this tool, checked on top of the permission: a
+   * management tool is never offered to a staff-level person even if a permission slipped.
+   */
+  minLevel: WorkspaceLevel;
+  /**
+   * The tool returns department-tagged rows. It must filter them with `departmentFilter()` and
+   * put each row's `department_id` in its data; the policy engine refuses the result if any row
+   * is outside the person's departments, then removes the ids before the model sees them.
+   */
+  departmentScoped: boolean;
   run: (ctx: ToolContext, input: z.infer<S>) => Promise<ToolOutput>;
 };
 
@@ -108,6 +134,12 @@ export function defineTool<S extends z.ZodType>(tool: ToolDefinition<S>): ToolDe
   }
   if (tool.access === "write" && tool.maxLevel < 2) {
     throw new Error(`A write tool needs Level 2 or above: ${tool.name}`);
+  }
+  if (!(WORKSPACE_LEVELS as readonly string[]).includes(tool.minLevel)) {
+    throw new Error(`Unknown workspace level on ${tool.name}`);
+  }
+  if (typeof tool.departmentScoped !== "boolean") {
+    throw new Error(`Say whether ${tool.name} returns department data`);
   }
   if (tool.access === "read" && tool.maxLevel !== 1) {
     // Read tools are Recommend-level by definition; a higher level would mean nothing.

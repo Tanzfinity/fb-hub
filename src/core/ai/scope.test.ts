@@ -1,0 +1,109 @@
+import { describe, expect, it } from "vitest";
+import { DEPT_KITCHEN, ORG_A, PERSONAS, fakeDb } from "./eval/harness";
+import { atLeast, deriveDepartmentScope, resolveDepartmentScope } from "./scope";
+
+const KITCHEN = [{ department_id: DEPT_KITCHEN }];
+
+describe("Workspace level from permissions and assignments (never role names)", () => {
+  it("every department plus a report or manage permission is management", () => {
+    const s = deriveDepartmentScope(new Set(["locations.access_all", "reports.view"]), []);
+    expect(s).toMatchObject({ workspaceLevel: "management", allDepartments: true });
+    expect(
+      deriveDepartmentScope(new Set(["departments.access_all", "rota.manage"]), KITCHEN)
+        .workspaceLevel,
+    ).toBe("management");
+  });
+
+  it("an assignment with no department reads as every department there (can_access_department)", () => {
+    const s = deriveDepartmentScope(new Set(["rota.manage"]), [{ department_id: null }]);
+    expect(s).toMatchObject({ workspaceLevel: "management", allDepartments: true });
+  });
+
+  it("a manage permission and a department assignment is a department manager of it", () => {
+    const s = deriveDepartmentScope(new Set(["rota.manage", "checklists.complete"]), KITCHEN);
+    expect(s.workspaceLevel).toBe("department");
+    expect(s.allDepartments).toBe(false);
+    expect([...s.managedDepartmentIds]).toEqual([DEPT_KITCHEN]);
+  });
+
+  it("a team member is staff and manages nothing", () => {
+    const s = deriveDepartmentScope(
+      new Set(["checklists.complete", "assistant.ask", "rota.view"]),
+      KITCHEN,
+    );
+    expect(s.workspaceLevel).toBe("staff");
+    expect([...s.departmentIds]).toEqual([DEPT_KITCHEN]);
+    expect(s.managedDepartmentIds.size).toBe(0);
+  });
+
+  it("access to every property without a report or manage permission is still staff", () => {
+    expect(
+      deriveDepartmentScope(new Set(["locations.access_all", "checklists.complete"]), [])
+        .workspaceLevel,
+    ).toBe("staff");
+  });
+
+  it("manage permissions with no assignment at all is staff (nothing to manage)", () => {
+    expect(deriveDepartmentScope(new Set(["rota.manage"]), []).workspaceLevel).toBe("staff");
+  });
+
+  it("levels are ordered staff < department < management", () => {
+    expect(atLeast("management", "department")).toBe(true);
+    expect(atLeast("department", "management")).toBe(false);
+    expect(atLeast("staff", "department")).toBe(false);
+    expect(atLeast("staff", "staff")).toBe(true);
+  });
+});
+
+describe("resolveDepartmentScope (adapter for the workspace)", () => {
+  const ws = {
+    organisation: { id: ORG_A },
+    membershipId: "m-staff",
+    permissions: PERSONAS.staff.permissions,
+  };
+
+  it("without workspace fields: reads the person's own assignments once, under RLS", async () => {
+    const { db, calls } = fakeDb(PERSONAS.staff);
+    const s = await resolveDepartmentScope(ws, db);
+    expect(s.workspaceLevel).toBe("staff");
+    expect([...s.departmentIds]).toEqual([DEPT_KITCHEN]);
+    expect(s.departmentNames).toEqual(["Kitchen"]);
+    const reads = calls.filter((c) => c.name === "employee_assignments");
+    expect(reads).toHaveLength(1);
+    expect(reads[0].args).toMatchObject({
+      eq: { organisation_id: ORG_A, membership_id: "m-staff" },
+    });
+  });
+
+  it("with workspace fields: uses them and reads no assignments", async () => {
+    const { db, calls } = fakeDb(PERSONAS.staff);
+    const s = await resolveDepartmentScope(
+      {
+        ...ws,
+        workspaceLevel: "department",
+        departmentIds: new Set([DEPT_KITCHEN]),
+        managedDepartmentIds: [DEPT_KITCHEN],
+      },
+      db,
+    );
+    expect(s.workspaceLevel).toBe("department");
+    expect([...s.managedDepartmentIds]).toEqual([DEPT_KITCHEN]);
+    // No flag from the workspace: only the permissions open every department.
+    expect(s.allDepartments).toBe(false);
+    expect(calls.some((c) => c.name === "employee_assignments")).toBe(false);
+  });
+
+  it("a staff level from the workspace never carries managed departments", async () => {
+    const { db } = fakeDb(PERSONAS.staff);
+    const s = await resolveDepartmentScope(
+      {
+        ...ws,
+        workspaceLevel: "staff",
+        departmentIds: [DEPT_KITCHEN],
+        managedDepartmentIds: [DEPT_KITCHEN],
+      },
+      db,
+    );
+    expect(s.managedDepartmentIds.size).toBe(0);
+  });
+});

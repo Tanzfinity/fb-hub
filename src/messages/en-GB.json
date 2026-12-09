@@ -7388,7 +7388,11 @@
       "certificates_expiring": "expiring certificates",
       "labour_summary": "rota and labour hours",
       "approvals_waiting": "approvals waiting",
-      "incidents_open": "open issues and incidents"
+      "incidents_open": "open issues and incidents",
+      "my_shifts": "your shifts",
+      "my_tasks": "your tasks",
+      "my_requests": "your leave and availability requests",
+      "procedures_for_me": "your procedures"
     },
     "sourceNames": {
       "action_items": "Action Centre",
@@ -7398,7 +7402,12 @@
       "certificates": "Certificates",
       "report_labour": "Labour report",
       "approvals_count": "Approvals",
-      "incident_reports": "Issues and incidents"
+      "incident_reports": "Issues and incidents",
+      "shifts": "My shifts",
+      "tasks": "My tasks",
+      "leave_requests": "My leave requests",
+      "availability": "My availability",
+      "sop_documents": "Procedures"
     },
     "statements": {
       "notPermitted": "I could not check {tool}: you do not have access to it.",
@@ -7441,7 +7450,26 @@
       "recApprovals": "Review the requests waiting for your approval.",
       "incidents": "{open} open issues and incidents, {high} of them high or critical.",
       "incidentsNone": "There are no open issues or incidents.",
-      "incident": "{title} ({severity})"
+      "incident": "{title} ({severity})",
+      "myShifts": "You have {count} published shifts in the next {days} days.",
+      "myShiftsNone": "You have no published shifts in the next {days} days.",
+      "myShift": "{starts} to {ends} at {property}",
+      "myShiftNoPlace": "{starts} to {ends}",
+      "myTasks": "You have {open} open tasks, {overdue} of them overdue.",
+      "myTasksNone": "You have no open tasks.",
+      "myTask": "{title} ({priority} priority)",
+      "myRequests": "You have {leave} leave requests and {availability} availability entries; {pending} are waiting for a decision.",
+      "myRequestsNone": "You have no current leave or availability requests.",
+      "myLeave": "{kind} {from} to {to}: {status}",
+      "procedures": "{count} published procedures are available to you.",
+      "proceduresNone": "No published procedures were found for you.",
+      "procedure": "{title}"
+    },
+    "leaveKinds": {
+      "annual_leave": "Annual leave",
+      "unpaid": "Unpaid leave",
+      "other": "Other leave",
+      "leave": "Leave"
     },
     "maskedItems": {
       "incident_open": "An open incident report",
