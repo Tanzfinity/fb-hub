@@ -28,12 +28,21 @@ const panel = (props: Partial<Parameters<typeof AskPanel>[0]> = {}) =>
   );
 
 describe("AskPanel", () => {
-  it("is the assistant surface: gradient border, spark mark, named heading and the mode note", () => {
-    const html = panel();
+  it("is the board's assistant card: gradient border, waves, mark, heading, AI chip and mode", () => {
+    const html = panel({ mode: "practice" });
     expect(html).toMatch(/<section[^>]*aria-labelledby="[^"]+"[^>]*class="[^"]*var\(--ai-border\)/);
-    expect(html).toContain("bg-hero");
+    // The mint waves are decorative.
+    expect(html).toMatch(/<svg[^>]*aria-hidden="true"[^>]*>[\s\S]*fill-ai-wave-1/);
     expect(html).toMatch(/<h2[^>]*>Manager Assistant<\/h2>/);
+    expect(html).toMatch(/<span aria-hidden="true"[^>]*>AI<\/span>/);
     expect(html).toContain("<p>BANNER</p>");
+  });
+
+  it("shows Practice mode in words beside the title", () => {
+    expect(panel({ mode: "practice" })).toMatch(
+      /<\/h2>[\s\S]*<span class="[^"]*bg-tint[^"]*">Practice mode<\/span>/,
+    );
+    expect(panel({ mode: "live" })).toContain(">AI answers are on</span>");
   });
 
   it("fills the question box from a link, cut to the maximum length", () => {
@@ -49,6 +58,25 @@ describe("AskPanel", () => {
   it("leaves the box empty without a question and asks nothing by itself", () => {
     expect(panel()).toMatch(/<textarea[^>]*><\/textarea>/);
     expect(ask).not.toHaveBeenCalled();
+  });
+
+  it("assistant question box is a labelled textarea usable at 360 px with a Send button", () => {
+    const html = panel();
+    // A visible label tied to the textarea by id.
+    const textarea = html.match(/<textarea[^>]*>/)?.[0] ?? "";
+    const id = textarea.match(/id="([^"]+)"/)?.[1];
+    expect(id).toBeTruthy();
+    expect(html).toMatch(new RegExp(`<label[^>]*for="${id}"[^>]*>Your question</label>`));
+    expect(textarea).toContain('name="question"');
+    // Full width, 16px text on phones (no iOS zoom), and no fixed width anywhere in the panel.
+    expect(textarea).toMatch(/class="[^"]*\bw-full\b/);
+    expect(textarea).toMatch(/class="[^"]*\btext-base\b/);
+    expect(html).not.toMatch(/\b(min-)?w-\[\d+px\]/);
+    // A submit button named "Send", at least 44px tall and full width on phones.
+    const send = html.match(/<button[^>]*type="submit"[^>]*>[\s\S]*?<\/button>/)?.[0] ?? "";
+    expect(send.replace(/<[^>]+>/g, "").trim()).toBe("Send");
+    expect(send).toMatch(/class="[^"]*\b(min-h-11|h-11)\b/);
+    expect(send).toMatch(/class="[^"]*\bw-full\b/);
   });
 
   it("offers example questions as tint pills that fill the box", () => {

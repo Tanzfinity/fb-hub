@@ -111,7 +111,8 @@ export function HandoverForm({
                   key={s}
                   type="button"
                   onClick={() => setShift(t(`shifts.${s}`))}
-                  className="border-foreground/15 hover:bg-surface-muted h-9 rounded-md border px-4 text-sm font-semibold"
+                  aria-pressed={shift === t(`shifts.${s}`)}
+                  className="bg-surface-muted text-foreground hover:bg-tint aria-pressed:bg-tint aria-pressed:text-tint-foreground focus-visible:outline-ring inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 sm:min-h-9"
                 >
                   {t(`shifts.${s}`)}
                 </button>
@@ -135,7 +136,7 @@ export function HandoverForm({
           {items.map((item) => (
             <div
               key={item.key}
-              className="border-border bg-background grid gap-3 rounded-md border p-3 sm:grid-cols-[10rem_9rem_1fr_auto] sm:items-end"
+              className="border-border bg-surface-muted grid gap-3 rounded-md border p-3 sm:grid-cols-[10rem_9rem_1fr_auto] sm:items-end"
             >
               <Field id={`${item.key}-kind`} label={t("form.kind")}>
                 <Select
@@ -204,6 +205,7 @@ export function HandoverForm({
                 type="button"
                 variant="secondary"
                 size="sm"
+                className="h-11 sm:h-9"
                 onClick={() =>
                   setItems((l) => [
                     ...l,

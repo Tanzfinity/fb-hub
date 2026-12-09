@@ -3,7 +3,7 @@ import { ArrowRight, Sparkles } from "lucide-react";
 import Link from "@/components/ui/link";
 import { Button } from "@/components/ui/button";
 import { AiLabel } from "@/components/assistant/ai-label";
-import { AI_SURFACE } from "@/components/assistant/assistant-panel";
+import { AI_SURFACE, AssistantMark, AssistantWaves } from "@/components/assistant/assistant-panel";
 import { getActionItems } from "@/components/action-centre/action-list";
 import { nowMs } from "@/core/time";
 import { cn } from "@/lib/utils";
@@ -61,20 +61,9 @@ export async function ManagerAssistantCard({ ctx }: { ctx: DashCtx }) {
         "md:rounded-[24px]",
       )}
     >
-      <svg
-        viewBox="0 0 640 120"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-        focusable="false"
-        className="pointer-events-none absolute right-0 bottom-0 -z-10 h-28 w-3/5 lg:h-full lg:w-1/2"
-      >
-        <path d="M90 120C220 70 330 20 460 30s140 30 180-10v100z" className="fill-ai-wave-1" />
-        <path d="M220 120c120-40 220-70 300-60s90 20 120 0v60z" className="fill-ai-wave-2" />
-      </svg>
+      <AssistantWaves />
       <div className="flex min-w-0 flex-1 items-start gap-4 lg:items-center lg:gap-5">
-        <span className="bg-surface text-accent-text ring-surface-muted inline-flex size-12 shrink-0 items-center justify-center rounded-full ring-[5px] md:size-16 md:ring-[6px]">
-          <Sparkles aria-hidden className="size-6 md:size-7" />
-        </span>
+        <AssistantMark />
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h2

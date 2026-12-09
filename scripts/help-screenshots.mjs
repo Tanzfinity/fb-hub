@@ -934,7 +934,7 @@ const SHOTS = [
     markers: (page) => [
       page.getByText("Practice mode", { exact: true }).first().locator(".."),
       page.getByLabel("Your question"),
-      page.getByRole("button", { name: "Ask", exact: true }),
+      page.getByRole("button", { name: "Send", exact: true }),
       page.getByRole("button", { name: "How do I wash my hands properly?" }),
     ],
   },

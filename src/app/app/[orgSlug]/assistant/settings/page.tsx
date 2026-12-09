@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { BookOpen, Sparkles } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { AssistantTabs } from "@/components/app-shell/section-tabs";
 import { ActionForm } from "@/components/forms/action-form";
@@ -7,12 +8,17 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
 import { Field, Input, Select } from "@/components/ui/form-controls";
+import { StatTile, StatTileRow } from "@/components/ui/stat-tile";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
 import { saveAssistantSettings } from "@/modules/assistant/actions";
 import { AUTOMATION_LEVELS } from "@/modules/assistant/constants";
 import { loadSettings } from "@/modules/assistant/data";
 import { LIVE_MODELS } from "@/modules/assistant/live";
+
+/** A mode choice as a tile; the chosen one fills with tint (DESIGN_SYSTEM, selected tiles). */
+const MODE_TILE =
+  "border-input bg-surface has-checked:border-primary has-checked:bg-tint has-focus-visible:outline-ring flex min-h-14 cursor-pointer items-start gap-3 rounded-[16px] border-[1.5px] p-3 has-focus-visible:outline-2 has-disabled:cursor-not-allowed has-disabled:opacity-60";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("assistant.settings");
@@ -29,10 +35,11 @@ export default async function AssistantSettingsPage({
   requirePermission(ws, "assistant.manage");
   const t = await getTranslations("assistant.settings");
   const supabase = await createClient();
-  const [settings, { data: usage }] = await Promise.all([
+  const [settings, { data: usage, error: usageError }] = await Promise.all([
     loadSettings(ws, supabase),
     supabase.rpc("ai_usage", { p_organisation_id: ws.organisation.id }),
   ]);
+  // A failed read shows "Unavailable", never 0 answers.
   const used = usage?.[0] ?? {
     live_used: 0,
     practice_used: 0,
@@ -48,9 +55,23 @@ export default async function AssistantSettingsPage({
         <CardHeader>
           <CardTitle>{t("usageTitle")}</CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-col gap-2">
-          <p>{t("usagePractice", { count: used.practice_used })}</p>
-          <p>{t("usageLive", { count: used.live_used, limit: used.monthly_limit })}</p>
+        <CardContent className="px-0 pb-0 sm:px-1">
+          <StatTileRow>
+            <StatTile
+              icon={BookOpen}
+              label={t("usagePracticeLabel")}
+              value={used.practice_used}
+              unavailable={usageError ? "unavailable" : undefined}
+              footnote={t("usagePracticeNote")}
+            />
+            <StatTile
+              icon={Sparkles}
+              label={t("usageLiveLabel")}
+              value={used.live_used}
+              unavailable={usageError ? "unavailable" : undefined}
+              footnote={usageError ? undefined : t("usageLimit", { limit: used.monthly_limit })}
+            />
+          </StatTileRow>
         </CardContent>
       </Card>
 
@@ -68,7 +89,7 @@ export default async function AssistantSettingsPage({
             <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
             <fieldset className="flex flex-col gap-3">
               <legend className="mb-2 text-sm font-medium">{t("modeLabel")}</legend>
-              <label className="flex min-h-11 items-start gap-3">
+              <label className={MODE_TILE}>
                 <input
                   type="radio"
                   name="mode"
@@ -81,7 +102,7 @@ export default async function AssistantSettingsPage({
                   <span className="text-muted-foreground text-sm">{t("modePracticeHint")}</span>
                 </span>
               </label>
-              <label className="flex min-h-11 items-start gap-3">
+              <label className={MODE_TILE}>
                 <input
                   type="radio"
                   name="mode"

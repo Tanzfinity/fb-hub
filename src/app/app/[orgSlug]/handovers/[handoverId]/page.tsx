@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Alert, Badge } from "@/components/ui/feedback";
 import { LIST_ICON_TONE, ListRows } from "@/components/ui/list-row";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { cn } from "@/lib/utils";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -57,26 +58,31 @@ export default async function HandoverPage({
     .maybeSingle();
   if (!h) notFound();
   const maintenanceOn = ws.enabledModules.has("maintenance") && can(ws, "maintenance.report");
-  const [{ data: items }, { data: location }, { data: department }, people, { data: jobs }] =
-    await Promise.all([
-      supabase.from("handover_items").select("*").eq("handover_id", h.id).order("created_at"),
-      supabase.from("locations").select("name").eq("id", h.location_id).maybeSingle(),
-      h.department_id
-        ? supabase.from("departments").select("name").eq("id", h.department_id).maybeSingle()
-        : Promise.resolve({ data: null }),
-      listPeople(ws),
-      // Repair jobs already raised from this handover's notes.
-      maintenanceOn
-        ? supabase
-            .from("mt_jobs")
-            .select("id, source_id")
-            .eq("organisation_id", ws.organisation.id)
-            .eq("source_type", "handover")
-            .eq("location_id", h.location_id)
-            .gte("reported_at", h.submitted_at)
-            .limit(1000)
-        : Promise.resolve({ data: null }),
-    ]);
+  const [
+    { data: items, error: itemsError },
+    { data: location },
+    { data: department },
+    people,
+    { data: jobs },
+  ] = await Promise.all([
+    supabase.from("handover_items").select("*").eq("handover_id", h.id).order("created_at"),
+    supabase.from("locations").select("name").eq("id", h.location_id).maybeSingle(),
+    h.department_id
+      ? supabase.from("departments").select("name").eq("id", h.department_id).maybeSingle()
+      : Promise.resolve({ data: null }),
+    listPeople(ws),
+    // Repair jobs already raised from this handover's notes.
+    maintenanceOn
+      ? supabase
+          .from("mt_jobs")
+          .select("id, source_id")
+          .eq("organisation_id", ws.organisation.id)
+          .eq("source_type", "handover")
+          .eq("location_id", h.location_id)
+          .gte("reported_at", h.submitted_at)
+          .limit(1000)
+      : Promise.resolve({ data: null }),
+  ]);
   const jobFor = new Map((jobs ?? []).map((j) => [j.source_id, j.id]));
 
   const canAck =
@@ -123,7 +129,7 @@ export default async function HandoverPage({
       {h.notes ? (
         <Card>
           <CardContent className="flex flex-col gap-2 pt-6">
-            <h2 className="text-lg font-extrabold tracking-tight">{t("form.notes")}</h2>
+            <h2 className="text-lg leading-6 font-semibold tracking-tight">{t("form.notes")}</h2>
             {/* Reading view: 16px text, lines no longer than 70 characters. */}
             <p className="max-w-[70ch] text-base leading-7 whitespace-pre-wrap">{h.notes}</p>
           </CardContent>
@@ -131,10 +137,11 @@ export default async function HandoverPage({
       ) : null}
 
       <section aria-labelledby="items-title" className="flex flex-col gap-3">
-        <h2 id="items-title" className="text-lg font-extrabold tracking-tight">
-          {t("form.itemsTitle")}
-        </h2>
-        {!items?.length ? (
+        <SectionHeading id="items-title" icon={CircleAlert} title={t("form.itemsTitle")} />
+        {/* A failed read never says "No issues". */}
+        {itemsError ? (
+          <Alert tone="danger">{t("itemsError")}</Alert>
+        ) : !items?.length ? (
           <p className="text-muted-foreground text-sm">{t("noItems")}</p>
         ) : (
           <ListRows>

@@ -47,7 +47,8 @@ export default async function CopilotPage({
         ask={askCopilot}
         createTask={ws.enabledModules.has("tasks") ? createSuggestedTask : undefined}
         examples={[t("example1"), t("example2"), t("example3"), t("example4")]}
-        banner={<ModeBanner ws={ws} mode={settings.mode} />}
+        banner={<ModeBanner ws={ws} mode={settings.mode} pill={false} />}
+        mode={settings.mode}
         initialQuestion={linkedQuestion(sp.q)}
       />
       <BriefingPanel orgSlug={ws.organisation.slug} brief={getBriefing} />

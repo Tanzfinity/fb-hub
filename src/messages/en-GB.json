@@ -1671,7 +1671,10 @@
       "title": "Open issues",
       "urgent": "{count} urgent",
       "link": "See the open issues"
-    }
+    },
+    "openIssuesError": "Open issues could not be loaded. Try again.",
+    "recentError": "Recent handovers could not be loaded. Try again.",
+    "itemsError": "The issues in this handover could not be loaded. Try again."
   },
   "sops": {
     "title": "Procedures",
@@ -2103,7 +2106,10 @@
       "linkList": "See the briefings"
     },
     "askAssistant": "Ask the assistant about this briefing",
-    "askQuestion": "What do I need to know about “{title}”?"
+    "askQuestion": "What do I need to know about “{title}”?",
+    "loadError": "Briefings could not be loaded. Try again.",
+    "readByTitle": "Read by",
+    "readByError": "Who has read this could not be loaded. Try again."
   },
   "staffHome": {
     "reportIssue": "Report an issue",
@@ -5621,8 +5627,8 @@
         "steps": {
           "ask": {
             "title": "Ask a question",
-            "body": "Open <b>Manager Assistant</b>. A banner shows which mode it is in <m>1</m>. Type your question <m>2</m> and press <b>Ask</b> <m>3</m>, or choose a suggested question <m>4</m>.",
-            "alt": "The assistant, with the mode banner, the question box, the Ask button and a suggested question highlighted."
+            "body": "Open <b>Manager Assistant</b>. A banner shows which mode it is in <m>1</m>. Type your question <m>2</m> and press <b>Send</b> <m>3</m>, or choose a suggested question <m>4</m>.",
+            "alt": "The assistant, with the mode banner, the question box, the Send button and a suggested question highlighted."
           },
           "answer": {
             "title": "Read the answer and its source",
@@ -6861,7 +6867,7 @@
   },
   "assistant": {
     "aiLabel": "AI",
-    "ask": "Ask",
+    "send": "Send",
     "enterHint": "Press Enter to ask, Shift and Enter for a new line. Up to {max} characters.",
     "tryAsking": "Try asking:",
     "modePractice": "Practice mode",
@@ -6953,8 +6959,10 @@
       "title": "Assistant settings",
       "hint": "Choose how the assistant answers, what it may do and how many AI answers a month it may use.",
       "usageTitle": "This month",
-      "usagePractice": "{count, plural, one {# practice answer} other {# practice answers}} (free).",
-      "usageLive": "{count} of {limit} AI answers used.",
+      "usagePracticeLabel": "Practice answers",
+      "usagePracticeNote": "Free, not counted towards the limit",
+      "usageLiveLabel": "AI answers used",
+      "usageLimit": "Monthly limit: {limit}",
       "formTitle": "How it works",
       "notConnectedTitle": "No AI service connected",
       "notConnected": "AI answers need an account with the AI service and a key added by the platform owner. Until then the assistant uses practice mode, which costs nothing.",

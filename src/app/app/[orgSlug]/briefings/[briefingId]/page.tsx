@@ -10,6 +10,7 @@ import Link from "@/components/ui/link";
 import { ListRow, ListRows } from "@/components/ui/list-row";
 import { Alert } from "@/components/ui/feedback";
 import { RichText } from "@/components/ui/rich-text";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
@@ -48,20 +49,21 @@ export default async function BriefingPage({
     .maybeSingle();
   if (!b) notFound();
   const publisher = can(ws, "briefings.publish");
-  const [{ data: location }, { data: department }, { data: acks }, people] = await Promise.all([
-    b.location_id
-      ? supabase.from("locations").select("name").eq("id", b.location_id).maybeSingle()
-      : Promise.resolve({ data: null }),
-    b.department_id
-      ? supabase.from("departments").select("name").eq("id", b.department_id).maybeSingle()
-      : Promise.resolve({ data: null }),
-    supabase
-      .from("briefing_acknowledgements")
-      .select("user_id, acknowledged_at")
-      .eq("briefing_id", b.id)
-      .order("acknowledged_at"),
-    listPeople(ws),
-  ]);
+  const [{ data: location }, { data: department }, { data: acks, error: acksError }, people] =
+    await Promise.all([
+      b.location_id
+        ? supabase.from("locations").select("name").eq("id", b.location_id).maybeSingle()
+        : Promise.resolve({ data: null }),
+      b.department_id
+        ? supabase.from("departments").select("name").eq("id", b.department_id).maybeSingle()
+        : Promise.resolve({ data: null }),
+      supabase
+        .from("briefing_acknowledgements")
+        .select("user_id, acknowledged_at")
+        .eq("briefing_id", b.id)
+        .order("acknowledged_at"),
+      listPeople(ws),
+    ]);
   const myAck = (acks ?? []).find((a) => a.user_id === ws.user.id);
   // The same rule as the Copilot's menu item; the Copilot page checks it again.
   const copilot = gates.copilot(ws);
@@ -117,10 +119,15 @@ export default async function BriefingPage({
 
       {publisher ? (
         <section aria-labelledby="read-by" className="flex flex-col gap-3">
-          <h2 id="read-by" className="text-lg font-extrabold tracking-tight">
-            {t("readBy", { count: (acks ?? []).length })}
-          </h2>
-          {acks?.length ? (
+          {/* A failed read never says "Read by 0 people". */}
+          <SectionHeading
+            id="read-by"
+            icon={CheckCircle2}
+            title={acksError ? t("readByTitle") : t("readBy", { count: (acks ?? []).length })}
+          />
+          {acksError ? (
+            <Alert tone="danger">{t("readByError")}</Alert>
+          ) : acks?.length ? (
             <ListRows>
               {acks.map((a) => (
                 <ListRow
@@ -138,7 +145,7 @@ export default async function BriefingPage({
             <ActionForm action={archiveBriefing}>
               <input type="hidden" name="orgSlug" value={slug} />
               <input type="hidden" name="briefingId" value={b.id} />
-              <SubmitButton variant="secondary" size="sm" className="self-start">
+              <SubmitButton variant="secondary" size="sm" className="h-11 self-start sm:h-9">
                 <Archive aria-hidden />
                 {t("archive")}
               </SubmitButton>
