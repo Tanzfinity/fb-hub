@@ -19,6 +19,9 @@ export type Surface = z.infer<typeof surfaceSchema>;
  */
 export const MAX_PREFERENCE_BYTES = 12 * 1024;
 
+/** Most view options one page can keep in `values`. */
+export const MAX_PREFERENCE_VALUES = 50;
+
 /** Card, tab or shortcut keys. Mirrors the mandatory_keys check on workspace_templates. */
 const itemKey = z.string().regex(/^[a-z][a-z0-9_:./-]{0,79}$/);
 
@@ -37,6 +40,8 @@ export const preferenceDocSchema = z
         z.string().regex(/^[a-z][a-z0-9_]{0,39}$/),
         z.union([z.string().max(500), z.number(), z.boolean(), z.null()]),
       )
+      /** Many tiny keys grow most as jsonb text; 50 keeps a valid document well under 16 KB. */
+      .refine((o) => Object.keys(o).length <= MAX_PREFERENCE_VALUES, { message: "tooMany" })
       .optional(),
   })
   .refine((doc) => new TextEncoder().encode(JSON.stringify(doc)).length <= MAX_PREFERENCE_BYTES, {

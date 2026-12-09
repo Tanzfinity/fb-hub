@@ -177,4 +177,11 @@ describe("preference validation", () => {
     };
     expect(preferenceDocSchema.safeParse(big).success).toBe(false);
   });
+
+  it("allows at most 50 view options in values, however small", () => {
+    const values = (n: number) =>
+      Object.fromEntries(Array.from({ length: n }, (_, i) => [`k${i}`, 0]));
+    expect(preferenceDocSchema.safeParse({ values: values(50) }).success).toBe(true);
+    expect(preferenceDocSchema.safeParse({ values: values(51) }).success).toBe(false);
+  });
 });

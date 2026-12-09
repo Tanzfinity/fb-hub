@@ -21,7 +21,12 @@
 --        cascades.
 --   WS13 New businesses get the default job positions.
 --   WS14 workspace_context keeps every existing field.
--- Self-rolling-back. success → "WORKSPACES TESTS PASSED (14/14)". Development database only.
+--   WS15 A person holds at most 50 preferences per membership: the 51st is refused through
+--        save_my_preference and through a direct insert; replacing an existing surface at the cap
+--        still works.
+--   WS16 managed_department_ids follows private.can_manage_department: a whole-property supervisor
+--        does not "manage" an organisation-wide department (no property).
+-- Self-rolling-back. success → "WORKSPACES TESTS PASSED (16/16)". Development database only.
 do $t$
 declare
   uo uuid := gen_random_uuid(); ug uuid := gen_random_uuid(); ud uuid := gen_random_uuid();
@@ -29,7 +34,7 @@ declare
   ux uuid := gen_random_uuid();
   sfx text := substr(md5(random()::text), 1, 8);
   org_a uuid; org_b uuid; loc1 uuid; loc2 uuid; loc_b uuid;
-  kitchen uuid; bar uuid; foh uuid;
+  kitchen uuid; bar uuid; foh uuid; events uuid; i int;
   m_o uuid; m_g uuid; m_d uuid; m_t uuid; m_s uuid; m_w uuid; m_x uuid;
   a_t uuid; a_x uuid; pos uuid; pos_b uuid; pos_old uuid;
   r jsonb; r2 jsonb; n int; passed int := 0; ok boolean;
@@ -512,6 +517,69 @@ begin
   end loop;
   passed := passed + 1;
 
+  -- WS15 At most 50 preferences per membership -------------------------------------------------------
   reset role;
-  raise exception 'WORKSPACES TESTS PASSED (%/14)', passed;
+  perform set_config('request.jwt.claims', json_build_object('sub', ud, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  select count(*) into n from public.member_preferences where membership_id = m_d;
+  if n <> 0 then raise exception 'WORKSPACES TEST FAILED: WS15 department manager starts with % preferences', n; end if;
+  for i in 1..48 loop
+    perform public.save_my_preference(org_a, 'page:cap' || i, '{}', 1);
+  end loop;
+  -- 49th by direct insert, 50th through the function: both allowed.
+  insert into public.member_preferences (membership_id, organisation_id, surface, doc) values (m_d, org_a, 'page:cap49', '{}');
+  perform public.save_my_preference(org_a, 'page:cap50', '{}', 1);
+  select count(*) into n from public.member_preferences where membership_id = m_d;
+  if n <> 50 then raise exception 'WORKSPACES TEST FAILED: WS15 expected 50 preferences, found %', n; end if;
+  begin
+    perform public.save_my_preference(org_a, 'page:cap51', '{}', 1);
+    raise exception 'WORKSPACES TEST FAILED: WS15 51st preference accepted through save_my_preference';
+  exception when program_limit_exceeded then null;
+  end;
+  begin
+    insert into public.member_preferences (membership_id, organisation_id, surface, doc) values (m_d, org_a, 'page:cap51', '{}');
+    raise exception 'WORKSPACES TEST FAILED: WS15 51st preference accepted by direct insert';
+  exception when program_limit_exceeded then null;
+  end;
+  -- Replacing an existing surface at the cap still works (function and direct update).
+  perform public.save_my_preference(org_a, 'page:cap1', '{"order":["a"]}', 2);
+  update public.member_preferences set doc = '{"order":["b"]}' where membership_id = m_d and surface = 'page:cap2';
+  select count(*) into n from public.member_preferences
+  where membership_id = m_d and ((surface = 'page:cap1' and doc -> 'order' ->> 0 = 'a' and schema_version = 2)
+                                 or (surface = 'page:cap2' and doc -> 'order' ->> 0 = 'b'));
+  if n <> 2 then raise exception 'WORKSPACES TEST FAILED: WS15 replacing a preference at the cap failed'; end if;
+  -- The cap is per membership: another person is unaffected.
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', us, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  perform public.save_my_preference(org_a, 'dashboard', '{}', 1);
+  passed := passed + 1;
+
+  -- WS16 managed_department_ids follows can_manage_department ---------------------------------------
+  reset role;
+  insert into public.departments (organisation_id, location_id, name, kind)
+  values (org_a, null, 'Events', 'events') returning id into events;
+  perform set_config('request.jwt.claims', json_build_object('sub', us, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  r := public.workspace_context('ws-a-' || sfx);
+  -- Checked at the department's own property (null: organisation-wide), as the department pages do.
+  select private.can_manage_department(org_a, null, events) into ok;
+  if ok or (r -> 'managed_department_ids') @> jsonb_build_array(events) then
+    raise exception 'WORKSPACES TEST FAILED: WS16 whole-property supervisor manages the organisation-wide department (can_manage_department %, %)', ok, r -> 'managed_department_ids';
+  end if;
+  if not ((r -> 'managed_department_ids') @> jsonb_build_array(kitchen, foh)) then
+    raise exception 'WORKSPACES TEST FAILED: WS16 whole-property supervisor lost their property''s departments %', r -> 'managed_department_ids';
+  end if;
+  -- Someone with departments.access_all still runs it.
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', uo, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  r := public.workspace_context('ws-a-' || sfx);
+  if not ((r -> 'managed_department_ids') @> jsonb_build_array(events)) then
+    raise exception 'WORKSPACES TEST FAILED: WS16 owner does not run the organisation-wide department %', r -> 'managed_department_ids';
+  end if;
+  passed := passed + 1;
+
+  reset role;
+  raise exception 'WORKSPACES TESTS PASSED (%/16)', passed;
 end $t$;

@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Workspace foundation (stream W): 10/12/2026
+- **Job positions.** Each business now has its own list of job positions, separate from roles. Head Chef, Receptionist and ten other UK hospitality defaults are added (to new and existing businesses, including the showcase demo), and can be renamed or archived. A position can be set on each of a person's assignments by someone with `people.manage` who can manage that person. The free-text job title stays.
+- **Workspace context.** `workspace_context()` now also returns the person's departments and their kinds, the whole properties they work across, the departments they run (`managed_department_ids`, which follows `private.can_manage_department` at the department's own property), their job positions, and a workspace level: management, department or staff. The level is worked out from permissions and assignments only, never from role names. No page uses the workspace level yet.
+- **Personal preferences and business templates.** Personal workspace preferences (`member_preferences`) are visible only to the person themselves, at most 16 KB each and at most 50 per person (a trigger refuses the 51st on every insert path; replacing an existing one still works). Business templates (`workspace_templates`) can be set per business, role, department kind or job position, and are managed with `org.manage`. Both can only reorder or hide items a person is already allowed (`applyPreference`); they never grant access. The app also limits a page's saved view options to 50.
+- **Review fixes (stream S):** the per-person preference cap (I1), `managed_department_ids` no longer lists organisation-wide departments for whole-property assignments (M1), and the 50-option limit on `values` (M2). Save and reset still revalidate the workspace; narrowing that waits for the customise screens (M3).
+- Migrations 20261210200000–20261210200500 (not applied to the live database). New SQL suite `workspaces_test.sql` (16/16, local PostgreSQL 16).
+
 ### Housekeeping v0 (slices 1–2), switched off by default: 09/12/2026
 - New optional module **Housekeeping** (`housekeeping`, department-scoped): room types, rooms (bulk add), per-property settings, a live room board, room detail with history, cleaning and inspection workflow (optionally driven by Daily Operations "on demand" checklists), bulk assignment and priority, occupancy and out-of-service.
 - Permissions `housekeeping.view`, `housekeeping.clean`, `housekeeping.inspect`, `housekeeping.manage`. Per-property settings: inspection required (default on), occupancy editable by viewers (default off), check-in time (default 15:00, not yet used).
