@@ -1,6 +1,6 @@
 # Design System — navy, turquoise and mint
 
-_Last updated: 08/12/2026 (Stage N1 tokens: navy redesign). Earlier: 07/12/2026 · Status: **adopted** (owner approved the mint identity on 07/12/2026; tokens and shared components landed in Stage 1 of the mint redesign, `docs/superpowers/plans/2026-12-07-mint-redesign.md`). The visual reference is the approved design canvas (Rules board). The earlier "Modern Enterprise" navy palette now lives only in the public-site scope (see "Public site" below)._
+_Last updated: 09/12/2026 (owner: no yellow anywhere — cool light ground #F1F5F8, orange warnings, Brown department colour, turquoise logo dot). Earlier: 08/12/2026 (Stage N1 tokens: navy redesign). Earlier: 07/12/2026 · Status: **adopted** (owner approved the mint identity on 07/12/2026; tokens and shared components landed in Stage 1 of the mint redesign, `docs/superpowers/plans/2026-12-07-mint-redesign.md`). The visual reference is the approved design canvas (Rules board). The earlier "Modern Enterprise" navy palette now lives only in the public-site scope (see "Public site" below)._
 
 The logo and product name are unchanged.
 
@@ -10,7 +10,7 @@ Every text pair below is measured in `src/lib/contrast.test.ts` (4.5:1 for text,
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| background / ground | #E8F7F3 (flat, no gradient) | #0A1C2A (flat) | Page ground (`--ground` on `body`) |
+| background / ground | #F1F5F8 (flat, no gradient; cool light grey, was mint #E8F7F3 until 09/12/2026) | #0A1C2A (flat) | Page ground (`--ground` on `body`) |
 | frame | #F4FBF9 | #0E2333 | The floating app panel, kept until Stage N2 replaces the shell |
 | surface | #FFFFFF | #112C40 | Cards, tables, inputs |
 | card-edge | transparent | #1D3D55 | 1px edge that carries dark cards in place of a shadow |
@@ -30,8 +30,8 @@ Every text pair below is measured in `src/lib/contrast.test.ts` (4.5:1 for text,
 | sidebar-muted | #9DB4C2 | #8FA9B8 | Group labels on the sidebar |
 | sidebar-active / sidebar-active-foreground | #20D6BE / #102C40 | same | Active menu item |
 | ai-surface, ai-border | #F3FBF9, gradient #20D6BE → #BDEFE4 → #E6EFED | #12354A, gradient #20D6BE → #1D4A55 → #21425A | Manager Assistant panel only |
-| success / warning / danger / info / leave | #0B6B4F / #945A00 / #C42B23 / #1F5F99 / #6B3FA8 | #6FF0DA / #FFD27A / #FFB3B6 / #8CC4F0 / #C4AAF5 | Status text, always with words |
-| success-tint, warning-tint, danger-tint | #D7F6EC, #FFF1D6, #FDECEC | #123F3A, #4A3714, #4A1F24 | Good, Due soon and Overdue badges, rows outside a limit |
+| success / warning / danger / info / leave | #0B6B4F / #A5410C / #C42B23 / #1F5F99 / #6B3FA8 | #6FF0DA / #FFB38F / #FFB3B6 / #8CC4F0 / #C4AAF5 | Status text, always with words |
+| success-tint, warning-tint, danger-tint | #D7F6EC, #FDECE3, #FDECEC | #123F3A, #4A2718, #4A1F24 | Good, Due soon and Overdue badges, rows outside a limit |
 | neutral-tint / neutral-foreground | #EEF2F4 / #102C40 | #1A3E58 / #CFE3EA | Neutral chips |
 | danger-solid | #C42B23, white text | #C2414D, white text | Critical badge |
 | chart-line / chart-highlight | #0B8F7D / #102C40 | #16997F / #EAF4F2 | Chart bars (striped) and lines / today's bar and the second series |
@@ -42,11 +42,11 @@ Every text pair below is measured in `src/lib/contrast.test.ts` (4.5:1 for text,
 | shadow-card | `0 1px 2px rgb(16 44 64 / .05), 0 10px 28px rgb(16 44 64 / .08)` | none | Light cards; dark cards use the edge |
 | logo-plate | #FFFFFF | #FFFFFF | Plate behind vendor logos on /integrations |
 
-Deviations from the boards (contrast): light link colour (`primary`, `accent-text`) is #0A7266, not #0B7A6C, which is under 4.5:1 on Alert tints over the mint ground (4.1–4.2); warning text is #945A00 (board #B26A00 was 3.8:1 on its tint); light chart-line is #0B8F7D (board bar #14BFA6 was under 3:1); dark chart-line is #16997F (board #2BBFA9 is too close to the light highlight bar); light ring is navy (turquoise is 1.7:1 on white).
+Deviations from the boards (contrast): light link colour (`primary`, `accent-text`) is #0A7266, not #0B7A6C, which is under 4.5:1 on Alert tints over the mint ground (4.1–4.2); warning text is #A5410C, orange (5.4:1 on its tint; no yellow anywhere in the app since 09/12/2026); light chart-line is #0B8F7D (board bar #14BFA6 was under 3:1); dark chart-line is #16997F (board #2BBFA9 is too close to the light highlight bar); light ring is navy (turquoise is 1.7:1 on white).
 
 ### Department colours (rota, 02/12/2026)
 Department colours are a categorical set that businesses pick by name, so they are exempt from the navy/turquoise brand palette rule; none may equal a status colour (tested).
-Nine colours a business can give each department: teal, blue, violet, pink, red, orange, amber, green, slate (shown as "Grey").
+Nine colours a business can give each department: teal, blue, violet, pink, red, orange, amber (shown as "Brown", #8A5A3C, since 09/12/2026), green, slate (shown as "Grey").
 - **Tokens:** `--dept-<name>` in `globals.css`, with lighter values in dark mode. Light values have at least 3:1 contrast against white.
 - **Use them only for edges, bars, swatches and light tints** (the `.dept-<name>` class plus `dept-edge`, `dept-tint` or `dept-swatch`).
 - **Text stays in `--foreground`**, so it never depends on the colour, and the department name is always shown with the colour (never colour alone).
@@ -262,7 +262,7 @@ Supersedes the Stage 2 phone header and tab bar below 768px (`phone-header.tsx`,
 - **Count pill:** one `CountPill` (`count-pill.tsx`, over 99 reads "99+", `aria-hidden` with the count in the link's words): red `danger-solid` in the sidebar, the rail and the phone bar; `tone="ink"` on the More and Me rows.
 
 ### App layout (Stage 2b, 07/12/2026): top tabs and the floating panel (superseded by N2.2 above)
-- **Ground and panel:** the page ground is `--ground` (a flat colour since Stage N1: mint #E8F7F3 light, navy #0A1C2A dark). From 1024px the app sits in one panel: `bg-frame`, up to 1320px wide, 32px corners, `shadow-frame`, 16px from the window edge (24px from 1280px). Phones have no panel. Cards are borderless with `shadow-card`; dark mode keeps a faint `--card-edge`. `PageHeader` titles are 30px (26px on phones), weight 600, −0.025em.
+- **Ground and panel:** the page ground is `--ground` (a flat colour since Stage N1: cool light grey #F1F5F8 light (mint #E8F7F3 until 09/12/2026), navy #0A1C2A dark). From 1024px the app sits in one panel: `bg-frame`, up to 1320px wide, 32px corners, `shadow-frame`, 16px from the window edge (24px from 1280px). Phones have no panel. Cards are borderless with `shadow-card`; dark mode keeps a faint `--card-edge`. `PageHeader` titles are 30px (26px on phones), weight 600, −0.025em.
 - **Top bar (desktop, 80px):** logo mark (full logo from 1536px), the tabs centred, then a round 44px search button, notifications and the account button.
 - **Tabs:** 40px pills with 14px text and 12px side padding. Overview, then each group (since N2.1: Briefing, Operations, People, F&B, Rooms, Safety & Compliance) as a button with a chevron, one-page groups as links, then the single pages (Tasks, Approvals with an ink count pill, Reports) as links. Empty groups are hidden. The current page's tab, or the group tab holding it, is a turquoise pill with dark ink; `aria-current="page"` sits on the link itself, and the group tab (or More) holding it has `aria-current="true"` so the current section is announced while its panel is closed. Group panels are disclosures (`aria-expanded`, `aria-controls`, a list of links with icons), not ARIA menus: one opens at a time, Escape closes it and returns focus to its tab, a click outside or tabbing away closes it.
 - **1024–1279px:** the first three group tabs show; the rest fold into a "More" tab whose panel lists their pages under the group names (`VISIBLE_AT_LG`). From 1280px every tab shows.
@@ -283,7 +283,7 @@ Supersedes the Stage 2 phone header and tab bar below 768px (`phone-header.tsx`,
 - **Linked questions (`?q=`):** a link may pre-fill the Ask or Copilot box (trimmed, cut to 500 characters, by `linkedQuestion()`); it is never sent by itself. Briefings use it for "Ask the assistant about this briefing", shown only when `gates.copilot` holds (module on and `assistant.copilot`, as the Copilot tab).
 - **Reading view:** long text people read (briefing bodies, handover summaries, handover issues) is 16px with 1.75 leading and lines no longer than 70 characters (`max-w-[70ch] text-base leading-7`).
 - **Heroes:** Briefings (To read: briefings that need confirming and that you haven't read, arrow to today's, else the latest missed, else the next upcoming (`firstToRead`); zero "You've read every briefing") and Handovers (Open issues, "50+" at the list's limit, red "N urgent" pill, "N+ urgent" at the limit, arrow to `#open-issues`). The Assistant pages, forms and detail pages have no hero.
-- **Lists:** the assistant log, briefings (grouped Coming up / Today / Earlier), "Read by", open issues and recent handovers are `ListRows`. Status is a tone plus a word: unread briefings amber with "To read"; urgent issues red, important amber, normal neutral, with the severity word leading the meta line; handovers "Awaiting acknowledgement" or "Acknowledged". Handover issues on the detail page need their full text and actions, so they use the `ListRows` frame with a two-line row and `LIST_ICON_TONE`; their actions are pills, 44px tall on phones. The assistant log uses `ListRow` with `fullTitle`, which wraps the title and meta instead of cutting them, because a logged question has no other page.
+- **Lists:** the assistant log, briefings (grouped Coming up / Today / Earlier), "Read by", open issues and recent handovers are `ListRows`. Status is a tone plus a word: unread briefings orange with "To read"; urgent issues red, important orange, normal neutral, with the severity word leading the meta line; handovers "Awaiting acknowledgement" or "Acknowledged". Handover issues on the detail page need their full text and actions, so they use the `ListRows` frame with a two-line row and `LIST_ICON_TONE`; their actions are pills, 44px tall on phones. The assistant log uses `ListRow` with `fullTitle`, which wraps the title and meta instead of cutting them, because a logged question has no other page.
 - **Heroes and failed reads:** a hero is hidden when any read it summarises failed (`allLoaded()`), so it never says "You've read every briefing" or "0 open issues" on missing data. A person's own briefings never count as "To read": authors cannot confirm them, and the Action Centre leaves them out too.
 
 ## Navigation and charts (plan 3, 06/12/2026)

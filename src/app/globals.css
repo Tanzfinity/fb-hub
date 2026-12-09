@@ -17,9 +17,9 @@
 
 :root {
   /* Surfaces */
-  --background: #e8f7f3; /* mint page ground */
-  --ground: #e8f7f3; /* flat: no gradient */
-  --frame: #f4fbf9; /* unused by the app shell since N2.2 (the floating panel was removed) */
+  --background: #f1f5f8; /* cool light page ground (no yellow cast; owner 09/12/2026) */
+  --ground: #f1f5f8; /* flat: no gradient */
+  --frame: #f7f9fb; /* unused by the app shell since N2.2 (the floating panel was removed) */
   --card-edge: transparent; /* cards are borderless in light: the shadow carries them */
   --shadow-card: 0 1px 2px rgb(16 44 64 / 0.05), 0 10px 28px rgb(16 44 64 / 0.08);
   --shadow-frame: 0 30px 80px rgb(16 44 64 / 0.12);
@@ -79,8 +79,8 @@
   /* Status text tones (always paired with icon + text) */
   --success: #0b6b4f;
   --success-tint: #d7f6ec;
-  --warning: #945a00;
-  --warning-tint: #fff1d6;
+  --warning: #a5410c;
+  --warning-tint: #fdece3;
   --danger: #c42b23;
   --danger-foreground: #ffffff; /* text on danger fills */
   --danger-tint: #fdecec; /* rows and badges outside a limit */
@@ -114,7 +114,7 @@
   --dept-pink: #c2417f;
   --dept-red: #c0392b;
   --dept-orange: #c2611a;
-  --dept-amber: #a87500;
+  --dept-amber: #8a5a3c;
   --dept-green: #2f8a4c;
   --dept-slate: #64748b;
 }
@@ -170,8 +170,8 @@
     --sidebar-active-foreground: #102c40;
     --success: #6ff0da;
     --success-tint: #123f3a;
-    --warning: #ffd27a;
-    --warning-tint: #4a3714;
+    --warning: #ffb38f;
+    --warning-tint: #4a2718;
     --danger: #ffb3b6;
     --danger-foreground: #102c40; /* text on the light red fill */
     --danger-tint: #4a1f24;
@@ -193,7 +193,7 @@
     --dept-pink: #f08ab9;
     --dept-red: #f08585;
     --dept-orange: #f2a463;
-    --dept-amber: #e8b45c;
+    --dept-amber: #d9a283;
     --dept-green: #6fd08f;
     --dept-slate: #a8b6c7;
 
@@ -255,8 +255,8 @@
     --sidebar-active-foreground: #102c40;
     --success: #6ff0da;
     --success-tint: #123f3a;
-    --warning: #ffd27a;
-    --warning-tint: #4a3714;
+    --warning: #ffb38f;
+    --warning-tint: #4a2718;
     --danger: #ffb3b6;
     --danger-foreground: #102c40; /* text on the light red fill */
     --danger-tint: #4a1f24;
@@ -278,7 +278,7 @@
     --dept-pink: #f08ab9;
     --dept-red: #f08585;
     --dept-orange: #f2a463;
-    --dept-amber: #e8b45c;
+    --dept-amber: #d9a283;
     --dept-green: #6fd08f;
     --dept-slate: #a8b6c7;
 
@@ -315,7 +315,7 @@
   --ink-foreground: #e6ecf3;
   --ink-muted: #a8b6c7;
   --success: #127250;
-  --warning: #865810;
+  --warning: #a5410c;
   --danger: #b23b3b;
   --danger-foreground: #ffffff;
   --info: #2b6399;
@@ -366,7 +366,7 @@
     --ink-foreground: #e6ecf3;
     --ink-muted: #a8b6c7;
     --success: #4cc895;
-    --warning: #e8b45c;
+    --warning: #e89a6f;
     --danger: #f08585;
     --danger-foreground: #101a29;
     --info: #79aee3;
@@ -403,7 +403,7 @@
     --ink-foreground: #e6ecf3;
     --ink-muted: #a8b6c7;
     --success: #4cc895;
-    --warning: #e8b45c;
+    --warning: #e89a6f;
     --danger: #f08585;
     --danger-foreground: #101a29;
     --info: #79aee3;
@@ -652,9 +652,9 @@ body:has(.brand-navy) {
    */
   .paper {
     color-scheme: light;
-    --background: #e8f7f3;
-    --ground: #e8f7f3;
-    --frame: #f4fbf9;
+    --background: #f1f5f8;
+    --ground: #f1f5f8;
+    --frame: #f7f9fb;
     --card-edge: transparent;
     --shadow-card: 0 1px 2px rgb(16 44 64 / 0.05), 0 10px 28px rgb(16 44 64 / 0.08);
     --shadow-frame: 0 30px 80px rgb(16 44 64 / 0.12);
@@ -701,8 +701,8 @@ body:has(.brand-navy) {
     --sidebar-active-foreground: #102c40;
     --success: #0b6b4f;
     --success-tint: #d7f6ec;
-    --warning: #945a00;
-    --warning-tint: #fff1d6;
+    --warning: #a5410c;
+    --warning-tint: #fdece3;
     --danger: #c42b23;
     --danger-foreground: #ffffff;
     --danger-tint: #fdecec;
@@ -724,7 +724,7 @@ body:has(.brand-navy) {
     --dept-pink: #c2417f;
     --dept-red: #c0392b;
     --dept-orange: #c2611a;
-    --dept-amber: #a87500;
+    --dept-amber: #8a5a3c;
     --dept-green: #2f8a4c;
     --dept-slate: #64748b;
     --shadow-sm: none;

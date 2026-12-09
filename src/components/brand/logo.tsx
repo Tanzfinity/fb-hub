@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * Original Taventra Hub mark: a hub with three spokes forming a "T" inside a
- * rounded square (the amber hub sits where the spokes meet).
+ * rounded square (the turquoise hub sits where the spokes meet).
  */
 export function LogoMark({ className }: { className?: string }) {
   return (

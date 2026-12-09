@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### No yellow in the app: 09/12/2026
+- Owner: the page background looked pastel and yellow, and yellow should go everywhere. The app ground is now a cool light grey, #F1F5F8 (was mint #E8F7F3).
+- Warnings are orange in place of amber or yellow: light #A5410C on #FDECE3, dark #FFB38F on #4A2718. The same colour is used on the public site and the landing mock-ups.
+- The "Amber" department colour is now "Brown" (#8A5A3C light, #D9A283 dark). The stored key stays `amber`, so existing departments keep their setting.
+- The logo dot in the app icon is turquoise (was yellow). The install-app splash background matches the new ground.
+- Checked: format, lint, typecheck, 1,973 unit tests, build. Screenshots at 1,280 px and 360 px, light and dark, have no sideways scroll. axe shows 0 violations on the overview, leave, locations and sign-in pages. The landing page reported a passing contrast flag only while its module list was still fading in.
+
 ### Published to the live database: 09/12/2026
 - At the owner's request, the 36 migrations from `20261210100000_leave_requests_v2_schema` to `20261210700000_sick_record_changes` were applied to the live database: leave and unavailability requests v2, job positions, member preferences and workspace templates, workspace levels, the assistant's staff tools, leave by contract type, sick reports, SSP rates and estimate, the absence report, dated contracts and rolled-up holiday pay, and the stream S review fixes.
 - Checked on live: every function body matches the local test database; `catalogue_test` 8/8, `table_grants_test` 3/3, `workspace_level_test` 7/7; security advisors show only the known, accepted warnings.

@@ -8,7 +8,7 @@ import { ChartPeriod, Grid, H, PLOT, W, XLabels, xOf, yOf } from "./frame";
  * value break the line. An optional callout names one point (for example "202 today"); an
  * optional limit draws a dashed red line with its label (for example "Limit 8°C"). The line is
  * decorative, so the `summary` must state the limit in words. `tone="covers"` draws it in the
- * covers yellow (the mock-up's covers chart).
+ * covers blue (the covers chart; no yellow anywhere in the app).
  */
 export function LineChart({
   data,

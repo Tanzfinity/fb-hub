@@ -183,7 +183,7 @@ describe("LineChart covers tone", () => {
     />,
   );
 
-  it("draws the line and its area in the yellow covers colour", () => {
+  it("draws the line and its area in the blue covers colour", () => {
     expect(html).toContain("stroke-chart-covers");
     expect(html).not.toContain("stroke-chart-line");
     expect(html).toContain('stop-color="var(--chart-covers)"');
