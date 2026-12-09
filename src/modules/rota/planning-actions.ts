@@ -189,12 +189,16 @@ export async function saveRotaSettings(_: ActionResult, fd: FormData) {
           availabilityNeedsApproval: z.boolean(),
           leaveYearStartMonth: z.coerce.number().int().min(1).max(12),
           defaultLeaveDays: z.coerce.number().min(0).max(60),
+          rolledUpHolidayPay: z.boolean(),
+          holidayPayPeriod: z.enum(["weekly", "monthly"]),
         })
         .safeParse({
           swapsNeedApproval: fd.get("swapsNeedApproval") === "on",
           availabilityNeedsApproval: fd.get("availabilityNeedsApproval") === "on",
           leaveYearStartMonth: fd.get("leaveYearStartMonth"),
           defaultLeaveDays: fd.get("defaultLeaveDays"),
+          rolledUpHolidayPay: fd.get("rolledUpHolidayPay") === "on",
+          holidayPayPeriod: fd.get("holidayPayPeriod") ?? "monthly",
         });
       if (!parsed.success) return invalidInput();
       const values = {
@@ -202,6 +206,8 @@ export async function saveRotaSettings(_: ActionResult, fd: FormData) {
         availability_needs_approval: parsed.data.availabilityNeedsApproval,
         leave_year_start_month: parsed.data.leaveYearStartMonth,
         default_leave_days: parsed.data.defaultLeaveDays,
+        rolled_up_holiday_pay: parsed.data.rolledUpHolidayPay,
+        holiday_pay_period: parsed.data.holidayPayPeriod,
       };
       const { data: existing } = await supabase
         .from("rota_settings")

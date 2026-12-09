@@ -13,7 +13,8 @@ import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, isoToLondonLocal, londonToday, nowMs } from "@/core/time";
 import { weekBounds } from "@/modules/rota/week";
-import { leaveBalance, leaveYear } from "@/modules/rota/planning";
+import { loadHolidayBalances } from "@/modules/rota/entitlement-data";
+import { HolidayBalanceView } from "@/modules/rota/components/holiday-balance";
 import { offerShift, takeShift, withdrawOffer } from "@/modules/rota/planning-actions";
 import { listTeam } from "@/core/people";
 import { paidMinutes } from "@/modules/time/attendance";
@@ -48,15 +49,8 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
   const from = weekBounds(today).startIso;
   const slug = ws.organisation.slug;
 
-  const { data: settingsRow } = await supabase
-    .from("rota_settings")
-    .select("leave_year_start_month, default_leave_days, leave_day_hours")
-    .eq("organisation_id", org)
-    .maybeSingle();
-  const startMonth = settingsRow?.leave_year_start_month ?? 1;
-  const year = leaveYear(today, startMonth);
   const timeOn = ws.enabledModules.has("time_attendance") && can(ws, "time.clock");
-  const [shifts, claims, locations, swaps, mine, yearLeave, team, myTime, pinStatus, removed] =
+  const [shifts, claims, locations, swaps, balances, team, myTime, pinStatus, removed] =
     await Promise.all([
       supabase
         .from("shifts")
@@ -86,19 +80,7 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
         .in("status", ["offered", "accepted"])
         .order("created_at", { ascending: false })
         .limit(30),
-      supabase
-        .from("rota_people")
-        .select("leave_days")
-        .eq("membership_id", ws.membershipId)
-        .maybeSingle(),
-      supabase
-        .from("leave_requests")
-        .select("kind, status, starts_on, ends_on, start_time, end_time")
-        .eq("organisation_id", org)
-        .eq("membership_id", ws.membershipId)
-        .eq("kind", "annual_leave")
-        .lte("starts_on", year.to)
-        .gte("ends_on", year.from),
+      loadHolidayBalances(supabase, org, [ws.membershipId], today).catch(() => new Map()),
       listTeam(ws),
       timeOn
         ? supabase
@@ -162,22 +144,7 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
       (w.to_membership_id === null || w.to_membership_id === ws.membershipId) &&
       shiftById.has(w.shift_id),
   );
-  const entitlement = Number(mine.data?.leave_days ?? settingsRow?.default_leave_days ?? 28);
-  const balance = leaveBalance({
-    today,
-    startMonth,
-    entitlement,
-    dayHours: Number(settingsRow?.leave_day_hours ?? 8),
-    requests: (yearLeave.data ?? []).map((l) => ({
-      kind: l.kind,
-      // A request waiting for the person's answer still counts as requested.
-      status: l.status === "clarification_requested" ? "pending" : l.status,
-      startsOn: l.starts_on,
-      endsOn: l.ends_on,
-      startTime: l.start_time,
-      endTime: l.end_time,
-    })),
-  });
+  const balance = balances.get(ws.membershipId) ?? null;
   const colleagues = team
     .filter((m) => m.membershipId !== ws.membershipId)
     .sort((a, b) => a.name.localeCompare(b.name, "en-GB"));
@@ -478,23 +445,10 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
       <Card>
         <CardHeader>
           <CardTitle>{trq("card.title")}</CardTitle>
-          <CardDescription>{trq("card.hint", { left: balance.left })}</CardDescription>
+          <CardDescription>{trq("card.hint")}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <dl className="grid grid-cols-3 gap-3 text-center">
-            {(
-              [
-                ["left", balance.left],
-                ["booked", balance.booked],
-                ["pending", balance.pending],
-              ] as const
-            ).map(([k, v]) => (
-              <div key={k} className="bg-surface-muted rounded-md p-3">
-                <dt className="text-muted-foreground text-xs">{trq(`balance.${k}`)}</dt>
-                <dd className="text-2xl font-bold tabular-nums">{v}</dd>
-              </div>
-            ))}
-          </dl>
+          <HolidayBalanceView balance={balance} idPrefix="me-balance" />
           <div className="grid gap-2 sm:grid-cols-2">
             <Link
               href={`/app/${slug}/requests?new=leave#leave`}

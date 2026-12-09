@@ -862,6 +862,7 @@ export type Database = {
         organisation_id: string; swaps_need_approval: boolean; leave_year_start_month: number;
         default_leave_days: number; updated_at: string; bank_holiday_region: string; leave_day_hours: number;
         availability_needs_approval: boolean; validation_rules: Json; covers_per_labour_hour: number | null;
+        rolled_up_holiday_pay: boolean; holiday_pay_period: "weekly" | "monthly";
       }>;
       rota_opening_hours: Tbl<{
         organisation_id: string; location_id: string; weekday: number; closed: boolean;
@@ -952,7 +953,8 @@ export type Database = {
       rota_people: Tbl<{
         membership_id: string; organisation_id: string; wtr_opt_out: boolean;
         opt_out_signed_on: string | null; contracted_hours: number | null; updated_at: string;
-        leave_days: number | null;
+        leave_days: number | null; holiday_basis: "fixed" | "irregular" | null;
+        working_days: number[] | null; leave_hours: number | null;
       }>;
       push_subscriptions: Tbl<{
         id: string; user_id: string; endpoint: string; p256dh: string; auth: string;
@@ -2200,6 +2202,35 @@ export type Database = {
           leave_pence: number;
           training_minutes: number;
           training_pence: number;
+          holiday_basis: "fixed" | "irregular" | "agency";
+          rolled_up_pence: number;
+          sick_days: number;
+          ssp_days: number;
+          ssp_estimate_pence: number | null;
+        }[];
+      };
+      leave_entitlement_facts: {
+        Args: { p_org: string; p_memberships: string[] };
+        Returns: { membership_id: string; facts: Json }[];
+      };
+      report_sick: {
+        Args: { p_org: string };
+        Returns: string;
+      };
+      set_sick_return: {
+        Args: { p_id: string; p_back_on: string };
+        Returns: undefined;
+      };
+      absence_report: {
+        Args: { p_org: string; p_from: string; p_to: string };
+        Returns: {
+          membership_id: string;
+          full_name: string;
+          leave_type_id: string;
+          type_name: string;
+          system_key: string | null;
+          occurrences: number;
+          days: number;
         }[];
       };
       payroll_checks: {

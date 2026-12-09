@@ -1,3 +1,5 @@
+import { isoToLondonLocal } from "@/core/time";
+
 /**
  * Timesheet calculations: paid time from clock times and breaks, and how each
  * entry compares with the rota. Pure functions, so they can be unit-tested.
@@ -85,13 +87,28 @@ export function entryFlags(
   return flags;
 }
 
-/** Published shifts that have started (by more than the grace period) with nobody clocked in. */
-export function noShows(shifts: Shift[], entries: Entry[], nowIso: string): Shift[] {
+/**
+ * Published shifts that have started (by more than the grace period) with nobody clocked in,
+ * leaving out people with approved leave or a recorded absence on the shift's (London) date.
+ */
+export function noShows(
+  shifts: Shift[],
+  entries: Entry[],
+  nowIso: string,
+  leave: { membershipId: string; startsOn: string; endsOn: string }[] = [],
+): Shift[] {
   const matched = new Set(entries.map((e) => e.shiftId).filter(Boolean));
+  const away = (s: Shift) => {
+    const day = isoToLondonLocal(s.startsAt).slice(0, 10);
+    return leave.some(
+      (l) => l.membershipId === s.membershipId && l.startsOn <= day && day <= l.endsOn,
+    );
+  };
   return shifts.filter(
     (s) =>
       s.membershipId &&
       !matched.has(s.id) &&
+      !away(s) &&
       minutesBetween(s.startsAt, nowIso) > NO_SHOW_AFTER_MINUTES &&
       // Someone may have clocked in without being matched (e.g. very early): look for overlap.
       !entries.some(

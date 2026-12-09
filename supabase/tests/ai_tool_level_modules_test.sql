@@ -1,8 +1,8 @@
 -- Taventra Hub · AI tool calls are recorded as "ok" only when the caller could have run the tool
 -- (stream U review, 10/12/2026). Besides the tool's permission, ai_run_tool_call() now checks
 -- the tool's modules (each switched on for the business) and its minimum workspace level,
--- worked out from the caller's permissions and assignments the way the code's
--- deriveDepartmentScope() does (src/core/ai/scope.ts). A refusal can always be recorded.
+-- worked out by the single level rule private.workspace_level() (20261210600200; it replaced
+-- private.ai_caller_level). A refusal can always be recorded.
 -- Self-rolling-back. success → "AI TOOL LEVEL MODULES TESTS PASSED (n/n)". Development database only.
 do $t$
 declare
@@ -57,18 +57,18 @@ begin
   end if;
   npass := npass + 1;
 
-  -- L2 The caller's level follows the code's rule: owner management, lead department, team member staff
+  -- L2 The caller's level follows the single rule: owner management, lead department, team member staff
   perform set_config('request.jwt.claims', c_o, true);
-  if private.ai_caller_level(org_a) is distinct from 'management' then
-    raise exception 'AI TOOL LEVEL MODULES TEST FAILED: L2 owner is %', private.ai_caller_level(org_a);
+  if private.workspace_level(org_a) is distinct from 'management' then
+    raise exception 'AI TOOL LEVEL MODULES TEST FAILED: L2 owner is %', private.workspace_level(org_a);
   end if;
   perform set_config('request.jwt.claims', c_l, true);
-  if private.ai_caller_level(org_a) is distinct from 'department' then
-    raise exception 'AI TOOL LEVEL MODULES TEST FAILED: L2 lead is %', private.ai_caller_level(org_a);
+  if private.workspace_level(org_a) is distinct from 'department' then
+    raise exception 'AI TOOL LEVEL MODULES TEST FAILED: L2 lead is %', private.workspace_level(org_a);
   end if;
   perform set_config('request.jwt.claims', c_s, true);
-  if private.ai_caller_level(org_a) is distinct from 'staff' then
-    raise exception 'AI TOOL LEVEL MODULES TEST FAILED: L2 team member is %', private.ai_caller_level(org_a);
+  if private.workspace_level(org_a) is distinct from 'staff' then
+    raise exception 'AI TOOL LEVEL MODULES TEST FAILED: L2 team member is %', private.workspace_level(org_a);
   end if;
   npass := npass + 1;
 
@@ -116,9 +116,10 @@ begin
   end if;
   npass := npass + 1;
 
-  -- L6 The level helper is not callable by signed-in people or anon
-  if has_function_privilege('authenticated', 'private.ai_caller_level(uuid)', 'execute')
-     or has_function_privilege('anon', 'private.ai_caller_level(uuid)', 'execute') then
+  -- L6 The old audit-only helper is gone, and anon cannot run the level rule (20261210600200:
+  -- private.workspace_level is invoker and describes only the caller, so signed-in people may run it)
+  if to_regprocedure('private.ai_caller_level(uuid)') is not null
+     or has_function_privilege('anon', 'private.workspace_level(uuid)', 'execute') then
     raise exception 'AI TOOL LEVEL MODULES TEST FAILED: L6 level helper is callable';
   end if;
   npass := npass + 1;

@@ -33,6 +33,7 @@ import {
   createTimesheetsFromRota,
 } from "@/modules/time/actions";
 import { loadTimesheetWeek } from "@/modules/time/data";
+import { recordNoShow } from "@/modules/rota/absence-actions";
 import { TableScroll } from "@/components/ui/table-scroll";
 import {
   Table,
@@ -199,13 +200,33 @@ export default async function TimesheetsPage({
                       </SubmitButton>
                     </ActionForm>
                   ) : null}
-                  {ws.enabledModules.has("rota") && can(ws, "rota.manage") ? (
-                    <Link
-                      href={`/app/${slug}/rota/leave`}
-                      className="text-primary text-sm font-semibold hover:underline"
-                    >
-                      {t("recordAbsence")}
-                    </Link>
+                  {ws.enabledModules.has("rota") &&
+                  can(ws, "rota.manage") &&
+                  s.membershipId &&
+                  s.membershipId !== ws.membershipId ? (
+                    <>
+                      <ActionForm action={recordNoShow}>
+                        <input type="hidden" name="orgSlug" value={slug} />
+                        <input type="hidden" name="membershipId" value={s.membershipId} />
+                        <input type="hidden" name="date" value={local(s.startsAt).slice(0, 10)} />
+                        <SubmitButton
+                          size="md"
+                          variant="secondary"
+                          aria-label={t("recordNoShowFor", {
+                            name: data.names.get(s.membershipId) ?? tr("someone"),
+                            date: formatDate(local(s.startsAt).slice(0, 10)),
+                          })}
+                        >
+                          {t("recordNoShow")}
+                        </SubmitButton>
+                      </ActionForm>
+                      <Link
+                        href={`/app/${slug}/rota/leave`}
+                        className="text-primary inline-flex min-h-11 items-center text-sm font-semibold hover:underline"
+                      >
+                        {t("recordAbsence")}
+                      </Link>
+                    </>
                   ) : null}
                 </span>
               </li>

@@ -79,7 +79,7 @@ export default async function RotaPlanningPage({
       supabase
         .from("rota_settings")
         .select(
-          "swaps_need_approval, availability_needs_approval, leave_year_start_month, default_leave_days, validation_rules, covers_per_labour_hour",
+          "swaps_need_approval, availability_needs_approval, leave_year_start_month, default_leave_days, rolled_up_holiday_pay, holiday_pay_period, validation_rules, covers_per_labour_hour",
         )
         .eq("organisation_id", org)
         .maybeSingle(),
@@ -109,6 +109,8 @@ export default async function RotaPlanningPage({
     availability_needs_approval: false,
     leave_year_start_month: 1,
     default_leave_days: 28,
+    rolled_up_holiday_pay: false,
+    holiday_pay_period: "monthly" as const,
   };
   const orgWide = can(ws, "locations.access_all");
   const rules = readRules(settings.data?.validation_rules);
@@ -307,6 +309,32 @@ export default async function RotaPlanningPage({
               </div>
               <p className="text-muted-foreground text-xs sm:col-span-2">
                 {t("settings.leaveHint")}
+              </p>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="pay-period">{t("settings.payPeriod")}</Label>
+                <Select
+                  id="pay-period"
+                  name="holidayPayPeriod"
+                  defaultValue={s.holiday_pay_period}
+                  aria-describedby="pay-period-hint"
+                >
+                  <option value="monthly">{t("settings.payPeriodMonthly")}</option>
+                  <option value="weekly">{t("settings.payPeriodWeekly")}</option>
+                </Select>
+                <p id="pay-period-hint" className="text-muted-foreground text-xs">
+                  {t("settings.payPeriodHint")}
+                </p>
+              </div>
+              <CheckboxTile
+                name="rolledUpHolidayPay"
+                value="on"
+                label={t("settings.rolledUp")}
+                hint={t("settings.rolledUpHint")}
+                defaultChecked={s.rolled_up_holiday_pay}
+                className="sm:col-span-2"
+              />
+              <p className="text-muted-foreground text-xs sm:col-span-2">
+                {t("settings.holidayAccuracy")}
               </p>
               {orgWide ? (
                 <SubmitButton size="md" className="sm:justify-self-start">

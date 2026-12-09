@@ -4,8 +4,10 @@ import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
 import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
 import { addDays, londonToday } from "@/core/time";
+import { daysInside } from "./planning";
+import { leaveTaken, normalDayHours } from "./entitlement";
+import { loadHolidayBalances } from "./entitlement-data";
 import { recordWarnings } from "./leave-warnings";
-import { daysInside, leaveBalance, leaveYear } from "./planning";
 import { needsConfirm, type RecordWarnings } from "./requests/logic";
 import { londonParts, workedHours } from "./working-time";
 
@@ -58,7 +60,7 @@ export type LeavePreview = {
   hoursPerDay: number;
   /** Department of the first overlapping shift, if any. */
   departmentId: string | null;
-  /** Set for types that use the holiday allowance. */
+  /** Set for types that use the holiday allowance (in hours; none for agency or rolled-up pay). */
   balance: {
     entitlement: number;
     booked: number;
@@ -73,6 +75,8 @@ export type LeavePreview = {
 
 const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 const round = (n: number) => Math.round(n * 100) / 100;
+const num = (v: number | string | null | undefined) =>
+  v === null || v === undefined ? null : Number(v);
 
 /** Step 2's facts: overlapping shifts, the balance and sensible defaults. */
 export async function previewLeave(input: z.input<typeof whenSchema>): Promise<ActionResult> {
@@ -84,7 +88,7 @@ export async function previewLeave(input: z.input<typeof whenSchema>): Promise<A
       if (!parsed.success) throw new ActionError(t("errors.when"));
       const d = parsed.data;
       const org = ws.organisation.id;
-      const [warnings, type, shifts, settings, person, assignment] = await Promise.all([
+      const [warnings, type, shifts, settings, workingDays, assignment, bank] = await Promise.all([
         recordWarnings(supabase, {
           org,
           membershipId: d.membershipId,
@@ -95,7 +99,7 @@ export async function previewLeave(input: z.input<typeof whenSchema>): Promise<A
         }),
         supabase
           .from("leave_types")
-          .select("uses_allowance, archived_at")
+          .select("uses_allowance, archived_at, system_key")
           .eq("id", d.typeId)
           .eq("organisation_id", org)
           .maybeSingle(),
@@ -112,12 +116,12 @@ export async function previewLeave(input: z.input<typeof whenSchema>): Promise<A
           .limit(1000),
         supabase
           .from("rota_settings")
-          .select("leave_year_start_month, default_leave_days, leave_day_hours")
+          .select("leave_day_hours")
           .eq("organisation_id", org)
           .maybeSingle(),
         supabase
           .from("rota_people")
-          .select("leave_days")
+          .select("contracted_hours, working_days")
           .eq("membership_id", d.membershipId)
           .maybeSingle(),
         supabase
@@ -128,8 +132,14 @@ export async function previewLeave(input: z.input<typeof whenSchema>): Promise<A
           .order("is_primary", { ascending: false })
           .limit(1)
           .maybeSingle(),
+        supabase
+          .from("bank_holidays")
+          .select("holiday_on")
+          .eq("organisation_id", org)
+          .gte("holiday_on", d.startsOn)
+          .lte("holiday_on", d.endsOn),
       ]);
-      for (const r of [type, shifts, settings, person, assignment]) {
+      for (const r of [type, shifts, settings, workingDays, assignment, bank]) {
         if (r.error) await throwDbError(r.error);
       }
       if (!type.data || type.data.archived_at) return invalidInput();
@@ -172,48 +182,49 @@ export async function previewLeave(input: z.input<typeof whenSchema>): Promise<A
         }));
 
       const days = daysInside(d.startsOn, d.endsOn, d.startsOn, d.endsOn);
-      const dayHours = Number(settings.data?.leave_day_hours ?? 8);
+      // The person's normal day: contracted hours ÷ days worked a week, else the business's.
+      const dayHours = normalDayHours({
+        contractedHours: num(workingDays.data?.contracted_hours),
+        workingDays: workingDays.data?.working_days ?? null,
+        orgDayHours: num(settings.data?.leave_day_hours),
+      });
       const hoursPerDay =
         d.startTime !== null ? round((minutes(d.endTime!) - minutes(d.startTime)) / 60) : dayHours;
 
       let balance: LeavePreview["balance"] = null;
       if (type.data.uses_allowance) {
         const today = londonToday();
-        const startMonth = settings.data?.leave_year_start_month ?? 1;
-        const year = leaveYear(today, startMonth);
-        const { data: taken, error } = await supabase
-          .from("leave_requests")
-          .select("kind, status, starts_on, ends_on, start_time, end_time")
-          .eq("organisation_id", org)
-          .eq("membership_id", d.membershipId)
-          .eq("kind", "annual_leave")
-          .lte("starts_on", year.to)
-          .gte("ends_on", year.from)
-          .limit(1000);
-        if (error) await throwDbError(error);
-        const b = leaveBalance({
-          today,
-          startMonth,
-          entitlement: Number(person.data?.leave_days ?? settings.data?.default_leave_days ?? 28),
-          dayHours,
-          requests: (taken ?? []).map((l) => ({
-            kind: l.kind,
-            status: l.status,
-            startsOn: l.starts_on,
-            endsOn: l.ends_on,
-            startTime: l.start_time,
-            endTime: l.end_time,
-          })),
-        });
-        const part = d.startTime !== null ? round(hoursPerDay / dayHours) : 1;
-        const asked = daysInside(d.startsOn, d.endsOn, year.from, year.to) * part;
-        balance = {
-          entitlement: b.entitlement,
-          booked: b.booked,
-          pending: b.pending,
-          left: b.left,
-          after: round(b.left - b.pending - asked),
-        };
+        const b = (
+          await loadHolidayBalances(supabase, org, [d.membershipId], today).catch(() => new Map())
+        ).get(d.membershipId);
+        if (b?.hasBalance) {
+          // This leave, counted the same way as the balance and payroll (normal working days,
+          // bank holidays on them included).
+          const asked = leaveTaken({
+            year: { from: b.from, to: b.to },
+            workingDays: workingDays.data?.working_days ?? null,
+            dayHours: b.dayHours ?? dayHours,
+            requests: [
+              {
+                kind: "annual_leave",
+                status: "pending",
+                startsOn: d.startsOn,
+                endsOn: d.endsOn,
+                startTime: d.startTime,
+                endTime: d.endTime,
+                hoursPerDay: null,
+                bankHolidayType: type.data.system_key === "bank_holiday",
+              },
+            ],
+          }).pendingHours;
+          balance = {
+            entitlement: b.entitlementHours,
+            booked: b.bookedHours,
+            pending: b.pendingHours,
+            left: b.leftHours,
+            after: round(b.leftHours - b.pendingHours - asked),
+          };
+        }
       }
 
       const preview: LeavePreview = {

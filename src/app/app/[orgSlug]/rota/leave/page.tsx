@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, UserX } from "lucide-react";
+import Link from "@/components/ui/link";
+import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/form-controls";
@@ -55,6 +57,7 @@ export default async function RotaLeavePage({ params }: PageProps<"/app/[orgSlug
   if (!can(ws, "rota.manage")) notFound();
   const t = await getTranslations("rota.leave");
   const tr = await getTranslations("rota");
+  const ta = await getTranslations("absence.report");
   const supabase = await createClient();
   const org = ws.organisation.id;
   const slug = ws.organisation.slug;
@@ -206,6 +209,14 @@ export default async function RotaLeavePage({ params }: PageProps<"/app/[orgSlug
         title={t("title")}
         description={t("description")}
         back={{ href: `/app/${slug}/rota`, label: tr("backToRota") }}
+        actions={
+          <Button asChild variant="secondary">
+            <Link href={`/app/${slug}/rota/absence`}>
+              <UserX aria-hidden />
+              {ta("open")}
+            </Link>
+          </Button>
+        }
       />
 
       <Card>

@@ -245,6 +245,9 @@ export default async function PayPage({
                           <TableHead>{t("payroll.leaveHours")}</TableHead>
                           <TableHead>{t("payroll.rate")}</TableHead>
                           <TableHead>{t("payroll.gross")}</TableHead>
+                          <TableHead>{t("payroll.holiday")}</TableHead>
+                          <TableHead>{t("payroll.sickDays")}</TableHead>
+                          <TableHead>{t("payroll.ssp")}</TableHead>
                           <TableHead>{t("payroll.unapproved")}</TableHead>
                         </tr>
                       </TableHeader>
@@ -272,6 +275,22 @@ export default async function PayPage({
                                 ? formatPence(r.grossPence + r.leavePence)
                                 : "—"}
                             </TableCell>
+                            <TableCell>
+                              {t(`payroll.basis.${r.holidayBasis}`)}
+                              {r.rolledUpPence ? (
+                                <span className="text-muted-foreground block text-xs">
+                                  {t("payroll.rolledUp", { amount: formatPence(r.rolledUpPence) })}
+                                </span>
+                              ) : null}
+                            </TableCell>
+                            <TableCell>{r.sickDays || "—"}</TableCell>
+                            <TableCell>
+                              {r.sspEstimatePence !== null
+                                ? formatPence(r.sspEstimatePence)
+                                : r.sickDays
+                                  ? t("payroll.sspNone")
+                                  : "—"}
+                            </TableCell>
                             <TableCell>{r.unapproved || ""}</TableCell>
                           </TableRow>
                         ))}
@@ -297,6 +316,8 @@ export default async function PayPage({
               )
             ) : null}
             <p className="text-muted-foreground text-xs">{t("payroll.disclaimer")}</p>
+            <p className="text-muted-foreground text-xs">{t("payroll.holidayNote")}</p>
+            <p className="text-muted-foreground text-xs">{t("payroll.sspNote")}</p>
           </CardContent>
         </Card>
       ) : null}

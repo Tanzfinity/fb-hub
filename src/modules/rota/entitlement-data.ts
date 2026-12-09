@@ -1,0 +1,85 @@
+import "server-only";
+import type { Supabase } from "@/core/server-action";
+import {
+  holidayBalance,
+  type ContractPeriod,
+  type EntitlementFacts,
+  type HolidayBalance,
+  type PayPeriod,
+  type TakenRequest,
+} from "./entitlement";
+
+type RawFacts = {
+  membershipId: string;
+  employmentType: string | null;
+  basisOverride: "fixed" | "irregular" | null;
+  workingDays: number[] | null;
+  contractedHours: number | string | null;
+  orgDayHours: number | string | null;
+  defaultLeaveDays: number | string | null;
+  leaveYearStartMonth: number | null;
+  leaveHoursOverride: number | string | null;
+  rolledUpChanges: { from: string; on: boolean }[] | null;
+  payPeriod: PayPeriod | null;
+  startsOn: string | null;
+  endsOn: string | null;
+  contracts:
+    | (Omit<ContractPeriod, "contractedHours"> & { contractedHours: number | string | null })[]
+    | null;
+  bankHolidays: string[] | null;
+  workedDays: { date: string; minutes: number }[] | null;
+  requests: (Omit<TakenRequest, "hoursPerDay"> & { hoursPerDay: number | string | null })[] | null;
+};
+
+const num = (v: number | string | null | undefined) =>
+  v === null || v === undefined ? null : Number(v);
+
+/** The database's facts (public.leave_entitlement_facts) as the calculation's input. */
+export function toFacts(raw: RawFacts): EntitlementFacts {
+  return {
+    membershipId: raw.membershipId,
+    employmentType: raw.employmentType,
+    basisOverride: raw.basisOverride,
+    workingDays: raw.workingDays,
+    contractedHours: num(raw.contractedHours),
+    orgDayHours: num(raw.orgDayHours),
+    defaultLeaveDays: num(raw.defaultLeaveDays) ?? 28,
+    leaveYearStartMonth: raw.leaveYearStartMonth ?? 1,
+    leaveHoursOverride: num(raw.leaveHoursOverride),
+    rolledUpChanges: raw.rolledUpChanges ?? [],
+    payPeriod: raw.payPeriod ?? "monthly",
+    startsOn: raw.startsOn ?? null,
+    endsOn: raw.endsOn ?? null,
+    contracts: (raw.contracts ?? []).map((c) => ({
+      ...c,
+      contractedHours: num(c.contractedHours),
+    })),
+    bankHolidays: raw.bankHolidays ?? [],
+    workedDays: raw.workedDays ?? [],
+    requests: (raw.requests ?? []).map((r) => ({ ...r, hoursPerDay: num(r.hoursPerDay) })),
+  };
+}
+
+/**
+ * Holiday balances for these people (only those the caller may see: themselves, or people
+ * they manage in their departments). Missing people are simply not in the map. A failed
+ * batch is thrown (review C, minor 11), so a page shows its error rather than no balances.
+ */
+export async function loadHolidayBalances(
+  supabase: Supabase,
+  orgId: string,
+  membershipIds: string[],
+  today: string,
+): Promise<Map<string, HolidayBalance>> {
+  const out = new Map<string, HolidayBalance>();
+  for (let i = 0; i < membershipIds.length; i += 500) {
+    const { data, error } = await supabase.rpc("leave_entitlement_facts", {
+      p_org: orgId,
+      p_memberships: membershipIds.slice(i, i + 500),
+    });
+    if (error) throw new Error(`Holiday balances could not be loaded (${error.code ?? "error"}).`);
+    for (const row of data ?? [])
+      out.set(row.membership_id, holidayBalance(toFacts(row.facts as RawFacts), today));
+  }
+  return out;
+}

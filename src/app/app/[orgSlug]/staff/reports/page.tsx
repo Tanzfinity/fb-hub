@@ -23,7 +23,9 @@ import {
   londonLocalToIso,
   londonToday,
 } from "@/core/time";
-import { leaveBalance, leaveYear } from "@/modules/rota/planning";
+import { leaveYear } from "@/modules/rota/planning";
+import { loadHolidayBalances } from "@/modules/rota/entitlement-data";
+import type { HolidayBalance } from "@/modules/rota/entitlement";
 import { attendancePatterns, expiringCertificates, overtimeWeeks } from "@/modules/rota/reports";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { TableScroll } from "@/components/ui/table-scroll";
@@ -90,7 +92,6 @@ export default async function WorkforceReportsPage({
     profiles,
     certs,
     rotaSettings,
-    rotaPeople,
     locations,
     departments,
     training,
@@ -166,12 +167,9 @@ export default async function WorkforceReportsPage({
     access.leave
       ? supabase
           .from("rota_settings")
-          .select("leave_year_start_month, default_leave_days, leave_day_hours")
+          .select("leave_year_start_month")
           .eq("organisation_id", org)
           .maybeSingle()
-      : none,
-    access.leave
-      ? supabase.from("rota_people").select("membership_id, leave_days").eq("organisation_id", org)
       : none,
     supabase.from("locations").select("id, name").eq("organisation_id", org),
     supabase.from("departments").select("id, name").eq("organisation_id", org),
@@ -180,34 +178,21 @@ export default async function WorkforceReportsPage({
       : none,
   ]);
 
-  // Leave balances need the organisation's leave year, so they come second.
+  // Leave balances by contract type (hours) need the team, so they come second.
   const startMonth = rotaSettings.data?.leave_year_start_month ?? 1;
   const year = access.leave ? leaveYear(today, startMonth) : { from: yearFrom, to: yearTo };
-  // A whole business over a whole leave year can pass 1,000 rows: read every page.
-  const leaveRes = access.leave
-    ? await fetchAll((a, b) =>
-        supabase
-          .from("leave_requests")
-          .select("membership_id, kind, status, starts_on, ends_on, start_time, end_time")
-          .eq("organisation_id", org)
-          .in("status", ["approved", "pending", "clarification_requested"])
-          .lte("starts_on", year.to)
-          .gte("ends_on", year.from)
-          .order("starts_on")
-          .order("id")
-          .range(a, b),
-      )
-    : {
-        data: [] as {
-          membership_id: string;
-          kind: string;
-          status: string;
-          starts_on: string;
-          ends_on: string;
-          start_time: string | null;
-          end_time: string | null;
-        }[],
-      };
+  let holidayFailed = false;
+  const holiday = access.leave
+    ? await loadHolidayBalances(
+        supabase,
+        org,
+        team.map((m) => m.membershipId),
+        today,
+      ).catch(() => {
+        holidayFailed = true;
+        return new Map<string, HolidayBalance>();
+      })
+    : new Map<string, HolidayBalance>();
 
   const nameOf = new Map(team.map((m) => [m.membershipId, m.name]));
   const place = new Map((locations.data ?? []).map((l) => [l.id, l.name]));
@@ -227,32 +212,17 @@ export default async function WorkforceReportsPage({
   ]);
   const profileOf = new Map((profiles.data ?? []).map((p) => [p.membership_id, p]));
   const joinedOf = new Map((joiners.data ?? []).map((j) => [j.id, j.joined_at]));
-  const entitlementOf = new Map(
-    (rotaPeople.data ?? []).map((p) => [p.membership_id, p.leave_days]),
-  );
-  const defaultDays = Number(rotaSettings.data?.default_leave_days ?? 28);
   const balances = access.leave
     ? team
-        .map((m) => ({
-          name: m.name,
-          ...leaveBalance({
-            today,
-            startMonth,
-            entitlement: Number(entitlementOf.get(m.membershipId) ?? defaultDays),
-            dayHours: Number(rotaSettings.data?.leave_day_hours ?? 8),
-            requests: (leaveRes.data ?? [])
-              .filter((l) => l.membership_id === m.membershipId)
-              .map((l) => ({
-                kind: l.kind,
-                status: l.status,
-                startsOn: l.starts_on,
-                endsOn: l.ends_on,
-                startTime: l.start_time,
-                endTime: l.end_time,
-              })),
-          }),
-        }))
-        .sort((a, b) => a.left - b.left)
+        .flatMap((m) => {
+          const b = holiday.get(m.membershipId);
+          return b ? [{ id: m.membershipId, name: m.name, b }] : [];
+        })
+        .sort(
+          (x, y) =>
+            (x.b.hasBalance ? x.b.leftHours : Infinity) -
+              (y.b.hasBalance ? y.b.leftHours : Infinity) || x.name.localeCompare(y.name, "en-GB"),
+        )
     : [];
   const shiftWhen = (changes: unknown) => {
     const c = (changes ?? {}) as Record<string, unknown>;
@@ -681,14 +651,17 @@ export default async function WorkforceReportsPage({
             <CardDescription>
               {t("leave.description", { from: formatDate(year.from), to: formatDate(year.to) })}
             </CardDescription>
+            <p className="text-muted-foreground text-xs">{t("leave.accuracy")}</p>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex flex-col gap-3">
+            {holidayFailed ? <Alert tone="danger">{t("leave.failed")}</Alert> : null}
             <TableScroll>
-              <Table className="min-w-[480px]">
+              <Table className="min-w-[560px]">
                 <caption className="sr-only">{t("leave.title")}</caption>
                 <TableHeader>
                   <tr>
                     <TableHead>{t("person")}</TableHead>
+                    <TableHead>{t("leave.basis")}</TableHead>
                     <TableHead className="text-right">{t("leave.entitlement")}</TableHead>
                     <TableHead className="text-right">{t("leave.booked")}</TableHead>
                     <TableHead className="text-right">{t("leave.pending")}</TableHead>
@@ -696,15 +669,40 @@ export default async function WorkforceReportsPage({
                   </tr>
                 </TableHeader>
                 <TableBody className="tabular-nums">
-                  {balances.map((b) => (
-                    <TableRow key={b.name}>
-                      <TableCell>{b.name}</TableCell>
-                      <TableCell className="text-right">{b.entitlement}</TableCell>
-                      <TableCell className="text-right">{b.booked}</TableCell>
-                      <TableCell className="text-right">{b.pending}</TableCell>
-                      <TableCell className="text-right font-semibold">
-                        {b.left < 0 ? <Badge tone="warning">{b.left}</Badge> : b.left}
-                      </TableCell>
+                  {balances.map(({ id, name, b }) => (
+                    <TableRow key={id}>
+                      <TableCell>{name}</TableCell>
+                      <TableCell>{t(`leave.bases.${b.basis}`)}</TableCell>
+                      {b.hasBalance ? (
+                        <>
+                          <TableCell className="text-right">
+                            {t("leave.hours", { n: b.entitlementHours })}
+                            {b.manual ? ` (${t("leave.manual")})` : ""}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            {t("leave.hours", { n: b.bookedHours })}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            {t("leave.hours", { n: b.pendingHours })}
+                          </TableCell>
+                          <TableCell className="text-right font-semibold">
+                            {b.leftHours < 0 ? (
+                              <Badge tone="warning">{t("leave.hours", { n: b.leftHours })}</Badge>
+                            ) : (
+                              t("leave.hours", { n: b.leftHours })
+                            )}
+                            {b.leftDays !== null ? (
+                              <span className="text-muted-foreground block text-xs font-normal">
+                                {t("leave.days", { n: b.leftDays })}
+                              </span>
+                            ) : null}
+                          </TableCell>
+                        </>
+                      ) : (
+                        <TableCell colSpan={4} className="text-muted-foreground">
+                          {t(`leave.none.${b.reason}`)}
+                        </TableCell>
+                      )}
                     </TableRow>
                   ))}
                 </TableBody>

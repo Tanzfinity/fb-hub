@@ -15,6 +15,8 @@ export type RequestableType = {
   usesAllowance: boolean;
   reasonRequired: boolean;
   reasonPrompt: string | null;
+  /** Unpaid types are labelled "Not paid". */
+  notPaid?: boolean;
 };
 
 /** Staff: ask for holiday or another type of leave, for whole days or part of one day. */
@@ -62,15 +64,18 @@ export function LeaveRequestForm({
         >
           {types.map((k) => (
             <option key={k.id} value={k.id}>
-              {k.name}
+              {k.notPaid ? `${k.name} (${t("notPaid")})` : k.name}
             </option>
           ))}
         </Select>
         <p id="lr-type-hint" className="text-muted-foreground text-xs">
           {[
+            type?.notPaid ? t("notPaidHint") : null,
             type?.needsApproval ? t("needsApproval") : t("noApproval"),
             type?.usesAllowance ? t("usesAllowance") : t("noAllowance"),
-          ].join(" ")}
+          ]
+            .filter(Boolean)
+            .join(" ")}
         </p>
       </div>
       <ChoiceTiles

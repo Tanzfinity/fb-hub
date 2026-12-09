@@ -45,6 +45,8 @@ export type Workspace = {
   jobPositions: JobPositionSummary[];
   /** Management, department or staff experience (presentation only; see workspace-level.ts). */
   workspaceLevel: WorkspaceLevel;
+  /** False when `workspaceLevel` is the app's fallback (the database has no level rule yet). */
+  workspaceLevelFromDatabase: boolean;
 };
 
 export type JobPositionSummary = { id: string; name: string };
@@ -108,6 +110,7 @@ export const getWorkspace = cache(async (slug: string): Promise<Workspace> => {
     workspaceLevel: isWorkspaceLevel(ctx.workspace_level)
       ? ctx.workspace_level
       : fallbackWorkspaceLevel(new Set(ctx.permissions)),
+    workspaceLevelFromDatabase: isWorkspaceLevel(ctx.workspace_level),
   };
 });
 
@@ -184,9 +187,10 @@ export function isFrontline(workspace: Workspace): boolean {
 }
 
 /**
- * Which workspace the person gets: management, department or staff. Worked out in SQL from
- * permissions and assignments (never role names). Presentation only — RLS and server actions
- * enforce access. isFrontline() is unchanged; a person it calls frontline is always "staff" here.
+ * Which workspace the person gets: management, department or staff. The single rule
+ * private.workspace_level() in SQL, from permissions and assignments (never role names); see
+ * workspace-level.ts. Presentation only — RLS and server actions enforce access. isFrontline()
+ * is a separate menu rule (Settings and team-lead keys) and does not decide the level.
  */
 export function workspaceLevel(workspace: Workspace): WorkspaceLevel {
   return workspace.workspaceLevel;
