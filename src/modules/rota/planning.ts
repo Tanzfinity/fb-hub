@@ -149,7 +149,8 @@ export function rankCandidates(input: {
       blockers.push("leave");
     if (
       input.unavailable.some((u) => {
-        if (u.membershipId !== person || (u.weekday !== null && u.weekday !== day.weekday)) return false;
+        if (u.membershipId !== person || (u.weekday !== null && u.weekday !== day.weekday))
+          return false;
         if (!inRange(day.date, u.startsOn, u.endsOn)) return false;
         if (!u.startTime || !u.endTime) return true;
         return day.minutes < minutesOf(u.endTime) && endMinutes > minutesOf(u.startTime);

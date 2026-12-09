@@ -161,7 +161,8 @@ export function workingTimeWarnings(input: {
         out.push({ kind: "on_leave", membershipId: person, shiftId: s.id });
       }
       const clash = input.unavailable.some((u) => {
-        if (u.membershipId !== person || (u.weekday !== null && u.weekday !== weekday)) return false;
+        if (u.membershipId !== person || (u.weekday !== null && u.weekday !== weekday))
+          return false;
         if ((u.startsOn && date < u.startsOn) || (u.endsOn && date > u.endsOn)) return false;
         if (!u.startTime || !u.endTime) return true;
         const from = Number(u.startTime.slice(0, 2)) * 60 + Number(u.startTime.slice(3, 5));
