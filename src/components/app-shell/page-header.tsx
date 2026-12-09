@@ -24,7 +24,8 @@ export function PageHeader({
       {back ? (
         <Link
           href={back.href}
-          className="text-accent-text flex items-center gap-1 self-start text-sm font-semibold hover:underline"
+          // 44px tall to tap; the negative margin keeps the header's spacing as it was.
+          className="text-accent-text -my-3 inline-flex min-h-11 items-center gap-1 self-start text-sm font-semibold hover:underline"
         >
           <ArrowLeft className="size-4" aria-hidden />
           {back.label}

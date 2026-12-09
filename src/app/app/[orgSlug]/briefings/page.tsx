@@ -6,7 +6,8 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { Button } from "@/components/ui/button";
 import { HeroCard } from "@/components/ui/hero-card";
 import { ListRow, ListRows } from "@/components/ui/list-row";
-import { Badge, EmptyState } from "@/components/ui/feedback";
+import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { allLoaded, firstToRead, unreadBriefings } from "@/core/hero-figures";
@@ -65,11 +66,12 @@ export default async function BriefingsPage({ params }: PageProps<"/app/[orgSlug
   // Without both reads the figure would be wrong ("read every briefing", or all unread).
   const heroShown = allLoaded([briefingsRes, mineRes]);
   const first = firstToRead(toRead, today);
+  // Without my confirmations, "To read" and "Read" would be guesses: the rows show neither.
+  const readKnown = !mineRes.error;
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={ws.organisation.name}
         title={t("title")}
         description={publisher ? t("descriptionManager") : t("descriptionStaff")}
         actions={
@@ -96,18 +98,18 @@ export default async function BriefingsPage({ params }: PageProps<"/app/[orgSlug
       ) : null}
       {/* The hero's arrow goes to #briefings, so the anchor wraps the lists and the empty state alike. */}
       <div id="briefings" className="flex scroll-mt-24 flex-col gap-6">
-        {groups.length === 0 ? (
+        {briefingsRes.error ? (
+          <Alert tone="danger">{t("loadError")}</Alert>
+        ) : groups.length === 0 ? (
           <EmptyState icon={Megaphone} title={t("none")} body={t("noneBody")} />
         ) : (
           groups.map((g) => (
             <section key={g.key} aria-labelledby={`group-${g.key}`} className="flex flex-col gap-3">
-              <h2 id={`group-${g.key}`} className="text-lg font-extrabold tracking-tight">
-                {t(`groups.${g.key}`)}
-              </h2>
+              <SectionHeading id={`group-${g.key}`} title={t(`groups.${g.key}`)} />
               <ListRows>
                 {g.items.map((b) => {
                   // The same rule as the hero: authors cannot confirm their own briefings.
-                  const unread = toRead.includes(b);
+                  const unread = readKnown && toRead.includes(b);
                   return (
                     <ListRow
                       key={b.id}
@@ -122,7 +124,7 @@ export default async function BriefingsPage({ params }: PageProps<"/app/[orgSlug
                         .filter(Boolean)
                         .join(" · ")}
                       trailing={
-                        b.requires_ack ? (
+                        b.requires_ack && readKnown ? (
                           unread ? (
                             <Badge tone="warning">{t("unread")}</Badge>
                           ) : (
