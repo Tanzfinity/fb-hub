@@ -26,11 +26,11 @@ Not touched (another stream, `agent/leave-requests-v3`): `record_leave`, the ove
 ## Slices (test first in each)
 
 1. Pure logic `src/modules/rota/entitlement.ts` with Vitest: basis, normal day, fixed entitlement, accrual rounding and cap, leave taken on working days, balance summary.
-2. Database 500000–500200: contract fields and settings, helpers, `leave_day_hours`, `paid_leave_days`, `leave_entitlement_facts`; SQL suite `leave_contracts_test.sql` (isolation, roles, anon, no direct writes).
-3. Database 500300: absence types (seed and careful migration).
-4. Database 500400: sick reports (`leave_before_write` minimal change, `report_sick`, `set_sick_return`).
-5. Database 500500–500600: SSP rates and `payroll_export` (basis, rolled-up pay, sick days, SSP estimate).
-6. Database 500700: `absence_report`.
+2. Database 500000–500100: contract fields and settings, helpers, `leave_day_hours`, `paid_leave_days`, `leave_entitlement_facts`; SQL suite `leave_contracts_test.sql` (isolation, roles, anon, no direct writes).
+3. Database 500200: absence types (seed and careful migration).
+4. Database 500300: sick reports (`leave_before_write` minimal change, `report_sick`, `set_sick_return`).
+5. Database 500400–500500: SSP rates and `payroll_export` (basis, rolled-up pay, sick days, SSP estimate).
+6. Database 500600: `absence_report`.
 7. UI: balances in hours (and days), rota people form, rota settings, "Not paid", "I'm off sick today", one-tap no-show, payroll page and CSV, absence report page; en-GB strings; 360 px and 1280 px, light and dark, axe.
 8. Docs: CHANGELOG, DATABASE_SCHEMA (Not applied), SECURITY, COMPLIANCE_CHECKLIST §17, CLAUDE.md suite list.
 

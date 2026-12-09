@@ -294,6 +294,14 @@ Suite `leave_requests_v2_test.sql` (32/32, local PostgreSQL 16).
 - **Manager-recorded leave (v3).** `record_leave` and `record_leave_with_shifts` run the staff overlap check under the same advisory lock (V28). `leave_record_warnings` (rota managers in scope, never themselves) reports unavailability and department cover. The server actions refuse to record while a warning is unconfirmed; the database blocks only the overlap (V29, V30).
 - **Notifications** go only to `private.leave_request_managers` (rota managers in the person's departments or locations); their titles say "leave", not the type.
 
+## 1ah. Holiday by contract, sickness and absence (10/12/2026; not applied to the live database)
+Suite `leave_contracts_test.sql` (15/15, local PostgreSQL 16).
+- **Contract fields** (`rota_people.holiday_basis`, `working_days`, `leave_hours`; `rota_settings.rolled_up_holiday_pay`, `holiday_pay_period`) are column-granted and written under the existing rota-manager policies; staff cannot change them (LC1).
+- **Entitlement facts** come from one definer function, `leave_entitlement_facts` (`search_path = ''`): the caller themselves, or rota managers over people in `private.rls_manageable_members('rota.manage')`; other departments, other businesses and anon get nothing (LC3). It returns hours and dates, never pay.
+- **Sick reports.** `report_sick` writes through the normal staff insert, so the `leave_before_write` checks and notifications apply; the trigger allows the manager-only sick type only when the function's transaction flag is set, and always makes it pending. `set_sick_return` (the person, or a manager who can manage them, never their own) may change only `ends_on` of an open or approved sick record, under the per-person lock and overlap check (LC9–LC10). No reason, note or health field is accepted.
+- **Pay figures** (`payroll_export` holiday basis, rolled-up holiday pay, sick days and SSP estimate) stay behind `pay.manage` and an `aal2` session in the business itself (LC14). `private.statutory_pay_rates` has RLS on and no grants (LC13).
+- **Absence report.** `absence_report` needs `rota.manage`, returns only people in the departments the caller manages (set-based helper), never the caller, approved records only, at most 366 days, and no score (LC15).
+
 ## 1ab. Security and performance review (Phase 8B, 04–05/12/2026)
 An internal review, not a penetration test: it checks the rules in §2 across the whole product, and it is no substitute for an independent test before scale.
 
