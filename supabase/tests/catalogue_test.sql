@@ -9,7 +9,7 @@ declare
   -- The only privileged functions anonymous visitors may call (public pages):
   -- invitation lookup, Request access, the clock-in tablet, and the integration webhook
   -- intake (signature checked inside; 20261209400200).
-  anon_ok text[] := array['get_invitation', 'request_access', 'access_challenge', 'kiosk_info', 'kiosk_clock',
+  anon_ok text[] := array['get_invitation', 'request_access', 'access_challenge', 'kiosk_info', 'kiosk_clock', 'kiosk_identify',
                              'integration_webhook_intake'];
   -- Public tables with RLS on and deliberately no policy (reached only through functions).
   no_policy_ok text[] := array['clock_pins'];

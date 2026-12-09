@@ -5,7 +5,7 @@ do $t$
 declare
   ua uuid := gen_random_uuid(); us uuid := gen_random_uuid(); ut uuid := gen_random_uuid(); ub uuid := gen_random_uuid();
   sfx text := substr(md5(random()::text), 1, 8);
-  org_a uuid; org_b uuid; loc uuid; loc2 uuid; ms uuid; mt uuid; code text; kiosk text; entry uuid;
+  org_a uuid; org_b uuid; loc uuid; loc2 uuid; ms uuid; mt uuid; code text; kiosk text; entry uuid; pin_t text; pin_s text;
   r jsonb; n int; ok boolean; passed int := 0;
   c_a text := json_build_object('sub', ua, 'role', 'authenticated')::text;
   c_s text := json_build_object('sub', us, 'role', 'authenticated')::text;
@@ -130,35 +130,28 @@ begin
   delete from public.time_entries where membership_id = ms and clock_out_at is null;
   passed := passed + 1;
 
-  -- T6 Tablet: needs the link and the person's PIN; wrong PINs lock after five tries
+  -- T6 Tablet: no names before a PIN; the system-issued PIN clocks in; five wrong PINs pause the tablet
   perform set_config('request.jwt.claims', c_t, true);
   set local role authenticated;
-  perform public.set_clock_pin(org_a, '2580');
-  ok := false;
-  begin perform public.set_clock_pin(org_a, '1111');
-  exception when raise_exception then ok := true; end;
-  if not ok then raise exception 'TIME TEST FAILED: T6 weak PIN accepted'; end if;
+  pin_t := public.my_clock_pin(org_a);
+  perform set_config('request.jwt.claims', c_s, true);
+  pin_s := public.my_clock_pin(org_a);
   reset role;
+  if pin_t !~ '^\d{4}$' or pin_t = pin_s then raise exception 'TIME TEST FAILED: T6 PINs % %', pin_t, pin_s; end if;
   perform set_config('request.jwt.claims', '', true);
   set local role anon;
   r := public.kiosk_info(kiosk);
-  if r is null or jsonb_array_length(r -> 'people') <> 1 or r -> 'people' -> 0 ->> 'membership_id' <> mt::text then
-    raise exception 'TIME TEST FAILED: T6 kiosk people %', r;
-  end if;
+  if r is null or r ? 'people' then raise exception 'TIME TEST FAILED: T6 kiosk shows people %', r; end if;
   if public.kiosk_info('not-a-token') is not null then raise exception 'TIME TEST FAILED: T6 bad link accepted'; end if;
-  r := public.kiosk_clock(kiosk, mt, '0000', 'in', null, null, null);
-  if r ->> 'error' <> 'wrong_pin' then raise exception 'TIME TEST FAILED: T6 wrong PIN accepted %', r; end if;
-  r := public.kiosk_clock(kiosk, mt, '2580', 'in', null, null, null);
+  r := public.kiosk_clock(kiosk, pin_t, 'in', null, null, null, null);
   if r ->> 'state' <> 'in' then raise exception 'TIME TEST FAILED: T6 kiosk clock in %', r; end if;
-  for i in 1..5 loop perform public.kiosk_clock(kiosk, mt, '9999', 'out', null, null, null); end loop;
-  ok := false;
-  begin perform public.kiosk_clock(kiosk, mt, '2580', 'out', null, null, null);
-  exception when raise_exception then ok := true; end;
-  if not ok then raise exception 'TIME TEST FAILED: T6 no lockout after five wrong PINs'; end if;
-  ok := false;
-  begin perform public.kiosk_clock(kiosk, ms, '2580', 'in', null, null, null);
-  exception when raise_exception then ok := true; end;
-  if not ok then raise exception 'TIME TEST FAILED: T6 someone from another property clocked in on the tablet'; end if;
+  r := public.kiosk_identify(kiosk, pin_s);
+  if r ->> 'error' <> 'not_here' then raise exception 'TIME TEST FAILED: T6 someone from another property recognised %', r; end if;
+  for i in 1..5 loop
+    r := public.kiosk_identify(kiosk, '9999');
+  end loop;
+  r := public.kiosk_clock(kiosk, pin_t, 'out', null, null, null, null);
+  if r ->> 'error' <> 'locked' then raise exception 'TIME TEST FAILED: T6 no pause after five wrong PINs %', r; end if;
   reset role;
   passed := passed + 1;
 
