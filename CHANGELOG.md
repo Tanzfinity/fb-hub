@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Sickness DPIA draft and e2e confirm boxes: 09/12/2026
+- **DPIA draft** for sickness records, the type shown to managers and the SSP estimate: `docs/DPIA_SICKNESS.md`. A draft for the owner, not signed off; it lists seven actions before real staff data (lawful basis and Article 9 condition, policy document, retention, privacy notice, SSP check). COMPLIANCE_CHECKLIST 17.1 and 17.6 point to it.
+- **E2E specs** `rota-quick` and `stage-h3` tick the new "check before recording" boxes when they record leave.
+
 ### One workspace level rule and the stream S review fixes: 09/12/2026
 - **One level rule.** Management, department or staff is now decided in one place, `private.workspace_level` in the database, and the home page, phone tabs, department pages, the assistant's tools and the assistant's audit all use that answer. Management needs `reports.view`, a management-grade permission and the whole property (all properties, or an assignment with no department); department needs `reports.view`, a management- or supervisor-grade permission and a department the person runs; everyone else is staff. `people.view` and the Settings permissions no longer count. Changes people will notice: the HR & payroll role now gets the staff home (its HR and pay pages are unchanged); a general manager or department manager assigned to a whole property gets the management overview; a general manager assigned to one department gets the department experience; a rota manager with `reports.view` and a department now gets the department experience (they already received their team's leave requests).
 - **Cover counts stay within your departments.** When a manager records leave, "colleagues already off" now counts only people that manager can manage, so a Kitchen manager no longer learns how many Bar staff are off.

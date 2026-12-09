@@ -355,6 +355,11 @@ test("Rota board: drafts, drag to move or copy, save, publish and revert", async
     await expect(review.getByText("Holiday entitlement")).toBeVisible();
     await review.getByRole("radio", { name: /Keep on the rota/ }).check();
     await review.getByRole("radio", { name: "Approved" }).check();
+    // Shown only when the person said they cannot work then or colleagues are already off.
+    const confirm = review.getByRole("checkbox", {
+      name: "I have checked this and want to record the leave anyway",
+    });
+    if (await confirm.isVisible()) await confirm.check();
     if (shots) await page.screenshot({ path: `${shots}/leave-window.png` });
     await review.getByRole("button", { name: "Submit" }).click();
     await expect(page.getByText("Leave recorded.")).toBeVisible();

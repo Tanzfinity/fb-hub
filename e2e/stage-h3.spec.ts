@@ -154,6 +154,8 @@ test("Stage H3a: types of leave, bank holidays and recorded absences", async ({ 
     await page.locator("#rec-type").selectOption({ label: "Unpaid absence / no-show" });
     await page.locator("#rec-from").fill(plusDays(week, 4));
     await page.locator("#rec-to").fill(plusDays(week, 4));
+    // Recording over someone's unavailability or a short-staffed day needs this tick.
+    await page.getByRole("checkbox", { name: "I have checked the cover" }).check();
     await page.getByRole("button", { name: "Record", exact: true }).click();
     await expect(page.getByText("Recorded. They've been told.")).toBeVisible();
 
