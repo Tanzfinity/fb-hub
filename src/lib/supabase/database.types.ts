@@ -165,6 +165,7 @@ export type Database = {
           department_id: string | null;
           id: string;
           is_primary: boolean;
+          job_position_id: string | null;
           job_title: string | null;
           location_id: string;
           membership_id: string;
@@ -1357,6 +1358,21 @@ export type Database = {
       metrics_daily: Tbl<{
         organisation_id: string; location_id: string; day: string; metric: string; value: number;
         computed_at: string;
+      }>;      // ---- Workspace foundation (stream W, 10/12/2026) ----
+      job_positions: Tbl<{
+        id: string; organisation_id: string; name: string;
+        department_kind: string | null; workspace_template_key: string | null;
+        archived_at: string | null; created_at: string; updated_at: string;
+      }>;
+      member_preferences: Tbl<{
+        membership_id: string; organisation_id: string; surface: string; schema_version: number;
+        doc: Json; created_at: string; updated_at: string;
+      }>;
+      workspace_templates: Tbl<{
+        id: string; organisation_id: string;
+        scope: "organisation" | "role" | "department_kind" | "job_position";
+        scope_key: string; surface: string; doc: Json; mandatory_keys: string[];
+        created_at: string; updated_at: string;
       }>;
     };
     Views: {
@@ -2207,6 +2223,26 @@ export type Database = {
           shift_id: string; membership_id: string; starts_at: string; ends_at: string;
           break_minutes: number; state: string;
         }[];
+      };
+      job_position_create: {
+        Args: { p_org: string; p_name: string; p_department_kind?: string | null; p_template_key?: string | null };
+        Returns: string;
+      };
+      job_position_update: {
+        Args: { p_id: string; p_name: string; p_department_kind?: string | null; p_template_key?: string | null };
+        Returns: undefined;
+      };
+      job_position_set_archived: {
+        Args: { p_id: string; p_archived: boolean };
+        Returns: undefined;
+      };
+      save_my_preference: {
+        Args: { p_org: string; p_surface: string; p_doc: Json; p_schema_version?: number };
+        Returns: undefined;
+      };
+      assignment_set_job_position: {
+        Args: { p_assignment: string; p_position: string | null };
+        Returns: undefined;
       };
       create_timesheets_from_shifts: {
         Args: { p_location: string; p_week: string; p_shift_ids: string[] };

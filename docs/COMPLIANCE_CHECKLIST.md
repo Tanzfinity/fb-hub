@@ -203,6 +203,15 @@ Merged into `claude/mint-redesign` on 08/12/2026; none of the migrations is appl
 | 14.5 | **AI Core audit records are personal data.** `ai_runs` and `ai_tool_calls` record who asked, which tools ran and what they returned in summary, and cost. Add them to the record of processing (1.5) and the 90-day period to the retention schedule (1.9) and the privacy notice (12.4). | ◐ | **[V]** Read: your own rows, or the business's with `assistant.audit`; written only by the server through run keys; immutable once closed; deleted after 90 days by pg_cron `purge-ai-core` (migrations `20261209200200`, `20261209200400`, `20261209200500`; `ai_core_test.sql` 21/21, local PostgreSQL). **[A]** The 90-day period is an engineering choice, not yet reviewed. |
 | 14.6 | **DPIA before switching the AI Core live.** Besides questions and SOP text (12.2), the Copilot's tools send free-text titles that can name people: tasks, corrective actions, events, maintenance, audits and maintenance or stock incidents (labelled personal); Action Centre and incident items are masked. List these data classes, the provider's location and retention, and the per-business budget in a DPIA, and get owner approval of spend, before setting the key, `AI_CORE_LIVE` and the server secret hash. HR & pay and health data never go to the provider. | ☐ | **[V]** Tool labels and masking in `src/core/ai` and `private.ai_core_tools` (migrations `20261209200500`, `20261209200900`); HR & pay and health refused in code and SQL (`ai_core_test.sql`). Nothing is live: no key, no stored hash, `AI_CORE_LIVE` unset. **[A]** No DPIA drafted yet. |
 
+## 15. Workspace preferences and job positions (10/12/2026)
+
+Branch `agent/workspace-foundation`; the migrations (20261210200000–200500) are not applied to the live database. Test evidence is from the local harness (PostgreSQL 16), not live.
+
+| # | Item | Status | Evidence / notes |
+|---|---|---|---|
+| 15.1 | **Layout preferences are personal data (low risk).** `member_preferences` holds one person's layout choices (card order, hidden items, landing page, page view options). Only that person can read or change them, at most 50 per person, and they are deleted with the person. | ◐ | **[V]** own-row RLS and deletion: `workspaces_test.sql` WS2, WS3, WS12; cap WS15. **[A]** Include them in subject access request exports when that procedure exists, and in the record of processing (1.5). |
+| 15.2 | **Job positions are part of a person's employment record.** The position on an assignment (e.g. Head Chef) is set only by someone with `people.manage` who can manage that person. | ◐ | **[V]** `workspaces_test.sql` WS8, WS9. **[A]** Include positions in subject access exports alongside assignments; `deleted_members` does not record positions. |
+
 ### Sources checked on 02/12/2026
 - **ICO:**
   - [Data protection fee](https://ico.org.uk/for-organisations/data-protection-fee/data-protection-fee)
