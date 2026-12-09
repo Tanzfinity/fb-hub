@@ -21,6 +21,7 @@ Managers find the rota hard to read on a busy day and cannot see at a glance who
   - `rest_between` (11 h, `working-time.ts`) is measured only between shifts on **different** London dates (last end of one working day to the first start of the next). A gap between same-date shifts is not a rest breach.
   - Daily totals (young workers' 8 h) add up every shift on that date.
   - The 20-minute break rule stays per shift (each part over 6 h needs its break).
+  - Owner 09/12/2026: hospitality rotas sometimes need less than 11 hours between working days. The short rest is still flagged on the shift and in the save review, but by default it no longer needs a reason or permission to save (`rest_between` default `override` → `warn`). A business can raise it again in the rota checks settings.
 - **G5 Young-worker checks** (16–17 on the shift date; WTR young-worker rules). New rule keys with default levels, configurable in rota calendar settings like the existing rules:
 
   | Rule key | Check | Default |

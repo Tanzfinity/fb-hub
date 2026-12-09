@@ -15,6 +15,7 @@
 - British English; every new string in `src/messages/en-GB.json`; dates DD/MM/YYYY, 24-hour time, Europe/London.
 - Young-worker values: 8 h a day (sum of shifts on a date, breaks excluded); 40 h a week, no averaging, opt-out ignored; 12 h between working days; 48 h weekly rest, "below the reduced minimum" under 36 h; 30 min break when a shift is over 4.5 h; never 00:00–04:00; 22:00–00:00 and 04:00–06:00 only with a reason naming the supervisor; any shift for an under-16 needs a reason.
 - Default levels: `young_night_core` block; the other seven override.
+- Owner 09/12/2026: a short rest between working days is flagged but never stops the rota. `rest_between` default changes from `override` to `warn` (shown on the shift and in the review, saves without a reason). A business can still raise it in Rota → Planning → Checks; a level it already saved is kept.
 - A split shift is two or more shifts for one person starting on the same London date; no new table.
 - The rota never receives a date of birth; `rota_young_workers` returns only `u16`/`u18` bands and needs `rota.manage`.
 - Every rota rule goes through `RULES` / `DEFAULT_RULES` / `checkRota()`; every rota write from the new UI goes through `reviewRotaChanges` (via `ReviewDialog`).
@@ -124,9 +125,9 @@
 
 **Interfaces:**
 - Consumes: Task 3 RPC and Task 4 exports.
-- Produces: `RULES` gains the eight `YOUNG_RULES`; `DEFAULT_RULES` sets `young_night_core: "block"`, the other seven `"override"`; `checkRota({ …, youngBands })`.
+- Produces: `RULES` gains the eight `YOUNG_RULES`; `DEFAULT_RULES` sets `young_night_core: "block"`, the other seven `"override"`, and `rest_between: "warn"` (owner 09/12/2026); `checkRota({ …, youngBands })`.
 
-- [ ] **Step 1: Write the failing tests** in `checks.test.ts`: `young worker 9 h gets young_daily_hours at override`; `young worker short rest gets young_rest_between and not rest_between`; `young worker gets young_break, not break`; `00:30 start is blocked by default`; `adult unaffected` (same shifts with no band give only adult rules); `readRules keeps a saved young rule level`.
+- [ ] **Step 1: Write the failing tests** in `checks.test.ts`: `young worker 9 h gets young_daily_hours at override`; `young worker short rest gets young_rest_between and not rest_between`; `young worker gets young_break, not break`; `00:30 start is blocked by default`; `adult unaffected` (same shifts with no band give only adult rules); `readRules keeps a saved young rule level`; `adult short rest is a warning by default and the gate lets it save` (`gate(issues, {}, false).ok` is true); `a saved override level for rest_between is kept`.
 - [ ] **Step 2:** `pnpm vitest run src/modules/rota/checks.test.ts` → FAIL.
 - [ ] **Step 3:** In `checkRota`, run `youngWorkerWarnings` on the same touched people's shifts as `workingTimeWarnings`, add each through `add()` (only touched shifts, as today), and drop adult `rest_between`, `break`, `weekly_rest`, `over_48_week`, `average_48` warnings for a person on dates (or, for weekly ones, weeks) where they are young. In `board-actions.ts`, call `supabase.rpc("rota_young_workers", { p_org, p_from: d.week, p_to: addDays(d.week, 6) })` in the existing `Promise.all`; on error treat as no bands (log nothing personal) so a missing migration never blocks saving. Same load in `data.ts` for managers, mapping young warnings into the page's warning list.
 - [ ] **Step 4:** Messages, all en-GB, short and saying "check":
