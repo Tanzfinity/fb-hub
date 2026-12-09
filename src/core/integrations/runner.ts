@@ -2,13 +2,13 @@
 // call the provider (with short in-process retries), map records through external references,
 // hand them to the sink, record the outcome and counts, and queue a later retry when the
 // failure may pass. Sync history is the integration_sync_runs row this writes.
-import { classifyError, IntegrationError, isRetryable, reportIntegration } from "./errors";
-import { dedupeRecords, resolveRef } from "./external-refs";
-import { isProviderEnabled, type IntegrationFlags } from "./flags";
-import { validateConfig, type ProviderRegistry } from "./registry";
-import { retryDelaySeconds, withRetry, type RetryOptions } from "./retry";
-import type { IntegrationStore } from "./store";
-import { noNetwork, type ExternalRecord, type SyncErrorCode, type Transport } from "./types";
+import { classifyError, IntegrationError, isRetryable, reportIntegration } from "./errors.ts";
+import { dedupeRecords, resolveRef } from "./external-refs.ts";
+import { isProviderEnabled, type IntegrationFlags } from "./flags.ts";
+import { validateConfig, type ProviderRegistry } from "./registry.ts";
+import { retryDelaySeconds, withRetry, type RetryOptions } from "./retry.ts";
+import type { IntegrationStore } from "./store.ts";
+import { noNetwork, type ExternalRecord, type SyncErrorCode, type Transport } from "./types.ts";
 
 /**
  * Where mapped records go. Writing domain records (rooms, sales, bookings) belongs to the

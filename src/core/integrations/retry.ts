@@ -1,6 +1,6 @@
 // Retry with exponential back-off and full jitter. Pure apart from the injected sleep and
 // random source, so tests run instantly and deterministically.
-import { classifyError, isRetryable } from "./errors";
+import { classifyError, isRetryable } from "./errors.ts";
 
 export type BackoffOptions = {
   /** First delay before jitter, in milliseconds. */

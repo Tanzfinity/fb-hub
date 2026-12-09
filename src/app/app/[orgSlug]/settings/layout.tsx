@@ -25,7 +25,10 @@ export default async function SettingsLayout({
   if (can(workspace, "modules.manage") || can(workspace, "org.manage")) {
     items.push({ href: `${base}/modules`, label: t("nav.modules") });
   }
-  if (workspace.enabledModules.has("pms") && can(workspace, "pms.manage")) {
+  if (
+    (workspace.enabledModules.has("pms") && can(workspace, "pms.manage")) ||
+    can(workspace, "integrations.manage")
+  ) {
     items.push({ href: `${base}/integrations`, label: t("nav.integrations") });
   }
 

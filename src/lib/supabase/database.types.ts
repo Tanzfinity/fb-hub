@@ -1124,6 +1124,14 @@ export type Database = {
         last_status: "ok" | "partial" | "error" | null; last_error_code: "auth" | "timeout" | "fault" | null;
         created_by: string | null; created_at: string; updated_at: string;
       }>;
+      /** Integration connections (granted columns only: no Vault secret ids). */
+      integration_connections: Tbl<{
+        id: string; organisation_id: string; location_id: string | null; provider: string;
+        kind: string; status: "disabled" | "configured" | "active" | "error"; config: Json;
+        last_sync_requested_at: string | null; last_synced_at: string | null;
+        last_error_code: "auth" | "timeout" | "rate_limited" | "fault" | "config" | "validation" | null;
+        created_by: string | null; created_at: string; updated_at: string;
+      }>;
       /** Daily room and guest counts per property (London days). Counts only, no guest data. */
       pms_daily_figures: Tbl<{
         organisation_id: string; location_id: string; day: string; arrivals_rooms: number;
@@ -1380,6 +1388,17 @@ export type Database = {
           p_signature: string; p_event_type: string | null; p_body: string;
         };
         Returns: string;
+      };
+      integration_overview: {
+        Args: { p_org: string };
+        Returns: {
+          provider: string; kind: string; is_mock: boolean; supports_webhooks: boolean;
+          provider_enabled: boolean; platform_on: boolean; mocks_allowed: boolean;
+        }[];
+      };
+      integration_connection_secrets: {
+        Args: { p_org: string };
+        Returns: { connection_id: string; has_credential: boolean; has_signing_secret: boolean }[];
       };
       ai_save_settings: {
         Args: { p_organisation_id: string; p_mode: string; p_automation_level: string; p_monthly_limit: number };
