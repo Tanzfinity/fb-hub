@@ -45,7 +45,10 @@ const dayIndex = (iso: string) => (new Date(`${iso}T12:00:00Z`).getUTCDay() + 6)
 /** Drags with the mouse from one element to another, optionally holding Shift. */
 async function drag(page: Page, from: Locator, to: Locator, copy = false) {
   // The mouse only acts inside the viewport: since the redesign the grid starts lower on the
-  // page, so bring the row into view before reading positions.
+  // page, so bring the row into view before reading positions. A save leaves a notice at the
+  // bottom of the screen for 8 s; close it, as a person would, so the drop lands on the cell.
+  const dismiss = page.getByRole("status").getByRole("button", { name: "Dismiss" });
+  while (await dismiss.count()) await dismiss.first().click();
   await from.scrollIntoViewIfNeeded();
   await to.scrollIntoViewIfNeeded();
   const a = (await from.boundingBox())!;
