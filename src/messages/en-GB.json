@@ -2497,15 +2497,11 @@
     "emptyBody": "Ask for holiday or tell your manager when you cannot work. Everything you send shows here with its status.",
     "card": {
       "title": "Holiday and unavailability",
-      "hint": "{left} days of holiday left this leave year.",
+      "hint": "See how much holiday you have left this leave year.",
       "myRequests": "My requests"
     },
     "balance": {
-      "title": "Holiday allowance",
-      "left": "Days left",
-      "booked": "Booked",
-      "pending": "Requested",
-      "hint": "{entitlement} days from {from} to {to}. Unavailability never uses your allowance."
+      "title": "Holiday allowance"
     },
     "blackouts": {
       "title": "Dates with no leave",
@@ -2592,7 +2588,9 @@
       "optional": "optional",
       "noteHint": "Please do not include health or other private details.",
       "submit": "Send request",
-      "noTypes": "There is no type of leave you can request here. Ask your manager."
+      "noTypes": "There is no type of leave you can request here. Ask your manager.",
+      "notPaid": "Not paid",
+      "notPaidHint": "This type of leave is not paid."
     },
     "unavailabilityForm": {
       "needsApproval": "Your manager approves unavailability here.",
@@ -2772,8 +2770,28 @@
       "signedOn": "Signed on",
       "contractedHours": "Contracted hours a week",
       "save": "Save",
-      "leaveDays": "Annual leave days",
-      "leaveDaysDefault": "Business default"
+      "holiday": {
+        "title": "Holiday",
+        "basis": "How holiday is worked out",
+        "basisDefault": "From the contract type ({type})",
+        "employment": {
+          "full_time": "full time",
+          "part_time": "part time",
+          "casual": "casual or zero hours",
+          "agency": "agency",
+          "apprentice": "apprentice",
+          "none": "not set"
+        },
+        "fixed": "Fixed hours: 5.6 weeks pro rata",
+        "irregular": "Irregular or part-year: 12.07% of hours worked",
+        "agency": "Agency worker: no balance here",
+        "basisHint": "Casual and zero-hours contracts use irregular hours. Change this only if the contract says otherwise.",
+        "hours": "Holiday allowance (hours a year)",
+        "hoursDefault": "Worked out",
+        "hoursHint": "Leave blank to work it out. A figure here replaces the calculation.",
+        "workingDays": "Normal working days",
+        "workingDaysHint": "Leave on other days does not use the allowance. Leave all unticked for Monday to Friday."
+      }
     },
     "me": {
       "upcoming": "Upcoming shifts",
@@ -2947,10 +2965,17 @@
         "swapsHint": "Turn off to let a colleague take an offered shift straight away.",
         "leaveYear": "Leave year starts in",
         "leaveDays": "Annual leave days (full time)",
-        "leaveHint": "The UK statutory minimum is 5.6 weeks a year (28 days for a five-day week, bank holidays included). Part-time and irregular-hours workers are entitled to a pro-rata amount; set it per person in Working Time settings. Taventra Hub counts each requested day as one day.",
+        "leaveHint": "Used for fixed-hours staff who work a five-day week. Taventra works out each person's allowance from their contract: 5.6 weeks pro rata to their normal week (up to 28 days), or 12.07% of hours worked for irregular hours. Only normal working days are counted.",
         "save": "Save settings",
         "availabilityNeedsApproval": "Availability needs a manager's approval",
-        "availabilityHint": "When on, new availability waits in Approvals and is only used for the rota once approved."
+        "availabilityHint": "When on, new availability waits in Approvals and is only used for the rota once approved.",
+        "payPeriod": "Pay period",
+        "payPeriodMonthly": "Monthly",
+        "payPeriodWeekly": "Weekly",
+        "payPeriodHint": "Irregular-hours holiday builds up at the end of each pay period.",
+        "rolledUp": "Pay holiday pay with each pay period (rolled-up holiday pay)",
+        "rolledUpHint": "Only for irregular-hours and part-year workers. They get no holiday balance, and the payroll export shows the holiday pay added to their pay. Check with your payroll provider before turning this on.",
+        "holidayAccuracy": "Holiday figures are calculated by Taventra; check them with your payroll provider."
       },
       "rules": {
         "title": "Checks before saving and publishing",
@@ -3840,9 +3865,9 @@
         "more": "{n, plural, one {and # more day} other {and # more days}}"
       },
       "entitlement": "Holiday entitlement",
-      "balanceLine": "{entitlement} days · {booked} booked · {pending} pending",
+      "balanceLine": "{entitlement, number} h · {booked, number} h booked · {pending, number} h pending",
       "after": "Left after this leave",
-      "daysLeft": "{n} days",
+      "daysLeft": "{n, number} hours",
       "insufficient": "Insufficient balance",
       "payable": "Payable",
       "payableHours": "{n} hours",
@@ -4085,7 +4110,9 @@
         "break": "{n} min break",
         "create": "Create timesheets for the ticked shifts",
         "none": "Every finished shift this week has time recorded."
-      }
+      },
+      "recordNoShow": "Record as no-show",
+      "recordNoShowFor": "Record {name} as a no-show on {date}"
     },
     "flags": {
       "late": "Late {minutes} min",
@@ -4442,7 +4469,7 @@
       "unapproved": "Not yet approved",
       "csv": "Download CSV",
       "empty": "No finished timesheets in this period.",
-      "disclaimer": "An estimate to help prepare payroll. Paid leave uses the hours a day on the leave (or contracted hours ÷ 5) for each weekday of it. It does not include overtime rules, tips, tax, National Insurance, pensions or statutory pay. Taventra Hub does not run payroll; your payroll provider calculates pay.",
+      "disclaimer": "An estimate to help prepare payroll. Paid leave uses the hours a day on the leave (or contracted hours ÷ normal working days) for each normal working day of it. Unpaid leave and unavailability are never paid. It does not include overtime rules, tips, tax, National Insurance or pensions. Taventra Hub does not run payroll; your payroll provider calculates pay.",
       "csvPeriod": "Period",
       "csvName": "Name",
       "csvPayType": "Pay type",
@@ -4454,7 +4481,24 @@
       "csvWorkedGross": "Worked gross (£)",
       "csvLeaveGross": "Paid leave gross (£)",
       "trainingHours": "Training hours",
-      "csvTrainingGross": "Training pay (included in worked pay)"
+      "csvTrainingGross": "Training pay (included in worked pay)",
+      "holiday": "Holiday",
+      "sickDays": "Sick days",
+      "ssp": "SSP estimate",
+      "basis": {
+        "fixed": "Fixed hours",
+        "irregular": "Irregular hours",
+        "agency": "Agency"
+      },
+      "rolledUp": "Rolled-up holiday pay {amount}",
+      "sspNone": "None",
+      "holidayNote": "Rolled-up holiday pay is 12.07% of worked and paid-leave gross for irregular-hours staff, shown only when the business has turned it on. Calculated by Taventra; check with your payroll provider.",
+      "sspNote": "SSP estimate — your payroll provider confirms. Uses the rates in force on each day (from 06/04/2026: paid from the first day of sickness, the lower of £123.25 a week or 80% of average weekly earnings). Average earnings come from approved pay in the eight weeks before.",
+      "csvHolidayBasis": "Holiday basis",
+      "csvRolledUp": "Rolled-up holiday pay (£)",
+      "csvSickDays": "Sick days",
+      "csvSspDays": "SSP days",
+      "csvSsp": "SSP estimate (£) — payroll provider confirms"
     },
     "labour": {
       "title": "Estimated labour cost this week: {total}",
@@ -4605,11 +4649,26 @@
     },
     "leave": {
       "title": "Leave balances",
-      "description": "Annual leave for the leave year {from} to {to}. Days left = entitlement less approved days.",
+      "description": "Holiday for the leave year {from} to {to}, in hours (and days where the normal day is known). Left = entitlement less approved leave.",
       "entitlement": "Entitlement",
       "booked": "Approved",
       "pending": "Waiting",
-      "left": "Left"
+      "left": "Left",
+      "basis": "Basis",
+      "bases": {
+        "fixed": "Fixed hours",
+        "irregular": "Irregular hours",
+        "agency": "Agency"
+      },
+      "hours": "{n, number} h",
+      "days": "{n, plural, one {# day} other {# days}}",
+      "manual": "Set by a manager",
+      "none": {
+        "agency": "Agency: no balance",
+        "rolled_up": "Rolled-up holiday pay: no balance",
+        "before_rules": "No balance before 01/04/2024"
+      },
+      "accuracy": "Calculated by Taventra; check with your payroll provider."
     },
     "qualifications": {
       "title": "Qualifications",
@@ -8115,6 +8174,78 @@
       "restoreRoom": "Use this room again",
       "restoreRoomBody": "It goes back on the board as it was.",
       "retiredTitle": "No longer in use"
+    }
+  },
+  "holiday": {
+    "unavailable": "Your holiday balance could not be worked out. Ask your manager.",
+    "none": {
+      "agency": {
+        "title": "No holiday balance here",
+        "body": "You work through an agency, so the agency handles your holiday and holiday pay."
+      },
+      "rolled_up": {
+        "title": "Holiday pay is added to your pay",
+        "body": "Your business pays holiday pay with each pay period (rolled-up holiday pay), so there is no balance to book against. You can still ask for time off."
+      },
+      "before_rules": {
+        "title": "No balance yet",
+        "body": "Holiday for irregular hours is worked out from leave years starting on or after 01/04/2024."
+      }
+    },
+    "tiles": {
+      "left": "Left",
+      "booked": "Booked",
+      "pending": "Requested"
+    },
+    "hours": "{n, number} h",
+    "days": "{n, plural, one {# day} other {# days}}",
+    "entitlementDays": "{hours, number} hours ({days, number} days) from {from} to {to}.",
+    "entitlement": "{hours, number} hours from {from} to {to}.",
+    "manual": "Your manager has set this allowance.",
+    "irregular": "Built up at 12.07% of your approved hours ({worked, number} hours so far), rounded up to the next hour at half an hour or more.",
+    "fixed": "5.6 weeks pro rata to your normal week, up to 28 days. Only your normal working days are counted.",
+    "accuracy": "Calculated by Taventra; check with your payroll provider. Unavailability never uses your allowance."
+  },
+  "absence": {
+    "sickReported": "Your manager has been told you are off sick today. Get well soon.",
+    "returnSaved": "Return date saved.",
+    "noShowRecorded": "Recorded as a no-show. It is not paid.",
+    "errors": {
+      "backOn": "Choose a day after the first day off, within six months.",
+      "noShowType": "There is no No-show absence type. Add it in Leave and absence settings."
+    },
+    "sick": {
+      "title": "Off sick?",
+      "reportedTitle": "You are off sick",
+      "hint": "Tell your manager you can't come in today. You don't need to give a reason.",
+      "waiting": "Off sick from {from} to {to}. Your manager has been told and will confirm it.",
+      "confirmed": "Off sick from {from} to {to}. Your manager has confirmed it.",
+      "backOn": "When will you be back?",
+      "backOnHint": "Add this once you know. You can change it later.",
+      "saveReturn": "Save return date",
+      "report": "I'm off sick today ({date})",
+      "privacy": "Do not send health details through Taventra. Your manager only sees that you are off sick."
+    },
+    "report": {
+      "title": "Absence report",
+      "description": "Sickness, no-shows and other unplanned absence per person for a period. Only approved records are counted. There is no score; use it as a starting point for a conversation.",
+      "open": "Absence report",
+      "from": "From",
+      "to": "To",
+      "show": "Show",
+      "person": "Person",
+      "type": "Type",
+      "occurrences": "Times",
+      "days": "Days",
+      "total": "Total",
+      "empty": "No absences recorded in this period.",
+      "tooLong": "Choose a period of a year or less.",
+      "scope": "Shows people in the departments you manage. Your own absences are not shown.",
+      "privacy": "Absence records are personal data. Do not copy them elsewhere or add health details.",
+      "back": "Leave and absence",
+      "period": "Period",
+      "failed": "The report could not be loaded. Try again.",
+      "caption": "Absence from {from} to {to}"
     }
   }
 }

@@ -20,6 +20,8 @@ import { groupMyRequests } from "@/modules/rota/requests/logic";
 import { LeaveRequestForm } from "@/modules/rota/requests/components/leave-request-form";
 import { UnavailabilityForm } from "@/modules/rota/requests/components/unavailability-form";
 import { MyRequestRow } from "@/modules/rota/requests/components/my-request-row";
+import { HolidayBalanceView } from "@/modules/rota/components/holiday-balance";
+import { SickCard } from "@/modules/rota/components/sick-card";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("requests");
@@ -50,7 +52,6 @@ export default async function MyRequestsPage({
   const open = typeof sp.new === "string" ? sp.new : null;
   const defaultTypeId =
     (data.requestable.find((k) => k.system_key === "holiday") ?? data.requestable[0])?.id ?? "";
-  const b = data.balance;
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
@@ -65,28 +66,12 @@ export default async function MyRequestsPage({
         <h2 id="balance-title" className="sr-only">
           {t("balance.title")}
         </h2>
-        <dl className="grid grid-cols-3 gap-3 text-center">
-          {(
-            [
-              ["left", b.left],
-              ["booked", b.booked],
-              ["pending", b.pending],
-            ] as const
-          ).map(([k, v]) => (
-            <div key={k} className="bg-surface-muted rounded-md p-3">
-              <dt className="text-muted-foreground text-xs">{t(`balance.${k}`)}</dt>
-              <dd className="text-2xl font-bold tabular-nums">{v}</dd>
-            </div>
-          ))}
-        </dl>
-        <p className="text-muted-foreground text-xs">
-          {t("balance.hint", {
-            entitlement: b.entitlement,
-            from: formatDate(b.from),
-            to: formatDate(b.to),
-          })}
-        </p>
+        <HolidayBalanceView balance={data.balance} idPrefix="my-balance" />
       </section>
+
+      {data.sickTypeActive ? (
+        <SickCard orgSlug={slug} today={data.today} open={data.openSick} />
+      ) : null}
 
       <div className="grid gap-4">
         <Card>
@@ -123,6 +108,7 @@ export default async function MyRequestsPage({
                     usesAllowance: k.uses_allowance,
                     reasonRequired: k.reason_required,
                     reasonPrompt: k.reason_prompt,
+                    notPaid: k.pay_type === "unpaid",
                   }))}
                 />
               </div>

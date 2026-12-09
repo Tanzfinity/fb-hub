@@ -4,7 +4,7 @@ import { fetchAll } from "@/lib/supabase/fetch-all";
 import type { Workspace } from "@/core/tenancy";
 import { addDays, londonToday } from "@/core/time";
 import { listTeam } from "@/core/people";
-import { leaveBalance, leaveYear } from "@/modules/rota/planning";
+import { loadHolidayBalances } from "@/modules/rota/entitlement-data";
 import {
   busyDays,
   OPEN_STATUSES,
@@ -163,84 +163,67 @@ export async function loadMyRequests(ws: Workspace) {
   const org = ws.organisation.id;
   const me = ws.membershipId;
   const today = londonToday();
-  const { data: settings } = await supabase
-    .from("rota_settings")
-    .select(
-      "leave_year_start_month, default_leave_days, leave_day_hours, availability_needs_approval",
-    )
-    .eq("organisation_id", org)
-    .maybeSingle();
-  const startMonth = settings?.leave_year_start_month ?? 1;
-  const year = leaveYear(today, startMonth);
-  const [leave, availability, events, types, mine, yearLeave, blackouts, team] = await Promise.all([
-    supabase
-      .from("leave_requests")
-      .select(LEAVE_COLUMNS)
-      .eq("organisation_id", org)
-      .eq("membership_id", me)
-      .order("created_at", { ascending: false })
-      .limit(MY_REQUEST_LIMIT),
-    supabase
-      .from("availability")
-      .select(AVAILABILITY_COLUMNS)
-      .eq("organisation_id", org)
-      .eq("membership_id", me)
-      .order("created_at", { ascending: false })
-      .limit(MY_REQUEST_LIMIT),
-    fetchAll((from, to) =>
+  const [settingsRes, leave, availability, events, types, balances, blackouts, team] =
+    await Promise.all([
       supabase
-        .from("leave_request_events")
-        .select(EVENT_COLUMNS)
+        .from("rota_settings")
+        .select("availability_needs_approval")
+        .eq("organisation_id", org)
+        .maybeSingle(),
+      supabase
+        .from("leave_requests")
+        .select(LEAVE_COLUMNS)
         .eq("organisation_id", org)
         .eq("membership_id", me)
-        .order("created_at")
-        .order("id")
-        .range(from, to),
-    ),
-    supabase
-      .from("leave_types")
-      .select(
-        "id, name, system_key, staff_can_request, archived_at, reason_required, reason_prompt, needs_approval, uses_allowance",
-      )
-      .eq("organisation_id", org)
-      .order("sort_order")
-      .order("name"),
-    supabase.from("rota_people").select("leave_days").eq("membership_id", me).maybeSingle(),
-    supabase
-      .from("leave_requests")
-      .select("kind, status, starts_on, ends_on, start_time, end_time")
-      .eq("organisation_id", org)
-      .eq("membership_id", me)
-      .eq("kind", "annual_leave")
-      .lte("starts_on", year.to)
-      .gte("ends_on", year.from),
-    supabase
-      .from("rota_events")
-      .select("id, location_id, name, starts_on, ends_on")
-      .eq("organisation_id", org)
-      .eq("kind", "blackout")
-      .gte("ends_on", today)
-      .order("starts_on")
-      .limit(10),
-    listTeam(ws),
-  ]);
+        .order("created_at", { ascending: false })
+        .limit(MY_REQUEST_LIMIT),
+      supabase
+        .from("availability")
+        .select(AVAILABILITY_COLUMNS)
+        .eq("organisation_id", org)
+        .eq("membership_id", me)
+        .order("created_at", { ascending: false })
+        .limit(MY_REQUEST_LIMIT),
+      fetchAll((from, to) =>
+        supabase
+          .from("leave_request_events")
+          .select(EVENT_COLUMNS)
+          .eq("organisation_id", org)
+          .eq("membership_id", me)
+          .order("created_at")
+          .order("id")
+          .range(from, to),
+      ),
+      supabase
+        .from("leave_types")
+        .select(
+          "id, name, system_key, staff_can_request, archived_at, reason_required, reason_prompt, needs_approval, uses_allowance, pay_type",
+        )
+        .eq("organisation_id", org)
+        .order("sort_order")
+        .order("name"),
+      loadHolidayBalances(supabase, org, [me], today),
+      supabase
+        .from("rota_events")
+        .select("id, location_id, name, starts_on, ends_on")
+        .eq("organisation_id", org)
+        .eq("kind", "blackout")
+        .gte("ends_on", today)
+        .order("starts_on")
+        .limit(10),
+      listTeam(ws),
+    ]);
   const typeRows = types.data ?? [];
   const typeName = new Map(typeRows.map((x) => [x.id, x.name]));
-  const balance = leaveBalance({
-    today,
-    startMonth,
-    entitlement: Number(mine.data?.leave_days ?? settings?.default_leave_days ?? 28),
-    dayHours: Number(settings?.leave_day_hours ?? 8),
-    requests: (yearLeave.data ?? []).map((l) => ({
-      kind: l.kind,
-      // A request waiting for the person's answer still counts as requested.
-      status: l.status === "clarification_requested" ? "pending" : l.status,
-      startsOn: l.starts_on,
-      endsOn: l.ends_on,
-      startTime: l.start_time,
-      endTime: l.end_time,
-    })),
-  });
+  // An "I'm off sick" report still open (waiting or confirmed, not yet over).
+  const sickType = typeRows.find((x) => x.system_key === "sick")?.id ?? null;
+  const sick = ((leave.data ?? []) as LeaveRow[]).find(
+    (l) =>
+      sickType !== null &&
+      l.leave_type_id === sickType &&
+      (l.status === "pending" || l.status === "approved") &&
+      l.ends_on >= today,
+  );
   return {
     today,
     requests: toItems(
@@ -250,8 +233,12 @@ export async function loadMyRequests(ws: Workspace) {
       typeName,
     ),
     requestable: typeRows.filter((x) => x.staff_can_request && !x.archived_at),
-    balance,
-    availabilityNeedsApproval: Boolean(settings?.availability_needs_approval),
+    balance: balances.get(me) ?? null,
+    sickTypeActive: Boolean(sickType && typeRows.find((x) => x.id === sickType && !x.archived_at)),
+    openSick: sick
+      ? { id: sick.id, startsOn: sick.starts_on, endsOn: sick.ends_on, status: sick.status }
+      : null,
+    availabilityNeedsApproval: Boolean(settingsRes.data?.availability_needs_approval),
     blackouts: blackouts.data ?? [],
     names: new Map(team.map((m) => [m.membershipId, m.name])),
   };

@@ -2,7 +2,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { listTeam } from "@/core/people";
 import type { Workspace } from "@/core/tenancy";
-import { nowMs } from "@/core/time";
+import { addDays, nowMs } from "@/core/time";
 import { weekBounds } from "@/modules/rota/week";
 import {
   entryFlags,
@@ -40,7 +40,7 @@ export async function loadTimesheetWeek(ws: Workspace, locationId: string, monda
   const org = ws.organisation.id;
   const { startIso, endIso } = weekBounds(monday);
   const nowIso = new Date(nowMs()).toISOString();
-  const [team, entriesRes, shiftsRes] = await Promise.all([
+  const [team, entriesRes, shiftsRes, leaveRes] = await Promise.all([
     listTeam(ws),
     fetchAll((from, to) =>
       supabase
@@ -66,6 +66,20 @@ export async function loadTimesheetWeek(ws: Workspace, locationId: string, monda
         .gte("starts_at", startIso)
         .lt("starts_at", endIso)
         .order("starts_at")
+        .order("id")
+        .range(from, to),
+    ),
+    // Approved leave and recorded absences this week (RLS: only what the manager may see),
+    // so a no-show already recorded is not flagged again.
+    fetchAll((from, to) =>
+      supabase
+        .from("leave_requests")
+        .select("id, membership_id, starts_on, ends_on")
+        .eq("organisation_id", org)
+        .eq("status", "approved")
+        .lte("starts_on", addDays(monday, 7))
+        .gte("ends_on", addDays(monday, -1))
+        .order("starts_on")
         .order("id")
         .range(from, to),
     ),
@@ -158,6 +172,11 @@ export async function loadTimesheetWeek(ws: Workspace, locationId: string, monda
       shifts,
       rows.map((r) => r.entry),
       nowIso,
+      (leaveRes.data ?? []).map((l) => ({
+        membershipId: l.membership_id,
+        startsOn: l.starts_on,
+        endsOn: l.ends_on,
+      })),
     ),
     names,
     team: team.filter((m) => m.locationIds.includes(locationId)),

@@ -1,4 +1,4 @@
--- Leave by contract type (stream C), 4/8: "I'm off sick today" and the return date.
+-- Leave by contract type (stream C), 4/7: "I'm off sick today" and the return date.
 -- The owner decided on 03/12/2026 to record THAT someone is off sick, never why, and no fit
 -- notes. This is still health data under UK GDPR (COMPLIANCE_CHECKLIST §17).
 -- * public.report_sick(org): the person, today only (organisation time zone), no reason and no

@@ -1,4 +1,4 @@
--- Leave by contract type (stream C), 5/8: statutory sick pay rates as dated data, and the SSP
+-- Leave by contract type (stream C), 5/7: statutory sick pay rates as dated data, and the SSP
 -- estimate the payroll export shows.
 -- * private.statutory_pay_rates: one row per rate and start date (not reachable through the API;
 --   changed only by a migration). Next year's rate is a new row, not a code change.

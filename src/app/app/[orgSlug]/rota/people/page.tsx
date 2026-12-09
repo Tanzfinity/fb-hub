@@ -33,14 +33,21 @@ export default async function RotaPeoplePage({ params }: PageProps<"/app/[orgSlu
   const tw = await getTranslations("rota.weekdays");
   const supabase = await createClient();
   const org = ws.organisation.id;
-  const [team, { current }, { data: settings }] = await Promise.all([
+  const [team, { current }, { data: settings }, { data: employment }] = await Promise.all([
     listTeam(ws),
     getCurrentProperty(ws),
     supabase
       .from("rota_people")
-      .select("membership_id, wtr_opt_out, opt_out_signed_on, contracted_hours, leave_days")
+      .select(
+        "membership_id, wtr_opt_out, opt_out_signed_on, contracted_hours, leave_hours, holiday_basis, working_days",
+      )
+      .eq("organisation_id", org),
+    supabase
+      .from("staff_profiles")
+      .select("membership_id, employment_type")
       .eq("organisation_id", org),
   ]);
+  const employmentOf = new Map((employment ?? []).map((e) => [e.membership_id, e.employment_type]));
   // Regular schedules and departments at the current property.
   const [{ data: regular }, { data: departments }] = current
     ? await Promise.all([
@@ -124,19 +131,76 @@ export default async function RotaPeoplePage({ params }: PageProps<"/app/[orgSlu
                       defaultValue={s?.contracted_hours ?? ""}
                     />
                   </div>
-                  <div className="flex flex-col gap-2">
-                    <Label htmlFor={`leave-${p.membershipId}`}>{t("leaveDays")}</Label>
-                    <Input
-                      id={`leave-${p.membershipId}`}
-                      name="leaveDays"
-                      type="number"
-                      min={0}
-                      max={60}
-                      step={0.5}
-                      placeholder={t("leaveDaysDefault")}
-                      defaultValue={s?.leave_days ?? ""}
-                    />
-                  </div>
+                  <fieldset className="flex flex-col gap-3 sm:col-span-4">
+                    <legend className="text-sm font-semibold">{t("holiday.title")}</legend>
+                    {employmentOf.get(p.membershipId) === "agency" ? (
+                      <p className="text-muted-foreground text-xs">{t("holiday.agency")}</p>
+                    ) : null}
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="flex flex-col gap-2">
+                        <Label htmlFor={`basis-${p.membershipId}`}>{t("holiday.basis")}</Label>
+                        <Select
+                          id={`basis-${p.membershipId}`}
+                          name="holidayBasis"
+                          defaultValue={s?.holiday_basis ?? ""}
+                          aria-describedby={`basis-hint-${p.membershipId}`}
+                        >
+                          <option value="">
+                            {t("holiday.basisDefault", {
+                              type: t(
+                                `holiday.employment.${employmentOf.get(p.membershipId) ?? "none"}`,
+                              ),
+                            })}
+                          </option>
+                          <option value="fixed">{t("holiday.fixed")}</option>
+                          <option value="irregular">{t("holiday.irregular")}</option>
+                        </Select>
+                        <p
+                          id={`basis-hint-${p.membershipId}`}
+                          className="text-muted-foreground text-xs"
+                        >
+                          {t("holiday.basisHint")}
+                        </p>
+                      </div>
+                      <div className="flex flex-col gap-2">
+                        <Label htmlFor={`leave-${p.membershipId}`}>{t("holiday.hours")}</Label>
+                        <Input
+                          id={`leave-${p.membershipId}`}
+                          name="leaveHours"
+                          type="number"
+                          min={0}
+                          max={2000}
+                          step={0.25}
+                          placeholder={t("holiday.hoursDefault")}
+                          defaultValue={s?.leave_hours ?? ""}
+                          aria-describedby={`leave-hint-${p.membershipId}`}
+                        />
+                        <p
+                          id={`leave-hint-${p.membershipId}`}
+                          className="text-muted-foreground text-xs"
+                        >
+                          {t("holiday.hoursHint")}
+                        </p>
+                      </div>
+                    </div>
+                    <fieldset className="flex flex-col gap-2">
+                      <legend className="text-sm font-medium">{t("holiday.workingDays")}</legend>
+                      <p className="text-muted-foreground text-xs">
+                        {t("holiday.workingDaysHint")}
+                      </p>
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+                        {[1, 2, 3, 4, 5, 6, 7].map((d) => (
+                          <CheckboxTile
+                            key={d}
+                            name="workingDays"
+                            value={String(d)}
+                            label={tw(String(d))}
+                            defaultChecked={(s?.working_days ?? []).includes(d)}
+                          />
+                        ))}
+                      </div>
+                    </fieldset>
+                  </fieldset>
                   <SubmitButton size="md" className="sm:col-span-4 sm:justify-self-start">
                     {t("save")}
                   </SubmitButton>

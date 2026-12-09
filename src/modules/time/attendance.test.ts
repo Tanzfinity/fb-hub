@@ -98,4 +98,19 @@ describe("no-shows", () => {
   it("does not count someone who clocked in without being matched to the shift", () => {
     expect(noShows([shift], [entry({ shiftId: null })], now)).toEqual([]);
   });
+
+  it("leaves out people already recorded as absent or on leave that day (London date)", () => {
+    const other: Shift = { ...shift, id: "s3", membershipId: "p2" };
+    const day = shift.startsAt.slice(0, 10);
+    expect(
+      noShows([shift, other], [], now, [{ membershipId: "p2", startsOn: day, endsOn: day }]).map(
+        (s) => s.id,
+      ),
+    ).toEqual(["s1"]);
+    expect(
+      noShows([other], [], now, [{ membershipId: "p1", startsOn: day, endsOn: day }]).map(
+        (s) => s.id,
+      ),
+    ).toEqual(["s3"]);
+  });
 });

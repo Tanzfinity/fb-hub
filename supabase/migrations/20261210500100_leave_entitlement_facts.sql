@@ -1,4 +1,4 @@
--- Leave by contract type (stream C), 2/8: what the app needs to work out holiday balances.
+-- Leave by contract type (stream C), 2/7: what the app needs to work out holiday balances.
 -- public.leave_entitlement_facts(org, memberships) returns, for each person the caller may see
 -- (themselves, or people they manage with rota.manage: private.rls_manageable_members, which
 -- keeps department managers to their own departments), one JSON object:

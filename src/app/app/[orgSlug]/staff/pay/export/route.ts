@@ -65,6 +65,11 @@ export async function GET(
       t("csvTrainingGross"),
       t("csvLeaveGross"),
       t("csvGross"),
+      t("csvHolidayBasis"),
+      t("csvRolledUp"),
+      t("csvSickDays"),
+      t("csvSspDays"),
+      t("csvSsp"),
     ],
     ...rows.map((r) => [
       r.payrollId ?? "",
@@ -80,6 +85,11 @@ export async function GET(
       r.payType === "hourly" ? (r.trainingPence / 100).toFixed(2) : "",
       r.payType === "hourly" ? (r.leavePence / 100).toFixed(2) : "",
       r.payType === "hourly" ? ((r.grossPence + r.leavePence) / 100).toFixed(2) : "",
+      t(`basis.${r.holidayBasis}`),
+      r.rolledUpPence ? (r.rolledUpPence / 100).toFixed(2) : "",
+      r.sickDays || "",
+      r.sickDays ? r.sspDays : "",
+      r.sspEstimatePence !== null ? (r.sspEstimatePence / 100).toFixed(2) : "",
     ]),
   ]);
   return new Response(`﻿${csv}`, {

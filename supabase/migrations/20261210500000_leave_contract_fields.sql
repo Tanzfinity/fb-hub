@@ -1,4 +1,4 @@
--- Leave by contract type (stream C), 1/8: contract fields, settings and the helpers that use them.
+-- Leave by contract type (stream C), 1/7: contract fields, settings and the helpers that use them.
 -- * rota_people.holiday_basis: 'fixed' or 'irregular' (irregular hours and part-year workers);
 --   null follows staff_profiles.employment_type (casual → irregular, anything else → fixed).
 --   Agency workers (employment_type 'agency') are always 'agency': the agency pays their holiday.

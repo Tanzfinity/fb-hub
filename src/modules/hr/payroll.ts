@@ -21,6 +21,16 @@ export type PayrollRow = {
   /** Part of paid time spent on training shifts (already inside paid hours and gross). */
   trainingMinutes: number;
   trainingPence: number;
+  /** fixed, irregular (irregular hours / part-year) or agency (the agency pays holiday). */
+  holidayBasis: "fixed" | "irregular" | "agency";
+  /** Rolled-up holiday pay (12.07% of worked pay) when the business uses it; else 0. */
+  rolledUpPence: number;
+  /** Days of confirmed sickness in the period on qualifying days. */
+  sickDays: number;
+  /** Of those, days with an SSP estimate. */
+  sspDays: number;
+  /** Statutory sick pay estimate; null when there is none. Your payroll provider confirms. */
+  sspEstimatePence: number | null;
 };
 
 export type PayrollCheck = {
@@ -63,6 +73,11 @@ export async function loadPayroll(
       leavePence: Number(r.leave_pence),
       trainingMinutes: r.training_minutes,
       trainingPence: Number(r.training_pence),
+      holidayBasis: r.holiday_basis,
+      rolledUpPence: Number(r.rolled_up_pence),
+      sickDays: r.sick_days,
+      sspDays: r.ssp_days,
+      sspEstimatePence: r.ssp_estimate_pence === null ? null : Number(r.ssp_estimate_pence),
     })),
     error: null,
   };

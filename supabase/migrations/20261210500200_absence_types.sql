@@ -1,4 +1,4 @@
--- Leave by contract type (stream C), 3/8: separate absence types (owner, 09/12/2026).
+-- Leave by contract type (stream C), 3/7: separate absence types (owner, 09/12/2026).
 -- * No-show: did not turn up and made no contact (system key no_show).
 -- * Unauthorised absence: made contact, but the absence was not approved (new, unauthorised).
 -- * Explained absence: unchanged (system key absence).

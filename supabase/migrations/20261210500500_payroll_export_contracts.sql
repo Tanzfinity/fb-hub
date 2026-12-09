@@ -1,4 +1,4 @@
--- Leave by contract type (stream C), 6/8: the payroll export gains, per person,
+-- Leave by contract type (stream C), 6/7: the payroll export gains, per person,
 --   holiday_basis       fixed, irregular or agency (private.holiday_basis)
 --   rolled_up_pence     rolled-up holiday pay: 12.07% of worked pay, only for irregular-hours
 --                       workers when the business turns rolled-up holiday pay on; else 0

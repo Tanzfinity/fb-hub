@@ -1,4 +1,4 @@
--- Leave by contract type (stream C), 7/8: absence report per person and period.
+-- Leave by contract type (stream C), 7/7: absence report per person and period.
 -- public.absence_report(org, from, to): for each person and absence type, how many times
 -- (records overlapping the period) and how many days (in the period, on the person's working
 -- days; else weekdays, or every day of absence falling only at a weekend). Absence types: any

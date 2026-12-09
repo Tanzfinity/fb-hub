@@ -209,7 +209,11 @@ export async function decideAvailability(_: ActionResult, fd: FormData) {
   );
 }
 
-/** Records a signed 48-hour opt-out and contracted hours for one person. */
+/**
+ * Records a signed 48-hour opt-out, contracted hours and the holiday contract for one person:
+ * the basis (from the employment type, fixed or irregular hours), normal working days and a
+ * manual entitlement in hours.
+ */
 export async function saveRotaPerson(_: ActionResult, fd: FormData) {
   return runAction(
     fd,
@@ -221,14 +225,18 @@ export async function saveRotaPerson(_: ActionResult, fd: FormData) {
           optOut: z.boolean(),
           signedOn: z.preprocess(blank, z.string().regex(DATE).nullable()),
           contractedHours: z.preprocess(blank, z.coerce.number().min(0).max(80).nullable()),
-          leaveDays: z.preprocess(blank, z.coerce.number().min(0).max(60).nullable()),
+          leaveHours: z.preprocess(blank, z.coerce.number().min(0).max(2000).nullable()),
+          holidayBasis: z.preprocess(blank, z.enum(["fixed", "irregular"]).nullable()),
+          workingDays: z.array(z.coerce.number().int().min(1).max(7)).max(7),
         })
         .safeParse({
           membershipId: fd.get("membershipId"),
           optOut: fd.get("optOut") === "on",
           signedOn: fd.get("signedOn"),
           contractedHours: fd.get("contractedHours"),
-          leaveDays: fd.get("leaveDays"),
+          leaveHours: fd.get("leaveHours"),
+          holidayBasis: fd.get("holidayBasis"),
+          workingDays: fd.getAll("workingDays"),
         });
       if (!parsed.success) return invalidInput();
       const d = parsed.data;
@@ -236,7 +244,12 @@ export async function saveRotaPerson(_: ActionResult, fd: FormData) {
         wtr_opt_out: d.optOut,
         opt_out_signed_on: d.optOut ? d.signedOn : null,
         contracted_hours: d.contractedHours,
-        leave_days: d.leaveDays,
+        leave_hours: d.leaveHours,
+        holiday_basis: d.holidayBasis,
+        // None ticked: not set (five days a week, weekdays).
+        working_days: d.workingDays.length
+          ? [...new Set(d.workingDays)].sort((a, b) => a - b)
+          : null,
       };
       const { data: existing } = await supabase
         .from("rota_people")
