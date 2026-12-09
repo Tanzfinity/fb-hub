@@ -25,6 +25,7 @@ export const MODULE_KEYS = [
   "reporting",
   "assistant",
   "pms",
+  "housekeeping",
 ] as const;
 
 export type ModuleKey = (typeof MODULE_KEYS)[number];

@@ -65,7 +65,10 @@ export function ChecklistRunner({
   runId,
   items,
   initialAnswers,
+  returnTo,
 }: {
+  /** Where to go after completing (a path in this workspace); the run page by default. */
+  returnTo?: string;
   orgSlug: string;
   orgId: string;
   userId: string;
@@ -406,6 +409,7 @@ export function ChecklistRunner({
       <form action={completeAction} className="flex flex-col gap-3">
         <input type="hidden" name="orgSlug" value={orgSlug} />
         <input type="hidden" name="runId" value={runId} />
+        {returnTo ? <input type="hidden" name="returnTo" value={returnTo} /> : null}
         {completeState.status === "error" && completeState.message ? (
           <Alert tone="danger" key={completeState.at}>
             {completeState.message}

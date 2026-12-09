@@ -216,7 +216,13 @@ export async function completeRun(_: ActionResult, fd: FormData) {
         .select("id");
       if (error) await throwDbError(error);
       if (!data?.length) return invalidInput();
-      destination = `${base}/checklists/runs/${runId.data}`;
+      // A page that embeds the runner (a room's cleaning checklist) can ask to come back to
+      // itself; only a plain path inside this workspace is accepted.
+      const returnTo = String(fd.get("returnTo") ?? "");
+      destination =
+        returnTo.startsWith(`${base}/`) && /^\/app\/[a-z0-9-]+(\/[A-Za-z0-9-]+)+$/.test(returnTo)
+          ? returnTo
+          : `${base}/checklists/runs/${runId.data}`;
     },
   );
   if (destination && result.status === "success") redirect(destination);

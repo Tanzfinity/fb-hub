@@ -1014,6 +1014,31 @@ export type Database = {
         status: "open" | "done" | "cancelled"; closed_note: string | null; photo_path: string | null;
         closed_by: string | null; closed_at: string | null; created_at: string; updated_at: string;
       }>;
+      hk_room_types: Tbl<{
+        id: string; organisation_id: string; location_id: string; name: string;
+        clean_template_id: string | null; inspect_template_id: string | null; standard_minutes: number | null;
+        archived_at: string | null; created_by: string | null; created_at: string; updated_at: string;
+      }>;
+      hk_rooms: Tbl<{
+        id: string; organisation_id: string; location_id: string; room_type_id: string; number: string;
+        floor: string | null; zone: string | null; department_id: string | null; external_ref: string | null;
+        archived_at: string | null; created_by: string | null; created_at: string; updated_at: string;
+      }>;
+      hk_room_status: Tbl<{
+        room_id: string; organisation_id: string; occupancy: string; cleanliness: string; service: string;
+        priority: number; assigned_to: string | null; note: string | null; current_run_id: string | null;
+        current_run_kind: "clean" | "inspect" | null; last_cleaned_at: string | null;
+        last_inspected_at: string | null; updated_by: string | null; updated_at: string;
+      }>;
+      hk_room_events: Tbl<{
+        id: string; organisation_id: string; room_id: string; kind: string; from_value: string | null;
+        to_value: string | null; note: string | null; checklist_run_id: string | null; mt_job_id: string | null;
+        client_id: string | null; actor_id: string | null; at: string;
+      }>;
+      hk_settings: Tbl<{
+        location_id: string; organisation_id: string; inspection_required: boolean; occupancy_by_view: boolean;
+        check_in_time: string; updated_by: string | null; updated_at: string;
+      }>;
       st_suppliers: Tbl<{
         id: string; organisation_id: string; name: string; contact_name: string | null; phone: string | null;
         email: string | null; account_ref: string | null; order_days: string | null; notes: string | null;
@@ -1471,6 +1496,75 @@ export type Database = {
           location_id: string; location_name: string; last_submitted_at: string | null;
           last_score: number | null; last_passed: boolean | null; next_due_on: string;
           in_progress_run: string | null;
+        }[];
+      };
+      hk_save_room_type: {
+        Args: {
+          p_org: string; p_room_type_id: string | null; p_location_id: string | null; p_name: string;
+          p_clean_template_id: string | null; p_inspect_template_id: string | null;
+          p_standard_minutes: number | null;
+        };
+        Returns: string;
+      };
+      hk_set_room_type_archived: {
+        Args: { p_org: string; p_room_type_id: string; p_archived: boolean };
+        Returns: undefined;
+      };
+      hk_save_room: {
+        Args: {
+          p_org: string; p_room_id: string | null; p_location_id: string | null; p_room_type_id: string;
+          p_number: string; p_floor: string | null; p_zone: string | null; p_department_id: string | null;
+        };
+        Returns: string;
+      };
+      hk_add_rooms: {
+        Args: {
+          p_org: string; p_location_id: string; p_room_type_id: string; p_numbers: string[];
+          p_floor: string | null; p_zone: string | null; p_department_id: string | null;
+        };
+        Returns: number;
+      };
+      hk_set_room_archived: { Args: { p_org: string; p_room_id: string; p_archived: boolean }; Returns: undefined };
+      hk_save_settings: {
+        Args: {
+          p_org: string; p_location_id: string; p_inspection_required: boolean; p_occupancy_by_view: boolean;
+          p_check_in_time: string;
+        };
+        Returns: undefined;
+      };
+      hk_settings_for: {
+        Args: { p_org: string; p_location_id: string };
+        Returns: { inspection_required: boolean; occupancy_by_view: boolean; check_in_time: string }[];
+      };
+      hk_start_clean: { Args: { p_org: string; p_room_id: string; p_client_id: string }; Returns: string | null };
+      hk_finish_clean: { Args: { p_org: string; p_room_id: string; p_client_id: string }; Returns: undefined };
+      hk_start_inspection: {
+        Args: { p_org: string; p_room_id: string; p_client_id: string };
+        Returns: string | null;
+      };
+      hk_inspect: {
+        Args: { p_org: string; p_room_id: string; p_passed: boolean; p_note: string | null; p_client_id: string };
+        Returns: undefined;
+      };
+      hk_assign: { Args: { p_org: string; p_room_ids: string[]; p_membership_id: string | null }; Returns: number };
+      hk_set_priority: { Args: { p_org: string; p_room_ids: string[]; p_priority: number }; Returns: number };
+      hk_set_occupancy: { Args: { p_org: string; p_room_id: string; p_occupancy: string }; Returns: undefined };
+      hk_set_service: {
+        Args: { p_org: string; p_room_id: string; p_service: string; p_note: string | null };
+        Returns: undefined;
+      };
+      hk_assignees: {
+        Args: { p_org: string; p_location_id: string };
+        Returns: { membership_id: string; user_id: string; name: string; on_shift: boolean }[];
+      };
+      hk_board: {
+        Args: { p_org: string; p_location_id: string };
+        Returns: {
+          room_id: string; number: string; floor: string | null; zone: string | null; department_id: string | null;
+          room_type_id: string; room_type_name: string; standard_minutes: number | null; occupancy: string;
+          cleanliness: string; service: string; priority: number; assigned_to: string | null; note: string | null;
+          current_run_id: string | null; current_run_kind: "clean" | "inspect" | null;
+          last_cleaned_at: string | null; last_inspected_at: string | null; updated_at: string;
         }[];
       };
       st_save_supplier: {
