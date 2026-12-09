@@ -3219,7 +3219,8 @@
         "overnight": "Finishes the next morning.",
         "cancel": "Cancel",
         "check": "Check and save"
-      }
+      },
+      "agendaAdd": "Add shift"
     },
     "print": {
       "title": "Print the rota",

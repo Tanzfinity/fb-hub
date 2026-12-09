@@ -48,6 +48,7 @@ export async function DayView({
   bands = [],
   warnings = {},
   rowAction,
+  agenda,
 }: {
   day: string;
   shifts: RotaShift[];
@@ -72,6 +73,8 @@ export async function DayView({
   warnings?: Record<string, string[]>;
   /** Managers: a control on each person's row, e.g. add a second shift. */
   rowAction?: (row: DayRow, track: { from: number; to: number }) => ReactNode;
+  /** The phone layout (DayAgenda), shown below the md breakpoint instead of the timeline. */
+  agenda?: ReactNode;
 }) {
   const t = await getTranslations("rota.view");
   const dept = new Map(departments.map((d) => [d.id, d]));
@@ -174,7 +177,10 @@ export async function DayView({
           </span>
         </CardTitle>
         {sortHref && rows.length > 1 ? (
-          <nav aria-label={t("daySort")} className="flex flex-wrap items-center gap-1 text-xs">
+          <nav
+            aria-label={t("daySort")}
+            className={cn("flex flex-wrap items-center gap-1 text-xs", agenda && "max-md:hidden")}
+          >
             <span className="text-muted-foreground mr-1">{t("daySort")}</span>
             {DAY_SORTS.map((s) => (
               <Link
@@ -195,10 +201,13 @@ export async function DayView({
         ) : null}
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
+        {agenda ? <div className="md:hidden">{agenda}</div> : null}
         {rows.length === 0 ? (
-          <p className="text-muted-foreground text-sm">{t("nobody")}</p>
+          <p className={cn("text-muted-foreground text-sm", agenda && "max-md:hidden")}>
+            {t("nobody")}
+          </p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className={cn("overflow-x-auto", agenda && "max-md:hidden")}>
             <div className="min-w-[900px]">
               {/* Hour scale */}
               <div className="relative ml-[290px] h-6 text-[11px]" aria-hidden>

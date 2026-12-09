@@ -34,6 +34,7 @@ import { ShiftForm } from "@/modules/rota/components/shift-form";
 import { TemplatesPanel } from "@/modules/rota/components/templates-panel";
 import { DayView } from "@/modules/rota/components/day-view";
 import { RowAddShift } from "@/modules/rota/components/row-add-shift";
+import { DayAgenda } from "@/modules/rota/components/day-agenda";
 import { DAY_SORTS, type DaySort } from "@/modules/rota/day-rows";
 import { StaffingChart } from "@/modules/rota/components/staffing-chart";
 import { AssignOpenShift } from "@/modules/rota/components/assign-open-shift";
@@ -658,6 +659,25 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
             sortHref={(x) => link({ dsort: x })}
             bands={manager ? data.bands : []}
             warnings={manager ? shiftWarnings : {}}
+            agenda={
+              <DayAgenda
+                day={selectedDay}
+                shifts={shifts.filter((x) => dayOf(x.starts_at) === selectedDay)}
+                names={name}
+                departments={data.departments}
+                bands={manager ? data.bands : []}
+                warnings={manager ? shiftWarnings : {}}
+                dayStrip={days.map((d) => ({
+                  date: d,
+                  short: tw(String(dow(d))),
+                  num: d.slice(8, 10),
+                  href: link({ view: "day", day: d }),
+                }))}
+                shiftHref={manager ? (id) => `${base}/shifts/${id}?week=${monday}` : undefined}
+                addHref={manager && !calendar.locked ? "#add-shift" : undefined}
+                trainingLabel={t("training.badge")}
+              />
+            }
             rowAction={
               manager && !calendar.locked
                 ? (r, track) => (
@@ -707,7 +727,11 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
       )}
 
       {manager ? (
-        <AddShiftPanel label={t("addShift")} defaultOpen={allWeekShifts.length === 0}>
+        <AddShiftPanel
+          id="add-shift"
+          label={t("addShift")}
+          defaultOpen={allWeekShifts.length === 0}
+        >
           <ShiftForm
             orgSlug={slug}
             locationId={current.id}
