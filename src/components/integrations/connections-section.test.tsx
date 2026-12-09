@@ -110,6 +110,14 @@ describe("ConnectionsSection", () => {
     expect(html).toContain(PLACE.name);
   });
 
+  it("still renders a provider or kind that has no message yet, by its key", async () => {
+    const html = await render([provider("future_pos", { kind: "future_kind", isMock: false })]);
+    expect(html).toContain("future_pos");
+    expect(html).toContain("future_kind");
+    expect(html).not.toContain("providers.future_pos");
+    expect(html).not.toContain("kinds.future_kind");
+  });
+
   it("shows a real provider's connection without a credential as awaiting credentials", async () => {
     const html = await render(
       [provider("rezlynx", { providerEnabled: true, platformOn: true })],

@@ -85,6 +85,8 @@ export type WorkerResult =
       skipped: number;
       failed: number;
       released: number;
+      /** Finished, but another worker held the job by then (its lease had run out). */
+      lost: number;
       runs: RunResult[];
     };
 
@@ -135,6 +137,7 @@ export async function runSyncWorker(deps: WorkerDeps): Promise<WorkerResult> {
     skipped: 0,
     failed: 0,
     released: 0,
+    lost: 0,
     runs: [] as RunResult[],
   };
   const today = deps.today ?? londonToday();
@@ -163,8 +166,10 @@ export async function runSyncWorker(deps: WorkerDeps): Promise<WorkerResult> {
       result.runs.push(run);
       // The run's outcome (and its own retry, a new run with a new job) is recorded by the
       // runner; the job is done either way.
-      await deps.queue.complete(job.jobId, deps.workerId);
-      result.completed++;
+      // false: the lease ran out and another worker took the job (review M5). The run is
+      // single-use, so nothing ran twice; only the count differs.
+      if (await deps.queue.complete(job.jobId, deps.workerId)) result.completed++;
+      else result.lost++;
       if (run.status === "skipped") result.skipped++;
     } catch {
       // The store or the queue failed (not the provider): try the job again after back-off.
@@ -182,6 +187,7 @@ export async function runSyncWorker(deps: WorkerDeps): Promise<WorkerResult> {
         skipped: result.skipped,
         failed: result.failed,
         released: result.released,
+        lost: result.lost,
       },
     },
     log,

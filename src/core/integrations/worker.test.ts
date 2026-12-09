@@ -167,6 +167,19 @@ describe("runSyncWorker with the mock providers", () => {
     expect(q.state.get(1)?.status).toBe("done");
   });
 
+  it("does not count a job as completed when the worker no longer held it", async () => {
+    const m = memoryStore({ c1: conn("mock_pms") });
+    const q = fakeQueue([job(1, m.queueRun("c1"))], ["integration.sync.mock_pms"]);
+    vi.spyOn(q.queue, "complete").mockResolvedValue(false);
+    const result = await runSyncWorker({
+      ...quiet,
+      queue: q.queue,
+      store: m.store,
+      flags: flags(),
+    });
+    expect(result).toMatchObject({ status: "ran", claimed: 1, completed: 0, lost: 1 });
+  });
+
   it("completes a job whose run cannot be claimed (taken, overdue or switched off)", async () => {
     const m = memoryStore({ c1: conn("mock_pms") });
     const run = m.queueRun("c1");

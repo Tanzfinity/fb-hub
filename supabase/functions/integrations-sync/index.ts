@@ -18,6 +18,10 @@
 // verification on. There is no schedule yet: scheduling it is an activation step
 // (docs/ACTIVATION.md §1), after the owner deploys it.
 //
+// Schedule: every minute. A sync run can be claimed only for 5 minutes after it is due
+// (integration_claim_run), so a slower schedule makes most runs miss their window; those runs
+// are cancelled by integrations-sweep and their jobs retired (20261209410300), not left behind.
+//
 // Not verified under Deno or on Supabase: this repository has no Deno toolchain, and nothing is
 // deployed. The worker it imports is plain TypeScript with explicit ".ts" imports and one npm
 // package (zod, mapped in deno.json); it is covered by Vitest (worker.test.ts) and the SQL

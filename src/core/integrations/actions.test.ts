@@ -143,6 +143,15 @@ describe("connection controls", () => {
     expect(r).toMatchObject({ status: "error", message: "errors.providerOff" });
   });
 
+  it("explains that integrations are switched off when Sync now is refused for that", async () => {
+    rpc.mockResolvedValue({
+      data: null,
+      error: { code: "P0001", message: "x", hint: "integration_platform_off" },
+    });
+    const r = await requestIntegrationSync({}, form({ connectionId: CONN }));
+    expect(r).toMatchObject({ status: "error", message: "errors.platformOff" });
+  });
+
   it("asks for two-step sign-in before storing a credential, without calling the database", async () => {
     const r = await setIntegrationCredential({}, form({ connectionId: CONN, credential: "s3" }));
     expect(r).toMatchObject({ status: "error", message: "errors.needsMfa" });

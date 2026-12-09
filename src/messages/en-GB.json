@@ -7467,7 +7467,8 @@
       "notValid": "Check the settings: some are missing or not in the expected format.",
       "providerOff": "This system is not available yet, so the connection cannot be switched on.",
       "rateLimited": "A sync was requested less than a minute ago. Wait a minute and try again.",
-      "needsMfa": "This needs two-step sign-in. Confirm with your authenticator app, then try again."
+      "needsMfa": "This needs two-step sign-in. Confirm with your authenticator app, then try again.",
+      "platformOff": "Integrations are switched off for Taventra Hub at the moment, so a sync cannot be requested."
     },
     "switchedOn": "Connection switched on.",
     "paused": "Connection paused. Nothing syncs until you switch it on again.",

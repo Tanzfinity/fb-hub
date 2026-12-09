@@ -96,7 +96,11 @@ function ProviderCard({
   canUseMfa: boolean;
   mfa: React.ReactNode;
 }) {
-  const name = t(`providers.${provider.provider}`);
+  // A provider added by a later migration without a message yet shows by its key (review M7).
+  const name = t.has(`providers.${provider.provider}`)
+    ? t(`providers.${provider.provider}`)
+    : provider.provider;
+  const kindName = t.has(`kinds.${provider.kind}`) ? t(`kinds.${provider.kind}`) : provider.kind;
   const known = integrationRegistry.get(provider.provider);
   // A new connection only for an available mock: no real provider can be set up here yet.
   const canAdd = providerAvailable(provider) && provider.isMock && known !== undefined;
@@ -113,7 +117,7 @@ function ProviderCard({
         </span>
         <div className="flex min-w-0 flex-col gap-2">
           <CardTitle className="break-words">{name}</CardTitle>
-          <p className="text-muted-foreground text-sm">{t(`kinds.${provider.kind}`)}</p>
+          <p className="text-muted-foreground text-sm">{kindName}</p>
           <div className="flex flex-wrap gap-2">
             {providerBadges(provider).map((b) => (
               <Badge key={b} tone={LABEL_TONE[b]}>
@@ -224,7 +228,7 @@ function ConnectionItem({
         ) : null}
       </dl>
       <div className="flex flex-wrap items-start gap-2">
-        {isOn ? (
+        {isOn && provider.platformOn ? (
           <ActionForm action={requestIntegrationSync}>
             {hidden}
             <SubmitButton>{t("syncNow")}</SubmitButton>

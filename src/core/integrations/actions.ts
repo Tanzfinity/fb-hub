@@ -41,6 +41,7 @@ async function connectionDbError(
 ): Promise<never> {
   if (error.hint === "integration_provider_off") throw new ActionError(t("errors.providerOff"));
   if (error.hint === "integration_rate_limited") throw new ActionError(t("errors.rateLimited"));
+  if (error.hint === "integration_platform_off") throw new ActionError(t("errors.platformOff"));
   // aal2 actions: the session's level can change between the page and the call
   if (opts.mfa && error.code === "42501") throw new ActionError(t("errors.needsMfa"));
   return throwDbError(error);
