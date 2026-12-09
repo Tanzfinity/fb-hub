@@ -44,9 +44,7 @@ const GENERAL_MANAGER = [
   "maintenance.manage",
 ];
 const STAFF_NAMES = ["my_requests", "my_shifts", "my_tasks", "procedures_for_me"];
-const MANAGEMENT_NAMES = OPERATIONAL_TOOLS.filter((t) => t.minLevel !== "staff").map(
-  (t) => t.name,
-);
+const MANAGEMENT_NAMES = OPERATIONAL_TOOLS.filter((t) => t.minLevel !== "staff").map((t) => t.name);
 
 function personWith(permissions: readonly string[], assignments: AssignmentRow[]): ToolScope {
   const perms = new Set(permissions);

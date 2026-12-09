@@ -19,7 +19,10 @@ export type PhoneTabLabels = {
 
 /** Every page in the menu, flat (groups, links and single pages). */
 function menuPages(model: NavModel): NavItem[] {
-  return [...model.entries.flatMap((e) => (e.kind === "link" ? [e.item] : e.items)), ...model.singles];
+  return [
+    ...model.entries.flatMap((e) => (e.kind === "link" ? [e.item] : e.items)),
+    ...model.singles,
+  ];
 }
 
 /**
@@ -52,7 +55,11 @@ function staffPhoneTabs(model: NavModel, base: string, labels: PhoneTabLabels): 
     middle.push({ href: actions.href, label: labels.actionCentre, icon: "actions" });
   const requests = find("/requests");
   if (requests)
-    middle.push({ href: requests.href, label: labels.requests ?? requests.label, icon: "requests" });
+    middle.push({
+      href: requests.href,
+      label: labels.requests ?? requests.label,
+      icon: "requests",
+    });
   const briefings = find("/briefings");
   if (briefings) middle.push({ href: briefings.href, label: labels.briefing, icon: "briefings" });
   const clock = find("/clock");

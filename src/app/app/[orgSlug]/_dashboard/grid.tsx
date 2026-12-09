@@ -1,7 +1,7 @@
 import type * as React from "react";
 import { cn } from "@/lib/utils";
 import type { DashCard } from "./registry";
-import { PHONE_ORDER } from "./layout";
+import { phoneOrderClass } from "./layout";
 
 /**
  * The Overview's grid, given the visible cards and how to render each one (the page wraps each
@@ -10,16 +10,26 @@ import { PHONE_ORDER } from "./layout";
 export function OverviewGrid({
   cards,
   render,
+  phoneOrder = null,
 }: {
   cards: DashCard[];
   render: (card: DashCard) => React.ReactNode;
+  /**
+   * The person's own card order (customise mode), applied below 768 px where the board is one
+   * column; from 768 px the board keeps its approved arrangement. Null: the board's order.
+   */
+  phoneOrder?: readonly string[] | null;
 }) {
   const slot = (s: DashCard["slot"]) => cards.filter((c) => c.slot === s);
 
   const place = (card: DashCard, className?: string) => (
     <div
       key={card.key}
-      className={cn("min-w-0 empty:hidden md:order-none", PHONE_ORDER[card.key], className)}
+      className={cn(
+        "min-w-0 empty:hidden md:order-none",
+        phoneOrderClass(card.key, phoneOrder),
+        className,
+      )}
     >
       {render(card)}
     </div>

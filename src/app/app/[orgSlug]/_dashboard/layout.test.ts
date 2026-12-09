@@ -3,7 +3,25 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}) }));
 
-const { PHONE_ORDER, SKELETON } = await import("./layout");
+const { PHONE_ORDER, SKELETON, ORDER_AT, phoneOrderClass } = await import("./layout");
+
+describe("a person's own phone order (customise mode)", () => {
+  it("keeps the board's order when they have none", () => {
+    expect(phoneOrderClass("health", null)).toBe(PHONE_ORDER.health);
+  });
+
+  it("puts the header first, then their cards in their order, unknown ones last", () => {
+    const custom = ["calendar", "health"];
+    expect(phoneOrderClass("header", custom)).toBe("order-0");
+    expect(phoneOrderClass("calendar", custom)).toBe("order-1");
+    expect(phoneOrderClass("health", custom)).toBe("order-2");
+    expect(phoneOrderClass("more", custom)).toBe(ORDER_AT[ORDER_AT.length - 1]);
+  });
+
+  it("has a static class for every card position (Tailwind sees each one)", () => {
+    expect(ORDER_AT.length).toBeGreaterThanOrEqual(Object.keys(PHONE_ORDER).length);
+  });
+});
 
 /** The cards in phone order (the number in each `order-N`). */
 const phoneOrder = () =>

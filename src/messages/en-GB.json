@@ -2144,7 +2144,16 @@
     "clockKiosk": "Use the tablet at your property",
     "clockQr": "Scan the QR code at your property",
     "clockOpen": "Open",
-    "loadFailed": "Some of this page couldn't be loaded just now, so it may be incomplete. Refresh the page to try again."
+    "loadFailed": "Some of this page couldn't be loaded just now, so it may be incomplete. Refresh the page to try again.",
+    "cardFailed": "This card couldn't be loaded just now. Refresh the page to try again.",
+    "nextShifts": "Your next shifts",
+    "toAcknowledge": "{count, plural, one {# to acknowledge} other {# to acknowledge}}",
+    "myRequests": "My requests",
+    "requestsWaiting": "{count, plural, one {# request open} other {# requests open}}",
+    "requestsNoneWaiting": "Nothing waiting for a decision",
+    "requestsNextLeave": "Next time off {date}",
+    "procedures": "Procedures for you",
+    "noProcedures": "No procedures for your role yet."
   },
   "me": {
     "title": "Me",
@@ -7922,6 +7931,67 @@
       "restoreRoom": "Use this room again",
       "restoreRoomBody": "It goes back on the board as it was.",
       "retiredTitle": "No longer in use"
+    }
+  },
+  "workspaceCustomise": {
+    "open": "Customise",
+    "title": "Customise this page",
+    "intro": "Move cards up or down, or hide the ones you don't need. Only you see these changes, and you only ever see cards you have access to.",
+    "boardNote": "On phones the cards follow your order. On larger screens the overview keeps its layout; hidden cards are hidden everywhere.",
+    "save": "Save layout",
+    "cancel": "Cancel",
+    "reset": "Use the default layout",
+    "alwaysShown": "Always shown",
+    "hiddenBadge": "Hidden",
+    "moveUp": "Move {card} up",
+    "moveDown": "Move {card} down",
+    "hide": "Hide {card}",
+    "show": "Show {card}",
+    "saved": "Layout saved.",
+    "failed": "Your layout couldn't be saved. Try again.",
+    "dashboardCards": {
+      "header": "Greeting",
+      "assistant": "Manager Assistant",
+      "health": "Operational health",
+      "key_figures": "Key figures",
+      "priorities": "Key priorities",
+      "plan": "Today's plan",
+      "health_areas": "Health by area",
+      "covers_forecast": "Covers forecast",
+      "today_glance": "Today at a glance",
+      "checks_week": "Checks this week",
+      "rooms_week": "Rooms this week",
+      "needs_you_now": "Needs you now",
+      "calendar": "Calendar",
+      "food_safety": "Food safety",
+      "more": "More for today"
+    },
+    "staffCards": {
+      "report_issue": "Report an issue",
+      "clock": "Clock",
+      "next_shifts": "My next shifts",
+      "briefings": "Today's briefing",
+      "my_tasks": "My tasks",
+      "my_requests": "My requests",
+      "checks": "Today's checks",
+      "procedures": "Procedures for you",
+      "my_reports": "My reports",
+      "waiting": "Waiting for you"
+    },
+    "departmentCards": {
+      "manage": "Manage this department",
+      "on_shift": "On shift today",
+      "tasks": "Open tasks",
+      "briefings": "Today's briefings",
+      "issues": "Open issues",
+      "checks": "Today's checks",
+      "rooms": "Rooms",
+      "maintenance": "Maintenance",
+      "food_safety": "Food safety",
+      "allergens": "Allergens",
+      "stock": "Stock",
+      "events": "Events",
+      "procedures": "Procedures"
     }
   }
 }
