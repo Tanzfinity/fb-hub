@@ -93,7 +93,7 @@ begin
   reset role;
   perform set_config('request.jwt.claims', c_a, true);
   set local role authenticated;
-  update public.leave_requests set status = 'approved' where id = lr and status = 'pending';
+  perform public.decide_request('leave', lr, true);
   reset role;
   select count(*) into n from public.business_events where organisation_id = org_a and (
        (kind = 'task.completed' and entity_id = task and actor_membership_id = m_owner
@@ -332,7 +332,7 @@ begin
   values (org_a, loc, dk, m_km, now() + interval '2 days', now() + interval '2 days 6 hours', ua) returning id into sh2;
   update public.shifts set status = 'published', published_at = now() where id = sh2;
   delete from public.shifts where id = sh2;
-  update public.leave_requests set status = 'cancelled' where id = lr;
+  perform public.cancel_leave(lr);
   select count(*) into n from public.business_events where organisation_id = org_a and (
        (kind = 'shift.unpublished' and entity_id = sh and not (payload ->> 'deleted')::boolean
         and subject_membership_id = m_km)

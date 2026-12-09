@@ -133,17 +133,18 @@ test("Stage H3a: types of leave, bank holidays and recorded absences", async ({ 
   });
 
   await test.step("the team member books Study leave and it is approved at once", async () => {
-    await phone.goto(`/app/${slug}/rota/me`);
-    await phone.getByLabel("Type", { exact: true }).selectOption({ label: "Study leave" });
+    await phone.goto(`/app/${slug}/requests?new=leave`);
+    await phone.getByLabel("Type of leave").selectOption({ label: "Study leave" });
     const day = plusDays(week, 3);
-    await phone.getByLabel("From", { exact: true }).fill(day);
-    await phone.getByLabel("To (inclusive)").fill(day);
-    await phone.getByRole("button", { name: "Ask for leave" }).click();
+    await phone.getByLabel("First day").fill(day);
+    await phone.getByLabel("Last day").fill(day);
+    await phone.getByRole("button", { name: "Send request" }).click();
+    await expect(phone.getByText("Leave booked.")).toBeVisible();
     const row = phone.getByRole("listitem").filter({ hasText: "Study leave" });
-    await expect(row.getByText("Approved")).toBeVisible();
+    await expect(row.getByText("Approved", { exact: true })).toBeVisible();
     // Manager-only types are not offered.
     await expect(
-      phone.getByLabel("Type", { exact: true }).locator("option", { hasText: "No-show" }),
+      phone.getByLabel("Type of leave").locator("option", { hasText: "No-show" }),
     ).toHaveCount(0);
   });
 
@@ -162,10 +163,10 @@ test("Stage H3a: types of leave, bank holidays and recorded absences", async ({ 
     await expect(sam.getByText("No-show")).toBeVisible();
     await shot(page, "h3a-rota");
 
-    await phone.goto(`/app/${slug}/rota/me`);
+    await phone.goto(`/app/${slug}/requests`);
     const row = phone.getByRole("listitem").filter({ hasText: "No-show" });
     await expect(row).toBeVisible();
-    await expect(row.getByRole("button", { name: "Cancel" })).toHaveCount(0);
+    await expect(row.getByRole("button", { name: /Cancel this leave|Withdraw/ })).toHaveCount(0);
   });
 
   await test.step("owner withdraws the recorded no-show", async () => {

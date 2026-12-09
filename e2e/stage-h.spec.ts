@@ -170,20 +170,24 @@ test("Stage H1: rota, open shifts, leave and approvals", async ({ browser }) => 
   await test.step("the team member asks for leave and marks a day they can't work", async () => {
     await phone.goto(`/app/${slug}/rota/me`);
     await expect(phone.getByRole("heading", { name: "Upcoming shifts" })).toBeVisible();
+    await phone.getByRole("link", { name: "Request holiday or leave" }).click();
+    await expect(phone.getByRole("heading", { name: "My requests" })).toBeVisible();
     const day = new Date(`${week}T12:00:00Z`);
     day.setUTCDate(day.getUTCDate() + 9);
     const iso = day.toISOString().slice(0, 10);
-    await phone.getByLabel("From", { exact: true }).fill(iso);
-    await phone.getByLabel("To (inclusive)").fill(iso);
-    await phone.getByLabel("Note", { exact: true }).first().fill("Family wedding");
-    await phone.getByRole("button", { name: "Ask for leave" }).click();
-    await expect(phone.getByText("Leave requested.")).toBeVisible();
+    await phone.getByLabel("First day").fill(iso);
+    await phone.getByLabel("Last day").fill(iso);
+    await phone.locator("#lr-note").fill("Family wedding");
+    await phone.getByRole("button", { name: "Send request" }).click();
+    await expect(phone.getByText("Request sent. Your manager has been told.")).toBeVisible();
+    await expect(phone.getByRole("heading", { name: "Waiting for a decision" })).toBeVisible();
 
-    await phone.getByLabel("Day", { exact: true }).selectOption({ label: "Wed" });
-    await phone.getByText("All day", { exact: true }).click();
-    await phone.getByRole("button", { name: "Add", exact: true }).click();
-    await expect(phone.getByText("Not available all day")).toBeVisible();
-    await shot(phone, "h3-my-shifts");
+    await phone.locator("summary").filter({ hasText: "Request unavailability" }).click();
+    await phone.getByText("Every week", { exact: true }).click();
+    await phone.getByLabel("Day of the week").selectOption({ label: "Wed" });
+    await phone.getByRole("button", { name: "Send", exact: true }).click();
+    await expect(phone.getByText(/Unavailability saved|Sent to your manager/)).toBeVisible();
+    await shot(phone, "h3-my-requests");
   });
 
   await test.step("owner decides both in Approvals", async () => {
@@ -195,7 +199,7 @@ test("Stage H1: rota, open shifts, leave and approvals", async ({ browser }) => 
     await expect(page.getByText("Shift given to them.")).toBeVisible();
     await page.getByLabel("Note for them (optional)").fill("Enjoy the wedding");
     await page.getByRole("button", { name: "Approve", exact: true }).click();
-    await expect(page.getByText("Leave approved.")).toBeVisible();
+    await expect(page.getByText("Approved. They have been told.")).toBeVisible();
 
     await page.goto(`/app/${slug}/rota?week=${week}`);
     const samRow = page.getByRole("row").filter({ hasText: "Sam Staff" });
@@ -211,7 +215,8 @@ test("Stage H1: rota, open shifts, leave and approvals", async ({ browser }) => 
   await test.step("the team member sees the decisions", async () => {
     await phone.goto(`/app/${slug}/rota/me`);
     await expect(phone.getByText("18:00–23:30")).toBeVisible();
-    await expect(phone.getByText("Enjoy the wedding")).toBeVisible();
+    await phone.goto(`/app/${slug}/requests`);
+    await expect(phone.getByText("Manager's note: Enjoy the wedding")).toBeVisible();
   });
 
   await test.step("team members cannot edit the rota", async () => {

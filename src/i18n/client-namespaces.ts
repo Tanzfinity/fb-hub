@@ -31,6 +31,7 @@ export const CLIENT_NAMESPACES = [
   "onboarding",
   "pms",
   "push",
+  "requests",
   "rota",
   "settings",
   "stock",

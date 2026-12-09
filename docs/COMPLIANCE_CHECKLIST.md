@@ -212,6 +212,16 @@ Branch `agent/workspace-foundation`; the migrations (20261210200000–200500) ar
 | 15.1 | **Layout preferences are personal data (low risk).** `member_preferences` holds one person's layout choices (card order, hidden items, landing page, page view options). Only that person can read or change them, at most 50 per person, and they are deleted with the person. | ◐ | **[V]** own-row RLS and deletion: `workspaces_test.sql` WS2, WS3, WS12; cap WS15. **[A]** Include them in subject access request exports when that procedure exists, and in the record of processing (1.5). |
 | 15.2 | **Job positions are part of a person's employment record.** The position on an assignment (e.g. Head Chef) is set only by someone with `people.manage` who can manage that person. | ◐ | **[V]** `workspaces_test.sql` WS8, WS9. **[A]** Include positions in subject access exports alongside assignments; `deleted_members` does not record positions. |
 
+## 16. Leave and unavailability requests (10/12/2026)
+
+Branch `agent/leave-requests-v2`; migrations 20261210100000–100950 are not applied to the live database. Test evidence is from the local harness (PostgreSQL 16).
+
+| # | Item | Status | Evidence / notes |
+|---|---|---|---|
+| 16.1 | **Leave requests, unavailability and their history are staff personal data**, and a type of leave or a reason can reveal health (special category). Add them to the record of processing (1.5) and the retention schedule (1.9); 3.6 applies to leave records. | ☐ | **[V]** Tables `leave_requests`, `availability`, `leave_request_events` (append-only, RLS: the person's own non-internal events, or managers in scope) in migrations `20261210100000`–`100900`; `leave_requests_v2_test.sql` 23/23. Managers' notification titles leave out the type. **[A]** No retention period set for the history. |
+| 16.2 | **Managers' internal notes are personal data about the requester** that the person cannot see in the product. They are kept indefinitely with the request and are not in the audit log. | ☐ | **[V]** No column grant; internal events hidden by RLS; excluded from notifications, business events, AI tools and `audit_logs` (V9, V16, V20). **[A]** Retention not decided. |
+| 16.3 | **Subject access requests: owner decision needed.** A requester is entitled to their own requests and history; whether managers' internal notes are disclosed in a SAR export (they are likely within the right of access unless an exemption applies) needs an owner decision, ideally with legal advice. Not decided here; the product currently shows internal notes to managers only. | ☐ | **[A]** Flagged for the owner; no export of internal notes exists yet. Managers should be told that internal notes may be disclosed to the person. |
+
 ### Sources checked on 02/12/2026
 - **ICO:**
   - [Data protection fee](https://ico.org.uk/for-organisations/data-protection-fee/data-protection-fee)

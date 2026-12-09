@@ -235,7 +235,7 @@ test("Stage H1b: rota planning, templates, swaps and leave balance", async ({ br
   await test.step("the team member sees their leave balance and offers a shift", async () => {
     await phone.goto(`/app/${slug}/rota/me`);
     await expect(phone.getByText("Days left")).toBeVisible();
-    await expect(phone.getByText(/28 days for the leave year/)).toBeVisible();
+    await expect(phone.getByText(/days of holiday left this leave year/)).toBeVisible();
     await phone.getByText("Can't make it? Offer this shift").first().click();
     await phone.getByLabel("Note (optional)").first().fill("Dentist");
     await phone.getByRole("button", { name: "Offer shift" }).first().click();

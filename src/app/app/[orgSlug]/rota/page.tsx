@@ -187,7 +187,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
     data.availability.filter(
       (a) =>
         a.membership_id === person &&
-        a.weekday === dow(day) &&
+        (a.weekday === null || a.weekday === dow(day)) &&
         (!a.starts_on || a.starts_on <= day) &&
         (!a.ends_on || day <= a.ends_on),
     );
