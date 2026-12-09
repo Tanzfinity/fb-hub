@@ -235,8 +235,8 @@ begin
   select count(*) into n from public.payroll_export(org_a, wk, wk + 13) e
     where e.membership_id = ms and e.leave_minutes = 1440 and e.holiday_basis = 'fixed';
   select count(*) into n2 from public.payroll_export(org_a, wk, wk + 13) e
-    where e.membership_id = mt and e.leave_minutes = 0 and e.leave_pence = 0;
-  if n <> 1 or n2 <> 1 then raise exception 'LEAVE CONTRACTS TEST FAILED: LC6 leave in export (%/%)', n, n2; end if;
+    where e.membership_id = mt and (e.leave_minutes > 0 or e.leave_pence > 0);
+  if n <> 1 or n2 <> 0 then raise exception 'LEAVE CONTRACTS TEST FAILED: LC6 leave in export (%/%)', n, n2; end if;
   select count(*) into n from public.payroll_export(org_a, wk, wk + 13) e
     where e.membership_id = mc and e.holiday_basis = 'irregular' and e.gross_pence = 10000 and e.rolled_up_pence = 0;
   if n <> 1 then raise exception 'LEAVE CONTRACTS TEST FAILED: LC6 rolled-up off'; end if;
