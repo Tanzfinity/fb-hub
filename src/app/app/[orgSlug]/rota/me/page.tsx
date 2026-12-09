@@ -18,7 +18,7 @@ import { HolidayBalanceView } from "@/modules/rota/components/holiday-balance";
 import { offerShift, takeShift, withdrawOffer } from "@/modules/rota/planning-actions";
 import { listTeam } from "@/core/people";
 import { paidMinutes } from "@/modules/time/attendance";
-import { PinForm } from "@/modules/time/components/pin-form";
+import { ClockPinCard } from "@/modules/time/components/clock-pin-card";
 import { workedHours } from "@/modules/rota/working-time";
 import { asAnnounced, mineOrAnnouncedMine } from "@/modules/rota/announced";
 
@@ -50,66 +50,59 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
   const slug = ws.organisation.slug;
 
   const timeOn = ws.enabledModules.has("time_attendance") && can(ws, "time.clock");
-  const [shifts, claims, locations, swaps, balances, team, myTime, pinStatus, removed] =
-    await Promise.all([
-      supabase
-        .from("shifts")
-        .select(
-          "id, location_id, membership_id, starts_at, ends_at, break_minutes, role_label, notes, is_training, changed_since_publish, published_version, previous_version, published_at",
-        )
-        .eq("organisation_id", org)
-        .or(mineOrAnnouncedMine(ws.membershipId))
-        .eq("status", "published")
-        .gte("ends_at", from)
-        .order("starts_at")
-        .limit(60),
-      supabase
-        .from("shift_claims")
-        .select("id, status, shift_id, created_at")
-        .eq("organisation_id", org)
-        .eq("membership_id", ws.membershipId)
-        .order("created_at", { ascending: false })
-        .limit(10),
-      supabase.from("locations").select("id, name").eq("organisation_id", org),
-      supabase
-        .from("shift_swaps")
-        .select(
-          "id, shift_id, from_membership_id, to_membership_id, taker_membership_id, return_shift_id, status, note, created_at",
-        )
-        .eq("organisation_id", org)
-        .in("status", ["offered", "accepted"])
-        .order("created_at", { ascending: false })
-        .limit(30),
-      loadHolidayBalances(supabase, org, [ws.membershipId], today).catch(() => new Map()),
-      listTeam(ws),
-      timeOn
-        ? supabase
-            .from("time_entries")
-            .select(
-              "id, membership_id, shift_id, clock_in_at, clock_out_at, break_minutes_override, in_outside, out_outside, in_distance_m, status",
-            )
-            .eq("organisation_id", org)
-            .eq("membership_id", ws.membershipId)
-            .gte("clock_in_at", new Date(nowMs() - 14 * 864e5).toISOString())
-            .order("clock_in_at", { ascending: false })
-        : Promise.resolve({ data: [] as never[] }),
-      timeOn
-        ? supabase.rpc("clock_status", {
-            p_org: org,
-            p_location: [...ws.assignedLocationIds][0] ?? "00000000-0000-0000-0000-000000000000",
-          })
-        : Promise.resolve({ data: null }),
-      // Shifts of mine removed at a publication (RLS: only announced removals of my own shifts).
-      supabase
-        .from("shift_history")
-        .select("id, before, shift_starts_at, announced_at")
-        .eq("organisation_id", org)
-        .eq("action", "cancelled")
-        .not("announced_at", "is", null)
-        .gte("shift_starts_at", new Date(nowMs() - 864e5).toISOString())
-        .order("announced_at", { ascending: false })
-        .limit(10),
-    ]);
+  const [shifts, claims, locations, swaps, balances, team, myTime, removed] = await Promise.all([
+    supabase
+      .from("shifts")
+      .select(
+        "id, location_id, membership_id, starts_at, ends_at, break_minutes, role_label, notes, is_training, changed_since_publish, published_version, previous_version, published_at",
+      )
+      .eq("organisation_id", org)
+      .or(mineOrAnnouncedMine(ws.membershipId))
+      .eq("status", "published")
+      .gte("ends_at", from)
+      .order("starts_at")
+      .limit(60),
+    supabase
+      .from("shift_claims")
+      .select("id, status, shift_id, created_at")
+      .eq("organisation_id", org)
+      .eq("membership_id", ws.membershipId)
+      .order("created_at", { ascending: false })
+      .limit(10),
+    supabase.from("locations").select("id, name").eq("organisation_id", org),
+    supabase
+      .from("shift_swaps")
+      .select(
+        "id, shift_id, from_membership_id, to_membership_id, taker_membership_id, return_shift_id, status, note, created_at",
+      )
+      .eq("organisation_id", org)
+      .in("status", ["offered", "accepted"])
+      .order("created_at", { ascending: false })
+      .limit(30),
+    loadHolidayBalances(supabase, org, [ws.membershipId], today).catch(() => new Map()),
+    listTeam(ws),
+    timeOn
+      ? supabase
+          .from("time_entries")
+          .select(
+            "id, membership_id, shift_id, clock_in_at, clock_out_at, break_minutes_override, in_outside, out_outside, in_distance_m, status",
+          )
+          .eq("organisation_id", org)
+          .eq("membership_id", ws.membershipId)
+          .gte("clock_in_at", new Date(nowMs() - 14 * 864e5).toISOString())
+          .order("clock_in_at", { ascending: false })
+      : Promise.resolve({ data: [] as never[] }),
+    // Shifts of mine removed at a publication (RLS: only announced removals of my own shifts).
+    supabase
+      .from("shift_history")
+      .select("id, before, shift_starts_at, announced_at")
+      .eq("organisation_id", org)
+      .eq("action", "cancelled")
+      .not("announced_at", "is", null)
+      .gte("shift_starts_at", new Date(nowMs() - 864e5).toISOString())
+      .order("announced_at", { ascending: false })
+      .limit(10),
+  ]);
   const timeIds = (myTime.data ?? []).map((e) => e.id);
   const { data: myBreaks } = timeIds.length
     ? await supabase
@@ -122,7 +115,6 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
     startedAt: b.started_at,
     endedAt: b.ended_at,
   }));
-  const hasPin = Boolean((pinStatus.data as { has_pin?: boolean } | null)?.has_pin);
   const swapShiftIds = [...new Set((swaps.data ?? []).map((w) => w.shift_id))];
   const { data: swapShifts } = swapShiftIds.length
     ? await supabase
@@ -368,7 +360,7 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
             )}
             <div className="border-border border-t pt-4">
               <h3 className="mb-2 text-sm font-semibold">{t("time.pinTitle")}</h3>
-              <PinForm orgSlug={slug} hasPin={hasPin} />
+              <ClockPinCard orgSlug={slug} />
             </div>
           </CardContent>
         </Card>

@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { CheckCircle2, Circle, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ClockPinCard } from "@/modules/time/components/clock-pin-card";
 import { Badge } from "@/components/ui/feedback";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
@@ -49,6 +50,7 @@ export default async function StaffMemberPage({
   if (!member) notFound();
 
   const t = await getTranslations("staff");
+  const tp = await getTranslations("time.pinCard");
   const manage = can(ws, "staff.manage");
   const slug = ws.organisation.slug;
 
@@ -256,6 +258,17 @@ export default async function StaffMemberPage({
           </CardContent>
         ) : null}
       </Card>
+
+      {ws.enabledModules.has("time_attendance") && can(ws, "time.manage") ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{tp("title")}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ClockPinCard orgSlug={slug} membershipId={membershipId} name={member.name} />
+          </CardContent>
+        </Card>
+      ) : null}
 
       {required?.length ? (
         <Card>

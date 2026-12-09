@@ -9,16 +9,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title"), robots: { index: false, follow: false } };
 }
 
-type Info = {
-  organisation: string;
-  location: string;
-  people: {
-    membership_id: string;
-    name: string;
-    state: "in" | "break" | "out";
-    has_pin: boolean;
-  }[];
-};
+type Info = { organisation: string; location: string };
 
 /**
  * The tablet at a property. Opened from the secret link a manager makes in
@@ -39,12 +30,5 @@ export default async function KioskPage({ params }: PageProps<"/kiosk/[token]">)
       </main>
     );
   }
-  return (
-    <Kiosk
-      token={token}
-      organisation={info.organisation}
-      location={info.location}
-      people={info.people}
-    />
-  );
+  return <Kiosk token={token} organisation={info.organisation} location={info.location} />;
 }

@@ -849,6 +849,12 @@ export type Database = {
         location_id: string; organisation_id: string; method: string; latitude: number | null;
         longitude: number | null; radius_m: number; qr_token: string; kiosk_created_at: string | null; updated_at: string;
         auto_approve: boolean; auto_approve_minutes: number;
+        kiosk_failed: number; kiosk_locked_until: string | null;
+      }>;
+      clock_photos: Tbl<{
+        id: string; organisation_id: string; location_id: string; membership_id: string;
+        entry_id: string; kind: string; taken_at: string; path: string | null;
+        no_photo_reason: string | null; purged_at: string | null;
       }>;
       time_entries: Tbl<{
         id: string; organisation_id: string; location_id: string; membership_id: string; shift_id: string | null;
@@ -2073,7 +2079,10 @@ export type Database = {
         };
         Returns: Json;
       };
-      set_clock_pin: { Args: { p_org: string; p_pin: string }; Returns: undefined };
+      my_clock_pin: { Args: { p_org: string }; Returns: string };
+      reveal_clock_pin: { Args: { p_membership: string }; Returns: string };
+      issue_clock_pin: { Args: { p_membership: string }; Returns: string };
+      kiosk_identify: { Args: { p_token: string; p_pin: string }; Returns: Json };
       rotate_clock_qr: { Args: { p_location: string }; Returns: string };
       create_kiosk_link: { Args: { p_location: string }; Returns: string };
       kiosk_info: { Args: { p_token: string }; Returns: Json };
@@ -2327,8 +2336,9 @@ export type Database = {
       };
       kiosk_clock: {
         Args: {
-          p_token: string; p_membership: string; p_pin: string; p_action: string;
+          p_token: string; p_pin: string; p_action: string;
           p_lat: number | null; p_lng: number | null; p_accuracy: number | null;
+          p_no_photo_reason: string | null;
         };
         Returns: Json;
       };

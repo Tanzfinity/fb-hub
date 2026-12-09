@@ -18,4 +18,5 @@ export const SUGGESTED_ONBOARDING_STEPS = [
   "foodHygiene",
   "allergens",
   "procedures",
+  "clockPin",
 ] as const;

@@ -66,17 +66,61 @@ export async function clockAction(input: z.input<typeof clockSchema>): Promise<A
   });
 }
 
-export async function setClockPin(_: ActionResult, fd: FormData) {
-  return runAction(fd, CLOCK, async ({ ws, supabase, t }) => {
-    const pin = String(fd.get("pin") ?? "");
-    if (pin !== String(fd.get("confirm") ?? "")) throw new ActionError(t("errors.pinMismatch"));
-    const { error } = await supabase.rpc("set_clock_pin", {
-      p_org: ws.organisation.id,
-      p_pin: pin,
-    });
-    if (error) await throwDbError(error);
-    return { message: t("pinSaved") };
-  });
+const pinTarget = z.object({ orgSlug: z.string(), membershipId: z.uuid().optional() });
+
+/** Your own clock-in PIN for the property tablet (issued by the system, never chosen). */
+export async function showMyClockPin(input: { orgSlug: string }): Promise<ActionResult> {
+  const parsed = pinTarget.safeParse(input);
+  if (!parsed.success) return { status: "error", message: "", at: Date.now() };
+  return runAction(
+    { orgSlug: parsed.data.orgSlug },
+    { ...CLOCK, revalidate: false },
+    async ({ ws, supabase }) => {
+      const { data, error } = await supabase.rpc("my_clock_pin", { p_org: ws.organisation.id });
+      if (error) await throwDbError(error);
+      return { message: "", value: String(data ?? "") };
+    },
+  );
+}
+
+/** A time manager shows a person's PIN (for someone who forgot it). Audited in the database. */
+export async function showStaffClockPin(input: {
+  orgSlug: string;
+  membershipId: string;
+}): Promise<ActionResult> {
+  const parsed = pinTarget.required({ membershipId: true }).safeParse(input);
+  if (!parsed.success) return { status: "error", message: "", at: Date.now() };
+  return runAction(
+    { orgSlug: parsed.data.orgSlug },
+    { ...MANAGE, revalidate: false },
+    async ({ supabase }) => {
+      const { data, error } = await supabase.rpc("reveal_clock_pin", {
+        p_membership: parsed.data.membershipId,
+      });
+      if (error) await throwDbError(error);
+      return { message: "", value: String(data ?? "") };
+    },
+  );
+}
+
+/** A time manager gives a person a new PIN (the old one stops working at once). Audited. */
+export async function issueStaffClockPin(input: {
+  orgSlug: string;
+  membershipId: string;
+}): Promise<ActionResult> {
+  const parsed = pinTarget.required({ membershipId: true }).safeParse(input);
+  if (!parsed.success) return { status: "error", message: "", at: Date.now() };
+  return runAction(
+    { orgSlug: parsed.data.orgSlug },
+    { ...MANAGE, revalidate: false },
+    async ({ supabase, t }) => {
+      const { data, error } = await supabase.rpc("issue_clock_pin", {
+        p_membership: parsed.data.membershipId,
+      });
+      if (error) await throwDbError(error);
+      return { message: t("pinCard.issued"), value: String(data ?? "") };
+    },
+  );
 }
 
 // Setting up a property ---------------------------------------------------------------

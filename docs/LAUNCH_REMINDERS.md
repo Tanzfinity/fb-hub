@@ -46,7 +46,8 @@ Must be done before real customer or staff data:
 - [ ] Privacy notice, and a staff privacy notice template (1.4).
 - [ ] Sub-processors listed (1.13).
 - [ ] Record of processing (1.5).
-- [ ] DPIA covering clock-in location, HR and pay data, and sick leave (1.6, 1.7, 5.12).
+- [ ] DPIA covering clock-in location and clock-in photos, HR and pay data, and sick leave (1.6, 1.7, 5.12, 19.3).
+- [ ] Clock-in photos: legitimate interests assessment and a paragraph in the staff privacy notice template (19.2).
 - [ ] Article 9 condition and policy document for sickness absence records (1.8, 5.1).
 - [ ] Retention schedule with automatic deletion; this needs a scheduled job and owner permission (1.9, 5.10).
 - [ ] Data subject request procedures (1.10).
@@ -167,6 +168,8 @@ From PROGRESS.md §7:
   - maintenance asset lists.
 
 ## 6. Housekeeping
+
+- [ ] **Clock-in photo storage.** Photos are about 30–80 KB each and kept 60 days. A 50-person business clocking 4 times a day stores roughly 1 GB over 60 days; the free Supabase plan includes 1 GB of storage in total [S] (to confirm on the pricing page). Check usage before onboarding real businesses (Supabase pricing page) and decide on a paid plan or a shorter period (owner approval, BUDGET.md).
 
 - [ ] The showcase demo (Oakmere) is rebuilt only when the owner asks (last rebuilt 06/12/2026). Rebuild it before demos to customers, then upload the wedding menu again and re-issue that sheet (docs/PROGRESS.md §4).
 - [ ] **Hotel PMS in the Oakmere demo needs a rebuild the owner asks for.** The builder's step 24 (`private.demo_pms`, 06/12/2026) adds practice hotel figures for Oakmere House, but the current demo was built before it, so it shows no hotel figures until the next rebuild. New /demo sandboxes already get them.

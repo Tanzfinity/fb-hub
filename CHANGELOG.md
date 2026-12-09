@@ -4,6 +4,14 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Clock-in tablet: PIN pad only, system-issued PINs and a photo at every clock event: 09/12/2026
+Owner approved the mock-up and approach A for photo storage (`docs/superpowers/plans/2026-12-09-kiosk-pin-photos.md`).
+- **Tablet shows only a number pad.** No names until someone enters their PIN; then "Hi {first name} {initial}." with their state and the actions they can take. Five wrong PINs pause the tablet for 2 minutes with a countdown. Keyboard works too.
+- **PINs are issued by the system, 4 digits, never repeated in a business.** Every active person gets one automatically (no "too easy" PINs such as 1111 or 1234). People see their own PIN under Clock in and My shifts; managers with `time.manage` can show a person's PIN on their profile and issue a new one (both written to the audit log). Staff can no longer choose a PIN. Onboarding has a new suggested step "Clock-in PIN given in person". **All existing PINs on live were replaced** (69 people) when this shipped.
+- **Photo at clock in, break start, break end and clock out.** The tablet takes a small JPEG (under 300 KB) and sends it with a one-time, two-minute ticket to the new `clock-photo` Edge Function, which stores it in the private `clock-photos` bucket. With no camera, or the camera refused, the event still counts and the manager sees "No photo". Timesheets show thumbnails (signed links, 1 hour) and a "N events with no photo" warning. Photos are deleted after 60 days by a daily job.
+- **Live 09/12/2026:** migrations `20261209232800` (PINs, tablet, photo records) and `20261209232819` (daily purge job), Edge Function `clock-photo` (JWT check off; it trusts only the ticket); `clock_pins_photos_test.sql` 9/9, `time_attendance_test.sql` 9/9, `catalogue_test.sql` 8/8 and `table_grants_test.sql` 3/3 on live.
+- **Demo:** step 27 sets up a tablet at both Oakmere properties and one "No photo" clock event at each; rebuilt on live (`20261209234352`, `20261209235005`).
+
 ### Rota: young workers, day timeline with split shifts, quick break editing: 09/12/2026
 Owner chose option A for young workers, day timeline B on desktop and agenda D on phones (`docs/superpowers/specs/2026-12-09-rota-day-timeline-young-workers-design.md`).
 - **Young-worker checks:** 8 hours a day and 40 a week, 12 hours' rest, 48 hours' weekly rest (36 shown as "reduced"), a 30-minute break over 4.5 hours, night work (midnight–4am blocked; 10pm–midnight and 4am–6am need a reason naming the supervisor) and a flag on every under-16 shift. Checked against the Working Time Regulations 1998 on legislation.gov.uk. Planning aids only.

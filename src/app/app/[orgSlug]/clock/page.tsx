@@ -10,7 +10,7 @@ import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
 import { formatDate, isoToLondonLocal, londonToday } from "@/core/time";
 import { ClockPanel } from "@/modules/time/components/clock-panel";
-import { PinForm } from "@/modules/time/components/pin-form";
+import { ClockPinCard } from "@/modules/time/components/clock-pin-card";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("time.clock");
@@ -87,7 +87,7 @@ export default async function ClockPage({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <PinForm orgSlug={slug} hasPin={status.has_pin} />
+            <ClockPinCard orgSlug={slug} />
           </CardContent>
         </Card>
       ) : elsewhere ? (

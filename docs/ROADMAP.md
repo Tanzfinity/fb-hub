@@ -40,6 +40,7 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [ ] HR: tips (Claude)
 - [x] HR: minimum-wage age checks (Claude): payroll export blocked when an hourly rate is below the minimum for the person's age; warnings when the date of birth or apprenticeship start is missing; on the live database 09/12/2026.
 - [x] Rota: young-worker checks, day timeline with split shifts, quick break editing (Claude): under-18 checks from age bands (no dates of birth shown), day view with one row per person and add-another-shift, phone agenda, timesheet break stepper; on the live database 09/12/2026.
+- [x] Clock-in tablet: PIN pad, system PINs and photos (Claude): number pad only until a PIN is entered; 4-digit PINs issued by the system with no duplicates, managers can show or reissue them; photo at clock in, breaks and clock out, "No photo" flagged on timesheets; photos deleted after 60 days; on the live database and demo 09/12/2026.
 - [ ] Rota: shift reminders (Claude): Needs a scheduled job.
 - [ ] Rota: holiday pay for irregular hours (Claude)
 - [ ] Leave: document uploads (Claude)
@@ -78,7 +79,7 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [ ] DPA and sub-processor list (Both)
 - [ ] Privacy notice and staff privacy notice template (Both)
 - [ ] Record of processing (Both)
-- [ ] Finish the DPIAs (Both): Clock-in location, HR and pay, sickness.
+- [ ] Finish the DPIAs (Both): Clock-in location and clock-in photos, HR and pay, sickness.
 - [ ] Retention schedule with automatic deletion (Both): Needs a scheduled job and your permission.
 - [ ] Data subject request procedure (Both)
 - [ ] Breach runbook, tested (Both)

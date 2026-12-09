@@ -22,7 +22,7 @@ import { getCurrentProperty } from "@/core/properties";
 import { addDays, formatDate, isoToLondonLocal, londonToday, nowMs } from "@/core/time";
 import { formatPence } from "@/core/money";
 import { createClient } from "@/lib/supabase/server";
-import { parseWeek } from "@/modules/rota/week";
+import { parseWeek, weekBounds } from "@/modules/rota/week";
 import { hm, type Flag } from "@/modules/time/attendance";
 import {
   addEntry,
@@ -33,6 +33,8 @@ import {
   createTimesheetsFromRota,
 } from "@/modules/time/actions";
 import { loadTimesheetWeek } from "@/modules/time/data";
+import { loadClockPhotos } from "@/modules/time/photo-data";
+import { ClockPhotoStrip } from "@/modules/time/components/clock-photo-strip";
 import { BreakStepper } from "@/modules/time/components/break-stepper";
 import { recordNoShow } from "@/modules/rota/absence-actions";
 import { TableScroll } from "@/components/ui/table-scroll";
@@ -89,7 +91,8 @@ export default async function TimesheetsPage({
     p_from: monday,
     p_to: addDays(monday, 6),
   };
-  const [data, rotaCost, clockedCost, fromRota, bandsRes] = await Promise.all([
+  const week = weekBounds(monday);
+  const [data, rotaCost, clockedCost, fromRota, bandsRes, photos] = await Promise.all([
     loadTimesheetWeek(ws, current.id, monday),
     showCost ? supabase.rpc("labour_cost", costArgs) : null,
     showCost ? supabase.rpc("labour_cost_actual", costArgs) : null,
@@ -105,6 +108,8 @@ export default async function TimesheetsPage({
       : Promise.resolve({
           data: [] as { membership_id: string; from_date: string; to_date: string }[],
         }),
+    // Tablet photos (or "No photo") for each clock event.
+    loadClockPhotos(ws.organisation.id, current.id, week.startIso, week.endIso),
   ]);
   const youngOn = (membershipId: string, day: string) =>
     (bandsRes.data ?? []).some(
@@ -378,6 +383,9 @@ export default async function TimesheetsPage({
                               : ""}
                           </span>
                         </div>
+                        {photos?.get(e.id) ? (
+                          <ClockPhotoStrip photos={photos.get(e.id) ?? []} name={p.name} />
+                        ) : null}
                         {e.managerNote ? <p className="text-sm">{e.managerNote}</p> : null}
                         {e.status === "completed" &&
                         e.clockOutAt &&
