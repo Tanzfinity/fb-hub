@@ -696,6 +696,14 @@ export function RotaBoard(props: RotaBoardProps) {
     const k = dayKey(p.membershipId, d.date);
     const mine = byCell.get(k) ?? [];
     const leave = leaveOn(p.membershipId, d.date);
+    // Owner decision M5: a leave block names its type, a request too ("Holiday leave (asked)").
+    const leaveText = !leave
+      ? ""
+      : leave.approved
+        ? leave.label || t("onLeave")
+        : leave.label
+          ? t("leaveTypeAsked", { type: leave.label })
+          : t("leaveRequestedShort");
     const off = draft.daysOff.has(k);
     const busy = props.unavailable[k];
     const menu = (variant: "add" | "dots") => (
@@ -737,7 +745,7 @@ export function RotaBoard(props: RotaBoardProps) {
           ) : null}
           {leave && editable && "id" in leave && leave.id ? (
             <LeaveMenu
-              label={leave.approved ? leave.label || t("onLeave") : t("leaveRequestedShort")}
+              label={leaveText}
               name={p.name}
               dateLabel={d.label}
               onDelete={() => removeLeave(leave.id!)}
@@ -747,7 +755,7 @@ export function RotaBoard(props: RotaBoardProps) {
               tone={leave.approved ? "leave" : "neutral"}
               className="w-full justify-center truncate text-[11px]"
             >
-              {leave.approved ? leave.label || t("onLeave") : t("leaveRequestedShort")}
+              {leaveText}
             </Badge>
           ) : null}
           {manager && busy ? (

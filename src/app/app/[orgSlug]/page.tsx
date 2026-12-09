@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
-import { Skeleton } from "@/components/ui/feedback";
+import { Alert, Skeleton } from "@/components/ui/feedback";
 import { getWorkspace } from "@/core/tenancy";
 import { getPropertyScope } from "@/core/properties";
 import { londonToday } from "@/core/time";
@@ -13,7 +13,7 @@ import { cardNames, customiseLabels } from "@/components/workspace/customise-lab
 import { timeZone } from "@/i18n/request";
 import { DASHBOARD_CARDS, type DashCtx } from "./_dashboard/registry";
 import { parseMonth } from "./_dashboard/format";
-import { phoneOrderFor, SKELETON } from "./_dashboard/layout";
+import { phoneOrderFor, showsPropertyWideNote, SKELETON } from "./_dashboard/layout";
 import { OverviewGrid } from "./_dashboard/grid";
 
 function dayPeriod(date: Date): "morning" | "afternoon" | "evening" {
@@ -69,6 +69,7 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
     template,
     pref,
   );
+  const propertyNote = showsPropertyWideNote(workspace.workspaceLevel);
   const tc = await getTranslations("workspaceCustomise");
   const [labels, names] = await Promise.all([
     customiseLabels(tc("boardNote")),
@@ -90,11 +91,26 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
       <OverviewGrid
         cards={[...header, ...shown]}
         phoneOrder={phoneOrder}
-        render={(card) => (
-          <Suspense fallback={<Skeleton className={cn("w-full rounded-lg", SKELETON[card.key])} />}>
-            <card.Card ctx={ctx} />
-          </Suspense>
-        )}
+        render={(card) => {
+          const body = (
+            <Suspense
+              fallback={<Skeleton className={cn("w-full rounded-lg", SKELETON[card.key])} />}
+            >
+              <card.Card ctx={ctx} />
+            </Suspense>
+          );
+          // Review M3: under the greeting, a department-level person is told the figures
+          // below are property-wide.
+          if (card.key !== "header" || !propertyNote) return body;
+          return (
+            <div className="flex flex-col gap-5 md:gap-6">
+              {body}
+              <Alert tone="info" live={false} title={t("propertyWide.title")}>
+                {t("propertyWide.body")}
+              </Alert>
+            </div>
+          );
+        }}
       />
     </CustomiseBoard>
   );

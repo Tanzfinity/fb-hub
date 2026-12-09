@@ -94,3 +94,13 @@ export const SKELETON: Record<DashCard["key"], string> = {
   food_safety: "h-[440px]",
   more: "h-64",
 };
+
+/**
+ * Review M3 (09/12/2026): the overview's figures (checks, repairs, food safety, covers, rooms)
+ * are for the whole property; none is limited to a department. A department-level person who
+ * lands here is told so under the greeting ("At this property"). Management runs the whole
+ * property already; staff get their own home.
+ */
+export function showsPropertyWideNote(level: "management" | "department" | "staff"): boolean {
+  return level === "department";
+}
