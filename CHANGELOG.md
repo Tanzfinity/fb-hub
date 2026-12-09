@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Faster first paint and gentler use of the live database: 09/12/2026
+- **The Approvals count no longer holds up every page.** The menu badge (sidebar, icon rail, phone bar, More menu) now streams in after the page shows: the shell starts the count and passes it down, and each badge fills in when it arrives. A failed count shows no badge, as before. New `live-badge.tsx` with tests.
+- **Action Centre lists already stream** on the overview, Today and staff home (each card in its own placeholder), so no change was needed there.
+- **Scheduled jobs left as they are.** Measured on live over 24 hours: when the database is quiet every job finishes in under 150 ms except the escalation sweep (median 645 ms, one business, one person). Long run times only appear during stalls, as a symptom. An early-exit migration would save about a minute of database time a day, so it was not written.
+- **New working rule in CLAUDE.md:** SQL suites on the local harness, and demo rebuilds, migration batches and e2e runs one at a time.
+
 ### Leaf logo, real landing screenshots and two fixes: 09/12/2026
 - **New logo (owner's design).** Three turquoise leaves forming a "T" (`LogoMark`, SVG, transparent background) with a bold "Taventra" and a turquoise "Hub". Colours are tokens: `--logo-leaf` #2EE6C8 and `--logo-leaf-deep` #19BFA2. On navy (sidebar, phone header, landing header, sign-in panel) "Hub" is the bright turquoise; on light pages it is the readable teal. New tone `onDark` keeps the standard size on navy panels outside the app. The browser icon and the install-app icon are the leaves on a navy tile; the install theme colour is navy #102C40.
 - **Landing page screenshots are now real.** The laptop, phone and tablet frames show screenshots of the app (Oakmere demo, fictional sample data, demo banner hidden): the overview on laptop and phone, Reports on the tablet, temperatures and report-an-issue on the two phones. Each frame has a text description for screen readers. The sign-in panel phone uses the new phone screenshot. The hand-drawn screen styles were removed (77 unused CSS rules).

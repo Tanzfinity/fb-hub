@@ -205,6 +205,8 @@ export function navItemsFor(input: {
       label: t("approvals"),
       icon: "approvals",
       badge: input.approvalsBadge || undefined,
+      // Without a fixed count, the layout's count fills it in once it arrives.
+      ...(input.approvalsBadge === undefined ? { liveBadge: "approvals" as const } : {}),
     });
   if (m.has("reporting") && can("reports.view"))
     add("single", {

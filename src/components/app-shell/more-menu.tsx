@@ -1,5 +1,7 @@
 "use client";
 
+import { ItemCount } from "./live-badge";
+
 import { useId, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -43,10 +45,12 @@ export function NavRow({ item, newTab }: { item: NavItem; newTab?: string }) {
         )}
       >
         {item.label}
-        {item.badge ? <span className="sr-only"> ({item.badge})</span> : null}
+        <ItemCount item={item}>
+          {(n) => (n ? <span className="sr-only"> ({n})</span> : null)}
+        </ItemCount>
         <ExternalNote item={item} newTab={newTab} />
       </span>
-      <CountPill count={item.badge} tone="ink" />
+      <ItemCount item={item}>{(n) => <CountPill count={n} tone="ink" />}</ItemCount>
       <RowChevron />
     </Link>
   );

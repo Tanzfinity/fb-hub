@@ -316,6 +316,13 @@ describe("navigation model", () => {
     expect(model.singles.find((i) => i.label === "approvals")?.badge).toBeUndefined();
   });
 
+  it("marks Approvals for the streamed count when no count is given, and only then", () => {
+    const live = build({ ...everythingFixture(), approvalsBadge: undefined });
+    expect(live.singles.find((i) => i.label === "approvals")?.liveBadge).toBe("approvals");
+    const fixed = build({ ...everythingFixture(), approvalsBadge: 3 });
+    expect(fixed.singles.find((i) => i.label === "approvals")?.liveBadge).toBeUndefined();
+  });
+
   it("keeps the permission conditions on modules", () => {
     const flat = labels(flattenNav(build({ ...everythingFixture(), perms: ["time.clock"] })));
     expect(flat).not.toContain("audits");

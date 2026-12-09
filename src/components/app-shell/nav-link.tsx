@@ -1,5 +1,7 @@
 "use client";
 
+import { ItemCount, type LiveBadge } from "./live-badge";
+
 import Link from "@/components/ui/link";
 import { usePathname } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
@@ -90,6 +92,8 @@ export type NavItem = {
   icon: keyof typeof ICONS;
   exact?: boolean;
   badge?: number;
+  /** A count that arrives after the page (see live-badge.tsx). */
+  liveBadge?: LiveBadge;
   /** Other path prefixes that belong to this entry (e.g. its section tabs). */
   match?: string[];
   /** Path prefixes that belong to a different entry. */
@@ -143,7 +147,9 @@ export function TopPanelLink({ item, newTab }: { item: NavItem; newTab?: string 
       ) : null}
       <span>
         {item.label}
-        {item.badge ? <span className="sr-only"> ({item.badge})</span> : null}
+        <ItemCount item={item}>
+          {(n) => (n ? <span className="sr-only"> ({n})</span> : null)}
+        </ItemCount>
         <ExternalNote item={item} newTab={newTab} />
       </span>
     </Link>

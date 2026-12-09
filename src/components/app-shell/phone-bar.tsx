@@ -1,5 +1,7 @@
 "use client";
 
+import { ItemCount } from "./live-badge";
+
 import Link from "@/components/ui/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -41,11 +43,15 @@ export function PhoneTabBar({ tabs, label }: { tabs: NavItem[]; label: string })
             >
               <span className="relative">
                 <NavIcon name={tab.icon} className="size-5" />
-                <CountPill count={tab.badge} corner className="-top-2 -right-3.5" />
+                <ItemCount item={tab}>
+                  {(n) => <CountPill count={n} corner className="-top-2 -right-3.5" />}
+                </ItemCount>
               </span>
               <span className="line-clamp-2 max-w-full text-center text-[11px] leading-[13px] min-[400px]:text-xs min-[400px]:leading-[15px]">
                 {tab.label}
-                {tab.badge ? <span className="sr-only"> ({tab.badge})</span> : null}
+                <ItemCount item={tab}>
+                  {(n) => (n ? <span className="sr-only"> ({n})</span> : null)}
+                </ItemCount>
               </span>
             </Link>
           </li>

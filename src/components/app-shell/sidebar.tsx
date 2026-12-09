@@ -1,5 +1,7 @@
 "use client";
 
+import { ItemCount } from "./live-badge";
+
 import { useEffect, useId, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ChevronDown } from "lucide-react";
@@ -59,10 +61,12 @@ function SideLink({
       )}
       <span className="min-w-0 flex-1">
         {item.label}
-        {item.badge ? <span className="sr-only"> ({item.badge})</span> : null}
+        <ItemCount item={item}>
+          {(n) => (n ? <span className="sr-only"> ({n})</span> : null)}
+        </ItemCount>
         <ExternalNote item={item} newTab={newTab} />
       </span>
-      <CountPill count={item.badge} />
+      <ItemCount item={item}>{(n) => <CountPill count={n} />}</ItemCount>
     </Link>
   );
 }

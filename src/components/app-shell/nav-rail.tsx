@@ -1,5 +1,7 @@
 "use client";
 
+import { ItemCount } from "./live-badge";
+
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { Popover, Tooltip } from "radix-ui";
@@ -53,10 +55,14 @@ function RailLink({ item, newTab }: { item: NavItem; newTab?: string }) {
         <NavIcon name={item.icon} className="size-5" />
         <span className="sr-only">
           {item.label}
-          {item.badge ? <span className="sr-only"> ({item.badge})</span> : null}
+          <ItemCount item={item}>
+            {(n) => (n ? <span className="sr-only"> ({n})</span> : null)}
+          </ItemCount>
           <ExternalNote item={item} newTab={newTab} />
         </span>
-        <CountPill count={item.badge} corner className="-top-1 -right-1" />
+        <ItemCount item={item}>
+          {(n) => <CountPill count={n} corner className="-top-1 -right-1" />}
+        </ItemCount>
       </Link>
     </Tip>
   );

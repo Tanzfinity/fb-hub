@@ -119,6 +119,7 @@ export function phoneTabs(
       label: labels.approvals,
       icon: "approvals",
       badge: approvals.badge,
+      liveBadge: approvals.liveBadge,
     });
   else {
     // Rota keeps its own href, match and exclude rules so its sub-pages (My shifts, Leave, a

@@ -5,7 +5,9 @@ import { SignOutForm } from "@/components/push/sign-out-form";
 import type { OrganisationSummary, Workspace } from "@/core/tenancy";
 import type { Property } from "@/core/properties";
 import { formatDateTime, formatLongDate } from "@/core/time";
+import { canApprove, countApprovals } from "@/components/approvals/approvals";
 import { AccountMenu } from "./account-menu";
+import { LiveCountsProvider } from "./live-badge";
 import { SearchPopover } from "./jump-box";
 import { buildNav, navGroupLabels } from "./nav-items";
 import { jumpPages } from "./more-sections";
@@ -48,6 +50,9 @@ export async function AppShell({
   const tb = await getTranslations("brand");
   const base = `/app/${workspace.organisation.slug}`;
 
+  // Started, not awaited: the badge fills in when the count arrives (live-badge.tsx). The
+  // count is null on any failure, so the badge is left off rather than showing a wrong 0.
+  const approvalsCount = canApprove(workspace) ? countApprovals(workspace).catch(() => null) : null;
   const nav = await buildNav(workspace);
   // Phones: Overview, Briefing, Tasks (or the Action Centre), Approvals (or Rota for frontline staff) and More, from the menu.
   // Staff-level people get their own set (Home, My shifts, Tasks, Requests, More), by level.
@@ -132,82 +137,88 @@ export async function AppShell({
   return (
     // Phones: edge-to-edge ground with a bottom bar. 768 px up: the navy rail (to 1279 px) or the
     // navy sidebar (1280 px up) flush left, and the page on the ground beside it.
-    <div className="flex min-h-full flex-1">
-      <Sidebar
-        model={nav}
-        home={base}
-        person={{ name: displayName, role: workspace.role.name, initials: initialsOf(displayName) }}
-        labels={{ main: t("nav.mainLabel"), newTab: t("nav.opensInNewTab") }}
-      />
-      <NavRail
-        model={nav}
-        home={base}
-        labels={{ main: t("nav.mainLabel"), brand: tb("name"), newTab: t("nav.opensInNewTab") }}
-      />
-      <div className="flex min-w-0 flex-1 flex-col">
-        {workspace.organisation.is_demo ? (
-          <div
-            data-demo-banner
-            className="bg-accent text-accent-foreground flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-sm sm:px-8"
-          >
-            {workspace.organisation.demo_expires_at ? (
-              <>
-                <span className="font-semibold">{t("demo.banner")}</span>
-                <span>
-                  {t("demo.expires", {
-                    time: formatDateTime(workspace.organisation.demo_expires_at),
-                  })}
-                </span>
-              </>
-            ) : (
-              <>
-                <span className="font-semibold">{t("demo.account")}</span>
-                <span>{t("demo.accountNote")}</span>
-              </>
-            )}
-            <Link href="/request-access" className="font-semibold underline underline-offset-2">
-              {t("demo.requestAccess")}
-            </Link>
-            <SignOutForm className="ml-auto">
-              <button type="submit" className="font-semibold underline underline-offset-2">
-                {t("demo.exit")}
-              </button>
-            </SignOutForm>
-          </div>
-        ) : null}
-        <PhoneHeader
+    <LiveCountsProvider approvals={approvalsCount}>
+      <div className="flex min-h-full flex-1">
+        <Sidebar
+          model={nav}
           home={base}
-          search={{ href: `${base}/search`, label: t("search.label") }}
-          notifications={notifications}
-          account={accountMenu(true)}
+          person={{
+            name: displayName,
+            role: workspace.role.name,
+            initials: initialsOf(displayName),
+          }}
+          labels={{ main: t("nav.mainLabel"), newTab: t("nav.opensInNewTab") }}
         />
-        <PhoneContext>{propertyPicker("navy")}</PhoneContext>
-        {/* Top bar from 768 px (board): property, today's date, search, alerts and the account menu. */}
-        <header className="border-border bg-surface sticky top-0 z-20 hidden h-(--app-header-h) items-center gap-2 border-b px-4 sm:gap-3 sm:px-8 md:flex md:gap-4 print:hidden">
-          <div className="flex min-w-0 flex-1 items-center">{propertyPicker()}</div>
-          <p className="text-foreground hidden shrink-0 items-center gap-2 text-sm font-semibold whitespace-nowrap md:flex">
-            <CalendarDays className="text-muted-foreground size-5" aria-hidden />
-            {formatLongDate(new Date())}
-          </p>
-          <SearchPopover
-            className="hidden md:block"
-            buttonLabel={t("search.label")}
-            items={jumpItems}
-            searchAction={`${base}/search`}
-            labels={jumpLabels}
+        <NavRail
+          model={nav}
+          home={base}
+          labels={{ main: t("nav.mainLabel"), brand: tb("name"), newTab: t("nav.opensInNewTab") }}
+        />
+        <div className="flex min-w-0 flex-1 flex-col">
+          {workspace.organisation.is_demo ? (
+            <div
+              data-demo-banner
+              className="bg-accent text-accent-foreground flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-sm sm:px-8"
+            >
+              {workspace.organisation.demo_expires_at ? (
+                <>
+                  <span className="font-semibold">{t("demo.banner")}</span>
+                  <span>
+                    {t("demo.expires", {
+                      time: formatDateTime(workspace.organisation.demo_expires_at),
+                    })}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="font-semibold">{t("demo.account")}</span>
+                  <span>{t("demo.accountNote")}</span>
+                </>
+              )}
+              <Link href="/request-access" className="font-semibold underline underline-offset-2">
+                {t("demo.requestAccess")}
+              </Link>
+              <SignOutForm className="ml-auto">
+                <button type="submit" className="font-semibold underline underline-offset-2">
+                  {t("demo.exit")}
+                </button>
+              </SignOutForm>
+            </div>
+          ) : null}
+          <PhoneHeader
+            home={base}
+            search={{ href: `${base}/search`, label: t("search.label") }}
+            notifications={notifications}
+            account={accountMenu(true)}
           />
-          <NotificationsLink
-            {...notifications}
-            className="text-foreground border-border bg-surface hover:bg-surface-muted border"
-          />
-          {accountMenu()}
-        </header>
+          <PhoneContext>{propertyPicker("navy")}</PhoneContext>
+          {/* Top bar from 768 px (board): property, today's date, search, alerts and the account menu. */}
+          <header className="border-border bg-surface sticky top-0 z-20 hidden h-(--app-header-h) items-center gap-2 border-b px-4 sm:gap-3 sm:px-8 md:flex md:gap-4 print:hidden">
+            <div className="flex min-w-0 flex-1 items-center">{propertyPicker()}</div>
+            <p className="text-foreground hidden shrink-0 items-center gap-2 text-sm font-semibold whitespace-nowrap md:flex">
+              <CalendarDays className="text-muted-foreground size-5" aria-hidden />
+              {formatLongDate(new Date())}
+            </p>
+            <SearchPopover
+              className="hidden md:block"
+              buttonLabel={t("search.label")}
+              items={jumpItems}
+              searchAction={`${base}/search`}
+              labels={jumpLabels}
+            />
+            <NotificationsLink
+              {...notifications}
+              className="text-foreground border-border bg-surface hover:bg-surface-muted border"
+            />
+            {accountMenu()}
+          </header>
 
-        <MainColumn>{children}</MainColumn>
+          <MainColumn>{children}</MainColumn>
+        </div>
+
+        {/* Phone bottom navigation (below 768 px); the page above is padded clear of it. */}
+        <PhoneTabBar tabs={tabs} label={t("nav.mainLabel")} />
       </div>
-
-      {/* Phone bottom navigation (below 768 px); the page above is padded clear of it. */}
-      <PhoneTabBar tabs={tabs} label={t("nav.mainLabel")} />
-    </div>
+    </LiveCountsProvider>
   );
 }
