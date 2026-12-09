@@ -3,36 +3,20 @@ import type { Supabase } from "@/core/server-action";
 /**
  * Who is asking, as the AI Core sees it: their workspace level and departments.
  *
- * Workspace levels (permissions and assignments only, never role names):
- *   - management:  holds reports.view AND a management-grade manage permission
- *                  (MANAGEMENT_PERMISSIONS) AND is not limited to departments: they have
- *                  locations.access_all, or an assignment with no department (which
- *                  private.can_access_department() reads as "every department at that property").
- *   - department:  not management, holds reports.view AND any manage or lead permission
- *                  (MANAGEMENT_PERMISSIONS or LEAD_PERMISSIONS), and is assigned to at least one
- *                  department or to none (unscoped). They manage the departments they are
- *                  assigned to (managedDepartmentIds).
- *   - staff:       everyone else.
+ * The workspace level has ONE source: the SQL rule private.workspace_level(org), returned by
+ * workspace_context() as `ws.workspaceLevel`
+ * (supabase/migrations/20261210600200_workspace_level_rule.sql, described in
+ * src/core/workspace-level.ts and docs/SECURITY.md §1af). Nothing here works a level out again
+ * or caps it (review I2/M1, 09/12/2026): the app's pages, the assistant's tool policy and the
+ * database audit (ai_run_tool_call) all use that one answer. An unknown or missing level is
+ * "staff" (fails closed).
  *
- * What this guarantees: no single permission granted by mistake raises a team member to
- * management, because management needs reports.view and a management-grade manage permission
- * together, and a team member holds neither. Supervisor-grade keys (LEAD_PERMISSIONS) never
- * reach management, whatever the assignment. One slipped key also never reaches department
- * level, which needs reports.view plus a manage or lead key. Two or more slipped keys can, so the
- * level is a second layer on top of each tool's permission check, the property boundary and
- * RLS, not a replacement for correct roles.
+ * The level is a second layer on top of each tool's permission check, the property boundary and
+ * RLS, never a replacement for them.
  *
- * Known limit (review M1): allDepartments is not tied to a property. An assignment with no
- * department at one property counts as "every department" (and, with the keys above, as
- * management) at every property the person is assigned to, while the database rule
- * (private.can_access_department) checks per property. The AI filter is therefore looser than
- * RLS here, never tighter: RLS still decides which rows each query returns, and
- * assignedLocationIds still bounds the properties.
- *
- * The workspace type is being extended with the same fields by another change (workspace
- * foundation). Until it is, `resolveDepartmentScope` derives them from the person's own
- * employee_assignments rows under RLS; once the workspace carries them, they are used as they
- * are. Either way the property boundary (assignedLocationIds) and RLS still apply.
+ * Department scoping stays here: which departments the person is assigned to, whether they see
+ * every department at their properties, and which they run (managedDepartmentIds, from
+ * workspace_context; always empty at staff level).
  */
 
 export const WORKSPACE_LEVELS = ["staff", "department", "management"] as const;
@@ -47,33 +31,12 @@ export function atLeast(level: WorkspaceLevel, min: WorkspaceLevel): boolean {
   return levelRank(level) >= levelRank(min);
 }
 
-/** Manage permissions held by people who run a property or a department (not by supervisors). */
-export const MANAGEMENT_PERMISSIONS: readonly string[] = [
-  "org.manage",
-  "people.manage",
-  "staff.manage",
-  "rota.manage",
-  "checklists.manage",
-  "food_safety.manage",
-  "maintenance.manage",
-  "housekeeping.manage",
-];
-
-/**
- * Lead (supervisor-grade) permissions: the supervisor template holds these. With reports.view
- * they give department level at most, never management.
- */
-export const LEAD_PERMISSIONS: readonly string[] = [
-  "tasks.manage",
-  "incidents.manage",
-  "actions.manage",
-  "actions.resolve",
-  "briefings.publish",
-  "handovers.acknowledge",
-];
-
-/** Required for any level above staff. */
-export const REPORTS_PERMISSION = "reports.view";
+/** The level's key lists live with the rule (src/core/workspace-level.ts); re-exported for tests. */
+export {
+  WORKSPACE_MANAGEMENT_PERMISSIONS as MANAGEMENT_PERMISSIONS,
+  WORKSPACE_SUPERVISOR_PERMISSIONS as LEAD_PERMISSIONS,
+  WORKSPACE_REPORTS_PERMISSION as REPORTS_PERMISSION,
+} from "@/core/workspace-level";
 
 const ALL_DEPARTMENT_PERMISSIONS = ["departments.access_all", "locations.access_all"];
 
@@ -89,10 +52,14 @@ export type DepartmentScope = {
 
 export type AssignmentRow = { department_id: string | null };
 
-/** The rule above, from permissions and the person's own assignments. Pure. */
+/**
+ * Department scope from permissions and the person's own assignments, at the level the
+ * workspace gives (never worked out here). Pure.
+ */
 export function deriveDepartmentScope(
   permissions: ReadonlySet<string>,
   assignments: readonly AssignmentRow[],
+  workspaceLevel: WorkspaceLevel,
 ): DepartmentScope {
   const departmentIds = new Set(
     assignments.map((a) => a.department_id).filter((d): d is string => Boolean(d)),
@@ -100,17 +67,6 @@ export function deriveDepartmentScope(
   const unscopedAssignment = assignments.some((a) => a.department_id === null);
   const allDepartments =
     ALL_DEPARTMENT_PERMISSIONS.some((p) => permissions.has(p)) || unscopedAssignment;
-  // Not limited to departments: departments.access_all alone does not count (decision I1).
-  const unscoped = permissions.has("locations.access_all") || unscopedAssignment;
-  const reports = permissions.has(REPORTS_PERMISSION);
-  const manages = MANAGEMENT_PERMISSIONS.some((p) => permissions.has(p));
-  const leads = manages || LEAD_PERMISSIONS.some((p) => permissions.has(p));
-  const workspaceLevel: WorkspaceLevel =
-    reports && manages && unscoped
-      ? "management"
-      : reports && leads && (departmentIds.size > 0 || unscoped)
-        ? "department"
-        : "staff";
   return {
     workspaceLevel,
     allDepartments,
@@ -119,7 +75,7 @@ export function deriveDepartmentScope(
   };
 }
 
-/** The workspace fields this adapter reads (the department ones are optional until added). */
+/** The workspace fields this adapter reads (the department ones are optional). */
 export type WorkspaceLike = {
   organisation: { id: string };
   membershipId: string;
@@ -143,41 +99,32 @@ function isLevel(v: unknown): v is WorkspaceLevel {
 export type ResolvedDepartmentScope = DepartmentScope & { departmentNames: string[] };
 
 /**
- * The department scope for the AI Core. Uses the workspace's own fields when present (level capped
- * at the one the permissions and assignments give);
- * otherwise reads the person's assignments (one query, the person's session, RLS). Department
- * names (for the prompt) are read in the same round trip.
+ * The department scope for the AI Core. The level is the workspace's own (`ws.workspaceLevel`,
+ * from the SQL rule), used as it is; an unknown or missing level is "staff". Departments come
+ * from the workspace's fields when present, otherwise from the person's assignments (one query,
+ * the person's session, RLS). Department names (for the prompt) are read in the same round trip.
  */
 export async function resolveDepartmentScope(
   ws: WorkspaceLike,
   db: Supabase,
 ): Promise<ResolvedDepartmentScope> {
   const org = ws.organisation.id;
+  const level: WorkspaceLevel = isLevel(ws.workspaceLevel) ? ws.workspaceLevel : "staff";
   const wsDepartments = idSet(ws.departmentIds);
-  const fromWorkspace = isLevel(ws.workspaceLevel) && wsDepartments !== null;
 
   const [assignments, departments] = await Promise.all([
-    // Always read: the level is capped at what the permissions and assignments give (below).
-    db
-      .from("employee_assignments")
-      .select("department_id")
-      .eq("organisation_id", org)
-      .eq("membership_id", ws.membershipId),
+    wsDepartments === null
+      ? db
+          .from("employee_assignments")
+          .select("department_id")
+          .eq("organisation_id", org)
+          .eq("membership_id", ws.membershipId)
+      : null,
     db.from("departments").select("id, name").eq("organisation_id", org).order("name"),
   ]);
-  if (assignments.error) throw new Error("Could not read the person's assignments");
 
-  const derived = deriveDepartmentScope(
-    ws.permissions,
-    (assignments.data ?? []) as AssignmentRow[],
-  );
   let scope: DepartmentScope;
-  if (fromWorkspace) {
-    // workspace_context() gives a looser level (access_all + any lead key is 'management'), meant
-    // for page layout. The AI takes the lower of the two, so a slipped permission cannot lift it.
-    const wsLevel = ws.workspaceLevel as WorkspaceLevel;
-    const level = atLeast(derived.workspaceLevel, wsLevel) ? wsLevel : derived.workspaceLevel;
-    const managed = idSet(ws.managedDepartmentIds) ?? new Set<string>();
+  if (wsDepartments !== null) {
     scope = {
       workspaceLevel: level,
       // Without an explicit flag, only the permissions open every department (fails closed).
@@ -186,10 +133,18 @@ export async function resolveDepartmentScope(
           ? ws.allDepartments
           : ALL_DEPARTMENT_PERMISSIONS.some((p) => ws.permissions.has(p)),
       departmentIds: wsDepartments,
-      managedDepartmentIds: level === "staff" ? new Set() : managed,
+      managedDepartmentIds:
+        level === "staff" ? new Set() : (idSet(ws.managedDepartmentIds) ?? new Set<string>()),
     };
   } else {
-    scope = derived;
+    if (!assignments || assignments.error) {
+      throw new Error("Could not read the person's assignments");
+    }
+    scope = deriveDepartmentScope(
+      ws.permissions,
+      (assignments.data ?? []) as AssignmentRow[],
+      level,
+    );
   }
   const names = new Map(
     ((departments.data ?? []) as { id: string; name: string }[]).map((d) => [d.id, d.name]),

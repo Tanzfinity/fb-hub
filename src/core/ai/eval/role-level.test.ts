@@ -4,11 +4,13 @@ import { copilotRegistry } from "../tools/operational";
 import { permittedTools, runToolCall } from "../tools/policy";
 import type { ToolScope } from "../tools/registry";
 import { DEPT_KITCHEN, LOC_1, PERSONAS, fakeDb } from "./harness";
+import { levelFromRule } from "./level-rule";
 
 /**
- * End to end, from a permission set and the person's own assignments, through
- * deriveDepartmentScope, to the tools the Copilot registry offers. Nothing here sets a
- * workspace level by hand: the level is always derived, as it is in the app.
+ * End to end, from a permission set and the person's own assignments, to the tools the Copilot
+ * registry offers. Nothing here sets a workspace level by hand: the level is the one the single
+ * SQL rule (private.workspace_level, 20261210600200) gives, through its test mirror
+ * levelFromRule; the app reads that level from workspace_context.
  *
  * The permission sets follow the system role templates in the migrations (team member,
  * supervisor, department manager, general manager), plus assistant.copilot, which
@@ -63,7 +65,7 @@ function personWith(permissions: readonly string[], assignments: AssignmentRow[]
   const perms = new Set(permissions);
   return {
     ...PERSONAS.owner,
-    ...deriveDepartmentScope(perms, assignments),
+    ...deriveDepartmentScope(perms, assignments, levelFromRule(perms, assignments)),
     permissions: perms,
     assignedLocationIds: new Set([LOC_1]),
     locationId: LOC_1,

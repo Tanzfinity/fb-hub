@@ -26,6 +26,10 @@ import {
   fakeDb,
   translator,
 } from "./harness";
+import { levelFromRule } from "./level-rule";
+
+const NO_DEPT = [{ department_id: null }];
+const KITCHEN_ONLY = [{ department_id: DEPT_KITCHEN }];
 
 /**
  * Role-aware AI (owner requirement, section 8): management, department managers and staff get
@@ -55,7 +59,11 @@ const overPermittedPermissions = new Set(
 );
 const overPermittedStaff: ToolScope = {
   ...PERSONAS.owner,
-  ...deriveDepartmentScope(overPermittedPermissions, [{ department_id: null }]),
+  ...deriveDepartmentScope(
+    overPermittedPermissions,
+    NO_DEPT,
+    levelFromRule(overPermittedPermissions, NO_DEPT),
+  ),
   permissions: overPermittedPermissions,
 };
 
@@ -103,7 +111,7 @@ describe("Staff never get management tools, even if a permission slipped", () =>
     );
     const deptManager: ToolScope = {
       ...PERSONAS.owner,
-      ...deriveDepartmentScope(permissions, [{ department_id: DEPT_KITCHEN }]),
+      ...deriveDepartmentScope(permissions, KITCHEN_ONLY, levelFromRule(permissions, KITCHEN_ONLY)),
       permissions,
     };
     expect(deptManager.workspaceLevel).toBe("department");
