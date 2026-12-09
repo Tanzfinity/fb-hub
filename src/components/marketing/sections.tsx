@@ -49,7 +49,7 @@ export function RequestButton({ label }: { label: string }) {
 export function SiteHeader({ t }: { t: HeaderText }) {
   return (
     <header className={cn(styles.wrap, styles.header)}>
-      <Logo className={cn(styles.brand, "shrink-0")} />
+      <Logo tone="onDark" className={cn(styles.brand, "shrink-0")} />
       <nav aria-label={t.label} className={styles.headerNav}>
         <a href="#product">{t.product}</a>
         <a href="#modules">{t.modules}</a>

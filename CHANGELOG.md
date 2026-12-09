@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Leaf logo, real landing screenshots and two fixes: 09/12/2026
+- **New logo (owner's design).** Three turquoise leaves forming a "T" (`LogoMark`, SVG, transparent background) with a bold "Taventra" and a turquoise "Hub". Colours are tokens: `--logo-leaf` #2EE6C8 and `--logo-leaf-deep` #19BFA2. On navy (sidebar, phone header, landing header, sign-in panel) "Hub" is the bright turquoise; on light pages it is the readable teal. New tone `onDark` keeps the standard size on navy panels outside the app. The browser icon and the install-app icon are the leaves on a navy tile; the install theme colour is navy #102C40.
+- **Landing page screenshots are now real.** The laptop, phone and tablet frames show screenshots of the app (Oakmere demo, fictional sample data, demo banner hidden): the overview on laptop and phone, Reports on the tablet, temperatures and report-an-issue on the two phones. Each frame has a text description for screen readers. The sign-in panel phone uses the new phone screenshot. The hand-drawn screen styles were removed (77 unused CSS rules).
+- **Fix: Reports page showed a missing-text error** for the property picker's label (`reports.scopeLabel`, now "Which properties to include").
+- **Fix: e2e `rota-quick` drag test.** Since the redesign the rota grid starts lower on the page; the test now scrolls both cells into view before dragging.
+- Checked: format, lint, typecheck, unit tests (with new logo tests), build. Landing and sign-in at 1,280 px and 360 px, light and dark: no sideways scroll, axe 0, no broken images. Signed-in overview: axe 0 in both themes and widths.
+
 ### No yellow in the app: 09/12/2026
 - Owner: the page background looked pastel and yellow, and yellow should go everywhere. The app ground is now a cool light grey, #F1F5F8 (was mint #E8F7F3).
 - Warnings are orange in place of amber or yellow: light #A5410C on #FDECE3, dark #FFB38F on #4A2718. The same colour is used on the public site and the landing mock-ups.

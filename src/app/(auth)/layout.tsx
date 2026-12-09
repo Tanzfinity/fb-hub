@@ -8,7 +8,7 @@ import chefPlating from "../../../public/auth/chef-plating.jpg";
 import chefPass from "../../../public/auth/chef-pass.jpg";
 import hotelRoom from "../../../public/auth/hotel-room.jpg";
 import restaurant from "../../../public/auth/restaurant.jpg";
-import phoneShot from "../../../public/marketing/app-mobile.png";
+import phoneShot from "../../../public/marketing/screens/overview-phone.webp";
 
 const photo = "h-full w-full rounded-xl object-cover shadow-lg";
 
@@ -23,7 +23,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
           aria-hidden
         />
         <Link href="/" aria-label="Taventra Hub home" className="relative">
-          <Logo />
+          <Logo tone="onDark" />
         </Link>
 
         <div className="flex min-h-0 flex-1 items-center" aria-hidden>

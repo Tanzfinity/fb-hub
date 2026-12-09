@@ -44,6 +44,10 @@ const dayIndex = (iso: string) => (new Date(`${iso}T12:00:00Z`).getUTCDay() + 6)
 
 /** Drags with the mouse from one element to another, optionally holding Shift. */
 async function drag(page: Page, from: Locator, to: Locator, copy = false) {
+  // The mouse only acts inside the viewport: since the redesign the grid starts lower on the
+  // page, so bring the row into view before reading positions.
+  await from.scrollIntoViewIfNeeded();
+  await to.scrollIntoViewIfNeeded();
   const a = (await from.boundingBox())!;
   const b = (await to.boundingBox())!;
   await page.mouse.move(a.x + a.width / 3, a.y + a.height / 2);

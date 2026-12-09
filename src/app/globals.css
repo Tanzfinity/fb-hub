@@ -93,6 +93,8 @@
   /* Plate behind vendor logos on /integrations: light in both themes so dark logos stay
      readable. Not redefined in dark mode on purpose. */
   --logo-plate: #ffffff;
+  --logo-leaf: #2ee6c8; /* logo crown leaf (owner's leaf logo, 09/12/2026); same in both themes */
+  --logo-leaf-deep: #19bfa2; /* logo arm and stem leaves */
 
   --ring: #102c40;
   --chart-line: #0b8f7d; /* chart bars and lines */
@@ -465,6 +467,8 @@
   --color-info: var(--info);
   --color-leave: var(--leave);
   --color-logo-plate: var(--logo-plate);
+  --color-logo-leaf: var(--logo-leaf);
+  --color-logo-leaf-deep: var(--logo-leaf-deep);
   --color-ring: var(--ring);
   --color-chart-line: var(--chart-line);
   --color-chart-covers: var(--chart-covers);

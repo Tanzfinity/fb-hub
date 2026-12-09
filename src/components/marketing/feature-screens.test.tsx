@@ -8,12 +8,6 @@ import { PropertiesTablet, TeamPhones, type PhonesText, type TabletText } from "
 const tabletText: TabletText = messages.marketing.tablet;
 const phonesText: PhonesText = messages.marketing.phones;
 
-function leaves(value: unknown): string[] {
-  if (typeof value === "string") return [value];
-  if (value && typeof value === "object") return Object.values(value).flatMap(leaves);
-  return [];
-}
-
 describe("feature screens", () => {
   const tablet = renderToStaticMarkup(<PropertiesTablet t={tabletText} />);
   const phones = renderToStaticMarkup(<TeamPhones t={phonesText} />);
@@ -26,27 +20,20 @@ describe("feature screens", () => {
     for (const [, label] of labels) expect(label.trim().length).toBeGreaterThan(10);
   });
 
-  it("shows the sample figures", () => {
-    expect(tablet).toContain("£610 of £720");
-    expect(tablet).toContain("Needs attention");
-    expect(tablet).toContain("On track");
-    expect(phones).toContain("66°C");
-    expect(phones).toContain("Within limits");
-    expect(phones).toContain("Send to duty manager");
+  it("shows real screenshots with empty alt text", () => {
+    expect(tablet).toContain("reports-tablet");
+    expect(phones).toContain("temperatures-phone");
+    expect(phones).toContain("report-issue-phone");
+    for (const img of (tablet + phones).match(/<img[^>]*>/g) ?? []) expect(img).toContain('alt=""');
   });
 
-  it("shows every translated string except the descriptions", () => {
-    const { description, ...tabletVisible } = tabletText;
-    expect(description).toMatch(/Oakmere House/);
-    for (const text of leaves(tabletVisible)) expect(tablet).toContain(text);
-    const { temperaturesDescription, reportDescription, ...phonesVisible } = phonesText;
-    expect(temperaturesDescription).toMatch(/66°C/);
-    expect(reportDescription).toMatch(/food safety/i);
-    for (const text of leaves(phonesVisible)) expect(phones).toContain(text);
+  it("describes the figures the screenshots show", () => {
+    expect(tabletText.description).toMatch(/71%/);
+    expect(phonesText.temperaturesDescription).toMatch(/out of range/);
+    expect(phonesText.reportDescription).toMatch(/food safety/i);
   });
 
   it("hides the device drawings from assistive technology", () => {
-    expect((tablet.match(/aria-hidden="true"/g) ?? []).length).toBeGreaterThan(0);
     expect(tablet).toMatch(/role="img"[^>]*><div[^>]*aria-hidden="true"/);
     expect(phones).toMatch(/role="img"[^>]*><div[^>]*aria-hidden="true"/);
   });

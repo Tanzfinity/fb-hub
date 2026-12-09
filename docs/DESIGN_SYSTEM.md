@@ -1,8 +1,8 @@
 # Design System — navy, turquoise and mint
 
-_Last updated: 09/12/2026 (owner: no yellow anywhere — cool light ground #F1F5F8, orange warnings, Brown department colour, turquoise logo dot). Earlier: 08/12/2026 (Stage N1 tokens: navy redesign). Earlier: 07/12/2026 · Status: **adopted** (owner approved the mint identity on 07/12/2026; tokens and shared components landed in Stage 1 of the mint redesign, `docs/superpowers/plans/2026-12-07-mint-redesign.md`). The visual reference is the approved design canvas (Rules board). The earlier "Modern Enterprise" navy palette now lives only in the public-site scope (see "Public site" below)._
+_Last updated: 09/12/2026 (owner's leaf logo: three turquoise leaves forming a "T"; real app screenshots in the landing device frames). Earlier 09/12/2026 (owner: no yellow anywhere — cool light ground #F1F5F8, orange warnings, Brown department colour, turquoise logo dot). Earlier: 08/12/2026 (Stage N1 tokens: navy redesign). Earlier: 07/12/2026 · Status: **adopted** (owner approved the mint identity on 07/12/2026; tokens and shared components landed in Stage 1 of the mint redesign, `docs/superpowers/plans/2026-12-07-mint-redesign.md`). The visual reference is the approved design canvas (Rules board). The earlier "Modern Enterprise" navy palette now lives only in the public-site scope (see "Public site" below)._
 
-The logo and product name are unchanged.
+**Logo (owner's design, 09/12/2026).** `LogoMark` in `src/components/brand/logo.tsx`: three leaves forming a "T" — a bright crown leaf (`--logo-leaf` #2EE6C8) over two deeper ones (`--logo-leaf-deep` #19BFA2), transparent background, decorative (`aria-hidden`; the wordmark or a label names the product). Wordmark: bold display "Taventra" and a turquoise "Hub". Tones: `default` (light pages, "Hub" in `accent-text`), `sidebar` (app sidebar and phone header, larger, "Hub" in `accent`), `onDark` (navy panels outside the app — landing header, sign-in panel — standard size, "Hub" in `accent`). App and install icons: the leaves on a navy #102C40 rounded tile.
 
 ## A. Colour tokens (current)
 
@@ -41,6 +41,8 @@ Every text pair below is measured in `src/lib/contrast.test.ts` (4.5:1 for text,
 | ring | #102C40 | #20D6BE | Focus outline, 3px, 2px offset |
 | shadow-card | `0 1px 2px rgb(16 44 64 / .05), 0 10px 28px rgb(16 44 64 / .08)` | none | Light cards; dark cards use the edge |
 | logo-plate | #FFFFFF | #FFFFFF | Plate behind vendor logos on /integrations |
+| logo-leaf | #2EE6C8 | #2EE6C8 | Crown leaf of the logo mark (decorative) |
+| logo-leaf-deep | #19BFA2 | #19BFA2 | Arm and stem leaves of the logo mark (decorative) |
 
 Deviations from the boards (contrast): light link colour (`primary`, `accent-text`) is #0A7266, not #0B7A6C, which is under 4.5:1 on Alert tints over the mint ground (4.1–4.2); warning text is #A5410C, orange (5.4:1 on its tint; no yellow anywhere in the app since 09/12/2026); light chart-line is #0B8F7D (board bar #14BFA6 was under 3:1); dark chart-line is #16997F (board #2BBFA9 is too close to the light highlight bar); light ring is navy (turquoise is 1.7:1 on white).
 

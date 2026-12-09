@@ -52,7 +52,7 @@
       "noteDemo": "No sign-up for the demo. Access is by invitation while we onboard each business personally."
     },
     "preview": {
-      "menuClock": "Sun 6 Dec 14:20",
+      "menuClock": "Wed 9 Dec 14:20",
       "menu": {
         "file": "File",
         "edit": "Edit",
@@ -60,110 +60,18 @@
         "history": "History"
       },
       "browserTitle": "Taventra Hub",
-      "rail": {
-        "home": "Home",
-        "shift": "Shift",
-        "safety": "Safety",
-        "people": "People",
-        "property": "Property",
-        "reports": "Reports"
-      },
-      "dateLine": "Sunday 06/12/2026, Oakmere House",
-      "greeting": "Good afternoon, Priya.",
-      "arrivals": "Arrivals",
-      "covers": "Covers tonight",
-      "onShift": "On shift",
-      "checks": "Checks done",
-      "needsYou": "Needs you now",
-      "alertFridge": "Walk-in fridge 6.8°C",
-      "alertFridgeMeta": "Action open, duty manager",
-      "alertLeave": "4 leave requests",
-      "alertLeaveMeta": "waiting",
-      "alertSheet": "Wedding sheet",
-      "alertSheetMeta": "signed, v3",
-      "chartTitle": "Checks on time, 7 days",
-      "days": {
-        "mon": "Mon",
-        "tue": "Tue",
-        "wed": "Wed",
-        "thu": "Thu",
-        "fri": "Fri",
-        "sat": "Sat",
-        "today": "Today"
-      },
-      "phoneTime": "09:30",
-      "briefingTitle": "Briefing, Sunday",
-      "briefingHeading": "Today at Oakmere",
-      "briefingBody": "Wedding show-round at 14:00. 140 covers tonight; allergen board updated.",
-      "briefingRows": {
-        "lunch": "Lunch 62 covers",
-        "dinner": "Dinner 140 covers",
-        "bar": "Bar closes 23:30"
-      },
-      "confirmed": "Read and confirmed",
-      "tabs": {
-        "home": "Home",
-        "checks": "Checks",
-        "briefing": "Briefing",
-        "me": "Me"
-      },
-      "description": "Preview of Taventra Hub: a manager's dashboard on a laptop showing 23 arrivals, 140 covers tonight, 37 people on shift and 86% of checks done, three items that need attention and a chart of checks done on time over 7 days, beside a phone showing today's briefing read and confirmed."
+      "phoneTime": "14:20",
+      "description": "Screenshots of Taventra Hub with the Oakmere demo's fictional sample data. On a laptop, a manager's overview: the Manager Assistant card, 15 arrivals, 16 departures, 81 covers forecast, 4 of 7 rostered people on shift, critical key priorities and today's plan. On a phone, the same overview with quick links to Rooms, F&B, People and Safety."
     },
     "tablet": {
       "time": "14:20",
-      "title": "All properties",
-      "houseName": "Oakmere House",
-      "houseStatus": "Needs attention",
-      "brasserieName": "Brasserie",
-      "brasserieStatus": "On track",
-      "occupancy": "Occupancy",
-      "covers": "Covers",
-      "onShift": "On shift",
-      "checklists": "Checklists",
-      "checklistsValue": "2 of 7",
-      "labour": "Labour vs budget",
-      "labourValue": "£610 of £720",
-      "approvals": "Approvals waiting",
-      "repairs": "Maintenance jobs open",
-      "events": "Events this week",
-      "description": "A tablet showing two property cards: Oakmere House needs attention, with 85% occupancy and 2 of 7 checklists done, and Brasserie is on track, with 140 covers and labour at £610 of £720."
+      "description": "Screenshot of the Reports page on a tablet with the Oakmere demo's fictional sample data: 71% of checklists completed in the last 7 days, a switch between one property and all properties, and a comparison with the previous period."
     },
     "phones": {
       "temperaturesTime": "07:04",
-      "temperaturesPlace": "Kitchen, Brasserie",
-      "temperaturesTitle": "Temperatures",
-      "hotCupboardRule": "Hot cupboard, 63°C or above",
-      "withinLimits": "Within limits",
-      "fridge1": "Fridge 1",
-      "fridge2": "Fridge 2",
-      "freezer": "Freezer",
-      "walkIn": "Walk-in",
-      "barFridge": "Bar fridge",
-      "blastChiller": "Blast chiller",
-      "blastChillerDue": "due 15:00",
-      "record": "Record a reading",
       "reportTime": "12:16",
-      "reportPlace": "Oakmere Brasserie",
-      "reportTitle": "Report an issue",
-      "categories": {
-        "maintenance": "Maintenance",
-        "accident": "Accident or injury",
-        "foodSafety": "Food safety",
-        "complaint": "Guest complaint",
-        "stock": "Stock"
-      },
-      "addPhoto": "Add a photo",
-      "reportNote": "Walk-in reads 6.8°C, door seal loose",
-      "send": "Send to duty manager",
-      "tabs": {
-        "home": "Home",
-        "checks": "Checks",
-        "rota": "Rota",
-        "report": "Report",
-        "me": "Me"
-      },
-      "temperaturesDescription": "A phone logging food safety temperatures: the hot cupboard's limit is 63°C or above and the latest reading of 66°C is within limits, and the walk-in fridge reads 6.8°C, out of range.",
-      "reportDescription": "A phone reporting an issue: food safety is chosen, a photo can be added and the report is sent to the duty manager."
+      "temperaturesDescription": "Screenshot of the Temperatures page on a phone with the Oakmere demo's fictional sample data: 4 of 4 units not checked yet today and 1 reading out of range in the last 7 days.",
+      "reportDescription": "Screenshot of Report an issue on a phone: the team chooses maintenance, accident or injury, guest complaint, stock, food safety, security or something else."
     },
     "facts": {
       "label": "Key facts",
@@ -2324,6 +2232,7 @@
     "lastDays": "Last {n} days",
     "allProperties": "All my properties",
     "thisProperty": "This property",
+    "scopeLabel": "Which properties to include",
     "periodNote": "From {from} to {to}. Figures include only the properties and departments you can see.",
     "error": "The report couldn't be loaded. Please try again.",
     "ofDue": "{done} of {due}",

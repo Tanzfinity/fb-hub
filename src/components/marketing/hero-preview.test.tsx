@@ -7,42 +7,32 @@ import { HeroPreview, type PreviewText } from "./hero-preview";
 
 const sampleText: PreviewText = messages.marketing.preview;
 
-function leaves(value: unknown): string[] {
-  if (typeof value === "string") return [value];
-  if (value && typeof value === "object") return Object.values(value).flatMap(leaves);
-  return [];
-}
-
 describe("HeroPreview", () => {
+  const html = renderToStaticMarkup(<HeroPreview t={sampleText} />);
+
   it("is one image to assistive technology with the full description", () => {
-    const html = renderToStaticMarkup(<HeroPreview t={sampleText} />);
-    expect(html).toMatch(/role="img"[^>]*aria-label="[^"]*23 arrivals[^"]*"/);
+    expect(html).toMatch(/role="img"[^>]*aria-label="[^"]*15 arrivals[^"]*"/);
     expect((html.match(/role="img"/g) ?? []).length).toBe(1);
   });
 
-  it("writes the final counter values into the markup for no-JS and reduced motion", () => {
-    const html = renderToStaticMarkup(<HeroPreview t={sampleText} />);
-    for (const n of ["23", "140", "37", "86"]) expect(html).toContain(`--to:${n}`);
+  it("says the screenshots use fictional sample data", () => {
+    expect(sampleText.description).toMatch(/fictional sample data/);
+  });
+
+  it("shows two real screenshots with empty alt text inside the described image", () => {
+    const imgs = html.match(/<img[^>]*>/g) ?? [];
+    expect(imgs).toHaveLength(2);
+    for (const img of imgs) expect(img).toContain('alt=""');
+    expect(html).toContain("overview-desktop");
+    expect(html).toContain("overview-phone");
   });
 
   it("hides the laptop and the phone inside the image from assistive technology", () => {
-    const html = renderToStaticMarkup(<HeroPreview t={sampleText} />);
     expect(html).toMatch(/role="img"[^>]*><div[^>]*aria-hidden="true"/);
-    expect(html).toMatch(
-      /<div[^>]*heroPhone[^>]*aria-hidden="true"|<div[^>]*aria-hidden="true"[^>]*heroPhone/,
-    );
-  });
-
-  it("shows every translated string and no hard-coded day before Monday", () => {
-    const html = renderToStaticMarkup(<HeroPreview t={sampleText} />);
-    const { description, ...visible } = sampleText;
-    expect(description).toMatch(/86%/);
-    for (const text of leaves(visible)) expect(html).toContain(text);
-    expect(html).not.toMatch(/>Sun</);
+    expect(html).toMatch(/heroPhoneSlot[^>]*aria-hidden="true"/);
   });
 
   it("never names Apple products", () => {
-    const html = renderToStaticMarkup(<HeroPreview t={sampleText} />);
     expect(html).not.toMatch(/iphone|macbook|apple|dynamic.?island/i);
   });
 });
