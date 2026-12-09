@@ -91,6 +91,17 @@ export async function MaintenanceTabs({ ws }: { ws: Workspace }) {
   return <SectionTabList tabs={tabs} label={t("maintenanceLabel")} />;
 }
 
+/** Tabs for "Housekeeping": the room board, then assignment (inspectors) and set-up (managers). */
+export async function HousekeepingTabs({ ws }: { ws: Workspace }) {
+  const t = await getTranslations("app.sectionTabs");
+  const base = `/app/${ws.organisation.slug}/housekeeping`;
+  const tabs: SectionTab[] = [{ href: base, label: t("hkBoard"), exact: true }];
+  if (can(ws, "housekeeping.inspect") || can(ws, "housekeeping.manage"))
+    tabs.push({ href: `${base}/assign`, label: t("hkAssign") });
+  if (can(ws, "housekeeping.manage")) tabs.push({ href: `${base}/setup`, label: t("hkSetup") });
+  return <SectionTabList tabs={tabs} label={t("housekeepingLabel")} />;
+}
+
 /** Tabs for "Audits": audits, corrective actions and (managers) templates. */
 export async function AuditsTabs({ ws }: { ws: Workspace }) {
   const t = await getTranslations("app.sectionTabs");

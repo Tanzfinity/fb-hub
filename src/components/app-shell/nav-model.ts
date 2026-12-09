@@ -152,6 +152,18 @@ export function navItemsFor(input: {
     });
 
   // Rooms
+  if (
+    m.has("housekeeping") &&
+    (can("housekeeping.view") ||
+      can("housekeeping.clean") ||
+      can("housekeeping.inspect") ||
+      can("housekeeping.manage"))
+  )
+    add("rooms", {
+      href: `${base}/housekeeping`,
+      label: t("housekeeping"),
+      icon: "housekeeping",
+    });
   if (m.has("maintenance"))
     add("rooms", {
       href: `${base}/maintenance`,

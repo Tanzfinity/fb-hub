@@ -4,6 +4,7 @@ import Link from "@/components/ui/link";
 import { usePathname } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import {
+  BedDouble,
   BarChart3,
   Bell,
   BookOpen,
@@ -64,6 +65,7 @@ const ICONS: Record<string, LucideIcon> = {
   allergens: UtensilsCrossed,
   foodSafety: ShieldCheck,
   maintenance: Wrench,
+  housekeeping: BedDouble,
   audits: ClipboardList,
   stock: Package,
   events: PartyPopper,

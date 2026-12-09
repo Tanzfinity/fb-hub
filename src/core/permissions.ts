@@ -61,6 +61,10 @@ export const PERMISSIONS = [
   "pms.manage",
   "pms.view",
   "integrations.manage",
+  "housekeeping.view",
+  "housekeeping.clean",
+  "housekeeping.inspect",
+  "housekeeping.manage",
 ] as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[number];
