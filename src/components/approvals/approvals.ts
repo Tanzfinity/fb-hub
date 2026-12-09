@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { retryAfterTimeout } from "@/lib/supabase/retry";
 import { can, type Workspace } from "@/core/tenancy";
 import { nowMs } from "@/core/time";
 
@@ -277,7 +278,10 @@ export const getApprovals = cache(async (ws: Workspace): Promise<Approvals> => {
 export const countApprovals = cache(async (ws: Workspace): Promise<number | null> => {
   if (!canApprove(ws)) return 0;
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("approvals_count", { p_org: ws.organisation.id });
+  // One more try after a statement timeout only (see retryAfterTimeout).
+  const { data, error } = await retryAfterTimeout(() =>
+    supabase.rpc("approvals_count", { p_org: ws.organisation.id }),
+  );
   if (error) {
     console.error("approvals_count failed", error.code, error.message);
     return null;

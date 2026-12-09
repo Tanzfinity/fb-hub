@@ -4,7 +4,8 @@ import type { Workspace } from "@/core/tenancy";
 /**
  * The Action Centre list is read once per request. A failed read (for example a statement
  * timeout) gives null, so the page says it could not load instead of "nothing needs
- * attention", and it is not retried: a retry doubled the load on a struggling database.
+ * attention". A statement timeout is tried once more after a short pause (09/12/2026), never
+ * twice, and other errors are not retried.
  */
 
 vi.mock("server-only", () => ({}));
@@ -38,12 +39,31 @@ beforeEach(() => {
 });
 
 describe("getActionItems", () => {
-  it("gives null after a statement timeout and does not try again", async () => {
+  it("after a statement timeout, tries once more after a pause and shows the rows", async () => {
+    vi.useFakeTimers();
+    const rows = [{ kind: "task_overdue", ref_id: "a" }];
+    db.rpc
+      .mockImplementationOnce(() =>
+        builder({ data: null, error: { code: "57014", message: "statement timeout" } }),
+      )
+      .mockImplementation(() => builder({ data: rows, error: null }));
+    const p = getActionItems(ws());
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(await p).toEqual(rows);
+    expect(db.rpc).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
+  });
+
+  it("gives null when the second try also times out, and stops there", async () => {
+    vi.useFakeTimers();
     db.rpc.mockImplementation(() =>
       builder({ data: null, error: { code: "57014", message: "statement timeout" } }),
     );
-    expect(await getActionItems(ws())).toBeNull();
-    expect(db.rpc).toHaveBeenCalledTimes(1);
+    const p = getActionItems(ws());
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(await p).toBeNull();
+    expect(db.rpc).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
   });
 
   it("gives null for any other failed read, once", async () => {

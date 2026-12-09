@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Overview first load: one more try after a timeout: 09/12/2026
+Owner chose the no-cost fix (option 2) for the Overview's Action Centre and health score sometimes saying they could not be loaded.
+- **Cause (measured):** the queries are light once the database is warm (live, demo business: Action Centre 0.2 s, health score 0.04 s, approvals count 0.02 s). The failures were 8-second statement timeouts (code 57014) on the free Nano database when it was cold and the Overview sent its burst of parallel queries; Vercel logged 19 of them for 11 people since 04/12/2026.
+- **Fix:** the Action Centre list, the health score and the approvals count now try once more after a statement timeout, after a varied pause of 0.5–1.5 s, when the first burst has passed. Never more than one retry, and never for other errors; a second failure still says "could not be loaded", never an empty list. New helper `src/lib/supabase/retry.ts` with Vitest tests. This replaces the 07/12/2026 no-retry rule, which removed an immediate retry that ran during the burst.
+
 ### Minimum wage age checks before payroll: 09/12/2026
 Owner chose to block the export when someone is paid below the minimum (`docs/superpowers/specs/2026-12-09-minimum-wage-checks-design.md`).
 - **"Ready for payroll?" now checks hourly rates against the National Minimum Wage for each person's age on each day they worked or took paid leave.** A rate below the minimum blocks the export and names the person, the first day and the hourly minimum ("paid below the minimum wage for their age (£12.71 an hour) from 06/04/2026"). Birthdays and the April rate change in the middle of a period are handled day by day. Salaried people are not checked (their hourly equivalent is not known).

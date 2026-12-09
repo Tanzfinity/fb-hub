@@ -7,6 +7,7 @@ import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { AssigneesProvider, ManagePanel } from "./manage-panel";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
+import { retryAfterTimeout } from "@/lib/supabase/retry";
 import { formatDateTime, nowMs } from "@/core/time";
 import type { Workspace } from "@/core/tenancy";
 import { actionRowView, hoursOpen, type ActionItem } from "@/core/action-centre";
@@ -24,17 +25,19 @@ export const getActionItems = cache(async (ws: Workspace): Promise<ActionItem[] 
   const supabase = await createClient();
   // Every page of the list (a large group can pass the 1,000-row limit), in the same
   // order as the function: most urgent first, then by due time.
-  // No retry on a statement timeout: a second attempt doubled the load on a database that
-  // was already struggling (07/12/2026). A failed read shows "could not load" instead.
-  const { data, error } = await fetchAll((from, to) =>
-    supabase
-      .rpc("action_centre", { p_org: ws.organisation.id })
-      .order("severity")
-      .order("escalated", { ascending: false })
-      .order("due_at", { nullsFirst: false })
-      .order("kind")
-      .order("ref_id")
-      .range(from, to),
+  // A statement timeout (a cold database under the Overview's first burst) is tried once
+  // more after a short pause; see retryAfterTimeout. A second failure shows "could not load".
+  const { data, error } = await retryAfterTimeout(() =>
+    fetchAll((from, to) =>
+      supabase
+        .rpc("action_centre", { p_org: ws.organisation.id })
+        .order("severity")
+        .order("escalated", { ascending: false })
+        .order("due_at", { nullsFirst: false })
+        .order("kind")
+        .order("ref_id")
+        .range(from, to),
+    ),
   );
   // Never show "nothing needs attention" when the list could not be loaded.
   if (error) {

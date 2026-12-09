@@ -3,6 +3,7 @@ import { cache } from "react";
 import type { PostgrestError } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
+import { retryAfterTimeout } from "@/lib/supabase/retry";
 import type { Workspace } from "@/core/tenancy";
 import type { PropertyScope } from "@/core/properties";
 import { listTeam } from "@/core/people";
@@ -540,10 +541,10 @@ export const loadHealth = cache(
     if (scope.locationIds.length === 0) return ok([]);
     const location = scope.mode === "one" ? (scope.current?.id ?? null) : null;
     const supabase = await createClient();
-    const { data, error } = await supabase.rpc("operational_health", {
-      p_org: ws.organisation.id,
-      p_location: location,
-    });
+    // One more try after a statement timeout only (see retryAfterTimeout).
+    const { data, error } = await retryAfterTimeout(() =>
+      supabase.rpc("operational_health", { p_org: ws.organisation.id, p_location: location }),
+    );
     if (error || !data) return failed("operational health", error);
     return ok(toHealthAreas(data));
   },
