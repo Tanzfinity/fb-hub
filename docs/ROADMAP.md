@@ -18,7 +18,7 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 ## Product areas to build
 
 - [x] Glass area tiles, choosable header backgrounds and new sign-in page, part 1 (Claude): Done 09/12/2026.
-- [ ] Header background part 2: save the choice to the person's account and upload your own photo (Claude): Needs a written plan and your approval (database change).
+- [x] Header background part 2: save the choice to the person's account and upload your own photo (Claude): done 09/12/2026.
 - [ ] Spa & Wellness v0 (Claude): After the storage decision (D-P4).
 - [ ] Housekeeping: finish and switch on (Claude): v0 is built and switched off; finish after your answers.
 - [ ] Operational Health score (Claude): After you approve the calculation. Real records only.

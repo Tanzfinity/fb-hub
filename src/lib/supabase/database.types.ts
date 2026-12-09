@@ -196,6 +196,18 @@ export type Database = {
         };
         Relationships: [];
       };
+      header_backgrounds: {
+        Row: {
+          background: string;
+          organisation_id: string;
+          photo_path: string | null;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       invitations: {
         Row: {
           accepted_at: string | null;
@@ -2364,6 +2376,10 @@ export type Database = {
       apply_rota_changes: {
         Args: { p_org: string; p_ops: Json };
         Returns: Json;
+      };
+      set_header_background: {
+        Args: { p_org: string; p_background: string; p_photo_path?: string | null };
+        Returns: string | null;
       };
       accept_legal_documents: {
         Args: { p_documents: string[]; p_version: string; p_organisation_id?: string | null };

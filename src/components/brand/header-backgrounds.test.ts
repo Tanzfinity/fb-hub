@@ -5,7 +5,12 @@ import {
   DEFAULT_HEADER_BACKGROUND,
   HEADER_BACKGROUNDS,
   headerBackgroundCookie,
+  headerBackgroundImage,
   headerBackgroundSrc,
+  HEADER_PHOTO_BUCKET,
+  clearHeaderBackgroundCookie,
+  isOwnHeaderPhotoPath,
+  newHeaderPhotoPath,
   parseHeaderBackground,
 } from "./header-backgrounds";
 
@@ -49,5 +54,58 @@ describe("header backgrounds", () => {
     expect(c).toContain("Path=/");
     expect(c).toContain("Max-Age=31536000");
     expect(c).toContain("SameSite=Lax");
+  });
+});
+
+describe("header photos", () => {
+  const org = "11111111-1111-4111-8111-111111111111";
+  const user = "22222222-2222-4222-8222-222222222222";
+  const file = "33333333-3333-4333-8333-333333333333";
+
+  it("accepts only a photo in the person's own folder of this business", () => {
+    expect(isOwnHeaderPhotoPath(`${org}/${user}/${file}.jpg`, org, user)).toBe(true);
+    expect(isOwnHeaderPhotoPath(`${org}/${user}/${file}.webp`, org, user)).toBe(true);
+    expect(isOwnHeaderPhotoPath(`${user}/${org}/${file}.jpg`, org, user)).toBe(false);
+    expect(isOwnHeaderPhotoPath(`${org}/${user}/${file}.gif`, org, user)).toBe(false);
+    expect(isOwnHeaderPhotoPath(`${org}/${user}/../${file}.jpg`, org, user)).toBe(false);
+    expect(isOwnHeaderPhotoPath(`${org}/${user}/${file}.jpg/x`, org, user)).toBe(false);
+  });
+
+  it("builds a new photo path in that folder", () => {
+    const path = newHeaderPhotoPath(org, user);
+    expect(isOwnHeaderPhotoPath(path, org, user)).toBe(true);
+    expect(path).not.toBe(newHeaderPhotoPath(org, user));
+  });
+
+  it("uses the private header-photos bucket and can forget the device choice", () => {
+    expect(HEADER_PHOTO_BUCKET).toBe("header-photos");
+    expect(clearHeaderBackgroundCookie()).toBe("fbhub-header-bg=; Path=/; Max-Age=0; SameSite=Lax");
+  });
+});
+
+describe("headerBackgroundImage", () => {
+  it("draws a drawn background as it is", () => {
+    expect(headerBackgroundImage("tide", null, "wide")).toBe('url("/backgrounds/tide-wide.svg")');
+  });
+
+  it("puts the navy shade over a photo, with an even veil on phones", () => {
+    const wide = headerBackgroundImage("photo", "https://x.test/p?token=a", "wide");
+    expect(wide).toMatch(
+      /^linear-gradient\(90deg, .*var\(--sidebar\).*\), url\("https:\/\/x\.test\/p\?token=a"\)$/,
+    );
+    const phone = headerBackgroundImage("photo", "https://x.test/p", "phone");
+    expect(phone.match(/linear-gradient/g)).toHaveLength(2);
+  });
+
+  it("never lets a quote end the url", () => {
+    expect(headerBackgroundImage("photo", 'https://x.test/a"b', "wide")).toContain(
+      'url("https://x.test/a%22b")',
+    );
+  });
+
+  it("uses the drawn default when a photo has no url", () => {
+    expect(headerBackgroundImage("photo", null, "phone")).toBe(
+      'url("/backgrounds/aurora-phone.svg")',
+    );
   });
 });

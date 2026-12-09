@@ -65,6 +65,7 @@ This includes, for example:
 - HR and pay details (such as address, date of birth, National Insurance number, emergency contact and pay rates);
 - leave and sickness absence records;
 - photos and notes added to checklists, food safety records, audits and maintenance jobs;
+- the background you choose for the top of your Overview page, and a photo if you upload your own (only you can see it; it is deleted when you replace or remove it, or when you are removed from the workspace);
 - allergen records and who approved them;
 - event bookings, organiser details and guests' dietary needs;
 - supplier and contractor contacts;

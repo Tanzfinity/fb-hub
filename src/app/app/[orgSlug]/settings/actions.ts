@@ -16,6 +16,7 @@ import { MODULE_KEYS, type ModuleKey } from "@/core/modules";
 import { departmentModulesToSave } from "@/core/department-modules";
 import { isWidgetKey, LISTED_WIDGETS, mergeWidgetSelection } from "@/core/widgets";
 import { getWorkspace, requirePermission, type Workspace } from "@/core/tenancy";
+import { removeHeaderPhotos } from "@/core/header-photos";
 import {
   departmentSchema,
   inviteSchema,
@@ -373,12 +374,20 @@ export async function deleteMember(_: ActionResult, fd: FormData) {
     if (!membershipId.success || !reason.success) invalid(t);
     if (str(fd, "confirm") !== "yes") throw new ActionError(t("people.deleteConfirmRequired"));
     if (membershipId.data === ws.membershipId) throw new ActionError(t("people.notYourself"));
+    const { data: member } = await supabase
+      .from("memberships")
+      .select("user_id")
+      .eq("id", membershipId.data)
+      .eq("organisation_id", ws.organisation.id)
+      .maybeSingle();
     const { error } = await supabase.rpc("delete_member", {
       p_membership: membershipId.data,
       p_reason: reason.data || undefined,
     });
     if (error?.code === "P0002") throw new ActionError(t("errors.forbidden"));
     if (error) dbError(t, error);
+    // Their header choice went with the membership (database trigger); now their photos.
+    if (member?.user_id) await removeHeaderPhotos(supabase, ws.organisation.id, member.user_id);
     redirectTo = `${base}/settings/people/deleted`;
   });
   if (redirectTo && result.status === "success") redirect(redirectTo);

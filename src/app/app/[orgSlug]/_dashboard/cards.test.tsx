@@ -25,10 +25,34 @@ vi.mock("next/headers", () => ({
       name === "fbhub-header-bg" && cookieJar.value ? { name, value: cookieJar.value } : undefined,
   }),
 }));
+// The saved choice is read from the account (tested in header-background.test.ts); here the
+// loader is faked: a saved view when one is set, else the device cookie as the real one does.
+const savedView = vi.hoisted(() => ({
+  value: null as null | { selected: string; photoUrl: string | null },
+}));
+vi.mock("./header-background", async () => {
+  const { parseHeaderBackground } = await import("@/components/brand/header-backgrounds");
+  return {
+    loadHeaderBackground: async (_ws: unknown, cookie: string | undefined) =>
+      savedView.value ?? { selected: parseHeaderBackground(cookie), photoUrl: null },
+  };
+});
 // The picker is a client component (router, dialog); here only what it was given matters.
 vi.mock("./background-picker", () => ({
-  BackgroundPicker: ({ current, compact }: { current: string; compact?: boolean }) => (
-    <button data-background-picker={current} data-compact={compact ? "yes" : "no"} />
+  BackgroundPicker: ({
+    current,
+    compact,
+    canUpload,
+  }: {
+    current: string;
+    compact?: boolean;
+    canUpload: boolean;
+  }) => (
+    <button
+      data-background-picker={current}
+      data-compact={compact ? "yes" : "no"}
+      data-can-upload={canUpload ? "yes" : "no"}
+    />
   ),
 }));
 vi.mock("next-intl/server", () => ({
@@ -630,7 +654,21 @@ describe("DashboardHeader", () => {
     const html = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
     expect(html).toContain('data-background-picker="tide" data-compact="yes"');
     expect(html).toContain('data-background-picker="tide" data-compact="no"');
+    expect(html.match(/data-can-upload="yes"/g)).toHaveLength(2);
     cookieJar.value = undefined;
+  });
+
+  it("draws the person's saved photo under the navy shade, in both shapes", async () => {
+    cookieJar.value = "tide";
+    savedView.value = { selected: "photo", photoUrl: "https://signed.test/p.jpg?token=t" };
+    const html = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
+    savedView.value = null;
+    cookieJar.value = undefined;
+    expect(
+      html.match(/linear-gradient[^"]*url\(&quot;https:\/\/signed\.test\/p\.jpg\?token=t&quot;\)/g),
+    ).toHaveLength(2);
+    expect(html).not.toContain("/backgrounds/");
+    expect(html).toContain('data-background-picker="photo"');
   });
 
   it("leaves the Ask Manager Assistant entry to the Manager Assistant card", async () => {

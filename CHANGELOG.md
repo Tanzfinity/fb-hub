@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Header backgrounds part 2: saved to your account, and your own photo: 09/12/2026
+- **Your background follows you.** Saving in "Change background" now stores the choice in your account for that business (new table `header_backgrounds`), so it shows on any device you sign in on. Only you can see it. The old cookie is read only until your first save, which deletes it.
+- **Upload your own photo.** JPEG, PNG or WebP; it is made smaller on your device, then stored in a private bucket (`header-photos`) in a folder named after the business and you, and shown through a one-hour signed link under a navy shade so the white text stays readable. Replacing or removing it deletes the old file; removing a person from the workspace deletes theirs. The demo workspace cannot upload photos.
+- Migration `20261210800000_header_backgrounds`, applied to the live database. New suite `header_backgrounds_test.sql` 12/12 (local and live); `catalogue_test.sql` 8/8 and `table_grants_test.sql` 3/3 on live; all 70 suites pass on the local harness; advisors show no new findings.
+- Checked: format, lint, typecheck, 1,991 unit tests, build. In a browser against live: saving Coast at dusk survives a reload; uploading a photo and saving shows it on desktop and phone; switching back to Aurora deleted the photo (bucket empty, row says aurora). Picker axe 0 at 1,440 and 390 px, overview with a photo axe 0, no sideways scroll.
+- Privacy notice, cookie notice (the cookie moved to the cookies table; it is now only a fallback), COMPLIANCE 1.22, SECURITY §1aj, ARCHITECTURE and DATABASE_SCHEMA updated.
+
 ### Glass area tiles, header backgrounds and a new sign-in page: 09/12/2026
 Owner-approved mock-ups (tile style B "Glass", nine drawn backgrounds, "modern corporate" sign-in).
 - **Phone area tiles (Rooms, F&B, People, Safety) are glass:** a see-through white fill with a soft blur, a thin light edge, an inner highlight and a drop shadow, with the icon in a turquoise disc. 84px tall.
