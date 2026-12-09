@@ -42,8 +42,8 @@ A6 builds `scripts/db-local/` first: a throwaway local Postgres (16, installed i
 | 4 | Root cause and fixes for slow `report_*`, `action_centre`, `approvals_count` | A2 | 1 for verification | done, merged 08/12: set-based rewrites and plan settings, faster locally; the live slowness is not explained (EXPLAIN on live needs owner permission) |
 | 5 | Business event spine (`business_events`), outbox and job queue with retries and idempotency | A2 | none | done, merged 08/12; not applied to live |
 | 6 | Daily metrics rollups (`metrics_daily`) | A2 | 5 | done, merged 08/12; not applied to live; no reader or backfill yet |
-| 7 | AI Core v0: gateway, provider interface, mock provider, routing, tool registry with policy, audit and usage tables, evaluation harness | A3 | none (1 for SQL suite) | in review: second fix round, not merged |
-| 8 | Manager Copilot Level 1 and daily briefing on the AI Core | A3 | 7 | queued |
+| 7 | AI Core v0: gateway, provider interface, mock provider, routing, tool registry with policy, audit and usage tables, evaluation harness | A3 | none (1 for SQL suite) | done, merged 08/12 (886c332, b6ad4e2) after three review rounds; disabled; not applied to live |
+| 8 | Manager Copilot Level 1 and daily briefing on the AI Core | A3 | 7 | done in AI Core v0 (practice mode; live waits for owner activation); Copilot UI polish and tools for tasks, events, stock and handovers queued |
 | 9 | Competency compliance: required qualifications by role, missing, expiring, expired, report | A4 | none | done, merged 08/12; not applied to live; browser checks pending |
 | 10 | Training leftovers investigation (certificate source `training`, rota `is_training`) | A4 | none | done 08/12 (report only; options await owner decision D-P6) |
 | 11 | Housekeeping and rooms v0 | A4 | 5 | design draft merged 08/12 (`docs/superpowers/specs/2026-12-09-housekeeping-rooms-design.md`), not built; five owner questions open |
@@ -52,8 +52,8 @@ A6 builds `scripts/db-local/` first: a throwaway local Postgres (16, installed i
 | 14 | Email and SMS channel abstraction with development preview | A5 | none | done, merged 08/12 (preview only; nothing is sent) |
 | 15 | Activation register (`docs/ACTIVATION.md`) and feature flags for every external dependency | A5 | 13, 14 | done, merged 08/12 |
 | 16 | Redesign N5 (tasks, approvals, actions, issues) then N6, N7a, N7b, N8 | A1 | none | done, merged 08/12; signed-in browser and axe checks pending (no database) |
-| 17 | Redesign N4 (Briefing and Assistant) | A1 | 8 | queued |
-| 18 | N3 live verification | lead | live database recovery | blocked: database throttled |
+| 17 | Redesign N4 (Briefing and Assistant) | A1 | 8, owner approval of N3 | queued |
+| 18 | N3 live verification | lead | live database recovery | done 08/12 (7c3e208): 14 views, 0 axe violations, no sideways scroll; eight small phone tap targets open; awaiting owner approval |
 | 19 | Independent review of every agent branch before merge | A6 + lead | each branch | ongoing |
 
 ## Capability register
@@ -62,11 +62,11 @@ A6 builds `scripts/db-local/` first: a throwaway local Postgres (16, installed i
 | --- | --- |
 | Fully implemented | Existing platform (see PROGRESS.md); local database harness and CI database job; structured server logging with redaction; redesign N5–N8 (signed-in browser checks pending) |
 | Implemented, not yet applied to the live database | Qualification compliance; business event spine and job queue; daily metrics rollups (no reader yet); report speed-ups (migrations 20261209100000–20261209300400; applying needs owner approval) |
-| Implemented but disabled | Live AI adapter (`src/modules/assistant/live.ts`); RezLynx PMS sync (needs customer credentials); integrations framework with mock providers only (database kill switch `integrations_enabled` off, every provider off, no sync worker or settings screen; migrations 20261209400000–400600 not applied); email and SMS channels (development preview only) |
+| Implemented but disabled | Live AI adapter (`src/modules/assistant/live.ts`) and the AI Core live path (needs key, `AI_CORE_LIVE`, server secret and its hash; migrations 20261209200000–201100 not applied); RezLynx PMS sync (needs customer credentials); integrations framework with mock providers only (database kill switch `integrations_enabled` off, every provider off, no sync worker or settings screen; migrations 20261209400000–400600 not applied); email and SMS channels (development preview only) |
 | Awaiting credentials | AI provider key; RezLynx per-customer credentials; any integration provider's credentials and webhook secrets |
 | Awaiting a paid provider | Supabase compute above Free/Nano; commercial hosting (Vercel Hobby is non-commercial); email and SMS providers (none chosen) |
 | Awaiting external approval or partnership | EPOS, accounting, spa booking and reservation partner programmes; the integrations framework's real providers (each also needs a DPA, COMPLIANCE_CHECKLIST 14.4) |
-| Not yet implemented | Everything on the board not marked done; AI Core (in a second review-fix round) |
+| Not yet implemented | Everything on the board not marked done |
 
 ## Merged work
 
@@ -79,5 +79,4 @@ Merged into `claude/mint-redesign` on 08/12/2026, each after an independent revi
 | Design | `agent/design` (merge 33f5333) | Redesign N5, N6, N7a, N7b and N8 | Unit tests; `e2e/auth-reflow.spec.ts` 9/9 locally | Signed-in browser, 360 px, dark and axe checks; `e2e/print-dark.spec.ts` not run; N4 waits for AI Core |
 | Integrations | `agent/integrations` (merge 2b3c02b) | Framework (connections, runs, external refs, signed webhook intake), mock providers, RezLynx adapter, email and SMS preview, `docs/ACTIVATION.md` | `integrations_framework_test.sql` 18/18 | Pre-activation: edge rate limit, secret-rotation window, Vault on real Supabase; re-review follow-ups N1–N4 fixed in f7c3982 (migration 20261209400600: one retry per failed run, wider settings check, `saveIntegrationSettings` action); no worker or settings screen; vendor DPAs |
 | Backend | `agent/backend` (merge 705fb8e) | Business event spine, job queue, `metrics_daily`, set-based `report_operations` and `report_food_safety`, plan settings | `business_events_test.sql` 14/14, `metrics_daily_test.sql` 8/8 | Known behaviours N2, N3, N5 (ARCHITECTURE decisions); live EXPLAIN; metrics backfill and readers; partition and event retention; service-role worker wrappers |
-
-AI Core (`agent/ai-core`) is not merged: it is in its second review-fix round.
+| AI Core | `agent/ai-core` (merge 886c332), `agent/ai-core-2` (merge b6ad4e2) | AI Core v0: providers, gateway, tool registry and policy, Copilot with labelled cited statements, daily briefing, audit tables, live proof | `ai_core_test.sql` 21/21; Vitest golden and red-team cases; on the merged branch 221 migrations, 60/60 suites, 1667 unit tests, build OK | Owner activation (spend, DPA, DPIA, key, secret hash, migrations to live); practice runs can be self-started (cost 0); figures guard is a heuristic; settings screen for pause and budget; AI audit browser; browser checks |

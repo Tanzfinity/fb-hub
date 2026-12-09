@@ -4,6 +4,15 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### AI Core v0, switched off: 08/12/2026
+- AI Core (`src/core/ai`, see `docs/AI_CORE.md`): a provider interface with deterministic practice and mock providers, a live adapter that stays off, one model-routing file (`models.ts`, the only place model names appear), and a gateway with timeouts, retries, a 20p cost cap per run, a monthly budget per business and usage accounting. Any model failure falls back to practice answers.
+- Tool registry and policy engine: eight read-only Level 1 tools that run as the signed-in person under RLS; refusals are explicit "not permitted" results; HR & pay and health data classes are refused in code and in the database. Levels 2 and 3 exist in the schema but are refused.
+- Manager Copilot answers as labelled statements (verified, calculated, forecast, recommendation, unknown) with numbered sources, checked by a figures guard that removes numbers it cannot trace to a tool result. Daily briefing on the Copilot page. The allergen-safety intercept still runs first.
+- AI audit: `ai_runs`, `ai_tool_calls` and `ai_proposals` (your own rows, or the business's with the new `assistant.audit` permission; written only by the server through run keys; immutable once closed; stale runs closed after 15 minutes; deleted after 90 days). Per-business pause switch and monthly budget (`ai_set_core_controls`, audited).
+- One live gate for every model call, SOP answers included: live needs `AI_CORE_LIVE=1`, a key, the server-held `AI_CORE_RUN_SECRET` whose hash the database must hold (none is stored, so it fails closed), no `AI_CORE_KILL_SWITCH`, the business not paused and budget left. A refused proof (`AIP01`) gives practice answers, not errors.
+- Review fixes over three rounds: server-only writes, the live proof, personal labelling and masking for Action Centre and incident items, prompt-injection fencing, budget figures for assistant managers only, and a stricter figures guard (scaled, signed, unit-suffixed and ordinal figures, ratios, ranges treated as untraceable).
+- Migrations 20261209200000–20261209201100 (not applied to the live database; they sort before the 300000 and 400000 ranges). New suite `ai_core_test.sql` (21/21, local PostgreSQL); 26 golden cases and a red-team set in Vitest. Nothing is sent to any AI provider.
+
 ### Local test database and CI on Postgres 17: 08/12/2026
 
 - `scripts/db-local` takes `PG_MAJOR=17` (or `PG_BIN`), with 16 as the fallback; `test.sh` ends with the server version and total time; the CI `database` job runs every migration and suite on 17 and 16, installed from the PostgreSQL apt repository (not yet run on GitHub: CI runs only on pull requests and pushes to `main`). `up.sh` no longer uses a `pg_config` from another major to find the extension directory. Locally, all 209 migrations and 59/59 suites pass with identical results on 16.15 and 17.12 (17 from a third-party npm build, because the PostgreSQL apt repository is blocked in this cloud session).
