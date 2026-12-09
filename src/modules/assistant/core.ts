@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { supabaseAuditStore } from "@/core/ai/audit";
 import type { CopilotDeps, CopilotResult } from "@/core/ai/copilot";
 import { levelForAutomation } from "@/core/ai/flags";
+import { resolveDepartmentScope } from "@/core/ai/scope";
 import { AnthropicProvider } from "@/core/ai/providers/anthropic";
 import { copilotRegistry } from "@/core/ai/tools/operational";
 import type { ActionContext, Translate } from "@/core/server-action";
@@ -19,7 +20,8 @@ import {
 /**
  * The assistant's bridge to the Taventra AI Core: builds the Copilot's dependencies from the
  * signed-in person's workspace and session (never a service role), and turns an AI Core
- * result into the assistant's answer shape.
+ * result into the assistant's answer shape. The person's workspace level and departments come
+ * from the workspace when it carries them, otherwise from their own assignments (RLS).
  */
 
 export async function copilotDeps(
@@ -29,15 +31,22 @@ export async function copilotDeps(
   today: string,
 ): Promise<CopilotDeps> {
   const { ws, supabase } = ctx;
+  const dept = await resolveDepartmentScope(ws, supabase);
   return {
     scope: {
       organisationId: ws.organisation.id,
       userId: ws.user.id,
+      membershipId: ws.membershipId,
+      roleId: ws.role.id,
       permissions: ws.permissions,
       enabledModules: ws.enabledModules,
       assignedLocationIds: ws.assignedLocationIds,
       locationId: property?.id ?? null,
       today,
+      workspaceLevel: dept.workspaceLevel,
+      allDepartments: dept.allDepartments,
+      departmentIds: dept.departmentIds,
+      managedDepartmentIds: dept.managedDepartmentIds,
     },
     db: supabase,
     t: (await getTranslations("aiCore")) as unknown as Translate,
@@ -48,6 +57,8 @@ export async function copilotDeps(
       propertyName: property?.name ?? null,
       roleName: ws.role.name,
       today,
+      workspaceLevel: dept.workspaceLevel,
+      departmentNames: dept.departmentNames,
     },
     requestedLevel: levelForAutomation(automation),
     // Constructed only when the AI Core's gate allows a live call (src/core/ai/gate.ts).

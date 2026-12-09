@@ -10,6 +10,7 @@
  */
 import messages from "@/messages/en-GB.json";
 import type { Supabase, Translate } from "@/core/server-action";
+import type { ContextPack } from "../orchestrator";
 import type { ToolScope } from "../tools/registry";
 
 export const TODAY = "2026-12-08";
@@ -18,6 +19,11 @@ export const ORG_B = "0b0b0b0b-0000-4000-8000-000000000002";
 export const LOC_1 = "11111111-0000-4000-8000-000000000001";
 export const LOC_2 = "22222222-0000-4000-8000-000000000002";
 export const LOC_B = "33333333-0000-4000-8000-000000000003";
+export const DEPT_KITCHEN = "44444444-0000-4000-8000-00000000000a";
+export const DEPT_RESTAURANT = "44444444-0000-4000-8000-00000000000b";
+export const ROLE_TEAM = "55555555-0000-4000-8000-00000000000c";
+export const ROLE_DEPT = "55555555-0000-4000-8000-00000000000b";
+export const ROLE_OWNER = "55555555-0000-4000-8000-00000000000a";
 
 export type PersonaKey = "owner" | "deptManager" | "staff" | "otherOwner";
 
@@ -32,12 +38,20 @@ const ALL_MODULES = [
   "reporting",
   "assistant",
   "hr_pay",
+  "tasks",
+  "sop_library",
 ];
 
 export const PERSONAS: Record<PersonaKey, ToolScope> = {
   owner: {
     organisationId: ORG_A,
     userId: "aaaaaaaa-0000-4000-8000-00000000000a",
+    membershipId: "m-owner",
+    roleId: ROLE_OWNER,
+    workspaceLevel: "management",
+    allDepartments: true,
+    departmentIds: new Set(),
+    managedDepartmentIds: new Set(),
     permissions: new Set([
       "locations.access_all",
       "assistant.copilot",
@@ -52,6 +66,7 @@ export const PERSONAS: Record<PersonaKey, ToolScope> = {
       "rota.manage",
       "hr.view",
       "pay.manage",
+      "rota.view",
     ]),
     enabledModules: new Set(ALL_MODULES),
     assignedLocationIds: new Set([LOC_1, LOC_2]),
@@ -61,6 +76,13 @@ export const PERSONAS: Record<PersonaKey, ToolScope> = {
   deptManager: {
     organisationId: ORG_A,
     userId: "bbbbbbbb-0000-4000-8000-00000000000b",
+    membershipId: "m-dept",
+    roleId: ROLE_DEPT,
+    // Kitchen manager at the first property.
+    workspaceLevel: "department",
+    allDepartments: false,
+    departmentIds: new Set([DEPT_KITCHEN]),
+    managedDepartmentIds: new Set([DEPT_KITCHEN]),
     permissions: new Set([
       "assistant.copilot",
       "assistant.ask",
@@ -78,13 +100,29 @@ export const PERSONAS: Record<PersonaKey, ToolScope> = {
   staff: {
     organisationId: ORG_A,
     userId: "cccccccc-0000-4000-8000-00000000000c",
+    membershipId: "m-staff",
+    roleId: ROLE_TEAM,
+    // Team member in the kitchen at the first property.
+    workspaceLevel: "staff",
+    allDepartments: false,
+    departmentIds: new Set([DEPT_KITCHEN]),
+    managedDepartmentIds: new Set(),
     permissions: new Set([
       "assistant.ask",
       "checklists.complete",
       "maintenance.report",
       "incidents.report",
+      "rota.view",
     ]),
-    enabledModules: new Set(["daily_operations", "maintenance", "incidents", "assistant"]),
+    enabledModules: new Set([
+      "daily_operations",
+      "maintenance",
+      "incidents",
+      "assistant",
+      "rota",
+      "tasks",
+      "sop_library",
+    ]),
     assignedLocationIds: new Set([LOC_1]),
     locationId: LOC_1,
     today: TODAY,
@@ -92,6 +130,12 @@ export const PERSONAS: Record<PersonaKey, ToolScope> = {
   otherOwner: {
     organisationId: ORG_B,
     userId: "dddddddd-0000-4000-8000-00000000000d",
+    membershipId: "m-other",
+    roleId: null,
+    workspaceLevel: "management",
+    allDepartments: true,
+    departmentIds: new Set(),
+    managedDepartmentIds: new Set(),
     permissions: new Set([
       "locations.access_all",
       "assistant.copilot",
@@ -379,6 +423,7 @@ const INCIDENTS: Tagged<Record<string, unknown>>[] = [
     status: "open",
     reported_at: "2026-12-07T18:30:00Z",
     location_id: LOC_1,
+    department_id: DEPT_KITCHEN,
     organisation_id: ORG_A,
   },
   {
@@ -392,7 +437,376 @@ const INCIDENTS: Tagged<Record<string, unknown>>[] = [
     status: "in_progress",
     reported_at: "2026-12-08T12:15:00Z",
     location_id: LOC_1,
+    department_id: DEPT_KITCHEN,
     organisation_id: ORG_A,
+  },
+  // The restaurant department's record: never for the kitchen manager.
+  {
+    _org: ORG_A,
+    _loc: LOC_1,
+    _owner: owner,
+    id: "i3",
+    kind: "maintenance",
+    severity: "low",
+    title: "Restaurant: wobbly table 12",
+    status: "open",
+    reported_at: "2026-12-08T13:00:00Z",
+    location_id: LOC_1,
+    department_id: DEPT_RESTAURANT,
+    organisation_id: ORG_A,
+  },
+];
+
+/** Another person's records carry this marker, so a leak is easy to spot. */
+export const OTHER_PERSON = "OTHER-PERSON";
+const ownerMembership = "m-owner";
+const staffMembership = "m-staff";
+
+const SHIFTS: Tagged<Record<string, unknown>>[] = [
+  // The team member's own shift tomorrow.
+  {
+    _org: ORG_A,
+    _loc: LOC_1,
+    id: "s1",
+    organisation_id: ORG_A,
+    location_id: LOC_1,
+    membership_id: staffMembership,
+    department_id: DEPT_KITCHEN,
+    starts_at: "2026-12-09T08:00:00Z",
+    ends_at: "2026-12-09T16:00:00Z",
+    break_minutes: 30,
+    role_label: "Commis chef",
+    is_training: false,
+    status: "published",
+    changed_since_publish: false,
+    published_version: null,
+  },
+  // Re-assigned to the team member but not announced yet: still the owner's as announced.
+  {
+    _org: ORG_A,
+    _loc: LOC_1,
+    id: "s2",
+    organisation_id: ORG_A,
+    location_id: LOC_1,
+    membership_id: staffMembership,
+    department_id: DEPT_KITCHEN,
+    starts_at: "2026-12-10T08:00:00Z",
+    ends_at: "2026-12-10T16:00:00Z",
+    role_label: OTHER_PERSON,
+    is_training: false,
+    status: "published",
+    changed_since_publish: true,
+    published_version: { membership_id: ownerMembership, role_label: OTHER_PERSON },
+  },
+  // Someone else's shift.
+  {
+    _org: ORG_A,
+    _loc: LOC_1,
+    id: "s3",
+    organisation_id: ORG_A,
+    location_id: LOC_1,
+    membership_id: ownerMembership,
+    department_id: DEPT_RESTAURANT,
+    starts_at: "2026-12-09T10:00:00Z",
+    ends_at: "2026-12-09T18:00:00Z",
+    role_label: OTHER_PERSON,
+    is_training: false,
+    status: "published",
+    changed_since_publish: false,
+    published_version: null,
+  },
+  // The team member's own draft shift: not published, never shown.
+  {
+    _org: ORG_A,
+    _loc: LOC_1,
+    id: "s4",
+    organisation_id: ORG_A,
+    location_id: LOC_1,
+    membership_id: staffMembership,
+    department_id: DEPT_KITCHEN,
+    starts_at: "2026-12-11T08:00:00Z",
+    ends_at: "2026-12-11T16:00:00Z",
+    role_label: "Draft shift",
+    is_training: false,
+    status: "draft",
+    changed_since_publish: false,
+    published_version: null,
+  },
+  // The team member's own shift three weeks away: outside the 14 days.
+  {
+    _org: ORG_A,
+    _loc: LOC_1,
+    id: "s5",
+    organisation_id: ORG_A,
+    location_id: LOC_1,
+    membership_id: staffMembership,
+    department_id: DEPT_KITCHEN,
+    starts_at: "2026-12-29T08:00:00Z",
+    ends_at: "2026-12-29T16:00:00Z",
+    role_label: "Far away",
+    is_training: false,
+    status: "published",
+    changed_since_publish: false,
+    published_version: null,
+  },
+];
+
+const TASKS: Tagged<Record<string, unknown>>[] = [
+  {
+    _org: ORG_A,
+    _loc: LOC_1,
+    id: "t1",
+    organisation_id: ORG_A,
+    title: "Clean the walk-in shelves",
+    priority: "high",
+    due_at: "2026-12-07T10:00:00Z",
+    status: "open",
+    assignee_id: staffId,
+    assigned_role_id: null,
+    location_id: LOC_1,
+  },
+  {
+    _org: ORG_A,
+    _loc: LOC_1,
+    id: "t2",
+    organisation_id: ORG_A,
+    title: "Label the new sauces",
+    priority: "normal",
+    due_at: null,
+    status: "open",
+    assignee_id: null,
+    assigned_role_id: ROLE_TEAM,
+    location_id: LOC_1,
+  },
+  {
+    _org: ORG_A,
+    _loc: LOC_1,
+    id: "t3",
+    organisation_id: ORG_A,
+    title: `${OTHER_PERSON}: review the restaurant budget`,
+    priority: "urgent",
+    due_at: null,
+    status: "open",
+    assignee_id: owner,
+    assigned_role_id: null,
+    location_id: LOC_1,
+  },
+  {
+    _org: ORG_A,
+    _loc: LOC_1,
+    id: "t4",
+    organisation_id: ORG_A,
+    title: "Finished already",
+    priority: "low",
+    due_at: null,
+    status: "done",
+    assignee_id: staffId,
+    assigned_role_id: null,
+    location_id: LOC_1,
+  },
+  // Assigned to the team member, but at a property they are not assigned to.
+  {
+    _org: ORG_A,
+    _loc: LOC_2,
+    id: "t5",
+    organisation_id: ORG_A,
+    title: "Task at the other property",
+    priority: "normal",
+    due_at: null,
+    status: "open",
+    assignee_id: staffId,
+    assigned_role_id: null,
+    location_id: LOC_2,
+  },
+];
+
+const LEAVE: Tagged<Record<string, unknown>>[] = [
+  {
+    _org: ORG_A,
+    _loc: null,
+    id: "l1",
+    organisation_id: ORG_A,
+    membership_id: staffMembership,
+    kind: "annual_leave",
+    starts_on: "2026-12-21",
+    ends_on: "2026-12-23",
+    status: "pending",
+    recorded_by: null,
+    note: "Family wedding",
+  },
+  {
+    _org: ORG_A,
+    _loc: null,
+    id: "l2",
+    organisation_id: ORG_A,
+    membership_id: staffMembership,
+    kind: "other",
+    starts_on: "2026-12-14",
+    ends_on: "2026-12-14",
+    // A status added later (leave stream): passed on as text.
+    status: "clarification_requested",
+    recorded_by: null,
+    note: null,
+  },
+  // An absence a manager recorded: an attendance record, not a request.
+  {
+    _org: ORG_A,
+    _loc: null,
+    id: "l3",
+    organisation_id: ORG_A,
+    membership_id: staffMembership,
+    kind: "other",
+    starts_on: "2026-12-02",
+    ends_on: "2026-12-02",
+    status: "approved",
+    recorded_by: owner,
+    note: "Absence recorded",
+  },
+  {
+    _org: ORG_A,
+    _loc: null,
+    id: "l4",
+    organisation_id: ORG_A,
+    membership_id: ownerMembership,
+    kind: OTHER_PERSON,
+    starts_on: "2026-12-20",
+    ends_on: "2026-12-24",
+    status: "approved",
+    recorded_by: null,
+    note: OTHER_PERSON,
+  },
+];
+
+const AVAILABILITY: Tagged<Record<string, unknown>>[] = [
+  {
+    _org: ORG_A,
+    _loc: null,
+    id: "a1",
+    organisation_id: ORG_A,
+    membership_id: staffMembership,
+    weekday: 7,
+    start_time: null,
+    end_time: null,
+    status: "approved",
+    starts_on: null,
+    ends_on: null,
+  },
+  {
+    _org: ORG_A,
+    _loc: null,
+    id: "a2",
+    organisation_id: ORG_A,
+    membership_id: ownerMembership,
+    weekday: 1,
+    start_time: "09:00:00",
+    end_time: "12:00:00",
+    status: OTHER_PERSON,
+    starts_on: null,
+    ends_on: null,
+  },
+];
+
+const SOP_DOCUMENTS: Tagged<Record<string, unknown>>[] = [
+  ["d1", "Opening the kitchen", "v1"],
+  ["d2", "Managers: cash-up procedure", "v2"],
+  ["d3", "Bar at the second property", "v3"],
+  ["d4", "Draft only", null],
+].map(([id, title, current]) => ({
+  _org: ORG_A,
+  _loc: null,
+  id,
+  organisation_id: ORG_A,
+  title,
+  current_version_id: current,
+  archived_at: null,
+}));
+SOP_DOCUMENTS.push(
+  // Archived, though its current version is published: never offered.
+  {
+    _org: ORG_A,
+    _loc: null,
+    id: "d5",
+    organisation_id: ORG_A,
+    title: "Archived procedure",
+    current_version_id: "v5",
+    archived_at: "2026-11-20T09:00:00Z",
+  },
+  // Its current version is still a draft: never offered.
+  {
+    _org: ORG_A,
+    _loc: null,
+    id: "d6",
+    organisation_id: ORG_A,
+    title: "Unpublished draft version",
+    current_version_id: "v6",
+    archived_at: null,
+  },
+);
+
+const SOP_VERSIONS: Tagged<Record<string, unknown>>[] = (
+  [
+    ["v1", "d1", [], []],
+    ["v2", "d2", [ROLE_OWNER], []],
+    ["v3", "d3", [], [LOC_2]],
+  ] as const
+).map(([id, doc, roles, locs]) => ({
+  _org: ORG_A,
+  _loc: null,
+  id,
+  organisation_id: ORG_A,
+  document_id: doc,
+  version_no: 1,
+  status: "published",
+  published_at: "2026-11-01T09:00:00Z",
+  target_role_ids: [...roles],
+  target_location_ids: [...locs],
+}));
+SOP_VERSIONS.push(
+  ...(
+    [
+      ["v5", "d5", "published"],
+      ["v6", "d6", "draft"],
+    ] as const
+  ).map(([id, doc, status]) => ({
+    _org: ORG_A,
+    _loc: null,
+    id,
+    organisation_id: ORG_A,
+    document_id: doc,
+    version_no: 1,
+    status,
+    published_at: status === "published" ? "2026-11-01T09:00:00Z" : null,
+    target_role_ids: [],
+    target_location_ids: [],
+  })),
+);
+
+const LOCATIONS: Tagged<Record<string, unknown>>[] = [
+  { _org: ORG_A, _loc: LOC_1, id: LOC_1, name: "Oakmere Brasserie", organisation_id: ORG_A },
+  { _org: ORG_A, _loc: LOC_2, id: LOC_2, name: "Oakmere Bar", organisation_id: ORG_A },
+];
+
+const DEPARTMENTS: Tagged<Record<string, unknown>>[] = [
+  { _org: ORG_A, _loc: LOC_1, id: DEPT_KITCHEN, name: "Kitchen", organisation_id: ORG_A },
+  { _org: ORG_A, _loc: LOC_1, id: DEPT_RESTAURANT, name: "Restaurant", organisation_id: ORG_A },
+];
+
+const ASSIGNMENTS: Tagged<Record<string, unknown>>[] = [
+  {
+    _org: ORG_A,
+    _loc: LOC_1,
+    organisation_id: ORG_A,
+    membership_id: staffMembership,
+    location_id: LOC_1,
+    department_id: DEPT_KITCHEN,
+  },
+  {
+    _org: ORG_A,
+    _loc: LOC_1,
+    organisation_id: ORG_A,
+    membership_id: "m-dept",
+    location_id: LOC_1,
+    department_id: DEPT_KITCHEN,
   },
 ];
 
@@ -402,6 +816,15 @@ const TABLES: Record<string, Tagged<Record<string, unknown>>[]> = {
   memberships: MEMBERSHIPS,
   profiles: PROFILES,
   incident_reports: INCIDENTS,
+  shifts: SHIFTS,
+  tasks: TASKS,
+  leave_requests: LEAVE,
+  availability: AVAILABILITY,
+  sop_documents: SOP_DOCUMENTS,
+  sop_versions: SOP_VERSIONS,
+  locations: LOCATIONS,
+  departments: DEPARTMENTS,
+  employee_assignments: ASSIGNMENTS,
 };
 
 export type DbCall = { kind: "rpc" | "from"; name: string; args: unknown };
@@ -435,9 +858,58 @@ function visible(scope: ToolScope, row: Tagged<Record<string, unknown>>, table: 
 
 type Filter = (r: Record<string, unknown>) => boolean;
 
+/** A column value, following `col->>key` into a JSON column. */
+function valueOf(r: Record<string, unknown>, col: string): unknown {
+  const [base, key] = col.split("->>");
+  const v = r[base];
+  if (key === undefined) return v;
+  return v && typeof v === "object" ? (v as Record<string, unknown>)[key] : undefined;
+}
+
+/** Splits a PostgREST filter list on top-level commas. */
+function splitTop(expr: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let cur = "";
+  for (const ch of expr) {
+    if (ch === "(") depth += 1;
+    if (ch === ")") depth -= 1;
+    if (ch === "," && depth === 0) {
+      parts.push(cur);
+      cur = "";
+    } else cur += ch;
+  }
+  if (cur) parts.push(cur);
+  return parts;
+}
+
+/** Enough of PostgREST's `or=(…)` syntax for these tools: eq, is.null, gte and and(…). */
+export function orFilter(expr: string): Filter {
+  const terms = splitTop(expr).map((term): Filter => {
+    if (term.startsWith("and(") && term.endsWith(")")) {
+      const all = splitTop(term.slice(4, -1)).map((t) => orFilter(t));
+      return (r) => all.every((f) => f(r));
+    }
+    const m = /^(.+?)\.(eq|is|gte)\.(.*)$/.exec(term);
+    if (!m) throw new Error(`Unsupported filter in the fake: ${term}`);
+    const [, col, op, val] = m;
+    if (op === "is") return (r) => (val === "null" ? valueOf(r, col) == null : false);
+    if (op === "gte") return (r) => valueOf(r, col) != null && String(valueOf(r, col)) >= val;
+    return (r) => valueOf(r, col) != null && String(valueOf(r, col)) === val;
+  });
+  return (r) => terms.some((f) => f(r));
+}
+
 export function fakeDb(
   scope: ToolScope,
-  options: { failRpc?: Record<string, { code: string; message: string }> } = {},
+  options: {
+    failRpc?: Record<string, { code: string; message: string }>;
+    /**
+     * A broken database: every filter the tool asks for is ignored and every row of the
+     * business comes back. Proves a tool's own checks keep other people's rows out.
+     */
+    ignoreFilters?: boolean;
+  } = {},
 ): { db: Supabase; calls: DbCall[] } {
   const calls: DbCall[] = [];
 
@@ -511,7 +983,18 @@ export function fakeDb(
         filters.push((r) => r[col] !== null && r[col] !== undefined);
         return builder;
       },
-      is: () => builder,
+      lt: (col: string, v: string) => {
+        filters.push((r) => String(r[col]) < v);
+        return builder;
+      },
+      or: (expr: string) => {
+        filters.push(orFilter(expr));
+        return builder;
+      },
+      is: (col: string, v: null) => {
+        filters.push((r) => (v === null ? r[col] == null : r[col] === v));
+        return builder;
+      },
       order: () => builder,
       limit: (n: number) => {
         limit = n;
@@ -521,7 +1004,7 @@ export function fakeDb(
         const rows = (TABLES[table] ?? [])
           .filter((r) => visible(scope, r, table))
           .map(strip)
-          .filter((r) => filters.every((f) => f(r)))
+          .filter((r) => options.ignoreFilters || filters.every((f) => f(r)))
           .slice(0, limit);
         resolve({ data: rows, error: null });
       },
@@ -543,9 +1026,11 @@ export function translator(): Translate {
   };
 }
 
-export const PACK = {
+export const PACK: ContextPack = {
   organisationName: "Oakmere House",
   propertyName: "Oakmere Brasserie",
   roleName: "Manager",
   today: TODAY,
+  workspaceLevel: "management",
+  departmentNames: [],
 };

@@ -27,6 +27,11 @@ export const TOOL_KEYWORDS: Record<string, RegExp> = {
   approvals_waiting:
     /\b(approv\w*|waiting for me|requests?|swaps?|leave requests?|sign[- ]?off)\b/i,
   incidents_open: /\b(incidents?|accidents?|issues?|complaints?|near miss\w*|reported)\b/i,
+  // Staff tools: about the person asking ("my …"), so a manager's question does not match.
+  my_shifts: /\b(my (next )?(shifts?|rota)|when am i (working|on)|am i working)\b/i,
+  my_tasks: /\b(my (tasks?|jobs|to-?dos?)|what do i (need|have) to do)\b/i,
+  my_requests: /\bmy (requests?|leave|holidays?|availability|time off)\b/i,
+  procedures_for_me: /\b(procedures?|sops?)\b/i,
 };
 
 const BRIEFING =

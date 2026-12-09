@@ -32,6 +32,7 @@ type Row = Record<string, unknown>;
 const num = (v: unknown) => (typeof v === "number" ? v : Number(v ?? 0));
 const rows = (v: unknown): Row[] => (Array.isArray(v) ? (v as Row[]) : []);
 const str = (v: unknown) => (v === null || v === undefined ? "" : String(v));
+const LEAVE_KINDS = new Set(["annual_leave", "unpaid", "other"]);
 
 export function composeStatements(t: Translate, payloads: ToolPayload[]): Statement[] {
   const out: Statement[] = [];
@@ -200,6 +201,72 @@ export function composeStatements(t: Translate, payloads: ToolPayload[]): Statem
         for (const i of rows(d.incidents).slice(0, 3)) {
           const title = i.masked ? t(`maskedIncidents.${str(i.kind)}`) : str(i.title);
           fact(t("statements.incident", { title, severity: str(i.severity) }));
+        }
+        break;
+      }
+      case "my_shifts": {
+        const count = num(d.shift_count);
+        const days = num(d.days);
+        fact(
+          count
+            ? t("statements.myShifts", { count, days })
+            : t("statements.myShiftsNone", { days }),
+        );
+        for (const sh of rows(d.shifts).slice(0, 5)) {
+          fact(
+            sh.property
+              ? t("statements.myShift", {
+                  starts: str(sh.starts),
+                  ends: str(sh.ends),
+                  property: str(sh.property),
+                })
+              : t("statements.myShiftNoPlace", { starts: str(sh.starts), ends: str(sh.ends) }),
+          );
+        }
+        break;
+      }
+      case "my_tasks": {
+        const open = num(d.open_tasks);
+        fact(
+          open
+            ? t("statements.myTasks", { open, overdue: num(d.overdue_tasks) })
+            : t("statements.myTasksNone"),
+        );
+        for (const task of rows(d.tasks).slice(0, 5)) {
+          fact(t("statements.myTask", { title: str(task.title), priority: str(task.priority) }));
+        }
+        break;
+      }
+      case "my_requests": {
+        const leave = rows(d.leave_requests);
+        const availability = rows(d.availability);
+        fact(
+          leave.length || availability.length
+            ? t("statements.myRequests", {
+                leave: leave.length,
+                availability: availability.length,
+                pending: num(d.pending_requests),
+              })
+            : t("statements.myRequestsNone"),
+        );
+        for (const r of leave.slice(0, 5)) {
+          fact(
+            t("statements.myLeave", {
+              kind: t(`leaveKinds.${LEAVE_KINDS.has(str(r.kind)) ? str(r.kind) : "leave"}`),
+              from: str(r.from),
+              to: str(r.to),
+              // Stored status as plain words, so statuses added later read correctly.
+              status: str(r.status).replace(/_/g, " "),
+            }),
+          );
+        }
+        break;
+      }
+      case "procedures_for_me": {
+        const count = num(d.procedures_found);
+        fact(count ? t("statements.procedures", { count }) : t("statements.proceduresNone"));
+        for (const pr of rows(d.procedures).slice(0, 5)) {
+          fact(t("statements.procedure", { title: str(pr.title) }));
         }
         break;
       }

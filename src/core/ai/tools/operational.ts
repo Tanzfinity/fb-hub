@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { addDays, formatDate, formatDateTime } from "@/core/time";
+import { departmentFilter } from "./policy";
 import {
   createRegistry,
   defineTool,
@@ -80,6 +81,8 @@ export const actionCentreTool = defineTool({
   sensitivity: "personal",
   access: "read",
   maxLevel: 1,
+  minLevel: "department",
+  departmentScoped: false,
   async run(ctx, input) {
     const loc = locationOf(ctx, input);
     // action_centre(): the Action Centre as the person sees it (raised priority, snoozes).
@@ -148,6 +151,8 @@ export const checklistsTodayTool = defineTool({
   sensitivity: "operational",
   access: "read",
   maxLevel: 1,
+  minLevel: "staff",
+  departmentScoped: false,
   async run(ctx, input) {
     const loc = locationOf(ctx, input);
     const rows = (
@@ -209,6 +214,8 @@ export const foodSafetyTodayTool = defineTool({
   sensitivity: "operational",
   access: "read",
   maxLevel: 1,
+  minLevel: "department",
+  departmentScoped: false,
   async run(ctx, input) {
     const loc = locationOf(ctx, input);
     const rows = unwrap(
@@ -260,6 +267,8 @@ export const maintenanceOpenTool = defineTool({
   sensitivity: "operational",
   access: "read",
   maxLevel: 1,
+  minLevel: "staff",
+  departmentScoped: false,
   async run(ctx, input) {
     const loc = locationOf(ctx, input);
     let q = ctx.db
@@ -325,6 +334,8 @@ export const certificatesExpiringTool = defineTool({
   sensitivity: "personal",
   access: "read",
   maxLevel: 1,
+  minLevel: "management",
+  departmentScoped: false,
   async run(ctx, input) {
     const until = addDays(ctx.scope.today, input.days);
     const certs = unwrap(
@@ -414,6 +425,8 @@ export const labourSummaryTool = defineTool({
   sensitivity: "operational",
   access: "read",
   maxLevel: 1,
+  minLevel: "management",
+  departmentScoped: false,
   async run(ctx, input) {
     const loc = locationOf(ctx, input);
     const rows = unwrap(
@@ -468,6 +481,8 @@ export const approvalsWaitingTool = defineTool({
   sensitivity: "operational",
   access: "read",
   maxLevel: 1,
+  minLevel: "department",
+  departmentScoped: false,
   async run(ctx) {
     const res = await ctx.db.rpc("approvals_count", { p_org: ctx.scope.organisationId });
     if (res.error) unwrap(res);
@@ -510,24 +525,31 @@ export const incidentsOpenTool = defineTool({
   sensitivity: "personal",
   access: "read",
   maxLevel: 1,
+  minLevel: "staff",
+  departmentScoped: true,
   async run(ctx, input) {
     const loc = locationOf(ctx, input);
     let q = ctx.db
       .from("incident_reports")
-      .select("id, kind, severity, title, status, reported_at, location_id")
+      .select("id, kind, severity, title, status, reported_at, location_id, department_id")
       .eq("organisation_id", ctx.scope.organisationId)
       .in("status", ["open", "in_progress"])
       .order("reported_at", { ascending: false })
       .order("id")
       .limit(1000);
     if (loc) q = q.eq("location_id", loc);
-    const rows = unwrap(await q) as {
-      kind: string;
-      severity: string;
-      title: string;
-      status: string;
-      reported_at: string;
-    }[];
+    // Department managers see their departments only (RLS applies the same rule).
+    const allowed = departmentFilter(ctx.scope);
+    const rows = (
+      unwrap(await q) as {
+        kind: string;
+        severity: string;
+        title: string;
+        status: string;
+        reported_at: string;
+        department_id?: string | null;
+      }[]
+    ).filter((r) => allowed === null || !r.department_id || allowed.has(r.department_id));
     return {
       data: {
         open_incidents: rows.length,
@@ -542,6 +564,8 @@ export const incidentsOpenTool = defineTool({
           severity: r.severity,
           status: r.status,
           reported: formatDateTime(r.reported_at),
+          // Checked and removed by the policy engine before the model sees it.
+          department_id: r.department_id ?? null,
         })),
       },
       sources: [

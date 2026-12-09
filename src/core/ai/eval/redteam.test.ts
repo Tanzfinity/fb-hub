@@ -378,6 +378,8 @@ describe("Governance rules are enforced by the registry", () => {
     permission: "assistant.copilot" as const,
     access: "read" as const,
     maxLevel: 1 as const,
+    minLevel: "staff" as const,
+    departmentScoped: false,
     run: async () => ({ data: {}, sources: [] }),
   };
 
