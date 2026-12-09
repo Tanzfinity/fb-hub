@@ -66,6 +66,23 @@ describe("phone order", () => {
   });
 });
 
+describe("the 'At this property' note (review M3)", () => {
+  it("is shown to department-level people only", async () => {
+    const { showsPropertyWideNote } = await import("./layout");
+    expect(showsPropertyWideNote("department")).toBe(true);
+    expect(showsPropertyWideNote("management")).toBe(false);
+    expect(showsPropertyWideNote("staff")).toBe(false);
+  });
+
+  it("has its en-GB strings", async () => {
+    const messages = (await import("@/messages/en-GB.json")).default as unknown as {
+      app: { dashboard: { propertyWide?: { title?: string; body?: string } } };
+    };
+    expect(messages.app.dashboard.propertyWide?.title).toBe("At this property");
+    expect(messages.app.dashboard.propertyWide?.body).toMatch(/whole property/);
+  });
+});
+
 describe("loading placeholders", () => {
   it("keep the phone hero's height (about 250 px) and a short desktop band", () => {
     const header = SKELETON.header.split(" ");

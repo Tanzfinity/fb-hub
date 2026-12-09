@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { loadRotaWeek, type RotaShift } from "@/modules/rota/data";
 import { parseWeek } from "@/modules/rota/week";
 import { workedHours } from "@/modules/rota/working-time";
+import { leaveLabel, leaveTypeNames } from "@/modules/rota/leave-label";
 import { PrintButton } from "@/modules/time/components/print-button";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -73,6 +74,12 @@ export default async function PrintRotaPage({
         ...deptSel.ids.map((id) => deptName.get(id) ?? ""),
         ...(deptSel.none ? [t("noDepartment")] : []),
       ].join(", ");
+  // Names for every type on this week's leave rows (archived types keep their name).
+  const typeNames = leaveTypeNames(
+    data.leave.flatMap((l) =>
+      l.leave_type_id && l.type_name ? [{ id: l.leave_type_id, name: l.type_name }] : [],
+    ),
+  );
   const leaveOn = (person: string, day: string) =>
     data.leave.find(
       (l) =>
@@ -113,9 +120,10 @@ export default async function PrintRotaPage({
     return (
       <td key={`${person ?? "open"}-${day}`} className="border-border border p-1 align-top">
         {leave ? (
+          // Owner decision M5: the leave type is always printed (Holiday leave, Statutory sick
+          // leave, …); "Show reasons" now covers unavailability notes only.
           <span className="block text-[11px] font-semibold">
-            {t("leave")}
-            {showReasons ? ` · ${leave.type_name ?? tlk(leave.kind as never)}` : ""}
+            {leaveLabel(leave, typeNames, tlk(leave.kind as never))}
           </span>
         ) : null}
         {blocks.map((b, i) => (

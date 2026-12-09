@@ -16,6 +16,7 @@ import { addDays, formatDate, isoToLondonLocal, londonLocalToIso, londonToday } 
 import { cn } from "@/lib/utils";
 import { mondayOf, rangeDays } from "@/modules/rota/week";
 import { workedHours } from "@/modules/rota/working-time";
+import { leaveLabel, leaveTypeNames } from "@/modules/rota/leave-label";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { TableScroll } from "@/components/ui/table-scroll";
 import {
@@ -71,7 +72,7 @@ export default async function RotaRangePage({
   const org = ws.organisation.id;
   const fromIso = londonLocalToIso(`${days[0]}T00:00`)!;
   const toIso = londonLocalToIso(`${addDays(days[days.length - 1], 1)}T00:00`)!;
-  const [team, shiftsRes, leaveRes, departmentsRes] = await Promise.all([
+  const [team, shiftsRes, leaveRes, departmentsRes, typesRes] = await Promise.all([
     listTeam(ws),
     fetchAll((from, to) =>
       supabase
@@ -87,7 +88,7 @@ export default async function RotaRangePage({
     ),
     supabase
       .from("leave_requests")
-      .select("membership_id, starts_on, ends_on")
+      .select("membership_id, starts_on, ends_on, leave_type_id")
       .eq("organisation_id", org)
       .eq("status", "approved")
       .lte("starts_on", days[days.length - 1])
@@ -97,7 +98,10 @@ export default async function RotaRangePage({
       .select("id, name, colour")
       .eq("organisation_id", org)
       .eq("location_id", current.id),
+    // Owner decision M5: a leave block names its type (RLS still decides which rows show).
+    supabase.from("leave_types").select("id, name").eq("organisation_id", org),
   ]);
+  const typeNames = leaveTypeNames(typesRes.data);
   const colour = new Map((departmentsRes.data ?? []).map((d) => [d.id, d.colour]));
   const deptSel = parseDeptFilter(sp.dept, departmentsRes.data ?? []);
   const dept = deptSel.param;
@@ -207,12 +211,13 @@ export default async function RotaRangePage({
                       </TableRowHead>
                       {days.map((d) => {
                         const onDay = mine.filter((s) => dayOf(s.starts_at) === d);
-                        const off = leave.some(
+                        const off = leave.find(
                           (l) =>
                             l.membership_id === p.membershipId &&
                             l.starts_on <= d &&
                             d <= l.ends_on,
                         );
+                        const offLabel = off ? leaveLabel(off, typeNames, t("leave")) : "";
                         return (
                           <TableCell
                             key={d}
@@ -237,8 +242,9 @@ export default async function RotaRangePage({
                               <Badge
                                 tone="info"
                                 className="w-full justify-center px-0.5 text-[10px]"
+                                title={offLabel}
                               >
-                                {t("leave")}
+                                <span className="min-w-0 truncate">{offLabel}</span>
                               </Badge>
                             ) : null}
                           </TableCell>

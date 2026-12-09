@@ -53,6 +53,49 @@ describe("WORKSPACE_LEAD_PERMISSIONS", () => {
   });
 });
 
+describe("The single level rule's key lists (20261210600200)", () => {
+  const sql = readFileSync(
+    join(process.cwd(), "supabase/migrations/20261210600200_workspace_level_rule.sql"),
+    "utf8",
+  );
+  const listOf = (name: string) => {
+    const body = sql.split(`create or replace function private.${name}()`)[1];
+    const list = body.slice(body.indexOf("array["), body.indexOf("]::text[]"));
+    return [...list.matchAll(/'([a-z_.]+)'/g)].map((m) => m[1]);
+  };
+
+  it("match private.workspace_management_permissions() and workspace_supervisor_permissions()", async () => {
+    const lv = await import("./workspace-level");
+    expect(listOf("workspace_management_permissions")).toEqual([
+      ...lv.WORKSPACE_MANAGEMENT_PERMISSIONS,
+    ]);
+    expect(listOf("workspace_supervisor_permissions")).toEqual([
+      ...lv.WORKSPACE_SUPERVISOR_PERMISSIONS,
+    ]);
+    expect(sql).toContain(`'${lv.WORKSPACE_REPORTS_PERMISSION}' = any(k) as reports`);
+  });
+
+  it("never names people.view or a Settings key as a lead key (review M4)", async () => {
+    const lv = await import("./workspace-level");
+    const lead = [...lv.WORKSPACE_MANAGEMENT_PERMISSIONS, ...lv.WORKSPACE_SUPERVISOR_PERMISSIONS];
+    for (const key of [
+      "people.view",
+      "modules.manage",
+      "roles.manage",
+      "locations.manage",
+      "integrations.manage",
+      "pms.manage",
+    ]) {
+      expect(lead, key).not.toContain(key);
+    }
+  });
+
+  it("workspace_context returns that rule and the audit uses it", () => {
+    expect(sql).toContain("'workspace_level', (select private.workspace_level(org.id) from org)");
+    expect(sql).toContain("private.workspace_managed_departments(org.id)");
+  });
+});
+
 describe("getWorkspace", () => {
   it("maps departments, positions and the level from workspace_context", async () => {
     rpc.mockResolvedValueOnce({

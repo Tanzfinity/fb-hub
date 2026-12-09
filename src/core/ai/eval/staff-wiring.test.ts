@@ -14,12 +14,14 @@ import { permittedTools, runToolCall } from "../tools/policy";
 import type { ToolScope } from "../tools/registry";
 import { STAFF_TOOLS } from "../tools/staff";
 import { DEPT_KITCHEN, LOC_1, PERSONAS, fakeDb } from "./harness";
+import { levelFromRule } from "./level-rule";
 
 /**
  * The staff tools wired into the assistant (stream U, 10/12/2026): a staff-level person is
  * offered exactly the four staff tools and no management tool, whatever keys slipped onto
  * their role; managers keep the operational tools and also get the staff tools. The level is
- * always derived from permissions and assignments (deriveDepartmentScope), never set by hand.
+ * the single SQL rule's (private.workspace_level, through its test mirror levelFromRule), never
+ * set by hand.
  */
 
 const TEAM_MEMBER = [
@@ -56,7 +58,7 @@ function personWith(permissions: readonly string[], assignments: AssignmentRow[]
   const perms = new Set(permissions);
   return {
     ...PERSONAS.owner,
-    ...deriveDepartmentScope(perms, assignments),
+    ...deriveDepartmentScope(perms, assignments, levelFromRule(perms, assignments)),
     permissions: perms,
     assignedLocationIds: new Set([LOC_1]),
     locationId: LOC_1,
@@ -170,10 +172,19 @@ describe("The database checks modules and level like the code (migration 2026121
     expect(rows.size).toBe(STAFF_TOOLS.length + OPERATIONAL_TOOLS.length);
   });
 
-  it("the level helper uses the same key lists as deriveDepartmentScope", () => {
-    const arrays = [...sql.matchAll(/unnest\(array\[([^\]]*)\]\) k/g)].map((m) => list(m[1]));
-    expect(arrays).toEqual([[...MANAGEMENT_PERMISSIONS], [...LEAD_PERMISSIONS]]);
-    expect(sql).toContain(`has_permission(p_organisation_id, '${REPORTS_PERMISSION}')`);
-    expect(sql).toContain("has_permission(p_organisation_id, 'locations.access_all')");
+  it("the audit's level is the single rule (20261210600200), with the code's key lists", () => {
+    const rule = readFileSync(
+      join(process.cwd(), "supabase/migrations/20261210600200_workspace_level_rule.sql"),
+      "utf8",
+    );
+    const fn = (name: string) => {
+      const body = rule.split(`create or replace function private.${name}()`)[1];
+      return list(body.slice(body.indexOf("array["), body.indexOf("]::text[]")));
+    };
+    expect(fn("workspace_management_permissions")).toEqual([...MANAGEMENT_PERMISSIONS]);
+    expect(fn("workspace_supervisor_permissions")).toEqual([...LEAD_PERMISSIONS]);
+    expect(rule).toContain(`'${REPORTS_PERMISSION}' = any(k) as reports`);
+    expect(rule).toContain("array_position(v_levels, private.workspace_level(p_organisation_id))");
+    expect(rule).toContain("drop function private.ai_caller_level(uuid);");
   });
 });

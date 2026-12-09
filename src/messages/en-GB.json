@@ -493,6 +493,10 @@
         "afternoon": "afternoon",
         "evening": "evening"
       },
+      "propertyWide": {
+        "title": "At this property",
+        "body": "The figures on this overview are for the whole property, not only the departments you run. Your department pages show your own team."
+      },
       "setupTitle": "Getting started",
       "setupOrg": "Organisation created",
       "setupLocation": "Add your first property",
@@ -2780,6 +2784,7 @@
     "requested": "You've asked for this",
     "onLeave": "On leave",
     "leaveRequestedShort": "Leave asked",
+    "leaveTypeAsked": "{type} (asked)",
     "notAvailable": "Not available",
     "notAvailableAllDay": "Not available all day",
     "noShiftsDay": "No shifts.",
@@ -3222,7 +3227,7 @@
       "wholeWeek": "Whole week on one page",
       "dayByDay": "One page per day",
       "showLeave": "Show leave and unavailability",
-      "showReasons": "Show reasons (type of leave, notes)",
+      "showReasons": "Show notes on unavailability",
       "includeDrafts": "Include draft shifts",
       "update": "Update preview",
       "printNow": "Print",
