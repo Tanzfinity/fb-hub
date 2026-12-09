@@ -477,7 +477,13 @@
       "opensInNewTab": "(opens in a new tab)",
       "mainLabel": "Main",
       "managerAssistant": "Manager Assistant",
-      "housekeeping": "Housekeeping"
+      "housekeeping": "Housekeeping",
+      "home": "Home",
+      "myShifts": "My shifts",
+      "requestsTab": "Requests",
+      "clockTab": "Clock",
+      "requests": "My requests",
+      "departments": "Departments"
     },
     "allLocations": "All properties",
     "noLocations": "No properties yet",

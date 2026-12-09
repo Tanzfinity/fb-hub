@@ -1,0 +1,49 @@
+/**
+ * Who may open a department's workspace page, worked out from the fields workspace_context()
+ * already returns. Mirrors private.person_can_access_department() (the rule RLS uses for
+ * department-tagged rows): the access-all permissions, an assignment to the department, or an
+ * assignment with no department at the department's property ("works across the property").
+ * Pure, so it is tested without a database. Presentation only: every card on the page reads
+ * its rows under the person's own RLS, which decides again.
+ */
+
+export type DepartmentAccessSubject = {
+  permissions: ReadonlySet<string>;
+  departmentIds: ReadonlySet<string>;
+  wholePropertyLocationIds: ReadonlySet<string>;
+  managedDepartmentIds: ReadonlySet<string>;
+};
+
+export type DepartmentRef = {
+  id: string;
+  /** null: a department for the whole business (every property). */
+  location_id: string | null;
+  archived_at?: string | null;
+};
+
+export function canOpenDepartment(who: DepartmentAccessSubject, dept: DepartmentRef): boolean {
+  if (dept.archived_at) return false;
+  if (who.permissions.has("locations.access_all") || who.permissions.has("departments.access_all"))
+    return true;
+  if (who.departmentIds.has(dept.id)) return true;
+  // An assignment with no department: every department at that property (or, for a
+  // business-wide department, at any property, as `loc is null` in the SQL rule).
+  if (dept.location_id === null) return who.wholePropertyLocationIds.size > 0;
+  return who.wholePropertyLocationIds.has(dept.location_id);
+}
+
+/** Manage controls show only for departments the person runs (managed_department_ids). */
+export function canManageDepartmentPage(who: DepartmentAccessSubject, deptId: string): boolean {
+  return who.managedDepartmentIds.has(deptId);
+}
+
+/** Whether the person has any department page to open (the menu's Departments entry). */
+export function hasDepartmentPages(who: DepartmentAccessSubject): boolean {
+  return (
+    who.permissions.has("locations.access_all") ||
+    who.permissions.has("departments.access_all") ||
+    who.departmentIds.size > 0 ||
+    who.managedDepartmentIds.size > 0 ||
+    who.wholePropertyLocationIds.size > 0
+  );
+}
