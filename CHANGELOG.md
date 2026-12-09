@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Published to the live database: 09/12/2026
+- At the owner's request, the 36 migrations from `20261210100000_leave_requests_v2_schema` to `20261210700000_sick_record_changes` were applied to the live database: leave and unavailability requests v2, job positions, member preferences and workspace templates, workspace levels, the assistant's staff tools, leave by contract type, sick reports, SSP rates and estimate, the absence report, dated contracts and rolled-up holiday pay, and the stream S review fixes.
+- Checked on live: every function body matches the local test database; `catalogue_test` 8/8, `table_grants_test` 3/3, `workspace_level_test` 7/7; security advisors show only the known, accepted warnings.
+- Not done: the Ireland test project was not updated (234 migrations behind; see DEVELOPMENT_STATUS).
+- `e2e/stage-h3.spec.ts` uses the renamed default type "No-show".
+
 ### Sickness DPIA draft and e2e confirm boxes: 09/12/2026
 - **DPIA draft** for sickness records, the type shown to managers and the SSP estimate: `docs/DPIA_SICKNESS.md`. A draft for the owner, not signed off; it lists seven actions before real staff data (lawful basis and Article 9 condition, policy document, retention, privacy notice, SSP check). COMPLIANCE_CHECKLIST 17.1 and 17.6 point to it.
 - **E2E specs** `rota-quick` and `stage-h3` tick the new "check before recording" boxes when they record leave.

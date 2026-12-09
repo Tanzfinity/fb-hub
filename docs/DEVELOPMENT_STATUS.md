@@ -57,6 +57,7 @@ A6 builds `scripts/db-local/` first: a throwaway local Postgres (16, installed i
 | 19 | Independent review of every agent branch before merge | A6 + lead | each branch | ongoing |
 | 20 | Role-based workspaces (master requirement 09/12): W foundation, A role-aware AI, L leave and unavailability requests (v2, v3), U workspaces UI, S whole-feature security pass and fixes, C leave by contract type, sick reports, SSP estimate, absence types | lead + agents | owner requirement | done, merged into `claude/mint-redesign` at b335f3a (10/12): 1973 tests, 69/69 local SQL suites, build OK; every stream independently reviewed. Not applied to the live database; signed-in browser, axe and screenshots pending (need the migrations on a database with auth); awaiting owner approval |
 | 21 | From 10/12 the owner asked for no more agents: the lead does all work directly | lead | — | in force |
+| 22 | Publish to live (owner request 09/12): 36 migrations applied to the live database, function bodies checked identical to the local harness, `catalogue_test` 8/8, `table_grants_test` 3/3 and `workspace_level_test` 7/7 run on live, security advisors only the known accepted warnings; deployed by pushing the feature branch. Ireland test project not updated: it is 234 migrations behind (stopped at 02/12/2026) and copying about 2 MB of SQL by hand is not practical; it needs a fresh project or a CLI with its database password | lead | owner request | done 09/12 |
 
 ## Capability register
 

@@ -98,7 +98,7 @@ test("Stage H3a: types of leave, bank holidays and recorded absences", async ({ 
       "Holiday leave",
       "Bank holiday",
       "TOIL (lieu day)",
-      "Unpaid absence / no-show",
+      "No-show",
       "Statutory sick leave",
     ])
       await expect(page.locator("summary").filter({ hasText: name }).first()).toBeVisible();
@@ -151,7 +151,7 @@ test("Stage H3a: types of leave, bank holidays and recorded absences", async ({ 
   await test.step("owner records a no-show; the person sees it but can't cancel it", async () => {
     await page.goto(`/app/${slug}/rota/leave`);
     await page.locator("#rec-person").selectOption({ label: "Sam Staff" });
-    await page.locator("#rec-type").selectOption({ label: "Unpaid absence / no-show" });
+    await page.locator("#rec-type").selectOption({ label: "No-show" });
     await page.locator("#rec-from").fill(plusDays(week, 4));
     await page.locator("#rec-to").fill(plusDays(week, 4));
     // Recording over someone's unavailability or a short-staffed day needs this tick.
