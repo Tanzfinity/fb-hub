@@ -45,9 +45,9 @@ begin
   select id into t_abs from public.leave_types where organisation_id = org_a and system_key = 'absence';
   select id into t_sick from public.leave_types where organisation_id = org_a and system_key = 'sick';
 
-  -- L1 A new workspace gets the owner's ten defaults; sick leave asks for no reason
+  -- L1 A new workspace gets the owner's eleven defaults (Unauthorised absence added 09/12/2026); sick leave asks for no reason
   select count(*) into n from public.leave_types where organisation_id = org_a and archived_at is null;
-  if n <> 10 then raise exception 'LEAVE TYPES TEST FAILED: L1 % default types', n; end if;
+  if n <> 11 then raise exception 'LEAVE TYPES TEST FAILED: L1 % default types', n; end if;
   select count(*) into n from public.leave_types
     where id = t_sick and name = 'Statutory sick leave' and not reason_required and not staff_can_request;
   if n <> 1 then raise exception 'LEAVE TYPES TEST FAILED: L1 sick leave type wrong'; end if;
@@ -59,7 +59,7 @@ begin
   perform set_config('request.jwt.claims', c_s, true);
   set local role authenticated;
   select count(*) into n from public.leave_types where organisation_id = org_a;
-  if n <> 10 then raise exception 'LEAVE TYPES TEST FAILED: L2 staff see % types', n; end if;
+  if n <> 11 then raise exception 'LEAVE TYPES TEST FAILED: L2 staff see % types', n; end if;
   ok := false;
   begin insert into public.leave_types (organisation_id, name) values (org_a, 'Duvet day');
   exception when insufficient_privilege then ok := true; end;
