@@ -266,17 +266,12 @@ export async function deleteLeave(input: {
   orgSlug: string;
   leaveId: string;
 }): Promise<ActionResult> {
-  return runAction({ orgSlug: input.orgSlug }, MANAGE, async ({ ws, supabase, t }) => {
+  return runAction({ orgSlug: input.orgSlug }, MANAGE, async ({ supabase, t }) => {
     const id = z.uuid().safeParse(input.leaveId);
     if (!id.success) return invalidInput();
-    const { data, error } = await supabase
-      .from("leave_requests")
-      .update({ status: "cancelled" })
-      .eq("id", id.data)
-      .eq("organisation_id", ws.organisation.id)
-      .select("id");
+    // Managers in scope only, never their own leave; checked by the function.
+    const { error } = await supabase.rpc("cancel_leave", { p_id: id.data });
     if (error) await throwDbError(error);
-    if (!data?.length) return invalidInput();
     return { message: t("deleted") };
   });
 }

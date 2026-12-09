@@ -238,7 +238,7 @@ export function leaveBalance(input: {
       days *= Math.min(1, hours / dayHours);
     }
     if (r.status === "approved") booked += days;
-    else if (r.status === "pending") pending += days;
+    else if (r.status === "pending" || r.status === "clarification_requested") pending += days;
   }
   return {
     from,

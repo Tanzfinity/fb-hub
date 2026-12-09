@@ -176,6 +176,7 @@ export async function decideRequest(_: ActionResult, fd: FormData) {
           p_kind: d.kind,
           p_id: d.id,
           p_note: d.note,
+          p_internal_note: d.internalNote || null,
         });
         if (error) await throwDbError(error);
         return { message: t("asked") };

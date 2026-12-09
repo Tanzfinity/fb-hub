@@ -2069,7 +2069,16 @@ export type Database = {
         Returns: undefined;
       };
       request_clarification: {
-        Args: { p_kind: "leave" | "unavailability"; p_id: string; p_note: string };
+        Args: {
+          p_kind: "leave" | "unavailability";
+          p_id: string;
+          p_note: string;
+          p_internal_note?: string | null;
+        };
+        Returns: undefined;
+      };
+      cancel_leave: {
+        Args: { p_id: string };
         Returns: undefined;
       };
       respond_clarification: {

@@ -190,7 +190,7 @@ export default async function WorkforceReportsPage({
           .from("leave_requests")
           .select("membership_id, kind, status, starts_on, ends_on, start_time, end_time")
           .eq("organisation_id", org)
-          .in("status", ["approved", "pending"])
+          .in("status", ["approved", "pending", "clarification_requested"])
           .lte("starts_on", year.to)
           .gte("ends_on", year.from)
           .order("starts_on")

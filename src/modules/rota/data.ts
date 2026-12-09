@@ -111,7 +111,7 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
       .from("leave_requests")
       .select("id, membership_id, starts_on, ends_on, status, kind, leave_type_id")
       .eq("organisation_id", org)
-      .in("status", ["approved", "pending"])
+      .in("status", ["approved", "pending", "clarification_requested"])
       .lte("starts_on", addDays(monday, 6))
       .gte("ends_on", monday),
     fetchAll((from, to) =>
