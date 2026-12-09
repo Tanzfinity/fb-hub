@@ -80,7 +80,7 @@ export async function DepartmentsToday({ ws }: { ws: Workspace }) {
                 <span className="font-semibold">{d.name}</span>
                 <Link
                   href={`${base}/issues`}
-                  className="flex flex-wrap items-center gap-2 text-sm hover:underline"
+                  className="flex min-h-11 flex-wrap items-center gap-2 text-sm hover:underline"
                 >
                   {t("openIssues", { count: d.issues })}
                   {d.urgent ? (

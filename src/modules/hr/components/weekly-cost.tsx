@@ -95,7 +95,7 @@ export async function WeeklyCost({ ws }: { ws: Workspace }) {
         <p className="text-muted-foreground text-xs">{t("hint")}</p>
         <Link
           href={`/app/${ws.organisation.slug}/rota?week=${monday}`}
-          className="text-primary text-xs font-semibold hover:underline"
+          className="text-primary inline-flex min-h-11 items-center self-start text-xs font-semibold hover:underline"
         >
           {t("open")}
         </Link>

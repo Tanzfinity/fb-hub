@@ -30,7 +30,7 @@ export function ShowMoreList({
           type="button"
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
-          className="text-primary self-start text-sm font-semibold underline underline-offset-4 hover:no-underline"
+          className="text-primary inline-flex min-h-11 items-center self-start text-sm font-semibold underline underline-offset-4 hover:no-underline"
         >
           {open ? lessLabel : moreLabel}
         </button>

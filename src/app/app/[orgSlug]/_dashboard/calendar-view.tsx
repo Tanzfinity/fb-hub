@@ -104,7 +104,7 @@ export function CalendarMonth({
   const prev = shiftMonth(view.month, -1);
   const next = shiftMonth(view.month, 1);
   const navClass =
-    "text-muted-foreground hover:bg-surface-muted flex size-9 items-center justify-center rounded-md";
+    "text-muted-foreground hover:bg-surface-muted flex size-11 items-center justify-center rounded-md";
 
   return (
     <>
@@ -161,7 +161,7 @@ export function CalendarView({
   const detail = days[chosen];
   return (
     <div className="grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-      <div role="group" aria-label={gridLabel} className="min-w-0">
+      <div role="group" aria-label={gridLabel} className="-mx-2 min-w-0 sm:mx-0">
         <div className="grid grid-cols-7 text-center" aria-hidden>
           {weekdays.map((w) => (
             <span key={w.short} className="text-muted-foreground py-2 text-[11px] font-bold">

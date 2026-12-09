@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Overview phone tap targets: 09/12/2026
+- Every link and button on the Overview is now at least 44 × 44 CSS px on phones: the ten controls the owner marked (including "Show more" and "Open the rota", which no longer crowd each other), plus seven more found by measurement (department issue links, "See all in the Action Centre", the calendar month arrows and day cells, tab triggers). Appearance unchanged; only the touch area grew. Measured at 360, 390 and 430 px in light and dark: 0 small controls, 0 overlaps, no sideways scroll.
+- Implementation breakdown for the role-based workspaces requirement: `docs/superpowers/plans/2026-12-09-role-workspaces-breakdown.md`.
+
 ### Integrations: connections settings and mock sync worker, switched off: 09/12/2026
 - Settings → Integrations → Connections for `integrations.manage` holders: every provider with honest labels (Not available yet, Disabled, Mock (test only), Awaiting credentials; a switched-on mock reads "On (test data only)"). You can add a connection to an available mock, change its settings, pause or switch it on, Sync now, store a credential and remove a connection; storing a credential and removing a connection need two-step sign-in. The Hotel PMS section is unchanged. Sync now is refused, and hidden, while integrations are switched off.
 - Integration sync on the job queue: each queued sync run (while integrations and its provider are on) adds one `integration.sync.<provider>` job to `private.jobs`. A mock-only worker (`src/core/integrations/worker.ts`; Edge Function stub `integrations-sync`, not deployed or scheduled, to run every minute once activated) claims through service-role-only functions and touches no job while the kill switch, the mock rule or the provider switch is off. Jobs whose run is closed, overdue or deleted are retired by the 10-minute sweep and by the claim, then purged after 14 days.

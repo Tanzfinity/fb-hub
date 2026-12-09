@@ -320,7 +320,7 @@ export function NeedsYouNowList({
       </Tabs>
       <Link
         href={seeAllHref}
-        className="text-accent-text mt-4 self-end text-sm font-semibold hover:underline"
+        className="text-accent-text mt-4 inline-flex min-h-11 items-center self-end text-sm font-semibold hover:underline"
       >
         {labels.seeAll}
       </Link>

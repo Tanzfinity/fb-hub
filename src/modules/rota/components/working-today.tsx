@@ -233,7 +233,7 @@ export async function WorkingToday({ ws }: { ws: Workspace }) {
         )}
         <Link
           href={`/app/${ws.organisation.slug}/rota`}
-          className="text-primary self-start text-sm font-semibold hover:underline"
+          className="text-primary inline-flex min-h-11 items-center self-start text-sm font-semibold hover:underline"
         >
           {t("open_rota")}
         </Link>

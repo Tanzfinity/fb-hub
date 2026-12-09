@@ -138,7 +138,10 @@ async function HandoversWidget({ workspace }: { workspace: Workspace }) {
             </Link>
           ))
         )}
-        <Link href={base} className="text-primary text-sm font-semibold hover:underline">
+        <Link
+          href={base}
+          className="text-primary inline-flex min-h-11 items-center self-start text-sm font-semibold hover:underline"
+        >
           {t("openHandovers")}
         </Link>
       </CardContent>

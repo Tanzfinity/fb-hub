@@ -47,7 +47,7 @@ export async function BirthdaysCard({ ws }: { ws: Workspace }) {
         </ul>
         <Link
           href={`/app/${ws.organisation.slug}/me`}
-          className="text-primary text-xs font-semibold hover:underline"
+          className="text-primary inline-flex min-h-11 items-center self-start text-xs font-semibold hover:underline"
         >
           {t("shareYours")}
         </Link>

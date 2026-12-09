@@ -41,7 +41,7 @@ export async function AllergenChangesWidget({ workspace }: { workspace: Workspac
         ) : null}
         <Link
           href={manager && (review || unapproved) ? `${base}/dishes` : base}
-          className="text-primary font-semibold hover:underline"
+          className="text-primary inline-flex min-h-11 items-center self-start font-semibold hover:underline"
         >
           {t("openAllergens")}
         </Link>
