@@ -17,6 +17,20 @@ vi.mock("next-intl", async (orig) => ({
   useTranslations: (namespace: string) =>
     createTranslator({ locale: "en-GB", messages, namespace: namespace as "app" }),
 }));
+// The header reads the person's background from the device cookie.
+const cookieJar = vi.hoisted(() => ({ value: undefined as string | undefined }));
+vi.mock("next/headers", () => ({
+  cookies: async () => ({
+    get: (name: string) =>
+      name === "fbhub-header-bg" && cookieJar.value ? { name, value: cookieJar.value } : undefined,
+  }),
+}));
+// The picker is a client component (router, dialog); here only what it was given matters.
+vi.mock("./background-picker", () => ({
+  BackgroundPicker: ({ current, compact }: { current: string; compact?: boolean }) => (
+    <button data-background-picker={current} data-compact={compact ? "yes" : "no"} />
+  ),
+}));
 vi.mock("next-intl/server", () => ({
   getTranslations: async (namespace: string) =>
     createTranslator({ locale: "en-GB", messages, namespace: namespace as "app" }),
@@ -589,9 +603,34 @@ describe("DashboardHeader", () => {
     expect(html.match(/Good (morning|afternoon|evening), Priya\./g)).toHaveLength(2);
   });
 
-  it("draws the decorative scene behind the desktop greeting only", async () => {
+  it("draws the default background (Aurora) in both shapes when none was chosen", async () => {
+    cookieJar.value = undefined;
     const html = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
-    expect(html).toMatch(/<svg[^>]*aria-hidden="true"[^>]*class="[^"]*hidden[^"]*md:block/);
+    expect(html).toContain("/backgrounds/aurora-phone.svg");
+    expect(html).toMatch(
+      /<div[^>]*aria-hidden="true"[^>]*class="[^"]*hidden[^"]*md:block[^"]*"[^>]*style="[^"]*aurora-wide\.svg/,
+    );
+  });
+
+  it("draws the background the person chose, and ignores an unknown value", async () => {
+    cookieJar.value = "skyline";
+    const chosen = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
+    expect(chosen).toContain("/backgrounds/skyline-phone.svg");
+    expect(chosen).toContain("/backgrounds/skyline-wide.svg");
+    expect(chosen).not.toContain("aurora");
+    cookieJar.value = "../secret";
+    const unknown = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
+    expect(unknown).toContain("/backgrounds/aurora-wide.svg");
+    expect(unknown).not.toContain("secret");
+    cookieJar.value = undefined;
+  });
+
+  it("offers everyone the background picker: round on the phone, a pill on desktop", async () => {
+    cookieJar.value = "tide";
+    const html = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
+    expect(html).toContain('data-background-picker="tide" data-compact="yes"');
+    expect(html).toContain('data-background-picker="tide" data-compact="no"');
+    cookieJar.value = undefined;
   });
 
   it("leaves the Ask Manager Assistant entry to the Manager Assistant card", async () => {

@@ -13,8 +13,9 @@ const ICONS: Record<AreaKey, LucideIcon> = {
 };
 
 /**
- * The phone hero's area tiles (phone board): Rooms, F&B, People and Safety, white tiles with a
- * turquoise icon and the area's name, each opening the first page of that group in the
+ * The phone hero's area tiles: Rooms, F&B, People and Safety as glass tiles (owner's choice,
+ * option B, 09/12/2026): frosted over the header background, the icon on a solid turquoise
+ * disc, the area's name in white, each opening the first page of that group in the
  * person's menu. Built from the same menu model as the sidebar (`buildNav`), so a group the
  * menu hides has no tile. No figures.
  */
@@ -31,9 +32,14 @@ export async function AreaTilesNav({ ctx }: { ctx: DashCtx }) {
             <li key={key} className="min-w-0" data-tile={key}>
               <Link
                 href={href}
-                className="bg-surface text-foreground shadow-card hover:bg-surface-muted focus-visible:outline-accent flex h-[78px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl border border-(--card-edge) px-1 text-center text-[13px] leading-tight font-medium focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="border-sidebar-foreground/30 bg-sidebar-foreground/[0.13] text-sidebar-foreground hover:bg-sidebar-foreground/20 focus-visible:outline-accent flex h-[84px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl border px-1 text-center text-[13px] leading-tight font-semibold shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_14px_26px_-12px_rgb(0_0_0/0.7)] backdrop-blur-md focus-visible:outline-2 focus-visible:outline-offset-2"
               >
-                <Icon aria-hidden className="text-accent-text size-[26px] shrink-0" />
+                <span
+                  aria-hidden="true"
+                  className="bg-accent text-accent-foreground grid size-[38px] shrink-0 place-items-center rounded-full shadow-[0_4px_10px_-2px_rgb(32_214_190/0.55)]"
+                >
+                  <Icon aria-hidden className="size-5" />
+                </span>
                 {t(key)}
               </Link>
             </li>

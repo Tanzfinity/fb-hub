@@ -24,7 +24,7 @@ describe("AreaTilesNav", () => {
     model = buildNavFixture(NAV_FIXTURES["(a) everything on, owner"]);
     const html = renderToStaticMarkup(await AreaTilesNav({ ctx }));
     expect(html).toMatch(/^<nav aria-label="Areas">/);
-    const labels = [...html.matchAll(/<\/svg>([^<]+)<\/a>/g)].map((m) => m[1]);
+    const labels = [...html.matchAll(/<\/span>([^<]+)<\/a>/g)].map((m) => m[1]);
     expect(labels).toEqual(["Rooms", "F&amp;B", "People", "Safety"]);
     for (const key of ["rooms", "fnb", "people", "safety"]) {
       const entry = model.entries.find((e) => e.key === key)!;
@@ -32,6 +32,20 @@ describe("AreaTilesNav", () => {
       expect(html).toMatch(new RegExp(`data-tile="${key}"><a[^>]* href="${href}"`));
     }
     expect(html).not.toMatch(/data-slot="stat-value"/);
+  });
+
+  it("draws glass tiles: frosted, with the icon on a solid turquoise disc (option B)", async () => {
+    model = buildNavFixture(NAV_FIXTURES["(a) everything on, owner"]);
+    const html = renderToStaticMarkup(await AreaTilesNav({ ctx }));
+    const links = html.match(/<a[^>]*>/g) ?? [];
+    expect(links).toHaveLength(4);
+    for (const a of links) {
+      expect(a).toContain("backdrop-blur");
+      expect(a).not.toContain("bg-surface");
+    }
+    const discs =
+      html.match(/<span aria-hidden="true" class="[^"]*bg-accent[^"]*rounded-full/g) ?? [];
+    expect(discs).toHaveLength(4);
   });
 
   it("renders nothing when the menu has none of the four groups", async () => {

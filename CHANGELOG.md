@@ -4,6 +4,14 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Glass area tiles, header backgrounds and a new sign-in page: 09/12/2026
+Owner-approved mock-ups (tile style B "Glass", nine drawn backgrounds, "modern corporate" sign-in).
+- **Phone area tiles (Rooms, F&B, People, Safety) are glass:** a see-through white fill with a soft blur, a thin light edge, an inner highlight and a drop shadow, with the icon in a turquoise disc. 84px tall.
+- **Overview header backgrounds.** Nine original drawn backgrounds (Aurora, Tide, City at night, Coast at dusk, Mountain lodge, Botanical, Contours, Facets, Classic navy), made by `scripts/backgrounds/generate.py` as SVG files in `public/backgrounds/` (one wide, one phone shape each). No photos and no third-party images. Each has a dark shade on the side where the text sits; white text measures at least 4.8:1 against the lightest pixel behind it on every background. The greeting text is now white on every background (the grey subtitle colour failed over pictures).
+- **Everyone can choose their own background:** "Change background" (an icon button on phones) opens a picker with a preview of each. The choice is kept on this device in the cookie `fbhub-header-bg` for a year; only that person sees it. Saving it to the person's account, and uploading your own photo, is part 2 and needs an approved plan first (it changes the database). The default is Aurora. The old drawn landscape (`OverviewScene` and its `--scene-*`, `--hero-hill-*`, `--hero-band-*` colours) was removed.
+- **New sign-in page.** White form column on the left; on screens from 1,024px a navy panel on the right with a drawn line pattern, a headline, three example cards (today's checks, a fridge reading, a holiday request, labelled "Example", hidden from screen readers) and three facts (data stored in London, two-step sign-in, access set by role). The four stock photos and their credits file were deleted. The sign-in form has a "Try the demo workspace" button under an "or" divider.
+- Checked: format, lint, typecheck, 1,971 unit tests, build. Sign-in at 1,440 px (light and dark), 1,024 px and 390 px; Overview at 1,440 px light and 390 px light and dark; both picker dialogs: axe 0, no sideways scroll. Choosing City at night saves the cookie and draws that background in both shapes.
+
 ### Faster first paint and gentler use of the live database: 09/12/2026
 - **The Approvals count no longer holds up every page.** The menu badge (sidebar, icon rail, phone bar, More menu) now streams in after the page shows: the shell starts the count and passes it down, and each badge fills in when it arrives. A failed count shows no badge, as before. New `live-badge.tsx` with tests.
 - **Action Centre lists already stream** on the overview, Today and staff home (each card in its own placeholder), so no change was needed there.

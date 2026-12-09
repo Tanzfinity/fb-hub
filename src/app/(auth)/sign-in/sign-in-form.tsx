@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Field, Input } from "@/components/ui/form-controls";
 import { Alert } from "@/components/ui/feedback";
 import { SubmitButton } from "@/components/forms/submit-button";
+import { Button } from "@/components/ui/button";
 import { signIn, type AuthFormState } from "../actions";
 
 export function SignInForm({ next, linkError }: { next: string; linkError: boolean }) {
@@ -18,10 +19,10 @@ export function SignInForm({ next, linkError }: { next: string; linkError: boole
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-[26px] leading-tight font-semibold tracking-[-0.025em] sm:text-[30px]">
+        <CardTitle className="text-[30px] leading-tight font-extrabold tracking-[-0.025em] sm:text-4xl">
           {t("signIn.title")}
         </CardTitle>
-        <CardDescription>{t("signIn.subtitle")}</CardDescription>
+        <CardDescription className="text-base">{t("signIn.subtitle")}</CardDescription>
       </CardHeader>
       <CardContent>
         <form action={action} className="flex flex-col gap-5" noValidate>
@@ -75,6 +76,18 @@ export function SignInForm({ next, linkError }: { next: string; linkError: boole
             </div>
           </div>
           <SubmitButton>{t("signIn.submit")}</SubmitButton>
+          {next.startsWith("/invite/") ? null : (
+            <>
+              <div className="text-muted-foreground flex items-center gap-3 text-sm" aria-hidden>
+                <span className="bg-border h-px flex-1" />
+                {t("signIn.or")}
+                <span className="bg-border h-px flex-1" />
+              </div>
+              <Button variant="outline" asChild>
+                <Link href="/demo?start=1">{t("signIn.demo")}</Link>
+              </Button>
+            </>
+          )}
           <div className="flex flex-col gap-2 text-center text-sm">
             <Link href="/forgot-password" className="text-primary hover:underline">
               {t("signIn.forgot")}
