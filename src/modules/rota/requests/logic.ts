@@ -184,3 +184,51 @@ export function busyDays(
       out.push({ name: b.name, kind: "bank_holiday", startsOn: b.on, endsOn: b.on });
   return out;
 }
+
+/** Unavailability the person has given for the dates a manager is recording leave on. */
+export type UnavailabilityWarning = {
+  weekday: number | null;
+  startsOn: string | null;
+  endsOn: string | null;
+  startTime: string | null;
+  endTime: string | null;
+  status: string;
+  note: string | null;
+};
+
+/** What public.leave_record_warnings reports before a manager records leave. */
+export type RecordWarnings = {
+  /** The person already has open or approved leave there: the database refuses it. */
+  leave: boolean;
+  unavailability: UnavailabilityWarning[];
+  /** Colleagues in the same department with open or approved leave on those dates. */
+  teamOff: number;
+};
+
+const str = (v: unknown) => (typeof v === "string" ? v : null);
+
+/** Reads the database's answer; anything malformed counts as no warning (the database still checks). */
+export function parseRecordWarnings(raw: unknown): RecordWarnings {
+  const o = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const list = Array.isArray(o.unavailability) ? o.unavailability : [];
+  return {
+    leave: o.leave === true,
+    teamOff: typeof o.team_off === "number" ? o.team_off : 0,
+    unavailability: list
+      .filter((u): u is Record<string, unknown> => !!u && typeof u === "object")
+      .map((u) => ({
+        weekday: typeof u.weekday === "number" ? u.weekday : null,
+        startsOn: str(u.starts_on),
+        endsOn: str(u.ends_on),
+        startTime: str(u.start_time),
+        endTime: str(u.end_time),
+        status: str(u.status) ?? "approved",
+        note: str(u.note),
+      })),
+  };
+}
+
+/** Warnings a manager must confirm before recording (they never block on their own). */
+export function needsConfirm(w: RecordWarnings): boolean {
+  return w.unavailability.length > 0 || w.teamOff > 0;
+}

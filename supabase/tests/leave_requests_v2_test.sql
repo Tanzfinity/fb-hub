@@ -16,6 +16,7 @@ declare
   org_a uuid; org_b uuid; loc uuid; dk uuid; dr uuid;
   ma uuid; mk uuid; mr uuid; ms uuid; mt uuid; mh uuid;
   t_hol uuid; t_noshow uuid; t_auto uuid; t_mat uuid; td date;
+  j jsonb; ni int; nk int;
   lv uuid; lv2 uuid; lv3 uuid; av uuid; av2 uuid; n int; n2 int; ok boolean; passed int := 0; s text;
   d date := current_date + 40;
   c_a text := json_build_object('sub', ua, 'role', 'authenticated')::text;
@@ -683,6 +684,138 @@ begin
   end if;
   passed := passed + 1;
 
-  raise exception 'LEAVE REQUESTS V2 TESTS PASSED (%/27)', passed;
+  -- V28 Leave a manager records runs the staff overlap check: refused over the person's open or
+  --     approved leave (record_leave, pending or approved, and the rota leave window); fine elsewhere
+  perform set_config('request.jwt.claims', c_t, true);
+  set local role authenticated;
+  lv := public.request_leave(org_a, t_hol, d + 140, d + 141, null, null, null);
+  reset role;
+  perform set_config('request.jwt.claims', c_r, true);
+  set local role authenticated;
+  ok := false;
+  begin perform public.record_leave(org_a, mt, t_hol, d + 141, d + 142);
+  exception when sqlstate 'P0001' then ok := true; end;
+  if not ok then raise exception 'LEAVE REQUESTS V2 TEST FAILED: V28 recorded leave over a request'; end if;
+  ok := false;
+  begin perform public.record_leave(org_a, mt, t_hol, d + 140, d + 140, null, null, null, null, null, true);
+  exception when sqlstate 'P0001' then ok := true; end;
+  if not ok then raise exception 'LEAVE REQUESTS V2 TEST FAILED: V28 recorded pending leave over a request'; end if;
+  ok := false;
+  begin perform public.record_leave_with_shifts(org_a, mt, t_hol, d + 141, d + 141, 8, null, null, null, null, false, 'keep');
+  exception when sqlstate 'P0001' then ok := true; end;
+  if not ok then raise exception 'LEAVE REQUESTS V2 TEST FAILED: V28 leave window recorded over a request'; end if;
+  lv2 := public.record_leave(org_a, mt, t_hol, d + 142, d + 142);
+  ok := false;
+  begin perform public.record_leave(org_a, mt, t_hol, d + 142, d + 142, 4, null, '09:00', '13:00');
+  exception when sqlstate 'P0001' then ok := true; end;
+  if not ok then raise exception 'LEAVE REQUESTS V2 TEST FAILED: V28 recorded leave over recorded leave'; end if;
+  reset role;
+  if (select status from public.leave_requests where id = lv2) <> 'approved'
+     or (select count(*) from public.leave_requests where membership_id = mt and starts_on between d + 140 and d + 142) <> 2 then
+    raise exception 'LEAVE REQUESTS V2 TEST FAILED: V28 recorded leave';
+  end if;
+  passed := passed + 1;
+
+  -- V29 The manager's warnings (never a block): the person's unavailability on those dates
+  --     (times respected) and colleagues in the same department already off (coverage)
+  perform set_config('request.jwt.claims', c_t, true);
+  set local role authenticated;
+  for s in select id::text from public.availability where membership_id = mt and weekday is not null
+             and status in ('approved', 'pending') loop
+    perform public.withdraw_request('unavailability', s::uuid);
+  end loop;
+  av := public.request_unavailability(org_a, null, d + 150, d + 150, '18:00', '23:00', 'College');
+  reset role;
+  perform set_config('request.jwt.claims', c_r, true);
+  set local role authenticated;
+  lv3 := public.request_leave(org_a, t_hol, d + 150, d + 151, null, null, null);
+  j := public.leave_record_warnings(org_a, mt, d + 150, d + 150);
+  if (j ->> 'leave')::boolean or jsonb_array_length(j -> 'unavailability') <> 1
+     or (j -> 'unavailability' -> 0 ->> 'starts_on')::date <> d + 150 or (j ->> 'team_off')::int <> 1 then
+    raise exception 'LEAVE REQUESTS V2 TEST FAILED: V29 warnings %', j;
+  end if;
+  j := public.leave_record_warnings(org_a, mt, d + 150, d + 150, '09:00', '12:00');
+  if jsonb_array_length(j -> 'unavailability') <> 0 then
+    raise exception 'LEAVE REQUESTS V2 TEST FAILED: V29 unavailability outside its times %', j;
+  end if;
+  j := public.leave_record_warnings(org_a, mt, d + 140, d + 140);
+  if not (j ->> 'leave')::boolean then raise exception 'LEAVE REQUESTS V2 TEST FAILED: V29 own leave not reported %', j; end if;
+  -- the unavailability does not block: the manager may record leave over it
+  perform public.record_leave(org_a, mt, t_hol, d + 150, d + 150);
+  reset role;
+  perform set_config('request.jwt.claims', c_k, true);
+  set local role authenticated;
+  j := public.leave_record_warnings(org_a, ms, d + 150, d + 150);
+  if (j ->> 'team_off')::int <> 0 then
+    raise exception 'LEAVE REQUESTS V2 TEST FAILED: V29 coverage counted another department %', j;
+  end if;
+  passed := passed + 1;
+
+  -- V30 Only managers in scope get warnings (never the person, another department or anon)
+  ok := false;
+  begin perform public.leave_record_warnings(org_a, mt, d + 150, d + 150);
+  exception when insufficient_privilege then ok := true; end;
+  if not ok then raise exception 'LEAVE REQUESTS V2 TEST FAILED: V30 kitchen manager read restaurant warnings'; end if;
+  reset role;
+  perform set_config('request.jwt.claims', c_t, true);
+  set local role authenticated;
+  ok := false;
+  begin perform public.leave_record_warnings(org_a, mt, d + 150, d + 150);
+  exception when insufficient_privilege then ok := true; end;
+  if not ok then raise exception 'LEAVE REQUESTS V2 TEST FAILED: V30 staff read warnings'; end if;
+  reset role;
+  if has_function_privilege('anon', 'public.leave_record_warnings(uuid,uuid,date,date,time,time)', 'execute') then
+    raise exception 'LEAVE REQUESTS V2 TEST FAILED: V30 anon can read warnings';
+  end if;
+  passed := passed + 1;
+
+  -- V31 Subject access: someone with people.manage downloads one person's whole request history,
+  --     internal notes included; the download is audit-logged (who, whom, rows; no contents)
+  perform set_config('request.jwt.claims', c_a, true);
+  set local role authenticated;
+  select count(*), count(*) filter (where internal_note like 'Agency chef%' or event_note like 'INTERNAL-V20%'),
+         count(*) filter (where request_kind = 'unavailability'), count(distinct request_id)
+    into n, n2, ni, nk
+    from public.leave_request_history_export(org_a, ms);
+  if n < 10 or n2 < 2 or ni < 1 or nk < 5 then
+    raise exception 'LEAVE REQUESTS V2 TEST FAILED: V31 export (% rows, % internal, % unavailability, % requests)', n, n2, ni, nk;
+  end if;
+  if exists (select 1 from public.leave_request_history_export(org_a, ms) x
+             where x.request_id not in (select id from public.leave_requests where membership_id = ms
+                                        union all select id from public.availability where membership_id = ms)) then
+    raise exception 'LEAVE REQUESTS V2 TEST FAILED: V31 export holds another person''s requests';
+  end if;
+  reset role;
+  select count(*) into ni from public.audit_logs
+    where organisation_id = org_a and entity_type = 'export' and entity_id = ms
+      and changes ->> 'kind' = 'leave_history' and (changes ->> 'rows')::int = n
+      and actor_id = ua and changes::text not like '%Agency chef%';
+  if ni <> 2 then raise exception 'LEAVE REQUESTS V2 TEST FAILED: V31 % export audit rows', ni; end if;
+  passed := passed + 1;
+
+  -- V32 Nobody else exports: a department manager or HR & Payroll without people.manage, the
+  --     person themself, another organisation and anon
+  for s in select unnest(array[c_k, c_h, c_s, c_b]) loop
+    perform set_config('request.jwt.claims', s, true);
+    set local role authenticated;
+    ok := false;
+    begin perform public.leave_request_history_export(org_a, ms);
+    exception when insufficient_privilege then ok := true; end;
+    reset role;
+    if not ok then raise exception 'LEAVE REQUESTS V2 TEST FAILED: V32 export allowed for %', s; end if;
+  end loop;
+  perform set_config('request.jwt.claims', c_a, true);
+  set local role authenticated;
+  ok := false;
+  begin perform public.leave_request_history_export(org_a, ma);
+  exception when insufficient_privilege then ok := true; end;
+  reset role;
+  if not ok then raise exception 'LEAVE REQUESTS V2 TEST FAILED: V32 own history exported with managers'' notes'; end if;
+  if has_function_privilege('anon', 'public.leave_request_history_export(uuid,uuid)', 'execute') then
+    raise exception 'LEAVE REQUESTS V2 TEST FAILED: V32 anon can export';
+  end if;
+  passed := passed + 1;
+
+  raise exception 'LEAVE REQUESTS V2 TESTS PASSED (%/32)', passed;
 end;
 $t$;

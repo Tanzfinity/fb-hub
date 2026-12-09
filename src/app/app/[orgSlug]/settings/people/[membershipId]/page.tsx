@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Download } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { Alert, Badge } from "@/components/ui/feedback";
@@ -283,6 +284,21 @@ export default async function MemberPage({
           </CardContent>
         </Card>
       ) : null}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("requestHistory.title")}</CardTitle>
+          <CardDescription>{t("requestHistory.description")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button asChild variant="secondary" className="self-start">
+            <a href={`/app/${slug}/settings/people/${member.id}/requests-export`} download>
+              <Download aria-hidden />
+              {t("requestHistory.download")}
+            </a>
+          </Button>
+        </CardContent>
+      </Card>
 
       {canEditRole ? (
         <Card className="border-danger/30">

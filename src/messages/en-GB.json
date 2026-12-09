@@ -1009,6 +1009,35 @@
         "title": "Tell your team how you use their information",
         "description": "As the employer, you decide how staff information is used in Taventra Hub, so the privacy notice for your team comes from you. Start from our template: fill in the highlighted parts (for example how long you keep clock-in locations), then give it to your staff before they start using the app. It is a starting point, not legal advice.",
         "link": "Open the staff privacy notice template (new tab)"
+      },
+      "requestHistory": {
+        "title": "Holiday and unavailability requests",
+        "description": "For a subject access request: download everything this person has asked for, with the history, managers' notes and internal notes. The download is recorded in the audit log.",
+        "download": "Download request history (CSV)",
+        "yes": "Yes",
+        "kinds": {
+          "leave": "Leave",
+          "unavailability": "Unavailability"
+        },
+        "csv": {
+          "kind": "Request",
+          "type": "Type of leave",
+          "weekday": "Every",
+          "from": "From",
+          "to": "To",
+          "start": "Start time",
+          "end": "End time",
+          "status": "Status",
+          "note": "Note from the person",
+          "decisionNote": "Note to the person",
+          "internalNote": "Internal note (managers)",
+          "requestedAt": "Requested",
+          "event": "History",
+          "eventAt": "When",
+          "eventBy": "By",
+          "eventNote": "History note",
+          "eventInternal": "Internal (managers only)"
+        }
       }
     },
     "roles": {
@@ -2680,7 +2709,7 @@
       "note": "Note for the person",
       "noteHint": "They see this with the decision. To ask a question, write it here.",
       "internalNote": "Internal note",
-      "internalHint": "Only managers see this. It is never sent to the person.",
+      "internalHint": "Only managers see this in Taventra Hub. The person can see internal notes if they ask for a copy of their data.",
       "approve": "Approve",
       "decline": "Decline",
       "ask": "Ask a question"
@@ -3160,7 +3189,9 @@
         "noteHint": "Don't include health or other sensitive details.",
         "submit": "Record",
         "recent": "Recorded in the last 60 days",
-        "withdraw": "Withdraw"
+        "withdraw": "Withdraw",
+        "confirmCover": "I have checked the cover",
+        "confirmCoverHint": "Needed when the person has said they cannot work then, or colleagues in the same department are already off. Leave over their own booked or requested leave is refused."
       },
       "types": {
         "title": "Types of leave",
@@ -3245,7 +3276,8 @@
         "type": "Check the name and settings. Only paid types can use the annual leave allowance.",
         "typeInUse": "This type has been used, so it can't be deleted. Archive it instead.",
         "record": "Choose a person, a type and dates.",
-        "dates": "The end date must be on or after the start date."
+        "dates": "The end date must be on or after the start date.",
+        "confirmCover": "Check before recording: {unavailable, plural, =0 {} one {the person has said they cannot work on # of these dates. } other {the person has said they cannot work on # of these dates. }}{team, plural, =0 {} one {# colleague in the same department is already off. } other {# colleagues in the same department are already off. }}Tick “I have checked the cover” to record it anyway."
       },
       "typeAdded": "Type of leave added.",
       "typeSaved": "Type of leave saved.",
@@ -3870,7 +3902,18 @@
         "when": "Check the dates and times.",
         "reason": "This type of leave needs a reason.",
         "hours": "Enter the hours per day (up to 24).",
-        "generic": "Something went wrong. Try again."
+        "generic": "Something went wrong. Try again.",
+        "overlap": "This person already has leave booked or requested on these dates. Decide or cancel that first.",
+        "confirm": "Tick the box to confirm you have checked the unavailability and cover."
+      },
+      "warnings": {
+        "title": "Check before recording",
+        "unavailable": "Said they cannot work: {when}",
+        "weekly": "Every {day}",
+        "allDay": "all day",
+        "notDecided": "not decided yet",
+        "teamOff": "{n, plural, one {# colleague in the same department is} other {# colleagues in the same department are}} already off on these dates.",
+        "confirm": "I have checked this and want to record the leave anyway"
       }
     }
   },
