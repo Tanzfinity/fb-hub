@@ -315,8 +315,8 @@ Suite `workspace_level_test.sql` (7/7, local PostgreSQL 16).
 - **Overview (review M3).** The overview's figures are property-wide (no card is department-scoped; their tables are read by property). A department-level person sees an "At this property" note under the greeting.
 - **Leave types are shown as they are (owner decision M5, 09/12/2026).** Every leave, including Statutory sick leave and Maternity leave, is shown to the people who can see it under RLS (the person, and rota managers who can manage them, department managers included) with its leave type's name: the rota grid (a request reads "<type> (asked)"), day view, range view, print view (no longer behind "Show reasons") and the leave window. Who can see leave rows is unchanged. Notification titles still say "leave", not the type. This is health data under UK GDPR (Article 9); the DPIA must cover it (COMPLIANCE_CHECKLIST §17). Test: `src/modules/rota/leave-label.test.ts`.
 
-## 1ak. Operational Health score (09/12/2026; not yet applied to the live database)
-Suite `operational_health_test.sql` (12/12, local harness).
+## 1ak. Operational Health score (09/12/2026; applied to the live database)
+Suite `operational_health_test.sql` (12/12, local harness and live).
 - `public.operational_health(org, location)` is SECURITY INVOKER (`search_path = ''`): every row is read under the caller's RLS, so a manager limited to one property only counts that property even with "All properties" (OH9). It raises 42501 for anyone who is not a member of the business (OH11); anon has no execute (OH12). It stores nothing.
 - Areas are returned only to people who could see the same records elsewhere: food safety and cleaning need Food Safety and Reporting on and `reports.view` (as the Overview's food safety card); staffing needs the rota and `rota.view`; maintenance needs the module. A team member without `reports.view` gets no food safety or cleaning rows (OH10). The clock-in condition is applied only when the caller holds `time.manage`, so no one learns about colleagues' clocking they cannot see.
 

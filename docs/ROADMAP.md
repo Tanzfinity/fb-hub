@@ -21,7 +21,8 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [x] Header background part 2: save the choice to the person's account and upload your own photo (Claude): done 09/12/2026.
 - [ ] Spa & Wellness v0 (Claude): After the storage decision (D-P4).
 - [ ] Housekeeping: finish and switch on (Claude): v0 is built and switched off; finish after your answers.
-- [ ] Operational Health score (Claude): Built and tested 09/12/2026; waiting for your approval to add its database function to the live database.
+- [x] Operational Health score (Claude): built, tested and added to the live database 09/12/2026.
+- [ ] Operational Health speed (Claude): the score's database function takes about 0.5 s on live and timed out once while the database was busy; make the temperature and clock-in checks cheaper.
 - [ ] Front Office & Guest beyond the hotel figures (Claude)
 - [ ] Finance & Commercial (Claude)
 - [ ] Guest Intelligence (Claude)
