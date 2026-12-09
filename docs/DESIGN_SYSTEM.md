@@ -304,6 +304,13 @@ Supersedes the Stage 2 phone header and tab bar below 768px (`phone-header.tsx`,
 - **Approvals:** each kind is a section with an `h2`, its icon once and a count pill, then `ListRows` of two-line rows with decision pills; every field (send-back note, leave note, availability checkboxes and note) is kept. Phone targets are 44px (`h-11 sm:h-9`).
 - **Detail pages:** text in the 16px reading view (70 characters a line), details in a soft `bg-surface-muted` panel, comments on `ListRows`, actions as pills.
 
+### Page stage N4: Briefing and Assistant (navy boards, 09/12/2026)
+Supersedes Stage 4 above where they differ.
+- **Assistant card:** the Ask and Copilot question box uses the Overview card's look: `AI_SURFACE` with `shadow-card`, `AssistantWaves` (the board's mint waves, decorative, bottom right), `AssistantMark` (turquoise sparkle in a white circle with a soft ring), the title with `AiLabel` and `ModePill` (the answer mode in words: "Practice mode" or "AI answers are on"). `SparkMark` remains only on `AssistantPanel`. The mode note (`ModeBanner pill={false}`) is full width under the title on phones and lines up with the title from 768px; its links are 44px tall. The submit button reads **Send** (accent, full width on phones, 44px). No microphone until decision V1.
+- **Answers:** paragraphs are 16px with 1.75 leading and at most 70 characters a line, like briefings.
+- **Honest failed reads:** a failed read says it could not be loaded (`Alert` danger), never an empty state or a 0: briefings, read-by, open issues, recent handovers, handover issues, the assistant log and assistant usage ("Unavailable" tiles).
+- **Back links:** `PageHeader`'s back link is 44px tall (`inline-flex min-h-11 -my-3`); the negative margin keeps the spacing.
+
 ### Page stages N5–N8 (navy boards, 08/12/2026)
 - **`SectionHeading`** (`src/components/ui/section-heading.tsx`): the `h2` of a page section at the card-title size (18px semibold), optional tinted icon, count pill, description and an action that wraps below on phones. Replaces the old `text-lg font-extrabold` section titles.
 - **`ListRow` `status`**: the row's status word as a pill before the chevron (Critical solid red, Overdue, High…). Urgent rows always carry it, so the tone is never the only signal; the Overview Key Priorities rows use it too.
