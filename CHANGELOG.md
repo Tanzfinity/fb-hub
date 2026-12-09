@@ -4,6 +4,14 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Rota: young workers, day timeline with split shifts, quick break editing: 09/12/2026
+Owner chose option A for young workers, day timeline B on desktop and agenda D on phones (`docs/superpowers/specs/2026-12-09-rota-day-timeline-young-workers-design.md`).
+- **Young-worker checks:** 8 hours a day and 40 a week, 12 hours' rest, 48 hours' weekly rest (36 shown as "reduced"), a 30-minute break over 4.5 hours, night work (midnight–4am blocked; 10pm–midnight and 4am–6am need a reason naming the supervisor) and a flag on every under-16 shift. Checked against the Working Time Regulations 1998 on legislation.gov.uk. Planning aids only.
+- **Age bands, not dates of birth:** new `public.rota_young_workers()` gives rota managers "under 16 / under 18 on these dates" only. On the live database 09/12/2026 (`20261209215502`); `rota_young_workers_test.sql` 8/8 on live.
+- **Split shifts:** shifts by the same person on one day are a split shift; the gap is no longer flagged as a rest-between breach. Adult rest between shifts is now a warning by default.
+- **Day timeline:** one row per person, split shifts as extra bars on the same row with the time off between them, Split / Under 18 / Under 16 badges, sort options, and "Add shift for {name}" straight from the row. Phones get an agenda list.
+- **Timesheets:** − / + break stepper in 5-minute steps and "No break taken"; a shorter break needs a reason; paid time updates as you change it; managers cannot change their own line.
+
 ### Holiday balance rounding and e2e specs brought up to date: 09/12/2026
 - **Fix:** "days left" on a person's holiday balance could differ by 0.01 from the allowance sentence beside it (1.77 against 1.76 days for 14.12 hours), because it was worked out from hours that were already rounded. Days now come from the exact hours. New Vitest case in `src/modules/rota/entitlement.test.ts`.
 - **E2E run 09/12/2026, all 10 remaining specs pass** against a local build on the live database: `access`, `phase3`, `phase4`, `phase5a-allergens`, `phase5b-food-safety`, `stage-e`, `stage-h`, `stage-h2`, `stage-h3`, `stage-h-planning`. The e2e owner account was a platform admin only during the runs (removed, 0 rows left), and every test business the runs created was deleted (3 real businesses remain).
