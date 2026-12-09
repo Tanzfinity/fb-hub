@@ -15,6 +15,7 @@ import { PushToggle } from "@/components/push/push-toggle";
 import { LegalLinksCard } from "@/components/legal/legal-links-card";
 import { getWorkspace } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
+import { MyRecord } from "./my-record";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("me");
@@ -108,6 +109,8 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
           ) : null}
         </CardContent>
       </Card>
+
+      <MyRecord ws={ws} />
 
       {accountRows.length ? <ListRows>{accountRows}</ListRows> : null}
 

@@ -2173,6 +2173,31 @@
       "share": "Share",
       "saved": "Birthday shared.",
       "removed": "Birthday removed."
+    },
+    "myRecord": {
+      "title": "My record",
+      "hint": "What your business holds about your work here. Ask your manager if something is wrong.",
+      "loadFailed": "Some of your record couldn't be loaded just now. Refresh the page to try again.",
+      "email": "Email",
+      "phone": "Phone",
+      "role": "Role",
+      "positions": "Job positions",
+      "employment": "Employment type",
+      "started": "Started",
+      "lastDay": "Last day",
+      "whereIWork": "Where I work",
+      "noAssignments": "You're not assigned to a property yet.",
+      "wholeProperty": "Whole property",
+      "unknownPlace": "A property",
+      "unknownDept": "A department",
+      "primary": "Main",
+      "hrLink": "Pay, contract and other HR details (two-step sign-in)",
+      "qualificationsTitle": "Qualifications and certificates",
+      "qualificationsHint": "Qualifications your role or department needs, and the certificates on your record.",
+      "required": "Required for your role",
+      "certificates": "Certificates",
+      "noCertificates": "No certificates on your record yet.",
+      "expires": "Expires {date}"
     }
   },
   "push": {
