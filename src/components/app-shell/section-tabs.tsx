@@ -74,6 +74,7 @@ export async function FoodSafetyTabs({ ws }: { ws: Workspace }) {
     { href: `${base}/deliveries`, label: t("fsDeliveries") },
   ];
   if (can(ws, "food_safety.record") || can(ws, "food_safety.manage")) {
+    tabs.push({ href: `${base}/haccp`, label: t("fsHaccp") });
     tabs.push({ href: `${base}/suppliers`, label: t("fsSuppliers") });
   }
   if (can(ws, "food_safety.manage")) {
