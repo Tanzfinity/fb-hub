@@ -1,0 +1,223 @@
+<title>Reports Mockup</title>
+<meta name="claude:search" content="Mockup of a hospitality app's Reports area: a full-width page of report cards grouped by area with a period and property picker, an on-screen timesheets report with problems shown in red text, and an A4 printed and Excel version of the same report. Sample data for a hotel group.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: the real app's look (Taventra Hub tokens), shown for approval
+   IDEA the actual Reports screens, at full width, with sample data
+   PICTURE the full-width card grid, then the report itself with red problems
+   COLOUR app tokens: navy sidebar, cool ground, teal primary, danger red for problems only
+   TYPE Inter, as the app
+   LAYOUT sidebar + full-width content on desktop; stacked, no sidebar on phone */
+:root{color-scheme:light dark;
+--bg:light-dark(#f1f5f8,#0a1c2a);--surface:light-dark(#fff,#112c40);--muted:light-dark(#eef5f4,#173b53);
+--border:light-dark(#e6efed,#21425a);--ink:light-dark(#102c40,#eaf4f2);--soft:light-dark(#4f6676,#a9c0cb);
+--primary:light-dark(#0a7266,#3fe3cc);--primary-ink:light-dark(#fff,#102c40);--tint:light-dark(#d7f6ec,#124449);--tint-ink:light-dark(#0b5f54,#9af3e3);
+--danger:light-dark(#c42b23,#ffb3b6);--side:light-dark(#102c40,#06141f);--side-ink:#fff;--side-muted:#9db4c2;--active:#20d6be;
+--shadow:light-dark(0 1px 2px rgb(16 44 64/.05),none) ;--edge:light-dark(transparent,#1d3d55)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,ui-sans-serif,system-ui,sans-serif;overflow-x:clip}
+.note{background:var(--tint);color:var(--tint-ink);padding:10px max(5vw,16px);font-size:14px}
+.note b{font-weight:700}
+.jump{display:flex;flex-wrap:wrap;gap:8px;padding:12px max(2vw,16px);background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5}
+.jump a{color:var(--primary);font-weight:600;text-decoration:none;padding:8px 12px;border-radius:999px;border:1px solid var(--border);min-height:40px;display:inline-flex;align-items:center}
+.label{margin:28px max(2vw,16px) 10px;font-size:20px;font-weight:800}
+.label span{display:block;font-size:14px;font-weight:400;color:var(--soft)}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);border-block:1px solid var(--border)}
+.side{background:var(--side);color:var(--side-ink);padding:18px 12px;font-size:14px}
+.brand{display:flex;gap:8px;align-items:center;font-weight:800;margin:0 8px 18px}
+.leaf{width:26px;height:26px;border-radius:8px;background:#fff;display:grid;place-items:center}
+.grp{color:var(--side-muted);font-size:12px;margin:14px 10px 4px}
+.nav{display:block;padding:8px 10px;border-radius:999px;color:var(--side-ink)}
+.nav.on{background:var(--active);color:#102c40;font-weight:700}
+main{padding:24px max(2vw,16px) 40px}
+.crumb{font-size:13px;color:var(--soft)}
+.crumb a{color:var(--primary)}
+h1{font-size:30px;line-height:1.1;letter-spacing:-.02em;margin:4px 0 6px}
+.lead{color:var(--soft);margin:0 0 16px;max-width:80ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--edge);box-shadow:var(--shadow);border-radius:16px;padding:12px}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{border:1px solid var(--border);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:40px;font:inherit;font-weight:600}
+.pill.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+select,input[type=date]{font:inherit;font-size:16px;color:var(--ink);background:var(--surface);border:1px solid #70878a;border-radius:10px;padding:8px 10px;min-height:40px}
+.bar .sp{flex:1}
+.range{font-size:14px;color:var(--soft)}
+section.g{margin-top:24px}
+section.g h2{font-size:16px;margin:0 0 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}
+section.g h2 small{font-weight:400;color:var(--soft);font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--edge);box-shadow:var(--shadow);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.card h3{margin:0;font-size:15px;display:flex;gap:10px;align-items:center}
+.ic{width:32px;height:32px;border-radius:10px;background:var(--tint);color:var(--tint-ink);display:grid;place-items:center;flex:none}
+.card p{margin:0;font-size:13.5px;color:var(--soft);flex:1}
+.status{font-size:13.5px;font-weight:600}
+.bad{color:var(--danger)}
+.ok{color:var(--soft);font-weight:500}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{font:inherit;font-weight:600;border-radius:999px;padding:8px 16px;min-height:40px;border:1px solid var(--border);background:var(--surface);color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn.p{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+.lock{font-size:13px;color:var(--soft)}
+.head{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 24px;background:var(--surface);border:1px solid var(--edge);box-shadow:var(--shadow);border-radius:16px;padding:16px;margin-top:16px}
+.head div{font-size:14px}.head dt{color:var(--soft);font-size:13px}.head dd{margin:0;font-weight:600}
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.box{background:var(--surface);border:1px solid var(--edge);box-shadow:var(--shadow);border-radius:16px;padding:16px}
+.box h2{font-size:16px;margin:0 0 8px}
+.box ul{margin:0;padding-left:20px}.box li{margin:4px 0}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin-top:16px}
+.fig{background:var(--surface);border:1px solid var(--edge);box-shadow:var(--shadow);border-radius:16px;padding:14px}
+.fig b{display:block;font-size:26px;letter-spacing:-.02em}
+.fig span{font-size:13px;color:var(--soft)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{background:var(--muted);text-align:left;font-weight:600;padding:8px 10px;white-space:nowrap}
+td{padding:8px 10px;border-top:1px solid var(--border);white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.total td{font-weight:700;border-top:2px solid var(--ink)}
+.gloss dt{font-weight:700;margin-top:8px}.gloss dd{margin:0;color:var(--soft)}
+/* A4 print preview */
+.paperwrap{padding:24px max(2vw,16px);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:24px;align-items:start}
+.paper{background:#fff;color:#111;border-radius:4px;box-shadow:0 10px 30px rgb(0 0 0/.18);padding:28px 30px;font-size:11.5px;line-height:1.45;aspect-ratio:210/297;overflow:hidden}
+.paper .top{display:flex;justify-content:space-between;color:#555;font-size:10.5px;border-bottom:1px solid #999;padding-bottom:6px}
+.paper h4{font-size:17px;margin:12px 0 4px;letter-spacing:.01em}
+.paper dl{display:grid;grid-template-columns:auto 1fr;gap:1px 10px;margin:0 0 10px}.paper dt{color:#555}.paper dd{margin:0}
+.paper h5{font-size:12px;margin:10px 0 3px}
+.paper p,.paper ul{margin:0 0 6px}.paper ul{padding-left:16px}
+.paper table{font-size:10.5px}.paper th{background:#eee;color:#111;padding:4px 5px}.paper td{padding:4px 5px;border-top:1px solid #ddd}
+.paper .red{color:#c42b23;font-weight:600}
+.paper tr.total td{border-top:1.5px solid #111}
+.paper .foot{margin-top:10px;border-top:1px solid #999;padding-top:5px;color:#555;font-size:10px;display:flex;justify-content:space-between}
+.xl{background:#fff;color:#111;border-radius:6px;box-shadow:0 10px 30px rgb(0 0 0/.18);overflow:hidden;font-size:12px}
+.xl .tb{background:#1d6f42;color:#fff;padding:6px 10px;font-weight:600}
+.xl table{font-size:12px}.xl th{background:#f3f3f3;color:#555;font-weight:500;padding:3px 6px;border:1px solid #ddd}.xl td{border:1px solid #e3e3e3;padding:3px 6px;color:#111}
+.xl .red{color:#c42b23}
+.xl .hd td{font-weight:700;background:#f7f7f7}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}.side{display:none}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){h1{font-size:26px}table{font-size:13px}th,td{padding:6px 6px}.paper{aspect-ratio:auto;padding:18px}}
+</style>
+
+<div class="note"><b>Mockup for approval.</b> Sample data from the Oakmere demo; nothing here is live yet. Three views: the Reports page, one report on screen, and the same report printed and in Excel.</div>
+<nav class="jump" aria-label="Views"><a href="#hub">1 · Reports page</a><a href="#report">2 · A report on screen</a><a href="#print">3 · Printed PDF and Excel</a></nav>
+
+<!-- ============ 1. HUB ============ -->
+<div class="label" id="hub">1 · Reports page (full width)<span>Cards fill the whole screen. Each card says how many problems it found in the chosen period, in red; a report with none says so in normal text.</span></div>
+<div class="app">
+  <aside class="side" aria-label="App menu (mockup)">
+    <div class="brand"><span class="leaf"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 1c4 2 5 7 0 14C3 8 4 3 8 1z" fill="#19bfa2"/></svg></span>Taventra Hub</div>
+    <div class="grp">Today</div><span class="nav">Overview</span><span class="nav">Action Centre</span>
+    <div class="grp">Team</div><span class="nav">Rota</span><span class="nav">Timesheets</span><span class="nav">People</span>
+    <div class="grp">Insights</div><span class="nav on">Reports</span><span class="nav">Assistant</span>
+  </aside>
+  <main>
+    <div class="crumb">Oakmere Hotel</div>
+    <h1>Reports</h1>
+    <p class="lead">Every report you can see, for the period and property you choose. Open one to read it on screen, or download it as Excel, CSV or PDF.</p>
+    <div class="bar" role="group" aria-label="Period and property">
+      <div class="pills"><button class="pill">This week</button><button class="pill on" aria-pressed="true">Last week</button><button class="pill">This month</button><button class="pill">Last month</button><button class="pill">Custom</button></div>
+      <select aria-label="Property"><option>All properties</option><option>Riverside</option><option>Harbour House</option></select>
+      <span class="sp"></span><span class="range">Monday 01/12/2026 to Sunday 07/12/2026</span>
+    </div>
+    <div id="groups"></div>
+  </main>
+</div>
+
+<!-- ============ 2. REPORT ============ -->
+<div class="label" id="report">2 · A report on screen: Timesheets<span>Same period and property bar. Problems are red text with the problem written out; everything correct stays in the normal colour.</span></div>
+<div class="app">
+  <aside class="side" aria-label="App menu (mockup)"><div class="brand"><span class="leaf"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 1c4 2 5 7 0 14C3 8 4 3 8 1z" fill="#19bfa2"/></svg></span>Taventra Hub</div><div class="grp">Insights</div><span class="nav on">Reports</span><span class="nav">Assistant</span></aside>
+  <main>
+    <div class="crumb"><a href="#hub">Reports</a> › Rota and time</div>
+    <h1>Timesheets report</h1>
+    <div class="bar" role="group" aria-label="Period and property">
+      <div class="pills"><button class="pill">This week</button><button class="pill on" aria-pressed="true">Last week</button><button class="pill">This month</button><button class="pill">Custom</button></div>
+      <select aria-label="Property"><option>Riverside</option><option>All properties</option></select>
+      <span class="sp"></span>
+      <button class="btn">Print</button><button class="btn p">Download ▾</button>
+    </div>
+    <dl class="head">
+      <div><dt>Business</dt><dd>Oakmere Hotel</dd></div>
+      <div><dt>Property</dt><dd>Riverside</dd></div>
+      <div><dt>Departments</dt><dd>All you can access (Bar, Kitchen, Restaurant)</dd></div>
+      <div><dt>Period</dt><dd>Monday 01/12/2026 to Sunday 07/12/2026</dd></div>
+      <div><dt>Produced by</dt><dd>Amelia Roberts, 10/12/2026 at 14:20</dd></div>
+    </dl>
+    <div class="two">
+      <div class="box"><h2>What this report shows</h2><p style="margin:0">Every published shift in the period, compared with what each person actually clocked: when they clocked in and out, how long their break was, and the hours they worked. Shifts on approved leave are not included.</p></div>
+      <div class="box"><h2>Key findings</h2><ul>
+        <li>126 shifts were worked; 1,012.5 hours in total.</li>
+        <li class="bad"><b>6 problems found:</b> 3 late clock-ins, 1 missed clock-in, 2 breaks longer than planned.</li>
+        <li>120 shifts (95%) had no problems.</li></ul></div>
+    </div>
+    <div class="figs">
+      <div class="fig"><b>126</b><span>Shifts worked</span></div>
+      <div class="fig"><b>1,012.5</b><span>Hours worked</span></div>
+      <div class="fig"><b class="bad">3</b><span>Late clock-ins</span></div>
+      <div class="fig"><b class="bad">1</b><span>Missed clock-in</span></div>
+      <div class="fig"><b class="bad">2</b><span>Breaks over planned</span></div>
+    </div>
+    <div class="box" style="margin-top:16px"><h2>Shifts and clock times</h2>
+      <div class="scroll"><table id="ts"></table></div>
+      <p class="lock" style="margin:8px 0 0">Showing 9 of 126 shifts in this mockup. The real report lists every shift, problems first.</p>
+    </div>
+    <div class="box" style="margin-top:16px"><h2>How to read this report</h2>
+      <dl class="gloss">
+        <dt>Late clock-in</dt><dd>Clocked in more than 5 minutes after the shift's start time. The business can change the 5 minutes in Settings.</dd>
+        <dt>Missed clock-in</dt><dd>A published shift with no clock-in at all.</dd>
+        <dt>Break over planned</dt><dd>The break taken was more than 5 minutes longer than the break planned on the rota.</dd>
+        <dt>Hours worked</dt><dd>Clock-out minus clock-in, less the break taken. Approved manager corrections are used where they exist.</dd>
+        <dt>Not included</dt><dd>Shifts in departments you cannot access, and shifts on approved leave.</dd>
+      </dl></div>
+  </main>
+</div>
+
+<!-- ============ 3. PRINT / EXCEL ============ -->
+<div class="label" id="print">3 · The same report printed (PDF) and in Excel<span>Red text for problems, with the problem written out, so it still reads correctly on a black-and-white printer. CSV cannot hold colour, so it gets a "Problem" column instead.</span></div>
+<div class="paperwrap">
+  <div class="paper" aria-label="PDF page 1 preview">
+    <div class="top"><span>Taventra Hub · Oakmere Hotel</span><span>Page 1 of 4</span></div>
+    <h4>TIMESHEETS REPORT</h4>
+    <dl><dt>Property</dt><dd>Riverside</dd><dt>Departments</dt><dd>Bar, Kitchen, Restaurant</dd><dt>Period</dt><dd>Monday 01/12/2026 to Sunday 07/12/2026</dd><dt>Produced by</dt><dd>Amelia Roberts on 10/12/2026 at 14:20</dd></dl>
+    <h5>What this report shows</h5><p>Every published shift in the period, compared with what each person actually clocked.</p>
+    <h5>Key findings</h5><ul><li>126 shifts worked; 1,012.5 hours in total.</li><li class="red">6 problems found: 3 late clock-ins, 1 missed clock-in, 2 breaks longer than planned.</li><li>120 shifts (95%) had no problems.</li></ul>
+    <table id="pdf"></table>
+    <div class="foot"><span>Generated on 10/12/2026 14:20</span><span>Problems are shown in red and named in the last column.</span></div>
+  </div>
+  <div>
+    <div class="xl" aria-label="Excel preview"><div class="tb">Timesheets-Riverside-01-12-2026.xlsx</div>
+      <div class="scroll"><table id="xl"></table></div></div>
+    <p class="lead" style="margin-top:12px">The Excel file opens with the same header and key findings at the top, then the table. Problem cells are red; everything else is plain.</p>
+  </div>
+</div>
+
+<script>
+{
+const CARDS=[
+ ["Operations","",[["Operations summary","Checklists, tasks, issues, handovers and briefings in one view.",5,"✓"],["Checklists","Each checklist due: completed, on time or missed.",4,"☑"],["Tasks","Tasks created, completed and overdue.",2,"◷"],["Issues","Issues reported, resolved and still open.",1,"!"],["Handovers and briefings","Who wrote them and who read them.",0,"✎"],["Maintenance jobs","Jobs raised, fixed and overdue.",3,"⚙"],["Audits","Scores, failed items and actions.",2,"✔"],["Housekeeping","Rooms cleaned, checked and late.",0,"⌂"],["Events","Events held, covers and open tasks.",0,"★"],["Stock","Stocktakes, waste and deliveries.",1,"▦"]]],
+ ["Food safety","",[["Food safety summary","Temperatures, deliveries, cleaning and incidents.",3,"✓"],["Temperature log","Every reading, with out-of-range ones marked.",2,"°"],["Delivery checks","Each delivery, accepted or rejected.",1,"⇩"],["Cleaning","Cleaning tasks done and missed.",0,"✧"],["Corrective actions","What went wrong and how it was fixed.",1,"↺"],["Allergen chart","Current allergens for every dish.",0,"A"]]],
+ ["People","",[["Attendance and training","Lateness, absence and training by person.",4,"☺"],["Certificates and skills","Who holds what, and what has expired.",2,"✦"],["Leave and sickness","Holiday taken, sickness and unauthorised absence.",1,"✈"]]],
+ ["Rota and time","",[["Rota","Every shift for the period, by department.",0,"▤"],["Timesheets","Clock times against the rota, with problems.",6,"◴"],["Labour against budget","Hours and cost against the budget.",1,"£"]]],
+ ["Pay","Only HR and Admin, with the two-step sign-in",[["Payroll","Hours and pay per person for the period.",0,"£"],["Labour cost","Cost by department and day.",0,"£"]]]];
+document.getElementById("groups").innerHTML=CARDS.map(([g,n,cs])=>`<section class="g"><h2>${g}${n?`<small>${n}</small>`:""}</h2><div class="cards">${cs.map(([t,p,k,i])=>`<article class="card"><h3><span class="ic" aria-hidden="true">${i}</span>${t}</h3><p>${p}</p><div class="status ${k?"bad":"ok"}">${k?`${k} problem${k>1?"s":""} in this period`:"No problems in this period"}</div><div class="acts"><a class="btn p" href="#report">Open</a><button class="btn">Download ▾</button></div></article>`).join("")}</div></section>`).join("");
+
+const ROWS=[
+ ["Mon 01/12","Liam Carter","Bar","17:00–23:00","17:14","23:05","30 / 30","5.6","Late 14 min"],
+ ["Tue 02/12","Sofia Nowak","Kitchen","07:00–15:00","—","—","30 / —","0.0","Missed clock-in"],
+ ["Wed 03/12","Liam Carter","Bar","17:00–23:00","16:58","23:02","30 / 52","5.7","Break 22 min over"],
+ ["Thu 04/12","Grace Patel","Restaurant","11:00–19:00","11:09","19:00","30 / 30","7.4","Late 9 min"],
+ ["Fri 05/12","Tom Hughes","Kitchen","14:00–22:00","14:00","22:10","30 / 41","7.5","Break 11 min over"],
+ ["Sat 06/12","Ella Byrne","Restaurant","18:00–23:30","18:21","23:30","15 / 15","4.9","Late 21 min"],
+ ["Sun 07/12","Grace Patel","Restaurant","11:00–19:00","10:56","19:04","30 / 30","7.6",""],
+ ["Sun 07/12","Tom Hughes","Kitchen","07:00–15:00","06:55","15:00","30 / 28","7.6",""],
+ ["Sun 07/12","Ella Byrne","Bar","12:00–18:00","11:58","18:01","15 / 15","5.8",""]];
+const bad=(r,i)=>r[8]&&((i===4&&/Late|Missed/.test(r[8]))||(i===6&&/Break/.test(r[8]))||(i===5&&/Missed/.test(r[8]))||i===8);
+const head=["Date","Person","Department","Shift","Clocked in","Clocked out","Break planned / taken (min)","Hours","Problem"];
+const num=new Set([7]);
+document.getElementById("ts").innerHTML=`<thead><tr>${head.map((h,i)=>`<th class="${num.has(i)?"n":""}">${h}</th>`).join("")}</tr></thead><tbody>${ROWS.map(r=>`<tr>${r.map((c,i)=>`<td class="${num.has(i)?"n ":""}${bad(r,i)?"bad":""}">${c||(i===8?"":"")}</td>`).join("")}</tr>`).join("")}<tr class="total"><td colspan="7">Total (126 shifts)</td><td class="n">1,012.5</td><td class="bad">6 problems</td></tr></tbody>`;
+const ph=["Date","Person","Shift","In","Out","Break","Hrs","Problem"];
+document.getElementById("pdf").innerHTML=`<thead><tr>${ph.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${ROWS.map(r=>{const c=[r[0],r[1],r[3],r[4],r[5],r[6],r[7],r[8]];const m=[0,1,3,4,5,6,7,8];return `<tr>${c.map((v,j)=>`<td class="${bad(r,m[j])?"red":""}">${v}</td>`).join("")}</tr>`}).join("")}<tr class="total"><td colspan="6"><b>Total (126 shifts)</b></td><td><b>1,012.5</b></td><td class="red">6 problems</td></tr></tbody>`;
+const L="ABCDEFGHI".split("");
+const xr=[["Timesheets report — Oakmere Hotel, Riverside"],["Period: 01/12/2026 to 07/12/2026 · Produced by Amelia Roberts on 10/12/2026 14:20"],["Key findings: 6 problems found: 3 late clock-ins, 1 missed clock-in, 2 breaks longer than planned."],[]];
+document.getElementById("xl").innerHTML=`<thead><tr><th></th>${L.map(l=>`<th>${l}</th>`).join("")}</tr></thead><tbody>${xr.map((r,i)=>`<tr><th>${i+1}</th><td colspan="9" class="${i===2?"red":""}">${r[0]||""}</td></tr>`).join("")}<tr class="hd"><th>5</th>${head.map(h=>`<td>${h}</td>`).join("")}</tr>${ROWS.slice(0,6).map((r,k)=>`<tr><th>${k+6}</th>${r.map((c,i)=>`<td class="${bad(r,i)?"red":""}">${c}</td>`).join("")}</tr>`).join("")}</tbody>`;
+}
+</script>
