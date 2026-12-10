@@ -1,14 +1,13 @@
 "use client";
 
 import { useRef } from "react";
+import { CHANGE_KINDS } from "@/modules/food-safety/haccp/change-kinds";
 import { Printer } from "lucide-react";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
 import { Field, Select, Textarea } from "@/components/ui/form-controls";
 import { recordChange } from "@/modules/food-safety/haccp/actions";
-
-export const CHANGE_KINDS = ["dish", "supplier", "equipment", "process", "other"] as const;
 
 export function HaccpPrintButton({ label }: { label: string }) {
   return (

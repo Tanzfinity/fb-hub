@@ -15,10 +15,10 @@ import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, formatDateTime, londonToday } from "@/core/time";
 import { HaccpVersionView } from "@/modules/food-safety/components/haccp/version-view";
 import {
-  CHANGE_KINDS,
   HaccpPrintButton,
   RecordChangeDialog,
 } from "@/modules/food-safety/components/haccp/plan-actions";
+import { CHANGE_KINDS } from "@/modules/food-safety/haccp/change-kinds";
 import { loadNames } from "@/modules/food-safety/data";
 import { newDraft } from "@/modules/food-safety/haccp/actions";
 import {

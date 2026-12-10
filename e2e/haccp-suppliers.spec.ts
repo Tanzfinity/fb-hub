@@ -77,12 +77,15 @@ test("HACCP plan and supplier approval", async ({ page }) => {
 
   await test.step("suspend a supplier", async () => {
     await page.goto(`${base}/suppliers`);
-    await page.getByLabel("Name").fill("E2E Seafood Ltd");
+    await page.getByLabel("Name", { exact: true }).fill("E2E Seafood Ltd");
     await page.getByRole("button", { name: "Add supplier" }).click();
     await expect(page.getByText("Supplier added.").last()).toBeVisible();
     await page.getByRole("link", { name: "E2E Seafood Ltd" }).click();
-    await page.getByLabel("Decision").selectOption("suspended");
-    await page.getByLabel("Reason").fill("Chilled delivery arrived at 11°C.");
+    await page
+      .getByRole("group", { name: "Decision" })
+      .getByText("Suspended", { exact: true })
+      .click();
+    await page.getByLabel("Reason", { exact: true }).fill("Chilled delivery arrived at 11°C.");
     await page.getByRole("button", { name: "Record decision" }).click();
     await expect(page.getByText("Approval decision recorded.").last()).toBeVisible();
   });
@@ -91,7 +94,7 @@ test("HACCP plan and supplier approval", async ({ page }) => {
     await page.goto(`${base}/deliveries`);
     await page
       .getByLabel("Supplier", { exact: true })
-      .selectOption({ label: "E2E Seafood Ltd (Suspended)" });
+      .selectOption({ label: "E2E Seafood Ltd (suspended)" });
     await expect(page.getByText(/E2E Seafood Ltd is .* on your supplier list/)).toBeVisible();
     await page.getByLabel("What was delivered").fill("Frozen prawns");
     await page.getByLabel("Frozen food temperature (°C)").fill("-19");

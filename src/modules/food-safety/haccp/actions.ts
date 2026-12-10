@@ -1,5 +1,6 @@
 "use server";
 
+import { CHANGE_KINDS } from "@/modules/food-safety/haccp/change-kinds";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { PostgrestError } from "@supabase/supabase-js";
@@ -153,7 +154,7 @@ export async function newDraft(_: ActionResult, fd: FormData) {
 
 const changeSchema = z.object({
   planId: z.uuid(),
-  kind: z.enum(["dish", "supplier", "equipment", "process", "other"]),
+  kind: z.enum(CHANGE_KINDS),
   note: z.string().trim().max(500),
 });
 
