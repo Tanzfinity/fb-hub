@@ -751,7 +751,8 @@
       "hkBoard": "Room board",
       "hkAssign": "Assign",
       "hkSetup": "Set-up",
-      "housekeepingLabel": "Housekeeping sections"
+      "housekeepingLabel": "Housekeeping sections",
+      "fsSuppliers": "Suppliers"
     },
     "search": {
       "label": "Search",
@@ -5752,6 +5753,147 @@
             }
           }
         }
+      }
+    },
+    "suppliers": {
+      "title": "Suppliers",
+      "description": "Your approved supplier list: who you buy food from, the checks behind each approval, their documents and how their deliveries have gone.",
+      "detailTitle": "Supplier",
+      "detailDescription": "Approval checks, history, documents and delivery checks for this supplier.",
+      "optional": "optional",
+      "loadError": "Some supplier details could not be loaded. Refresh the page to try again.",
+      "filterLabel": "Show suppliers",
+      "filters": "{filter, select, all {All} not_assessed {Not assessed} approved {Approved} conditional {Conditional} suspended {Suspended} other {Needs action}} ({count})",
+      "tableLabel": "Suppliers, scroll sideways",
+      "columns": {
+        "name": "Supplier",
+        "status": "Status",
+        "review": "Review due",
+        "documents": "Documents",
+        "deliveries": "Deliveries ({days} days)"
+      },
+      "overdue": "Overdue",
+      "dueSoon": "Due soon",
+      "expiredDocs": "{count, plural, one {# expired} other {# expired}}",
+      "expiringDocs": "{count, plural, one {# expiring soon} other {# expiring soon}}",
+      "rejectedShare": "{rejected} rejected ({percent}%)",
+      "none": "No suppliers yet",
+      "noneBody": "Add the businesses you buy food from, then record the checks behind each approval.",
+      "noneFiltered": "No suppliers match this filter",
+      "addHeading": "Add a supplier",
+      "addDescription": "New suppliers start as not assessed. The list is shared with Stock.",
+      "add": "Add supplier",
+      "save": "Save details",
+      "added": "Supplier added.",
+      "saved": "Supplier details saved.",
+      "statusSaved": "Approval decision recorded.",
+      "back": "All suppliers",
+      "archivedNote": "This supplier is archived in Stock. Its history is kept here.",
+      "currentHeading": "Current status",
+      "reviewOn": "Review by {date}",
+      "needsReasonNote": "Deliveries from this supplier can still be recorded, but staff will be asked for a reason (it is not approved, or a document has expired).",
+      "historyHeading": "Approval history",
+      "noHistory": "No decisions recorded yet",
+      "deliveriesHeading": "Delivery checks",
+      "noDeliveries": "No delivery checks linked to this supplier yet",
+      "statusAtDelivery": "Supplier was {status} at the time",
+      "unapprovedReason": "Reason given: {reason}",
+      "detailsHeading": "Supplier details",
+      "detailsDescription": "Name, contact and address. Shared with Stock.",
+      "fields": {
+        "name": "Name",
+        "contact": "Contact name",
+        "phone": "Phone",
+        "email": "Email",
+        "address": "Address"
+      },
+      "statuses": {
+        "not_assessed": "Not assessed",
+        "approved": "Approved",
+        "conditional": "Conditional",
+        "suspended": "Suspended"
+      },
+      "ratings": {
+        "5": "5 – Very good",
+        "4": "4 – Good",
+        "3": "3 – Generally satisfactory",
+        "2": "2 – Improvement necessary",
+        "1": "1 – Major improvement necessary",
+        "0": "0 – Urgent improvement necessary",
+        "pass": "Pass (Scotland)",
+        "improvement_required": "Improvement required (Scotland)",
+        "awaiting": "Awaiting inspection",
+        "exempt": "Exempt"
+      },
+      "checks": {
+        "heading": "Approval checks",
+        "description": "Record what you checked and your decision. Each decision is kept in the history with who made it and when.",
+        "notChecked": "Not checked",
+        "yes": "Yes",
+        "no": "No",
+        "laRegistered": "Registered with the local authority",
+        "hygieneRating": "Food hygiene rating",
+        "ratingCheckedOn": "Rating checked on",
+        "hasFoodSafetySystem": "Has a food safety management system",
+        "certification": "Certification",
+        "certificationHint": "For example BRCGS, SALSA or Red Tractor.",
+        "certificationExpiresOn": "Certification expires on",
+        "products": "Products bought",
+        "decision": "Decision",
+        "condition": "Condition",
+        "conditionHint": "Needed for a conditional approval, for example \"chilled goods only\".",
+        "reason": "Reason",
+        "reasonHint": "Needed to suspend a supplier.",
+        "reviewDueOn": "Review by",
+        "reviewDueOnHint": "Leave blank for 12 months from today (approved or conditional).",
+        "notes": "Notes",
+        "save": "Record decision"
+      },
+      "documents": {
+        "heading": "Documents",
+        "description": "Certificates, insurance and specifications. Only Food safety managers can open the files.",
+        "optional": "optional",
+        "none": "No documents yet",
+        "addHeading": "Add a document",
+        "add": "Upload document",
+        "uploading": "Uploading…",
+        "added": "Document added.",
+        "removed": "Document removed.",
+        "remove": "Remove",
+        "removeNamed": "Remove {title}",
+        "expired": "Expired",
+        "expiresOn": "Expires {date}",
+        "noExpiry": "No expiry date",
+        "uploaded": "Added {date}",
+        "types": {
+          "certificate": "Certificate",
+          "insurance": "Insurance",
+          "specification": "Specification",
+          "other": "Other"
+        },
+        "fields": {
+          "type": "Type",
+          "title": "Title",
+          "titleHint": "For example \"BRCGS certificate 2027\".",
+          "expires": "Expires on",
+          "file": "File",
+          "fileHint": "PDF, JPG, PNG or WebP, up to 10 MB."
+        },
+        "errors": {
+          "noFile": "Choose a file to upload.",
+          "fileType": "Upload a PDF, JPG, PNG or WebP file.",
+          "fileSize": "The file must be 10 MB or smaller.",
+          "offline": "You are offline. Connect to upload a document.",
+          "upload": "The document could not be uploaded. Try again."
+        }
+      },
+      "errors": {
+        "condition": "Describe the condition (at least 3 characters) for a conditional approval.",
+        "reason": "Give a reason (at least 3 characters) to suspend this supplier.",
+        "invalid": "Check the details and try again.",
+        "name": "Give the supplier a name (2 to 120 characters).",
+        "document": "Give the document a title (2 to 120 characters) and check the expiry date.",
+        "documentGone": "That document has already been removed."
       }
     }
   },
