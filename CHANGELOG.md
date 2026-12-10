@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### AI readiness sweep: 10/12/2026
+- **Ten more read-only AI Core tools** (not live): what needs attention in allergens, audits, briefings, events, handovers, stock, SOPs and time & attendance (from the person's own Action Centre, so the same rules and masking apply; time items send kind and count only), housekeeping room status (counts and priority rooms, never who a room is assigned to or notes) and hotel figures (arrivals, departures, occupancy; stale figures flagged). All department level or above, each needing its module.
+- **Sixteen more business events**, each readable only under its module's rules: audits submitted and approved, maintenance jobs reported and fixed, stock below reorder level, stocktake approved, briefing published, handover submitted, SOP version published, allergen dish approved, event confirmed or cancelled, room inspected, PMS sync failed, certificate expiring (daily sweep, once per expiry) and timesheet approved. Payloads hold ids, codes, dates, counts and flags only.
+- **DPIA draft** for the AI Core (`docs/DPIA_AI_CORE.md`, not signed off): purposes, lawful basis, data classes per tool and event, what is masked and refused, provider questions, retention, risks.
+- Nothing is switched on: no provider key, no spend. Migrations `20261213001500`–`20261213001700`; suite `ai_readiness_test.sql` (26/26). Not applied to the live database.
+
 ### HACCP plan builder and supplier approval: 10/12/2026
 - **One supplier list for the business** (`public.suppliers`, formerly Stock's own list) with address for traceability. Food safety and Stock share it; Stock's screens are unchanged.
 - **Supplier approval (Food safety):** each supplier is Not assessed, Approved, Approved with conditions or Suspended, with the checks recorded (registered with the local authority, hygiene rating and date checked, certification and expiry, food safety system, products), a review date (default 12 months) and a full history. Certificates, insurance and specifications can be uploaded (private bucket `supplier-docs`, 10 MB, PDF or image, 60-second links); documents expiring within 30 days and overdue reviews appear in the Action Centre. The screens speak of "evidence of your checks", never "legally approved".

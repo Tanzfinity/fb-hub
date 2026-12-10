@@ -87,6 +87,18 @@ Each tool declares its sensitivity class: `operational` or `personal`. **`hr_pay
 | `incidents_open`        | `incident_reports` (open)      | incidents                | `incidents.report`     | personal    | staff      | yes               |
 | `haccp_plan_status`     | `fs_haccp_versions` + `fs_haccp_ccp_monitoring()` (7 days) | food_safety | `food_safety.record` | operational | department | no |
 | `suppliers_attention`   | `fs_supplier_current` + deliveries (30 days) | food_safety | `food_safety.manage` | operational | department | no |
+| `allergens_attention`   | Action Centre items (allergens kinds) | allergens | `assistant.copilot` | operational | department | no |
+| `audits_attention`      | Action Centre items (audits kinds) | audits | `assistant.copilot` | personal | department | no |
+| `briefings_attention`   | Action Centre items (briefings kinds) | briefings | `assistant.copilot` | personal | department | no |
+| `events_attention`      | Action Centre items (events kinds) | events | `assistant.copilot` | personal | department | no |
+| `handovers_attention`   | Action Centre items (handovers kinds) | handovers | `assistant.copilot` | personal | department | no |
+| `stock_attention`       | Action Centre items (stock kinds) | stock | `assistant.copilot` | operational | department | no |
+| `sops_attention`        | Action Centre items (SOP kinds) | sop_library | `assistant.copilot` | operational | department | no |
+| `time_attention`        | Action Centre items (time kinds), kind and count only | time_attendance | `assistant.copilot` | operational | department | no |
+| `housekeeping_rooms`    | `hk_board()` per property (≤ 50) | housekeeping | `housekeeping.view` | operational | department | no |
+| `hotel_figures`         | `pms_daily_figures` (today, tomorrow) | pms | `pms.view` | operational | department | no |
+
+**AI readiness sweep (10/12/2026, migration `20261213001500`).** The eight `*_attention` tools read the person's own Action Centre (`action_centre()`, so its rules apply) and keep only their module's kinds; masked kinds stay masked and `time_attention` sends kind and count only. `housekeeping_rooms` never passes on who a room is assigned to or room notes. `hotel_figures` returns counts only and flags figures older than 24 hours as stale. Sixteen more business events are recorded (migrations `20261213001600`, `20261213001700`): `audit.submitted`, `audit.approved`, `maintenance.job_reported`, `maintenance.job_fixed`, `stock.below_reorder`, `stocktake.approved`, `briefing.published`, `handover.submitted`, `sop.version_published`, `allergen.dish_approved`, `event.confirmed`, `event.cancelled`, `room.inspected`, `pms.sync_failed`, `certificate.expiring` (daily sweep, personal) and `timesheet.approved` (personal); each is readable only under its source module's rules. The DPIA draft is `docs/DPIA_AI_CORE.md` (not signed off).
 
 The labour tool returns hours only, never pay. `suppliers_attention` returns supplier business names only, never contact details. Business events for these modules (ids, codes, dates and counts only): `haccp.version_published`, `haccp.review_triggered`, `supplier.status_changed`, `supplier.document_expiring`, `delivery.unapproved_supplier`. The incidents tool never reads descriptions; for accident, guest, food-safety, security and other incidents it sends no title at all (`masked: true`), and the answer shows "Accident report", "Guest report", "Food safety report", "Security report" or "Other report". Maintenance and stock reports keep their titles.
 

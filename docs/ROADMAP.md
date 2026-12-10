@@ -53,6 +53,7 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [ ] Allergens: customer requirements, menus, PPDS labels, free-from claims (Claude)
 - [x] Food safety: HACCP plan builder (Claude): done 10/12/2026 (built and tested; live database updated 10/12/2026).
 - [x] Food safety: supplier approval (Claude): done 10/12/2026 (built and tested; live database updated 10/12/2026).
+- [x] AI readiness sweep (Claude): done 10/12/2026: ten more read-only AI tools, sixteen more business events, DPIA draft; nothing switched on (built and tested; not yet on the live database).
 - [ ] Food safety: probe and sensor integrations (Both): Paid hardware.
 - [ ] Stock: till link and purchase orders (Claude)
 - [ ] Events: online enquiries, contracts, invoices, calendar view (Claude)
@@ -85,7 +86,7 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [ ] DPA and sub-processor list (Both)
 - [ ] Privacy notice and staff privacy notice template (Both)
 - [ ] Record of processing (Both)
-- [ ] Finish the DPIAs (Both): Clock-in location and clock-in photos, HR and pay, sickness.
+- [ ] Finish the DPIAs (Both): Clock-in location and clock-in photos, HR and pay, sickness; sign off the AI Core draft (docs/DPIA_AI_CORE.md) before any live AI.
 - [ ] Retention schedule with automatic deletion (Both): Needs a scheduled job and your permission.
 - [ ] Data subject request procedure (Both)
 - [ ] Breach runbook, tested (Both)
