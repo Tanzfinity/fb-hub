@@ -5545,6 +5545,214 @@
       "delete": "Delete older records",
       "deleted": "{count, plural, =0 {Nothing to delete.} one {# record deleted.} other {# records deleted.}}",
       "nothingOlder": "Nothing is older than {date}."
+    },
+    "haccp": {
+      "template": {
+        "scope": "The food this kitchen prepares, cooks and serves to customers. Check each step and limit against what the kitchen actually does, then edit them.",
+        "steps": {
+          "delivery": {
+            "name": "Delivery",
+            "description": "Food arrives from suppliers and is checked before it is accepted.",
+            "hazards": {
+              "microbiological": {
+                "description": "Harmful bacteria grow in chilled or frozen food delivered too warm.",
+                "control": "Buy from approved suppliers; check chilled and frozen food temperatures on arrival."
+              },
+              "physical": {
+                "description": "Damaged packaging lets in dirt, glass or pests.",
+                "control": "Check packaging and reject anything damaged or out of date."
+              },
+              "allergen": {
+                "description": "Wrong or missing allergen information on a delivered product.",
+                "control": "Check labels match the product ordered and its allergen record."
+              }
+            },
+            "ccp": {
+              "criticalLimit": "Chilled food at 8 °C or below on arrival.",
+              "criticalLimitScotland": "Chilled food cold enough to go straight into a refrigerator (CookSafe example: 5 °C or below).",
+              "monitoring": "Probe or check the temperature of chilled deliveries and record it.",
+              "frequency": "Every delivery",
+              "responsible": "Person receiving the delivery",
+              "correctiveAction": "Reject food above the limit, record why and tell the supplier.",
+              "verification": "Manager reviews delivery records weekly."
+            }
+          },
+          "chilledStorage": {
+            "name": "Chilled storage",
+            "description": "Chilled food is kept in fridges or cold rooms until it is used.",
+            "hazards": {
+              "microbiological": {
+                "description": "Harmful bacteria grow if fridges run too warm; raw food can contaminate ready-to-eat food.",
+                "control": "Keep fridges at 5 °C or below; store raw food below ready-to-eat food."
+              },
+              "allergen": {
+                "description": "Allergens spread between foods in storage.",
+                "control": "Keep containers covered and labelled."
+              }
+            },
+            "ccp": {
+              "criticalLimit": "Food at 8 °C or below (set fridges to 5 °C or below).",
+              "criticalLimitScotland": "Food kept in a refrigerator or cool ventilated place (CookSafe example: fridges at 5 °C or below).",
+              "monitoring": "Check and record each fridge temperature.",
+              "frequency": "At least twice a day",
+              "responsible": "Opening and closing shift leader",
+              "correctiveAction": "Move food to a working fridge; if food has been above 8 °C for more than 4 hours, throw it away; arrange a repair.",
+              "verification": "Manager reviews temperature records weekly; probe thermometers checked monthly."
+            }
+          },
+          "frozenStorage": {
+            "name": "Frozen storage",
+            "description": "Frozen food is kept in freezers until it is used or defrosted.",
+            "hazards": {
+              "microbiological": {
+                "description": "Food partly defrosts and bacteria grow if the freezer fails.",
+                "control": "Check freezers are running and food is frozen solid; defrost in the fridge."
+              }
+            }
+          },
+          "dryStorage": {
+            "name": "Dry storage",
+            "description": "Dry and ambient goods are kept in a clean, dry store.",
+            "hazards": {
+              "physical": {
+                "description": "Pests or foreign bodies get into open packs.",
+                "control": "Keep the store clean, packs sealed and off the floor; pest control in place."
+              },
+              "chemical": {
+                "description": "Cleaning chemicals contaminate food.",
+                "control": "Store chemicals away from food."
+              }
+            }
+          },
+          "preparation": {
+            "name": "Preparation",
+            "description": "Food is prepared for cooking or serving.",
+            "hazards": {
+              "microbiological": {
+                "description": "Bacteria spread from raw food, hands or equipment to ready-to-eat food.",
+                "control": "Separate equipment and areas for raw and ready-to-eat food; handwashing; clean as you go."
+              },
+              "allergen": {
+                "description": "Allergens get into a dish that should not contain them.",
+                "control": "Follow the dish's allergen record; clean equipment between dishes; use separate utensils."
+              },
+              "physical": {
+                "description": "Foreign bodies such as packaging or jewellery get into food.",
+                "control": "Remove packaging away from open food; follow the dress code."
+              }
+            }
+          },
+          "cooking": {
+            "name": "Cooking",
+            "description": "Food is cooked until it is thoroughly cooked through.",
+            "hazards": {
+              "microbiological": {
+                "description": "Harmful bacteria survive if food is undercooked.",
+                "control": "Cook to the core temperature and check with a clean probe."
+              }
+            },
+            "ccp": {
+              "criticalLimit": "Core temperature of 70 °C for 2 minutes, or 60 °C for 45 minutes, 65 °C for 10 minutes, 75 °C for 30 seconds or 80 °C for 6 seconds.",
+              "criticalLimitScotland": "Core temperature of 75 °C or above, or 70 °C for 2 minutes, 65 °C for 10 minutes or 60 °C for 45 minutes.",
+              "monitoring": "Probe the thickest part of the food and record the temperature.",
+              "frequency": "Every batch of high-risk food",
+              "responsible": "Chef cooking the food",
+              "correctiveAction": "Keep cooking until the limit is reached.",
+              "verification": "Head chef reviews cooking records weekly; probe thermometers checked monthly."
+            }
+          },
+          "cooling": {
+            "name": "Cooling",
+            "description": "Cooked food that is not served straight away is cooled and refrigerated.",
+            "hazards": {
+              "microbiological": {
+                "description": "Bacteria and spores grow if food cools slowly.",
+                "control": "Cool in small portions or shallow containers; do not put hot food in the fridge."
+              }
+            },
+            "ccp": {
+              "criticalLimit": "Cooled as quickly as possible to 8 °C or below within the time you set.",
+              "criticalLimitScotland": "Cooled as quickly as possible and then refrigerated, within the time limit you set.",
+              "monitoring": "Record the time cooling starts and the temperature when it goes into the fridge.",
+              "frequency": "Every batch cooled",
+              "responsible": "Chef cooling the food",
+              "correctiveAction": "Throw away food not cooled within your time limit; review how the food is cooled.",
+              "verification": "Head chef reviews cooling records weekly."
+            }
+          },
+          "reheating": {
+            "name": "Reheating",
+            "description": "Cooked food is reheated before it is served.",
+            "hazards": {
+              "microbiological": {
+                "description": "Bacteria survive if food is not reheated thoroughly.",
+                "control": "Reheat once only, until steaming hot all the way through; check with a probe."
+              }
+            },
+            "ccp": {
+              "criticalLimit": "Steaming hot all the way through: core temperature of 70 °C for 2 minutes or an equivalent.",
+              "criticalLimitScotland": "Core temperature of at least 82 °C, unless that would spoil the food (then, for example, 70 °C for 2 minutes).",
+              "monitoring": "Probe the food and record the temperature.",
+              "frequency": "Every batch reheated",
+              "responsible": "Chef reheating the food",
+              "correctiveAction": "Keep reheating until the limit is reached; never reheat more than once.",
+              "verification": "Head chef reviews reheating records weekly."
+            }
+          },
+          "hotHolding": {
+            "name": "Hot holding",
+            "description": "Cooked food is kept hot until it is served.",
+            "hazards": {
+              "microbiological": {
+                "description": "Bacteria grow if hot food cools below the limit.",
+                "control": "Keep food in pre-heated equipment; check the temperature regularly."
+              }
+            },
+            "ccp": {
+              "criticalLimit": "At or above 63 °C (below 63 °C for no more than 2 hours, once).",
+              "criticalLimitScotland": "Above 63 °C.",
+              "monitoring": "Probe the food and record the temperature.",
+              "frequency": "Every 2 hours while food is held",
+              "responsible": "Person in charge of the pass or service",
+              "correctiveAction": "Reheat to the reheating limit if within 2 hours below 63 °C; otherwise cool quickly or throw away.",
+              "verification": "Manager reviews hot-holding records weekly."
+            }
+          },
+          "chilledDisplay": {
+            "name": "Chilled display",
+            "description": "Chilled food is on display or ready for service.",
+            "hazards": {
+              "microbiological": {
+                "description": "Bacteria grow if food on display gets too warm.",
+                "control": "Use chilled display units; limit the time food is out of the fridge."
+              }
+            },
+            "ccp": {
+              "criticalLimit": "8 °C or below; out of chill for no more than 4 hours, once.",
+              "criticalLimitScotland": "Kept in a refrigerator or cool place; limit the time it is out of chill.",
+              "monitoring": "Check and record display temperatures and how long food has been out.",
+              "frequency": "At least twice a day while on display",
+              "responsible": "Person in charge of service",
+              "correctiveAction": "Throw away food out of chill for more than 4 hours; move food to a working unit.",
+              "verification": "Manager reviews display records weekly."
+            }
+          },
+          "serving": {
+            "name": "Serving",
+            "description": "Food is served to customers.",
+            "hazards": {
+              "microbiological": {
+                "description": "Bacteria spread from hands or utensils to served food.",
+                "control": "Use clean utensils; wash hands; serve promptly."
+              },
+              "allergen": {
+                "description": "A customer with an allergy is served the wrong food.",
+                "control": "Ask about allergies; check the allergen record; keep allergen orders separate."
+              }
+            }
+          }
+        }
+      }
     }
   },
   "todayScreen": {
