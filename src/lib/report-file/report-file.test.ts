@@ -1,0 +1,147 @@
+import ExcelJS from "exceljs";
+import { PDFDocument } from "pdf-lib";
+import { describe, expect, it } from "vitest";
+import { toCsvText } from "./csv";
+import { pdfSafe } from "./pdf";
+import { parseFormat, type ReportFile } from "./model";
+import { toPdfBytes } from "./pdf";
+import { reportResponse } from "./response";
+import { toXlsxBuffer } from "./xlsx";
+
+const at = new Date("2026-12-10T14:05:00Z");
+
+function sample(rows = 2): ReportFile {
+  return {
+    title: "Payroll",
+    business: "Oakmere",
+    meta: [["Period", "01/12/2026 – 07/12/2026"]],
+    sections: [
+      {
+        heading: "People",
+        columns: [
+          { label: "Name" },
+          { label: "Hours", kind: "number" },
+          { label: "Pay", kind: "pence" },
+        ],
+        rows: Array.from({ length: rows }, (_, i) => [
+          i === 0 ? "=SUM(A1)" : `Person ${i}`,
+          i,
+          123456,
+        ]),
+      },
+    ],
+    footnote: "Calculated by Taventra; check with your payroll provider.",
+    generatedAt: at,
+  };
+}
+
+describe("parseFormat", () => {
+  it("accepts the three formats and defaults to CSV", () => {
+    expect(parseFormat("csv")).toBe("csv");
+    expect(parseFormat("xlsx")).toBe("xlsx");
+    expect(parseFormat("pdf")).toBe("pdf");
+    expect(parseFormat(null)).toBe("csv");
+  });
+  it("refuses anything else", () => {
+    expect(parseFormat("PDF")).toBeNull();
+    expect(parseFormat("exe")).toBeNull();
+    expect(parseFormat("pdf\u0000")).toBeNull();
+    expect(parseFormat("")).toBeNull();
+  });
+});
+
+describe("toCsvText", () => {
+  it("writes meta, then each section with heading and header, pence as plain pounds, formulas as text", () => {
+    const lines = toCsvText(sample()).split("\r\n");
+    expect(lines[0]).toBe("Period,01/12/2026 – 07/12/2026");
+    expect(lines[1]).toBe("");
+    expect(lines[2]).toBe("People");
+    expect(lines[3]).toBe("Name,Hours,Pay");
+    expect(lines[4]).toBe("'=SUM(A1),0,1234.56");
+  });
+  it("leaves a section with no heading without a heading line", () => {
+    const r = sample();
+    r.sections[0].heading = undefined;
+    expect(toCsvText(r).split("\r\n")[2]).toBe("Name,Hours,Pay");
+  });
+});
+
+describe("toXlsxBuffer", () => {
+  it("stores pence as pounds with a £ format and formula-looking text as a string", async () => {
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load((await toXlsxBuffer(sample())) as unknown as ArrayBuffer);
+    const ws = wb.worksheets[0];
+    const cells: ExcelJS.Cell[] = [];
+    ws.eachRow((row) => row.eachCell((c) => cells.push(c)));
+    const pay = cells.find((c) => c.value === 1234.56);
+    expect(pay?.numFmt).toContain("£");
+    const f = cells.find((c) => String(c.value).includes("SUM"));
+    expect(f?.type).toBe(ExcelJS.ValueType.String);
+    expect(cells.some((c) => c.value === "Period")).toBe(true);
+  });
+  it("gives each section a unique sheet name of at most 31 characters", async () => {
+    const r = sample();
+    const long = "A very long section heading that goes on and on";
+    r.sections = [
+      { ...r.sections[0], heading: long },
+      { ...r.sections[0], heading: long },
+      { ...r.sections[0], heading: "Bad/chars*?" },
+    ];
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load((await toXlsxBuffer(r)) as unknown as ArrayBuffer);
+    const names = wb.worksheets.map((w) => w.name);
+    expect(new Set(names).size).toBe(3);
+    expect(names.every((n) => n.length <= 31 && !/[\\/*?:[\]]/.test(n))).toBe(true);
+  });
+});
+
+describe("pdfSafe", () => {
+  it("keeps £ and en dash, folds accents, replaces what Helvetica cannot draw", () => {
+    expect(pdfSafe("£12 – Zoë")).toBe("£12 – Zoë");
+    expect(pdfSafe("Łukasz ő")).toBe("Lukasz o");
+    expect(pdfSafe("😀 ≥ 漢")).toBe("? ? ?");
+  });
+});
+
+describe("toPdfBytes", () => {
+  it("makes a PDF", async () => {
+    const bytes = await toPdfBytes(sample());
+    expect(new TextDecoder().decode(bytes.slice(0, 4))).toBe("%PDF");
+  });
+  it("paginates 6,000 rows quickly", async () => {
+    const t0 = Date.now();
+    const doc = await PDFDocument.load(await toPdfBytes(sample(6000)));
+    expect(doc.getPageCount()).toBeGreaterThan(50);
+    expect(Date.now() - t0).toBeLessThan(5000);
+  });
+  it("copes with characters Helvetica cannot draw and very long cells", async () => {
+    const r = sample();
+    r.sections[0].rows.push(["Łukasz 😀 ≥ " + "x".repeat(300), 1, null]);
+    r.business = "Café 漢";
+    await expect(toPdfBytes(r)).resolves.toBeInstanceOf(Uint8Array);
+  });
+  it("handles an empty section", async () => {
+    const r = sample(0);
+    await expect(toPdfBytes(r)).resolves.toBeInstanceOf(Uint8Array);
+  });
+});
+
+describe("reportResponse", () => {
+  it("sets the type and attachment name for each format", async () => {
+    const r = sample();
+    const csv = await reportResponse(r, "csv", "payroll-2026-12-01");
+    expect(csv.headers.get("Content-Type")).toBe("text/csv; charset=utf-8");
+    expect(csv.headers.get("Content-Disposition")).toBe(
+      'attachment; filename="payroll-2026-12-01.csv"',
+    );
+    expect([...new Uint8Array(await csv.arrayBuffer()).slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+    const xlsx = await reportResponse(r, "xlsx", "payroll");
+    expect(xlsx.headers.get("Content-Type")).toBe(
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    );
+    expect(xlsx.headers.get("Content-Disposition")).toContain('filename="payroll.xlsx"');
+    const pdf = await reportResponse(r, "pdf", "payroll");
+    expect(pdf.headers.get("Content-Type")).toBe("application/pdf");
+    expect(pdf.headers.get("Cache-Control")).toBe("private, no-store");
+  });
+});

@@ -1,0 +1,94 @@
+/**
+ * A report as plain data, independent of file format: the same object becomes a CSV,
+ * an Excel workbook or a PDF (Reports Part B, 10/12/2026). Text is already translated
+ * and dates already formatted (DD/MM/YYYY) by the route that builds it.
+ */
+export type Cell = string | number | null;
+
+/** How a column's values are shown. `pence` cells hold integer pence. */
+export type ColumnKind = "text" | "number" | "pence" | "percent";
+
+export type Column = {
+  label: string;
+  kind?: ColumnKind;
+  /** Relative width in the PDF (default 1). */
+  width?: number;
+};
+
+export type Section = {
+  heading?: string;
+  columns: Column[];
+  rows: Cell[][];
+  /** Shown in the PDF when there are no rows. */
+  empty?: string;
+};
+
+export type ReportLabels = {
+  /** e.g. "Generated on" */
+  generatedOn: string;
+  /** e.g. "Page {n} of {m}" */
+  page: string;
+};
+
+export type ReportFile = {
+  title: string;
+  business: string;
+  /** Label and value pairs shown under the title, e.g. ["Period", "01/12/2026 – 07/12/2026"]. */
+  meta: [string, string][];
+  sections: Section[];
+  /** Printed at the foot of every PDF page and after the CSV/Excel rows. */
+  footnote?: string;
+  generatedAt: Date;
+  labels?: ReportLabels;
+};
+
+export const REPORT_FORMATS = ["csv", "xlsx", "pdf"] as const;
+export type ReportFormat = (typeof REPORT_FORMATS)[number];
+
+/** `?format=` value: absent means CSV; anything not exactly one of the three is refused (null). */
+export function parseFormat(value: string | null): ReportFormat | null {
+  if (value === null) return "csv";
+  return (REPORT_FORMATS as readonly string[]).includes(value) ? (value as ReportFormat) : null;
+}
+
+export const DEFAULT_LABELS: ReportLabels = {
+  generatedOn: "Generated on",
+  page: "Page {n} of {m}",
+};
+
+/** Number of data rows across all sections (for the download log). */
+export function rowCount(r: ReportFile): number {
+  return r.sections.reduce((n, s) => n + s.rows.length, 0);
+}
+
+/** "10/12/2026 14:05" in Europe/London. */
+export function londonStamp(d: Date): string {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/London",
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    })
+      .formatToParts(d)
+      .map((x) => [x.type, x.value]),
+  );
+  return `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}`;
+}
+
+const GBP = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
+const NUM = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
+
+/** A cell as people read it (PDF): pence as £1,234.56, numbers with separators, percentages with %. */
+export function displayCell(value: Cell, kind: ColumnKind = "text"): string {
+  if (value === null || value === "") return "";
+  if (typeof value === "number") {
+    if (kind === "pence") return GBP.format(value / 100);
+    if (kind === "percent") return `${NUM.format(value)}%`;
+    return NUM.format(value);
+  }
+  return value;
+}
