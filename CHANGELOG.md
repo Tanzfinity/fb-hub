@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Staff documents: 10/12/2026
+- **Documents on a person's profile (HR & Pay).** HR managers with two-step sign-in add right-to-work copies, contracts and other documents (PDF, JPG, PNG or WebP, up to 10 MB), download them through one-minute links and remove them. The person can see and download their own. Every list view, add, download, removal and automatic deletion is recorded in the HR access log (no titles or file names).
+- **"Check again by" date** for time-limited permission to work: HR managers get a notification 28 days before.
+- **Automatic deletion:** right-to-work copies 2 years after employment ends, other documents 6 years after; a daily job deletes the records and the new `storage-purge` Edge Function deletes the files.
+- **No leave or sickness documents** (owner decision 10/12/2026): staff must not upload leave notes or sick notes, and the upload form says not to upload health information. The "Leave: document uploads" roadmap item is closed as not building.
+
 ### AI readiness sweep: 10/12/2026
 - **Ten more read-only AI Core tools** (not live): what needs attention in allergens, audits, briefings, events, handovers, stock, SOPs and time & attendance (from the person's own Action Centre, so the same rules and masking apply; time items send kind and count only), housekeeping room status (counts and priority rooms, never who a room is assigned to or notes) and hotel figures (arrivals, departures, occupancy; stale figures flagged). All department level or above, each needing its module.
 - **Sixteen more business events**, each readable only under its module's rules: audits submitted and approved, maintenance jobs reported and fixed, stock below reorder level, stocktake approved, briefing published, handover submitted, SOP version published, allergen dish approved, event confirmed or cancelled, room inspected, PMS sync failed, certificate expiring (hourly sweep in batches, once per expiry) and timesheet approved. Payloads hold ids, codes, dates, counts and flags only.

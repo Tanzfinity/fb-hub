@@ -1,7 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/feedback";
-import { MfaRequired } from "@/components/mfa/mfa-required";
 import { can, type Workspace } from "@/core/tenancy";
 import { formatDate, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
@@ -47,9 +46,8 @@ export async function StaffDocuments({
   const slug = ws.organisation.slug;
   const verified = ws.user.aal === "aal2";
   const manage = hr && verified;
-  if (!self && !verified) {
-    return <MfaRequired next={`/app/${slug}/staff/${membershipId}`} title={t("title")} />;
-  }
+  // The HR details card above already asks for two-step sign-in.
+  if (!self && !verified) return null;
 
   const supabase = await createClient();
   const { data } = await supabase.rpc("hr_documents_list", { p_membership: membershipId });

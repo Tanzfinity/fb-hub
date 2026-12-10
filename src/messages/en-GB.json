@@ -4871,8 +4871,7 @@
         "fileSize": "The file is bigger than 10 MB.",
         "offline": "You are offline. Try again when you are connected.",
         "upload": "The file could not be uploaded. Try again.",
-        "open": "The file could not be opened. Try again.",
-        "mfa": "Use two-step sign-in to see or add someone else's documents."
+        "open": "The file could not be opened. Try again."
       }
     }
   },

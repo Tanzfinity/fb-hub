@@ -40,7 +40,7 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 
 ## Deferred features
 
-- [ ] HR: staff documents (Claude)
+- [x] HR: staff documents (Claude): done 10/12/2026: right-to-work copies, contracts and other documents on the person's profile, HR managers only (two-step sign-in), logged; automatic deletion at the end of retention; "check again" reminders (built and tested; not yet on the live database).
 - [ ] HR: tips (Claude)
 - [x] HR: minimum-wage age checks (Claude): payroll export blocked when an hourly rate is below the minimum for the person's age; warnings when the date of birth or apprenticeship start is missing; on the live database 09/12/2026.
 - [x] Rota: young-worker checks, day timeline with split shifts, quick break editing (Claude): under-18 checks from age bands (no dates of birth shown), day view with one row per person and add-another-shift, phone agenda, timesheet break stepper; on the live database 09/12/2026.
@@ -49,7 +49,7 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [x] Rota: shift reminders (Claude): Needs a scheduled job. Done 10/12/2026.
 - [x] Rota: holiday pay for irregular hours (Claude): done 10/12/2026 (52-week average rate in the payroll export; live).
 - [x] Budgets: salaried staff costed by the hour; salary in the payroll export (Claude): done 10/12/2026 (live).
-- [ ] Leave: document uploads (Claude)
+- [x] ~~Leave: document uploads~~ (owner decision 10/12/2026): not building. Staff must not upload leave notes or sick notes.
 - [ ] Allergens: customer requirements, menus, PPDS labels, free-from claims (Claude)
 - [x] Food safety: HACCP plan builder (Claude): done 10/12/2026 (built and tested; live database updated 10/12/2026).
 - [x] Food safety: supplier approval (Claude): done 10/12/2026 (built and tested; live database updated 10/12/2026).
