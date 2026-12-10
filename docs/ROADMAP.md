@@ -53,7 +53,7 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [ ] Allergens: customer requirements, menus, PPDS labels, free-from claims (Claude)
 - [x] Food safety: HACCP plan builder (Claude): done 10/12/2026 (built and tested; live database updated 10/12/2026).
 - [x] Food safety: supplier approval (Claude): done 10/12/2026 (built and tested; live database updated 10/12/2026).
-- [x] AI readiness sweep (Claude): done 10/12/2026: ten more read-only AI tools, sixteen more business events, DPIA draft; nothing switched on (built and tested; not yet on the live database).
+- [x] AI readiness sweep (Claude): done 10/12/2026: ten more read-only AI tools, sixteen more business events, DPIA draft; nothing switched on (built and tested; live database updated 10/12/2026).
 - [ ] Food safety: probe and sensor integrations (Both): Paid hardware.
 - [ ] Stock: till link and purchase orders (Claude)
 - [ ] Events: online enquiries, contracts, invoices, calendar view (Claude)
