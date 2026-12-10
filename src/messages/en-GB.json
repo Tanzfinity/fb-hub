@@ -2346,7 +2346,22 @@
       "rota": "Every shift in the period, with open and unpublished shifts.",
       "timesheets": "Clock-ins against the rota: late, missed clock-ins and long breaks.",
       "payroll": "Approved hours, estimated pay and the payroll checks.",
-      "labour-cost": "Cost by property and department, and pay rate changes."
+      "labour-cost": "Cost by property and department, and pay rate changes.",
+      "checklists": "Each checklist due: completed, on time or missed.",
+      "tasks": "Tasks created, completed and overdue.",
+      "issues": "Issues reported, resolved and still open.",
+      "handovers": "Handovers and briefings: who wrote them and who read them.",
+      "maintenance": "Jobs raised, fixed and overdue.",
+      "audits": "Scores, failed items and actions.",
+      "housekeeping": "Rooms cleaned, checked and late.",
+      "events": "Events held, covers and open tasks.",
+      "stock": "Stocktakes, waste and deliveries.",
+      "temperature-log": "Every reading, with out-of-range ones marked.",
+      "delivery-checks": "Each delivery, accepted or rejected.",
+      "cleaning": "Cleaning tasks done and missed.",
+      "corrective-actions": "What went wrong and how it was fixed.",
+      "leave-sickness": "Holiday taken, sickness and unauthorised absence.",
+      "labour-budget": "Hours and cost against the budget."
     },
     "usesPeriod": "Uses the period",
     "usesNow": "As it stands today"
@@ -8742,7 +8757,22 @@
       "rota": "Rota",
       "timesheets": "Timesheets",
       "payroll": "Payroll",
-      "labour-cost": "Labour cost"
+      "labour-cost": "Labour cost",
+      "checklists": "Checklists",
+      "tasks": "Tasks",
+      "issues": "Issues",
+      "handovers": "Handovers and briefings",
+      "maintenance": "Maintenance jobs",
+      "audits": "Audits",
+      "housekeeping": "Housekeeping",
+      "events": "Events",
+      "stock": "Stock",
+      "temperature-log": "Temperature log",
+      "delivery-checks": "Delivery checks",
+      "cleaning": "Cleaning",
+      "corrective-actions": "Corrective actions",
+      "leave-sickness": "Leave and sickness",
+      "labour-budget": "Labour against budget"
     },
     "timesheets": {
       "title": "Timesheets report",
@@ -9027,6 +9057,670 @@
         "uncosted": "Time entries with no pay rate for that day. They are left out of the cost.",
         "training": "The part of the cost spent on training shifts.",
         "estimateTerm": "Estimates"
+      }
+    },
+    "checklists": {
+      "title": "Checklists report",
+      "about": "Every scheduled checklist that was due in the period at each property, and whether it was completed on time, completed late or missed. Checklists due later today are shown as not yet due.",
+      "heading": "Checklists due",
+      "empty": "No checklists were due in this period.",
+      "anyTime": "Any time",
+      "started": "Started, not finished",
+      "outcome": {
+        "onTime": "On time",
+        "late": "Completed late",
+        "missed": "Missed",
+        "notDue": "Not yet due"
+      },
+      "findDue": "{due, plural, one {# checklist was due} other {# checklists were due}}; {onTime} completed on time. {notDue, plural, =0 {} one {# more is not yet due.} other {# more are not yet due.}}",
+      "findLate": "{count, plural, one {# checklist was completed after its due time.} other {# checklists were completed after their due time.}}",
+      "findMissed": "{count, plural, one {# checklist was missed} other {# checklists were missed}}; the most missed was “{name}” ({times, plural, one {# time} other {# times}}).",
+      "findNone": "No problems: every checklist due was completed on time.",
+      "fig": {
+        "due": "Due",
+        "onTime": "On time",
+        "late": "Completed late",
+        "missed": "Missed"
+      },
+      "col": {
+        "date": "Date",
+        "checklist": "Checklist",
+        "dueBy": "Due by",
+        "completed": "Completed",
+        "by": "Completed by",
+        "result": "Result"
+      },
+      "g": {
+        "onTime": "Completed by the checklist’s due time (or on the day, when it has no due time).",
+        "late": "Completed after the due time.",
+        "missed": "Not completed on the day it was due.",
+        "notDue": "Due later today, so not counted yet."
+      }
+    },
+    "tasks": {
+      "title": "Tasks report",
+      "about": "Tasks created, due or completed in the period, and every task that is still open past its due date. Tasks done after their due date are shown as done late.",
+      "heading": "Tasks",
+      "empty": "No tasks in this period.",
+      "noDue": "No due date",
+      "unassigned": "Not assigned",
+      "priority": {
+        "low": "Low",
+        "normal": "Normal",
+        "high": "High",
+        "urgent": "Urgent"
+      },
+      "status": {
+        "open": "Open",
+        "done": "Done",
+        "cancelled": "Cancelled",
+        "overdue": "Overdue",
+        "doneLate": "Done late"
+      },
+      "findTotals": "{count, plural, one {# task} other {# tasks}} in this report: {created} created and {completed} completed.",
+      "findOverdue": "{count, plural, one {# task is open past its due date.} other {# tasks are open past their due date.}}",
+      "findLate": "{count, plural, one {# task was done after its due date.} other {# tasks were done after their due date.}}",
+      "findNone": "No problems: no task is overdue and none was done late.",
+      "fig": {
+        "created": "Created",
+        "completed": "Completed",
+        "overdue": "Overdue",
+        "late": "Done late"
+      },
+      "col": {
+        "task": "Task",
+        "priority": "Priority",
+        "due": "Due",
+        "assigned": "Assigned to",
+        "status": "Status",
+        "completed": "Completed",
+        "created": "Created"
+      },
+      "g": {
+        "overdue": "Still open after its due date and time.",
+        "doneLate": "Completed after its due date and time."
+      }
+    },
+    "issues": {
+      "title": "Issues report",
+      "about": "Issues reported or resolved in the period, and every issue still open, with who reported it and how it was fixed.",
+      "heading": "Issues",
+      "empty": "No issues in this period.",
+      "stillOpen": "Still open ({status})",
+      "kind": {
+        "maintenance": "Maintenance",
+        "accident": "Accident",
+        "guest": "Guest",
+        "stock": "Stock",
+        "food_safety": "Food safety",
+        "security": "Security",
+        "other": "Other"
+      },
+      "severity": {
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High",
+        "critical": "Critical"
+      },
+      "status": {
+        "open": "open",
+        "in_progress": "in progress",
+        "resolved": "Resolved"
+      },
+      "findTotals": "{reported, plural, one {# issue was} other {# issues were}} reported in the period; {resolved} resolved.",
+      "findOpen": "{count, plural, one {# issue is still open.} other {# issues are still open.}}",
+      "findNone": "No problems: every issue in this report is resolved.",
+      "fig": {
+        "reported": "Reported",
+        "resolved": "Resolved",
+        "open": "Still open"
+      },
+      "col": {
+        "reported": "Reported",
+        "issue": "Issue",
+        "type": "Type",
+        "severity": "Severity",
+        "by": "Reported by",
+        "status": "Status",
+        "resolved": "Resolved",
+        "howFixed": "How it was fixed"
+      },
+      "g": {
+        "openTerm": "Still open",
+        "open": "Reported but not yet marked resolved.",
+        "severity": "How serious the person reporting it judged it to be."
+      }
+    },
+    "handovers": {
+      "title": "Handovers and briefings report",
+      "about": "Shift handovers written in the period and who read them, and the briefings published for days in the period with how many people read them.",
+      "handoversHeading": "Handovers",
+      "briefingsHeading": "Briefings",
+      "emptyHandovers": "No handovers in this period.",
+      "emptyBriefings": "No briefings in this period.",
+      "notRead": "Not read",
+      "nobodyYet": "Nobody yet",
+      "yes": "Yes",
+      "no": "No",
+      "findHandovers": "{count, plural, one {# handover was written.} other {# handovers were written.}}",
+      "findUnread": "{count, plural, one {# handover has not been read by the next shift.} other {# handovers have not been read by the next shift.}}",
+      "findBriefings": "{count, plural, one {# briefing was published.} other {# briefings were published.}}",
+      "findUnreadBriefings": "{count, plural, one {# briefing that needs reading has not been read by anyone.} other {# briefings that need reading have not been read by anyone.}}",
+      "findNone": "No problems: every handover was read and every briefing that needs reading has readers.",
+      "fig": {
+        "handovers": "Handovers",
+        "unread": "Handovers not read",
+        "briefings": "Briefings",
+        "unreadBriefings": "Briefings unread"
+      },
+      "col": {
+        "written": "Written",
+        "shift": "Shift",
+        "writtenBy": "Written by",
+        "readBy": "Read by",
+        "readAt": "Read at",
+        "date": "Date",
+        "briefing": "Briefing",
+        "publishedBy": "Published by",
+        "needsReading": "Needs reading",
+        "readCount": "Read by (people)",
+        "readers": "Who read it"
+      },
+      "g": {
+        "readTerm": "Read",
+        "read": "Someone on the next shift marked the handover as read.",
+        "needsReading": "The briefing asks staff to confirm they have read it."
+      }
+    },
+    "correctiveActions": {
+      "title": "Corrective actions report",
+      "about": "What went wrong and how it was fixed: corrective actions raised or fixed in the period, and every one still open.",
+      "heading": "Corrective actions",
+      "empty": "No corrective actions in this period.",
+      "noDue": "No due date",
+      "source": {
+        "checklist": "Checklist",
+        "handover": "Handover",
+        "manual": "Added by hand",
+        "temperature": "Temperature",
+        "delivery": "Delivery"
+      },
+      "status": {
+        "open": "Open",
+        "fixed": "Fixed",
+        "overdue": "Overdue",
+        "fixedLate": "Fixed late"
+      },
+      "findTotals": "{count, plural, one {# corrective action} other {# corrective actions}} in this report: {fixed} fixed, {open} still open.",
+      "findOverdue": "{count, plural, one {# action is open past its due date.} other {# actions are open past their due date.}}",
+      "findLate": "{count, plural, one {# action was fixed after its due date.} other {# actions were fixed after their due date.}}",
+      "findNone": "No problems: nothing is overdue and nothing was fixed late.",
+      "fig": {
+        "raised": "In this report",
+        "fixed": "Fixed",
+        "overdue": "Overdue",
+        "late": "Fixed late"
+      },
+      "col": {
+        "raised": "Raised",
+        "what": "What went wrong",
+        "source": "Where it came from",
+        "due": "Due",
+        "status": "Status",
+        "how": "How it was fixed",
+        "by": "Fixed by",
+        "fixedOn": "Fixed on"
+      },
+      "g": {
+        "overdue": "Still open after its due date and time.",
+        "fixedLate": "Fixed after its due date and time.",
+        "source": "The record that raised the action, such as a failed checklist item or an out-of-range temperature."
+      }
+    },
+    "temperatures": {
+      "title": "Temperature log",
+      "about": "Every temperature reading recorded in Food safety in the period, with the equipment’s limits at the time. Readings outside the limits are in red, with the action taken.",
+      "heading": "Readings",
+      "empty": "No temperature readings in this period.",
+      "limits": "{min} to {max}",
+      "inRange": "Within limits",
+      "outOfRange": "Outside limits",
+      "noAction": "No action recorded",
+      "findTotal": "{count, plural, one {# reading was recorded.} other {# readings were recorded.}}",
+      "findOut": "{count, plural, one {# reading was outside the limits.} other {# readings were outside the limits.}}",
+      "findNoAction": "{count, plural, one {# reading outside the limits has no action recorded.} other {# readings outside the limits have no action recorded.}}",
+      "findNone": "No problems: every reading was within its limits.",
+      "fig": {
+        "readings": "Readings",
+        "out": "Outside limits",
+        "noAction": "No action recorded"
+      },
+      "col": {
+        "recorded": "Recorded",
+        "equipment": "Equipment",
+        "reading": "Reading",
+        "limits": "Limits",
+        "result": "Result",
+        "action": "Action taken",
+        "note": "Note",
+        "by": "Recorded by"
+      },
+      "g": {
+        "limits": "The lowest and highest safe temperature set for the equipment when the reading was taken.",
+        "out": "Below the lowest or above the highest limit.",
+        "action": "What was done about a reading outside the limits."
+      }
+    },
+    "deliveries": {
+      "title": "Delivery checks report",
+      "about": "Each delivery checked in the period: supplier, temperatures, packaging, dates and whether it was accepted or rejected.",
+      "heading": "Deliveries",
+      "empty": "No delivery checks in this period.",
+      "ok": "OK",
+      "notOk": "Not OK",
+      "invoice": "Invoice {ref}",
+      "outcome": {
+        "accepted": "Accepted",
+        "accepted_with_issue": "Accepted with an issue",
+        "rejected": "Rejected"
+      },
+      "findTotal": "{count, plural, one {# delivery was checked.} other {# deliveries were checked.}}",
+      "findRejected": "{count, plural, one {# delivery was rejected.} other {# deliveries were rejected.}}",
+      "findIssue": "{count, plural, one {# delivery was accepted with an issue.} other {# deliveries were accepted with an issue.}}",
+      "findNone": "No problems: every delivery was accepted without issues.",
+      "fig": {
+        "deliveries": "Deliveries",
+        "accepted": "Accepted",
+        "withIssue": "Accepted with an issue",
+        "rejected": "Rejected"
+      },
+      "col": {
+        "received": "Received",
+        "supplier": "Supplier",
+        "items": "Items",
+        "chilled": "Chilled",
+        "frozen": "Frozen",
+        "packaging": "Packaging",
+        "dates": "Dates",
+        "outcome": "Outcome",
+        "issue": "Issue",
+        "by": "Checked by"
+      },
+      "g": {
+        "accepted": "The delivery passed its checks.",
+        "withIssue": "Taken in, but something was wrong; the issue says what.",
+        "rejected": "Sent back to the supplier."
+      }
+    },
+    "cleaning": {
+      "title": "Cleaning report",
+      "about": "Every cleaning task on the schedule for each day, week or month in the period: signed off on time, signed off late, or missed. A period that has not ended yet is shown as still due.",
+      "heading": "Cleaning tasks",
+      "empty": "No cleaning tasks were due in this period.",
+      "range": "{from} to {to}",
+      "frequency": {
+        "daily": "Daily",
+        "weekly": "Weekly",
+        "monthly": "Monthly"
+      },
+      "outcome": {
+        "done": "Done",
+        "late": "Done late",
+        "missed": "Missed",
+        "due": "Still due"
+      },
+      "findTotal": "{count, plural, one {# cleaning task was} other {# cleaning tasks were}} due; {done} signed off.",
+      "findMissed": "{count, plural, one {# was missed.} other {# were missed.}}",
+      "findLate": "{count, plural, one {# was signed off late.} other {# were signed off late.}}",
+      "findNone": "No problems: every cleaning task due was signed off on time.",
+      "fig": {
+        "due": "Due",
+        "done": "Done",
+        "late": "Done late",
+        "missed": "Missed"
+      },
+      "col": {
+        "period": "Day, week or month",
+        "task": "Task",
+        "area": "Area",
+        "frequency": "How often",
+        "result": "Result",
+        "by": "Signed off by",
+        "signedAt": "Signed off",
+        "note": "Note"
+      },
+      "g": {
+        "late": "Signed off after the end of its day, week or month.",
+        "missed": "Not signed off before its day, week or month ended.",
+        "due": "Its day, week or month has not ended yet."
+      }
+    },
+    "maintenance": {
+      "title": "Maintenance jobs report",
+      "about": "Maintenance jobs raised or fixed in the period, and every job still open, with who is doing it and what it cost.",
+      "heading": "Jobs",
+      "empty": "No maintenance jobs in this period.",
+      "noDue": "No due date",
+      "kind": {
+        "fault": "Fault",
+        "service": "Service"
+      },
+      "priority": {
+        "low": "Low",
+        "normal": "Normal",
+        "high": "High",
+        "urgent": "Urgent"
+      },
+      "status": {
+        "reported": "Reported",
+        "assigned": "Assigned",
+        "waiting": "Waiting",
+        "fixed": "Fixed",
+        "cancelled": "Cancelled",
+        "overdue": "Overdue",
+        "fixedLate": "Fixed late"
+      },
+      "findTotals": "{raised, plural, one {# job was} other {# jobs were}} raised in the period; {fixed} fixed and {open} still open.",
+      "findOverdue": "{count, plural, one {# job is open past its due date.} other {# jobs are open past their due date.}}",
+      "findLate": "{count, plural, one {# job was fixed after its due date.} other {# jobs were fixed after their due date.}}",
+      "findCost": "Fixed jobs in this report cost {cost}.",
+      "findNone": "No problems: no job is overdue and none was fixed late.",
+      "fig": {
+        "raised": "Raised",
+        "fixed": "Fixed",
+        "open": "Still open",
+        "overdue": "Overdue"
+      },
+      "col": {
+        "reported": "Reported",
+        "job": "Job",
+        "asset": "Equipment or area",
+        "type": "Type",
+        "priority": "Priority",
+        "due": "Due",
+        "status": "Status",
+        "who": "Who is doing it",
+        "fixed": "Fixed on",
+        "cost": "Cost"
+      },
+      "g": {
+        "fault": "Something broken or not working.",
+        "service": "Planned servicing.",
+        "overdue": "Still open after its due date.",
+        "waiting": "On hold, for example for parts or a contractor."
+      }
+    },
+    "audits": {
+      "title": "Audits report",
+      "about": "Audits submitted in the period: the score against the pass mark, how many items failed, and the actions raised to put them right.",
+      "heading": "Audits",
+      "actionsHeading": "Actions from these audits",
+      "empty": "No audits were submitted in this period.",
+      "emptyActions": "No actions were raised.",
+      "passed": "Passed",
+      "failed": "Failed",
+      "failedCritical": "Failed (critical item)",
+      "yes": "Yes",
+      "no": "No",
+      "noDue": "No due date",
+      "status": {
+        "submitted": "Waiting for approval",
+        "approved": "Approved"
+      },
+      "actionStatus": {
+        "open": "Open",
+        "done": "Done",
+        "cancelled": "Cancelled",
+        "overdue": "Overdue"
+      },
+      "findCount": "{count, plural, one {# audit was submitted.} other {# audits were submitted.}}",
+      "findAverage": "{count, plural, one {# audit was} other {# audits were}} submitted, with an average score of {average}%.",
+      "findFailed": "{count, plural, one {# audit failed.} other {# audits failed.}}",
+      "findItems": "{count, plural, one {# item failed across these audits.} other {# items failed across these audits.}}",
+      "findOverdue": "{count, plural, one {# action is open past its due date.} other {# actions are open past their due date.}}",
+      "findNone": "No problems: every audit passed with no failed items.",
+      "fig": {
+        "audits": "Audits",
+        "average": "Average score",
+        "failed": "Failed audits",
+        "overdue": "Overdue actions"
+      },
+      "col": {
+        "date": "Submitted",
+        "audit": "Audit",
+        "score": "Score",
+        "passMark": "Pass mark",
+        "result": "Result",
+        "failedItems": "Failed items",
+        "openActions": "Open actions",
+        "status": "Status",
+        "action": "Action",
+        "critical": "Critical",
+        "owner": "Owner",
+        "due": "Due",
+        "closed": "Closed"
+      },
+      "g": {
+        "score": "Points scored as a percentage of the points available.",
+        "passMark": "The lowest score that passes.",
+        "critical": "A critical item failed, so the audit fails whatever the score.",
+        "failedItems": "Questions answered “fail”."
+      }
+    },
+    "housekeeping": {
+      "title": "Housekeeping report",
+      "about": "Rooms cleaned and inspected in the period. Rooms sent back after inspection, and cleans finished after the property’s check-in time, are in red.",
+      "heading": "Room activity",
+      "empty": "No housekeeping activity in this period.",
+      "event": {
+        "clean_finished": "Cleaned",
+        "inspected": "Inspected and passed",
+        "sent_back": "Sent back after inspection",
+        "cleanedLate": "Cleaned after check-in time ({time})"
+      },
+      "findTotals": "{cleaned, plural, one {# room clean was} other {# room cleans were}} finished and {inspected} passed inspection.",
+      "findSentBack": "{count, plural, one {# room was sent back after inspection.} other {# rooms were sent back after inspection.}}",
+      "findLate": "{count, plural, one {# clean finished after check-in time.} other {# cleans finished after check-in time.}}",
+      "findNone": "No problems: no room was sent back and every clean finished before check-in time.",
+      "fig": {
+        "cleaned": "Cleans finished",
+        "inspected": "Inspections passed",
+        "sentBack": "Sent back",
+        "late": "After check-in"
+      },
+      "col": {
+        "when": "When",
+        "room": "Room",
+        "what": "What happened",
+        "by": "By",
+        "note": "Note"
+      },
+      "g": {
+        "inspected": "A supervisor checked the room and passed it.",
+        "sentBack": "A supervisor checked the room and sent it back to be cleaned again.",
+        "lateTerm": "Cleaned after check-in time",
+        "late": "The clean finished after the check-in time set for the property."
+      }
+    },
+    "events": {
+      "title": "Events report",
+      "about": "Events starting in the period: guest numbers, final numbers and the event tasks still open. Overdue tasks and final numbers not received by their due date are in red.",
+      "heading": "Events",
+      "empty": "No events in this period.",
+      "numbersOverdue": "Not received (overdue)",
+      "status": {
+        "enquiry": "Enquiry",
+        "provisional": "Provisional",
+        "confirmed": "Confirmed",
+        "completed": "Completed",
+        "cancelled": "Cancelled"
+      },
+      "findTotals": "{count, plural, one {# event} other {# events}} in the period (not counting cancelled ones), for {covers} covers.",
+      "findTasks": "{count, plural, one {# event task is past its due date.} other {# event tasks are past their due date.}}",
+      "findNumbers": "{count, plural, one {# event has no final numbers after the date they were due.} other {# events have no final numbers after the date they were due.}}",
+      "findNone": "No problems: no event task is overdue and final numbers arrived on time.",
+      "fig": {
+        "events": "Events",
+        "covers": "Covers",
+        "overdueTasks": "Overdue tasks",
+        "numbers": "Final numbers overdue"
+      },
+      "col": {
+        "starts": "Starts",
+        "event": "Event",
+        "type": "Type",
+        "status": "Status",
+        "covers": "Guests",
+        "final": "Final numbers",
+        "openTasks": "Open tasks",
+        "overdueTasks": "Overdue tasks"
+      },
+      "g": {
+        "covers": "Guests expected when the event was booked.",
+        "final": "The confirmed number of guests; red when it is past the date it was due.",
+        "overdueTasks": "Event tasks not done by their due date."
+      }
+    },
+    "stock": {
+      "title": "Stock report",
+      "about": "Stocktakes submitted, waste recorded, differences found when counting, and deliveries booked in during the period. Waste and count differences are in red. Money totals need access to reports; item costs are never shown line by line.",
+      "takesHeading": "Stocktakes",
+      "wasteHeading": "Waste",
+      "diffsHeading": "Count differences",
+      "deliveriesHeading": "Deliveries booked in",
+      "emptyTakes": "No stocktakes were submitted in this period.",
+      "emptyWaste": "No waste was recorded.",
+      "emptyDiffs": "No count differences.",
+      "emptyDeliveries": "No deliveries were booked in.",
+      "allCategories": "All categories",
+      "total": "Total",
+      "status": {
+        "submitted": "Waiting for approval",
+        "approved": "Approved"
+      },
+      "reason": {
+        "out_of_date": "Out of date",
+        "spoiled": "Spoiled",
+        "damaged": "Damaged",
+        "over_production": "Over-production",
+        "returned": "Returned",
+        "other": "Other",
+        "correction": "Correction",
+        "transfer": "Transfer"
+      },
+      "findTakes": "{count, plural, one {# stocktake was} other {# stocktakes were}} submitted and {deliveries, plural, one {# delivery line was} other {# delivery lines were}} booked in.",
+      "findWaste": "{count, plural, one {# waste record} other {# waste records}}, worth {value}.",
+      "findDiffs": "{count, plural, one {# count difference} other {# count differences}}; the net difference in value was {value}.",
+      "findNotCounted": "{count, plural, one {# stocktake left items uncounted.} other {# stocktakes left items uncounted.}}",
+      "findNone": "No problems: no waste, no count differences and every item counted.",
+      "fig": {
+        "stocktakes": "Stocktakes",
+        "waste": "Waste value",
+        "diffs": "Count differences",
+        "deliveries": "Delivery lines",
+        "wasteRecords": "Waste records",
+        "delivered": "Delivered value"
+      },
+      "col": {
+        "when": "When",
+        "category": "Category",
+        "by": "By",
+        "counted": "Items counted",
+        "notCounted": "Not counted",
+        "status": "Status",
+        "item": "Item",
+        "quantity": "Quantity",
+        "difference": "Difference",
+        "reason": "Reason",
+        "note": "Note"
+      },
+      "g": {
+        "wasteTerm": "Waste",
+        "waste": "Stock thrown away, with the reason given.",
+        "diffTerm": "Count difference",
+        "diff": "The amount counted was more (+) or less (−) than the stock the system expected.",
+        "value": "Values use each item’s cost at the time; they are worked out securely and shown only as totals."
+      },
+      "findWasteCount": "{count, plural, one {# waste record} other {# waste records}}.",
+      "findDiffsCount": "{count, plural, one {# count difference} other {# count differences}}."
+    },
+    "leave": {
+      "title": "Leave and sickness report",
+      "about": "Leave and absence that overlaps the period for the people you manage: holiday and other leave as booked, and sickness, no-shows and unauthorised absence in red, with the working days each person lost.",
+      "heading": "Leave and absence",
+      "lostHeading": "Working days lost to absence",
+      "empty": "No leave or absence in this period.",
+      "emptyLost": "No absence in this period.",
+      "approved": "Approved",
+      "waiting": "Waiting for a decision",
+      "formerMember": "Former member",
+      "findHoliday": "{days, plural, one {# day} other {# days}} of holiday in the period (calendar days).",
+      "findAbsence": "{count, plural, one {# absence} other {# absences}} (sickness, no-shows or unauthorised), losing {days, plural, one {# working day} other {# working days}}.",
+      "findPending": "{count, plural, one {# leave request is waiting for a decision.} other {# leave requests are waiting for a decision.}}",
+      "findNone": "No problems: no sickness or unauthorised absence in the period.",
+      "fig": {
+        "holiday": "Holiday days",
+        "absences": "Absences",
+        "daysLost": "Working days lost",
+        "pending": "Waiting for a decision"
+      },
+      "col": {
+        "person": "Person",
+        "type": "Type",
+        "from": "From",
+        "to": "To",
+        "daysInPeriod": "Days in period",
+        "status": "Status",
+        "note": "Note",
+        "occasions": "Occasions",
+        "daysLost": "Working days lost"
+      },
+      "g": {
+        "daysInPeriod": "Calendar days of the leave that fall inside the period.",
+        "daysLost": "Days the person was due to work under their contract but was absent.",
+        "absenceTerm": "Absence",
+        "absence": "Sickness, no-shows and unauthorised or unplanned absence."
+      }
+    },
+    "labourBudget": {
+      "title": "Labour against budget report",
+      "about": "For each week and property, the hours on the rota against the hours budget set on the rota. With pay access, the rota’s labour cost (hourly pay) is compared with the cost budget too. Whole weeks (Monday to Sunday) that overlap the period are shown.",
+      "heading": "Weeks",
+      "empty": "No weeks in this period.",
+      "week": "{from} to {to}",
+      "noBudget": "No budget set",
+      "over": "Over budget",
+      "within": "Within budget",
+      "notSet": "No budget",
+      "findHours": "{hours} hours on the rota over {weeks, plural, one {# week} other {# weeks}}.",
+      "findOverHours": "{count, plural, one {# week went over its hours budget.} other {# weeks went over their hours budget.}}",
+      "findOverCost": "{count, plural, one {# week went over its cost budget.} other {# weeks went over their cost budget.}}",
+      "findNoBudget": "{count, plural, one {# week has no budget set.} other {# weeks have no budget set.}}",
+      "findNoCost": "Costs are not shown: they need pay permission and the two-step sign-in.",
+      "findNone": "No problems: every week with a budget stayed within it.",
+      "footnoteNoCost": "Costs are left out: they need pay permission and the two-step sign-in.",
+      "fig": {
+        "hours": "Rota hours",
+        "budget": "Hours budget",
+        "overHours": "Weeks over hours",
+        "cost": "Rota cost",
+        "overCost": "Weeks over cost"
+      },
+      "col": {
+        "week": "Week",
+        "rotaHours": "Rota hours",
+        "hoursBudget": "Hours budget",
+        "hoursDiff": "Difference (hours)",
+        "rotaCost": "Rota cost",
+        "costBudget": "Cost budget",
+        "costDiff": "Difference (cost)",
+        "result": "Result"
+      },
+      "g": {
+        "rotaHours": "Hours of every shift on the rota, less planned breaks.",
+        "budget": "The weekly budget set on the rota for the property.",
+        "diff": "Rota hours less the budget; above zero means over budget.",
+        "rotaCost": "Hourly pay for the shifts on the rota (salaried staff are not included)."
       }
     }
   }

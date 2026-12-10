@@ -4,7 +4,7 @@ do $t$
 declare
   ua uuid := gen_random_uuid(); us uuid := gen_random_uuid(); ub uuid := gen_random_uuid();
   sfx text := substr(md5(random()::text), 1, 8);
-  org_a uuid; org_b uuid; loc uuid; loc_b uuid; n int; ok boolean; passed int := 0; rec record;
+  org_a uuid; org_b uuid; loc uuid; loc_b uuid; n int; ok boolean; v text; passed int := 0; rec record;
   c_a1 text := json_build_object('sub', ua, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_a2 text := json_build_object('sub', ua, 'role', 'authenticated', 'aal', 'aal2')::text;
   c_s text := json_build_object('sub', us, 'role', 'authenticated', 'aal', 'aal1')::text;
@@ -228,6 +228,48 @@ begin
   if n <> 1 then raise exception 'EXPORT AUDIT TEST FAILED: E10 workforce not recorded'; end if;
   passed := passed + 1;
 
-  raise exception 'EXPORT AUDIT TESTS PASSED (%/10)', passed;
+  -- Reports stage 2 (10/12/2026): seven more report kinds
+  insert into public.organisation_modules (organisation_id, module_key)
+  select org_a, m from unnest(array['maintenance','audits','housekeeping','events','stock']) m
+  on conflict do nothing;
+  update public.organisation_modules set disabled_at = null
+   where organisation_id = org_a and module_key in ('maintenance','audits','housekeeping','events','stock','rota');
+
+  -- E11 An owner's downloads of each new report kind are recorded
+  perform set_config('request.jwt.claims', c_a1, true);
+  set local role authenticated;
+  perform public.log_export(org_a, k, jsonb_build_object('from', '2026-11-01', 'to', '2026-11-30', 'format', 'xlsx', 'rows', 1))
+  from unnest(array['maintenance','audits','housekeeping','events','stock','leave','labour_budget']) k;
+  reset role;
+  select count(distinct changes ->> 'kind') into n from public.audit_logs
+   where organisation_id = org_a and entity_type = 'export'
+     and changes ->> 'kind' in ('maintenance','audits','housekeeping','events','stock','leave','labour_budget');
+  if n <> 7 then raise exception 'EXPORT AUDIT TEST FAILED: E11 % of 7 new kinds recorded', n; end if;
+  passed := passed + 1;
+
+  -- E12 Someone with time.manage only cannot record any of the new kinds
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  foreach v in array array['maintenance','audits','housekeeping','events','stock','leave','labour_budget'] loop
+    ok := false;
+    begin perform public.log_export(org_a, v, '{}'::jsonb);
+    exception when insufficient_privilege then ok := true; end;
+    if not ok then raise exception 'EXPORT AUDIT TEST FAILED: E12 % logged without its permission', v; end if;
+  end loop;
+  reset role;
+  passed := passed + 1;
+
+  -- E13 A new kind is refused when its module is switched off
+  update public.organisation_modules set disabled_at = now() where organisation_id = org_a and module_key = 'maintenance';
+  perform set_config('request.jwt.claims', c_a1, true);
+  set local role authenticated;
+  ok := false;
+  begin perform public.log_export(org_a, 'maintenance', '{}'::jsonb);
+  exception when insufficient_privilege then ok := true; end;
+  if not ok then raise exception 'EXPORT AUDIT TEST FAILED: E13 maintenance logged with the module off'; end if;
+  reset role;
+  passed := passed + 1;
+
+  raise exception 'EXPORT AUDIT TESTS PASSED (%/13)', passed;
 end
 $t$;

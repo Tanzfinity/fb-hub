@@ -10,7 +10,14 @@ export type ExportKind =
   | "operations"
   | "allergens"
   | "workforce"
-  | "labour_cost";
+  | "labour_cost"
+  | "maintenance"
+  | "audits"
+  | "housekeeping"
+  | "events"
+  | "stock"
+  | "leave"
+  | "labour_budget";
 
 /**
  * Records a download in the audit log: who, what, which week or period and
