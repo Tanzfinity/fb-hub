@@ -51,8 +51,8 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [x] Budgets: salaried staff costed by the hour; salary in the payroll export (Claude): done 10/12/2026 (live).
 - [ ] Leave: document uploads (Claude)
 - [ ] Allergens: customer requirements, menus, PPDS labels, free-from claims (Claude)
-- [x] Food safety: HACCP plan builder (Claude): done 10/12/2026 (built and tested; live database pending owner approval).
-- [x] Food safety: supplier approval (Claude): done 10/12/2026 (built and tested; live database pending owner approval).
+- [x] Food safety: HACCP plan builder (Claude): done 10/12/2026 (built and tested; live database updated 10/12/2026).
+- [x] Food safety: supplier approval (Claude): done 10/12/2026 (built and tested; live database updated 10/12/2026).
 - [ ] Food safety: probe and sensor integrations (Both): Paid hardware.
 - [ ] Stock: till link and purchase orders (Claude)
 - [ ] Events: online enquiries, contracts, invoices, calendar view (Claude)
