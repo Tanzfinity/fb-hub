@@ -1,6 +1,6 @@
 -- Taventra Hub · AI readiness sweep (plan 2026-12-10): the ten new read tools in the AI Core
 -- catalogue (T1-T3) and the business events the modules emit for the AI Core (E1-E13 operations,
--- E14-E23 allergens, functions, rooms, PMS, certificates and timesheets).
+-- E14-E23 allergens, functions, rooms, PMS, certificates and timesheets; E24-E25 fixes).
 -- Self-rolling-back. success → "AI READINESS TESTS PASSED (n/n)". Development database only.
 do $t$
 declare
@@ -12,12 +12,13 @@ declare
   tpl uuid; ver uuid; run uuid; job uuid; item uuid; stt uuid; brf_k uuid; brf_r uuid; hov uuid;
   doc uuid; sv uuid;
   rec uuid; adv uuid; evt uuid; rt uuid; room uuid; conn uuid; cert uuid; te uuid; n2 int;
+  cert_a uuid; cert_b uuid; n3 int;
   new_kinds constant text[] := array['audit.submitted', 'audit.approved', 'maintenance.job_reported',
     'maintenance.job_fixed', 'stock.below_reorder', 'stocktake.approved', 'briefing.published',
     'handover.submitted', 'sop.version_published'];
   more_kinds constant text[] := array['allergen.dish_approved', 'event.confirmed', 'event.cancelled',
     'room.inspected', 'pms.sync_failed', 'certificate.expiring', 'timesheet.approved'];
-  n int; ok boolean; npass int := 0; total constant int := 26;
+  n int; ok boolean; npass int := 0; total constant int := 28;
   c_o text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_s text := json_build_object('sub', us, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_b text := json_build_object('sub', ub, 'role', 'authenticated', 'aal', 'aal1')::text;
@@ -417,6 +418,34 @@ begin
         n_owner, seen, n_team, n_b, n_off;
     end if;
   end;
+  npass := npass + 1;
+
+  -- E24 An approval cannot be cleared (approved timesheets are final), so timesheet.approved is
+  -- recorded once per timesheet
+  ok := false;
+  begin
+    update public.time_entries set status = 'completed', approved_at = null, approved_by = null where id = te;
+  exception when raise_exception then ok := true; end;
+  select count(*) into n from public.business_events where kind = 'timesheet.approved' and entity_id = te;
+  if not ok or n <> 1 then
+    raise exception 'AI READINESS TEST FAILED: E24 approval cleared=% , % timesheet.approved events', not ok, n;
+  end if;
+  npass := npass + 1;
+
+  -- E25 The sweep works in batches: with a limit of 1 it tells about the soonest expiry first,
+  -- the next run the next one, then nothing
+  insert into public.certificates (organisation_id, membership_id, name, expires_on)
+  values (org_a, ms, 'Manual handling', current_date + 5) returning id into cert_a;
+  insert into public.certificates (organisation_id, membership_id, name, expires_on)
+  values (org_a, ms, 'Fire marshal', current_date + 6) returning id into cert_b;
+  n := private.certificate_expiry_sweep(1);
+  select count(*) into n2 from public.business_events where kind = 'certificate.expiring' and entity_id = cert_a;
+  ok := n = 1 and n2 = 1;
+  n := private.certificate_expiry_sweep(1);
+  select count(*) into n2 from public.business_events where kind = 'certificate.expiring' and entity_id = cert_b;
+  ok := ok and n = 1 and n2 = 1;
+  n3 := private.certificate_expiry_sweep(1);
+  if not ok or n3 <> 0 then raise exception 'AI READINESS TEST FAILED: E25 batched sweep (last run sent %)', n3; end if;
   npass := npass + 1;
 
   raise exception 'AI READINESS TESTS PASSED (%/%)', npass, total;
