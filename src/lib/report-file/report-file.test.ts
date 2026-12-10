@@ -165,3 +165,43 @@ describe("sectionFrom", () => {
     expect(s.heading).toBe("People");
   });
 });
+
+describe("toPdfBytes layout", () => {
+  it("fits money in a 22-column payroll table without cutting it", async () => {
+    const { pdfColumnLayout } = await import("./pdf");
+    const { PDFDocument: Doc, StandardFonts } = await import("pdf-lib");
+    const doc = await Doc.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+    const columns = Array.from({ length: 22 }, (_, i) => ({
+      label: i === 1 ? "Name" : `Column heading ${i}`,
+      kind: i < 2 ? ("text" as const) : ("pence" as const),
+    }));
+    const rows = [Array.from({ length: 22 }, (_, i) => (i < 2 ? "Amelia Roberts" : 207812))];
+    const layout = pdfColumnLayout({ columns, rows }, font, bold, 769.89);
+    const total = layout.widths.reduce((a, b) => a + b, 0);
+    expect(total).toBeLessThanOrEqual(769.9);
+    for (let i = 2; i < 22; i++) {
+      expect(font.widthOfTextAtSize("£2,078.12", layout.size) + 6).toBeLessThanOrEqual(
+        layout.widths[i] + 0.01,
+      );
+    }
+    expect(layout.headerLines.every((l) => l.length <= 2)).toBe(true);
+  });
+
+  it("keeps a short heading whole above a narrow number column", async () => {
+    const { pdfColumnLayout } = await import("./pdf");
+    const { PDFDocument: Doc, StandardFonts } = await import("pdf-lib");
+    const doc = await Doc.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+    const columns = [
+      { label: "Date" },
+      { label: "Due", kind: "number" as const },
+      { label: "Completed", kind: "number" as const },
+    ];
+    const layout = pdfColumnLayout({ columns, rows: [["01/12/2026", 14, 13]] }, font, bold, 523.28);
+    expect(layout.headerLines[1]).toEqual(["Due"]);
+    expect(layout.headerLines[2]).toEqual(["Completed"]);
+  });
+});

@@ -31,9 +31,11 @@ export function pdfSafe(text: string): string {
 
 const A4: [number, number] = [595.28, 841.89];
 const MARGIN = 36;
-const BODY = 8;
-const HEAD = 7.5;
-const ROW_H = 13;
+const SIZES = [8, 7, 6.5, 6];
+const PAD = 6;
+/** Tolerance for float error when a column is exactly as wide as its text. */
+const EPS = 0.01;
+const TEXT_CAP = 160;
 const GREY = rgb(0.94, 0.95, 0.96);
 const INK = rgb(0.08, 0.15, 0.24);
 const MUTED = rgb(0.35, 0.4, 0.46);
@@ -41,15 +43,102 @@ const RULE = rgb(0.85, 0.87, 0.9);
 
 /** Cut text with "…" so it fits the width. */
 function fit(text: string, font: PDFFont, size: number, width: number): string {
-  if (font.widthOfTextAtSize(text, size) <= width) return text;
+  if (font.widthOfTextAtSize(text, size) <= width + EPS) return text;
   let lo = 0;
   let hi = text.length;
   while (lo < hi) {
     const mid = Math.ceil((lo + hi) / 2);
-    if (font.widthOfTextAtSize(text.slice(0, mid) + "…", size) <= width) lo = mid;
+    if (font.widthOfTextAtSize(text.slice(0, mid) + "…", size) <= width + EPS) lo = mid;
     else hi = mid - 1;
   }
   return lo > 0 ? text.slice(0, lo) + "…" : "";
+}
+
+type Layout = { size: number; headSize: number; widths: number[]; headerLines: string[][] };
+
+/** Lines of a header label within a width: at most two, the second cut with "…". */
+function wrap(label: string, font: PDFFont, size: number, width: number): string[] {
+  const words = pdfSafe(label).split(" ").filter(Boolean);
+  const lines: string[] = [];
+  let line = "";
+  for (const w of words) {
+    const next = line ? `${line} ${w}` : w;
+    if (!line || font.widthOfTextAtSize(next, size) <= width + EPS) line = next;
+    else {
+      lines.push(line);
+      line = w;
+    }
+  }
+  if (line) lines.push(line);
+  if (lines.length <= 2) return lines.map((l) => fit(l, font, size, width));
+  return [fit(lines[0], font, size, width), fit(lines.slice(1).join(" "), font, size, width)];
+}
+
+/**
+ * Column widths sized from the content (first 300 rows) and the longest word of each
+ * header, stepping the font down from 8 pt to 6 pt for wide tables so figures are not cut.
+ * Spare width goes to text columns by their relative width; text that still does not fit
+ * is cut with "…", figures only as a last resort.
+ */
+export function pdfColumnLayout(
+  s: Pick<Section, "columns" | "rows">,
+  font: PDFFont,
+  bold: PDFFont,
+  usable: number,
+): Layout {
+  const sample = s.rows.slice(0, 300);
+  const isText = s.columns.map((c) => !c.kind || c.kind === "text");
+  let size = SIZES[0];
+  let need: number[] = [];
+  let headMin: number[] = [];
+  for (const candidate of SIZES) {
+    size = candidate;
+    const head = size - 0.5;
+    headMin = s.columns.map(
+      (c) =>
+        Math.max(
+          0,
+          ...pdfSafe(c.label)
+            .split(" ")
+            .map((w) => bold.widthOfTextAtSize(w, head)),
+        ) + PAD,
+    );
+    need = s.columns.map((c, j) => {
+      const content =
+        Math.max(
+          0,
+          ...sample.map((row) =>
+            font.widthOfTextAtSize(pdfSafe(displayCell(row[j] ?? null, c.kind)), size),
+          ),
+        ) + PAD;
+      return Math.max(isText[j] ? Math.min(content, TEXT_CAP) : content, headMin[j]);
+    });
+    if (need.reduce((a, b) => a + b, 0) <= usable) break;
+  }
+  let widths = [...need];
+  const total = widths.reduce((a, b) => a + b, 0);
+  if (total <= usable) {
+    const flex = s.columns.map((c, j) => (isText[j] ? (c.width ?? 1) : 0));
+    const shares = flex.some((f) => f > 0) ? flex : s.columns.map((c) => c.width ?? 1);
+    const sum = shares.reduce((a, b) => a + b, 0) || 1;
+    widths = widths.map((w, j) => w + ((usable - total) * shares[j]) / sum);
+  } else {
+    // Too wide even at 6 pt: shrink text columns first (not below 40 pt), then everything.
+    const over = total - usable;
+    const room = widths.map((w, j) => (isText[j] ? Math.max(0, w - 40) : 0));
+    const roomSum = room.reduce((a, b) => a + b, 0);
+    const cut = Math.min(over, roomSum);
+    widths = widths.map((w, j) => (roomSum ? w - (cut * room[j]) / roomSum : w));
+    const now = widths.reduce((a, b) => a + b, 0);
+    if (now > usable) widths = widths.map((w) => (w * usable) / now);
+  }
+  const headSize = size - 0.5;
+  return {
+    size,
+    headSize,
+    widths,
+    headerLines: s.columns.map((c, j) => wrap(c.label, bold, headSize, widths[j] - PAD)),
+  };
 }
 
 /**
@@ -95,39 +184,47 @@ export async function toPdfBytes(r: ReportFile): Promise<Uint8Array> {
   };
 
   const drawSection = (s: Section) => {
-    const shares = s.columns.map((c) => c.width ?? 1);
-    const total = shares.reduce((a, b) => a + b, 0) || 1;
-    const widths = shares.map((w) => (w / total) * usable);
-    const right = s.columns.map(
-      (c) => c.kind === "number" || c.kind === "pence" || c.kind === "percent",
-    );
-    const header = () => {
-      page.drawRectangle({ x: MARGIN, y: y - 4, width: usable, height: ROW_H, color: GREY });
-      let x = MARGIN;
-      s.columns.forEach((c, j) => {
-        const label = fit(pdfSafe(c.label), bold, HEAD, widths[j] - 6);
-        const w = bold.widthOfTextAtSize(label, HEAD);
-        page.drawText(label, {
-          x: right[j] ? x + widths[j] - 3 - w : x + 3,
-          y,
-          size: HEAD,
-          font: bold,
-          color: INK,
-        });
-        x += widths[j];
-      });
-      y -= ROW_H;
-    };
-    if (y - ROW_H * 3 < bottom) newPage();
+    if (y - 40 < bottom) newPage();
     if (s.heading) {
       text(s.heading, MARGIN, bold, 11);
       y -= 16;
     }
     if (!s.columns.length) return;
+    const { size: body, headSize, widths, headerLines } = pdfColumnLayout(s, font, bold, usable);
+    const rowH = body + 5;
+    const lines = Math.max(1, ...headerLines.map((l) => l.length));
+    const headH = lines * (headSize + 2) + 4;
+    const right = s.columns.map(
+      (c) => c.kind === "number" || c.kind === "pence" || c.kind === "percent",
+    );
+    const header = () => {
+      page.drawRectangle({
+        x: MARGIN,
+        y: y - headH + headSize + 1,
+        width: usable,
+        height: headH,
+        color: GREY,
+      });
+      let x = MARGIN;
+      s.columns.forEach((_, j) => {
+        headerLines[j].forEach((line, k) => {
+          const w = bold.widthOfTextAtSize(line, headSize);
+          page.drawText(line, {
+            x: right[j] ? x + widths[j] - PAD / 2 - w : x + PAD / 2,
+            y: y - k * (headSize + 2),
+            size: headSize,
+            font: bold,
+            color: INK,
+          });
+        });
+        x += widths[j];
+      });
+      y -= headH + 2;
+    };
     header();
     if (!s.rows.length && s.empty) {
-      text(s.empty, MARGIN + 3, font, BODY, MUTED);
-      y -= ROW_H;
+      text(s.empty, MARGIN + PAD / 2, font, body, MUTED);
+      y -= rowH;
     }
     for (const row of s.rows) {
       if (y < bottom) {
@@ -136,13 +233,18 @@ export async function toPdfBytes(r: ReportFile): Promise<Uint8Array> {
       }
       let x = MARGIN;
       s.columns.forEach((c, j) => {
-        const value = fit(pdfSafe(displayCell(row[j] ?? null, c.kind)), font, BODY, widths[j] - 6);
+        const value = fit(
+          pdfSafe(displayCell(row[j] ?? null, c.kind)),
+          font,
+          body,
+          widths[j] - PAD,
+        );
         if (value) {
-          const w = font.widthOfTextAtSize(value, BODY);
+          const w = font.widthOfTextAtSize(value, body);
           page.drawText(value, {
-            x: right[j] ? x + widths[j] - 3 - w : x + 3,
+            x: right[j] ? x + widths[j] - PAD / 2 - w : x + PAD / 2,
             y,
-            size: BODY,
+            size: body,
             font,
             color: INK,
           });
@@ -155,7 +257,7 @@ export async function toPdfBytes(r: ReportFile): Promise<Uint8Array> {
         thickness: 0.4,
         color: RULE,
       });
-      y -= ROW_H;
+      y -= rowH;
     }
     y -= 12;
   };
