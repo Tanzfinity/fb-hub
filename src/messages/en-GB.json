@@ -2373,7 +2373,8 @@
       "cleaning": "Cleaning tasks done and missed.",
       "corrective-actions": "What went wrong and how it was fixed.",
       "leave-sickness": "Holiday taken, sickness and unauthorised absence.",
-      "labour-budget": "Hours and cost against the budget."
+      "labour-budget": "Hours and cost against the budget.",
+      "haccp-suppliers": "HACCP plans, critical control point monitoring and supplier approval."
     },
     "usesPeriod": "Uses the period",
     "usesNow": "As it stands today"
@@ -5511,7 +5512,10 @@
       "none": "Nothing recorded in this period.",
       "resolvedOn": "Resolved {when}",
       "stillOpen": "Still open",
-      "generated": "Printed from Taventra Hub on {when}."
+      "generated": "Printed from Taventra Hub on {when}.",
+      "haccpHeading": "HACCP plan",
+      "haccpOpen": "Open the printable plan",
+      "haccpNone": "No HACCP plan has been published for this property."
     },
     "errors": {
       "reading": "Enter a temperature in °C, for example 3.5 or −18.",
@@ -9341,7 +9345,8 @@
       "cleaning": "Cleaning",
       "corrective-actions": "Corrective actions",
       "leave-sickness": "Leave and sickness",
-      "labour-budget": "Labour against budget"
+      "labour-budget": "Labour against budget",
+      "haccp-suppliers": "HACCP and suppliers"
     },
     "timesheets": {
       "title": "Timesheets report",
@@ -10301,6 +10306,69 @@
         "budget": "The weekly budget set on the rota for the property.",
         "diff": "Rota hours less the budget; above zero means over budget.",
         "rotaCost": "Hourly pay for the shifts on the rota (salaried staff are not included)."
+      }
+    },
+    "haccp": {
+      "title": "HACCP and suppliers report",
+      "about": "Each property's published HACCP plan and its review date, how each critical control point was monitored in the period, where every supplier stands, and deliveries taken from suppliers that were not approved. Problems are in red. This report shows your own records; it does not confirm that your business is compliant.",
+      "plansHeading": "HACCP plans",
+      "ccpHeading": "Critical control point monitoring",
+      "suppliersHeading": "Suppliers",
+      "deliveriesHeading": "Deliveries from suppliers not approved",
+      "emptyPlans": "No properties in this report.",
+      "emptyCcps": "No critical control points in the published plans.",
+      "emptySuppliers": "No suppliers on the list.",
+      "emptyDeliveries": "No deliveries were taken from suppliers that were not approved.",
+      "versionCell": "Version {version}",
+      "noPlan": "No plan published",
+      "docsExpired": "{count, plural, one {# document expired} other {# documents expired}}",
+      "docsExpiring": "{count, plural, one {# expiring within 30 days} other {# expiring within 30 days}}",
+      "docsOk": "Up to date",
+      "status": {
+        "not_assessed": "Not assessed",
+        "approved": "Approved",
+        "conditional": "Approved with conditions",
+        "suspended": "Suspended"
+      },
+      "col": {
+        "version": "Plan",
+        "published": "Published",
+        "reviewDue": "Review due",
+        "ccps": "Critical control points",
+        "problems": "Monitoring problems",
+        "step": "Step",
+        "limit": "Critical limit",
+        "expected": "Records expected",
+        "recorded": "Records made",
+        "outOfRange": "Out of range",
+        "missedCleaning": "Cleaning missed",
+        "rejected": "Deliveries rejected",
+        "supplier": "Supplier",
+        "status": "Status",
+        "documents": "Documents",
+        "date": "Date",
+        "statusAtDelivery": "Status at delivery",
+        "reason": "Reason given"
+      },
+      "fig": {
+        "plans": "Published plans",
+        "noPlan": "Properties without a plan",
+        "monitoring": "Monitoring problems",
+        "unapproved": "Deliveries not approved"
+      },
+      "findNoPlan": "{count, plural, one {# property has} other {# properties have}} no published HACCP plan.",
+      "findOverdue": "{count, plural, one {# plan is} other {# plans are}} past the review date.",
+      "findMonitoring": "{count, plural, one {# monitoring problem was} other {# monitoring problems were}} found: missing records, readings out of range, cleaning missed or deliveries rejected.",
+      "findSuppliers": "{count, plural, one {# supplier needs} other {# suppliers need}} attention: not assessed, suspended, review overdue or documents expired.",
+      "findUnapproved": "{count, plural, one {# delivery was} other {# deliveries were}} taken from a supplier that was not approved.",
+      "findNone": "No problems found in this period.",
+      "g": {
+        "ccpTerm": "Critical control point",
+        "ccp": "A step where a check is essential to prevent or remove a food safety hazard, or reduce it to a safe level.",
+        "limitTerm": "Critical limit",
+        "limit": "The value that separates safe from unsafe at a critical control point, for example a core temperature of at least 75°C.",
+        "unapprovedTerm": "Not approved",
+        "unapproved": "The supplier was not assessed, was suspended, or had an expired document when the delivery was recorded."
       }
     }
   }

@@ -60,6 +60,7 @@ const ICONS: Record<string, LucideIcon> = {
   stock: Package,
   "temperature-log": Thermometer,
   "delivery-checks": Truck,
+  "haccp-suppliers": ShieldCheck,
   cleaning: SprayCan,
   "corrective-actions": ShieldAlert,
   "leave-sickness": CalendarOff,

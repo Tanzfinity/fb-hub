@@ -146,6 +146,15 @@ export const REPORTS: ReportDef[] = [
     build: async (c) => (await import("./food-detail")).buildDeliveryChecks(c),
   },
   {
+    key: "haccp-suppliers",
+    group: "foodSafety",
+    exportKind: "haccp",
+    usesPeriod: true,
+    allowed: (ws) =>
+      mod(ws, "food_safety") && (can(ws, "food_safety.record") || can(ws, "food_safety.manage")),
+    build: async (c) => (await import("./haccp")).buildHaccpSuppliers(c),
+  },
+  {
     key: "cleaning",
     group: "foodSafety",
     exportKind: "operations",

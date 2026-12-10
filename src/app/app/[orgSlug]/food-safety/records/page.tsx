@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, Badge } from "@/components/ui/feedback";
 import { Input, Label } from "@/components/ui/form-controls";
+import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -106,6 +107,7 @@ export default async function FoodSafetyRecordsPage({
     { data: actions },
     { data: signoffPhotos },
     retention,
+    { data: haccp },
   ] = await Promise.all([
     supabase
       .from("fs_equipment")
@@ -187,6 +189,13 @@ export default async function FoodSafetyRecordsPage({
     canOwn && retentionMonths
       ? supabase.rpc("fs_purge_expired", { p_org: org, p_dry_run: true })
       : Promise.resolve({ data: null }),
+    supabase
+      .from("fs_haccp_versions")
+      .select("plan_id, version_no, published_at, review_due_on")
+      .eq("organisation_id", org)
+      .eq("location_id", current.id)
+      .eq("status", "published")
+      .maybeSingle(),
   ]);
   const signoffPhoto = new Map((signoffPhotos ?? []).map((p) => [p.id, p.photo_path]));
   const cleaning = (schedule ?? [])
@@ -250,6 +259,39 @@ export default async function FoodSafetyRecordsPage({
         })}
       </p>
       <Alert tone="info">{t("records.disclaimer")}</Alert>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("records.haccpHeading")}</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-2 text-sm">
+          {haccp ? (
+            <>
+              <p>
+                {t("haccp.versionLine", {
+                  version: haccp.version_no,
+                  date: formatDate(haccp.published_at?.slice(0, 10) ?? null),
+                })}
+                {" · "}
+                {t("haccp.reviewBy", { date: formatDate(haccp.review_due_on) })}
+                {haccp.review_due_on && haccp.review_due_on < londonToday() ? (
+                  <Badge tone="overdue" className="ms-2">
+                    {t("haccp.overdue")}
+                  </Badge>
+                ) : null}
+              </p>
+              <Link
+                href={`/app/${ws.organisation.slug}/food-safety/haccp/${haccp.plan_id}/v/${haccp.version_no}`}
+                className="text-accent-text inline-flex min-h-11 items-center self-start font-bold print:hidden"
+              >
+                {t("records.haccpOpen")}
+              </Link>
+            </>
+          ) : (
+            <p className="text-danger font-bold">{t("records.haccpNone")}</p>
+          )}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>
