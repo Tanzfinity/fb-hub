@@ -40,7 +40,7 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 
 ## Deferred features
 
-- [x] HR: staff documents (Claude): done 10/12/2026: right-to-work copies, contracts and other documents on the person's profile, HR managers only (two-step sign-in), logged; automatic deletion at the end of retention; "check again" reminders (built and tested; not yet on the live database).
+- [x] HR: staff documents (Claude): done 10/12/2026: right-to-work copies, contracts and other documents on the person's profile, HR managers only (two-step sign-in), logged; automatic deletion at the end of retention; "check again" reminders (live 10/12/2026: migrations applied, `storage-purge` Edge Function deployed).
 - [ ] HR: tips (Claude)
 - [x] HR: minimum-wage age checks (Claude): payroll export blocked when an hourly rate is below the minimum for the person's age; warnings when the date of birth or apprenticeship start is missing; on the live database 09/12/2026.
 - [x] Rota: young-worker checks, day timeline with split shifts, quick break editing (Claude): under-18 checks from age bands (no dates of birth shown), day view with one row per person and add-another-shift, phone agenda, timesheet break stepper; on the live database 09/12/2026.
