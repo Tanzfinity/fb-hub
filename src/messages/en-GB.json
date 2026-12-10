@@ -5378,7 +5378,10 @@
         "outcome": "Outcome",
         "issue": "What was wrong?",
         "issueHint": "Needed if you reject the delivery or accept it with an issue.",
-        "issueOptional": "if accepted"
+        "issueOptional": "if accepted",
+        "supplierPick": "Supplier",
+        "supplierNew": "Supplier name",
+        "unapprovedReason": "Why are you taking this delivery?"
       },
       "yes": "Yes",
       "no": "No",
@@ -5393,7 +5396,16 @@
       "chilledShort": "Chilled {reading}",
       "frozenShort": "Frozen {reading}",
       "packagingShort": "Packaging",
-      "datesShort": "Dates"
+      "datesShort": "Dates",
+      "supplierChoose": "Choose a supplier",
+      "supplierOther": "Not on the list: type a name",
+      "unapprovedWarning": "{name} is {status} on your supplier list. You can still record this delivery, but say why you are taking it.",
+      "expiredWarning": "{name} has an expired document on your supplier list. You can still record this delivery, but say why you are taking it.",
+      "newWarning": "This supplier is not on your list yet. It will be added as not assessed. Say why you are taking this delivery.",
+      "newRecorderHint": "Not on the supplier list. A Food safety manager can add and assess it.",
+      "statusSuffix": "{name} ({status})",
+      "docExpiredShort": "document expired",
+      "unapprovedShort": "Supplier {status} at the time. Reason: {reason}"
     },
     "cleaning": {
       "title": "Cleaning",
@@ -5508,7 +5520,9 @@
       "taskTitle": "Enter the task (2 to 120 characters) and how often.",
       "equipmentName": "Enter a name (2 to 80 characters) and a type.",
       "limits": "Set at least one limit.",
-      "limitsOrder": "The lowest limit must be below the highest."
+      "limitsOrder": "The lowest limit must be below the highest.",
+      "unapprovedReason": "This supplier is not approved. Say why you are taking the delivery (at least 3 characters).",
+      "supplierPick": "Choose a supplier, or type the name of one not on the list."
     },
     "photo": {
       "label": "Photo",
@@ -9691,7 +9705,7 @@
     },
     "deliveries": {
       "title": "Delivery checks report",
-      "about": "Each delivery checked in the period: supplier, temperatures, packaging, dates and whether it was accepted or rejected.",
+      "about": "Each delivery checked in the period: supplier and its approval status, temperatures, packaging, dates and whether it was accepted or rejected.",
       "heading": "Deliveries",
       "empty": "No delivery checks in this period.",
       "ok": "OK",
@@ -9715,6 +9729,7 @@
       "col": {
         "received": "Received",
         "supplier": "Supplier",
+        "supplierStatus": "Supplier status",
         "items": "Items",
         "chilled": "Chilled",
         "frozen": "Frozen",
@@ -9727,8 +9742,18 @@
       "g": {
         "accepted": "The delivery passed its checks.",
         "withIssue": "Taken in, but something was wrong; the issue says what.",
-        "rejected": "Sent back to the supplier."
-      }
+        "rejected": "Sent back to the supplier.",
+        "unapproved": "A supplier not approved at the time (not assessed, suspended or with an expired document). The reason staff gave is shown."
+      },
+      "supplierStatus": {
+        "not_assessed": "Not assessed",
+        "approved": "Approved",
+        "conditional": "Conditional",
+        "suspended": "Suspended"
+      },
+      "unapprovedCell": "{status}. Reason: {reason}",
+      "findUnapproved": "{count, plural, one {# delivery came from a supplier you have not approved.} other {# deliveries came from suppliers you have not approved.}}",
+      "unapprovedTerm": "Supplier not approved"
     },
     "cleaning": {
       "title": "Cleaning report",

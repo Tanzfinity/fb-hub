@@ -12,13 +12,18 @@ import { Field, Input } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { formatDateTime } from "@/core/time";
+import { formatDateTime, londonToday } from "@/core/time";
 import { recordDelivery } from "@/modules/food-safety/actions";
+import {
+  DeliverySupplierField,
+  type DeliverySupplierOption,
+} from "@/modules/food-safety/components/delivery-supplier-field";
 import { OutcomeFields } from "@/modules/food-safety/components/outcome-fields";
 import { PhotoField } from "@/modules/food-safety/components/photo-field";
 import { PhotoLink } from "@/modules/food-safety/components/photo-link";
 import { loadNames, signPhotos } from "@/modules/food-safety/data";
 import { formatCelsius } from "@/modules/food-safety/format";
+import { loadDeliverySuppliers } from "@/modules/food-safety/suppliers/data";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("foodSafety");
@@ -62,15 +67,21 @@ export default async function DeliveriesPage({
   }
 
   const supabase = await createClient();
-  const { data: deliveries } = await supabase
-    .from("fs_deliveries")
-    .select(
-      "id, supplier_name, items, invoice_ref, chilled_temp_c, frozen_temp_c, packaging_ok, dates_ok, outcome, issue, recorded_by, recorded_at, photo_path",
-    )
-    .eq("organisation_id", ws.organisation.id)
-    .eq("location_id", current.id)
-    .order("recorded_at", { ascending: false })
-    .limit(30);
+  const today = londonToday();
+  const [{ data: deliveries }, supplierOptions] = await Promise.all([
+    supabase
+      .from("fs_deliveries")
+      .select(
+        "id, supplier_name, items, invoice_ref, chilled_temp_c, frozen_temp_c, packaging_ok, dates_ok, outcome, issue, recorded_by, recorded_at, photo_path, supplier_status_at_delivery, unapproved_reason",
+      )
+      .eq("organisation_id", ws.organisation.id)
+      .eq("location_id", current.id)
+      .order("recorded_at", { ascending: false })
+      .limit(30),
+    canRecord
+      ? loadDeliverySuppliers(supabase, ws.organisation.id)
+      : Promise.resolve([] as DeliverySupplierOption[]),
+  ]);
   const [names, photos] = await Promise.all([
     loadNames(
       supabase,
@@ -100,18 +111,18 @@ export default async function DeliveriesPage({
               <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
               <input type="hidden" name="locationId" value={current.id} />
               <ClientIdField />
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field id="delivery-supplier" label={t("deliveries.fields.supplier")}>
-                  <Input name="supplierName" required minLength={2} maxLength={120} />
-                </Field>
-                <Field
-                  id="delivery-invoice"
-                  label={t("deliveries.fields.invoice")}
-                  optionalLabel={t("optional")}
-                >
-                  <Input name="invoiceRef" maxLength={60} />
-                </Field>
-              </div>
+              <DeliverySupplierField
+                suppliers={supplierOptions}
+                today={today}
+                canAddSupplier={can(ws, "food_safety.manage") || can(ws, "stock.manage")}
+              />
+              <Field
+                id="delivery-invoice"
+                label={t("deliveries.fields.invoice")}
+                optionalLabel={t("optional")}
+              >
+                <Input name="invoiceRef" maxLength={60} />
+              </Field>
               <Field
                 id="delivery-items"
                 label={t("deliveries.fields.items")}
@@ -218,6 +229,16 @@ export default async function DeliveriesPage({
                       .join(" · ")}
                   </span>
                   {d.issue ? <span className="text-sm">{d.issue}</span> : null}
+                  {d.unapproved_reason ? (
+                    <span className="text-sm">
+                      {t("deliveries.unapprovedShort", {
+                        status: t(
+                          `suppliers.statuses.${d.supplier_status_at_delivery ?? "not_assessed"}`,
+                        ),
+                        reason: d.unapproved_reason,
+                      })}
+                    </span>
+                  ) : null}
                   <PhotoLink
                     url={d.photo_path ? photos.get(d.photo_path) : undefined}
                     label={t("photo.view")}

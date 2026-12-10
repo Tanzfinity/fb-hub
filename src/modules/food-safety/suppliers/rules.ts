@@ -51,3 +51,16 @@ export function rejectionRate(
   const percent = Math.round((rejected / total) * 100);
   return { percent, red: percent >= REJECTION_RED_PERCENT };
 }
+
+/**
+ * Whether a delivery check from this supplier needs a reason (the database trigger
+ * fs_delivery_supplier_check applies the same rule). No supplier picked: no reason needed.
+ */
+export function deliveryNeedsReason(
+  status: SupplierStatus | null,
+  docs: { expires_on: string | null }[],
+  today: string,
+): boolean {
+  if (status === null) return false;
+  return supplierAttention({ status, review_due_on: null, docs }, today).needsReason;
+}

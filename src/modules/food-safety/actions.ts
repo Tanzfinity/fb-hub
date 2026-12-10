@@ -2,7 +2,14 @@
 
 import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
-import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
+import {
+  ActionError,
+  invalidInput,
+  runAction,
+  throwDbError,
+  type ActionContext,
+} from "@/core/server-action";
+import { can } from "@/core/tenancy";
 import { uuidSchema } from "@/core/schemas";
 import {
   CLEANING_FREQUENCIES,
@@ -102,7 +109,11 @@ export async function saveTemperature(input: TemperatureEntry): Promise<ActionRe
 
 const deliverySchema = z.object({
   locationId: z.uuid(),
-  supplierName: z.string().trim().min(2).max(120),
+  supplierId: z.union([z.literal(""), z.uuid()]).transform((v) => v || null),
+  supplierName: z
+    .union([z.literal(""), z.string().trim().min(2).max(120)])
+    .transform((v) => v || null),
+  unapprovedReason: optionalText(500),
   items: optionalText(500),
   invoiceRef: optionalText(60),
   outcome: z.enum(DELIVERY_OUTCOMES),
@@ -110,11 +121,56 @@ const deliverySchema = z.object({
   photoPath: photoPathSchema,
 });
 
+/** Exact, case-insensitive name match (LIKE wildcards escaped). */
+const exactName = (name: string) => name.replace(/[\\%_]/g, (c) => `\\${c}`);
+
+/**
+ * The supplier a typed name refers to: an existing supplier with that name, else (for people
+ * who can manage suppliers) a new one, not assessed. Others record the name only, as before.
+ */
+async function resolveTypedSupplier(
+  ctx: { ws: ActionContext["ws"]; supabase: ActionContext["supabase"] },
+  name: string,
+): Promise<string | null> {
+  const { ws, supabase } = ctx;
+  const { data: found, error } = await supabase
+    .from("suppliers")
+    .select("id")
+    .eq("organisation_id", ws.organisation.id)
+    .ilike("name", exactName(name))
+    .order("archived_at", { nullsFirst: true })
+    .limit(1)
+    .maybeSingle();
+  if (error) await throwDbError(error);
+  if (found) return found.id;
+  if (!can(ws, "food_safety.manage") && !can(ws, "stock.manage")) return null;
+  const { data: created, error: createError } = await supabase.rpc("st_save_supplier", {
+    p_organisation_id: ws.organisation.id,
+    p_supplier_id: null,
+    p_name: name,
+    p_contact_name: null,
+    p_phone: null,
+    p_email: null,
+    p_account_ref: null,
+    p_order_days: null,
+    p_notes: null,
+  });
+  if (createError) await throwDbError(createError);
+  return (created as string | null) ?? null;
+}
+
+/**
+ * Records a goods-in check. The supplier is picked from the list or typed; a supplier that is
+ * not approved (or has an expired document) needs a reason, which the database checks too
+ * (warn, don't block).
+ */
 export async function recordDelivery(_: ActionResult, fd: FormData) {
   return runAction(fd, RECORD, async ({ ws, supabase, t }) => {
     const parsed = deliverySchema.safeParse({
       locationId: get(fd, "locationId"),
+      supplierId: get(fd, "supplierId"),
       supplierName: get(fd, "supplierName"),
+      unapprovedReason: get(fd, "unapprovedReason"),
       items: get(fd, "items"),
       invoiceRef: get(fd, "invoiceRef"),
       outcome: get(fd, "outcome"),
@@ -126,16 +182,22 @@ export async function recordDelivery(_: ActionResult, fd: FormData) {
       throw new ActionError(field === "supplierName" ? t("errors.supplier") : t("errors.generic"));
     }
     const d = parsed.data;
+    if (!d.supplierId && !d.supplierName) throw new ActionError(t("errors.supplierPick"));
     if (d.outcome !== "accepted" && (!d.issue || d.issue.length < 3)) {
       throw new ActionError(t("errors.issue"));
     }
     const chilled = optionalTemp(fd, "chilledTemp");
     const frozen = optionalTemp(fd, "frozenTemp");
     if (!chilled.ok || !frozen.ok) throw new ActionError(t("errors.reading"));
+    const supplierId =
+      d.supplierId ?? (await resolveTypedSupplier({ ws, supabase }, d.supplierName as string));
     const { error } = await supabase.from("fs_deliveries").insert({
       organisation_id: ws.organisation.id,
       location_id: d.locationId,
-      supplier_name: d.supplierName,
+      // With a supplier picked, the database fills in its current name.
+      supplier_name: d.supplierName ?? "—",
+      supplier_id: supplierId,
+      unapproved_reason: d.unapprovedReason,
       items: d.items,
       invoice_ref: d.invoiceRef,
       chilled_temp_c: chilled.value,
@@ -149,6 +211,9 @@ export async function recordDelivery(_: ActionResult, fd: FormData) {
     });
     if (error) {
       if (isDuplicate(error)) return { message: t("deliveries.recorded") };
+      if (error.code === "P0001" && error.message === "unapproved_reason_required") {
+        throw new ActionError(t("errors.unapprovedReason"));
+      }
       await throwDbError(error);
     }
     return {

@@ -164,3 +164,41 @@ export async function signSupplierDocuments(supabase: Supabase, paths: string[])
       .map((d) => [d.path as string, d.signedUrl]),
   );
 }
+
+/**
+ * Suppliers to pick from on a delivery check, with what the warning needs (status and
+ * document expiry dates). Archived suppliers are left out.
+ */
+export async function loadDeliverySuppliers(supabase: Supabase, orgId: string) {
+  const [suppliers, docs] = await Promise.all([
+    fetchAll((from, to) =>
+      supabase
+        .from("fs_supplier_current")
+        .select("supplier_id, name, status")
+        .eq("organisation_id", orgId)
+        .is("archived_at", null)
+        .order("name")
+        .order("supplier_id")
+        .range(from, to),
+    ),
+    fetchAll((from, to) =>
+      supabase
+        .from("fs_supplier_documents")
+        .select("id, supplier_id, expires_on")
+        .eq("organisation_id", orgId)
+        .not("expires_on", "is", null)
+        .order("id")
+        .range(from, to),
+    ),
+  ]);
+  const docsBy = new Map<string, { expires_on: string | null }[]>();
+  for (const d of docs.data ?? []) {
+    docsBy.set(d.supplier_id, [...(docsBy.get(d.supplier_id) ?? []), { expires_on: d.expires_on }]);
+  }
+  return (suppliers.data ?? []).map((s) => ({
+    id: s.supplier_id,
+    name: s.name,
+    status: s.status,
+    docs: docsBy.get(s.supplier_id) ?? [],
+  }));
+}

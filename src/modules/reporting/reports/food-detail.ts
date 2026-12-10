@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import type { Finding, ReportFile } from "@/lib/report-file/model";
 import type { BuildContext } from "./context";
+import { deliveryCheckRows, type DeliveryCheck } from "./delivery-rows";
 import { cleaningOutcome, cleaningPeriods } from "./due";
 import {
   check,
@@ -128,22 +129,6 @@ export async function buildTemperatureLog(ctx: BuildContext): Promise<ReportFile
   });
 }
 
-type Delivery = {
-  id: string;
-  location_id: string;
-  supplier_name: string;
-  items: string | null;
-  invoice_ref: string | null;
-  chilled_temp_c: number | null;
-  frozen_temp_c: number | null;
-  packaging_ok: boolean | null;
-  dates_ok: boolean | null;
-  outcome: string;
-  issue: string | null;
-  recorded_by: string | null;
-  recorded_at: string;
-};
-
 /** Each delivery checked in the period; rejected or accepted with an issue in red. */
 export async function buildDeliveryChecks(ctx: BuildContext): Promise<ReportFile> {
   const t = await getTranslations("reportScreens.deliveries");
@@ -152,11 +137,11 @@ export async function buildDeliveryChecks(ctx: BuildContext): Promise<ReportFile
   const ids = locationIds(ctx);
   const [res, names] = await Promise.all([
     ids.length
-      ? fetchAll<Delivery>((a, b) =>
+      ? fetchAll<DeliveryCheck>((a, b) =>
           supabase
             .from("fs_deliveries")
             .select(
-              "id, location_id, supplier_name, items, invoice_ref, chilled_temp_c, frozen_temp_c, packaging_ok, dates_ok, outcome, issue, recorded_by, recorded_at",
+              "id, location_id, supplier_name, items, invoice_ref, chilled_temp_c, frozen_temp_c, packaging_ok, dates_ok, outcome, issue, recorded_by, recorded_at, supplier_status_at_delivery, unapproved_reason",
             )
             .eq("organisation_id", ctx.ws.organisation.id)
             .in("location_id", ids)
@@ -166,44 +151,24 @@ export async function buildDeliveryChecks(ctx: BuildContext): Promise<ReportFile
             .order("id")
             .range(a, b),
         )
-      : Promise.resolve({ data: [] as Delivery[], error: null }),
+      : Promise.resolve({ data: [] as DeliveryCheck[], error: null }),
     nameLookup(ctx),
   ]);
   check("delivery checks", res);
-  const yesNo = (v: boolean | null) => (v === null ? "" : v ? t("ok") : t("notOk"));
-  let rejected = 0;
-  let withIssue = 0;
-  const rows: ListRow[] = (res.data ?? []).map((d) => {
-    if (d.outcome === "rejected") rejected++;
-    if (d.outcome === "accepted_with_issue") withIssue++;
-    const bad: number[] = [];
-    if (d.packaging_ok === false) bad.push(5);
-    if (d.dates_ok === false) bad.push(6);
-    if (d.outcome !== "accepted") bad.push(7, 8);
-    return {
-      locationId: d.location_id,
-      cells: [
-        stamp(d.recorded_at),
-        d.supplier_name,
-        [d.items, d.invoice_ref && t("invoice", { ref: d.invoice_ref })]
-          .filter(Boolean)
-          .join(" · "),
-        deg(d.chilled_temp_c),
-        deg(d.frozen_temp_c),
-        yesNo(d.packaging_ok),
-        yesNo(d.dates_ok),
-        t(`outcome.${d.outcome}`),
-        d.issue ?? "",
-        names(d.recorded_by),
-      ],
-      bad: bad.length ? bad : undefined,
-    };
-  });
+  const { rows, rejected, withIssue, unapproved, problemCount } = deliveryCheckRows(
+    res.data ?? [],
+    t as unknown as Parameters<typeof deliveryCheckRows>[1],
+    names,
+    stamp,
+  );
   const total = rows.length;
   const findings: Finding[] = [{ text: t("findTotal", { count: total }) }];
   if (rejected) findings.push({ text: t("findRejected", { count: rejected }), problem: true });
   if (withIssue) findings.push({ text: t("findIssue", { count: withIssue }), problem: true });
-  if (total && !rejected && !withIssue) findings.push({ text: t("findNone") });
+  if (unapproved) {
+    findings.push({ text: t("findUnapproved", { count: unapproved }), problem: true });
+  }
+  if (total && !rejected && !withIssue && !unapproved) findings.push({ text: t("findNone") });
   return listReport(ctx, {
     title: t("title"),
     about: t("about"),
@@ -211,6 +176,7 @@ export async function buildDeliveryChecks(ctx: BuildContext): Promise<ReportFile
       [t("outcome.accepted"), t("g.accepted")],
       [t("outcome.accepted_with_issue"), t("g.withIssue")],
       [t("outcome.rejected"), t("g.rejected")],
+      [t("unapprovedTerm"), t("g.unapproved")],
     ],
     findings,
     figures: [
@@ -225,6 +191,7 @@ export async function buildDeliveryChecks(ctx: BuildContext): Promise<ReportFile
         columns: [
           { label: t("col.received"), width: 1.6 },
           { label: t("col.supplier"), width: 2 },
+          { label: t("col.supplierStatus"), width: 2 },
           { label: t("col.items"), width: 3 },
           { label: t("col.chilled") },
           { label: t("col.frozen") },
@@ -238,7 +205,7 @@ export async function buildDeliveryChecks(ctx: BuildContext): Promise<ReportFile
         empty: t("empty"),
       },
     ],
-    problemCount: rejected + withIssue,
+    problemCount,
   });
 }
 
