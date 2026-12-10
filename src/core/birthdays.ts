@@ -25,3 +25,18 @@ export function upcomingBirthdays<B extends { birth_day: number; birth_month: nu
     .filter((b) => b.on <= end)
     .sort((a, b) => a.on.localeCompare(b.on));
 }
+
+/**
+ * Birthdays of people the caller can name (from their team list), with the name. Anyone not
+ * in it (no longer active, or at a property the caller cannot see) is left out rather than
+ * shown as a date with no name.
+ */
+export function withNames<B extends { membership_id: string }>(
+  rows: B[],
+  names: Map<string, string>,
+): (B & { name: string })[] {
+  return rows.flatMap((b) => {
+    const name = names.get(b.membership_id);
+    return name ? [{ ...b, name }] : [];
+  });
+}

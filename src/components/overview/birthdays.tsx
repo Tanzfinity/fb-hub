@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { Cake } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
-import { upcomingBirthdays } from "@/core/birthdays";
+import { upcomingBirthdays, withNames } from "@/core/birthdays";
 import { listTeam } from "@/core/people";
 import { formatDate, londonToday } from "@/core/time";
 import type { Workspace } from "@/core/tenancy";
@@ -22,10 +22,12 @@ export async function BirthdaysCard({ ws }: { ws: Workspace }) {
     listTeam(ws),
   ]);
   const today = londonToday();
-  const soon = upcomingBirthdays(data ?? [], today, 14);
+  const soon = withNames(
+    upcomingBirthdays(data ?? [], today, 14),
+    new Map(team.map((m) => [m.membershipId, m.name])),
+  );
   if (!soon.length) return null;
   const t = await getTranslations("app.dashboard.birthdays");
-  const name = new Map(team.map((m) => [m.membershipId, m.name]));
   return (
     <Card>
       <CardHeader className="flex-row items-center gap-3">
@@ -38,7 +40,7 @@ export async function BirthdaysCard({ ws }: { ws: Workspace }) {
         <ul className="flex flex-col gap-1">
           {soon.map((b) => (
             <li key={b.membership_id} className="flex justify-between gap-2">
-              <span className="truncate font-semibold">{name.get(b.membership_id) ?? ""}</span>
+              <span className="truncate font-semibold">{b.name}</span>
               <span className="text-muted-foreground">
                 {b.on === today ? t("today") : formatDate(b.on).slice(0, 5)}
               </span>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { upcomingBirthdays } from "./birthdays";
+import { upcomingBirthdays, withNames } from "./birthdays";
 
 describe("upcomingBirthdays", () => {
   it("lists the next fortnight across the year end, soonest first", () => {
@@ -19,5 +19,20 @@ describe("upcomingBirthdays", () => {
     expect(upcomingBirthdays([{ birth_day: 29, birth_month: 2 }], "2027-02-20", 14)[0].on).toBe(
       "2027-02-28",
     );
+  });
+});
+
+describe("withNames", () => {
+  it("keeps only people the caller can name, with their names", () => {
+    const names = new Map([["m1", "Ryan Murphy"]]);
+    expect(
+      withNames(
+        [
+          { membership_id: "m1", on: "2026-12-10" },
+          { membership_id: "m2", on: "2026-12-10" },
+        ],
+        names,
+      ),
+    ).toEqual([{ membership_id: "m1", on: "2026-12-10", name: "Ryan Murphy" }]);
   });
 });

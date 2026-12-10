@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Owner Overview fixes from the owner's check: 10/12/2026
+- Demo: shifts and regular shifts still said "Server" (Who's working today, the rota) because step 28 renamed job titles after the rota was built. The builder now gives each person Waiter or Waitress before anything is created from it; the open wedding shifts and an incident text say Waiter (`private.demo_waiting_title`).
+- Demo: Operational Health showed "No data" for food safety although a week of readings existed, because the builder added the fridges on the day of the rebuild and the score only counts days after equipment was added. New builder step 29 dates the demo's equipment 90 days back. Migration `20261213000300`; applied to live and the demo rebuilt at the owner's request (now 100% food safety, no "Server" anywhere).
+- Birthdays card: a shared birthday of someone the viewer cannot name (not in their team list) showed as a date with no name; such rows are now left out (`withNames`, Vitest).
+- Checked in the browser against live: Overview light and dark, 1440 and 360 px, 0 axe violations, no sideways scrolling, no page errors.
+
 ### Job positions: Waiter and Waitress, and managers choose a person's position: 10/12/2026
 - Owner: front-of-house positions are called Waiter and Waitress, never "Server". New businesses get both in their default list instead of "Waiting Staff"; existing businesses get both added and an unused "Waiting Staff" is archived (migration `20261213000100`, `workspaces_test` WS17).
 - Settings → People → a person now has a **Job position** card: one choice per property they work at, from the business's list. Saved through `assignment_set_job_position` (people.manage, the person's manager only); an archived position stays only while someone still holds it. Moving someone to another department at the same property keeps their position. Vitest for the form checks (`settings/people/positions.test.ts`).
