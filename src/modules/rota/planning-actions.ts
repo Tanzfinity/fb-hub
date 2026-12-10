@@ -6,6 +6,7 @@ import { ActionError, invalidInput, runAction, throwDbError } from "@/core/serve
 import { isoToLondonLocal } from "@/core/time";
 import { weekBounds } from "./week";
 import { LEVELS, RULES } from "./checks";
+import { parseShiftNoticeSettings } from "./shift-notices";
 
 /**
  * Rota planning actions: moving shifts, filling open shifts, templates,
@@ -200,8 +201,14 @@ export async function saveRotaSettings(_: ActionResult, fd: FormData) {
           rolledUpHolidayPay: fd.get("rolledUpHolidayPay") === "on",
           holidayPayPeriod: fd.get("holidayPayPeriod") ?? "monthly",
         });
-      if (!parsed.success) return invalidInput();
+      const notices = parseShiftNoticeSettings({
+        reminderHours: fd.get("reminderHours"),
+        lateAlertMinutes: fd.get("lateAlertMinutes"),
+      });
+      if (!parsed.success || !notices) return invalidInput();
       const values = {
+        reminder_hours: notices.reminderHours,
+        late_alert_minutes: notices.lateAlertMinutes,
         swaps_need_approval: parsed.data.swapsNeedApproval,
         availability_needs_approval: parsed.data.availabilityNeedsApproval,
         leave_year_start_month: parsed.data.leaveYearStartMonth,

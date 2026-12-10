@@ -36,3 +36,22 @@ export async function removeBirthday(_: ActionResult, fd: FormData) {
     return { message: t("removed") };
   });
 }
+
+/** Turns the person's own shift reminders (and "not clocked in" notices) on or off. */
+export async function setShiftReminders(_: ActionResult, fd: FormData) {
+  return runAction(
+    fd,
+    { namespace: "me.shiftReminders", module: "rota" },
+    async ({ ws, supabase, t }) => {
+      const parsed = z.enum(["on", "off"]).safeParse(fd.get("reminders"));
+      if (!parsed.success) return invalidInput();
+      const on = parsed.data === "on";
+      const { error } = await supabase.rpc("set_my_shift_reminders", {
+        p_org: ws.organisation.id,
+        p_on: on,
+      });
+      if (error) await throwDbError(error);
+      return { message: t(on ? "turnedOn" : "turnedOff") };
+    },
+  );
+}

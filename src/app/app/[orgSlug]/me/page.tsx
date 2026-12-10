@@ -10,7 +10,7 @@ import { Label, Select } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
-import { removeBirthday, shareBirthday } from "./actions";
+import { removeBirthday, setShiftReminders, shareBirthday } from "./actions";
 import { PushToggle } from "@/components/push/push-toggle";
 import { LegalLinksCard } from "@/components/legal/legal-links-card";
 import { getWorkspace } from "@/core/tenancy";
@@ -30,7 +30,9 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
   const tn = await getTranslations("app.nav");
   const tb = await getTranslations("me.birthday");
   const supabase = await createClient();
-  const [items, { properties }, { data: birthday }] = await Promise.all([
+  const tr = await getTranslations("me.shiftReminders");
+  const rota = ws.enabledModules.has("rota");
+  const [items, { properties }, { data: birthday }, { data: notices }] = await Promise.all([
     buildNavItems(ws),
     getCurrentProperty(ws),
     supabase
@@ -38,7 +40,15 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
       .select("birth_day, birth_month")
       .eq("membership_id", ws.membershipId)
       .maybeSingle(),
+    rota
+      ? supabase
+          .from("member_notification_settings")
+          .select("shift_reminders")
+          .eq("membership_id", ws.membershipId)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
+  const remindersOn = notices?.shift_reminders ?? true;
   const months = Array.from({ length: 12 }, (_, i) =>
     new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" }).format(
       new Date(Date.UTC(2000, i, 1)),
@@ -162,6 +172,28 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
           )}
         </CardContent>
       </Card>
+
+      {rota ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{tr("title")}</CardTitle>
+            <CardDescription>{tr("hint")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ActionForm
+              action={setShiftReminders}
+              className="flex flex-wrap items-center gap-3 text-sm"
+            >
+              <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
+              <input type="hidden" name="reminders" value={remindersOn ? "off" : "on"} />
+              <span>{remindersOn ? tr("on") : tr("off")}</span>
+              <SubmitButton size="md" variant="secondary">
+                {remindersOn ? tr("turnOff") : tr("turnOn")}
+              </SubmitButton>
+            </ActionForm>
+          </CardContent>
+        </Card>
+      ) : null}
 
       {ws.user.isAnonymous ? null : <PushToggle />}
 

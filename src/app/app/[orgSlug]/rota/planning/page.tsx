@@ -23,6 +23,12 @@ import { createTag, deleteTag, setPersonTags } from "@/modules/rota/tag-actions"
 import { CalendarSettings } from "@/modules/rota/components/calendar-settings";
 import { listTeam } from "@/core/people";
 import { DEPARTMENT_COLOURS, deptClass } from "@/core/department-colours";
+import {
+  DEFAULT_LATE_ALERT_MINUTES,
+  DEFAULT_REMINDER_HOURS,
+  LATE_ALERT_MINUTES,
+  REMINDER_HOURS,
+} from "@/modules/rota/shift-notices";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("rota.planning");
@@ -79,7 +85,7 @@ export default async function RotaPlanningPage({
       supabase
         .from("rota_settings")
         .select(
-          "swaps_need_approval, availability_needs_approval, leave_year_start_month, default_leave_days, rolled_up_holiday_pay, holiday_pay_period, validation_rules, covers_per_labour_hour",
+          "swaps_need_approval, availability_needs_approval, leave_year_start_month, default_leave_days, rolled_up_holiday_pay, holiday_pay_period, validation_rules, covers_per_labour_hour, reminder_hours, late_alert_minutes",
         )
         .eq("organisation_id", org)
         .maybeSingle(),
@@ -111,6 +117,8 @@ export default async function RotaPlanningPage({
     default_leave_days: 28,
     rolled_up_holiday_pay: false,
     holiday_pay_period: "monthly" as const,
+    reminder_hours: DEFAULT_REMINDER_HOURS,
+    late_alert_minutes: DEFAULT_LATE_ALERT_MINUTES,
   };
   const orgWide = can(ws, "locations.access_all");
   const rules = readRules(settings.data?.validation_rules);
@@ -336,6 +344,46 @@ export default async function RotaPlanningPage({
               <p className="text-muted-foreground text-xs sm:col-span-2">
                 {t("settings.holidayAccuracy")}
               </p>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="reminder-hours">{t("settings.reminderHours")}</Label>
+                <Select
+                  id="reminder-hours"
+                  name="reminderHours"
+                  defaultValue={String(s.reminder_hours)}
+                  aria-describedby="reminder-hours-hint"
+                >
+                  {REMINDER_HOURS.map((h) => (
+                    <option key={h} value={h}>
+                      {h === 0
+                        ? t("settings.reminderOff")
+                        : t("settings.reminderBefore", { hours: h })}
+                    </option>
+                  ))}
+                </Select>
+                <p id="reminder-hours-hint" className="text-muted-foreground text-xs">
+                  {t("settings.reminderHint")}
+                </p>
+              </div>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="late-alert">{t("settings.lateAlert")}</Label>
+                <Select
+                  id="late-alert"
+                  name="lateAlertMinutes"
+                  defaultValue={String(s.late_alert_minutes)}
+                  aria-describedby="late-alert-hint"
+                >
+                  {LATE_ALERT_MINUTES.map((m) => (
+                    <option key={m} value={m}>
+                      {m === 0
+                        ? t("settings.lateAlertOff")
+                        : t("settings.lateAlertAfter", { minutes: m })}
+                    </option>
+                  ))}
+                </Select>
+                <p id="late-alert-hint" className="text-muted-foreground text-xs">
+                  {t("settings.lateAlertHint")}
+                </p>
+              </div>
               {orgWide ? (
                 <SubmitButton size="md" className="sm:justify-self-start">
                   {t("settings.save")}

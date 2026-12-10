@@ -881,6 +881,7 @@ export type Database = {
         default_leave_days: number; updated_at: string; bank_holiday_region: string; leave_day_hours: number;
         availability_needs_approval: boolean; validation_rules: Json; covers_per_labour_hour: number | null;
         rolled_up_holiday_pay: boolean; holiday_pay_period: "weekly" | "monthly";
+        reminder_hours: number; late_alert_minutes: number;
       }>;
       rota_opening_hours: Tbl<{
         organisation_id: string; location_id: string; weekday: number; closed: boolean;
@@ -1389,6 +1390,9 @@ export type Database = {
         id: string; organisation_id: string; name: string;
         department_kind: string | null; workspace_template_key: string | null;
         archived_at: string | null; created_at: string; updated_at: string;
+      }>;
+      member_notification_settings: Tbl<{
+        membership_id: string; organisation_id: string; shift_reminders: boolean; updated_at: string;
       }>;
       member_preferences: Tbl<{
         membership_id: string; organisation_id: string; surface: string; schema_version: number;
@@ -2242,6 +2246,10 @@ export type Database = {
       report_sick: {
         Args: { p_org: string };
         Returns: string;
+      };
+      set_my_shift_reminders: {
+        Args: { p_org: string; p_on: boolean };
+        Returns: boolean;
       };
       set_sick_return: {
         Args: { p_id: string; p_back_on: string };

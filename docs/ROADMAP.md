@@ -46,7 +46,7 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [x] Rota: young-worker checks, day timeline with split shifts, quick break editing (Claude): under-18 checks from age bands (no dates of birth shown), day view with one row per person and add-another-shift, phone agenda, timesheet break stepper; on the live database 09/12/2026.
 - [x] Clock-in tablet: PIN pad, system PINs and photos (Claude): number pad only until a PIN is entered; 4-digit PINs issued by the system with no duplicates, managers can show or reissue them; photo at clock in, breaks and clock out, "No photo" flagged on timesheets; photos deleted after 60 days; on the live database and demo 09/12/2026.
 - [ ] Timesheets: day, week and month views per person, approval with the approver's name (Both): on hold until you send a screenshot of how you want it. Agreed 10/12/2026: day / week / month view of each staff member's timesheet; an Approve button per person; pressing Approve first shows "You are approving as {your name}" to confirm (option b), then each line shows "Approved by {name} · date time" ("Approved automatically" for auto-approvals). Who approved and when is already saved by the database.
-- [ ] Rota: shift reminders (Claude): Needs a scheduled job.
+- [x] Rota: shift reminders (Claude): Needs a scheduled job. Done 10/12/2026.
 - [x] Rota: holiday pay for irregular hours (Claude): done 10/12/2026 (52-week average rate in the payroll export; live).
 - [x] Budgets: salaried staff costed by the hour; salary in the payroll export (Claude): done 10/12/2026 (live).
 - [ ] Leave: document uploads (Claude)

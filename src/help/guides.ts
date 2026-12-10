@@ -350,6 +350,7 @@ export const helpGuides: HelpGuide[] = [
       { key: "shifts", shot: "my-shifts" },
       { key: "leave", shot: "my-leave" },
       { key: "availability" },
+      { key: "reminders" },
     ],
     related: ["complete-a-checklist", "report-an-issue"],
   },

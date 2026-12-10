@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Shift reminders and "not clocked in" alerts: 10/12/2026
+- **Reminder before each published shift:** a notification (and push) to the person 1, 2, 4 or 12 hours before the start, or off. The business chooses on Rota → Planning (default 2 hours). Staff see the time they were told: an unannounced change keeps the published time until the rota is published again, and a newly announced time gets one new reminder.
+- **"Not clocked in" alert:** 10, 15 or 30 minutes after the start (default 15), or off, when nobody has clocked in for a published shift. It goes to the person and to the managers with `time.manage` for that department and property. Needs Time & Attendance; nothing after 6 hours.
+- **Each person can turn their own reminders off** on the Me page (`set_my_shift_reminders`); managers are still told when they don't clock in. No reminders for open shifts, drafts or days on approved leave.
+- **How it runs:** the database job `shift-notices` (pg_cron, every 10 minutes) calls `private.shift_notice_sweep()`; `private.shift_notices_sent` makes each notice go once. Migration `20261213000800_shift_reminders`, suite `shift_reminders_test.sql` (13/13).
+
 ### Reports Part B, stage 2: the Reports hub: 10/12/2026
 - **Reports hub at `/reports`:** every report the person may open or download, in groups (Operations, Food safety, People, Rota & time, Pay), each with Open and a Download menu (Excel, CSV, PDF). One period picker for the reports that use a period. Which cards appear comes from `reportCatalogue()` (`src/core/report-catalogue.ts`, Vitest), which mirrors each download route's rules; the routes still check every request.
 - **Owner decision:** someone with pay permission but no two-step sign-in sees the Pay group with its cards locked and a "Turn it on" link; downloads stay refused (404) until they sign in with two steps.

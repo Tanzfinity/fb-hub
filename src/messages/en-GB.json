@@ -2192,6 +2192,16 @@
       "saved": "Birthday shared.",
       "removed": "Birthday removed."
     },
+    "shiftReminders": {
+      "title": "Shift reminders",
+      "hint": "A notification before each of your shifts, and one if you haven't clocked in. Your business chooses when they're sent.",
+      "on": "Reminders are on.",
+      "off": "Reminders are off.",
+      "turnOff": "Turn off",
+      "turnOn": "Turn on",
+      "turnedOn": "Shift reminders turned on.",
+      "turnedOff": "Shift reminders turned off."
+    },
     "myRecord": {
       "title": "My record",
       "hint": "What your business holds about your work here. Ask your manager if something is wrong.",
@@ -3117,7 +3127,15 @@
         "payPeriodHint": "Irregular-hours holiday builds up at the end of each pay period.",
         "rolledUp": "Pay holiday pay with each pay period (rolled-up holiday pay)",
         "rolledUpHint": "Only for irregular-hours and part-year workers. They get no holiday balance, and the payroll export shows the holiday pay added to their pay. Check with your payroll provider before turning this on.",
-        "holidayAccuracy": "Holiday figures are calculated by Taventra; check them with your payroll provider."
+        "holidayAccuracy": "Holiday figures are calculated by Taventra; check them with your payroll provider.",
+        "reminderHours": "Shift reminders",
+        "reminderOff": "Off",
+        "reminderBefore": "{hours, plural, one {# hour} other {# hours}} before the shift",
+        "reminderHint": "Staff get a notification before each published shift. They can turn reminders off on their Me page.",
+        "lateAlert": "Not clocked in alert",
+        "lateAlertOff": "Off",
+        "lateAlertAfter": "{minutes} minutes after the start",
+        "lateAlertHint": "Needs Time & Attendance. The person and their managers are told when nobody has clocked in for a published shift."
       },
       "rules": {
         "title": "Checks before saving and publishing",
@@ -5765,7 +5783,7 @@
           },
           "publish": {
             "title": "Publish the week",
-            "body": "When the week is ready, select <b>Publish</b> <m>1</m>. The button shows how many changes will go out to the team.",
+            "body": "When the week is ready, select <b>Publish</b> <m>1</m>. The button shows how many changes will go out to the team. Once published, everyone gets a reminder before their shift; choose when (or turn reminders off) under <b>Rota</b>, <b>Planning</b>.",
             "alt": "The rota for a draft week, with the Publish 56 changes button highlighted."
           },
           "confirm": {
@@ -6214,6 +6232,10 @@
           "availability": {
             "title": "Say when you can't work",
             "body": "Under <b>When I can't work</b>, add the days or times you are not available. Your manager sees them while building the rota."
+          },
+          "reminders": {
+            "title": "Get a reminder before each shift",
+            "body": "You get a notification before each of your published shifts, and one if you haven't clocked in. To stop them, open <b>Me</b> and select <b>Turn off</b> under <b>Shift reminders</b>."
           }
         }
       }
