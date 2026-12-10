@@ -1,0 +1,278 @@
+{
+  "owner:{}": {
+    "status": "ok",
+    "data": {
+      "open_items": 5,
+      "urgent_items": 3,
+      "items": [
+        {
+          "kind": "incident_open",
+          "severity": 1,
+          "title": null,
+          "detail": null,
+          "masked": true,
+          "due": "07/12/2026, 18:30",
+          "link": "/issues/i1"
+        },
+        {
+          "kind": "clock_in_missing",
+          "severity": 1,
+          "title": null,
+          "detail": null,
+          "masked": true,
+          "due": "08/12/2026, 08:00",
+          "link": "/rota"
+        },
+        {
+          "kind": "checklist_overdue",
+          "severity": 1,
+          "title": "Walk-in fridge check overdue",
+          "detail": "Due at 10:00",
+          "masked": false,
+          "due": "08/12/2026, 10:00",
+          "link": "/checklists"
+        },
+        {
+          "kind": "delivery_rejected",
+          "severity": 2,
+          "title": "Delivery rejected: Fresh Fish Co",
+          "detail": "Temperature 9°C",
+          "masked": false,
+          "due": null,
+          "link": "/food-safety"
+        },
+        {
+          "kind": "leave_pending",
+          "severity": 2,
+          "title": null,
+          "detail": null,
+          "masked": true,
+          "due": null,
+          "link": "/approvals"
+        }
+      ]
+    },
+    "sources": [
+      {
+        "kind": "function",
+        "name": "action_items",
+        "period": {
+          "from": "2026-12-08",
+          "to": "2026-12-08"
+        },
+        "locationId": "11111111-0000-4000-8000-000000000001",
+        "rows": 5,
+        "path": "/actions",
+        "id": "S1",
+        "tool": "action_centre_items"
+      }
+    ]
+  },
+  "owner:{\"locationId\":\"11111111-0000-4000-8000-000000000001\"}": {
+    "status": "ok",
+    "data": {
+      "open_items": 5,
+      "urgent_items": 3,
+      "items": [
+        {
+          "kind": "incident_open",
+          "severity": 1,
+          "title": null,
+          "detail": null,
+          "masked": true,
+          "due": "07/12/2026, 18:30",
+          "link": "/issues/i1"
+        },
+        {
+          "kind": "clock_in_missing",
+          "severity": 1,
+          "title": null,
+          "detail": null,
+          "masked": true,
+          "due": "08/12/2026, 08:00",
+          "link": "/rota"
+        },
+        {
+          "kind": "checklist_overdue",
+          "severity": 1,
+          "title": "Walk-in fridge check overdue",
+          "detail": "Due at 10:00",
+          "masked": false,
+          "due": "08/12/2026, 10:00",
+          "link": "/checklists"
+        },
+        {
+          "kind": "delivery_rejected",
+          "severity": 2,
+          "title": "Delivery rejected: Fresh Fish Co",
+          "detail": "Temperature 9°C",
+          "masked": false,
+          "due": null,
+          "link": "/food-safety"
+        },
+        {
+          "kind": "leave_pending",
+          "severity": 2,
+          "title": null,
+          "detail": null,
+          "masked": true,
+          "due": null,
+          "link": "/approvals"
+        }
+      ]
+    },
+    "sources": [
+      {
+        "kind": "function",
+        "name": "action_items",
+        "period": {
+          "from": "2026-12-08",
+          "to": "2026-12-08"
+        },
+        "locationId": "11111111-0000-4000-8000-000000000001",
+        "rows": 5,
+        "path": "/actions",
+        "id": "S1",
+        "tool": "action_centre_items"
+      }
+    ]
+  },
+  "dept:{}": {
+    "status": "ok",
+    "data": {
+      "open_items": 5,
+      "urgent_items": 3,
+      "items": [
+        {
+          "kind": "incident_open",
+          "severity": 1,
+          "title": null,
+          "detail": null,
+          "masked": true,
+          "due": "07/12/2026, 18:30",
+          "link": "/issues/i1"
+        },
+        {
+          "kind": "clock_in_missing",
+          "severity": 1,
+          "title": null,
+          "detail": null,
+          "masked": true,
+          "due": "08/12/2026, 08:00",
+          "link": "/rota"
+        },
+        {
+          "kind": "checklist_overdue",
+          "severity": 1,
+          "title": "Walk-in fridge check overdue",
+          "detail": "Due at 10:00",
+          "masked": false,
+          "due": "08/12/2026, 10:00",
+          "link": "/checklists"
+        },
+        {
+          "kind": "delivery_rejected",
+          "severity": 2,
+          "title": "Delivery rejected: Fresh Fish Co",
+          "detail": "Temperature 9°C",
+          "masked": false,
+          "due": null,
+          "link": "/food-safety"
+        },
+        {
+          "kind": "leave_pending",
+          "severity": 2,
+          "title": null,
+          "detail": null,
+          "masked": true,
+          "due": null,
+          "link": "/approvals"
+        }
+      ]
+    },
+    "sources": [
+      {
+        "kind": "function",
+        "name": "action_items",
+        "period": {
+          "from": "2026-12-08",
+          "to": "2026-12-08"
+        },
+        "locationId": "11111111-0000-4000-8000-000000000001",
+        "rows": 5,
+        "path": "/actions",
+        "id": "S1",
+        "tool": "action_centre_items"
+      }
+    ]
+  },
+  "dept:{\"locationId\":\"11111111-0000-4000-8000-000000000001\"}": {
+    "status": "ok",
+    "data": {
+      "open_items": 5,
+      "urgent_items": 3,
+      "items": [
+        {
+          "kind": "incident_open",
+          "severity": 1,
+          "title": null,
+          "detail": null,
+          "masked": true,
+          "due": "07/12/2026, 18:30",
+          "link": "/issues/i1"
+        },
+        {
+          "kind": "clock_in_missing",
+          "severity": 1,
+          "title": null,
+          "detail": null,
+          "masked": true,
+          "due": "08/12/2026, 08:00",
+          "link": "/rota"
+        },
+        {
+          "kind": "checklist_overdue",
+          "severity": 1,
+          "title": "Walk-in fridge check overdue",
+          "detail": "Due at 10:00",
+          "masked": false,
+          "due": "08/12/2026, 10:00",
+          "link": "/checklists"
+        },
+        {
+          "kind": "delivery_rejected",
+          "severity": 2,
+          "title": "Delivery rejected: Fresh Fish Co",
+          "detail": "Temperature 9°C",
+          "masked": false,
+          "due": null,
+          "link": "/food-safety"
+        },
+        {
+          "kind": "leave_pending",
+          "severity": 2,
+          "title": null,
+          "detail": null,
+          "masked": true,
+          "due": null,
+          "link": "/approvals"
+        }
+      ]
+    },
+    "sources": [
+      {
+        "kind": "function",
+        "name": "action_items",
+        "period": {
+          "from": "2026-12-08",
+          "to": "2026-12-08"
+        },
+        "locationId": "11111111-0000-4000-8000-000000000001",
+        "rows": 5,
+        "path": "/actions",
+        "id": "S1",
+        "tool": "action_centre_items"
+      }
+    ]
+  }
+}
