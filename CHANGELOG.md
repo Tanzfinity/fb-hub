@@ -4,6 +4,9 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Overview: readable "At this property" note for department managers: 10/12/2026
+- On screens 768 px and wider the header's landscape picture runs behind the note a department manager sees under the greeting; the note's see-through tint left its dark text on the dark picture. It now sits on a solid surface. Found in the signed-in browser check of the three workspace levels (manager, department manager, staff) on the live demo: every page at 1280 and 360 px in light and dark had 0 axe violations, no sideways scrolling and no page errors.
+
 ### Hosting decision: stay on Supabase and Vercel: 10/12/2026
 - Owner decided against moving to a VPS. Supabase Pro and Vercel Pro will be bought together just before the first real business starts using the app; reminder and checked prices added to LAUNCH_REMINDERS §2, decision recorded in ARCHITECTURE.md. No spend yet.
 

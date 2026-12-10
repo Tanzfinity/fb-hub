@@ -105,9 +105,13 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
           return (
             <div className="flex flex-col gap-5 md:gap-6">
               {body}
-              <Alert tone="info" live={false} title={t("propertyWide.title")}>
-                {t("propertyWide.body")}
-              </Alert>
+              {/* On larger screens the header's landscape scene runs behind this note, so it
+                  sits on a solid card: the info tint alone is see-through. */}
+              <div data-property-note className="bg-surface rounded-md">
+                <Alert tone="info" live={false} title={t("propertyWide.title")}>
+                  {t("propertyWide.body")}
+                </Alert>
+              </div>
             </div>
           );
         }}
