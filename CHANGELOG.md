@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Job positions: Waiter and Waitress, and managers choose a person's position: 10/12/2026
+- Owner: front-of-house positions are called Waiter and Waitress, never "Server". New businesses get both in their default list instead of "Waiting Staff"; existing businesses get both added and an unused "Waiting Staff" is archived (migration `20261213000100`, `workspaces_test` WS17).
+- Settings → People → a person now has a **Job position** card: one choice per property they work at, from the business's list. Saved through `assignment_set_job_position` (people.manage, the person's manager only); an archived position stays only while someone still holds it. Moving someone to another department at the same property keeps their position. Vitest for the form checks (`settings/people/positions.test.ts`).
+- Demo builder step 28 (owner-approved demo plan): positions on every person (Server → Waiter or Waitress), requests at every stage with their history, a sick day reported today and a past sick period, part-time and zero-hours contracts, and default Overview layouts for department managers and team members. Applied to live; the demo itself is rebuilt only when the owner asks.
+- Checked in the browser against live (light and dark, 1280 and 360 px): saving and clearing a position, 0 axe violations, no sideways scrolling, no page errors.
+
 ### CI fix: Operational Health test no longer depends on the time of day: 10/12/2026
 - The CI database jobs (PostgreSQL 16 and 17) failed on every push after midnight on 10/12. One check in `operational_health_test.sql` (OH6) assumed it ran in the afternoon: a fridge with no reading today only falls due at 12:00 (London), so before noon the week has 13 readings due, not 14. The function was right; the test now expects the right figures either side of noon. Reproduced at 01:00 (old test failed, new test passes); all 76 suites pass locally. The app, lint, typecheck, unit tests and build were never affected.
 - CLAUDE.md corrected: CI does run on pushes to the feature branch.

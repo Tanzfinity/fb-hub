@@ -17,6 +17,7 @@ import { departmentModulesToSave } from "@/core/department-modules";
 import { isWidgetKey, LISTED_WIDGETS, mergeWidgetSelection } from "@/core/widgets";
 import { getWorkspace, requirePermission, type Workspace } from "@/core/tenancy";
 import { removeHeaderPhotos } from "@/core/header-photos";
+import { positionChanges } from "./people/positions";
 import {
   departmentSchema,
   inviteSchema,
@@ -468,7 +469,7 @@ export async function updateMemberLocations(_: ActionResult, fd: FormData) {
     ]);
     const { data: current, error: readError } = await supabase
       .from("employee_assignments")
-      .select("id, location_id, department_id")
+      .select("id, location_id, department_id, job_position_id")
       .eq("membership_id", membershipId.data);
     if (readError) dbError(t, readError);
     const visibleIds = new Set((visible ?? []).map((l) => l.id));
@@ -514,14 +515,69 @@ export async function updateMemberLocations(_: ActionResult, fd: FormData) {
       if (error) dbError(t, error);
     }
     if (toAdd.length > 0) {
-      const { error } = await supabase.from("employee_assignments").insert(
-        toAdd.map(([locationId, departmentId]) => ({
-          organisation_id: ws.organisation.id,
-          membership_id: membershipId.data,
-          location_id: locationId,
-          department_id: departmentId,
-        })),
+      const { data: added, error } = await supabase
+        .from("employee_assignments")
+        .insert(
+          toAdd.map(([locationId, departmentId]) => ({
+            organisation_id: ws.organisation.id,
+            membership_id: membershipId.data,
+            location_id: locationId,
+            department_id: departmentId,
+          })),
+        )
+        .select("id, location_id");
+      if (error) dbError(t, error);
+      // Moving someone to another department at the same property replaces their assignment:
+      // keep the job position they had there. An archived position cannot be given out again,
+      // so it is left off (the manager can choose a new one).
+      const removedPosition = new Map(
+        (current ?? [])
+          .filter((a) => toRemove.includes(a.id) && a.job_position_id)
+          .map((a) => [a.location_id, a.job_position_id!] as const),
       );
+      for (const a of added ?? []) {
+        const positionId = removedPosition.get(a.location_id);
+        if (!positionId) continue;
+        const { error: positionError } = await supabase.rpc("assignment_set_job_position", {
+          p_assignment: a.id,
+          p_position: positionId,
+        });
+        if (positionError && positionError.code !== "P0001") dbError(t, positionError);
+      }
+    }
+  });
+}
+
+/**
+ * The job position someone holds at each property they work at (Waiter, Head Chef, ...).
+ * Form fields are `position_<assignmentId>` = "" | <positionId>. Separate from their role,
+ * which decides what they may do. Written only through assignment_set_job_position.
+ */
+export async function updateMemberPositions(_: ActionResult, fd: FormData) {
+  return run(fd, ["people.manage"], async ({ ws, supabase, t }) => {
+    const membershipId = uuidSchema.safeParse(fd.get("membershipId"));
+    if (!membershipId.success) invalid(t);
+    const [{ data: assignments, error: readError }, { data: positions, error: posError }] =
+      await Promise.all([
+        supabase
+          .from("employee_assignments")
+          .select("id, job_position_id")
+          .eq("organisation_id", ws.organisation.id)
+          .eq("membership_id", membershipId.data),
+        supabase
+          .from("job_positions")
+          .select("id, archived_at")
+          .eq("organisation_id", ws.organisation.id),
+      ]);
+    if (readError) dbError(t, readError);
+    if (posError) dbError(t, posError);
+    const changes = positionChanges(fd.entries(), assignments ?? [], positions ?? []);
+    if (!changes) invalid(t);
+    for (const c of changes) {
+      const { error } = await supabase.rpc("assignment_set_job_position", {
+        p_assignment: c.assignmentId,
+        p_position: c.positionId,
+      });
       if (error) dbError(t, error);
     }
   });

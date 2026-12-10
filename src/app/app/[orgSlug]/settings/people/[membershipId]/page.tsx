@@ -19,6 +19,7 @@ import {
   setMemberDates,
   setMemberStatus,
   updateMemberLocations,
+  updateMemberPositions,
   updateMemberRole,
 } from "../../actions";
 
@@ -53,6 +54,7 @@ export default async function MemberPage({
     { data: locations },
     { data: assignments },
     { data: departments },
+    { data: positions },
   ] = await Promise.all([
     supabase
       .from("profiles")
@@ -68,11 +70,16 @@ export default async function MemberPage({
       .order("name"),
     supabase
       .from("employee_assignments")
-      .select("location_id, department_id")
+      .select("id, location_id, department_id, job_position_id")
       .eq("membership_id", member.id),
     supabase
       .from("departments")
       .select("id, name, location_id, archived_at")
+      .eq("organisation_id", workspace.organisation.id)
+      .order("name"),
+    supabase
+      .from("job_positions")
+      .select("id, name, archived_at")
       .eq("organisation_id", workspace.organisation.id)
       .order("name"),
   ]);
@@ -83,6 +90,10 @@ export default async function MemberPage({
   const assigned = new Map(
     (assignments ?? []).map((a) => [a.location_id, a.department_id ?? "all"] as const),
   );
+  const locationName = new Map((locations ?? []).map((l) => [l.id, l.name] as const));
+  const departmentName = new Map((departments ?? []).map((d) => [d.id, d.name] as const));
+  // One position per property they work at (only properties that are not archived).
+  const positionRows = (assignments ?? []).filter((a) => locationName.has(a.location_id));
   const name = profile?.preferred_name || profile?.full_name || profile?.email || t("unknown");
   // Left: access ended after their last day. Leaving: an end date still to come.
   const left = member.status === "suspended" && member.ends_on !== null;
@@ -198,6 +209,58 @@ export default async function MemberPage({
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("positionsTitle")}</CardTitle>
+          <CardDescription>{t("positionsDescription")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {positionRows.length === 0 ? (
+            <p className="text-muted-foreground text-sm">{t("positionsNeedProperty")}</p>
+          ) : (
+            <ActionForm action={updateMemberPositions}>
+              <input type="hidden" name="orgSlug" value={slug} />
+              <input type="hidden" name="membershipId" value={member.id} />
+              <div className="grid gap-4 sm:grid-cols-2">
+                {positionRows.map((a) => (
+                  <Field
+                    key={a.id}
+                    id={`position-${a.id}`}
+                    label={
+                      a.department_id && departmentName.has(a.department_id)
+                        ? t("positionAt", {
+                            property: locationName.get(a.location_id)!,
+                            department: departmentName.get(a.department_id)!,
+                          })
+                        : locationName.get(a.location_id)!
+                    }
+                  >
+                    <Select
+                      name={`position_${a.id}`}
+                      defaultValue={a.job_position_id ?? ""}
+                      disabled={!canEditRole}
+                    >
+                      <option value="">{t("noPosition")}</option>
+                      {(positions ?? [])
+                        // An archived position only while they still hold it.
+                        .filter((p) => !p.archived_at || p.id === a.job_position_id)
+                        .map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.archived_at ? t("positionArchived", { name: p.name }) : p.name}
+                          </option>
+                        ))}
+                    </Select>
+                  </Field>
+                ))}
+              </div>
+              {canEditRole ? (
+                <SubmitButton className="self-start">{t("savePositions")}</SubmitButton>
+              ) : null}
+            </ActionForm>
+          )}
+        </CardContent>
+      </Card>
 
       {canEditRole ? (
         <Card>

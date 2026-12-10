@@ -26,7 +26,9 @@
 --        still works.
 --   WS16 managed_department_ids follows private.can_manage_department: a whole-property supervisor
 --        does not "manage" an organisation-wide department (no property).
--- Self-rolling-back. success → "WORKSPACES TESTS PASSED (16/16)". Development database only.
+--   WS17 Front-of-house defaults are Waiter and Waitress (owner, 10/12/2026): never "Server" or
+--        "Waiting Staff".
+-- Self-rolling-back. success → "WORKSPACES TESTS PASSED (17/17)". Development database only.
 do $t$
 declare
   uo uuid := gen_random_uuid(); ug uuid := gen_random_uuid(); ud uuid := gen_random_uuid();
@@ -505,6 +507,16 @@ begin
   if n < 5 then raise exception 'WORKSPACES TEST FAILED: WS13 only % default positions', n; end if;
   passed := passed + 1;
 
+  -- WS17 Waiter and Waitress, not Server or Waiting Staff ------------------------------------------------
+  select count(*) into n from public.job_positions
+  where organisation_id = org_b and archived_at is null and department_kind = 'foh'
+    and name in ('Waiter', 'Waitress');
+  if n <> 2 then raise exception 'WORKSPACES TEST FAILED: WS17 new business has % of Waiter/Waitress', n; end if;
+  select count(*) into n from public.job_positions
+  where organisation_id = org_b and lower(name) in ('server', 'waiting staff');
+  if n <> 0 then raise exception 'WORKSPACES TEST FAILED: WS17 new business has Server or Waiting Staff'; end if;
+  passed := passed + 1;
+
   -- WS14 Existing fields stay --------------------------------------------------------------------------
   perform set_config('request.jwt.claims', json_build_object('sub', ud, 'role', 'authenticated')::text, true);
   set local role authenticated;
@@ -581,5 +593,5 @@ begin
   passed := passed + 1;
 
   reset role;
-  raise exception 'WORKSPACES TESTS PASSED (%/16)', passed;
+  raise exception 'WORKSPACES TESTS PASSED (%/17)', passed;
 end $t$;
