@@ -5948,7 +5948,8 @@
         "reviewDateHint": "Review the plan at least once a year, and whenever something changes.",
         "publishConfirm": "Publish",
         "cancel": "Cancel"
-      }
+      },
+      "notPublishedYet": "A plan is being written and has not been published yet."
     },
     "suppliers": {
       "title": "Suppliers",

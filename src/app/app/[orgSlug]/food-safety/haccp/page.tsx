@@ -87,7 +87,7 @@ export default async function HaccpPage({ params }: PageProps<"/app/[orgSlug]/fo
                     {plan?.draft && published ? (
                       <p className="text-sm">{t("haccp.draftInProgress")}</p>
                     ) : null}
-                    {plan ? (
+                    {plan && (published || canManage) ? (
                       <Link
                         href={published ? `${base}/${plan.id}` : `${base}/${plan.id}/edit`}
                         className="text-accent-text inline-flex min-h-11 items-center gap-1 self-start font-bold"
@@ -95,6 +95,8 @@ export default async function HaccpPage({ params }: PageProps<"/app/[orgSlug]/fo
                         {published ? t("haccp.open") : t("haccp.continueDraft")}
                         <ChevronRight className="size-4" aria-hidden />
                       </Link>
+                    ) : plan ? (
+                      <p className="text-muted-foreground text-sm">{t("haccp.notPublishedYet")}</p>
                     ) : canManage ? (
                       <ActionForm action={startPlan} className="gap-3">
                         <input type="hidden" name="orgSlug" value={ws.organisation.slug} />

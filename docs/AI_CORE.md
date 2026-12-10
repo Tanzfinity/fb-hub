@@ -85,8 +85,10 @@ Each tool declares its sensitivity class: `operational` or `personal`. **`hr_pay
 | `labour_summary`        | `report_labour()` (≤ 31 days)  | reporting, rota          | `reports.view`         | operational | management | no                |
 | `approvals_waiting`     | `approvals_count()`            | none                     | `assistant.copilot`    | operational | department | no                |
 | `incidents_open`        | `incident_reports` (open)      | incidents                | `incidents.report`     | personal    | staff      | yes               |
+| `haccp_plan_status`     | `fs_haccp_versions` + `fs_haccp_ccp_monitoring()` (7 days) | food_safety | `food_safety.record` | operational | department | no |
+| `suppliers_attention`   | `fs_supplier_current` + deliveries (30 days) | food_safety | `food_safety.manage` | operational | department | no |
 
-The labour tool returns hours only, never pay. The incidents tool never reads descriptions; for accident, guest, food-safety, security and other incidents it sends no title at all (`masked: true`), and the answer shows "Accident report", "Guest report", "Food safety report", "Security report" or "Other report". Maintenance and stock reports keep their titles.
+The labour tool returns hours only, never pay. `suppliers_attention` returns supplier business names only, never contact details. Business events for these modules (ids, codes, dates and counts only): `haccp.version_published`, `haccp.review_triggered`, `supplier.status_changed`, `supplier.document_expiring`, `delivery.unapproved_supplier`. The incidents tool never reads descriptions; for accident, guest, food-safety, security and other incidents it sends no title at all (`masked: true`), and the answer shows "Accident report", "Guest report", "Food safety report", "Security report" or "Other report". Maintenance and stock reports keep their titles.
 
 **Personal labels.** `action_centre_items` and `incidents_open` are labelled `personal` (migration `20261209200900`) because the titles they still pass on, of tasks, corrective actions, events (often a client's name), maintenance and audit actions, and maintenance and stock reports, are free text that can name a person. These data classes must be listed in the DPIA and COMPLIANCE_CHECKLIST before activation.
 

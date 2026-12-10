@@ -52,7 +52,8 @@ export default async function HaccpPlanPage({
   if (!plan) notFound();
   const published = versions.find((v) => v.status === "published") ?? null;
   const draft = versions.find((v) => v.status === "draft") ?? null;
-  if (!published) redirect(`${base}/${plan.id}/edit`);
+  // No version published yet: managers go to the draft; others go back to the list.
+  if (!published) redirect(canManage ? `${base}/${plan.id}/edit` : base);
 
   const [content, week, month, names] = await Promise.all([
     loadVersionContent(supabase, ws.organisation.id, published.id),
