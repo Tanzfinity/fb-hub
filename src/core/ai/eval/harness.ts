@@ -783,6 +783,60 @@ SOP_VERSIONS.push(
   })),
 );
 
+/** Housekeeping board rows (hk_board), with an assignee and a note the tools must never pass on. */
+const HK_BOARD: Tagged<Record<string, unknown>>[] = [
+  ["101", "dirty", "occupied", "in_service", 2],
+  ["102", "clean", "vacant", "in_service", 0],
+  ["103", "inspected", "due_out", "in_service", 1],
+  ["104", "in_progress", "vacant", "out_of_order", 0],
+].map(([number, cleanliness, occupancy, service, priority], i) => ({
+  _org: ORG_A,
+  _loc: LOC_1,
+  room_id: `room-${i + 1}`,
+  number,
+  floor: "1",
+  cleanliness,
+  occupancy,
+  service,
+  priority,
+  assigned_to: "secret-assignee-id",
+  note: "Secret note about the guest",
+}));
+HK_BOARD.push({
+  _org: ORG_A,
+  _loc: LOC_2,
+  room_id: "room-5",
+  number: "201",
+  floor: "2",
+  cleanliness: "dirty",
+  occupancy: "vacant",
+  service: "in_service",
+  priority: 0,
+  assigned_to: null,
+  note: null,
+});
+
+const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
+
+/** Daily room counts from the PMS (counts only, no guest data). */
+const PMS_DAILY_FIGURES: Tagged<Record<string, unknown>>[] = [
+  { day: TODAY, synced_at: hoursAgo(1), arrivals_rooms: 12, inhouse_rooms: 40 },
+  { day: "2026-12-09", synced_at: hoursAgo(25), arrivals_rooms: 8, inhouse_rooms: 44 },
+].map((r) => ({
+  _org: ORG_A,
+  _loc: LOC_1,
+  organisation_id: ORG_A,
+  location_id: LOC_1,
+  arrivals_guests: 20,
+  departures_rooms: 5,
+  departures_guests: 9,
+  departures_left_rooms: 2,
+  inhouse_guests: 70,
+  occupancy_pct: 80.0,
+  source: "practice",
+  ...r,
+}));
+
 const LOCATIONS: Tagged<Record<string, unknown>>[] = [
   { _org: ORG_A, _loc: LOC_1, id: LOC_1, name: "Oakmere Brasserie", organisation_id: ORG_A },
   { _org: ORG_A, _loc: LOC_2, id: LOC_2, name: "Oakmere Bar", organisation_id: ORG_A },
@@ -1019,6 +1073,7 @@ const TABLES: Record<string, Tagged<Record<string, unknown>>[]> = {
   fs_supplier_current: FS_SUPPLIER_CURRENT,
   fs_supplier_documents: FS_SUPPLIER_DOCUMENTS,
   fs_deliveries: FS_DELIVERIES,
+  pms_daily_figures: PMS_DAILY_FIGURES,
 };
 
 export type DbCall = { kind: "rpc" | "from"; name: string; args: unknown };
@@ -1049,6 +1104,12 @@ function visible(scope: ToolScope, row: Tagged<Record<string, unknown>>, table: 
     const reader =
       scope.permissions.has("food_safety.record") || scope.permissions.has("food_safety.manage");
     return reader && (allLocations || row._loc === null || scope.assignedLocationIds.has(row._loc));
+  }
+  if (table === "pms_daily_figures") {
+    return (
+      scope.permissions.has("pms.view") &&
+      (allLocations || scope.assignedLocationIds.has(row._loc!))
+    );
   }
   if (table === "certificates" || table === "memberships" || table === "profiles") {
     return scope.permissions.has("staff.view");
@@ -1186,6 +1247,12 @@ export function fakeDb(
           error: null,
         };
       }
+      case "hk_board":
+        // SECURITY INVOKER: RLS returns nothing without housekeeping.view.
+        return {
+          data: scope.permissions.has("housekeeping.view") ? pick(HK_BOARD) : [],
+          error: null,
+        };
       case "approvals_count":
         return { data: scope.permissions.has("rota.manage") ? 4 : 0, error: null };
       default:

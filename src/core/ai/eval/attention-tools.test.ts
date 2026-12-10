@@ -191,3 +191,103 @@ describe("action_centre_items after the refactor", () => {
     }
   });
 });
+
+const hotelManager: ToolScope = {
+  ...manager,
+  enabledModules: new Set([...manager.enabledModules, "housekeeping", "pms"]),
+  permissions: new Set([...manager.permissions, "housekeeping.view", "pms.view"]),
+};
+
+type HkProperty = {
+  property: string;
+  rooms: number;
+  by_cleanliness: Record<string, number>;
+  occupied: number;
+  out_of_order: number;
+  priority_rooms: string[];
+};
+
+describe("housekeeping_rooms", () => {
+  it("counts rooms per property, by cleanliness, with occupied, out of order and priority rooms", async () => {
+    const { rec } = await run(hotelManager, "housekeeping_rooms");
+    if (rec.result.status !== "ok") throw new Error(JSON.stringify(rec.result));
+    const props = rec.result.data.properties as HkProperty[];
+    const brasserie = props.find((p) => p.property === "Oakmere Brasserie")!;
+    expect(brasserie).toEqual({
+      property: "Oakmere Brasserie",
+      rooms: 4,
+      by_cleanliness: { dirty: 1, in_progress: 1, clean: 1, inspected: 1 },
+      occupied: 2,
+      out_of_order: 1,
+      priority_rooms: ["101", "103"],
+    });
+    for (const p of props) {
+      const sum = Object.values(p.by_cleanliness).reduce((a, b) => a + b, 0);
+      expect(sum).toBe(p.rooms);
+    }
+    expect(props.find((p) => p.property === "Oakmere Bar")?.rooms).toBe(1);
+  });
+
+  it("never passes on who a room is assigned to or a room note", async () => {
+    const { rec } = await run(hotelManager, "housekeeping_rooms");
+    expect(rec.result.status).toBe("ok");
+    const json = JSON.stringify(rec.result);
+    expect(json).not.toMatch(/secret-assignee-id|Secret note/);
+  });
+
+  it("reads only the given property", async () => {
+    const { rec, calls } = await run(hotelManager, "housekeeping_rooms", { locationId: LOC_2 });
+    if (rec.result.status !== "ok") throw new Error(JSON.stringify(rec.result));
+    expect((rec.result.data.properties as HkProperty[]).map((p) => p.property)).toEqual([
+      "Oakmere Bar",
+    ]);
+    expect(calls.filter((c) => c.name === "hk_board")).toHaveLength(1);
+  });
+});
+
+describe("hotel_figures", () => {
+  it("gives today's and tomorrow's counts per property and marks figures older than 24 hours stale", async () => {
+    const { rec } = await run(hotelManager, "hotel_figures", { locationId: LOC_1 });
+    if (rec.result.status !== "ok") throw new Error(JSON.stringify(rec.result));
+    const rows = rec.result.data.properties as Record<string, unknown>[];
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({
+      property: "Oakmere Brasserie",
+      day: "08/12/2026",
+      arrivals_rooms: 12,
+      inhouse_rooms: 40,
+      inhouse_guests: 70,
+      synced: true,
+      stale: false,
+    });
+    expect(rows[1]).toMatchObject({
+      day: "09/12/2026",
+      arrivals_rooms: 8,
+      synced: true,
+      stale: true,
+    });
+  });
+
+  it("says a property has no figures rather than inventing them", async () => {
+    const { rec } = await run(hotelManager, "hotel_figures", { locationId: LOC_2 });
+    if (rec.result.status !== "ok") throw new Error(JSON.stringify(rec.result));
+    const rows = rec.result.data.properties as Record<string, unknown>[];
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({ property: "Oakmere Bar", synced: false, arrivals_rooms: null });
+  });
+});
+
+describe("housekeeping_rooms and hotel_figures refusals", () => {
+  it.each([
+    ["housekeeping_rooms", "housekeeping"],
+    ["hotel_figures", "pms"],
+  ])("%s is refused with module_off when %s is off", async (tool, module) => {
+    const scope: ToolScope = {
+      ...hotelManager,
+      enabledModules: new Set([...hotelManager.enabledModules].filter((m) => m !== module)),
+    };
+    const { rec, calls } = await run(scope, tool);
+    expect(rec.result).toMatchObject({ status: "not_permitted", reason: "module_off" });
+    expect(calls).toHaveLength(0);
+  });
+});

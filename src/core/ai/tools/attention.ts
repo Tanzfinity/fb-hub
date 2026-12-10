@@ -1,7 +1,8 @@
 import { z } from "zod";
 import type { ModuleKey } from "@/core/modules";
+import { addDays, formatDate } from "@/core/time";
 import { readActionItems } from "./action-items";
-import { defineTool, type AllowedSensitivity } from "./registry";
+import { defineTool, unwrap, type AllowedSensitivity, type ToolContext } from "./registry";
 
 /**
  * "Needs attention" tools, one per module (AI readiness sweep, design
@@ -130,6 +131,180 @@ export const timeAttentionTool = attentionTool({
   sensitivity: "operational",
 });
 
+/** The properties the person can reach (or just the one asked for), by name. */
+async function reachableProperties(ctx: ToolContext, locationId: string | undefined) {
+  const allLocations = ctx.scope.permissions.has("locations.access_all");
+  return (
+    unwrap(
+      await ctx.db
+        .from("locations")
+        .select("id, name")
+        .eq("organisation_id", ctx.scope.organisationId)
+        .order("name")
+        .order("id")
+        .limit(50),
+    ) as { id: string; name: string }[]
+  )
+    .filter((l) => allLocations || ctx.scope.assignedLocationIds.has(l.id))
+    .filter((l) => !locationId || l.id === locationId)
+    .sort((a, b) => a.name.localeCompare(b.name, "en-GB") || a.id.localeCompare(b.id));
+}
+
+type BoardRow = {
+  number: string;
+  cleanliness: "dirty" | "in_progress" | "clean" | "inspected";
+  occupancy: string;
+  service: string;
+  priority: number;
+};
+
+export const housekeepingRoomsTool = defineTool({
+  name: "housekeeping_rooms",
+  description:
+    "Rooms at each property right now: how many are dirty, being cleaned, clean and inspected, how many have a guest in (occupied or due out), how many are out of order or out of service, and the room numbers marked priority (highest first, up to 10). Never says who a room is assigned to.",
+  input: attentionInput,
+  modules: ["housekeeping"],
+  permission: "housekeeping.view",
+  sensitivity: "operational",
+  access: "read",
+  maxLevel: 1,
+  minLevel: "department",
+  departmentScoped: false,
+  async run(ctx, input) {
+    const properties = await reachableProperties(ctx, input.locationId);
+    const boards = await Promise.all(
+      properties.map(async (l) =>
+        // Only the columns used here are kept; assigned_to and note never leave this function.
+        (
+          unwrap(
+            await ctx.db.rpc("hk_board", {
+              p_org: ctx.scope.organisationId,
+              p_location_id: l.id,
+            }),
+          ) as unknown as BoardRow[]
+        ).map(({ number, cleanliness, occupancy, service, priority }) => ({
+          number,
+          cleanliness,
+          occupancy,
+          service,
+          priority,
+        })),
+      ),
+    );
+    return {
+      data: {
+        properties: properties.map((l, i) => {
+          const rooms = boards[i];
+          const by_cleanliness = { dirty: 0, in_progress: 0, clean: 0, inspected: 0 };
+          for (const r of rooms) by_cleanliness[r.cleanliness] += 1;
+          return {
+            property: l.name,
+            rooms: rooms.length,
+            by_cleanliness,
+            occupied: rooms.filter((r) => r.occupancy === "occupied" || r.occupancy === "due_out")
+              .length,
+            out_of_order: rooms.filter((r) => r.service !== "in_service").length,
+            priority_rooms: rooms
+              .filter((r) => r.priority > 0)
+              .sort(
+                (a, b) =>
+                  b.priority - a.priority ||
+                  a.number.localeCompare(b.number, "en-GB", { numeric: true }),
+              )
+              .slice(0, 10)
+              .map((r) => r.number),
+          };
+        }),
+      },
+      sources: [
+        {
+          kind: "function",
+          name: "hk_board",
+          period: { from: ctx.scope.today, to: ctx.scope.today },
+          locationId: input.locationId ?? null,
+          rows: boards.reduce((n, b) => n + b.length, 0),
+          path: "/housekeeping",
+        },
+      ],
+    };
+  },
+});
+
+type FigureRow = {
+  location_id: string;
+  day: string;
+  arrivals_rooms: number;
+  departures_rooms: number;
+  inhouse_rooms: number;
+  inhouse_guests: number;
+  occupancy_pct: number | null;
+  synced_at: string;
+};
+
+const STALE_MS = 24 * 3_600_000;
+
+export const hotelFiguresTool = defineTool({
+  name: "hotel_figures",
+  description:
+    "Today's and tomorrow's room figures from the property management system for each property: arrivals, departures and in-house rooms, in-house guests and occupancy. Counts only, no guest details. stale is true when the figures were last synced more than 24 hours ago; synced is false when there are no figures for that day.",
+  input: attentionInput,
+  modules: ["pms"],
+  permission: "pms.view",
+  sensitivity: "operational",
+  access: "read",
+  maxLevel: 1,
+  minLevel: "department",
+  departmentScoped: false,
+  async run(ctx, input) {
+    const properties = await reachableProperties(ctx, input.locationId);
+    const days = [ctx.scope.today, addDays(ctx.scope.today, 1)];
+    const ids = properties.map((l) => l.id);
+    const rows = ids.length
+      ? (unwrap(
+          await ctx.db
+            .from("pms_daily_figures")
+            .select(
+              "location_id, day, arrivals_rooms, departures_rooms, inhouse_rooms, inhouse_guests, occupancy_pct, synced_at",
+            )
+            .eq("organisation_id", ctx.scope.organisationId)
+            .in("location_id", ids)
+            .in("day", days),
+        ) as FigureRow[])
+      : [];
+    const now = Date.now();
+    return {
+      data: {
+        properties: properties.flatMap((l) =>
+          days.map((day) => {
+            const r = rows.find((x) => x.location_id === l.id && x.day === day);
+            return {
+              property: l.name,
+              day: formatDate(day),
+              arrivals_rooms: r?.arrivals_rooms ?? null,
+              departures_rooms: r?.departures_rooms ?? null,
+              inhouse_rooms: r?.inhouse_rooms ?? null,
+              inhouse_guests: r?.inhouse_guests ?? null,
+              occupancy_pct: r?.occupancy_pct ?? null,
+              synced: Boolean(r),
+              stale: r ? now - Date.parse(r.synced_at) > STALE_MS : false,
+            };
+          }),
+        ),
+      },
+      sources: [
+        {
+          kind: "table",
+          name: "pms_daily_figures",
+          period: { from: days[0], to: days[1] },
+          locationId: input.locationId ?? null,
+          rows: rows.length,
+          path: "/today",
+        },
+      ],
+    };
+  },
+});
+
 /** Every readiness tool; joins the Copilot's registry with its database entry (Task 3). */
 export const READINESS_TOOLS = [
   allergensAttentionTool,
@@ -140,4 +315,6 @@ export const READINESS_TOOLS = [
   stockAttentionTool,
   sopsAttentionTool,
   timeAttentionTool,
+  housekeepingRoomsTool,
+  hotelFiguresTool,
 ] as const;
