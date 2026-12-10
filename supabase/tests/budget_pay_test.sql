@@ -1,18 +1,20 @@
 -- Taventra Hub · budget pay for salaried staff (owner approval 10/12/2026).
 -- docs/superpowers/specs/2026-12-10-budget-pay-and-reports-design.md (Part A),
--- docs/superpowers/plans/2026-12-10-budget-pay-part-a.md (Task 1).
+-- docs/superpowers/plans/2026-12-10-budget-pay-part-a.md (Tasks 1 and 2).
 -- Salaried people are costed at an hourly equivalent (yearly ÷ 52 ÷ contracted weekly hours) in
 -- every labour-cost figure, for budgets and reports only. No contracted hours → uncosted.
+-- The payroll export adds the salary for the pay period and, for irregular-hours staff not on
+-- rolled-up holiday pay, holiday pay at the average of the last 52 paid weeks (up to 104 back).
 -- Fixed week: Monday 02/03/2026 (GMT, before the clocks change).
--- Self-rolling-back. success → "BUDGET PAY TESTS PASSED (10/10)". Development database only.
+-- Self-rolling-back. success → "BUDGET PAY TESTS PASSED (16/16)". Development database only.
 do $t$
 declare
   ua uuid := gen_random_uuid(); ub uuid := gen_random_uuid();
   sfx text := substr(md5(random()::text), 1, 8);
   org_a uuid; org_b uuid; loc uuid;
-  people text[] := array['h', 's40', 'snone', 'szero', 'cc', 'rc'];
+  people text[] := array['h', 's40', 'snone', 'szero', 'cc', 'rc', 'irr', 'gap', 'un'];
   who jsonb := '{}';
-  pn text; u uuid; m uuid; ok boolean; passed int := 0; rec record; v numeric; v2 numeric;
+  pn text; u uuid; m uuid; ok boolean; k int; passed int := 0; rec record; v numeric; v2 numeric;
   c_a2 text := json_build_object('sub', ua, 'role', 'authenticated', 'aal', 'aal2')::text;
   c_a1 text := json_build_object('sub', ua, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_b2 text := json_build_object('sub', ub, 'role', 'authenticated', 'aal', 'aal2')::text;
@@ -180,6 +182,118 @@ begin
   if not ok then raise exception 'BUDGET PAY TEST FAILED: B10 labour cost read without two-step sign-in'; end if;
   passed := passed + 1;
 
-  raise exception 'BUDGET PAY TESTS PASSED (%/10)', passed;
+  -- Holiday-rate fixture (Task 2). irr: irregular hours, £10.00 to 31/01/2025, £13.00 to
+  -- 28/02/2026, £15.00 from 01/03/2026; one approved hour in each of the 52 weeks before
+  -- 02/03/2026, one in week 60 (at £10.00, beyond the latest 52) and one in week 110 (too old).
+  -- gap: £12.00, 2 h in every third week (10 paid weeks over 30), one in week 110, one unapproved.
+  -- un: only unapproved time.
+  insert into public.rota_people (membership_id, organisation_id, holiday_basis)
+  values ((who ->> 'irr')::uuid, org_a, 'irregular');
+  insert into private.pay_rates (organisation_id, membership_id, pay_type, amount_pence, effective_from)
+  select org_a, (who ->> x.k)::uuid, 'hourly', x.a, x.f from (values
+    ('irr', 1000, date '2023-01-01'), ('irr', 1300, date '2025-02-01'), ('irr', 1500, date '2026-03-01'),
+    ('gap', 1200, date '2023-01-01'), ('un', 1200, date '2023-01-01')) x(k, a, f);
+  insert into public.time_entries (organisation_id, location_id, membership_id, clock_in_at, clock_out_at, method, status)
+  select org_a, loc, (who ->> 'irr')::uuid, t0 - w * interval '7 days', t0 - w * interval '7 days' + interval '1 hour',
+         'manager', 'approved'
+  from unnest(array(select generate_series(1, 52)) || array[60, 110]) w;
+  insert into public.time_entries (organisation_id, location_id, membership_id, clock_in_at, clock_out_at, method, status)
+  select org_a, loc, (who ->> 'gap')::uuid, t0 - w * interval '7 days', t0 - w * interval '7 days' + interval '2 hours',
+         'manager', case when w = 1 then 'completed' else 'approved' end
+  from unnest(array(select generate_series(3, 30, 3)) || array[1, 110]) w;
+  insert into public.time_entries (organisation_id, location_id, membership_id, clock_in_at, clock_out_at, method, status)
+  select org_a, loc, (who ->> 'un')::uuid, t0 - w * interval '7 days', t0 - w * interval '7 days' + interval '3 hours',
+         'manager', 'completed'
+  from generate_series(1, 5) w;
+
+  -- B11 The helper exists, is private, and averages the latest 52 paid weeks
+  if to_regprocedure('private.holiday_rate(uuid, date)') is null then
+    raise exception 'BUDGET PAY TEST FAILED: B11 private.holiday_rate(uuid, date) does not exist';
+  end if;
+  if has_function_privilege('authenticated', 'private.holiday_rate(uuid, date)', 'execute') then
+    raise exception 'BUDGET PAY TEST FAILED: B11 private.holiday_rate is reachable';
+  end if;
+  select * into rec from private.holiday_rate((who ->> 'irr')::uuid, mon);
+  if rec.rate_pence is distinct from 1300::numeric or rec.weeks is distinct from 52 then
+    raise exception 'BUDGET PAY TEST FAILED: B11 rate % over % weeks', rec.rate_pence, rec.weeks;
+  end if;
+  passed := passed + 1;
+
+  -- B12 Weeks without pay are skipped; time older than 104 weeks and unapproved time are left out
+  select * into rec from private.holiday_rate((who ->> 'gap')::uuid, mon);
+  if rec.rate_pence is distinct from 1200::numeric or rec.weeks is distinct from 10 then
+    raise exception 'BUDGET PAY TEST FAILED: B12 rate % over % weeks', rec.rate_pence, rec.weeks;
+  end if;
+  passed := passed + 1;
+
+  -- B13 No approved paid weeks: no rate
+  select * into rec from private.holiday_rate((who ->> 'un')::uuid, mon);
+  if rec.rate_pence is not null or coalesce(rec.weeks, 0) <> 0 then
+    raise exception 'BUDGET PAY TEST FAILED: B13 rate % over % weeks', rec.rate_pence, rec.weeks;
+  end if;
+  passed := passed + 1;
+
+  -- Approved holiday of 8 h on Tuesday 03/03 for irr, h (fixed hours) and s40 (salaried).
+  perform set_config('request.jwt.claims', c_a2, true);
+  set local role authenticated;
+  foreach pn in array array['irr', 'h', 's40'] loop
+    perform public.record_leave(org_a, (who ->> pn)::uuid,
+      (select id from public.leave_types where organisation_id = org_a and system_key = 'holiday'), mon + 1, mon + 1, 8);
+  end loop;
+  reset role;
+
+  -- B14 Irregular-hours holiday is paid at the 52-week rate, not today's rate
+  perform set_config('request.jwt.claims', c_a2, true);
+  set local role authenticated;
+  select * into rec from public.payroll_export(org_a, mon, mon + 6) where membership_id = (who ->> 'irr')::uuid;
+  reset role;
+  if rec.holiday_rate_pence is distinct from 1300 or rec.holiday_weeks is distinct from 52
+     or rec.holiday_pence is distinct from 10400::bigint then
+    raise exception 'BUDGET PAY TEST FAILED: B14 holiday rate % weeks % pay %',
+      rec.holiday_rate_pence, rec.holiday_weeks, rec.holiday_pence;
+  end if;
+  passed := passed + 1;
+
+  -- B15 Fixed-hours and salaried staff get no 52-week figure; nor does anyone on rolled-up pay
+  set local role authenticated;
+  select count(*) into k from public.payroll_export(org_a, mon, mon + 6)
+  where membership_id in ((who ->> 'h')::uuid, (who ->> 's40')::uuid)
+    and holiday_rate_pence is null and holiday_pence = 0;
+  reset role;
+  if k <> 2 then raise exception 'BUDGET PAY TEST FAILED: B15 fixed or salaried staff got a 52-week holiday rate'; end if;
+  insert into private.rolled_up_holiday_pay_changes (organisation_id, effective_from, rolled_up)
+  values (org_a, date '2026-01-01', true);
+  set local role authenticated;
+  select count(*) into k from public.payroll_export(org_a, mon, mon + 6)
+  where membership_id = (who ->> 'irr')::uuid and (holiday_rate_pence is not null or holiday_pence <> 0);
+  reset role;
+  if k <> 0 then raise exception 'BUDGET PAY TEST FAILED: B15 rolled-up holiday pay was paid again'; end if;
+  delete from private.rolled_up_holiday_pay_changes where organisation_id = org_a;
+  passed := passed + 1;
+
+  -- B16 Salary for the pay period: monthly ÷ 12, weekly ÷ 52; gross stays hourly-only
+  set local role authenticated;
+  select * into rec from public.payroll_export(org_a, mon, mon + 6) where membership_id = (who ->> 's40')::uuid;
+  reset role;
+  if rec.salary_period_pence is distinct from 260000::bigint or rec.gross_pence <> 0 then
+    raise exception 'BUDGET PAY TEST FAILED: B16 monthly salary % gross %', rec.salary_period_pence, rec.gross_pence;
+  end if;
+  insert into public.rota_settings (organisation_id, holiday_pay_period) values (org_a, 'weekly')
+  on conflict (organisation_id) do update set holiday_pay_period = 'weekly';
+  set local role authenticated;
+  select * into rec from public.payroll_export(org_a, mon, mon + 6) where membership_id = (who ->> 's40')::uuid;
+  reset role;
+  if rec.salary_period_pence is distinct from 60000::bigint then
+    raise exception 'BUDGET PAY TEST FAILED: B16 weekly salary %', rec.salary_period_pence;
+  end if;
+  set local role authenticated;
+  select * into rec from public.payroll_export(org_a, mon, mon + 6) where membership_id = (who ->> 'h')::uuid;
+  reset role;
+  if rec.salary_period_pence is distinct from 0::bigint then
+    raise exception 'BUDGET PAY TEST FAILED: B16 hourly person has a salary %', rec.salary_period_pence;
+  end if;
+  passed := passed + 1;
+
+  raise exception 'BUDGET PAY TESTS PASSED (%/16)', passed;
 end
 $t$;
