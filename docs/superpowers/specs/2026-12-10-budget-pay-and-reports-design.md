@@ -1,6 +1,6 @@
 # Budget pay for salaried staff, holiday pay in the payroll export, and a reorganised Reports area — design
 
-Status: **for owner approval** (10/12/2026). Nothing is built. Part A needs a database migration, which needs the owner's permission before it goes on the live database.
+Status: **approved by the owner 10/12/2026**. Nothing is built yet. Part A needs a database migration, which needs the owner's permission before it goes on the live database.
 
 ## Why
 
@@ -84,4 +84,4 @@ Shift reminders are a separate later task.
 ## Left to the builder / my calls (marked)
 - My call: the "needs hours" flag reuses the existing "no rate" wording slot.
 - My call: PDF fonts are built-in Helvetica (covers £ and British English); no custom font embedding.
-- My call: pay reports in the hub stay hidden unless the viewer holds the pay permission.
+- **Owner decision (10/12/2026): pay reports are for HR and Admin only.** The Pay group, its cards and its downloads are shown and served only to people holding `pay.manage` with a two-step (`aal2`) session — by default the Owner, Admin and HR & Payroll roles. Everyone else does not see the group at all, and the download routes refuse them (404) whatever the URL. The check is the permission key, never a role name, so a business can grant it to another role on purpose.
