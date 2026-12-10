@@ -2301,6 +2301,80 @@
     "openTasks": "{count, plural, =0 {no open tasks} one {# open task} other {# open tasks}}",
     "propertyWide": "Whole property"
   },
+  "reportsHub": {
+    "title": "Reports",
+    "description": "Open a report or download it as Excel, CSV or PDF.",
+    "range": "{from} – {to}",
+    "periodNote": "The period applies to the reports marked “Uses the period”. Reports cover the property chosen in the menu, where they have one.",
+    "empty": "No reports are available to you yet. Your manager can give you access.",
+    "open": "Open",
+    "openLabel": "Open {name}",
+    "download": "Download",
+    "downloadLabel": "Download {name}",
+    "downloadAs": "Download {name} as {format}",
+    "formats": {
+      "xlsx": "Excel",
+      "csv": "CSV",
+      "pdf": "PDF"
+    },
+    "locked": "Downloads need the two-step sign-in.",
+    "turnOn": "Turn it on",
+    "groups": {
+      "operations": "Operations",
+      "foodSafety": "Food safety",
+      "people": "People",
+      "rotaTime": "Rota & time",
+      "pay": "Pay"
+    },
+    "payNote": "Pay permission and two-step sign-in",
+    "cards": {
+      "operations": {
+        "name": "Operations summary",
+        "purpose": "Checklists, tasks, issues, handovers and briefings, by day and property.",
+        "uses": "Uses the period"
+      },
+      "foodSafety": {
+        "name": "Food safety summary",
+        "purpose": "Temperatures, deliveries, cleaning and incidents. Part of the operations download.",
+        "uses": "Uses the period"
+      },
+      "allergens": {
+        "name": "Allergen chart",
+        "purpose": "Approved dishes and the 14 allergens they contain or may contain.",
+        "uses": "Current approved versions"
+      },
+      "workforce": {
+        "name": "Workforce",
+        "purpose": "Attendance, overtime above contracted hours, and training.",
+        "uses": "Uses the period"
+      },
+      "competency": {
+        "name": "Qualification compliance",
+        "purpose": "Who holds each required qualification, and what is expiring.",
+        "uses": "As it stands today"
+      },
+      "rota": {
+        "name": "Rota",
+        "purpose": "The published week, shift by shift, with paid hours.",
+        "uses": "This week; download another week from the rota"
+      },
+      "timesheets": {
+        "name": "Timesheets",
+        "purpose": "Clocked hours against the rota for each person.",
+        "uses": "This week; download another week from timesheets"
+      },
+      "payroll": {
+        "name": "Payroll",
+        "purpose": "Hours, pay, holiday pay and sick days for your payroll provider.",
+        "uses": "Uses the period"
+      },
+      "labourCost": {
+        "name": "Labour cost",
+        "purpose": "Cost by property and department, and pay rate changes.",
+        "uses": "Uses the period"
+      }
+    }
+  },
   "reports": {
     "title": "Reports",
     "description": "How the operation is running over time, from the records your team keeps in Taventra Hub.",
@@ -5950,11 +6024,15 @@
       },
       "read-your-reports": {
         "title": "Read your reports",
-        "summary": "See how your properties are doing over any period and download the figures.",
+        "summary": "Find every report in one place, see how your properties are doing over any period and download the figures.",
         "steps": {
+          "hub": {
+            "title": "Find the report you need",
+            "body": "Open <b>Reports</b> in the menu. You see only the reports you can use, in groups: Operations, Food safety, People, Rota & time and Pay. Choose a period once at the top; it applies to the reports marked “Uses the period”. <b>Open</b> shows the report; <b>Download</b> gives it as Excel, CSV or PDF. Pay reports need the two-step sign-in: until it is on, they show a <b>Turn it on</b> link instead of the downloads."
+          },
           "overview": {
             "title": "Choose the period and properties",
-            "body": "Open <b>Reports</b> in the menu. Choose a period <m>1</m>, or your own dates, and one property or all of yours <m>2</m>. <b>Download CSV</b> <m>3</m> gives the same figures as a spreadsheet. The first section compares the period with the one before <m>4</m>.",
+            "body": "<b>Open</b> the Operations summary. Choose a period <m>1</m>, or your own dates, and one property or all of yours <m>2</m>. <b>Download CSV</b> <m>3</m> gives the same figures as a spreadsheet. The first section compares the period with the one before <m>4</m>.",
             "alt": "Reports, with the period links, the property choice, Download CSV and the comparison heading highlighted."
           },
           "sections": {

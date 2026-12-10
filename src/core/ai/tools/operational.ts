@@ -464,7 +464,7 @@ export const labourSummaryTool = defineTool({
           period: { from: input.from, to: input.to },
           locationId: loc,
           rows: rows.length,
-          path: "/reports",
+          path: "/reports/summary",
         },
       ],
     };

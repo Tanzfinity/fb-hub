@@ -74,6 +74,8 @@ test("Stage E: reports and CSV download", async ({ browser }) => {
       .click();
     await page.waitForURL(`**/app/${slug}/reports`);
     await expect(page.getByRole("heading", { name: "Reports", exact: true })).toBeVisible();
+    await page.getByRole("link", { name: "Open Operations summary" }).click();
+    await page.waitForURL(`**/app/${slug}/reports/summary`);
     await expect(page.getByRole("heading", { name: "Checklists and temperatures" })).toBeVisible();
     await page.getByRole("link", { name: "Last 30 days" }).click();
     await expect(page.getByRole("link", { name: "Last 30 days" })).toHaveAttribute(
@@ -94,13 +96,11 @@ test("Stage E: reports and CSV download", async ({ browser }) => {
 
   expect(consoleErrors).toEqual([]);
 
-  await test.step("team members cannot see reports", async () => {
-    await expect(
-      staffPage
-        .getByRole("navigation", { name: "Main" })
-        .getByRole("link", { name: "Reports", exact: true }),
-    ).toHaveCount(0);
+  await test.step("team members cannot see the operations reports", async () => {
+    // The hub may still offer them the allergen chart; never the operations summary.
     await staffPage.goto(`/app/${slug}/reports`);
+    await expect(staffPage.getByRole("link", { name: "Open Operations summary" })).toHaveCount(0);
+    await staffPage.goto(`/app/${slug}/reports/summary`);
     await expect(staffPage.getByRole("heading", { name: "Page not found" })).toBeVisible();
     expect((await staffPage.request.get(`/app/${slug}/reports/export`)).status()).toBe(404);
   });

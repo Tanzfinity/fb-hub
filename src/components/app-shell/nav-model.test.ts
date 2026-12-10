@@ -323,6 +323,14 @@ describe("navigation model", () => {
     expect(fixed.singles.find((i) => i.label === "approvals")?.liveBadge).toBeUndefined();
   });
 
+  it("shows Reports whenever the person has a report in the Reports hub", () => {
+    const shift = { ...everythingFixture(), perms: ["time.manage"] };
+    expect(labels(flattenNav(build({ ...shift, reports: true })))).toContain("reports");
+    expect(labels(flattenNav(build({ ...everythingFixture(), reports: false })))).not.toContain(
+      "reports",
+    );
+  });
+
   it("keeps the permission conditions on modules", () => {
     const flat = labels(flattenNav(build({ ...everythingFixture(), perms: ["time.clock"] })));
     expect(flat).not.toContain("audits");

@@ -59,6 +59,8 @@ export function navItemsFor(input: {
   seeSettings: boolean;
   /** The person has at least one department page to open (hasDepartmentPages). */
   departments?: boolean;
+  /** The Reports hub has at least one report for the person (reportCatalogue). */
+  reports?: boolean;
   t: (key: string) => string;
 }): PlacedItem[] {
   const { base, modules: m, can, t } = input;
@@ -208,7 +210,7 @@ export function navItemsFor(input: {
       // Without a fixed count, the layout's count fills it in once it arrives.
       ...(input.approvalsBadge === undefined ? { liveBadge: "approvals" as const } : {}),
     });
-  if (m.has("reporting") && can("reports.view"))
+  if (input.reports ?? (m.has("reporting") && can("reports.view")))
     add("single", {
       href: `${base}/reports`,
       label: t("reports"),

@@ -9,7 +9,7 @@ describe("isWideRoute", () => {
     "/rota/range",
     "/rota/timesheets",
     "/allergens/chart",
-    "/reports",
+    "/reports/summary",
     "/staff/reports",
   ])("%s uses the full width", (path) => {
     expect(isWideRoute(`${base}${path}`)).toBe(true);
@@ -33,6 +33,7 @@ describe("isWideRoute", () => {
     "/tasks",
     "/briefings/new",
     "/reports/export",
+    "/reports",
   ])("%s keeps the 1280 px cap", (path) => {
     expect(isWideRoute(`${base}${path}`)).toBe(false);
   });

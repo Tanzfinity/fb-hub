@@ -22,7 +22,7 @@ const WIDE: { path: string; exact: boolean; why: string }[] = [
     exact: false,
     why: "Allergen chart: dishes down the side, fourteen allergens across",
   },
-  { path: "/reports", exact: true, why: "Reports: wide summary tables" },
+  { path: "/reports/summary", exact: true, why: "Reports: wide summary tables" },
   { path: "/staff/reports", exact: false, why: "Staff reports: wide tables of people and figures" },
 ];
 

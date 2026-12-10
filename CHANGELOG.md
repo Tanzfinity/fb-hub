@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Reports Part B, stage 2: the Reports hub: 10/12/2026
+- **Reports hub at `/reports`:** every report the person may open or download, in groups (Operations, Food safety, People, Rota & time, Pay), each with Open and a Download menu (Excel, CSV, PDF). One period picker for the reports that use a period. Which cards appear comes from `reportCatalogue()` (`src/core/report-catalogue.ts`, Vitest), which mirrors each download route's rules; the routes still check every request.
+- **Owner decision:** someone with pay permission but no two-step sign-in sees the Pay group with its cards locked and a "Turn it on" link; downloads stay refused (404) until they sign in with two steps.
+- **Operations summary moved** to `/reports/summary` (food safety section at `#food-safety`); old `/reports?scope=…` links redirect there. The period picker is shared (`ReportPeriod`).
+- **Menu:** Reports shows whenever the hub has at least one report for the person, so a team member with the allergen chart now sees Reports with that one card.
+
 ### Reports Part B, stage 1: Excel, CSV and PDF downloads: 10/12/2026
 - **One report format for downloads:** `src/lib/report-file` (report model, CSV, Excel and PDF writers, response helper) and `src/core/report-download.ts` (format check, download log first, then the file). New dependency pdf-lib 1.17.1 (MIT).
 - **PDF and Excel added** to the operations summary, allergen chart, competency, timesheets, rota and payroll downloads; the existing CSV files are unchanged byte for byte. The rota download now answers 400 for an unknown format.

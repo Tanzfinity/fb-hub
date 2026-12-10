@@ -2,6 +2,7 @@ import "server-only";
 import { getTranslations } from "next-intl/server";
 import { can, canSeeSettings, isFrontline, type Workspace } from "@/core/tenancy";
 import { hasDepartmentPages } from "@/core/department-access";
+import { reportCatalogue } from "@/core/report-catalogue";
 import { canApprove } from "@/components/approvals/approvals";
 import type { NavItem } from "./nav-link";
 import {
@@ -31,6 +32,8 @@ export async function buildNav(ws: Workspace): Promise<NavModel> {
     // The Approvals count is not awaited here: the shell streams it into the badge.
     seeSettings: canSeeSettings(ws),
     departments: hasDepartmentPages(ws),
+    // Any report card at all; the period does not change which cards there are.
+    reports: reportCatalogue(ws, { from: "", to: "" }).length > 0,
     t: (key) => t(key as Parameters<typeof t>[0]),
   });
   return shapeNav(items, await navGroupLabels());
