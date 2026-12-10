@@ -136,7 +136,11 @@ describe("Managers keep their tools and gain the staff ones", () => {
 describe("The database's tool list names the staff tools (migration 20261210400000)", () => {
   it("each staff tool is registered with the code's sensitivity, access, permission and level", () => {
     // The staff tools' migration, then tools added by later features.
-    const sql = ["20261210400000_ai_core_staff_tools.sql", "20261213001300_fs_haccp_attention.sql"]
+    const sql = [
+      "20261210400000_ai_core_staff_tools.sql",
+      "20261213001300_fs_haccp_attention.sql",
+      "20261213001500_ai_readiness_tools.sql",
+    ]
       .map((f) => readFileSync(join(process.cwd(), "supabase/migrations", f), "utf8"))
       .join("\n");
     const rows = new Map(
@@ -159,6 +163,7 @@ describe("The database checks modules and level like the code (migration 2026121
   const sql = [
     "20261210400100_ai_core_tool_level_modules.sql",
     "20261213001300_fs_haccp_attention.sql",
+    "20261213001500_ai_readiness_tools.sql",
   ]
     .map((f) => readFileSync(join(process.cwd(), "supabase/migrations", f), "utf8"))
     .join("\n");

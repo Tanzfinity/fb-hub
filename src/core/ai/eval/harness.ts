@@ -40,6 +40,15 @@ const ALL_MODULES = [
   "hr_pay",
   "tasks",
   "sop_library",
+  "allergens",
+  "audits",
+  "briefings",
+  "events",
+  "handovers",
+  "stock",
+  "time_attendance",
+  "housekeeping",
+  "pms",
 ];
 
 export const PERSONAS: Record<PersonaKey, ToolScope> = {
@@ -69,6 +78,8 @@ export const PERSONAS: Record<PersonaKey, ToolScope> = {
       "rota.view",
       "food_safety.record",
       "food_safety.manage",
+      "housekeeping.view",
+      "pms.view",
     ]),
     enabledModules: new Set(ALL_MODULES),
     assignedLocationIds: new Set([LOC_1, LOC_2]),
