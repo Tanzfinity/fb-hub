@@ -255,15 +255,13 @@ export async function HrPanel({ ws, membershipId }: { ws: Workspace; membershipI
               ) : (
                 <p className="text-muted-foreground text-sm">{t("pay.none")}</p>
               )}
-              {current?.pay_type === "salary" ? (
+              {salaryHourly !== null && weeklyHours !== null ? (
                 <p className="text-muted-foreground text-sm">
-                  {salaryHourly !== null && weeklyHours !== null
-                    ? t("pay.salaryHourly", {
-                        amount: formatPence(salaryHourly),
-                        hours: weeklyHours,
-                      })
-                    : t("pay.salaryNoHours")}
+                  {t("pay.salaryHourly", { amount: formatPence(salaryHourly), hours: weeklyHours })}
                 </p>
+              ) : current?.pay_type === "salary" && !self && can(ws, "rota.manage") ? (
+                // Only people who can read and set contracted hours are told they are missing.
+                <p className="text-muted-foreground text-sm">{t("pay.salaryNoHours")}</p>
               ) : null}
               {payEditable ? (
                 <ActionForm action={setPayRate} className="grid gap-4 sm:grid-cols-2">

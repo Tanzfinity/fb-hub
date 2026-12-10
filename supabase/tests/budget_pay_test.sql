@@ -12,7 +12,7 @@ declare
   ua uuid := gen_random_uuid(); ub uuid := gen_random_uuid();
   sfx text := substr(md5(random()::text), 1, 8);
   org_a uuid; org_b uuid; loc uuid;
-  people text[] := array['h', 's40', 'snone', 'szero', 'cc', 'rc', 'irr', 'gap', 'un'];
+  people text[] := array['h', 's40', 'snone', 'szero', 'cc', 'rc', 'irr', 'gap', 'un', 'late'];
   who jsonb := '{}';
   pn text; u uuid; m uuid; ok boolean; k int; passed int := 0; rec record; v numeric; v2 numeric;
   c_a2 text := json_build_object('sub', ua, 'role', 'authenticated', 'aal', 'aal2')::text;
@@ -192,7 +192,13 @@ begin
   insert into private.pay_rates (organisation_id, membership_id, pay_type, amount_pence, effective_from)
   select org_a, (who ->> x.k)::uuid, 'hourly', x.a, x.f from (values
     ('irr', 1000, date '2023-01-01'), ('irr', 1300, date '2025-02-01'), ('irr', 1500, date '2026-03-01'),
-    ('gap', 1200, date '2023-01-01'), ('un', 1200, date '2023-01-01')) x(k, a, f);
+    ('gap', 1200, date '2023-01-01'), ('un', 1200, date '2023-01-01'),
+    ('late', 1200, date '2026-01-07')) x(k, a, f);
+  -- late: first pay rate from Wednesday 07/01/2026; 2 h on Monday 05/01 (no rate yet) and 2 h on
+  -- Thursday 08/01, the same week. Only priced time counts towards the average.
+  insert into public.time_entries (organisation_id, location_id, membership_id, clock_in_at, clock_out_at, method, status)
+  select org_a, loc, (who ->> 'late')::uuid, x, x + interval '2 hours', 'manager', 'approved'
+  from unnest(array[timestamptz '2026-01-05 09:00+00', timestamptz '2026-01-08 09:00+00']) x;
   insert into public.time_entries (organisation_id, location_id, membership_id, clock_in_at, clock_out_at, method, status)
   select org_a, loc, (who ->> 'irr')::uuid, t0 - w * interval '7 days', t0 - w * interval '7 days' + interval '1 hour',
          'manager', 'approved'
@@ -226,6 +232,10 @@ begin
   end if;
   passed := passed + 1;
 
+  select * into rec from private.holiday_rate((who ->> 'late')::uuid, mon);
+  if rec.rate_pence is distinct from 1200::numeric or rec.weeks is distinct from 1 then
+    raise exception 'BUDGET PAY TEST FAILED: B12 unpriced time lowered the rate: % over % weeks', rec.rate_pence, rec.weeks;
+  end if;
   -- B13 No approved paid weeks: no rate
   select * into rec from private.holiday_rate((who ->> 'un')::uuid, mon);
   if rec.rate_pence is not null or coalesce(rec.weeks, 0) <> 0 then

@@ -47,7 +47,8 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [x] Clock-in tablet: PIN pad, system PINs and photos (Claude): number pad only until a PIN is entered; 4-digit PINs issued by the system with no duplicates, managers can show or reissue them; photo at clock in, breaks and clock out, "No photo" flagged on timesheets; photos deleted after 60 days; on the live database and demo 09/12/2026.
 - [ ] Timesheets: day, week and month views per person, approval with the approver's name (Both): on hold until you send a screenshot of how you want it. Agreed 10/12/2026: day / week / month view of each staff member's timesheet; an Approve button per person; pressing Approve first shows "You are approving as {your name}" to confirm (option b), then each line shows "Approved by {name} · date time" ("Approved automatically" for auto-approvals). Who approved and when is already saved by the database.
 - [ ] Rota: shift reminders (Claude): Needs a scheduled job.
-- [ ] Rota: holiday pay for irregular hours (Claude)
+- [ ] Rota: holiday pay for irregular hours (Claude): built 10/12/2026 (52-week average rate in the payroll export); waiting for the live database step.
+- [ ] Budgets: salaried staff costed by the hour; salary in the payroll export (Claude): built 10/12/2026; waiting for the live database step.
 - [ ] Leave: document uploads (Claude)
 - [ ] Allergens: customer requirements, menus, PPDS labels, free-from claims (Claude)
 - [ ] Food safety: HACCP plan builder (Claude)
