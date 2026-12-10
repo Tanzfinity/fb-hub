@@ -186,7 +186,21 @@ describe("toPdfBytes layout", () => {
         layout.widths[i] + 0.01,
       );
     }
-    expect(layout.headerLines.every((l) => l.length <= 2)).toBe(true);
+    expect(layout.headerLines.flat().some((l) => l.includes("…"))).toBe(false);
+  });
+
+  it("never cuts a heading in a very wide table", async () => {
+    const { pdfColumnLayout } = await import("./pdf");
+    const { PDFDocument: Doc, StandardFonts } = await import("pdf-lib");
+    const doc = await Doc.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+    const columns = Array.from({ length: 22 }, (_, i) => ({
+      label: i === 20 ? "sulphur dioxide and sulphites" : `Col ${i}`,
+    }));
+    const rows = [Array.from({ length: 22 }, () => "Contains (rye, wheat, barley)")];
+    const layout = pdfColumnLayout({ columns, rows }, font, bold, 769.89);
+    expect(layout.headerLines[20].join(" ")).toBe("sulphur dioxide and sulphites");
   });
 
   it("keeps a short heading whole above a narrow number column", async () => {
@@ -203,5 +217,30 @@ describe("toPdfBytes layout", () => {
     const layout = pdfColumnLayout({ columns, rows: [["01/12/2026", 14, 13]] }, font, bold, 523.28);
     expect(layout.headerLines[1]).toEqual(["Due"]);
     expect(layout.headerLines[2]).toEqual(["Completed"]);
+  });
+});
+
+describe("PDF cell wrapping", () => {
+  it("wraps long cell text over several lines without cutting any of it", async () => {
+    const { cellLines } = await import("./pdf");
+    const { PDFDocument: Doc, StandardFonts } = await import("pdf-lib");
+    const doc = await Doc.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const text = "Contains (rye, wheat, barley, oats) and sulphur dioxide";
+    const lines = cellLines(text, font, 6, 40);
+    expect(lines.length).toBeGreaterThan(1);
+    expect(lines.join(" ")).toBe(text);
+    expect(lines.every((l) => font.widthOfTextAtSize(l, 6) <= 40.01)).toBe(true);
+    expect(lines.some((l) => l.includes("…"))).toBe(false);
+  });
+
+  it("breaks a single word wider than the column", async () => {
+    const { cellLines } = await import("./pdf");
+    const { PDFDocument: Doc, StandardFonts } = await import("pdf-lib");
+    const doc = await Doc.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const lines = cellLines("Supercalifragilistic", font, 8, 20);
+    expect(lines.join("")).toBe("Supercalifragilistic");
+    expect(lines.every((l) => font.widthOfTextAtSize(l, 8) <= 20.01)).toBe(true);
   });
 });

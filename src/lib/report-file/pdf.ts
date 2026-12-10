@@ -57,28 +57,41 @@ function fit(text: string, font: PDFFont, size: number, width: number): string {
 type Layout = { size: number; headSize: number; widths: number[]; headerLines: string[][] };
 
 /** Lines of a header label within a width: at most two, the second cut with "…". */
-function wrap(label: string, font: PDFFont, size: number, width: number): string[] {
-  const words = pdfSafe(label).split(" ").filter(Boolean);
+/**
+ * A body cell's text over as many lines as it needs: words are kept whole where they fit,
+ * a word wider than the column is broken by characters. Nothing is cut, so a report never
+ * hides part of a value (an allergen chart must show every cereal and nut it names).
+ */
+export function cellLines(text: string, font: PDFFont, size: number, width: number): string[] {
+  const fits = (t: string) => font.widthOfTextAtSize(t, size) <= width + EPS;
   const lines: string[] = [];
   let line = "";
-  for (const w of words) {
-    const next = line ? `${line} ${w}` : w;
-    if (!line || font.widthOfTextAtSize(next, size) <= width + EPS) line = next;
-    else {
-      lines.push(line);
-      line = w;
+  for (const word of text.split(" ").filter(Boolean)) {
+    const next = line ? `${line} ${word}` : word;
+    if (fits(next)) {
+      line = next;
+      continue;
     }
+    if (line) lines.push(line);
+    line = "";
+    let rest = word;
+    while (!fits(rest)) {
+      let n = 1;
+      while (n < rest.length && fits(rest.slice(0, n + 1))) n++;
+      lines.push(rest.slice(0, n));
+      rest = rest.slice(n);
+    }
+    line = rest;
   }
   if (line) lines.push(line);
-  if (lines.length <= 2) return lines.map((l) => fit(l, font, size, width));
-  return [fit(lines[0], font, size, width), fit(lines.slice(1).join(" "), font, size, width)];
+  return lines.length ? lines : [""];
 }
 
 /**
  * Column widths sized from the content (first 300 rows) and the longest word of each
  * header, stepping the font down from 8 pt to 6 pt for wide tables so figures are not cut.
  * Spare width goes to text columns by their relative width; text that still does not fit
- * is cut with "…", figures only as a last resort.
+ * wraps onto more lines (cellLines), so no value or heading is ever cut.
  */
 export function pdfColumnLayout(
   s: Pick<Section, "columns" | "rows">,
@@ -137,7 +150,9 @@ export function pdfColumnLayout(
     size,
     headSize,
     widths,
-    headerLines: s.columns.map((c, j) => wrap(c.label, bold, headSize, widths[j] - PAD)),
+    headerLines: s.columns.map((c, j) =>
+      cellLines(pdfSafe(c.label), bold, headSize, widths[j] - PAD),
+    ),
   };
 }
 
@@ -191,6 +206,7 @@ export async function toPdfBytes(r: ReportFile): Promise<Uint8Array> {
     }
     if (!s.columns.length) return;
     const { size: body, headSize, widths, headerLines } = pdfColumnLayout(s, font, bold, usable);
+    const lineH = body + 2;
     const rowH = body + 5;
     const lines = Math.max(1, ...headerLines.map((l) => l.length));
     const headH = lines * (headSize + 2) + 4;
@@ -227,37 +243,36 @@ export async function toPdfBytes(r: ReportFile): Promise<Uint8Array> {
       y -= rowH;
     }
     for (const row of s.rows) {
-      if (y < bottom) {
+      const cells = s.columns.map((c, j) =>
+        cellLines(pdfSafe(displayCell(row[j] ?? null, c.kind)), font, body, widths[j] - PAD),
+      );
+      const extra = (Math.max(...cells.map((l) => l.length)) - 1) * lineH;
+      if (y - extra < bottom) {
         newPage();
         header();
       }
       let x = MARGIN;
-      s.columns.forEach((c, j) => {
-        const value = fit(
-          pdfSafe(displayCell(row[j] ?? null, c.kind)),
-          font,
-          body,
-          widths[j] - PAD,
-        );
-        if (value) {
+      cells.forEach((lines, j) => {
+        lines.forEach((value, k) => {
+          if (!value) return;
           const w = font.widthOfTextAtSize(value, body);
           page.drawText(value, {
             x: right[j] ? x + widths[j] - PAD / 2 - w : x + PAD / 2,
-            y,
+            y: y - k * lineH,
             size: body,
             font,
             color: INK,
           });
-        }
+        });
         x += widths[j];
       });
       page.drawLine({
-        start: { x: MARGIN, y: y - 4 },
-        end: { x: MARGIN + usable, y: y - 4 },
+        start: { x: MARGIN, y: y - extra - 4 },
+        end: { x: MARGIN + usable, y: y - extra - 4 },
         thickness: 0.4,
         color: RULE,
       });
-      y -= rowH;
+      y -= rowH + extra;
     }
     y -= 12;
   };
