@@ -61,7 +61,7 @@ export async function loadStock(
         ).then(({ data }) => data ?? [])
       : Promise.resolve([] as { item_id: string; unit_cost_pence: number }[]),
     supabase
-      .from("st_suppliers")
+      .from("suppliers")
       .select("id, name, archived_at")
       .eq("organisation_id", ws.organisation.id)
       .order("name"),

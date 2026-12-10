@@ -347,7 +347,7 @@ begin
   set local role authenticated;
   select count(*) into n from public.st_items where organisation_id = org_a;
   if n <> 0 then reset role; raise exception 'STOCK TEST FAILED: S12 other organisation sees items'; end if;
-  select count(*) into n from public.st_suppliers where organisation_id = org_a;
+  select count(*) into n from public.suppliers where organisation_id = org_a;
   if n <> 0 then reset role; raise exception 'STOCK TEST FAILED: S12 other organisation sees suppliers'; end if;
   ok := false;
   begin perform public.st_record_waste(org_a, milk, 1, 'spoiled', null, gen_random_uuid(), null);

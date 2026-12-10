@@ -34,7 +34,7 @@ export default async function SupplierPage({
   const supabase = await createClient();
   const [{ data: supplier }, { data: items }, { data: locations }] = await Promise.all([
     supabase
-      .from("st_suppliers")
+      .from("suppliers")
       .select("id, name, contact_name, phone, email, account_ref, order_days, notes, archived_at")
       .eq("id", supplierId)
       .eq("organisation_id", ws.organisation.id)

@@ -82,7 +82,7 @@ export default async function StockItemPage({
       .limit(100),
     manager
       ? supabase
-          .from("st_suppliers")
+          .from("suppliers")
           .select("id, name, archived_at")
           .eq("organisation_id", ws.organisation.id)
           .order("name")

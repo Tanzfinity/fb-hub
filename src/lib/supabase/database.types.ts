@@ -1066,8 +1066,9 @@ export type Database = {
         location_id: string; organisation_id: string; inspection_required: boolean; occupancy_by_view: boolean;
         check_in_time: string; updated_by: string | null; updated_at: string;
       }>;
-      st_suppliers: Tbl<{
-        id: string; organisation_id: string; name: string; contact_name: string | null; phone: string | null;
+      /** The business's supplier list, shared by Stock and Food safety (was st_suppliers). */
+      suppliers: Tbl<{
+        id: string; organisation_id: string; name: string; address: string | null; contact_name: string | null; phone: string | null;
         email: string | null; account_ref: string | null; order_days: string | null; notes: string | null;
         archived_at: string | null; created_by: string | null; created_at: string; updated_at: string;
       }>;
@@ -1703,6 +1704,7 @@ export type Database = {
           p_account_ref: string | null;
           p_order_days: string | null;
           p_notes: string | null;
+          p_address?: string | null;
         };
         Returns: string;
       };

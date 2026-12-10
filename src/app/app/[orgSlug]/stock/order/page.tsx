@@ -40,7 +40,7 @@ export default async function StockOrderPage({ params }: PageProps<"/app/[orgSlu
   });
   const supplierById = new Map(suppliers.map((s) => [s.id, s]));
   const { data: details } = await supabase
-    .from("st_suppliers")
+    .from("suppliers")
     .select("id, phone, email, account_ref, order_days")
     .eq("organisation_id", ws.organisation.id);
   const detailById = new Map((details ?? []).map((d) => [d.id, d]));

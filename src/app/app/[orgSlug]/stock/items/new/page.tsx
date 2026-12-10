@@ -25,7 +25,7 @@ export default async function NewStockItemPage({
   const [{ current, properties }, { data: suppliers }] = await Promise.all([
     getCurrentProperty(ws),
     supabase
-      .from("st_suppliers")
+      .from("suppliers")
       .select("id, name, archived_at")
       .eq("organisation_id", ws.organisation.id)
       .is("archived_at", null)

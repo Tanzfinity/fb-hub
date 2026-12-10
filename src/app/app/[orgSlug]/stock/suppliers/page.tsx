@@ -27,7 +27,7 @@ export default async function SuppliersPage({
   const base = `/app/${ws.organisation.slug}/stock`;
   const supabase = await createClient();
   const { data: suppliers, error } = await supabase
-    .from("st_suppliers")
+    .from("suppliers")
     .select("id, name, contact_name, phone, email, order_days, archived_at")
     .eq("organisation_id", ws.organisation.id)
     .order("archived_at", { nullsFirst: true })
