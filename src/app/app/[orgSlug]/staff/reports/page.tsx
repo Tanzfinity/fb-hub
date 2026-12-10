@@ -12,6 +12,7 @@ import { Input, Label } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspace, requireModule } from "@/core/tenancy";
 import { workforceReportAccess } from "@/core/workforce-reports";
+import { workforcePeriod } from "@/core/workforce-report-file";
 import { getCurrentProperty } from "@/core/properties";
 import { displayName, listPeople, listTeam } from "@/core/people";
 import { formatPence } from "@/core/money";
@@ -43,7 +44,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const hours = (mins: number) => Math.round((mins / 60) * 10) / 10;
 const none = Promise.resolve({ data: null, error: null });
 
@@ -65,11 +65,7 @@ export default async function WorkforceReportsPage({
   if (!access.any) notFound();
   const t = await getTranslations("workforceReports");
   const today = londonToday();
-  let to = typeof sp.to === "string" && DATE.test(sp.to) ? sp.to : today;
-  let from = typeof sp.from === "string" && DATE.test(sp.from) ? sp.from : addDays(to, -27);
-  if (from > to) [from, to] = [to, from];
-  const clamped = from < addDays(to, -92);
-  if (clamped) from = addDays(to, -92);
+  const { from, to, clamped } = workforcePeriod(sp, today);
   const org = ws.organisation.id;
   const supabase = await createClient();
   const { current } = await getCurrentProperty(ws);

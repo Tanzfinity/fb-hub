@@ -8586,6 +8586,48 @@
       "payroll": "Payroll",
       "workforce": "Workforce report",
       "labourCost": "Labour cost"
+    },
+    "workforce": {
+      "attendance": "Attendance",
+      "overtime": "Overtime (weeks over contracted hours)",
+      "training": "Training shifts",
+      "person": "Person",
+      "shifts": "Shifts",
+      "late": "Late",
+      "lateMinutes": "Minutes late",
+      "early": "Left early",
+      "noShows": "No-shows",
+      "absences": "Recorded absences",
+      "weekOf": "Week of",
+      "worked": "Hours worked",
+      "contracted": "Contracted hours",
+      "over": "Hours over",
+      "date": "Date",
+      "department": "Department",
+      "rotaHours": "Rota hours",
+      "clockedHours": "Clocked hours",
+      "none": "Nothing to show for this period."
+    },
+    "labour": {
+      "costTitle": "Labour cost by property and department",
+      "changesTitle": "Pay rate changes",
+      "property": "Property",
+      "department": "Department",
+      "noDepartment": "No department",
+      "hours": "Hours",
+      "cost": "Cost",
+      "trainingHours": "Training hours",
+      "trainingCost": "Training cost",
+      "uncosted": "Entries without a rate",
+      "person": "Person",
+      "payType": "Pay type",
+      "previous": "Previous",
+      "newRate": "New rate",
+      "effective": "From",
+      "note": "Note",
+      "hourly": "Hourly",
+      "salary": "Salary (yearly)",
+      "none": "Nothing to show for this period."
     }
   }
 }
