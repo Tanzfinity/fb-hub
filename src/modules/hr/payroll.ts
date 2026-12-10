@@ -31,6 +31,14 @@ export type PayrollRow = {
   sspDays: number;
   /** Statutory sick pay estimate; null when there is none. Your payroll provider confirms. */
   sspEstimatePence: number | null;
+  /** Salary in force on the last day for one pay period (÷ 12 monthly, ÷ 52 weekly); 0 if hourly. */
+  salaryPeriodPence: number;
+  /** Irregular-hours paid leave: average rate of the last 52 paid weeks (null when not used). */
+  holidayRatePence: number | null;
+  /** Paid weeks the holiday rate came from; 0 when there were none; null when not used. */
+  holidayWeeks: number | null;
+  /** Paid leave priced at the holiday rate; 0 when not used. */
+  holidayPence: number;
 };
 
 export type PayrollCheck = {
@@ -78,6 +86,11 @@ export async function loadPayroll(
       sickDays: r.sick_days,
       sspDays: r.ssp_days,
       sspEstimatePence: r.ssp_estimate_pence === null ? null : Number(r.ssp_estimate_pence),
+      salaryPeriodPence: Number(r.salary_period_pence ?? 0),
+      // `== null`: the columns are missing until the migration is on the database.
+      holidayRatePence: r.holiday_rate_pence == null ? null : Number(r.holiday_rate_pence),
+      holidayWeeks: r.holiday_weeks ?? null,
+      holidayPence: Number(r.holiday_pence ?? 0),
     })),
     error: null,
   };

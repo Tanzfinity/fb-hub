@@ -464,7 +464,7 @@
         "planned": "Rota (whole week)",
         "clocked": "Clocked so far",
         "soFar": "Rota to today: {planned}",
-        "hint": "Hourly pay only, before tax, National Insurance, pension and holiday pay.",
+        "hint": "Hourly pay, and salaries as an hourly equivalent, before tax, National Insurance, pension and holiday pay.",
         "open": "Open the rota",
         "training": "Planned training (apart)"
       },
@@ -4224,13 +4224,13 @@
       "autoApproved": "Approved automatically",
       "cost": {
         "title": "Rota against clocked cost",
-        "hint": "Estimated cost of the published rota and of clocked time this week, for hourly staff. Totals only.",
+        "hint": "Estimated cost of the published rota and of clocked time this week. Salaried people count at salary ÷ 52 ÷ contracted hours. Totals only.",
         "day": "Day",
         "rota": "Rota",
         "clocked": "Clocked",
         "difference": "Difference",
         "total": "Week",
-        "uncosted": "Some shifts or entries have no hourly rate (salaried or no rate set) and aren't counted."
+        "uncosted": "Some shifts or entries have no pay rate or contracted hours and aren't counted."
       },
       "fromRota": {
         "title": "Timesheets from the published rota",
@@ -4614,6 +4614,8 @@
       "salary": "Annual salary",
       "amountLabel": "Amount (£)",
       "amountHint": "An hourly rate, or the yearly salary",
+      "salaryHourly": "About {amount} an hour for budgets, from {hours} contracted hours a week. The agreed salary is what they are paid.",
+      "salaryNoHours": "Add contracted hours to include this person in budgets and labour cost.",
       "minimumWage": "Check rates against the National Minimum Wage and National Living Wage for the person's age. Taventra Hub does not check this for you.",
       "save": "Add pay rate"
     },
@@ -4670,12 +4672,21 @@
       "csvRolledUp": "Rolled-up holiday pay (£)",
       "csvSickDays": "Sick days",
       "csvSspDays": "SSP days",
-      "csvSsp": "SSP estimate (£) — payroll provider confirms"
+      "csvSsp": "SSP estimate (£) — payroll provider confirms",
+      "salaryPeriod": "Salary for the period",
+      "holidayPay": "Holiday pay (52 weeks)",
+      "holidayRate": "{amount} an hour from {weeks, plural, one {# week} other {# weeks}}",
+      "holidayRateNone": "No paid weeks to average",
+      "holidayRateNote": "Paid leave of irregular-hours staff who are not on rolled-up holiday pay is priced at their average pay per hour over the last 52 weeks with pay (up to 104 weeks back; weeks without pay are skipped). Salary for the period is the yearly salary ÷ 12, or ÷ 52 for weekly pay. Check with your payroll provider.",
+      "csvSalaryPeriod": "Salary for the period (£)",
+      "csvHolidayRate": "Holiday rate (£ an hour, 52-week average)",
+      "csvHolidayWeeks": "Weeks used for the holiday rate",
+      "csvHolidayPay": "Holiday pay at the 52-week rate (£)"
     },
     "labour": {
       "title": "Estimated labour cost this week: {total}",
-      "hint": "Rota hours × hourly pay. Salaried people and anyone without a rate are not included.",
-      "uncosted": "{count, plural, one {# shift has} other {# shifts have}} no hourly rate.",
+      "hint": "Rota hours × hourly pay. Salaried people count at salary ÷ 52 ÷ contracted hours, for budgets only.",
+      "uncosted": "{count, plural, one {# shift has} other {# shifts have}} no pay rate or contracted hours.",
       "verifyFirst": "Labour cost is hidden until you enter a two-step sign-in code.",
       "verify": "Enter a code",
       "training": "Training: {cost} ({hours} hours), not included above.",
@@ -4763,13 +4774,13 @@
     },
     "cost": {
       "title": "Labour cost by property and department",
-      "description": "Clocked hours costed at each person's hourly rate on the day. The department comes from the shift the time was linked to.",
+      "description": "Clocked hours costed at each person's hourly rate on the day (salaries at salary ÷ 52 ÷ contracted hours). The department comes from the shift the time was linked to.",
       "property": "Property",
       "department": "Department",
       "hours": "Hours",
       "cost": "Cost",
       "noDepartment": "No department",
-      "uncosted": "{n, plural, one {# entry without an hourly rate} other {# entries without an hourly rate}}",
+      "uncosted": "{n, plural, one {# entry without a pay rate or contracted hours} other {# entries without a pay rate or contracted hours}}",
       "empty": "No clocked time in this period.",
       "disclaimer": "An estimate before tax, National Insurance, pension and holiday pay. Check figures with your payroll provider.",
       "training": "Training"

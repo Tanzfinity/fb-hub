@@ -252,6 +252,8 @@ export default async function PayPage({
                           <TableHead>{t("payroll.leaveHours")}</TableHead>
                           <TableHead>{t("payroll.rate")}</TableHead>
                           <TableHead>{t("payroll.gross")}</TableHead>
+                          <TableHead>{t("payroll.salaryPeriod")}</TableHead>
+                          <TableHead>{t("payroll.holidayPay")}</TableHead>
                           <TableHead>{t("payroll.holiday")}</TableHead>
                           <TableHead>{t("payroll.sickDays")}</TableHead>
                           <TableHead>{t("payroll.ssp")}</TableHead>
@@ -281,6 +283,26 @@ export default async function PayPage({
                               {r.payType === "hourly"
                                 ? formatPence(r.grossPence + r.leavePence)
                                 : "—"}
+                            </TableCell>
+                            <TableCell>
+                              {r.salaryPeriodPence ? formatPence(r.salaryPeriodPence) : "—"}
+                            </TableCell>
+                            <TableCell>
+                              {r.holidayRatePence !== null ? (
+                                <>
+                                  {formatPence(r.holidayPence)}
+                                  <span className="text-muted-foreground block text-xs">
+                                    {t("payroll.holidayRate", {
+                                      amount: formatPence(r.holidayRatePence),
+                                      weeks: r.holidayWeeks ?? 0,
+                                    })}
+                                  </span>
+                                </>
+                              ) : r.holidayWeeks === 0 ? (
+                                t("payroll.holidayRateNone")
+                              ) : (
+                                "—"
+                              )}
                             </TableCell>
                             <TableCell>
                               {t(`payroll.basis.${r.holidayBasis}`)}
@@ -324,6 +346,7 @@ export default async function PayPage({
             ) : null}
             <p className="text-muted-foreground text-xs">{t("payroll.disclaimer")}</p>
             <p className="text-muted-foreground text-xs">{t("payroll.holidayNote")}</p>
+            <p className="text-muted-foreground text-xs">{t("payroll.holidayRateNote")}</p>
             <p className="text-muted-foreground text-xs">{t("payroll.sspNote")}</p>
           </CardContent>
         </Card>

@@ -2229,6 +2229,10 @@ export type Database = {
           sick_days: number;
           ssp_days: number;
           ssp_estimate_pence: number | null;
+          salary_period_pence: number;
+          holiday_rate_pence: number | null;
+          holiday_weeks: number | null;
+          holiday_pence: number;
         }[];
       };
       leave_entitlement_facts: {

@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { salaryHourlyPence } from "@/modules/hr/pay-math";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, Input, Label, Select } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
@@ -49,12 +50,31 @@ export async function HrPanel({ ws, membershipId }: { ws: Workspace; membershipI
   const payEditable = pay && !self && verified;
 
   const supabase = await createClient();
-  const [personalRes, historyRes] = await Promise.all([
+  const [personalRes, historyRes, contractRes] = await Promise.all([
     personalAllowed ? supabase.rpc("hr_get_personal", { p_membership: membershipId }) : null,
     payAllowed ? supabase.rpc("pay_history", { p_membership: membershipId }) : null,
+    payAllowed
+      ? supabase
+          .from("rota_people")
+          .select("contracted_hours")
+          .eq("membership_id", membershipId)
+          .maybeSingle()
+      : null,
   ]);
   const p = (personalRes?.data ?? null) as Personal | null;
   const history = historyRes?.data ?? [];
+  // The rate in force today; a salary is costed for budgets at yearly ÷ 52 ÷ contracted hours.
+  const today = londonToday();
+  const current = history
+    .filter((r) => r.effective_from <= today)
+    .reduce<(typeof history)[number] | null>(
+      (a, r) => (!a || r.effective_from > a.effective_from ? r : a),
+      null,
+    );
+  const weeklyHours =
+    contractRes?.data?.contracted_hours == null ? null : Number(contractRes.data.contracted_hours);
+  const salaryHourly =
+    current?.pay_type === "salary" ? salaryHourlyPence(current.amount_pence, weeklyHours) : null;
   const canSetPayrollId = hr && verified;
 
   return (
@@ -235,6 +255,16 @@ export async function HrPanel({ ws, membershipId }: { ws: Workspace; membershipI
               ) : (
                 <p className="text-muted-foreground text-sm">{t("pay.none")}</p>
               )}
+              {current?.pay_type === "salary" ? (
+                <p className="text-muted-foreground text-sm">
+                  {salaryHourly !== null && weeklyHours !== null
+                    ? t("pay.salaryHourly", {
+                        amount: formatPence(salaryHourly),
+                        hours: weeklyHours,
+                      })
+                    : t("pay.salaryNoHours")}
+                </p>
+              ) : null}
               {payEditable ? (
                 <ActionForm action={setPayRate} className="grid gap-4 sm:grid-cols-2">
                   <input type="hidden" name="orgSlug" value={slug} />

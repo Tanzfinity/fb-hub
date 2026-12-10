@@ -70,6 +70,10 @@ export async function GET(
       t("csvSickDays"),
       t("csvSspDays"),
       t("csvSsp"),
+      t("csvSalaryPeriod"),
+      t("csvHolidayRate"),
+      t("csvHolidayWeeks"),
+      t("csvHolidayPay"),
     ],
     ...rows.map((r) => [
       r.payrollId ?? "",
@@ -90,6 +94,10 @@ export async function GET(
       r.sickDays || "",
       r.sickDays ? r.sspDays : "",
       r.sspEstimatePence !== null ? (r.sspEstimatePence / 100).toFixed(2) : "",
+      r.salaryPeriodPence ? (r.salaryPeriodPence / 100).toFixed(2) : "",
+      r.holidayRatePence !== null ? (r.holidayRatePence / 100).toFixed(2) : "",
+      r.holidayRatePence !== null ? r.holidayWeeks : "",
+      r.holidayRatePence !== null ? (r.holidayPence / 100).toFixed(2) : "",
     ]),
   ]);
   return new Response(`﻿${csv}`, {
