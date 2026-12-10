@@ -50,7 +50,7 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [x] Rota: holiday pay for irregular hours (Claude): done 10/12/2026 (52-week average rate in the payroll export; live).
 - [x] Budgets: salaried staff costed by the hour; salary in the payroll export (Claude): done 10/12/2026 (live).
 - [x] ~~Leave: document uploads~~ (owner decision 10/12/2026): not building. Staff must not upload leave notes or sick notes.
-- [ ] Allergens: customer requirements, menus, PPDS labels, free-from claims (Claude)
+- [ ] Allergens: staff "Allergy check" (tick the customer's allergens, nothing stored) and staff menus (Claude). Paused 10/12/2026, to build later. Owner: staff-facing only, never material in front of a customer, so PPDS labels and free-from claims are dropped. Later options: allergy note to the kitchen (health data, needs DPIA); event dietary list checked against event dishes.
 - [x] Food safety: HACCP plan builder (Claude): done 10/12/2026 (built and tested; live database updated 10/12/2026).
 - [x] Food safety: supplier approval (Claude): done 10/12/2026 (built and tested; live database updated 10/12/2026).
 - [x] AI readiness sweep (Claude): done 10/12/2026: ten more read-only AI tools, sixteen more business events, DPIA draft; nothing switched on (built and tested; live database updated 10/12/2026).
