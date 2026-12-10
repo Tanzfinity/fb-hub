@@ -4,6 +4,9 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Taventra Console plan recorded (on hold): 10/12/2026
+- The owner's /admin area is now called **Taventra Console**. Agreed: "Request a demo" replaces "Try the demo"; personal demo links and free trials of the business's own workspace, each 3 to 14 days; first build and later ideas listed on the plan page and in ROADMAP.md (decision in ARCHITECTURE.md). Nothing built yet.
+
 ### Owner Overview fixes from the owner's check: 10/12/2026
 - Demo: shifts and regular shifts still said "Server" (Who's working today, the rota) because step 28 renamed job titles after the rota was built. The builder now gives each person Waiter or Waitress before anything is created from it; the open wedding shifts and an incident text say Waiter (`private.demo_waiting_title`).
 - Demo: Operational Health showed "No data" for food safety although a week of readings existed, because the builder added the fridges on the day of the rebuild and the score only counts days after equipment was added. New builder step 29 dates the demo's equipment 90 days back. Migration `20261213000300`; applied to live and the demo rebuilt at the owner's request (now 100% food safety, no "Server" anywhere).

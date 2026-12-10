@@ -34,6 +34,10 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [ ] Switch on live AI answers (Both): After the AI budget and key (paid list).
 - [ ] Connect real integration providers (Both): Each needs a partner agreement, credentials and a DPA.
 
+- [ ] Taventra Console (/admin): first build (Claude): On hold, agreed 10/12/2026; plan page https://claude.ai/artifact/6vuxQ8ccV2695tTqiinC4A. "Request a demo" replaces "Try the demo" (new form fields); personal demo links and free trials of the business's own workspace, each 3–14 days, trials pause at the end with nothing deleted; morning view; lead notes and follow-ups; business details page with trial controls; record of Console changes. Written plan for approval before building.
+- [ ] Taventra Console: later ideas (Claude): Sales pipeline, lead sources, account health (counts only), plan prices and payments recorded by hand, banner message, form on/off, limits settings, support tools; automatic emails and card payments need paid services.
+- [ ] Turn on two-step sign-in for the Console account (You): Before selling.
+
 ## Deferred features
 
 - [ ] HR: staff documents (Claude)
