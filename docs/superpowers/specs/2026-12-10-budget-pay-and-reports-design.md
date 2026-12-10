@@ -53,7 +53,7 @@ One **Reports** hub page with a card grid grouped by what a manager is trying to
 |---|---|
 | Operations | Operations summary (checklists, tasks, issues, handovers, briefings) — `/reports` |
 | Food safety | Food safety summary; allergen chart — `/reports`, `/allergens/chart` |
-| People & training | Staff reports, competency matrix — `/staff/reports`, `/staff/competency` |
+| People | Staff reports, competency matrix (certificates and skills) — `/staff/reports`, `/staff/competency` |
 | Rota & time | Rota export, timesheets, labour cost and budget variance — `/rota/*` |
 | Pay (needs pay permission + two-step sign-in) | Payroll export, pay list — `/staff/pay` |
 
