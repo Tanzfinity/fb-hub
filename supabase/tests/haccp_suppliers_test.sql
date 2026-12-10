@@ -10,7 +10,7 @@ declare
   ub uuid := gen_random_uuid();
   sfx text := substr(md5(random()::text), 1, 8);
   org_a uuid; org_b uuid; loc uuid; mm uuid; ms uuid;
-  sup uuid; item uuid;
+  sup uuid; item uuid; sup2 uuid; dlv uuid; doc uuid; res jsonb; msg text;
   n int; ok boolean; npass int := 0;
   c_o text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_m text := json_build_object('sub', um, 'role', 'authenticated', 'aal', 'aal1')::text;
@@ -116,6 +116,168 @@ begin
   if n <> 1 then raise exception 'HACCP SUPPLIERS TEST FAILED: S4 stock delivery against a moved supplier failed'; end if;
   npass := npass + 1;
 
-  raise exception 'HACCP SUPPLIERS TESTS PASSED (%/4)', npass;
+  -- S5 Supplier approval needs food_safety.manage: a team member is refused, a manager records it
+  ok := false;
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  begin perform public.fs_set_supplier_status(org_a, sup, 'approved', '{}'::jsonb);
+  exception when insufficient_privilege then ok := true; end;
+  reset role;
+  if not ok then raise exception 'HACCP SUPPLIERS TEST FAILED: S5 team member set a supplier status'; end if;
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  ok := false;
+  begin perform public.fs_set_supplier_status(org_a, sup, 'conditional', '{}'::jsonb);
+  exception when sqlstate 'P0001' then ok := true; end;
+  if not ok then reset role; raise exception 'HACCP SUPPLIERS TEST FAILED: S5 conditional without a condition accepted'; end if;
+  perform public.fs_set_supplier_status(org_a, sup, 'approved',
+    jsonb_build_object('la_registered', true, 'hygiene_rating', '5', 'rating_checked_on', current_date,
+                       'products', 'Dairy'));
+  select count(*) into n from public.fs_supplier_current
+  where supplier_id = sup and status = 'approved' and review_due_on = (current_date + interval '12 months')::date;
+  reset role;
+  if n <> 1 then raise exception 'HACCP SUPPLIERS TEST FAILED: S5 approval or review date not recorded'; end if;
+  npass := npass + 1;
+
+  -- S6 The status history is append-only
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  ok := false;
+  begin update public.fs_supplier_statuses set status = 'suspended' where supplier_id = sup;
+  exception when insufficient_privilege then ok := true; end;
+  if not ok then reset role; raise exception 'HACCP SUPPLIERS TEST FAILED: S6 status history updated'; end if;
+  ok := false;
+  begin delete from public.fs_supplier_statuses where supplier_id = sup;
+  exception when insufficient_privilege then ok := true; end;
+  reset role;
+  if not ok then raise exception 'HACCP SUPPLIERS TEST FAILED: S6 status history deleted'; end if;
+  npass := npass + 1;
+
+  -- S7 A delivery from a suspended supplier needs a reason; it is recorded with the status and an event
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  perform public.fs_set_supplier_status(org_a, sup, 'suspended', jsonb_build_object('reason', 'Failed audit'));
+  reset role;
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  msg := null;
+  begin
+    insert into public.fs_deliveries (organisation_id, location_id, supplier_name, supplier_id, packaging_ok, dates_ok, outcome)
+    values (org_a, loc, 'x', sup, true, true, 'accepted');
+  exception when sqlstate 'P0001' then msg := sqlerrm; end;
+  if msg is distinct from 'unapproved_reason_required' then
+    reset role; raise exception 'HACCP SUPPLIERS TEST FAILED: S7 delivery without a reason (%)', msg;
+  end if;
+  insert into public.fs_deliveries (organisation_id, location_id, supplier_name, supplier_id, unapproved_reason,
+                                    packaging_ok, dates_ok, outcome)
+  values (org_a, loc, 'x', sup, 'Only supplier open today', true, true, 'accepted') returning id into dlv;
+  reset role;
+  select count(*) into n from public.fs_deliveries
+  where id = dlv and supplier_status_at_delivery = 'suspended' and supplier_name = 'Fresh Co';
+  if n <> 1 then raise exception 'HACCP SUPPLIERS TEST FAILED: S7 status at delivery or name not recorded'; end if;
+  select count(*) into n from public.business_events
+  where organisation_id = org_a and kind = 'delivery.unapproved_supplier' and entity_id = dlv
+    and payload->>'status' = 'suspended';
+  if n <> 1 then raise exception 'HACCP SUPPLIERS TEST FAILED: S7 unapproved delivery event (%)', n; end if;
+  select count(*) into n from public.business_events
+  where organisation_id = org_a and kind = 'supplier.status_changed' and entity_id = sup;
+  if n <> 2 then raise exception 'HACCP SUPPLIERS TEST FAILED: S7 status change events (%)', n; end if;
+  -- the team member can read the delivery event at their property
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  select count(*) into n from public.business_events where kind = 'delivery.unapproved_supplier' and entity_id = dlv;
+  reset role;
+  if n <> 1 then raise exception 'HACCP SUPPLIERS TEST FAILED: S7 event not readable by the recorder'; end if;
+  npass := npass + 1;
+
+  -- S8 Supplier documents: staff see the details (for the expiry warning); only food_safety.manage sees the files
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  doc := public.fs_add_supplier_document(org_a, sup, 'certificate', 'BRC certificate',
+    org_a || '/' || sup || '/' || gen_random_uuid() || '.pdf', current_date + 200);
+  reset role;
+  insert into storage.objects (bucket_id, name, owner)
+  select 'supplier-docs', path, um from public.fs_supplier_documents where id = doc;
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  select count(*) into n from storage.objects where bucket_id = 'supplier-docs';
+  if n <> 0 then reset role; raise exception 'HACCP SUPPLIERS TEST FAILED: S8 team member sees supplier documents'; end if;
+  select count(*) into n from public.fs_supplier_documents;
+  reset role;
+  if n <> 1 then raise exception 'HACCP SUPPLIERS TEST FAILED: S8 team member cannot see document details for the expiry warning'; end if;
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  select count(*) into n from storage.objects where bucket_id = 'supplier-docs';
+  reset role;
+  if n <> 1 then raise exception 'HACCP SUPPLIERS TEST FAILED: S8 manager cannot see the document'; end if;
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  ok := false;
+  begin perform public.fs_add_supplier_document(org_a, sup, 'other', 'Guess', org_b || '/' || sup || '/x.pdf', null);
+  exception when sqlstate 'P0001' then ok := true; end;
+  reset role;
+  if not ok then raise exception 'HACCP SUPPLIERS TEST FAILED: S8 document path outside the organisation accepted'; end if;
+  npass := npass + 1;
+
+  -- S9 No duplicate supplier names; old deliveries typed by name link to the single match
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  ok := false;
+  begin perform public.st_save_supplier(org_a, null, ' fresh co ', null, null, null, null, null, null);
+  exception when sqlstate 'P0001' then ok := true; end;
+  if not ok then reset role; raise exception 'HACCP SUPPLIERS TEST FAILED: S9 duplicate supplier name saved'; end if;
+  reset role;
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  insert into public.fs_deliveries (organisation_id, location_id, supplier_name, packaging_ok, dates_ok, outcome)
+  values (org_a, loc, 'FRESH CO', true, true, 'accepted'), (org_a, loc, 'New Farm', true, true, 'accepted'),
+         (org_a, loc, 'new farm ', true, true, 'accepted');
+  reset role;
+  perform private.fs_link_delivery_suppliers(org_a);
+  select count(*) into n from public.fs_deliveries where organisation_id = org_a and supplier_name = 'FRESH CO' and supplier_id = sup;
+  if n <> 1 then raise exception 'HACCP SUPPLIERS TEST FAILED: S9 delivery not linked to its supplier'; end if;
+  select count(*) into n from public.suppliers where organisation_id = org_a and lower(name) = 'new farm';
+  if n <> 1 then raise exception 'HACCP SUPPLIERS TEST FAILED: S9 new suppliers from deliveries (%)', n; end if;
+  select count(*) into n from public.fs_deliveries d join public.suppliers s on s.id = d.supplier_id
+  where d.organisation_id = org_a and lower(btrim(d.supplier_name)) = 'new farm';
+  if n <> 2 then raise exception 'HACCP SUPPLIERS TEST FAILED: S9 deliveries not linked to the new supplier'; end if;
+  npass := npass + 1;
+
+  -- S10 Signed-in users cannot write business events directly
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  ok := false;
+  begin insert into public.business_events (organisation_id, kind, entity_type) values (org_a, 'supplier.status_changed', 'supplier');
+  exception when insufficient_privilege then ok := true; end;
+  reset role;
+  if not ok then raise exception 'HACCP SUPPLIERS TEST FAILED: S10 direct event insert allowed'; end if;
+  npass := npass + 1;
+
+  -- S11 Retention: documents go only when old enough and expired over 12 months ago (or no expiry)
+  update public.organisations set food_safety_retention_months = 12 where id = org_a;
+  insert into public.fs_supplier_documents (organisation_id, supplier_id, doc_type, title, path, expires_on, uploaded_at)
+  values (org_a, sup, 'certificate', 'Expired 6 months', org_a || '/' || sup || '/' || gen_random_uuid() || '.pdf',
+          current_date - 180, now() - interval '30 months'),
+         (org_a, sup, 'certificate', 'Expired 18 months', org_a || '/' || sup || '/' || gen_random_uuid() || '.pdf',
+          current_date - 540, now() - interval '30 months'),
+         (org_a, sup, 'other', 'No expiry', org_a || '/' || sup || '/' || gen_random_uuid() || '.pdf',
+          null, now() - interval '30 months');
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  res := public.fs_purge_expired(org_a, true);
+  if (res->>'supplier_documents')::int <> 2 then
+    reset role; raise exception 'HACCP SUPPLIERS TEST FAILED: S11 dry run counts % documents', res->>'supplier_documents';
+  end if;
+  res := public.fs_purge_expired(org_a, false);
+  reset role;
+  select count(*) into n from public.fs_supplier_documents where organisation_id = org_a;
+  if n <> 2 or jsonb_array_length(res->'document_paths') <> 2 then
+    raise exception 'HACCP SUPPLIERS TEST FAILED: S11 documents left % (paths %)', n, res->'document_paths';
+  end if;
+  select count(*) into n from public.fs_supplier_documents where organisation_id = org_a and title = 'Expired 6 months';
+  if n <> 1 then raise exception 'HACCP SUPPLIERS TEST FAILED: S11 recently expired document purged'; end if;
+  npass := npass + 1;
+
+  raise exception 'HACCP SUPPLIERS TESTS PASSED (%/11)', npass;
 end;
 $t$;
