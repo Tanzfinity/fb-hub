@@ -2,8 +2,11 @@ import { addDays } from "@/core/time";
 
 export const PERIODS = [7, 30, 90] as const;
 export type Preset = (typeof PERIODS)[number];
-/** A preset number of days, everything since the business started, or chosen dates. */
-export type Period = Preset | "all" | "custom";
+/** Calendar presets used by the report screens (owner-approved mockup, 10/12/2026). */
+export const CALENDAR = ["week", "lastWeek", "month", "lastMonth"] as const;
+export type Calendar = (typeof CALENDAR)[number];
+/** A preset number of days, a calendar week or month, everything since the start, or chosen dates. */
+export type Period = Preset | Calendar | "all" | "custom";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -15,9 +18,29 @@ export function resolvePeriod(
   input: { period?: unknown; from?: unknown; to?: unknown },
   today: string,
   since: string,
+  fallback: Period = 7,
 ): { period: Period; from: string; to: string } {
   const clamp = (d: string) => (d < since ? since : d > today ? today : d);
   if (input.period === "all") return { period: "all", from: since, to: today };
+  const asked = (CALENDAR as readonly unknown[]).includes(input.period)
+    ? (input.period as Calendar)
+    : input.period === undefined && (CALENDAR as readonly unknown[]).includes(fallback)
+      ? (fallback as Calendar)
+      : null;
+  if (asked) {
+    const weekday = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7; // Monday = 0
+    const monday = addDays(today, -weekday);
+    const first = `${today.slice(0, 8)}01`;
+    const range: Record<Calendar, [string, string]> = {
+      week: [monday, today],
+      lastWeek: [addDays(monday, -7), addDays(monday, -1)],
+      month: [first, today],
+      lastMonth: [`${addDays(first, -1).slice(0, 8)}01`, addDays(first, -1)],
+    };
+    const [f, t] = range[asked];
+    const to = clamp(t);
+    return { period: asked, from: clamp(f) > to ? to : clamp(f), to };
+  }
   if (input.period === "custom" && typeof input.from === "string" && typeof input.to === "string") {
     if (DATE.test(input.from) && DATE.test(input.to)) {
       let from = clamp(input.from);
@@ -26,7 +49,7 @@ export function resolvePeriod(
       return { period: "custom", from, to };
     }
   }
-  const n = Number(input.period);
+  const n = Number(input.period ?? fallback);
   const preset = ((PERIODS as readonly number[]).includes(n) ? n : 7) as Preset;
   return { period: preset, from: clamp(addDays(today, -(preset - 1))), to: today };
 }

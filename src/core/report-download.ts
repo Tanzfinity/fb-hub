@@ -30,7 +30,14 @@ export async function deliverReportWith(
 /** The PDF's own words in the person's language. */
 export async function reportLabels(): Promise<ReportLabels> {
   const t = await getTranslations("reportFile");
-  return { generatedOn: t("generatedOn"), page: t("page", { n: "{n}", m: "{m}" }) };
+  return {
+    generatedOn: t("generatedOn"),
+    page: t("page", { n: "{n}", m: "{m}" }),
+    about: t("about"),
+    findings: t("findings"),
+    figures: t("figures"),
+    glossary: t("glossary"),
+  };
 }
 
 /** Logs the download in the audit log (refused if that fails) and sends the file. */

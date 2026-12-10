@@ -3,7 +3,7 @@ import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import { toCsvText } from "./csv";
 import { pdfSafe } from "./pdf";
-import { parseFormat, type ReportFile } from "./model";
+import { parseFormat, problemCount, type ReportFile } from "./model";
 import { toPdfBytes } from "./pdf";
 import { reportResponse } from "./response";
 import { toXlsxBuffer } from "./xlsx";
@@ -242,5 +242,86 @@ describe("PDF cell wrapping", () => {
     const lines = cellLines("Supercalifragilistic", font, 8, 20);
     expect(lines.join("")).toBe("Supercalifragilistic");
     expect(lines.every((l) => font.widthOfTextAtSize(l, 8) <= 20.01)).toBe(true);
+  });
+});
+
+function explained(): ReportFile {
+  return {
+    title: "Timesheets report",
+    business: "Oakmere",
+    meta: [["Period", "Monday 01/12/2026 to Sunday 07/12/2026"]],
+    about: "Every published shift compared with what each person clocked.",
+    findings: [
+      { text: "126 shifts were worked." },
+      { text: "2 problems found: 1 late clock-in, 1 missed clock-in.", problem: true },
+    ],
+    figures: [
+      { label: "Shifts worked", value: "126" },
+      { label: "Late clock-ins", value: "1", problem: true },
+    ],
+    sections: [
+      {
+        heading: "Shifts and clock times",
+        columns: [{ label: "Person" }, { label: "Clocked in" }, { label: "Problem" }],
+        rows: [
+          ["Liam", "17:14", "Late 14 min"],
+          ["Grace", "11:00", ""],
+        ],
+        problems: [[1, 2], undefined],
+        total: ["Total (2 shifts)", null, "1 problem"],
+        totalProblems: [2],
+      },
+    ],
+    glossary: [["Late clock-in", "More than 5 minutes after the shift's start."]],
+    generatedAt: at,
+  };
+}
+
+describe("explained reports", () => {
+  it("CSV carries what it shows, key findings, the total row and how to read it", () => {
+    const csv = toCsvText(explained());
+    expect(csv).toContain("Every published shift compared with what each person clocked.");
+    expect(csv).toContain("2 problems found: 1 late clock-in, 1 missed clock-in.");
+    expect(csv).toContain("Shifts worked,126");
+    expect(csv).toContain("Total (2 shifts),,1 problem");
+    expect(csv).toContain("Late clock-in,More than 5 minutes after the shift's start.");
+    expect(csv).toContain("Liam,17:14,Late 14 min");
+  });
+
+  it("Excel colours problem cells and problem findings red, and nothing else", async () => {
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load((await toXlsxBuffer(explained())) as unknown as ArrayBuffer);
+    const ws = wb.worksheets[0];
+    const red: string[] = [];
+    const plain: string[] = [];
+    ws.eachRow((row) =>
+      row.eachCell((c) => {
+        const argb = (c.font?.color as { argb?: string } | undefined)?.argb;
+        (argb === "FFC42B23" ? red : plain).push(String(c.value));
+      }),
+    );
+    expect(red).toEqual(
+      expect.arrayContaining([
+        "17:14",
+        "Late 14 min",
+        "2 problems found: 1 late clock-in, 1 missed clock-in.",
+        "1 problem",
+      ]),
+    );
+    expect(red).not.toContain("Total (2 shifts)");
+    expect(red).not.toContain("Liam");
+    expect(red).not.toContain("11:00");
+    expect(plain).toContain("Liam");
+  });
+
+  it("PDF builds with explanations, red cells, totals and glossary", async () => {
+    const bytes = await toPdfBytes(explained());
+    const doc = await PDFDocument.load(bytes);
+    expect(doc.getPageCount()).toBeGreaterThanOrEqual(1);
+  });
+
+  it("problemCount uses the report's own count, else counts rows with a problem", () => {
+    expect(problemCount(explained())).toBe(1);
+    expect(problemCount({ ...explained(), problemCount: 7 })).toBe(7);
   });
 });

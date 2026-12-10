@@ -6,6 +6,8 @@ import { formatDate } from "@/core/time";
 import { cn } from "@/lib/utils";
 import { PERIODS, type Period } from "@/modules/reporting/report";
 
+const DAY_PRESETS: Period[] = [...PERIODS, "all"];
+
 /**
  * The report period: the presets as links and a custom range as a small GET form.
  * Shared by the Reports hub and the operations summary. `hidden` carries other
@@ -21,6 +23,7 @@ export async function ReportPeriod({
   today,
   hidden = {},
   idPrefix = "report",
+  presets = DAY_PRESETS,
 }: {
   action: string;
   href: (p: Period) => string;
@@ -31,15 +34,22 @@ export async function ReportPeriod({
   today: string;
   hidden?: Record<string, string>;
   idPrefix?: string;
+  /** Which preset links to show (default: last 7/30/90 days and since the start). */
+  presets?: Period[];
 }) {
   const t = await getTranslations("reports");
   return (
     <>
       <LinkTabs
         label={t("filters")}
-        tabs={([...PERIODS, "all"] as const).map((p) => ({
+        tabs={presets.map((p) => ({
           href: href(p),
-          label: p === "all" ? t("sinceStart") : t("lastDays", { n: p }),
+          label:
+            p === "all"
+              ? t("sinceStart")
+              : typeof p === "number"
+                ? t("lastDays", { n: p })
+                : t(`calendar.${p as "week" | "lastWeek" | "month" | "lastMonth"}`),
           active: p === period,
         }))}
       />

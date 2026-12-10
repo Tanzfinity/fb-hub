@@ -2313,9 +2313,9 @@
   },
   "reportsHub": {
     "title": "Reports",
-    "description": "Open a report or download it as Excel, CSV or PDF.",
+    "description": "Open a report to see it on screen for the period and property you choose, print it, or download it as Excel, CSV or PDF. Anything outside its limits is shown in red.",
     "range": "{from} – {to}",
-    "periodNote": "The period applies to the reports marked “Uses the period”. Reports cover the property chosen in the menu, where they have one.",
+    "periodNote": "The period applies to the reports marked “Uses the period”; the problem counts are for this period. Reports cover the property chosen in the menu.",
     "empty": "No reports are available to you yet. Your manager can give you access.",
     "open": "Open",
     "openLabel": "Open {name}",
@@ -2327,7 +2327,7 @@
       "csv": "CSV",
       "pdf": "PDF"
     },
-    "locked": "Downloads need the two-step sign-in.",
+    "locked": "Pay reports open only with the two-step sign-in.",
     "turnOn": "Turn it on",
     "groups": {
       "operations": "Operations",
@@ -2338,52 +2338,18 @@
     },
     "payNote": "Pay permission and two-step sign-in",
     "cards": {
-      "operations": {
-        "name": "Operations summary",
-        "purpose": "Checklists, tasks, issues, handovers and briefings, by day and property.",
-        "uses": "Uses the period"
-      },
-      "foodSafety": {
-        "name": "Food safety summary",
-        "purpose": "Temperatures, deliveries, cleaning and incidents. Part of the operations download.",
-        "uses": "Uses the period"
-      },
-      "allergens": {
-        "name": "Allergen chart",
-        "purpose": "Approved dishes and the 14 allergens they contain or may contain.",
-        "uses": "Current approved versions"
-      },
-      "workforce": {
-        "name": "Workforce",
-        "purpose": "Attendance, overtime above contracted hours, and training.",
-        "uses": "Uses the period"
-      },
-      "competency": {
-        "name": "Qualification compliance",
-        "purpose": "Who holds each required qualification, and what is expiring.",
-        "uses": "As it stands today"
-      },
-      "rota": {
-        "name": "Rota",
-        "purpose": "The published week, shift by shift, with paid hours.",
-        "uses": "This week; download another week from the rota"
-      },
-      "timesheets": {
-        "name": "Timesheets",
-        "purpose": "Clocked hours against the rota for each person.",
-        "uses": "This week; download another week from timesheets"
-      },
-      "payroll": {
-        "name": "Payroll",
-        "purpose": "Hours, pay, holiday pay and sick days for your payroll provider.",
-        "uses": "Uses the period"
-      },
-      "labourCost": {
-        "name": "Labour cost",
-        "purpose": "Cost by property and department, and pay rate changes.",
-        "uses": "Uses the period"
-      }
-    }
+      "operations": "Checklists, tasks, issues, handovers and briefings.",
+      "food-safety": "Temperatures, cleaning, deliveries and incidents by property.",
+      "allergens": "Approved dishes and the 14 allergens they contain or may contain.",
+      "attendance": "Late arrivals, early finishes, no-shows, overtime and training.",
+      "certificates": "Who holds each required qualification, and what is missing or expiring.",
+      "rota": "Every shift in the period, with open and unpublished shifts.",
+      "timesheets": "Clock-ins against the rota: late, missed clock-ins and long breaks.",
+      "payroll": "Approved hours, estimated pay and the payroll checks.",
+      "labour-cost": "Cost by property and department, and pay rate changes."
+    },
+    "usesPeriod": "Uses the period",
+    "usesNow": "As it stands today"
   },
   "reports": {
     "title": "Reports",
@@ -2628,6 +2594,12 @@
       "title": "Checklists completed",
       "note": "{done} of {due} due",
       "link": "Go to the checklists section"
+    },
+    "calendar": {
+      "week": "This week",
+      "lastWeek": "Last week",
+      "month": "This month",
+      "lastMonth": "Last month"
     }
   },
   "requests": {
@@ -4369,6 +4341,7 @@
       "early": "Left {minutes} min early",
       "overtime": "{minutes} min over",
       "missed_break": "Break only {minutes} min",
+      "long_break": "Break {minutes} min over",
       "outside": "Clocked {distance} away",
       "outsideUnknown": "Away from the property",
       "not_clocked_out": "Didn't clock out",
@@ -8728,6 +8701,333 @@
       "hourly": "Hourly",
       "salary": "Salary (yearly)",
       "none": "Nothing to show for this period."
+    },
+    "about": "What this report shows",
+    "findings": "Key findings",
+    "figures": "Summary",
+    "glossary": "How to read this report"
+  },
+  "reportScreens": {
+    "common": {
+      "allProperties": "All properties",
+      "noProperty": "No property",
+      "property": "Property",
+      "departments": "Departments",
+      "allYouCanAccess": "All the departments you can access",
+      "period": "Period",
+      "periodValue": "{from} to {to}",
+      "asAt": "As at",
+      "producedBy": "Produced by",
+      "producedByValue": "{name} on {at}",
+      "you": "You",
+      "problem": "Problem",
+      "print": "Print",
+      "show": "Show",
+      "breadcrumb": "Where you are",
+      "notFound": "Report not found",
+      "currentState": "This report shows things as they are today, not for a period.",
+      "problemsInPeriod": "{count, plural, one {# problem} other {# problems}} in this period",
+      "problemsNow": "{count, plural, one {# problem} other {# problems}} now",
+      "noProblemsInPeriod": "No problems in this period",
+      "noProblemsNow": "No problems now",
+      "countFailed": "Open the report to see its figures",
+      "counting": "Checking for problems…"
+    },
+    "names": {
+      "operations": "Operations summary",
+      "food-safety": "Food safety summary",
+      "allergens": "Allergen chart",
+      "attendance": "Attendance and training",
+      "certificates": "Certificates and skills",
+      "rota": "Rota",
+      "timesheets": "Timesheets",
+      "payroll": "Payroll",
+      "labour-cost": "Labour cost"
+    },
+    "timesheets": {
+      "title": "Timesheets report",
+      "about": "Every shift in the period, compared with what each person actually clocked: when they clocked in and out, how long their break was, and the hours they worked. Published shifts nobody clocked in for are listed as missed clock-ins. Shifts on approved leave are not included.",
+      "tableHeading": "Shifts and clock times",
+      "col": {
+        "date": "Date",
+        "person": "Person",
+        "property": "Property",
+        "shift": "Shift on the rota",
+        "clockIn": "Clocked in",
+        "clockOut": "Clocked out",
+        "breaks": "Break planned / taken (min)",
+        "hours": "Hours worked",
+        "problem": "Problem"
+      },
+      "missedClockIn": "Missed clock-in",
+      "total": "Total ({shifts, plural, one {# shift} other {# shifts}})",
+      "problemCount": "{count, plural, =0 {No problems} one {# problem} other {# problems}}",
+      "empty": "No shifts or clock-ins in this period.",
+      "findWorked": "{shifts, plural, one {# shift was} other {# shifts were}} worked; {hours} hours in total.",
+      "findProblems": "{count, plural, one {# problem} other {# problems}} found: {parts}.",
+      "findOk": "{ok, plural, one {# shift} other {# shifts}} ({pct}%) had no problems.",
+      "findNone": "No problems: everyone clocked in on time and took the planned break.",
+      "partLate": "{count, plural, one {# late clock-in} other {# late clock-ins}}",
+      "partMissed": "{count, plural, one {# missed clock-in} other {# missed clock-ins}}",
+      "partLongBreak": "{count, plural, one {# break} other {# breaks}} longer than planned",
+      "partEarly": "{count, plural, one {# early finish} other {# early finishes}}",
+      "partNotOut": "{count, plural, one {# missing clock-out} other {# missing clock-outs}}",
+      "partOther": "{count, plural, one {# other problem} other {# other problems}}",
+      "fig": {
+        "shifts": "Shifts worked",
+        "hours": "Hours worked",
+        "late": "Late clock-ins",
+        "missed": "Missed clock-ins",
+        "longBreak": "Breaks over planned"
+      },
+      "g": {
+        "lateTerm": "Late clock-in",
+        "late": "Clocked in more than 5 minutes after the shift's start time.",
+        "missedTerm": "Missed clock-in",
+        "missed": "A published shift with no clock-in at all, more than 15 minutes after it started, and no approved leave that day.",
+        "longBreakTerm": "Break over planned",
+        "longBreak": "The break taken was more than 5 minutes longer than the break planned on the rota.",
+        "earlyTerm": "Left early",
+        "early": "Clocked out more than 5 minutes before the shift's end time.",
+        "hoursTerm": "Hours worked",
+        "hours": "Clock-out minus clock-in, less the break taken. A manager's corrected times and breaks are used where they exist.",
+        "excludedTerm": "Not included",
+        "excluded": "Shifts in departments you cannot access, and shifts on approved leave."
+      }
+    },
+    "operations": {
+      "title": "Operations report",
+      "about": "How the daily routine went in the period: checklists due and completed, temperatures recorded on checklists, corrective actions, tasks, issues, shift handovers and briefings. Figures marked \"now\" show what is still open today.",
+      "measure": "Measure",
+      "value": "Value",
+      "findChecklists": "{done} of {due} checklists were completed ({pct}%).",
+      "findChecklistProblems": "{missed, plural, one {# checklist was} other {# checklists were}} missed and {late, plural, one {# was} other {# were}} completed late.",
+      "findMostMissed": "The checklist missed most often was \"{name}\" ({missed, plural, one {# time} other {# times}}).",
+      "findOverdue": "{count, plural, one {# task is overdue now.} other {# tasks are overdue now.}}",
+      "findIssuesOpen": "{count, plural, one {# issue is still open.} other {# issues are still open.}}",
+      "findNone": "No problems: every checklist was completed on time and nothing is overdue.",
+      "g": {
+        "missedTerm": "Missed checklist",
+        "missed": "A checklist that was due in the period and was not completed.",
+        "lateTerm": "Completed late",
+        "late": "Completed after the time it was due.",
+        "overdueTerm": "Overdue",
+        "overdue": "A task past its due date that is not done yet.",
+        "openTerm": "Open now",
+        "open": "Still not resolved today, whenever it was raised.",
+        "excludedTerm": "Not included",
+        "excluded": "Records in departments you cannot access."
+      },
+      "fig": {
+        "checklists": "Checklists completed",
+        "missed": "Checklists missed",
+        "overdue": "Tasks overdue now",
+        "issuesOpen": "Issues open now"
+      },
+      "secChecklists": "Checklists and temperatures",
+      "checklistsMissed": "Checklists missed",
+      "checklistsLate": "Checklists completed late",
+      "secMostMissed": "Checklists missed most often",
+      "colChecklist": "Checklist",
+      "colMissed": "Missed",
+      "colDue": "Due",
+      "noneMissed": "No checklists were missed.",
+      "secDaily": "Checklists day by day",
+      "colDate": "Date",
+      "total": "Total",
+      "noChecklists": "No checklists were due in this period.",
+      "secCorrective": "Corrective actions",
+      "correctiveOpenNow": "Still open now",
+      "secTasks": "Tasks",
+      "secIssues": "Issues",
+      "issuesOpenNow": "Still open now",
+      "secHandovers": "Handovers and briefings",
+      "handoversUnread": "Handovers not acknowledged"
+    },
+    "foodSafety": {
+      "title": "Food safety report",
+      "about": "Food safety records for the period by property: equipment temperature readings, cleaning tasks, deliveries checked and food safety incidents. Use it to see where records are missing or something was out of limits.",
+      "tableHeading": "Food safety records by property",
+      "cols": [
+        "Property",
+        "Readings",
+        "Out of range",
+        "Days with no reading",
+        "Cleaning due",
+        "Cleaned on time",
+        "Cleaned late",
+        "Cleaning missed",
+        "Deliveries",
+        "Rejected",
+        "With an issue",
+        "Incidents",
+        "Incidents open"
+      ],
+      "total": "Total",
+      "empty": "No food safety records in this period.",
+      "findReadings": "{readings, plural, one {# temperature reading was} other {# temperature readings were}} recorded; {out, plural, =0 {none were} one {# was} other {# were}} out of range.",
+      "findCleaning": "{done} of {due} cleaning tasks were done on time; {late} late and {missed} missed.",
+      "findDeliveries": "{count, plural, one {# delivery was} other {# deliveries were}} checked; {rejected, plural, =0 {none} one {# was} other {# were}} rejected.",
+      "findIncidents": "{count, plural, one {# food safety incident is still open.} other {# food safety incidents are still open.}}",
+      "findUnlogged": "{count, plural, one {# equipment day had no temperature reading.} other {# equipment days had no temperature reading.}}",
+      "fig": {
+        "readings": "Temperature readings",
+        "outOfRange": "Out of range",
+        "cleaningMissed": "Cleaning missed",
+        "rejected": "Deliveries rejected"
+      },
+      "g": {
+        "rangeTerm": "Out of range",
+        "range": "A reading outside the limits set for that piece of equipment.",
+        "unloggedTerm": "Day with no reading",
+        "unlogged": "A day on which a piece of equipment that needs checking had no temperature recorded.",
+        "cleaningTerm": "Cleaned late or missed",
+        "cleaning": "Late: done after it was due. Missed: not done at all.",
+        "deliveryTerm": "Rejected or with an issue",
+        "delivery": "A delivery turned away, or accepted with a problem noted (temperature, packaging, date).",
+        "disclaimerTerm": "Please note",
+        "disclaimer": "This report shows what was recorded. It does not guarantee food safety or legal compliance."
+      }
+    },
+    "allergens": {
+      "title": "Allergen chart",
+      "about": "The approved allergen information for every dish on sale, as it stands today. Only versions approved by an authorised person are shown. A dish marked \"needs review\" has changed since its last approval, so its chart may be out of date.",
+      "tableHeading": "Approved dishes and the 14 allergens",
+      "empty": "No dishes have approved allergen information yet.",
+      "findDishes": "{count, plural, one {# dish has approved allergen information.} other {# dishes have approved allergen information.}}",
+      "findReview": "{count, plural, one {# dish needs review: its recipe changed after approval.} other {# dishes need review: their recipes changed after approval.}}",
+      "findNoReview": "Every approved dish is up to date: none needs review.",
+      "fig": {
+        "dishes": "Approved dishes",
+        "review": "Need review"
+      },
+      "g": {
+        "contains": "The dish contains this allergen as an ingredient.",
+        "mayContain": "The dish may contain this allergen (for example through cross-contact).",
+        "review": "The recipe changed after its last approval. The chart shows the last approved version until a manager reviews it.",
+        "checkTerm": "Always check"
+      }
+    },
+    "certificates": {
+      "title": "Certificates report",
+      "about": "Each person's required qualifications and certificates as they stand today: which are valid, which expire soon, which have expired and which are missing.",
+      "tableHeading": "Required qualifications by person",
+      "empty": "Nobody has a required qualification at this property.",
+      "findPeople": "{compliant} of {people} people hold every qualification they need.",
+      "findMissing": "{count, plural, one {# required qualification is missing.} other {# required qualifications are missing.}}",
+      "findExpired": "{count, plural, one {# certificate has expired.} other {# certificates have expired.}}",
+      "findExpiring": "{count, plural, one {# certificate expires} other {# certificates expire}} in the next {days} days.",
+      "findNone": "No problems: nothing required is missing or expired.",
+      "fig": {
+        "compliant": "People fully qualified"
+      },
+      "g": {
+        "missing": "Required for the person's role or department, but no certificate is recorded.",
+        "expired": "The certificate's expiry date has passed.",
+        "expiring": "Still valid, but expires within {days} days.",
+        "valid": "Held and in date."
+      }
+    },
+    "attendance": {
+      "title": "Attendance report",
+      "about": "How each person kept to their shifts in the period: late arrivals, early finishes, no-shows and recorded absences, plus weeks worked over contracted hours and training shifts.",
+      "secAttendance": "Attendance by person",
+      "secOvertime": "Weeks over contracted hours",
+      "secTraining": "Training shifts",
+      "noOvertime": "Nobody worked over their contracted hours.",
+      "findShifts": "{count, plural, one {# shift was rostered.} other {# shifts were rostered.}}",
+      "findLate": "{count, plural, one {# late arrival.} other {# late arrivals.}}",
+      "findEarly": "{count, plural, one {# early finish.} other {# early finishes.}}",
+      "findNoShows": "{count, plural, one {# no-show: a shift with no clock-in and no absence recorded.} other {# no-shows: shifts with no clock-in and no absence recorded.}}",
+      "findOver": "{count, plural, one {# week worked over contracted hours.} other {# weeks worked over contracted hours.}}",
+      "findNone": "No problems: everyone arrived on time and worked their shifts.",
+      "findTraining": "{count, plural, one {# training shift in the period.} other {# training shifts in the period.}}",
+      "fig": {
+        "over": "Weeks over contract"
+      },
+      "g": {
+        "late": "Clocked in more than 5 minutes after the shift started.",
+        "early": "Clocked out more than 5 minutes before the shift ended.",
+        "noShow": "A shift with no clock-in and no leave or absence recorded.",
+        "absences": "Leave or sickness recorded for a rostered day. These are expected, so they are not shown as problems.",
+        "over": "Hours worked in a week above the person's contracted hours."
+      }
+    },
+    "rota": {
+      "title": "Rota report",
+      "about": "Every shift on the rota in the period: who works, when, for which department, and whether it has been published to staff.",
+      "tableHeading": "Shifts",
+      "colProperty": "Property",
+      "draftNotPublished": "Draft (not published)",
+      "total": "Total ({count, plural, one {# shift} other {# shifts}})",
+      "empty": "No shifts in this period.",
+      "findShifts": "{count, plural, one {# shift} other {# shifts}} for {people, plural, one {# person} other {# people}}; {hours} paid hours in total.",
+      "findOpen": "{count, plural, one {# open shift has nobody assigned.} other {# open shifts have nobody assigned.}}",
+      "findDraft": "{count, plural, one {# shift is still a draft, so staff cannot see it.} other {# shifts are still drafts, so staff cannot see them.}}",
+      "findNone": "No problems: every shift has someone assigned and is published.",
+      "fig": {
+        "shifts": "Shifts",
+        "hours": "Paid hours",
+        "open": "Open shifts",
+        "draft": "Not published"
+      },
+      "g": {
+        "open": "A shift with nobody assigned to it yet.",
+        "draft": "A shift saved but not published, so staff cannot see it.",
+        "hours": "Shift length less the planned break."
+      }
+    },
+    "payroll": {
+      "title": "Payroll report",
+      "about": "Approved hours and estimated gross pay for each person in the period, with every payroll check written out. Fix everything marked \"Must fix\" before sending payroll to your provider.",
+      "secChecks": "Payroll checks",
+      "secPay": "Hours and pay by person",
+      "colPerson": "Person",
+      "colDate": "Date",
+      "colCheck": "What was found",
+      "colSeverity": "Action",
+      "colGross": "Estimated gross (hourly)",
+      "mustFix": "Must fix",
+      "check": "Check",
+      "noChecks": "Nothing to fix or check for this period.",
+      "total": "Total ({count, plural, one {# person} other {# people}})",
+      "findPeople": "{count, plural, one {# person} other {# people}} were paid for {hours} approved hours; estimated gross pay {gross}.",
+      "findBlocks": "{count, plural, one {# thing must be fixed before payroll.} other {# things must be fixed before payroll.}}",
+      "findWarns": "{count, plural, one {# thing to check.} other {# things to check.}}",
+      "findNone": "No problems: payroll is ready for this period.",
+      "fig": {
+        "people": "People",
+        "hours": "Approved hours",
+        "gross": "Estimated gross pay",
+        "toFix": "Must fix"
+      },
+      "g": {
+        "mustFixTerm": "Must fix",
+        "mustFix": "Stops payroll being exported: for example someone still clocked in, timesheets not approved or no pay rate.",
+        "checkTerm": "Check",
+        "check": "Worth a look before payroll, for example worked without a shift or a short break.",
+        "paid": "Approved timesheet hours, less breaks.",
+        "gross": "Approved hours and paid leave multiplied by the hourly rate in force on each day.",
+        "estimateTerm": "Estimates"
+      }
+    },
+    "labourCost": {
+      "title": "Labour cost report",
+      "about": "What staff time cost in the period, by property and department, worked out from approved timesheets and the pay rate in force on each day. Pay rate changes in the period are listed underneath.",
+      "total": "Total",
+      "findCost": "Labour cost {cost} for {hours} hours worked.",
+      "findAverage": "That is {rate} an hour on average.",
+      "findUncosted": "{count, plural, one {# time entry could not be costed because there is no pay rate, so the cost is understated.} other {# time entries could not be costed because there is no pay rate, so the cost is understated.}}",
+      "findRates": "{count, plural, one {# pay rate change in the period.} other {# pay rate changes in the period.}}",
+      "fig": {
+        "rates": "Pay rate changes"
+      },
+      "g": {
+        "cost": "Approved hours multiplied by the pay rate in force on each day.",
+        "uncosted": "Time entries with no pay rate for that day. They are left out of the cost.",
+        "training": "The part of the cost spent on training shifts.",
+        "estimateTerm": "Estimates"
+      }
     }
   }
 }

@@ -75,8 +75,19 @@ test("Stage E: reports and CSV download", async ({ browser }) => {
     await page.waitForURL(`**/app/${slug}/reports`);
     await expect(page.getByRole("heading", { name: "Reports", exact: true })).toBeVisible();
     await page.getByRole("link", { name: "Open Operations summary" }).click();
-    await page.waitForURL(`**/app/${slug}/reports/summary`);
+    await page.waitForURL(`**/app/${slug}/reports/operations?**`);
+    await expect(page.getByRole("heading", { name: "Operations report" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Checklists and temperatures" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "How to read this report" })).toBeVisible();
+    await page.getByRole("link", { name: "Last month" }).click();
+    await expect(page.getByRole("link", { name: "Last month" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    const xlsx = await page.request.get(`/app/${slug}/reports/operations/download?format=xlsx`);
+    expect(xlsx.status()).toBe(200);
+    // The older summary page keeps its own periods.
+    await page.goto(`/app/${slug}/reports/summary`);
     await page.getByRole("link", { name: "Last 30 days" }).click();
     await expect(page.getByRole("link", { name: "Last 30 days" })).toHaveAttribute(
       "aria-current",
@@ -100,6 +111,11 @@ test("Stage E: reports and CSV download", async ({ browser }) => {
     // The hub may still offer them the allergen chart; never the operations summary.
     await staffPage.goto(`/app/${slug}/reports`);
     await expect(staffPage.getByRole("link", { name: "Open Operations summary" })).toHaveCount(0);
+    await staffPage.goto(`/app/${slug}/reports/operations`);
+    await expect(staffPage.getByRole("heading", { name: "Page not found" })).toBeVisible();
+    expect(
+      (await staffPage.request.get(`/app/${slug}/reports/operations/download?format=csv`)).status(),
+    ).toBe(404);
     await staffPage.goto(`/app/${slug}/reports/summary`);
     await expect(staffPage.getByRole("heading", { name: "Page not found" })).toBeVisible();
     expect((await staffPage.request.get(`/app/${slug}/reports/export`)).status()).toBe(404);

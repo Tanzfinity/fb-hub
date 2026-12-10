@@ -21,13 +21,31 @@ export type Section = {
   rows: Cell[][];
   /** Shown in the PDF when there are no rows. */
   empty?: string;
+  /**
+   * Cells outside their limits, by row: `problems[i]` lists the column indexes of row i to show
+   * in red (owner, 10/12/2026). The row should also name the problem in words (WCAG 1.4.1).
+   */
+  problems?: (number[] | undefined)[];
+  /** A totals row shown after the rows, in bold. */
+  total?: Cell[];
+  /** Column indexes of the totals row to show in red. */
+  totalProblems?: number[];
 };
+
+/** A key finding written as a sentence; `problem` shows it in red. */
+export type Finding = { text: string; problem?: boolean };
+/** A headline figure; `problem` shows it in red. */
+export type Figure = { label: string; value: string; problem?: boolean };
 
 export type ReportLabels = {
   /** e.g. "Generated on" */
   generatedOn: string;
   /** e.g. "Page {n} of {m}" */
   page: string;
+  about?: string;
+  findings?: string;
+  figures?: string;
+  glossary?: string;
 };
 
 export type ReportFile = {
@@ -36,6 +54,14 @@ export type ReportFile = {
   /** Label and value pairs shown under the title, e.g. ["Period", "01/12/2026 – 07/12/2026"]. */
   meta: [string, string][];
   sections: Section[];
+  /** "What this report shows": a few plain sentences. */
+  about?: string;
+  findings?: Finding[];
+  figures?: Figure[];
+  /** "How to read this report": term and meaning. */
+  glossary?: [string, string][];
+  /** Problems found; when absent, rows with a problem are counted. */
+  problemCount?: number;
   /** Printed at the foot of every PDF page and after the CSV/Excel rows. */
   footnote?: string;
   generatedAt: Date;
@@ -54,7 +80,31 @@ export function parseFormat(value: string | null): ReportFormat | null {
 export const DEFAULT_LABELS: ReportLabels = {
   generatedOn: "Generated on",
   page: "Page {n} of {m}",
+  about: "What this report shows",
+  findings: "Key findings",
+  figures: "Summary",
+  glossary: "How to read this report",
 };
+
+/** A label with its English default. */
+export function labelOf(r: ReportFile, key: "about" | "findings" | "figures" | "glossary"): string {
+  return r.labels?.[key] ?? DEFAULT_LABELS[key]!;
+}
+
+/** Problems in the report: its own count, or the rows that carry a problem. */
+export function problemCount(r: ReportFile): number {
+  if (typeof r.problemCount === "number") return r.problemCount;
+  return r.sections.reduce(
+    (n, s) => n + (s.problems ?? []).filter((p) => p && p.length > 0).length,
+    0,
+  );
+}
+
+/** Whether cell (row i, column j) of a section is a problem. */
+export function isProblem(s: Section, i: number | "total", j: number): boolean {
+  if (i === "total") return s.totalProblems?.includes(j) ?? false;
+  return s.problems?.[i]?.includes(j) ?? false;
+}
 
 /** Number of data rows across all sections (for the download log). */
 export function rowCount(r: ReportFile): number {

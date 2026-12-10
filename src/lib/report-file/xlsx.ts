@@ -1,7 +1,9 @@
 import ExcelJS from "exceljs";
-import type { ReportFile } from "./model";
+import { isProblem, labelOf, type Cell, type ReportFile, type Section } from "./model";
 
 const POUNDS = '"£"#,##0.00';
+/** The app's danger red (#c42b23): problems only, everything else keeps the default colour. */
+const RED = { argb: "FFC42B23" };
 
 /** Excel's sheet-name rules: no \ / * ? : [ ], at most 31 characters, unique. */
 function sheetName(raw: string, used: Set<string>): string {
@@ -37,11 +39,32 @@ export async function toXlsxBuffer(r: ReportFile): Promise<Buffer> {
       ws.addRow([r.business]);
       for (const [k, v] of r.meta) ws.addRow([k, v]);
       ws.addRow([]);
+      if (r.about) {
+        ws.addRow([labelOf(r, "about")]).font = { bold: true };
+        ws.addRow([r.about]);
+        ws.addRow([]);
+      }
+      if (r.findings?.length) {
+        ws.addRow([labelOf(r, "findings")]).font = { bold: true };
+        for (const f of r.findings) {
+          const row = ws.addRow([f.text]);
+          if (f.problem) row.getCell(1).font = { color: RED, bold: true };
+        }
+        ws.addRow([]);
+      }
+      if (r.figures?.length) {
+        ws.addRow([labelOf(r, "figures")]).font = { bold: true };
+        for (const f of r.figures) {
+          const row = ws.addRow([f.label, f.value]);
+          if (f.problem) row.getCell(2).font = { color: RED, bold: true };
+        }
+        ws.addRow([]);
+      }
     }
     if (s.heading) ws.addRow([s.heading]).font = { bold: true };
     const header = ws.addRow(s.columns.map((c) => c.label));
     header.font = { bold: true };
-    for (const row of s.rows) {
+    const put = (row: Cell[], rowIndex: number | null) => {
       const added = ws.addRow(
         row.map((v, j) => {
           if (v === null) return null;
@@ -50,7 +73,18 @@ export async function toXlsxBuffer(r: ReportFile): Promise<Buffer> {
         }),
       );
       s.columns.forEach((c, j) => {
-        if (c.kind === "pence") added.getCell(j + 1).numFmt = POUNDS;
+        const cell = added.getCell(j + 1);
+        if (c.kind === "pence") cell.numFmt = POUNDS;
+        if (isProblem(s as Section, rowIndex ?? "total", j))
+          cell.font = { color: RED, bold: rowIndex === null };
+      });
+      return added;
+    };
+    s.rows.forEach((row, k) => put(row, k));
+    if ("total" in s && s.total) {
+      const t = put(s.total, null);
+      t.eachCell((c, n) => {
+        if (!isProblem(s as Section, "total", n - 1)) c.font = { bold: true };
       });
     }
     s.columns.forEach((c, j) => {
@@ -60,6 +94,11 @@ export async function toXlsxBuffer(r: ReportFile): Promise<Buffer> {
       );
       ws.getColumn(j + 1).width = Math.min(Math.max(longest + 2, 10), 50);
     });
+    if (r.glossary?.length && i === sections.length - 1) {
+      ws.addRow([]);
+      ws.addRow([labelOf(r, "glossary")]).font = { bold: true };
+      for (const [k, v] of r.glossary) ws.addRow([k, v]).getCell(1).font = { bold: true };
+    }
     if (r.footnote && i === sections.length - 1) {
       ws.addRow([]);
       ws.addRow([r.footnote]).font = { italic: true };

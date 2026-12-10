@@ -7,6 +7,8 @@ import { isoToLondonLocal } from "@/core/time";
 
 export const LATE_GRACE_MINUTES = 5;
 export const EARLY_GRACE_MINUTES = 5;
+/** A break longer than the rota's planned break by more than this is flagged (owner, 10/12/2026). */
+export const BREAK_GRACE_MINUTES = 5;
 export const NO_SHOW_AFTER_MINUTES = 15;
 
 const ms = (iso: string) => new Date(iso).getTime();
@@ -52,6 +54,7 @@ export type Flag =
   | { kind: "early"; minutes: number }
   | { kind: "overtime"; minutes: number }
   | { kind: "missed_break"; minutes: number }
+  | { kind: "long_break"; minutes: number }
   | { kind: "outside"; metres: number | null }
   | { kind: "not_clocked_out" }
   | { kind: "unplanned" };
@@ -80,6 +83,8 @@ export function entryFlags(
   const taken = breakMinutes(entry, breaks, nowIso);
   if (entry.clockOutAt && worked > 6 * 60 && taken < 20)
     flags.push({ kind: "missed_break", minutes: taken });
+  if (shift && entry.clockOutAt && taken > shift.breakMinutes + BREAK_GRACE_MINUTES)
+    flags.push({ kind: "long_break", minutes: taken - shift.breakMinutes });
   if (entry.inOutside || entry.outOutside)
     flags.push({ kind: "outside", metres: entry.inDistanceM });
   if (!entry.clockOutAt && minutesBetween(entry.clockInAt, nowIso) > 16 * 60)

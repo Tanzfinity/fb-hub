@@ -1,0 +1,158 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { ChevronDown, Lock } from "lucide-react";
+import { PageHeader } from "@/components/app-shell/page-header";
+import Link from "@/components/ui/link";
+import { getMfaLevel } from "@/core/mfa";
+import { getWorkspace } from "@/core/tenancy";
+import { isoToLondonLocal, londonToday } from "@/core/time";
+import type { ReportFormat } from "@/lib/report-file/model";
+import { ReportPeriod } from "@/modules/reporting/components/report-period";
+import { PropertyPicker, scopeQuery } from "@/modules/reporting/components/property-picker";
+import { ReportView } from "@/modules/reporting/components/report-view";
+import { CALENDAR, type Period } from "@/modules/reporting/report";
+import { resolveScope } from "@/modules/reporting/reports/context";
+import { findReport } from "@/modules/reporting/reports/registry";
+import { PrintButton } from "@/modules/time/components/print-button";
+
+const FORMATS: ReportFormat[] = ["xlsx", "csv", "pdf"];
+const PRESETS: Period[] = [...CALENDAR];
+
+export async function generateMetadata({
+  params,
+}: PageProps<"/app/[orgSlug]/reports/[key]">): Promise<Metadata> {
+  const { key } = await params;
+  const t = await getTranslations("reportScreens");
+  return findReport(key)
+    ? { title: t(`names.${key}` as Parameters<typeof t>[0]) }
+    : { title: t("common.notFound") };
+}
+
+/**
+ * One report on screen for the chosen period and property, with Print and Download
+ * (Excel, CSV, PDF). The same builder makes the screen and the file. Access is the
+ * report's own rule; Pay reports also need a two-step (aal2) session.
+ */
+export default async function ReportScreen({
+  params,
+  searchParams,
+}: PageProps<"/app/[orgSlug]/reports/[key]">) {
+  const { orgSlug, key } = await params;
+  const sp = await searchParams;
+  const ws = await getWorkspace(orgSlug);
+  const def = findReport(key);
+  if (!def || !def.allowed(ws)) notFound();
+  const t = await getTranslations("reportScreens");
+  const th = await getTranslations("reportsHub");
+  const name = t(`names.${key}` as Parameters<typeof t>[0]);
+  const base = `/app/${orgSlug}/reports`;
+  const here = `${base}/${key}`;
+
+  if (def.pay && ws.user.aal !== "aal2") {
+    const next = encodeURIComponent(here);
+    const turnOn =
+      (await getMfaLevel()).next === "aal2"
+        ? `/verify?next=${next}`
+        : `/account/security?next=${next}`;
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHeader title={name} />
+        <div
+          role="note"
+          className="border-warning/30 bg-warning/9 flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3"
+        >
+          <Lock aria-hidden className="text-warning size-5" />
+          <span className="flex-1">{th("locked")}</span>
+          <Link href={turnOn} className="text-accent-text font-bold underline underline-offset-4">
+            {th("turnOn")}
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const scope = await resolveScope(ws, sp);
+  const report = await def.build({ ws, scope, generatedAt: new Date() });
+
+  const query = (extra: Record<string, string>) => scopeQuery(scope, extra);
+  const href = (p: Period) => {
+    const q = new URLSearchParams({ period: String(p) });
+    if (p === "custom") {
+      q.set("from", scope.from);
+      q.set("to", scope.to);
+    }
+    if (scope.location) q.set("location", scope.location);
+    return `${here}?${q.toString()}`;
+  };
+  const since = isoToLondonLocal(ws.organisation.created_at).slice(0, 10);
+  const today = londonToday();
+  const formatLabel = (f: ReportFormat) => th(`formats.${f}`);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <nav
+        aria-label={t("common.breadcrumb")}
+        className="text-muted-foreground text-sm print:hidden"
+      >
+        <Link
+          href={`${base}?${query({})}`}
+          className="text-accent-text underline underline-offset-4"
+        >
+          {th("title")}
+        </Link>
+        <span aria-hidden> › </span>
+        {th(`groups.${def.group}`)}
+      </nav>
+      <PageHeader title={report.title} />
+      <div className="bg-surface flex flex-wrap items-center gap-2 rounded-2xl p-3 shadow-(--shadow-card) print:hidden">
+        {def.usesPeriod ? (
+          <ReportPeriod
+            action={here}
+            href={href}
+            period={scope.period}
+            from={scope.from}
+            to={scope.to}
+            since={since}
+            today={today}
+            presets={PRESETS}
+            hidden={scope.location ? { location: scope.location } : {}}
+            idPrefix="report"
+          />
+        ) : (
+          <p className="text-muted-foreground text-sm">{t("common.currentState")}</p>
+        )}
+        {def.scoped === false ? null : (
+          <PropertyPicker action={here} scope={scope} id="report-location" />
+        )}
+        <span className="flex-1" />
+        <PrintButton label={t("common.print")} />
+        <details className="group relative">
+          <summary className="bg-primary text-primary-foreground inline-flex h-11 cursor-pointer list-none items-center gap-1.5 rounded-(--radius-button) px-4 text-sm font-bold sm:h-10 [&::-webkit-details-marker]:hidden">
+            {th("download")}
+            <ChevronDown
+              aria-hidden
+              className="size-4 transition-transform group-open:rotate-180"
+            />
+          </summary>
+          <ul className="border-border bg-surface absolute top-full right-0 z-20 mt-1.5 min-w-44 rounded-lg border p-1 shadow-lg">
+            {FORMATS.map((f) => (
+              <li key={f}>
+                <a
+                  href={`${here}/download?${query({ format: f })}`}
+                  download
+                  aria-label={th("downloadAs", { name, format: formatLabel(f) })}
+                  className="hover:bg-surface-muted flex min-h-11 items-center justify-between gap-3 rounded-md px-3 text-sm"
+                >
+                  {formatLabel(f)}
+                  <span className="text-muted-foreground text-xs">.{f}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      </div>
+      <ReportView report={report} problemWord={t("common.problem")} />
+    </div>
+  );
+}

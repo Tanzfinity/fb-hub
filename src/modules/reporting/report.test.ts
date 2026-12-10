@@ -72,3 +72,37 @@ describe("reports helpers", () => {
     expect(toCsv([["\r=1+1"]])).toBe('"\'\r=1+1"');
   });
 });
+
+describe("resolvePeriod calendar presets", () => {
+  // Wednesday 10/12/2026
+  const today = "2026-12-10";
+  const since = "2026-01-01";
+  it("this week runs Monday to today; last week Monday to Sunday", () => {
+    expect(resolvePeriod({ period: "week" }, today, since)).toEqual({
+      period: "week",
+      from: "2026-12-07",
+      to: "2026-12-10",
+    });
+    expect(resolvePeriod({ period: "lastWeek" }, today, since)).toEqual({
+      period: "lastWeek",
+      from: "2026-11-30",
+      to: "2026-12-06",
+    });
+  });
+  it("this month runs from the 1st to today; last month is the whole previous month", () => {
+    expect(resolvePeriod({ period: "month" }, today, since)).toEqual({
+      period: "month",
+      from: "2026-12-01",
+      to: "2026-12-10",
+    });
+    expect(resolvePeriod({ period: "lastMonth" }, "2026-03-15", since)).toEqual({
+      period: "lastMonth",
+      from: "2026-02-01",
+      to: "2026-02-28",
+    });
+  });
+  it("never starts before the business did, and uses the given default", () => {
+    expect(resolvePeriod({ period: "lastMonth" }, today, "2026-11-20").from).toBe("2026-11-20");
+    expect(resolvePeriod({}, today, since, "lastWeek").period).toBe("lastWeek");
+  });
+});

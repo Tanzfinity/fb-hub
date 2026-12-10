@@ -1,5 +1,14 @@
 import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage } from "pdf-lib";
-import { DEFAULT_LABELS, displayCell, londonStamp, type ReportFile, type Section } from "./model";
+import {
+  DEFAULT_LABELS,
+  displayCell,
+  isProblem,
+  labelOf,
+  londonStamp,
+  type Cell,
+  type ReportFile,
+  type Section,
+} from "./model";
 
 /** Characters in Windows-1252 above 0x7E that are not Latin-1 (all Helvetica can draw). */
 const CP1252_EXTRA = new Set("€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ");
@@ -40,6 +49,8 @@ const GREY = rgb(0.94, 0.95, 0.96);
 const INK = rgb(0.08, 0.15, 0.24);
 const MUTED = rgb(0.35, 0.4, 0.46);
 const RULE = rgb(0.85, 0.87, 0.9);
+/** The app's danger red (#c42b23), for problems only. */
+const RED = rgb(0.769, 0.169, 0.137);
 
 /** Cut text with "…" so it fits the width. */
 function fit(text: string, font: PDFFont, size: number, width: number): string {
@@ -198,6 +209,41 @@ export async function toPdfBytes(r: ReportFile): Promise<Uint8Array> {
     y -= 18;
   };
 
+  /** A wrapped paragraph; continues on a new page when needed. */
+  const paragraph = (s: string, f: PDFFont, sz: number, color = INK, indent = 0) => {
+    for (const line of cellLines(pdfSafe(s), f, sz, usable - indent)) {
+      if (y - sz < bottom) newPage();
+      text(line, MARGIN + indent, f, sz, color);
+      y -= sz + 3;
+    }
+  };
+  const heading = (s: string) => {
+    if (y - 30 < bottom) newPage();
+    text(s, MARGIN, bold, 10.5);
+    y -= 14;
+  };
+  if (r.about) {
+    heading(labelOf(r, "about"));
+    paragraph(r.about, font, 9);
+    y -= 8;
+  }
+  if (r.findings?.length) {
+    heading(labelOf(r, "findings"));
+    for (const f of r.findings) {
+      if (y - 9 < bottom) newPage();
+      text("•", MARGIN + 2, font, 9, f.problem ? RED : INK);
+      paragraph(f.text, f.problem ? bold : font, 9, f.problem ? RED : INK, 12);
+    }
+    y -= 8;
+  }
+  if (r.figures?.length) {
+    heading(labelOf(r, "figures"));
+    for (const f of r.figures) {
+      paragraph(`${f.label}: ${f.value}`, f.problem ? bold : font, 9, f.problem ? RED : INK);
+    }
+    y -= 8;
+  }
+
   const drawSection = (s: Section) => {
     if (y - 40 < bottom) newPage();
     if (s.heading) {
@@ -242,9 +288,11 @@ export async function toPdfBytes(r: ReportFile): Promise<Uint8Array> {
       text(s.empty, MARGIN + PAD / 2, font, body, MUTED);
       y -= rowH;
     }
-    for (const row of s.rows) {
+    const drawRow = (row: Cell[], rowIndex: number | null) => {
+      const isTotal = rowIndex === null;
+      const f = isTotal ? bold : font;
       const cells = s.columns.map((c, j) =>
-        cellLines(pdfSafe(displayCell(row[j] ?? null, c.kind)), font, body, widths[j] - PAD),
+        cellLines(pdfSafe(displayCell(row[j] ?? null, c.kind)), f, body, widths[j] - PAD),
       );
       const extra = (Math.max(...cells.map((l) => l.length)) - 1) * lineH;
       if (y - extra < bottom) {
@@ -253,19 +301,29 @@ export async function toPdfBytes(r: ReportFile): Promise<Uint8Array> {
       }
       let x = MARGIN;
       cells.forEach((lines, j) => {
+        const red = isProblem(s, rowIndex ?? "total", j);
         lines.forEach((value, k) => {
           if (!value) return;
-          const w = font.widthOfTextAtSize(value, body);
+          const cf = red ? bold : f;
+          const w = cf.widthOfTextAtSize(value, body);
           page.drawText(value, {
             x: right[j] ? x + widths[j] - PAD / 2 - w : x + PAD / 2,
             y: y - k * lineH,
             size: body,
-            font,
-            color: INK,
+            font: cf,
+            color: red ? RED : INK,
           });
         });
         x += widths[j];
       });
+      if (isTotal) {
+        page.drawLine({
+          start: { x: MARGIN, y: y + body + 1 },
+          end: { x: MARGIN + usable, y: y + body + 1 },
+          thickness: 1,
+          color: INK,
+        });
+      }
       page.drawLine({
         start: { x: MARGIN, y: y - extra - 4 },
         end: { x: MARGIN + usable, y: y - extra - 4 },
@@ -273,10 +331,20 @@ export async function toPdfBytes(r: ReportFile): Promise<Uint8Array> {
         color: RULE,
       });
       y -= rowH + extra;
-    }
+    };
+    s.rows.forEach((row, k) => drawRow(row, k));
+    if (s.total) drawRow(s.total, null);
     y -= 12;
   };
   r.sections.forEach(drawSection);
+  if (r.glossary?.length) {
+    heading(labelOf(r, "glossary"));
+    for (const [k, v] of r.glossary) {
+      paragraph(k, bold, 8.5);
+      paragraph(v, font, 8.5, MUTED, 8);
+      y -= 2;
+    }
+  }
 
   const pages = doc.getPages();
   const foot = r.footnote ? pdfSafe(r.footnote) : "";

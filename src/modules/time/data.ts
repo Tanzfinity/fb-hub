@@ -35,10 +35,21 @@ export type TimesheetRow = {
 };
 
 /** One week of clocked time at a property, compared with the published rota. */
-export async function loadTimesheetWeek(ws: Workspace, locationId: string, monday: string) {
+export function loadTimesheetWeek(ws: Workspace, locationId: string, monday: string) {
+  return loadTimesheetRange(ws, locationId, monday, addDays(monday, 6));
+}
+
+/** Clocked time at a property from `from` to `to` (London dates, inclusive), against the rota. */
+export async function loadTimesheetRange(
+  ws: Workspace,
+  locationId: string,
+  fromDay: string,
+  toDay: string,
+) {
   const supabase = await createClient();
   const org = ws.organisation.id;
-  const { startIso, endIso } = weekBounds(monday);
+  const startIso = weekBounds(fromDay).startIso;
+  const endIso = weekBounds(addDays(toDay, 1)).startIso;
   const nowIso = new Date(nowMs()).toISOString();
   const [team, entriesRes, shiftsRes, leaveRes] = await Promise.all([
     listTeam(ws),
@@ -77,8 +88,8 @@ export async function loadTimesheetWeek(ws: Workspace, locationId: string, monda
         .select("id, membership_id, starts_on, ends_on")
         .eq("organisation_id", org)
         .eq("status", "approved")
-        .lte("starts_on", addDays(monday, 7))
-        .gte("ends_on", addDays(monday, -1))
+        .lte("starts_on", addDays(toDay, 1))
+        .gte("ends_on", addDays(fromDay, -1))
         .order("starts_on")
         .order("id")
         .range(from, to),

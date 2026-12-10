@@ -67,6 +67,21 @@ describe("flags", () => {
     expect(kinds(entry(), [])).toEqual(["missed_break"]);
   });
 
+  it("flags a break more than 5 minutes longer than the rota's planned break", () => {
+    const long = (end: string) => [
+      { entryId: "e1", startedAt: "2026-12-07T12:00:00Z", endedAt: end },
+    ];
+    // 30 planned: 35 is within the grace, 36 is over by 6.
+    expect(entryFlags(entry(), long("2026-12-07T12:35:00Z"), shift, now)).toEqual([]);
+    expect(entryFlags(entry(), long("2026-12-07T12:36:00Z"), shift, now)).toEqual([
+      { kind: "long_break", minutes: 6 },
+    ]);
+    // A manager's break figure counts as the break taken.
+    expect(
+      entryFlags(entry({ breakMinutesOverride: 52 }), [], shift, now).map((f) => f.kind),
+    ).toEqual(["long_break"]);
+  });
+
   it("flags clocking away from the property, no matching shift and a forgotten clock-out", () => {
     const kinds = entryFlags(
       entry({
