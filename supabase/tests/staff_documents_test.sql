@@ -357,6 +357,14 @@ begin
   if n <> 1 then raise exception 'STAFF DOCUMENTS TEST FAILED: D15 sweep not scheduled'; end if;
   passed := passed + 1;
 
-  raise exception 'STAFF DOCUMENTS TESTS PASSED (%/15)', passed;
+  -- D16 The file clean-up job is scheduled and not callable by users
+  select count(*) into n from cron.job where jobname = 'storage-purge';
+  if n <> 1 or has_function_privilege('authenticated', 'private.storage_purge()', 'execute') then
+    raise exception 'STAFF DOCUMENTS TEST FAILED: D16 storage purge job missing or reachable';
+  end if;
+  perform private.storage_purge();  -- no functions_base_url locally: does nothing
+  passed := passed + 1;
+
+  raise exception 'STAFF DOCUMENTS TESTS PASSED (%/16)', passed;
 end
 $t$;
