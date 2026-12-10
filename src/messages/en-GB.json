@@ -4802,7 +4802,12 @@
         "view_pay": "Viewed pay",
         "set_pay": "Added a pay rate",
         "export_payroll": "Exported payroll",
-        "view_pay_list": "Viewed everyone's pay"
+        "view_pay_list": "Viewed everyone's pay",
+        "view_documents": "Viewed documents",
+        "add_document": "Added a document",
+        "open_document": "Opened a document",
+        "remove_document": "Removed a document",
+        "purge_document": "Document deleted after the retention period"
       }
     },
     "checks": {
@@ -4824,6 +4829,51 @@
       "min_wage_no_dob": "add a date of birth to check the minimum wage (rate below {minimum} an hour from {date})",
       "apprentice_year": "check the apprenticeship year: below {minimum} an hour from {date} unless in the first year",
       "notLegalAdvice": "This check uses the official minimum wage rates. It is not legal advice; your payroll provider remains responsible for paying correctly."
+    },
+    "documents": {
+      "title": "Documents",
+      "hrHint": "Right-to-work copies, contracts and other HR documents. Only HR managers who have used two-step sign-in can see them, and every look is recorded in the HR access log.",
+      "selfHint": "Documents your employer keeps about your employment. Ask your manager if something is missing or wrong.",
+      "notHealth": "Do not upload sick notes, fit notes, medical letters or any other health information.",
+      "empty": "No documents yet.",
+      "add": "Add document",
+      "uploading": "Uploading…",
+      "added": "Document added.",
+      "removed": "Document removed.",
+      "open": "Download",
+      "opening": "Preparing…",
+      "remove": "Remove",
+      "removeConfirm": "Remove this document? The file is deleted and cannot be recovered.",
+      "uploadedBy": "Added {date} by {name}",
+      "uploadedOn": "Added {date}",
+      "checkAgain": "Check again by {date}",
+      "checkDue": "Check due",
+      "retention": "Kept until 2 years after employment ends for right-to-work copies and 6 years for other documents, then deleted automatically.",
+      "kinds": {
+        "right_to_work": "Right to work",
+        "contract": "Contract",
+        "other": "Other"
+      },
+      "fields": {
+        "kind": "Type",
+        "title": "Title",
+        "titleHint": "For example \"Passport check 12/01/2026\" or \"Contract of employment\".",
+        "checkAgain": "Check again by",
+        "checkAgainHint": "For time-limited permission to work: the date a follow-up check is due. HR managers are reminded 28 days before.",
+        "file": "File",
+        "fileHint": "PDF, JPG, PNG or WebP, up to 10 MB.",
+        "optional": "optional"
+      },
+      "errors": {
+        "details": "Check the document type, title and date.",
+        "noFile": "Choose a file to upload.",
+        "fileType": "Use a PDF, JPG, PNG or WebP file.",
+        "fileSize": "The file is bigger than 10 MB.",
+        "offline": "You are offline. Try again when you are connected.",
+        "upload": "The file could not be uploaded. Try again.",
+        "open": "The file could not be opened. Try again.",
+        "mfa": "Use two-step sign-in to see or add someone else's documents."
+      }
     }
   },
   "workforceReports": {

@@ -32,6 +32,11 @@ const ACTIONS = [
   "set_pay",
   "export_payroll",
   "view_pay_list",
+  "view_documents",
+  "add_document",
+  "open_document",
+  "remove_document",
+  "purge_document",
 ] as const;
 
 /** Who looked at or changed personal details and pay, and when (audit.view, after two-step sign-in). */

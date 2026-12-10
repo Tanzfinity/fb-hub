@@ -192,7 +192,7 @@ end;
 $$;
 
 create or replace function public.hr_remove_document(p_document uuid)
-returns void
+returns text
 language plpgsql
 security definer
 set search_path = ''
@@ -212,6 +212,9 @@ begin
   on conflict (bucket_id, path) where done_at is null do nothing;
   perform private.hr_log(d.organisation_id, d.membership_id, 'remove_document',
                          jsonb_build_object('document_id', d.id, 'kind', d.kind));
+  -- The caller removes the file at once (the storage policy allows unreferenced files only);
+  -- the queue is the backstop.
+  return d.path;
 end;
 $$;
 

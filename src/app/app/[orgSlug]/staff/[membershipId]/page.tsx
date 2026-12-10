@@ -25,6 +25,7 @@ import { certificateStatus } from "@/modules/staff/certificates";
 import { EMPLOYMENT_TYPES, SKILL_LEVELS } from "@/modules/staff/constants";
 import { listTeam } from "@/core/people";
 import { HrPanel } from "@/modules/hr/components/hr-panel";
+import { StaffDocuments } from "@/modules/hr/components/staff-documents";
 
 const QUALIFICATION_TONE = {
   valid: "success",
@@ -199,6 +200,7 @@ export default async function StaffMemberPage({
       </Card>
 
       <HrPanel ws={ws} membershipId={membershipId} />
+      <StaffDocuments ws={ws} membershipId={membershipId} />
 
       <Card>
         <CardHeader>

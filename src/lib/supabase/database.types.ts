@@ -2284,6 +2284,19 @@ export type Database = {
         Returns: Json;
       };
       hr_get_personal: { Args: { p_membership: string }; Returns: Json };
+      hr_add_document: {
+        Args: {
+          p_membership: string;
+          p_kind: string;
+          p_title: string;
+          p_path: string;
+          p_check_again_on: string | null;
+        };
+        Returns: string;
+      };
+      hr_documents_list: { Args: { p_membership: string }; Returns: Json };
+      hr_open_document: { Args: { p_document: string }; Returns: string };
+      hr_remove_document: { Args: { p_document: string }; Returns: string };
       hr_reveal_ni: { Args: { p_membership: string }; Returns: string | null };
       hr_save_personal: {
         Args: { p_membership: string; p_details: Json; p_ni?: string | null };
