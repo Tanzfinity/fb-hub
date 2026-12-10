@@ -2,13 +2,16 @@ import { type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace } from "@/core/tenancy";
+import { exportNotRecorded, logExport } from "@/core/export-audit";
+import { deliverReport, formatOr400, reportLabels } from "@/core/report-download";
+import { sectionFrom } from "@/lib/report-file/model";
 import { getCurrentProperty } from "@/core/properties";
 import { formatDate, isoToLondonLocal, londonToday } from "@/core/time";
 import { resolvePeriod, toCsv, type Report } from "@/modules/reporting/report";
 import { sumFoodSafety, type FoodSafetyRow } from "@/modules/reporting/insights";
 
 /**
- * CSV download of the report on screen. Same checks as the page: signed in,
+ * Download of the report on screen (?format=csv|xlsx|pdf), recorded in the audit log. Same checks as the page: signed in,
  * member of the workspace, Reports switched on, reports.view; the database
  * function applies the person's own property and department access again.
  */
@@ -21,8 +24,10 @@ export async function GET(
   if (!ws.enabledModules.has("reporting") || !can(ws, "reports.view")) {
     return new Response(null, { status: 404 });
   }
-  const t = await getTranslations("reports.csv");
   const sp = request.nextUrl.searchParams;
+  const format = formatOr400(sp.get("format"));
+  if (format instanceof Response) return format;
+  const t = await getTranslations("reports.csv");
   const all = sp.get("scope") === "all";
   const { current, properties } = await getCurrentProperty(ws);
   const since = isoToLondonLocal(ws.organisation.created_at).slice(0, 10);
@@ -63,11 +68,13 @@ export async function GET(
     ? sumFoodSafety((food.data as FoodSafetyRow[]).filter((x) => visibleIds.has(x.location_id)))
     : null;
 
-  const rows: (string | number | null)[][] = [
+  type Row = (string | number | null)[];
+  const meta: [string, string][] = [
     [t("organisation"), ws.organisation.name],
     [t("property"), all ? t("allProperties") : (current?.name ?? "")],
     [t("period"), `${formatDate(from)} – ${formatDate(to)}`],
-    [],
+  ];
+  const measures: Row[] = [
     [t("measure"), t("value")],
     [t("checklistsDue"), r.checklists.due],
     [t("checklistsCompleted"), r.checklists.completed],
@@ -108,12 +115,49 @@ export async function GET(
           [t("fsActionsResolved"), fs.actions_resolved],
         ]
       : []),
-    [],
+  ];
+  const daily: Row[] = [
     [t("date"), t("checklistsDue"), t("checklistsCompleted")],
     ...r.checklists.daily.map((d) => [formatDate(d.date), d.due, d.completed]),
   ];
+  const detail = { from, to, locationId };
+  const stem = `fb-hub-report-${from}-to-${to}`;
 
-  const filename = `fb-hub-report-${from}-to-${to}.csv`;
+  if (format !== "csv") {
+    const tf = await getTranslations("reportFile");
+    return deliverReport(
+      ws,
+      "operations",
+      detail,
+      {
+        title: tf("titles.operations"),
+        business: ws.organisation.name,
+        meta: meta.slice(1),
+        sections: [
+          sectionFrom(measures, { 1: "number" }, { widths: { 0: 3 } }),
+          sectionFrom(
+            daily,
+            { 1: "number", 2: "number" },
+            { heading: tf("titles.dailyChecklists") },
+          ),
+        ],
+        generatedAt: new Date(),
+        labels: await reportLabels(),
+      },
+      format,
+      stem,
+    );
+  }
+
+  const rows: Row[] = [...meta, [], ...measures, [], ...daily];
+  const logged = await logExport(ws, "operations", {
+    ...detail,
+    format: "csv",
+    rows: measures.length - 1 + daily.length - 1,
+  });
+  if (!logged) return exportNotRecorded();
+
+  const filename = `${stem}.csv`;
   // UTF-8 BOM so Excel shows £, accents and dashes correctly.
   return new Response(`﻿${toCsv(rows)}\r\n`, {
     headers: {

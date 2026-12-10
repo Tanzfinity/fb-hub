@@ -145,3 +145,23 @@ describe("reportResponse", () => {
     expect(pdf.headers.get("Cache-Control")).toBe("private, no-store");
   });
 });
+
+describe("sectionFrom", () => {
+  it("takes the first row as the header and marks column kinds", async () => {
+    const { sectionFrom } = await import("./model");
+    const s = sectionFrom(
+      [
+        ["Name", "Hours"],
+        ["A", 1],
+      ],
+      { 1: "number" },
+      { heading: "People", widths: { 0: 3 } },
+    );
+    expect(s.columns).toEqual([
+      { label: "Name", kind: undefined, width: 3 },
+      { label: "Hours", kind: "number", width: undefined },
+    ]);
+    expect(s.rows).toEqual([["A", 1]]);
+    expect(s.heading).toBe("People");
+  });
+});

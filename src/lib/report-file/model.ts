@@ -92,3 +92,25 @@ export function displayCell(value: Cell, kind: ColumnKind = "text"): string {
   }
   return value;
 }
+
+/**
+ * A section from a table whose first row is the header (the shape the CSV routes
+ * already build). `kinds` marks columns by index, e.g. `{ 5: "number" }`.
+ */
+export function sectionFrom(
+  table: Cell[][],
+  kinds: Record<number, ColumnKind> = {},
+  extra: { heading?: string; empty?: string; widths?: Record<number, number> } = {},
+): Section {
+  const [header = [], ...rows] = table;
+  return {
+    heading: extra.heading,
+    empty: extra.empty,
+    columns: header.map((label, i) => ({
+      label: String(label ?? ""),
+      kind: kinds[i],
+      width: extra.widths?.[i],
+    })),
+    rows,
+  };
+}

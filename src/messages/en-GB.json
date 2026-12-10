@@ -8567,5 +8567,25 @@
       "failed": "The report could not be loaded. Try again.",
       "caption": "Absence from {from} to {to}"
     }
+  },
+  "reportFile": {
+    "generatedOn": "Generated on",
+    "page": "Page {n} of {m}",
+    "period": "Period",
+    "property": "Property",
+    "week": "Week starting",
+    "noRows": "Nothing to show for this period.",
+    "payFootnote": "Calculated by Taventra; check with your payroll provider.",
+    "titles": {
+      "operations": "Operations summary",
+      "dailyChecklists": "Checklists by day",
+      "allergens": "Allergen chart",
+      "competency": "Qualification compliance",
+      "rota": "Rota",
+      "timesheets": "Timesheets",
+      "payroll": "Payroll",
+      "workforce": "Workforce report",
+      "labourCost": "Labour cost"
+    }
   }
 }

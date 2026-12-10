@@ -4,6 +4,8 @@ import { getTranslations } from "next-intl/server";
 import { can, getWorkspace } from "@/core/tenancy";
 import { exportNotRecorded, logExport } from "@/core/export-audit";
 import { getCurrentProperty } from "@/core/properties";
+import { deliverReport, formatOr400, reportLabels } from "@/core/report-download";
+import { sectionFrom } from "@/lib/report-file/model";
 import { addDays, formatDate, isoToLondonLocal, londonToday } from "@/core/time";
 import { toCsv } from "@/modules/reporting/report";
 import { loadRotaWeek } from "@/modules/rota/data";
@@ -26,6 +28,8 @@ export async function GET(
   }
   const { current } = await getCurrentProperty(ws);
   if (!current) return new Response(null, { status: 404 });
+  const format = formatOr400(request.nextUrl.searchParams.get("format"));
+  if (format instanceof Response) return format;
   const t = await getTranslations("rota.csv");
   const monday = parseWeek(request.nextUrl.searchParams.get("week") ?? undefined, londonToday());
   const data = await loadRotaWeek(ws, current.id, monday);
@@ -62,7 +66,35 @@ export async function GET(
     ]),
   ];
   const stem = `rota-${current.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}-${monday}`;
-  const xlsx = request.nextUrl.searchParams.get("format") === "xlsx";
+  if (format === "pdf") {
+    const tf = await getTranslations("reportFile");
+    return deliverReport(
+      ws,
+      "rota",
+      { week: monday, locationId: current.id },
+      {
+        title: tf("titles.rota"),
+        business: ws.organisation.name,
+        meta: [
+          [tf("property"), current.name],
+          [tf("week"), formatDate(monday)],
+        ],
+        sections: [
+          sectionFrom(
+            rows,
+            { 4: "number", 5: "number" },
+            { widths: { 1: 2, 6: 2, 7: 2, 9: 3 }, empty: tf("noRows") },
+          ),
+        ],
+        generatedAt: new Date(),
+        labels: await reportLabels(),
+      },
+      format,
+      stem,
+    );
+  }
+  // Excel keeps its own two-sheet workbook (a list that can be imported again, and a grid).
+  const xlsx = format === "xlsx";
   const logged = await logExport(ws, "rota", {
     week: monday,
     locationId: current.id,

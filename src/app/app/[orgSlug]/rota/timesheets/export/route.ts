@@ -3,12 +3,14 @@ import { getTranslations } from "next-intl/server";
 import { can, getWorkspace } from "@/core/tenancy";
 import { exportNotRecorded, logExport } from "@/core/export-audit";
 import { getCurrentProperty } from "@/core/properties";
+import { deliverReport, formatOr400, reportLabels } from "@/core/report-download";
+import { sectionFrom } from "@/lib/report-file/model";
 import { formatDate, isoToLondonLocal, londonToday } from "@/core/time";
 import { toCsv } from "@/modules/reporting/report";
 import { parseWeek } from "@/modules/rota/week";
 import { loadTimesheetWeek } from "@/modules/time/data";
 
-/** CSV of a week's timesheets at the current property, for payroll preparation. */
+/** A week's timesheets at the current property (CSV, Excel or PDF), for payroll preparation. */
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ orgSlug: string }> },
@@ -20,6 +22,8 @@ export async function GET(
   }
   const { current } = await getCurrentProperty(ws);
   if (!current) return new Response(null, { status: 404 });
+  const format = formatOr400(request.nextUrl.searchParams.get("format"));
+  if (format instanceof Response) return format;
   const t = await getTranslations("time.csv");
   const tf = await getTranslations("time.flags");
   const monday = parseWeek(request.nextUrl.searchParams.get("week") ?? undefined, londonToday());
@@ -66,6 +70,33 @@ export async function GET(
       r.entry.managerNote ?? "",
     ]),
   ];
+  if (format !== "csv") {
+    const tf = await getTranslations("reportFile");
+    return deliverReport(
+      ws,
+      "timesheets",
+      { week: monday, locationId: current.id },
+      {
+        title: tf("titles.timesheets"),
+        business: ws.organisation.name,
+        meta: [
+          [tf("property"), current.name],
+          [tf("week"), formatDate(monday)],
+        ],
+        sections: [
+          sectionFrom(
+            rows,
+            { 6: "number", 7: "number" },
+            { widths: { 1: 2, 9: 3, 10: 2 }, empty: tf("noRows") },
+          ),
+        ],
+        generatedAt: new Date(),
+        labels: await reportLabels(),
+      },
+      format,
+      `timesheets-${current.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}-${monday}`,
+    );
+  }
   const logged = await logExport(ws, "timesheets", {
     week: monday,
     locationId: current.id,
