@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Reports Part B, stage 1: Excel, CSV and PDF downloads: 10/12/2026
+- **One report format for downloads:** `src/lib/report-file` (report model, CSV, Excel and PDF writers, response helper) and `src/core/report-download.ts` (format check, download log first, then the file). New dependency pdf-lib 1.17.1 (MIT).
+- **PDF and Excel added** to the operations summary, allergen chart, competency, timesheets, rota and payroll downloads; the existing CSV files are unchanged byte for byte. The rota download now answers 400 for an unknown format.
+- **New downloads:** workforce (attendance, overtime, training; last 28 days by default, up to 92) and labour cost (by property and department, pay rate changes; needs `pay.manage` and a two-step sign-in).
+- **Download log:** operations and allergen chart downloads are now logged too; `log_export` accepts the kinds operations, allergens, workforce and labour_cost and the format pdf (migration `20261213000700`, `export_audit_test.sql` 10/10). Local harness only; not on live yet.
+- PDF tables size their columns to the content, step the font down for wide tables and wrap headings to two lines, so money in the 22-column payroll PDF is not cut.
+
 ### Budget pay for salaried staff and the 52-week holiday rate: 10/12/2026
 - **Salaried staff in budgets and reports:** a yearly salary is costed at an hourly equivalent (salary ÷ 52 ÷ contracted weekly hours in force that day) in the rota cost, clocked cost, the property and department breakdown and the training report (`private.cost_rate_on`, migration `20261213000400`). Without contracted hours they stay uncosted, and the wording now says "no pay rate or contracted hours". Budget figures only: the agreed salary is what the person is paid. The person's pay card shows the hourly equivalent, or asks for contracted hours.
 - **Payroll export:** new "Salary for the period" (salary ÷ 12, or ÷ 52 for weekly pay) and "Holiday pay (52 weeks)": paid leave of irregular-hours staff paid by the hour and not on rolled-up holiday pay is priced at their average pay per hour over the last 52 weeks with pay, up to 104 weeks back (`private.holiday_rate`, migration `20261213000500`). Four new CSV columns at the end. Calculated by Taventra; the payroll provider confirms.

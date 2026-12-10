@@ -12,6 +12,7 @@ _Last updated: 01/12/2026 · Total budget: **£100** · Approved spend to date: 
 | Supabase | Postgres, Auth, Storage, Realtime | **Free** (org "Taventra Hub") | £0 | £0 | 500 MB DB per project; 1 GB file storage; 5 GB egress; 50,000 MAU; **2 active projects max (both slots used)**; **pauses after ~1 week inactivity**; no paid backup features [verify]; built-in email sender is for testing only [verify] | **Pro (~US$25/month)** before real customer data (backups, no pausing). Exceeds £100 within ~4 months alone. |
 | Google Fonts (Inter, Fraunces) | Typography | Free, OFL licence | £0 | £0 | — | — |
 | shadcn/ui, Lucide, Tailwind, Next.js | UI/framework | Open source (MIT) | £0 | £0 | — | — |
+| pdf-lib 1.17.1 | PDF report downloads (server) | Open source (MIT) | £0 | £0 | Standard fonts cover Western European characters only; others print as "?" | — |
 | Claude Code | Development | Owner's existing subscription | Not part of this budget | — | — | — |
 | Claude Code cloud environment "fb-hub" | Dev sessions able to reach the Supabase API | Included in existing subscription | £0 | £0 | — | — |
 
