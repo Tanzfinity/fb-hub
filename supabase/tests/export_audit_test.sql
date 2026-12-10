@@ -105,7 +105,7 @@ begin
   -- E4 Unknown keys, bad values and another business's property are dropped
   perform set_config('request.jwt.claims', c_a1, true);
   set local role authenticated;
-  perform public.log_export(org_a, 'rota', jsonb_build_object('week', 'not a date', 'format', 'pdf',
+  perform public.log_export(org_a, 'rota', jsonb_build_object('week', 'not a date', 'format', 'exe',
     'rows', 'many', 'name', 'Sam Staff', 'pay', 1234, 'location_id', loc_b));
   reset role;
   select * into rec from public.audit_logs
@@ -150,6 +150,84 @@ begin
   end if;
   passed := passed + 1;
 
-  raise exception 'EXPORT AUDIT TESTS PASSED (%/6)', passed;
+  -- Reports Part B (10/12/2026): PDF downloads and the new report kinds
+  insert into public.organisation_modules (organisation_id, module_key)
+  values (org_a, 'reporting'), (org_a, 'allergens') on conflict do nothing;
+  update public.organisation_modules set disabled_at = null
+   where organisation_id = org_a and module_key in ('reporting', 'allergens');
+
+  -- E7 A manager's operations summary as PDF is recorded with format "pdf"
+  perform set_config('request.jwt.claims', c_a1, true);
+  set local role authenticated;
+  perform public.log_export(org_a, 'operations', jsonb_build_object('from', '2026-11-01', 'to', '2026-11-30', 'format', 'pdf', 'rows', 12));
+  reset role;
+  select count(*) into n from public.audit_logs
+   where organisation_id = org_a and entity_type = 'export'
+     and changes ->> 'kind' = 'operations' and changes ->> 'format' = 'pdf' and (changes ->> 'rows')::int = 12;
+  if n <> 1 then raise exception 'EXPORT AUDIT TEST FAILED: E7 operations PDF not recorded'; end if;
+  passed := passed + 1;
+
+  -- E8 operations needs reports.view; allergens needs the module switched on
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  ok := false;
+  begin perform public.log_export(org_a, 'operations', '{}'::jsonb);
+  exception when insufficient_privilege then ok := true; end;
+  if not ok then raise exception 'EXPORT AUDIT TEST FAILED: E8 team member logged operations'; end if;
+  reset role;
+  perform set_config('request.jwt.claims', c_a1, true);
+  set local role authenticated;
+  perform public.log_export(org_a, 'allergens', jsonb_build_object('format', 'xlsx', 'rows', 4));
+  reset role;
+  update public.organisation_modules set disabled_at = now() where organisation_id = org_a and module_key = 'allergens';
+  perform set_config('request.jwt.claims', c_a1, true);
+  set local role authenticated;
+  ok := false;
+  begin perform public.log_export(org_a, 'allergens', '{}'::jsonb);
+  exception when insufficient_privilege then ok := true; end;
+  if not ok then raise exception 'EXPORT AUDIT TEST FAILED: E8 allergens logged with the module off'; end if;
+  reset role;
+  passed := passed + 1;
+
+  -- E9 labour_cost needs pay.manage with MFA (aal2)
+  perform set_config('request.jwt.claims', c_a1, true);
+  set local role authenticated;
+  ok := false;
+  begin perform public.log_export(org_a, 'labour_cost', '{}'::jsonb);
+  exception when insufficient_privilege then ok := true; end;
+  if not ok then raise exception 'EXPORT AUDIT TEST FAILED: E9 labour cost logged without MFA'; end if;
+  reset role;
+  perform set_config('request.jwt.claims', c_a2, true);
+  set local role authenticated;
+  perform public.log_export(org_a, 'labour_cost', jsonb_build_object('format', 'pdf', 'rows', 2));
+  reset role;
+  select count(*) into n from public.audit_logs
+   where organisation_id = org_a and entity_type = 'export' and changes ->> 'kind' = 'labour_cost';
+  if n <> 1 then raise exception 'EXPORT AUDIT TEST FAILED: E9 labour cost not recorded'; end if;
+  passed := passed + 1;
+
+  -- E10 workforce: refused with none of the three rules, allowed with time.manage alone
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  ok := false;
+  begin perform public.log_export(org_a, 'workforce', '{}'::jsonb);
+  exception when insufficient_privilege then ok := true; end;
+  if not ok then raise exception 'EXPORT AUDIT TEST FAILED: E10 team member logged workforce'; end if;
+  reset role;
+  insert into public.roles (organisation_id, key, name) values (org_a, 'time_only_' || sfx, 'Time only')
+  returning id into rec;
+  insert into public.role_permissions (organisation_id, role_id, permission_key)
+  values (org_a, rec.id, 'time.manage');
+  update public.memberships set role_id = rec.id where organisation_id = org_a and user_id = us;
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  perform public.log_export(org_a, 'workforce', jsonb_build_object('format', 'csv', 'rows', 5));
+  reset role;
+  select count(*) into n from public.audit_logs
+   where organisation_id = org_a and entity_type = 'export' and changes ->> 'kind' = 'workforce';
+  if n <> 1 then raise exception 'EXPORT AUDIT TEST FAILED: E10 workforce not recorded'; end if;
+  passed := passed + 1;
+
+  raise exception 'EXPORT AUDIT TESTS PASSED (%/10)', passed;
 end
 $t$;

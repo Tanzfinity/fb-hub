@@ -2,7 +2,15 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import type { Workspace } from "@/core/tenancy";
 
-export type ExportKind = "rota" | "timesheets" | "payroll" | "competency";
+export type ExportKind =
+  | "rota"
+  | "timesheets"
+  | "payroll"
+  | "competency"
+  | "operations"
+  | "allergens"
+  | "workforce"
+  | "labour_cost";
 
 /**
  * Records a download in the audit log: who, what, which week or period and
@@ -19,7 +27,7 @@ export async function logExport(
     from?: string;
     to?: string;
     locationId?: string | null;
-    format?: "csv" | "xlsx";
+    format?: "csv" | "xlsx" | "pdf";
     rows: number;
   },
 ): Promise<boolean> {
