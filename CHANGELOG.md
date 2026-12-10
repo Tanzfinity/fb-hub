@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Rota planning: opening hours fit small screens: 10/12/2026
+- Rota → Planning scrolled sideways by about 144 px at 360 px: the "Opening hours and time bands" weekday rows (day, two times, Closed) could not shrink, and a fieldset does not shrink below its content by default. Below the `sm` breakpoint each day now shows the day name and the Closed toggle on one line and the two times on the next; from `sm` up it is one row (day, Closed, opens, closes). The Closed toggle now comes before the times in the markup at every width, so keyboard order matches the screen.
+- Checked in Chromium with the built CSS on a page that copies the card's layout (no signed-in check: this session had no demo or test-account credentials): the old row reproduced 147 px of sideways scrolling; the new one has none at 360 and 1440 px in light and dark, with 0 axe violations (WCAG 2.2 AA).
+
 ### Taventra Console plan recorded (on hold): 10/12/2026
 - The owner's /admin area is now called **Taventra Console**. Agreed: "Request a demo" replaces "Try the demo"; personal demo links and free trials of the business's own workspace, each 3 to 14 days; first build and later ideas listed on the plan page and in ROADMAP.md (decision in ARCHITECTURE.md). Nothing built yet.
 

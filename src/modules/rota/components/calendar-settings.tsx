@@ -72,26 +72,21 @@ export async function CalendarSettings({
           <ActionForm action={saveOpeningHours}>
             <input type="hidden" name="orgSlug" value={slug} />
             <input type="hidden" name="locationId" value={locationId} />
-            <fieldset className="flex flex-col gap-2">
+            <fieldset className="flex min-w-0 flex-col gap-3 sm:gap-2">
               <legend className="sr-only">{t("hoursTitle")}</legend>
               {[1, 2, 3, 4, 5, 6, 7].map((d) => {
                 const h = byDay.get(d);
                 return (
-                  <div key={d} className="grid grid-cols-[6rem_1fr_1fr_auto] items-center gap-2">
+                  // Below `sm` the day name and the Closed toggle share the first line and
+                  // the two times the second, so the row fits a 360 px screen without
+                  // sideways scrolling. The markup order matches the visual order at every
+                  // width, so keyboard focus follows what is on screen.
+                  <div
+                    key={d}
+                    className="grid grid-cols-2 items-center gap-x-2 gap-y-1 sm:grid-cols-[6rem_auto_minmax(0,1fr)_minmax(0,1fr)] sm:gap-x-3"
+                  >
                     <span className="text-sm font-semibold">{tw(String(d))}</span>
-                    <Input
-                      type="time"
-                      name={`opens_${d}`}
-                      aria-label={t("opens", { day: tw(String(d)) })}
-                      defaultValue={hhmm(h?.opens_at)}
-                    />
-                    <Input
-                      type="time"
-                      name={`closes_${d}`}
-                      aria-label={t("closes", { day: tw(String(d)) })}
-                      defaultValue={hhmm(h?.closes_at)}
-                    />
-                    <label className="flex items-center gap-1.5 text-sm">
+                    <label className="flex min-h-6 items-center gap-1.5 justify-self-end text-sm sm:justify-self-start">
                       <input
                         type="checkbox"
                         name={`closed_${d}`}
@@ -100,6 +95,20 @@ export async function CalendarSettings({
                       />
                       {t("closed")}
                     </label>
+                    <Input
+                      type="time"
+                      name={`opens_${d}`}
+                      aria-label={t("opens", { day: tw(String(d)) })}
+                      defaultValue={hhmm(h?.opens_at)}
+                      className="min-w-0"
+                    />
+                    <Input
+                      type="time"
+                      name={`closes_${d}`}
+                      aria-label={t("closes", { day: tw(String(d)) })}
+                      defaultValue={hhmm(h?.closes_at)}
+                      className="min-w-0"
+                    />
                   </div>
                 );
               })}
