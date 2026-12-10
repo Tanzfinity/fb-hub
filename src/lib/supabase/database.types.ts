@@ -1249,6 +1249,7 @@ export type Database = {
         id: string; organisation_id: string; membership_id: string; name: string; issuer: string | null;
         issued_on: string | null; expires_on: string | null; source: "manual" | "training"; source_id: string | null;
         created_by: string | null; created_at: string; qualification_type_id: string | null;
+        expiry_event_sent_on: string | null;
       }>;
       qualification_types: Tbl<{
         id: string; organisation_id: string; name: string; description: string | null; archived_at: string | null;

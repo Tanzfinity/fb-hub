@@ -1,6 +1,6 @@
 -- Taventra Hub · AI readiness sweep (plan 2026-12-10): the ten new read tools in the AI Core
--- catalogue (T1-T3) and the business events the modules emit for the AI Core (E1-E23, added by
--- the later tasks of the plan).
+-- catalogue (T1-T3) and the business events the modules emit for the AI Core (E1-E13 operations,
+-- E14-E23 allergens, functions, rooms, PMS, certificates and timesheets).
 -- Self-rolling-back. success → "AI READINESS TESTS PASSED (n/n)". Development database only.
 do $t$
 declare
@@ -11,10 +11,13 @@ declare
   r1 uuid; k1 text; r2 uuid; k2 text;
   tpl uuid; ver uuid; run uuid; job uuid; item uuid; stt uuid; brf_k uuid; brf_r uuid; hov uuid;
   doc uuid; sv uuid;
+  rec uuid; adv uuid; evt uuid; rt uuid; room uuid; conn uuid; cert uuid; te uuid; n2 int;
   new_kinds constant text[] := array['audit.submitted', 'audit.approved', 'maintenance.job_reported',
     'maintenance.job_fixed', 'stock.below_reorder', 'stocktake.approved', 'briefing.published',
     'handover.submitted', 'sop.version_published'];
-  n int; ok boolean; npass int := 0; total constant int := 16;
+  more_kinds constant text[] := array['allergen.dish_approved', 'event.confirmed', 'event.cancelled',
+    'room.inspected', 'pms.sync_failed', 'certificate.expiring', 'timesheet.approved'];
+  n int; ok boolean; npass int := 0; total constant int := 26;
   c_o text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_s text := json_build_object('sub', us, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_b text := json_build_object('sub', ub, 'role', 'authenticated', 'aal', 'aal1')::text;
@@ -279,6 +282,141 @@ begin
   exception when insufficient_privilege then ok := true; end;
   reset role;
   if not ok then raise exception 'AI READINESS TEST FAILED: E13 direct insert allowed'; end if;
+  npass := npass + 1;
+
+  -- More business events (task 5): allergens, functions and events, rooms, PMS, certificates and
+  -- timesheets. Changes again made directly with the owner's claims set.
+  insert into public.organisation_modules (organisation_id, module_key)
+  select org_a, m from unnest(array['allergens', 'events', 'staff', 'rota', 'time_attendance']) m
+  on conflict do nothing;
+  perform set_config('request.jwt.claims', c_o, true);
+
+  -- E14 allergen.dish_approved when a dish version is approved, with the allergen count
+  insert into public.allergen_recipes (organisation_id, name) values (org_a, 'Chicken Caesar') returning id into rec;
+  insert into public.allergen_dish_versions (organisation_id, recipe_id, version_no, name, allergens, components,
+                                             approved_by_name, approved_at)
+  values (org_a, rec, 1, 'Chicken Caesar', '[{"key": "milk"}, {"key": "eggs"}, {"key": "fish"}]'::jsonb,
+          '[]'::jsonb, 'Owner', now())
+  returning id into adv;
+  select count(*) into n from public.business_events
+  where kind = 'allergen.dish_approved' and entity_id = adv and (payload->>'allergen_count')::int = 3
+    and array(select jsonb_object_keys(payload) order by 1) = array['allergen_count', 'recipe_id', 'version_no'];
+  if n <> 1 then raise exception 'AI READINESS TEST FAILED: E14 allergen.dish_approved (% events)', n; end if;
+  npass := npass + 1;
+
+  -- E15 event.confirmed when a function is confirmed
+  insert into public.ev_events (organisation_id, location_id, title, event_type, status, starts_at, ends_at, guests)
+  values (org_a, loc, 'Smith wedding', 'wedding', 'provisional', now() + interval '30 days',
+          now() + interval '30 days 6 hours', 80) returning id into evt;
+  update public.ev_events set status = 'confirmed', confirmed_at = now() where id = evt;
+  select count(*) into n from public.business_events
+  where kind = 'event.confirmed' and entity_id = evt and location_id = loc
+    and array(select jsonb_object_keys(payload) order by 1) = array['event_id', 'guests', 'space_id', 'starts_at'];
+  if n <> 1 then raise exception 'AI READINESS TEST FAILED: E15 event.confirmed (% events)', n; end if;
+  npass := npass + 1;
+
+  -- E16 event.cancelled when it is cancelled
+  update public.ev_events set status = 'cancelled', cancelled_at = now(), cancelled_reason = 'Postponed'
+  where id = evt;
+  select count(*) into n from public.business_events
+  where kind = 'event.cancelled' and entity_id = evt
+    and array(select jsonb_object_keys(payload) order by 1) = array['event_id', 'starts_at'];
+  if n <> 1 then raise exception 'AI READINESS TEST FAILED: E16 event.cancelled (% events)', n; end if;
+  npass := npass + 1;
+
+  -- E17 room.inspected for a pass and a send-back, at the room's property
+  insert into public.hk_room_types (organisation_id, location_id, name) values (org_a, loc, 'Double') returning id into rt;
+  insert into public.hk_rooms (organisation_id, location_id, room_type_id, number)
+  values (org_a, loc, rt, '101') returning id into room;
+  insert into public.hk_room_events (organisation_id, room_id, kind) values (org_a, room, 'inspected');
+  insert into public.hk_room_events (organisation_id, room_id, kind, note) values (org_a, room, 'sent_back', 'Hair in bath');
+  select count(*) filter (where (payload->>'passed')::boolean), count(*) filter (where not (payload->>'passed')::boolean)
+    into n, n2
+  from public.business_events
+  where kind = 'room.inspected' and entity_id = room and location_id = loc
+    and array(select jsonb_object_keys(payload) order by 1) = array['passed', 'room_id'];
+  if n <> 1 or n2 <> 1 then
+    raise exception 'AI READINESS TEST FAILED: E17 room.inspected (% passed, % sent back)', n, n2;
+  end if;
+  npass := npass + 1;
+
+  -- E18 pms.sync_failed when a failing connection is alerted, at its property
+  insert into public.pms_connections (organisation_id, location_id) values (org_a, loc) returning id into conn;
+  insert into private.pms_sync_alerts (connection_id) values (conn);
+  select count(*) into n from public.business_events
+  where kind = 'pms.sync_failed' and entity_id = conn and organisation_id = org_a and location_id = loc
+    and array(select jsonb_object_keys(payload) order by 1) = array['connection_id'];
+  if n <> 1 then raise exception 'AI READINESS TEST FAILED: E18 pms.sync_failed (% events)', n; end if;
+  npass := npass + 1;
+
+  -- E19 certificate.expiring from the daily sweep: personal, about the holder
+  insert into public.certificates (organisation_id, membership_id, name, expires_on)
+  values (org_a, ms, 'Food hygiene level 2', current_date + 10) returning id into cert;
+  perform private.certificate_expiry_sweep();
+  select count(*) into n from public.business_events
+  where kind = 'certificate.expiring' and entity_id = cert and sensitivity = 'personal' and subject_membership_id = ms
+    and array(select jsonb_object_keys(payload) order by 1) = array['certificate_id', 'expires_on'];
+  if n <> 1 then raise exception 'AI READINESS TEST FAILED: E19 certificate.expiring (% events)', n; end if;
+  npass := npass + 1;
+
+  -- E20 timesheet.approved: personal, about the person on the timesheet
+  insert into public.time_entries (organisation_id, location_id, membership_id, clock_in_at, clock_out_at, method, status)
+  values (org_a, loc, ms, now() - interval '9 hours', now() - interval '1 hour', 'manager', 'completed')
+  returning id into te;
+  update public.time_entries set status = 'approved', approved_at = now(), approved_by = uo where id = te;
+  select count(*) into n from public.business_events
+  where kind = 'timesheet.approved' and entity_id = te and sensitivity = 'personal' and subject_membership_id = ms
+    and location_id = loc
+    and array(select jsonb_object_keys(payload) order by 1) = array['auto_approved', 'entry_id'];
+  if n <> 1 then raise exception 'AI READINESS TEST FAILED: E20 timesheet.approved (% events)', n; end if;
+  npass := npass + 1;
+
+  -- E21 Unrelated changes add no event: other room events, a function's notes, a far-off certificate
+  insert into public.hk_room_events (organisation_id, room_id, kind) values (org_a, room, 'clean_started');
+  update public.ev_events set team_notes = 'Vegan menu' where id = evt;
+  insert into public.certificates (organisation_id, membership_id, name, expires_on)
+  values (org_a, ms, 'First aid', current_date + 200);
+  perform private.certificate_expiry_sweep();
+  select count(*) into n from public.business_events where organisation_id = org_a and kind = any (more_kinds);
+  if n <> 8 then raise exception 'AI READINESS TEST FAILED: E21 % events, expected 8', n; end if;
+  npass := npass + 1;
+
+  -- E22 The sweep tells once per expiry: a second run adds nothing; once the certificate is renewed
+  -- (a new expiry date) and the last notice was for the old one, the next sweep tells again
+  perform private.certificate_expiry_sweep();
+  select count(*) into n from public.business_events where kind = 'certificate.expiring' and entity_id = cert;
+  ok := n = 1;
+  update public.certificates set expires_on = current_date + 25, expiry_event_sent_on = current_date - 365
+  where id = cert;
+  perform private.certificate_expiry_sweep();
+  select count(*) into n from public.business_events where kind = 'certificate.expiring' and entity_id = cert;
+  if not ok or n <> 2 then raise exception 'AI READINESS TEST FAILED: E22 sweep sent % events', n; end if;
+  npass := npass + 1;
+
+  -- E23 Who reads them: the owner all 9; the team member none of the personal kinds, not even about
+  -- themselves (no staff.view or time.manage); business B nothing; with the modules off, the owner nothing
+  declare n_owner int; n_team int; n_b int; n_off int; seen text;
+  begin
+    set local role authenticated;
+    select count(*), string_agg(kind, ',' order by kind) into n_owner, seen
+    from public.business_events where kind = any (more_kinds);
+    perform set_config('request.jwt.claims', c_s, true);
+    select count(*) into n_team from public.business_events
+    where kind in ('certificate.expiring', 'timesheet.approved');
+    perform set_config('request.jwt.claims', c_b, true);
+    select count(*) into n_b from public.business_events where kind = any (more_kinds);
+    reset role;
+    delete from public.organisation_modules where organisation_id = org_a
+      and module_key in ('allergens', 'events', 'housekeeping', 'pms', 'staff', 'time_attendance');
+    perform set_config('request.jwt.claims', c_o, true);
+    set local role authenticated;
+    select count(*) into n_off from public.business_events where kind = any (more_kinds);
+    reset role;
+    if n_owner <> 9 or n_team <> 0 or n_b <> 0 or n_off <> 0 then
+      raise exception 'AI READINESS TEST FAILED: E23 owner %/9 (%), team member personal %, business B %, modules off %',
+        n_owner, seen, n_team, n_b, n_off;
+    end if;
+  end;
   npass := npass + 1;
 
   raise exception 'AI READINESS TESTS PASSED (%/%)', npass, total;
