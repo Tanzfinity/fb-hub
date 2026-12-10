@@ -11,6 +11,7 @@ declare
   sfx text := substr(md5(random()::text), 1, 8);
   org_a uuid; org_b uuid; loc uuid; mm uuid; ms uuid;
   sup uuid; item uuid; sup2 uuid; dlv uuid; doc uuid; res jsonb; msg text;
+  fridge uuid; plan uuid; v1 uuid; v2 uuid; v3 uuid; draft jsonb; ccp uuid; m_ccp uuid; m_exp int; m_oor int;
   n int; ok boolean; npass int := 0;
   c_o text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_m text := json_build_object('sub', um, 'role', 'authenticated', 'aal', 'aal1')::text;
@@ -278,6 +279,145 @@ begin
   if n <> 1 then raise exception 'HACCP SUPPLIERS TEST FAILED: S11 recently expired document purged'; end if;
   npass := npass + 1;
 
-  raise exception 'HACCP SUPPLIERS TESTS PASSED (%/11)', npass;
+  -- HACCP fixture: a fridge at the property and a one-step draft with a CCP linked to it and to deliveries
+  insert into public.fs_equipment (organisation_id, location_id, name, kind, max_c)
+  values (org_a, loc, 'Walk-in fridge', 'fridge', 8) returning id into fridge;
+  draft := jsonb_build_object('scope', 'Kitchen and bar', 'guide', 'sfbb',
+    'prerequisites', jsonb_build_object('cleaning', true, 'training', true, 'pest_control', 'Monthly contract', 'equipment', true),
+    'steps', jsonb_build_array(
+      jsonb_build_object('name', 'Delivery', 'description', 'Goods in', 'hazards', jsonb_build_array(
+        jsonb_build_object('type', 'physical', 'description', 'Damaged packs', 'control', 'Check on arrival')), 'ccp', null),
+      jsonb_build_object('name', 'Chilled storage', 'description', 'Fridges', 'hazards', jsonb_build_array(
+        jsonb_build_object('type', 'microbiological', 'description', 'Bacteria grow', 'control', 'Keep cold')),
+        'ccp', jsonb_build_object('critical_limit', '8 °C or below', 'limit_value', 8, 'limit_unit', '°C',
+          'monitoring', 'Probe check', 'frequency', 'Twice daily', 'responsible', 'Chef on duty',
+          'corrective_action', 'Move food and assess', 'verification', 'Weekly review',
+          'links', jsonb_build_array(jsonb_build_object('type', 'equipment', 'id', fridge),
+                                     jsonb_build_object('type', 'deliveries', 'id', null))))));
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  v1 := public.fs_haccp_start(org_a, loc, 'england', draft);
+  select plan_id into plan from public.fs_haccp_versions where id = v1;
+  reset role;
+
+  -- H1 Another organisation reads nothing
+  perform set_config('request.jwt.claims', c_b, true);
+  set local role authenticated;
+  select (select count(*) from public.fs_haccp_plans where organisation_id = org_a)
+       + (select count(*) from public.fs_haccp_versions where organisation_id = org_a)
+       + (select count(*) from public.fs_haccp_steps where organisation_id = org_a)
+       + (select count(*) from public.fs_haccp_ccps where organisation_id = org_a) into n;
+  reset role;
+  if n <> 0 then raise exception 'HACCP SUPPLIERS TEST FAILED: H1 other organisation reads HACCP plans (%)', n; end if;
+  npass := npass + 1;
+
+  -- H2 Anon has nothing; signed-in users cannot write the tables directly
+  if exists (select 1 from unnest(array['fs_haccp_plans', 'fs_haccp_versions', 'fs_haccp_steps', 'fs_haccp_hazards',
+                                        'fs_haccp_ccps', 'fs_haccp_ccp_links', 'fs_haccp_changes']) t
+             where has_table_privilege('anon', 'public.' || t, 'select')
+                or has_table_privilege('authenticated', 'public.' || t, 'insert')
+                or has_table_privilege('authenticated', 'public.' || t, 'update')
+                or has_table_privilege('authenticated', 'public.' || t, 'delete')) then
+    raise exception 'HACCP SUPPLIERS TEST FAILED: H2 HACCP tables have direct rights';
+  end if;
+  npass := npass + 1;
+
+  -- H3 A record-only member reads the plan but cannot change it
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  select count(*) into n from public.fs_haccp_steps where version_id = v1;
+  ok := false;
+  begin perform public.fs_haccp_save_draft(org_a, v1, draft);
+  exception when insufficient_privilege then ok := true; end;
+  reset role;
+  if n <> 2 or not ok then raise exception 'HACCP SUPPLIERS TEST FAILED: H3 team member read % steps, refused %', n, ok; end if;
+  npass := npass + 1;
+
+  -- H4 A published version cannot be saved into
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  perform public.fs_haccp_publish(org_a, v1);
+  msg := null;
+  begin perform public.fs_haccp_save_draft(org_a, v1, draft);
+  exception when sqlstate 'P0001' then msg := sqlerrm; end;
+  reset role;
+  if msg is distinct from 'version_not_draft' then raise exception 'HACCP SUPPLIERS TEST FAILED: H4 saved into a published version (%)', msg; end if;
+  npass := npass + 1;
+
+  -- H5 Publishing twice is refused
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  msg := null;
+  begin perform public.fs_haccp_publish(org_a, v1);
+  exception when sqlstate 'P0001' then msg := sqlerrm; end;
+  reset role;
+  if msg is distinct from 'version_not_draft' then raise exception 'HACCP SUPPLIERS TEST FAILED: H5 published twice (%)', msg; end if;
+  npass := npass + 1;
+
+  -- H6 Publishing v2 supersedes v1, whose steps stay as they were
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  v2 := public.fs_haccp_new_draft(org_a, plan);
+  draft := jsonb_set(draft, '{steps,1,name}', '"Cold storage"');
+  perform public.fs_haccp_save_draft(org_a, v2, draft);
+  perform public.fs_haccp_publish(org_a, v2, current_date + 180);
+  reset role;
+  select count(*) into n from public.fs_haccp_versions where id = v1 and status = 'superseded';
+  if n <> 1 then raise exception 'HACCP SUPPLIERS TEST FAILED: H6 v1 not superseded'; end if;
+  select count(*) into n from public.fs_haccp_steps where version_id = v1 and name = 'Chilled storage';
+  if n <> 1 then raise exception 'HACCP SUPPLIERS TEST FAILED: H6 v1 steps changed'; end if;
+  select count(*) into n from public.fs_haccp_versions
+  where id = v2 and status = 'published' and version_no = 2 and review_due_on = current_date + 180;
+  if n <> 1 then raise exception 'HACCP SUPPLIERS TEST FAILED: H6 v2 not published with its review date'; end if;
+  npass := npass + 1;
+
+  -- H7 A published step cannot be changed, even by definer code
+  ok := false;
+  begin update public.fs_haccp_steps set name = 'Changed' where version_id = v2;
+  exception when sqlstate 'P0001' then ok := true; end;
+  if not ok then raise exception 'HACCP SUPPLIERS TEST FAILED: H7 published step updated'; end if;
+  ok := false;
+  begin delete from public.fs_haccp_hazards where version_id = v1;
+  exception when sqlstate 'P0001' then ok := true; end;
+  if not ok then raise exception 'HACCP SUPPLIERS TEST FAILED: H7 superseded hazard deleted'; end if;
+  npass := npass + 1;
+
+  -- H8 One haccp.version_published event per publish
+  select count(*) into n from public.business_events
+  where organisation_id = org_a and kind = 'haccp.version_published' and payload->>'plan_id' = plan::text;
+  if n <> 2 then raise exception 'HACCP SUPPLIERS TEST FAILED: H8 % publish events', n; end if;
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  perform public.fs_haccp_record_change(org_a, plan, 'dish', 'New fish dish');
+  select count(*) into n from public.business_events where kind = 'haccp.review_triggered' and payload->>'plan_id' = plan::text;
+  reset role;
+  if n <> 1 then raise exception 'HACCP SUPPLIERS TEST FAILED: H8 review event not readable (%)', n; end if;
+  npass := npass + 1;
+
+  -- H9 Monitoring for a CCP linked to an archived fridge returns expected 0 without an error
+  update public.fs_equipment set archived_at = now() - interval '40 days' where id = fridge;
+  select c.id into ccp from public.fs_haccp_ccps c where c.version_id = v2;
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  select m.ccp_id, m.expected, m.out_of_range into m_ccp, m_exp, m_oor
+  from public.fs_haccp_ccp_monitoring(org_a, v2, current_date - 30, current_date) m where m.ccp_id = ccp;
+  reset role;
+  if m_ccp is null or m_exp <> 0 or m_oor <> 0 then
+    raise exception 'HACCP SUPPLIERS TEST FAILED: H9 monitoring row % expected %', m_ccp, m_exp;
+  end if;
+  npass := npass + 1;
+
+  -- H10 Only one draft per plan: asking again returns the same draft
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  v3 := public.fs_haccp_new_draft(org_a, plan);
+  if public.fs_haccp_new_draft(org_a, plan) <> v3 then reset role; raise exception 'HACCP SUPPLIERS TEST FAILED: H10 second draft'; end if;
+  select count(*) into n from public.fs_haccp_versions where plan_id = plan and status = 'draft';
+  select count(*) into n from public.fs_haccp_steps where version_id = v3 and name = 'Cold storage' having count(*) = 1 and n = 1;
+  reset role;
+  if n is distinct from 1 then raise exception 'HACCP SUPPLIERS TEST FAILED: H10 draft count or copy wrong'; end if;
+  npass := npass + 1;
+
+  raise exception 'HACCP SUPPLIERS TESTS PASSED (%/21)', npass;
 end;
 $t$;
