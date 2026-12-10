@@ -18,7 +18,7 @@ export const TOOL_KEYWORDS: Record<string, RegExp> = {
     /\b(attention|priorit\w*|urgent|overdue|action centre|actions?|focus|first|problems?|wrong|today|now)\b/i,
   checklists_today: /\b(checklists?|checks?|opening|closing|close down|open up)\b/i,
   food_safety_today:
-    /\b(food safety|temperatures?|fridges?|freezers?|probe|cleaning|deliver\w*|haccp|out of range)\b/i,
+    /\b(food safety|temperatures?|fridges?|freezers?|probe|cleaning|deliver\w*|out of range)\b/i,
   maintenance_open_jobs:
     /\b(maintenance|repairs?|broken|faults?|engineers?|contractors?|fix\w*|jobs?)\b/i,
   certificates_expiring: /\b(certificates?|certificat\w*|qualifications?|expir\w*|renew\w*)\b/i,
@@ -27,6 +27,9 @@ export const TOOL_KEYWORDS: Record<string, RegExp> = {
   approvals_waiting:
     /\b(approv\w*|waiting for me|requests?|swaps?|leave requests?|sign[- ]?off)\b/i,
   incidents_open: /\b(incidents?|accidents?|issues?|complaints?|near miss\w*|reported)\b/i,
+  haccp_plan_status:
+    /\b(haccp|food safety (management )?plan|critical control points?|ccps?|hazard analysis)\b/i,
+  suppliers_attention: /\b(suppliers?|unapproved|supplier approval)\b/i,
   // Staff tools: about the person asking ("my …"), so a manager's question does not match.
   my_shifts: /\b(my (next )?(shifts?|rota)|when am i (working|on)|am i working)\b/i,
   my_tasks: /\b(my (tasks?|jobs|to-?dos?)|what do i (need|have) to do)\b/i,

@@ -135,10 +135,10 @@ describe("Managers keep their tools and gain the staff ones", () => {
 
 describe("The database's tool list names the staff tools (migration 20261210400000)", () => {
   it("each staff tool is registered with the code's sensitivity, access, permission and level", () => {
-    const sql = readFileSync(
-      join(process.cwd(), "supabase/migrations/20261210400000_ai_core_staff_tools.sql"),
-      "utf8",
-    );
+    // The staff tools' migration, then tools added by later features.
+    const sql = ["20261210400000_ai_core_staff_tools.sql", "20261213001300_fs_haccp_attention.sql"]
+      .map((f) => readFileSync(join(process.cwd(), "supabase/migrations", f), "utf8"))
+      .join("\n");
     const rows = new Map(
       [
         ...sql.matchAll(
@@ -156,10 +156,12 @@ describe("The database's tool list names the staff tools (migration 202612104000
 });
 
 describe("The database checks modules and level like the code (migration 20261210400100)", () => {
-  const sql = readFileSync(
-    join(process.cwd(), "supabase/migrations/20261210400100_ai_core_tool_level_modules.sql"),
-    "utf8",
-  );
+  const sql = [
+    "20261210400100_ai_core_tool_level_modules.sql",
+    "20261213001300_fs_haccp_attention.sql",
+  ]
+    .map((f) => readFileSync(join(process.cwd(), "supabase/migrations", f), "utf8"))
+    .join("\n");
   const list = (s: string) => [...s.matchAll(/'([a-z_.]+)'/g)].map((m) => m[1]);
 
   it("each tool's modules in the database match the registry", () => {

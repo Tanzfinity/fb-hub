@@ -158,6 +158,15 @@ describe("Server-only audit writes (review I1)", () => {
     )) {
       for (const name of m[2].match(/[a-z_]+/g) ?? []) tools.get(name)!.sensitivity = m[1];
     }
+    // Tools added by later features, as (name, sensitivity, access, permission, level).
+    for (const file of ["20261213001300_fs_haccp_attention.sql"]) {
+      const added = readFileSync(join(process.cwd(), "supabase/migrations", file), "utf8");
+      for (const m of added.matchAll(
+        /\('([a-z_]+)', '(operational|personal)', '(read|write)', '[a-z_.]+', '[a-z]+'\)/g,
+      )) {
+        tools.set(m[1], { sensitivity: m[2], access: m[3] });
+      }
+    }
     const seeded = [...tools].map(([n, t]) => `${n}:${t.sensitivity}:${t.access}`).sort();
     const code = OPERATIONAL_TOOLS.map((t) => `${t.name}:${t.sensitivity}:${t.access}`).sort();
     expect(seeded).toEqual(code);

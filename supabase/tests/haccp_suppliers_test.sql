@@ -12,6 +12,7 @@ declare
   org_a uuid; org_b uuid; loc uuid; mm uuid; ms uuid;
   sup uuid; item uuid; sup2 uuid; dlv uuid; doc uuid; res jsonb; msg text;
   fridge uuid; plan uuid; v1 uuid; v2 uuid; v3 uuid; draft jsonb; ccp uuid; m_ccp uuid; m_exp int; m_oor int;
+  loc2 uuid; role_none uuid; role_team uuid;
   n int; ok boolean; npass int := 0;
   c_o text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_m text := json_build_object('sub', um, 'role', 'authenticated', 'aal', 'aal1')::text;
@@ -418,6 +419,58 @@ begin
   if n is distinct from 1 then raise exception 'HACCP SUPPLIERS TEST FAILED: H10 draft count or copy wrong'; end if;
   npass := npass + 1;
 
-  raise exception 'HACCP SUPPLIERS TESTS PASSED (%/21)', npass;
+  -- A1 A property with Food safety and no published plan shows to managers, not to staff without
+  -- food safety permissions
+  insert into public.locations (organisation_id, name) values (org_a, 'Site A2') returning id into loc2;
+  insert into public.employee_assignments (organisation_id, membership_id, location_id) values (org_a, mm, loc2), (org_a, ms, loc2);
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  select count(*) into n from private.action_items_for(org_a, array['haccp_no_plan']) a
+  where a.kind = 'haccp_no_plan' and a.location_id = loc2 and a.link = '/food-safety/haccp?location=' || loc2;
+  reset role;
+  if n <> 1 then raise exception 'HACCP SUPPLIERS TEST FAILED: A1 manager does not see the missing plan (%)', n; end if;
+  select role_id into role_team from public.memberships where id = ms;
+  insert into public.roles (organisation_id, key, name) values (org_a, 'none_' || sfx, 'No permissions') returning id into role_none;
+  update public.memberships set role_id = role_none where id = ms;
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  select count(*) into n from private.action_items_for(org_a, array['haccp_no_plan']) a where a.kind = 'haccp_no_plan';
+  reset role;
+  update public.memberships set role_id = role_team where id = ms;
+  if n <> 0 then raise exception 'HACCP SUPPLIERS TEST FAILED: A1 staff without food safety permissions see it'; end if;
+  npass := npass + 1;
+
+  -- A2 A supplier document expiring in 10 days is an action for managers
+  insert into public.fs_supplier_documents (organisation_id, supplier_id, doc_type, title, path, expires_on)
+  values (org_a, sup, 'insurance', 'Public liability', org_a || '/' || sup || '/' || gen_random_uuid() || '.pdf',
+          current_date + 10);
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  select count(*) into n from private.action_items_for(org_a, array['supplier_document_expiring']) a
+  where a.kind = 'supplier_document_expiring' and a.title = 'Fresh Co' and a.detail = 'Public liability' and a.severity = 2;
+  reset role;
+  if n <> 1 then raise exception 'HACCP SUPPLIERS TEST FAILED: A2 expiring document not listed (%)', n; end if;
+  npass := npass + 1;
+
+  -- A3 The expiry sweep emits one event per document, however often it runs
+  perform private.fs_supplier_doc_sweep();
+  perform private.fs_supplier_doc_sweep();
+  select count(*) into n from public.business_events
+  where organisation_id = org_a and kind = 'supplier.document_expiring' and payload->>'supplier_id' = sup::text;
+  if n <> 1 then raise exception 'HACCP SUPPLIERS TEST FAILED: A3 % expiry events', n; end if;
+  select count(*) into n from cron.job where jobname = 'supplier-docs-sweep' and schedule = '17 3 * * *';
+  if n <> 1 then raise exception 'HACCP SUPPLIERS TEST FAILED: A3 sweep not scheduled'; end if;
+  npass := npass + 1;
+
+  -- A4 Every kind at once still runs for a manager, and the unapproved delivery from S7 is listed
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  select count(*) into n from private.action_items_for(org_a, null) a
+  where a.kind = 'delivery_unapproved_supplier' and a.ref_id = dlv;
+  reset role;
+  if n <> 1 then raise exception 'HACCP SUPPLIERS TEST FAILED: A4 unapproved delivery not listed (%)', n; end if;
+  npass := npass + 1;
+
+  raise exception 'HACCP SUPPLIERS TESTS PASSED (%/25)', npass;
 end;
 $t$;

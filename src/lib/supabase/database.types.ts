@@ -5,6 +5,7 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 
 /** Compact table type for Phase 3+ tables: exact rows, partial inserts/updates. */
 type Tbl<R> = { Row: R; Insert: Partial<R>; Update: Partial<R>; Relationships: [] };
+type SupplierStatus = "not_assessed" | "approved" | "conditional" | "suspended";
 
 export type Database = {
   __InternalSupabase: {
@@ -1320,6 +1321,60 @@ export type Database = {
         outcome: "accepted" | "accepted_with_issue" | "rejected"; issue: string | null;
         corrective_action_id: string | null; recorded_by: string | null; recorded_at: string;
         client_id: string | null; photo_path: string | null;
+        supplier_id: string | null; supplier_status_at_delivery: SupplierStatus | null;
+        unapproved_reason: string | null;
+      }>;
+      /** Append-only approval history; written only by fs_set_supplier_status. */
+      fs_supplier_statuses: Tbl<{
+        id: string; organisation_id: string; supplier_id: string; status: SupplierStatus;
+        condition_text: string | null; reason: string | null; la_registered: boolean | null;
+        hygiene_rating: string | null; rating_checked_on: string | null; certification: string | null;
+        certification_expires_on: string | null; has_food_safety_system: boolean | null;
+        products: string | null; notes: string | null; review_due_on: string | null;
+        set_by: string | null; set_at: string;
+      }>;
+      fs_supplier_documents: Tbl<{
+        id: string; organisation_id: string; supplier_id: string;
+        doc_type: "certificate" | "insurance" | "specification" | "other"; title: string; path: string;
+        expires_on: string | null; expiry_event_sent_on: string | null; uploaded_by: string | null;
+        uploaded_at: string;
+      }>;
+      fs_haccp_plans: Tbl<{
+        id: string; organisation_id: string; location_id: string;
+        nation: "england" | "wales" | "northern_ireland" | "scotland"; created_by: string | null;
+        created_at: string;
+      }>;
+      fs_haccp_versions: Tbl<{
+        id: string; organisation_id: string; location_id: string; plan_id: string; version_no: number;
+        status: "draft" | "published" | "superseded"; scope: string; team_member_ids: string[];
+        guide: "sfbb" | "cooksafe" | "safe_catering" | "none"; prerequisites: Json;
+        review_due_on: string | null; published_by: string | null; published_at: string | null;
+        created_by: string | null; created_at: string;
+      }>;
+      fs_haccp_steps: Tbl<{
+        id: string; organisation_id: string; location_id: string; version_id: string; position: number;
+        name: string; description: string;
+      }>;
+      fs_haccp_hazards: Tbl<{
+        id: string; organisation_id: string; location_id: string; version_id: string; step_id: string;
+        position: number; hazard_type: "microbiological" | "chemical" | "physical" | "allergen";
+        description: string; control_measure: string;
+      }>;
+      fs_haccp_ccps: Tbl<{
+        id: string; organisation_id: string; location_id: string; version_id: string; step_id: string;
+        critical_limit: string; limit_value: number | null;
+        limit_unit: "°C" | "minutes" | "hours" | "pH" | "other" | null; monitoring: string;
+        frequency: string; responsible: string; corrective_action: string; verification: string;
+      }>;
+      fs_haccp_ccp_links: Tbl<{
+        id: string; organisation_id: string; location_id: string; version_id: string; ccp_id: string;
+        link_type: "equipment" | "cleaning_task" | "deliveries"; equipment_id: string | null;
+        cleaning_task_id: string | null;
+      }>;
+      fs_haccp_changes: Tbl<{
+        id: string; organisation_id: string; location_id: string; plan_id: string;
+        change_kind: "dish" | "supplier" | "equipment" | "process" | "other"; note: string;
+        recorded_by: string | null; recorded_at: string;
       }>;
       fs_cleaning_tasks: Tbl<{
         id: string; organisation_id: string; location_id: string; title: string; area: string | null;
@@ -1407,7 +1462,16 @@ export type Database = {
       }>;
     };
     Views: {
-      [_ in never]: never;
+      /** Each supplier's latest approval status and document expiry counts (security invoker). */
+      fs_supplier_current: {
+        Row: {
+          supplier_id: string; organisation_id: string; name: string; archived_at: string | null;
+          status: SupplierStatus; condition_text: string | null; reason: string | null;
+          review_due_on: string | null; set_at: string | null; docs_expired: number;
+          docs_expiring_30: number;
+        };
+        Relationships: [];
+      };
     };
     Functions: {
       pms_save_connection: {
@@ -1959,6 +2023,42 @@ export type Database = {
         }[];
       };
       fs_purge_expired: { Args: { p_org: string; p_dry_run?: boolean }; Returns: Json };
+      fs_set_supplier_status: {
+        Args: { p_organisation_id: string; p_supplier_id: string; p_status: string; p_details: Json };
+        Returns: string;
+      };
+      fs_add_supplier_document: {
+        Args: {
+          p_organisation_id: string; p_supplier_id: string; p_doc_type: string; p_title: string;
+          p_path: string; p_expires_on: string | null;
+        };
+        Returns: string;
+      };
+      fs_remove_supplier_document: {
+        Args: { p_organisation_id: string; p_document_id: string };
+        Returns: undefined;
+      };
+      fs_haccp_start: {
+        Args: { p_org: string; p_location: string; p_nation: string; p_draft: Json };
+        Returns: string;
+      };
+      fs_haccp_save_draft: { Args: { p_org: string; p_version: string; p_draft: Json }; Returns: undefined };
+      fs_haccp_publish: {
+        Args: { p_org: string; p_version: string; p_review_due_on?: string | null };
+        Returns: undefined;
+      };
+      fs_haccp_new_draft: { Args: { p_org: string; p_plan: string }; Returns: string };
+      fs_haccp_record_change: {
+        Args: { p_org: string; p_plan: string; p_kind: string; p_note: string };
+        Returns: string;
+      };
+      fs_haccp_ccp_monitoring: {
+        Args: { p_org: string; p_version: string; p_from: string; p_to: string };
+        Returns: {
+          ccp_id: string; expected: number; recorded: number; out_of_range: number;
+          missed_cleaning: number; rejected_deliveries: number;
+        }[];
+      };
       approvals_count: { Args: { p_org: string }; Returns: number };
       action_items: {
         Args: { p_organisation_id: string };

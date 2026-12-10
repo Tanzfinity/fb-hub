@@ -30,6 +30,12 @@ const AREA_OF: Record<string, ActionArea> = {
   corrective_action: "food_safety",
   cleaning_missed: "food_safety",
   temperature_missing: "food_safety",
+  haccp_no_plan: "food_safety",
+  haccp_review_due: "food_safety",
+  haccp_change_recorded: "food_safety",
+  supplier_review_due: "food_safety",
+  supplier_document_expiring: "food_safety",
+  delivery_unapproved_supplier: "food_safety",
   allergen_review: "food_safety",
   allergen_unapproved: "food_safety",
   allergen_unread: "food_safety",
@@ -135,6 +141,9 @@ export const DEADLINE_KINDS: ReadonlySet<string> = new Set([
   "audit_action_overdue",
   "audit_due",
   "event_numbers_due",
+  "haccp_review_due",
+  "supplier_review_due",
+  "supplier_document_expiring",
 ]);
 
 export function actionRowView(

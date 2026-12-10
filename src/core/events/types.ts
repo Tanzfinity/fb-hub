@@ -13,6 +13,11 @@ export const BUSINESS_EVENT_KINDS = [
   "shift.unpublished",
   "leave.approved",
   "leave.cancelled",
+  "haccp.version_published",
+  "haccp.review_triggered",
+  "supplier.status_changed",
+  "supplier.document_expiring",
+  "delivery.unapproved_supplier",
 ] as const;
 
 export type BusinessEventKind = (typeof BUSINESS_EVENT_KINDS)[number];
@@ -53,7 +58,31 @@ export type BusinessEventPayloads = {
   "leave.approved": { starts_on: string; ends_on: string; days: number; part_day: boolean };
   /** Approved leave later cancelled or otherwise moved off approved. */
   "leave.cancelled": { starts_on: string; ends_on: string };
+  /** A HACCP plan version published (migration 20261213001200). */
+  "haccp.version_published": { plan_id: string; version_no: number; steps: number; ccps: number };
+  /** A change recorded that should prompt a HACCP review. */
+  "haccp.review_triggered": {
+    plan_id: string;
+    change_kind: "dish" | "supplier" | "equipment" | "process" | "other";
+  };
+  /** A supplier approval decision (migration 20261213001100). */
+  "supplier.status_changed": { supplier_id: string; from: SupplierStatus; to: SupplierStatus };
+  /** A supplier document within 30 days of expiry (daily sweep, 20261213001300). */
+  "supplier.document_expiring": {
+    supplier_id: string;
+    document_id: string;
+    doc_type: "certificate" | "insurance" | "specification" | "other";
+    expires_on: string;
+  };
+  /** A delivery recorded with a reason because the supplier was not approved. */
+  "delivery.unapproved_supplier": {
+    delivery_id: string;
+    supplier_id: string;
+    status: SupplierStatus;
+  };
 };
+
+export type SupplierStatus = "not_assessed" | "approved" | "conditional" | "suspended";
 
 type EventBase = {
   id: string;

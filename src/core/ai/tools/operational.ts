@@ -582,6 +582,234 @@ export const incidentsOpenTool = defineTool({
   },
 });
 
+type HaccpVersionRow = {
+  id: string;
+  location_id: string;
+  version_no: number;
+  published_at: string;
+  review_due_on: string;
+};
+
+type MonitoringRow = {
+  expected: number;
+  recorded: number;
+  out_of_range: number;
+  missed_cleaning: number;
+  rejected_deliveries: number;
+};
+
+/** Gaps and problems in a CCP's monitoring: missed checks plus out-of-range or failed ones. */
+function monitoringProblems(rows: MonitoringRow[]): number {
+  return rows.reduce(
+    (sum, r) =>
+      sum +
+      Math.max(r.expected - r.recorded, 0) +
+      r.out_of_range +
+      r.missed_cleaning +
+      r.rejected_deliveries,
+    0,
+  );
+}
+
+export const haccpPlanStatusTool = defineTool({
+  name: "haccp_plan_status",
+  description:
+    "Each property's HACCP plan: the published version, when it was published, when its review is due, how many critical control points it has and how many monitoring problems (missed checks, out-of-range readings, missed cleaning, rejected deliveries) the last 7 days show. A record of the plan, not a judgement that food is safe.",
+  input: locationInput,
+  modules: ["food_safety"],
+  permission: "food_safety.record",
+  sensitivity: "operational",
+  access: "read",
+  maxLevel: 1,
+  minLevel: "department",
+  departmentScoped: false,
+  async run(ctx, input) {
+    const org = ctx.scope.organisationId;
+    const allLocations = ctx.scope.permissions.has("locations.access_all");
+    const locations = (
+      unwrap(
+        await ctx.db
+          .from("locations")
+          .select("id, name")
+          .eq("organisation_id", org)
+          .order("name")
+          .order("id")
+          .limit(50),
+      ) as { id: string; name: string }[]
+    )
+      .filter((l) => allLocations || ctx.scope.assignedLocationIds.has(l.id))
+      .filter((l) => !input.locationId || l.id === input.locationId)
+      .sort((a, b) => a.name.localeCompare(b.name, "en-GB") || a.id.localeCompare(b.id));
+    const ids = locations.map((l) => l.id);
+    const versions = ids.length
+      ? (unwrap(
+          await ctx.db
+            .from("fs_haccp_versions")
+            .select("id, location_id, version_no, published_at, review_due_on")
+            .eq("organisation_id", org)
+            .eq("status", "published")
+            .in("location_id", ids),
+        ) as HaccpVersionRow[])
+      : [];
+    const versionIds = versions.map((v) => v.id);
+    const ccps = versionIds.length
+      ? (unwrap(
+          await ctx.db
+            .from("fs_haccp_ccps")
+            .select("id, version_id")
+            .eq("organisation_id", org)
+            .in("version_id", versionIds)
+            .limit(1000),
+        ) as { version_id: string }[])
+      : [];
+    const from = addDays(ctx.scope.today, -6);
+    const monitoring = new Map(
+      await Promise.all(
+        versions.map(
+          async (v) =>
+            [
+              v.id,
+              monitoringProblems(
+                unwrap(
+                  await ctx.db.rpc("fs_haccp_ccp_monitoring", {
+                    p_org: org,
+                    p_version: v.id,
+                    p_from: from,
+                    p_to: ctx.scope.today,
+                  }),
+                ) as unknown as MonitoringRow[],
+              ),
+            ] as const,
+        ),
+      ),
+    );
+    const byLocation = new Map(versions.map((v) => [v.location_id, v]));
+    return {
+      data: {
+        properties: locations.map((l) => {
+          const v = byLocation.get(l.id);
+          return {
+            property: l.name,
+            version_no: v?.version_no ?? null,
+            published_on: v ? formatDate(v.published_at) : null,
+            review_due: v ? formatDate(v.review_due_on) : null,
+            review_overdue: v ? v.review_due_on < ctx.scope.today : false,
+            ccps: v ? ccps.filter((c) => c.version_id === v.id).length : 0,
+            monitoring_problems_7d: v ? (monitoring.get(v.id) ?? 0) : 0,
+          };
+        }),
+      },
+      sources: [
+        {
+          kind: "table",
+          name: "fs_haccp_versions",
+          period: { from, to: ctx.scope.today },
+          locationId: input.locationId ?? null,
+          rows: versions.length,
+          path: "/food-safety/haccp",
+        },
+      ],
+    };
+  },
+});
+
+type SupplierCurrentRow = {
+  supplier_id: string;
+  name: string;
+  status: string;
+  review_due_on: string | null;
+};
+
+export const suppliersAttentionTool = defineTool({
+  name: "suppliers_attention",
+  description:
+    "Suppliers that need a food safety manager's attention: how many are not yet assessed or suspended, approvals whose review is due within 30 days, supplier documents (certificates, insurance, specifications) that expire within 30 days, and deliveries accepted from unapproved suppliers in the last 30 days. Names businesses only.",
+  input: z.object({}).strict(),
+  modules: ["food_safety"],
+  permission: "food_safety.manage",
+  sensitivity: "operational",
+  access: "read",
+  maxLevel: 1,
+  minLevel: "department",
+  departmentScoped: false,
+  async run(ctx) {
+    const org = ctx.scope.organisationId;
+    const until = addDays(ctx.scope.today, 30);
+    const [suppliers, documents, deliveries] = await Promise.all([
+      // Business names only: contact names, emails and phone numbers are never read.
+      ctx.db
+        .from("fs_supplier_current")
+        .select("supplier_id, name, status, review_due_on")
+        .eq("organisation_id", org)
+        .is("archived_at", null)
+        .order("name")
+        .order("supplier_id")
+        .limit(1000),
+      ctx.db
+        .from("fs_supplier_documents")
+        .select("id, supplier_id, doc_type, expires_on")
+        .eq("organisation_id", org)
+        .not("expires_on", "is", null)
+        .gte("expires_on", ctx.scope.today)
+        .lte("expires_on", until)
+        .order("expires_on")
+        .order("id")
+        .limit(200),
+      ctx.db
+        .from("fs_deliveries")
+        .select("id")
+        .eq("organisation_id", org)
+        .not("unapproved_reason", "is", null)
+        .gte("recorded_at", `${addDays(ctx.scope.today, -29)}T00:00:00Z`)
+        .limit(1000),
+    ]);
+    const rows = (unwrap(suppliers) as SupplierCurrentRow[]).map((r) => ({
+      supplier_id: r.supplier_id,
+      name: r.name,
+      status: r.status,
+      review_due_on: r.review_due_on,
+    }));
+    const names = new Map(rows.map((r) => [r.supplier_id, r.name]));
+    const docs = (
+      unwrap(documents) as { supplier_id: string; doc_type: string; expires_on: string }[]
+    ).filter((d) => names.has(d.supplier_id));
+    const reviewDue = rows
+      .filter(
+        (r) =>
+          (r.status === "approved" || r.status === "conditional") &&
+          r.review_due_on !== null &&
+          r.review_due_on <= until,
+      )
+      .sort((a, b) => (a.review_due_on! < b.review_due_on! ? -1 : 1));
+    const unapproved = (unwrap(deliveries) as unknown[]).length;
+    return {
+      data: {
+        not_assessed: rows.filter((r) => r.status === "not_assessed").length,
+        suspended: rows.filter((r) => r.status === "suspended").length,
+        review_due: reviewDue
+          .slice(0, 20)
+          .map((r) => ({ supplier: r.name, due: formatDate(r.review_due_on) })),
+        documents_expiring: docs.slice(0, 20).map((d) => ({
+          supplier: names.get(d.supplier_id)!,
+          doc_type: d.doc_type,
+          expires: formatDate(d.expires_on),
+        })),
+        unapproved_deliveries_30d: unapproved,
+      },
+      sources: [
+        {
+          kind: "table",
+          name: "fs_supplier_current",
+          period: { from: addDays(ctx.scope.today, -29), to: until },
+          locationId: null,
+          rows: rows.length + docs.length + unapproved,
+          path: "/food-safety/suppliers",
+        },
+      ],
+    };
+  },
+});
+
 export const OPERATIONAL_TOOLS = [
   actionCentreTool,
   checklistsTodayTool,
@@ -591,6 +819,8 @@ export const OPERATIONAL_TOOLS = [
   labourSummaryTool,
   approvalsWaitingTool,
   incidentsOpenTool,
+  haccpPlanStatusTool,
+  suppliersAttentionTool,
 ] as const;
 
 /** The registry the Manager Copilot uses. */

@@ -270,6 +270,25 @@ begin
   reset role;
   passed := passed + 1;
 
-  raise exception 'EXPORT AUDIT TESTS PASSED (%/13)', passed;
+  -- E14 haccp (HACCP and suppliers report): an owner's download is recorded; time.manage alone is refused
+  insert into public.organisation_modules (organisation_id, module_key) values (org_a, 'food_safety') on conflict do nothing;
+  update public.organisation_modules set disabled_at = null where organisation_id = org_a and module_key = 'food_safety';
+  perform set_config('request.jwt.claims', c_a1, true);
+  set local role authenticated;
+  perform public.log_export(org_a, 'haccp', jsonb_build_object('from', '2026-11-01', 'to', '2026-11-30', 'format', 'pdf'));
+  reset role;
+  select count(*) into n from public.audit_logs
+   where organisation_id = org_a and entity_type = 'export' and changes ->> 'kind' = 'haccp';
+  if n <> 1 then raise exception 'EXPORT AUDIT TEST FAILED: E14 haccp download not recorded'; end if;
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  ok := false;
+  begin perform public.log_export(org_a, 'haccp', '{}'::jsonb);
+  exception when insufficient_privilege then ok := true; end;
+  reset role;
+  if not ok then raise exception 'EXPORT AUDIT TEST FAILED: E14 haccp logged with time.manage only'; end if;
+  passed := passed + 1;
+
+  raise exception 'EXPORT AUDIT TESTS PASSED (%/14)', passed;
 end
 $t$;

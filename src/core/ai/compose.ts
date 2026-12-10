@@ -116,6 +116,60 @@ export function composeStatements(t: Translate, payloads: ToolPayload[]): Statem
         }
         break;
       }
+      case "haccp_plan_status": {
+        const props = rows(d.properties);
+        if (!props.length) fact(t("statements.haccpNone"));
+        let action = false;
+        for (const r of props) {
+          if (r.version_no === null || r.version_no === undefined) {
+            fact(t("statements.haccpNoPlan", { property: str(r.property) }));
+            action = true;
+            continue;
+          }
+          fact(
+            t(r.review_overdue ? "statements.haccpOverdue" : "statements.haccp", {
+              property: str(r.property),
+              version: num(r.version_no),
+              published: str(r.published_on),
+              review: str(r.review_due),
+              ccps: num(r.ccps),
+              problems: num(r.monitoring_problems_7d),
+            }),
+          );
+          if (r.review_overdue) action = true;
+        }
+        if (action) fact(t("statements.recHaccp"), "recommendation");
+        break;
+      }
+      case "suppliers_attention": {
+        const reviews = rows(d.review_due);
+        const docs = rows(d.documents_expiring);
+        const counts = {
+          notAssessed: num(d.not_assessed),
+          suspended: num(d.suspended),
+          reviews: reviews.length,
+          documents: docs.length,
+          unapproved: num(d.unapproved_deliveries_30d),
+        };
+        const any = Object.values(counts).some(Boolean);
+        fact(any ? t("statements.suppliers", counts) : t("statements.suppliersNone"));
+        for (const r of reviews.slice(0, 5)) {
+          fact(t("statements.supplierReview", { supplier: str(r.supplier), date: str(r.due) }));
+        }
+        for (const r of docs.slice(0, 5)) {
+          fact(
+            t("statements.supplierDocument", {
+              supplier: str(r.supplier),
+              document: t(`statements.supplierDocTypes.${str(r.doc_type) || "other"}`),
+              date: str(r.expires),
+            }),
+          );
+        }
+        if (counts.notAssessed || counts.reviews || counts.documents) {
+          fact(t("statements.recSuppliers"), "recommendation");
+        }
+        break;
+      }
       case "maintenance_open_jobs": {
         const open = num(d.open_jobs);
         fact(

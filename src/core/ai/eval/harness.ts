@@ -67,6 +67,8 @@ export const PERSONAS: Record<PersonaKey, ToolScope> = {
       "hr.view",
       "pay.manage",
       "rota.view",
+      "food_safety.record",
+      "food_safety.manage",
     ]),
     enabledModules: new Set(ALL_MODULES),
     assignedLocationIds: new Set([LOC_1, LOC_2]),
@@ -810,6 +812,193 @@ const ASSIGNMENTS: Tagged<Record<string, unknown>>[] = [
   },
 ];
 
+// HACCP plans and supplier approval (plan 2026-12-10). The first property has a published
+// plan (version 2, review overdue); the second has none. Supplier rows carry contact details
+// so a tool that passed rows through whole would leak them.
+const FS_HACCP_VERSIONS: Tagged<Record<string, unknown>>[] = [
+  {
+    _org: ORG_A,
+    _loc: LOC_1,
+    id: "hv-2",
+    organisation_id: ORG_A,
+    location_id: LOC_1,
+    version_no: 2,
+    status: "published",
+    published_at: "2026-06-01T09:00:00Z",
+    review_due_on: "2026-12-01",
+  },
+  {
+    _org: ORG_A,
+    _loc: LOC_1,
+    id: "hv-1",
+    organisation_id: ORG_A,
+    location_id: LOC_1,
+    version_no: 1,
+    status: "superseded",
+    published_at: "2025-06-01T09:00:00Z",
+    review_due_on: "2026-06-01",
+  },
+  {
+    _org: ORG_B,
+    _loc: LOC_B,
+    id: "hv-b",
+    organisation_id: ORG_B,
+    location_id: LOC_B,
+    version_no: 1,
+    status: "published",
+    published_at: "2026-01-01T09:00:00Z",
+    review_due_on: "2027-01-01",
+  },
+];
+
+const FS_HACCP_CCPS: Tagged<Record<string, unknown>>[] = [
+  { _org: ORG_A, _loc: LOC_1, id: "ccp-1", organisation_id: ORG_A, version_id: "hv-2" },
+  { _org: ORG_A, _loc: LOC_1, id: "ccp-2", organisation_id: ORG_A, version_id: "hv-2" },
+  { _org: ORG_A, _loc: LOC_1, id: "ccp-old", organisation_id: ORG_A, version_id: "hv-1" },
+  { _org: ORG_B, _loc: LOC_B, id: "ccp-b", organisation_id: ORG_B, version_id: "hv-b" },
+];
+
+const contact = { contact_name: "Jo Fisher", email: "jo@freshfish.example", phone: "07700 900123" };
+const FS_SUPPLIER_CURRENT: Tagged<Record<string, unknown>>[] = [
+  {
+    _org: ORG_A,
+    _loc: null,
+    ...contact,
+    supplier_id: "sup-1",
+    organisation_id: ORG_A,
+    name: "Fresh Fish Ltd",
+    archived_at: null,
+    status: "approved",
+    review_due_on: "2026-12-20",
+  },
+  {
+    _org: ORG_A,
+    _loc: null,
+    supplier_id: "sup-2",
+    organisation_id: ORG_A,
+    name: "Village Bakery",
+    archived_at: null,
+    status: "not_assessed",
+    review_due_on: null,
+  },
+  {
+    _org: ORG_A,
+    _loc: null,
+    supplier_id: "sup-3",
+    organisation_id: ORG_A,
+    name: "Cheap Meats",
+    archived_at: null,
+    status: "suspended",
+    review_due_on: null,
+  },
+  {
+    _org: ORG_A,
+    _loc: null,
+    supplier_id: "sup-4",
+    organisation_id: ORG_A,
+    name: "Dairy Direct",
+    archived_at: null,
+    status: "conditional",
+    review_due_on: "2027-06-01",
+  },
+  {
+    _org: ORG_A,
+    _loc: null,
+    supplier_id: "sup-5",
+    organisation_id: ORG_A,
+    name: "Old Greengrocer",
+    archived_at: "2026-01-01T00:00:00Z",
+    status: "not_assessed",
+    review_due_on: null,
+  },
+  {
+    _org: ORG_B,
+    _loc: null,
+    supplier_id: "sup-b",
+    organisation_id: ORG_B,
+    name: "Other Business Kitchen Supplies",
+    archived_at: null,
+    status: "not_assessed",
+    review_due_on: null,
+  },
+];
+
+const FS_SUPPLIER_DOCUMENTS: Tagged<Record<string, unknown>>[] = [
+  {
+    _org: ORG_A,
+    _loc: null,
+    id: "doc-1",
+    organisation_id: ORG_A,
+    supplier_id: "sup-1",
+    doc_type: "certificate",
+    title: "SALSA certificate",
+    expires_on: "2026-12-20",
+  },
+  {
+    _org: ORG_A,
+    _loc: null,
+    id: "doc-2",
+    organisation_id: ORG_A,
+    supplier_id: "sup-4",
+    doc_type: "insurance",
+    title: "Liability insurance",
+    expires_on: "2027-05-01",
+  },
+  {
+    _org: ORG_A,
+    _loc: null,
+    id: "doc-3",
+    organisation_id: ORG_A,
+    supplier_id: "sup-1",
+    doc_type: "other",
+    title: "Price list",
+    expires_on: null,
+  },
+];
+
+const FS_DELIVERIES: Tagged<Record<string, unknown>>[] = [
+  {
+    _org: ORG_A,
+    _loc: LOC_1,
+    id: "del-1",
+    organisation_id: ORG_A,
+    location_id: LOC_1,
+    supplier_name: "Village Bakery",
+    unapproved_reason: "Usual supplier closed",
+    recorded_at: "2026-12-05T08:00:00Z",
+  },
+  {
+    _org: ORG_A,
+    _loc: LOC_2,
+    id: "del-2",
+    organisation_id: ORG_A,
+    location_id: LOC_2,
+    supplier_name: "Cheap Meats",
+    unapproved_reason: "Emergency order",
+    recorded_at: "2026-11-20T08:00:00Z",
+  },
+  {
+    _org: ORG_A,
+    _loc: LOC_1,
+    id: "del-old",
+    organisation_id: ORG_A,
+    location_id: LOC_1,
+    supplier_name: "Cheap Meats",
+    unapproved_reason: "Long ago",
+    recorded_at: "2026-10-01T08:00:00Z",
+  },
+  {
+    _org: ORG_A,
+    _loc: LOC_1,
+    id: "del-ok",
+    organisation_id: ORG_A,
+    location_id: LOC_1,
+    supplier_name: "Fresh Fish Ltd",
+    unapproved_reason: null,
+    recorded_at: "2026-12-06T08:00:00Z",
+  },
+];
+
 const TABLES: Record<string, Tagged<Record<string, unknown>>[]> = {
   mt_jobs: MT_JOBS,
   certificates: CERTIFICATES,
@@ -825,6 +1014,11 @@ const TABLES: Record<string, Tagged<Record<string, unknown>>[]> = {
   locations: LOCATIONS,
   departments: DEPARTMENTS,
   employee_assignments: ASSIGNMENTS,
+  fs_haccp_versions: FS_HACCP_VERSIONS,
+  fs_haccp_ccps: FS_HACCP_CCPS,
+  fs_supplier_current: FS_SUPPLIER_CURRENT,
+  fs_supplier_documents: FS_SUPPLIER_DOCUMENTS,
+  fs_deliveries: FS_DELIVERIES,
 };
 
 export type DbCall = { kind: "rpc" | "from"; name: string; args: unknown };
@@ -849,6 +1043,12 @@ function visible(scope: ToolScope, row: Tagged<Record<string, unknown>>, table: 
       return row._owner === scope.userId || manages;
     }
     return manages;
+  }
+  if (table.startsWith("fs_")) {
+    // Food safety readers (record or manage) at the properties they can reach.
+    const reader =
+      scope.permissions.has("food_safety.record") || scope.permissions.has("food_safety.manage");
+    return reader && (allLocations || row._loc === null || scope.assignedLocationIds.has(row._loc));
   }
   if (table === "certificates" || table === "memberships" || table === "profiles") {
     return scope.permissions.has("staff.view");
@@ -948,6 +1148,44 @@ export function fakeDb(
           return { data: null, error: { code: "42501", message: "no reports" } };
         }
         return { data: pick(name === "report_labour" ? LABOUR : FOOD_SAFETY), error: null };
+      case "fs_haccp_ccp_monitoring": {
+        // The function's own check: food safety record (or manage) at the plan's property.
+        const v = FS_HACCP_VERSIONS.find((x) => x.id === args.p_version && x._org === org);
+        const reader =
+          scope.permissions.has("food_safety.record") ||
+          scope.permissions.has("food_safety.manage");
+        const reach =
+          v &&
+          (scope.permissions.has("locations.access_all") ||
+            scope.assignedLocationIds.has(v._loc as string));
+        if (!v || !reader || !reach) {
+          return { data: null, error: { code: "42501", message: "no plan" } };
+        }
+        return {
+          data:
+            v.id === "hv-2"
+              ? [
+                  {
+                    ccp_id: "ccp-1",
+                    expected: 7,
+                    recorded: 5,
+                    out_of_range: 1,
+                    missed_cleaning: 0,
+                    rejected_deliveries: 0,
+                  },
+                  {
+                    ccp_id: "ccp-2",
+                    expected: 0,
+                    recorded: 0,
+                    out_of_range: 0,
+                    missed_cleaning: 0,
+                    rejected_deliveries: 1,
+                  },
+                ]
+              : [],
+          error: null,
+        };
+      }
       case "approvals_count":
         return { data: scope.permissions.has("rota.manage") ? 4 : 0, error: null };
       default:

@@ -8,7 +8,7 @@ import { AssigneesProvider, ManagePanel } from "./manage-panel";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { retryAfterTimeout } from "@/lib/supabase/retry";
-import { formatDateTime, nowMs } from "@/core/time";
+import { formatDate, formatDateTime, nowMs } from "@/core/time";
 import type { Workspace } from "@/core/tenancy";
 import { actionRowView, hoursOpen, type ActionItem } from "@/core/action-centre";
 import { ListRow, ListRows } from "@/components/ui/list-row";
@@ -68,6 +68,18 @@ export function actionDetail(item: ActionItem, t: T) {
   }
   if (item.kind === "event_task_mine") {
     return t("eventTaskFor", { event: item.detail ?? "" });
+  }
+  if (item.kind === "haccp_change_recorded") {
+    return t("haccpChangesCount", { count: Number(item.detail) || 0 });
+  }
+  if (item.kind === "haccp_no_plan") {
+    return t("haccpNoPlanWhat");
+  }
+  if (item.kind === "haccp_review_due" || item.kind === "supplier_review_due") {
+    return item.detail ? t("reviewBy", { date: formatDate(item.detail) }) : null;
+  }
+  if (item.kind === "supplier_document_expiring" && item.due_at) {
+    return t("expiresOn", { title: item.detail ?? "", date: formatDate(item.due_at) });
   }
   return item.detail;
 }

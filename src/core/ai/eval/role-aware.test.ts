@@ -54,7 +54,8 @@ async function call(scope: ToolScope, registry: ToolRegistry, name: string, inpu
  */
 const overPermittedPermissions = new Set(
   [...PERSONAS.owner.permissions].filter(
-    (p) => !["rota.manage", "maintenance.manage", "incidents.manage"].includes(p),
+    (p) =>
+      !["rota.manage", "maintenance.manage", "incidents.manage", "food_safety.manage"].includes(p),
   ),
 );
 const overPermittedStaff: ToolScope = {
@@ -73,6 +74,7 @@ const MANAGEMENT_TOOLS = [
   "approvals_waiting",
   "action_centre_items",
   "food_safety_today",
+  "haccp_plan_status",
 ];
 
 describe("Staff never get management tools, even if a permission slipped", () => {
