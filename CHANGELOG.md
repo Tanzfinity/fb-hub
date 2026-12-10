@@ -4,6 +4,9 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Crystal-glass navy sidebar: 10/12/2026
+- The navy stays; the desktop sidebar, tablet rail, phone header and bottom bar gain a crystal-glass finish: soft facet reflections, a darker lower tint and a luminous 1px edge in the accent colour (`.crystal-glass` in `globals.css`). The navy base stays opaque and no blur is used, so it is cheap and text contrast is guaranteed (brightest facet: white text 8.8:1, muted text 4.1:1 or better). High-contrast and forced-colours modes drop the decoration. Cards and content stay flat. The phone bottom bar is now navy to match. No colour themes, no picker, no database change.
+
 ### Taventra Console plan recorded (on hold): 10/12/2026
 - The owner's /admin area is now called **Taventra Console**. Agreed: "Request a demo" replaces "Try the demo"; personal demo links and free trials of the business's own workspace, each 3 to 14 days; first build and later ideas listed on the plan page and in ROADMAP.md (decision in ARCHITECTURE.md). Nothing built yet.
 

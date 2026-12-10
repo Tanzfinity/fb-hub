@@ -24,6 +24,7 @@ describe("NavRail", () => {
     expect(root).toContain("data-rail");
     expect(root).toContain("w-[72px]");
     expect(root).toContain("bg-sidebar");
+    expect(root).toContain("crystal-glass");
     expect(root).toContain("md:flex");
     expect(root).toContain("xl:hidden");
     expect(root).toContain("[--ring:var(--accent)]");

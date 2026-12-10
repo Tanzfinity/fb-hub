@@ -26,7 +26,7 @@ export function PhoneTabBar({ tabs, label }: { tabs: NavItem[]; label: string })
     <nav
       data-bottom-bar
       aria-label={label}
-      className="border-border bg-surface fixed inset-x-0 bottom-0 z-20 border-t pb-[env(safe-area-inset-bottom)] md:hidden print:hidden"
+      className="bg-sidebar crystal-glass crystal-glass-top text-sidebar-foreground fixed inset-x-0 bottom-0 z-20 pb-[env(safe-area-inset-bottom)] [--ring:var(--accent)] md:hidden print:hidden"
     >
       <ul className="flex h-[4.5rem] items-stretch gap-1 px-2 py-1.5">
         {tabs.map((tab, i) => (
@@ -37,8 +37,8 @@ export function PhoneTabBar({ tabs, label }: { tabs: NavItem[]; label: string })
               className={cn(
                 "flex min-h-11 w-full min-w-11 flex-col items-center justify-center gap-1 rounded-2xl px-0.5 transition-colors",
                 i === lit
-                  ? "bg-primary text-primary-foreground font-bold"
-                  : "text-muted-foreground hover:text-foreground font-semibold",
+                  ? "bg-sidebar-active text-sidebar-active-foreground font-bold"
+                  : "text-sidebar-muted hover:text-sidebar-foreground font-semibold",
               )}
             >
               <span className="relative">

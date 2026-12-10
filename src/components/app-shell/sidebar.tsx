@@ -158,7 +158,7 @@ export function Sidebar({
   return (
     <div
       data-sidebar
-      className="bg-sidebar text-sidebar-foreground sticky top-0 hidden h-dvh w-[262px] shrink-0 flex-col self-start [--ring:var(--accent)] xl:flex print:hidden"
+      className="bg-sidebar crystal-glass crystal-glass-right text-sidebar-foreground sticky top-0 hidden h-dvh w-[262px] shrink-0 flex-col self-start [--ring:var(--accent)] xl:flex print:hidden"
     >
       <div className="px-6 pt-4 pb-3">
         <Link href={home} className="inline-flex rounded-md">

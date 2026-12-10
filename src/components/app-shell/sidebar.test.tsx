@@ -36,6 +36,7 @@ describe("Sidebar", () => {
     expect(root).toContain("data-sidebar");
     expect(root).toContain("w-[262px]");
     expect(root).toContain("bg-sidebar");
+    expect(root).toContain("crystal-glass");
     expect(root).toContain("text-sidebar-foreground");
     expect(root).toContain("[--ring:var(--accent)]");
     expect(root).toContain("print:hidden");

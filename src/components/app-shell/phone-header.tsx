@@ -40,7 +40,7 @@ export function PhoneHeader({
   return (
     <header
       data-phone-header
-      className="bg-sidebar text-sidebar-foreground sticky top-0 z-30 flex h-(--app-header-h) items-center gap-2 px-4 md:hidden print:hidden"
+      className="bg-sidebar crystal-glass crystal-glass-bottom text-sidebar-foreground sticky top-0 z-30 flex h-(--app-header-h) items-center gap-2 px-4 md:hidden print:hidden"
     >
       <Link
         href={home}
@@ -66,7 +66,7 @@ export function PhoneContext({ children }: { children: React.ReactNode }) {
   return (
     <div
       data-phone-context
-      className="bg-sidebar text-sidebar-foreground flex min-w-0 items-center px-4 pb-3 [--ring:var(--accent)] md:hidden print:hidden"
+      className="bg-sidebar crystal-glass text-sidebar-foreground flex min-w-0 items-center px-4 pb-3 [--ring:var(--accent)] md:hidden print:hidden"
     >
       {children}
     </div>

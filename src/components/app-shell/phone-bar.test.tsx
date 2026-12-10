@@ -42,12 +42,19 @@ describe("PhoneTabBar", () => {
     }
   });
 
-  it("lights the current tab in teal with its own foreground (white in light mode)", () => {
+  it("is a crystal-glass navy bar with the current tab lit in the sidebar's active colour", () => {
+    const bar = html("/app/x/approvals");
+    expect(bar).toContain("crystal-glass");
+    expect(bar).toContain("bg-sidebar");
+    expect(bar).not.toContain("bg-surface");
+  });
+
+  it("lights the current tab with the sidebar's active colour and its own foreground", () => {
     const current = links(html("/app/x/approvals")).filter((a) => a.includes("aria-current"));
     expect(current).toHaveLength(1);
     expect(current[0]).toContain('href="/app/x/approvals"');
-    expect(current[0]).toContain("bg-primary");
-    expect(current[0]).toContain("text-primary-foreground");
+    expect(current[0]).toContain("bg-sidebar-active");
+    expect(current[0]).toContain("text-sidebar-active-foreground");
     expect(current[0]).not.toContain("bg-hero");
   });
 
@@ -63,7 +70,7 @@ describe("PhoneTabBar", () => {
     expect(current).toHaveLength(1);
     expect(current[0]).toContain('href="/app/x/more"');
     expect(current[0]).toContain('aria-current="true"');
-    expect(current[0]).toContain("bg-primary");
+    expect(current[0]).toContain("bg-sidebar-active");
   });
 
   it("lights nothing outside the workspace", () => {

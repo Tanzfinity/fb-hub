@@ -180,7 +180,7 @@ export function NavRail({
   return (
     <div
       data-rail
-      className="bg-sidebar text-sidebar-foreground sticky top-0 hidden h-dvh w-[72px] shrink-0 flex-col items-center self-start [--ring:var(--accent)] md:flex xl:hidden print:hidden"
+      className="bg-sidebar crystal-glass crystal-glass-right text-sidebar-foreground sticky top-0 hidden h-dvh w-[72px] shrink-0 flex-col items-center self-start [--ring:var(--accent)] md:flex xl:hidden print:hidden"
     >
       <Tooltip.Provider delayDuration={300}>
         <Link href={home} aria-label={labels.brand} className="mt-5 mb-3 shrink-0 rounded-lg">
