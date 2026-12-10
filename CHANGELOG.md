@@ -8,7 +8,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **One report format for downloads:** `src/lib/report-file` (report model, CSV, Excel and PDF writers, response helper) and `src/core/report-download.ts` (format check, download log first, then the file). New dependency pdf-lib 1.17.1 (MIT).
 - **PDF and Excel added** to the operations summary, allergen chart, competency, timesheets, rota and payroll downloads; the existing CSV files are unchanged byte for byte. The rota download now answers 400 for an unknown format.
 - **New downloads:** workforce (attendance, overtime, training; last 28 days by default, up to 92) and labour cost (by property and department, pay rate changes; needs `pay.manage` and a two-step sign-in).
-- **Download log:** operations and allergen chart downloads are now logged too; `log_export` accepts the kinds operations, allergens, workforce and labour_cost and the format pdf (migration `20261213000700`, `export_audit_test.sql` 10/10). Local harness only; not on live yet.
+- **Download log:** operations and allergen chart downloads are now logged too; `log_export` accepts the kinds operations, allergens, workforce and labour_cost and the format pdf (migration `20261213000700`, `export_audit_test.sql` 10/10). Applied to live on 10/12/2026 with the owner's approval; on live `export_audit_test.sql` 10/10, `catalogue_test.sql` 8/8, `table_grants_test.sql` 3/3; security advisor shows only the known accepted warnings.
 - PDF tables size their columns to the content, step the font down for wide tables and wrap headings to two lines, so money in the 22-column payroll PDF is not cut.
 
 ### Budget pay for salaried staff and the 52-week holiday rate: 10/12/2026
