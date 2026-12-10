@@ -14,7 +14,7 @@ declare
   ux uuid := gen_random_uuid();
   sfx text := substr(md5(random()::text), 1, 8);
   org_a uuid; org_b uuid; loc1 uuid; loc2 uuid; loc_b uuid; mm uuid; ms uuid;
-  f1 uuid; f2 uuid; fb uuid; d1 uuid; d2 uuid; id_tmp uuid; tz text := 'Europe/London';
+  f1 uuid; f2 uuid; fb uuid; d1 uuid; d2 uuid; id_tmp uuid; tz text := 'Europe/London'; past_noon boolean;
   today date; d date; i int; ok boolean; passed int := 0;
   r record; areas text;
   c_o text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal1')::text;
@@ -196,14 +196,18 @@ begin
   passed := passed + 1;
 
   -- OH6 All properties: Fridge 2 at Site A2 has no readings, so 5 of 14 this week (36).
+  -- Fridge 2's reading for today only falls due at 12:00 (it has none in), so before noon
+  -- (London) it is 5 of 13 (38). The suite must pass whatever the time of day it runs.
+  past_noon := now() >= ((today + time '12:00') at time zone tz);
   select * into r from public.operational_health(org_a, null) h where h.area = 'food_safety';
-  if (r.due, r.done, r.score) is distinct from (14, 5, 36) then
+  if (r.due, r.done, r.score) is distinct from
+     (case when past_noon then 14 else 13 end, 5, case when past_noon then 36 else 38 end) then
     reset role; raise exception 'OPERATIONAL HEALTH TEST FAILED: OH6 all properties %', r;
   end if;
-  -- Site A2 alone: 7 readings due this week, none made (0: a real score, not "no data");
-  -- maintenance with no jobs there is null with nothing due.
+  -- Site A2 alone: 7 readings due this week (6 before noon), none made (0: a real score,
+  -- not "no data"); maintenance with no jobs there is null with nothing due.
   select * into r from public.operational_health(org_a, loc2) h where h.area = 'food_safety';
-  if (r.due, r.done, r.score) is distinct from (7, 0, 0) then
+  if (r.due, r.done, r.score) is distinct from (case when past_noon then 7 else 6 end, 0, 0) then
     reset role; raise exception 'OPERATIONAL HEALTH TEST FAILED: OH6 Site A2 %', r;
   end if;
   select * into r from public.operational_health(org_a, loc2) h where h.area = 'maintenance';

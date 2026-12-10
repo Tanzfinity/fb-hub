@@ -82,6 +82,6 @@ Use the installed plugins where they fit; skill names are in brackets.
 - **Record decisions.** Architecture or product decisions go in the decisions table in docs/ARCHITECTURE.md, with a CHANGELOG entry; new duties go in COMPLIANCE_CHECKLIST.md.
 
 ## Integrations (read-only unless the owner approves a change)
-- **GitHub:** `tanzfinity/fb-hub` (private). The default branch is `claude/fb-hub-product-spec-21oa66`. CI (`.github/workflows/ci.yml`) runs only on pull requests and pushes to `main`, so pushes to the feature branch are not checked by CI: run the checks locally.
+- **GitHub:** `tanzfinity/fb-hub` (private). The default branch is `claude/fb-hub-product-spec-21oa66`. CI (`.github/workflows/ci.yml`) runs on pull requests and on pushes to `main` and to this feature branch (failures email the owner). Still run the checks locally before pushing. SQL suites must not depend on the time of day: CI runs at any hour.
 - **Supabase:** project `ydqcnuypokrdcpplzaie` (London, Postgres 17), through the Supabase MCP. Never touch the other project ("ai-act-ready").
 - **Vercel:** team `tanzfinity-fb-hub`, project `fb-hub`. Every push to the feature branch makes a production deployment (`lhr1`). Check builds with the Vercel MCP; never deploy, promote or change settings yourself.

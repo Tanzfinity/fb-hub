@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### CI fix: Operational Health test no longer depends on the time of day: 10/12/2026
+- The CI database jobs (PostgreSQL 16 and 17) failed on every push after midnight on 10/12. One check in `operational_health_test.sql` (OH6) assumed it ran in the afternoon: a fridge with no reading today only falls due at 12:00 (London), so before noon the week has 13 readings due, not 14. The function was right; the test now expects the right figures either side of noon. Reproduced at 01:00 (old test failed, new test passes); all 76 suites pass locally. The app, lint, typecheck, unit tests and build were never affected.
+- CLAUDE.md corrected: CI does run on pushes to the feature branch.
+
 ### Overview: readable "At this property" note for department managers: 10/12/2026
 - On screens 768 px and wider the header's landscape picture runs behind the note a department manager sees under the greeting; the note's see-through tint left its dark text on the dark picture. It now sits on a solid surface. Found in the signed-in browser check of the three workspace levels (manager, department manager, staff) on the live demo: every page at 1280 and 360 px in light and dark had 0 axe violations, no sideways scrolling and no page errors.
 
