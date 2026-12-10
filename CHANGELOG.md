@@ -4,6 +4,9 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Hosting decision: stay on Supabase and Vercel: 10/12/2026
+- Owner decided against moving to a VPS. Supabase Pro and Vercel Pro will be bought together just before the first real business starts using the app; reminder and checked prices added to LAUNCH_REMINDERS §2, decision recorded in ARCHITECTURE.md. No spend yet.
+
 ### Clock-in tablet: PIN pad only, system-issued PINs and a photo at every clock event: 09/12/2026
 Owner approved the mock-up and approach A for photo storage (`docs/superpowers/plans/2026-12-09-kiosk-pin-photos.md`).
 - **Tablet shows only a number pad.** No names until someone enters their PIN; then "Hi {first name} {initial}." with their state and the actions they can take. Five wrong PINs pause the tablet for 2 minutes with a countdown. Keyboard works too.
