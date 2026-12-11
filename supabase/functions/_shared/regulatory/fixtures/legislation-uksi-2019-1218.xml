@@ -1,0 +1,486 @@
+<Legislation xmlns="http://www.legislation.gov.uk/namespaces/legislation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" DocumentURI="http://www.legislation.gov.uk/uksi/2019/1218/made" IdURI="http://www.legislation.gov.uk/id/uksi/2019/1218" NumberOfProvisions="4" xsi:schemaLocation="http://www.legislation.gov.uk/namespaces/legislation http://www.legislation.gov.uk/schema/legislation.xsd" SchemaVersion="1.0"><ukm:Metadata xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dct="http://purl.org/dc/terms/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:ukm="http://www.legislation.gov.uk/namespaces/metadata">
+					<dc:identifier>http://www.legislation.gov.uk/uksi/2019/1218/made</dc:identifier><dc:title>The Food Information (Amendment) (England) Regulations 2019</dc:title><dc:language>en</dc:language><dc:publisher>King's Printer of Acts of Parliament</dc:publisher><dc:modified>2019-09-05</dc:modified><dc:subject scheme="SIheading">FOOD, ENGLAND</dc:subject>
+					<dc:description>These Regulations amend the Food Information Regulations 2014 (S.I. 2014/1855) (“the Regulations”).</dc:description>
+					<atom:link rel="self" href="http://www.legislation.gov.uk/uksi/2019/1218/made/data.xml" type="application/xml"/><atom:link rel="http://www.legislation.gov.uk/def/navigation/resources" href="http://www.legislation.gov.uk/uksi/2019/1218/resources" title="More Resources"/>
+					<atom:link rel="http://www.legislation.gov.uk/def/navigation/impacts" href="http://www.legislation.gov.uk/uksi/2019/1218/impacts" title="Impact Assessments"/>
+					<atom:link rel="http://www.legislation.gov.uk/def/navigation/memorandum" href="http://www.legislation.gov.uk/uksi/2019/1218/memorandum" title="Explanatory Memorandum"/><atom:link rel="http://www.legislation.gov.uk/def/navigation/memorandum/toc" href="http://www.legislation.gov.uk/uksi/2019/1218/memorandum/contents" title="Explanatory Memorandum Table of Contents"/>
+					
+					<atom:link rel="http://www.legislation.gov.uk/def/navigation/act" href="http://www.legislation.gov.uk/uksi/2019/1218/made" title="whole act"/><atom:link rel="http://www.legislation.gov.uk/def/navigation/introduction" href="http://www.legislation.gov.uk/uksi/2019/1218/introduction/made" title="introduction"/><atom:link rel="http://www.legislation.gov.uk/def/navigation/signature" href="http://www.legislation.gov.uk/uksi/2019/1218/signature/made" title="signature"/><atom:link rel="http://www.legislation.gov.uk/def/navigation/note" href="http://www.legislation.gov.uk/uksi/2019/1218/note/made" title="note"/>
+					<atom:link rel="http://www.legislation.gov.uk/def/navigation/body" href="http://www.legislation.gov.uk/uksi/2019/1218/body/made" title="body"/>
+					
+					
+										
+					
+					
+					
+					<atom:link rel="alternate" type="application/rdf+xml" href="http://www.legislation.gov.uk/uksi/2019/1218/made/data.rdf" title="RDF/XML"/><atom:link rel="alternate" type="application/akn+xml" href="http://www.legislation.gov.uk/uksi/2019/1218/made/data.akn" title="AKN"/><atom:link rel="alternate" type="application/xhtml+xml" href="http://www.legislation.gov.uk/uksi/2019/1218/made/data.xht" title="HTML snippet"/><atom:link rel="alternate" type="text/html" href="http://www.legislation.gov.uk/uksi/2019/1218/made/data.htm" title="Website (XHTML) Default View"/><atom:link rel="alternate" type="text/csv" href="http://www.legislation.gov.uk/uksi/2019/1218/made/data.csv" title="CSV"/><atom:link rel="alternate" type="application/pdf" href="http://www.legislation.gov.uk/uksi/2019/1218/made/data.pdf" title="PDF"/>
+					<atom:link rel="alternate" type="application/akn+xhtml" href="http://www.legislation.gov.uk/uksi/2019/1218/made/data.html" title="HTML5 snippet"/>
+
+					<atom:link rel="alternate" href="http://www.legislation.gov.uk/uksi/2019/1218/pdfs/uksi_20191218_en.pdf" type="application/pdf" title="Original PDF"/>
+					<atom:link rel="http://purl.org/dc/terms/tableOfContents" hreflang="en" href="http://www.legislation.gov.uk/uksi/2019/1218/contents/made" title="Table of Contents"/>
+					
+					
+					
+					
+					<ukm:SecondaryMetadata><ukm:DocumentClassification>
+<ukm:DocumentCategory Value="secondary"/>
+<ukm:DocumentMainType Value="UnitedKingdomStatutoryInstrument"/>
+<ukm:DocumentStatus Value="final"/>
+<ukm:DocumentMinorType Value="regulation"/>
+</ukm:DocumentClassification><ukm:Year Value="2019"/><ukm:Number Value="1218"/><ukm:Made Date="2019-09-04"/><ukm:Laid Date="2019-09-05" Class="UnitedKingdomParliament"/><ukm:ComingIntoForce>
+<ukm:DateTime Date="2021-10-01"/></ukm:ComingIntoForce><ukm:ISBN Value="9780111189542"/></ukm:SecondaryMetadata>
+					
+
+                    
+									<ukm:Notes><ukm:Note IdURI="http://www.legislation.gov.uk/id/uksi/2019/1218/notes"/><ukm:Alternatives><ukm:Alternative URI="http://www.legislation.gov.uk/uksi/2019/1218/pdfs/uksiem_20191218_en.pdf" Date="2019-09-05" Title="UK Explanatory Memorandum" Size="49521"/></ukm:Alternatives>       
+								</ukm:Notes> 
+					<ukm:Alternatives><ukm:Alternative URI="http://www.legislation.gov.uk/uksi/2019/1218/pdfs/uksi_20191218_en.pdf" Date="2019-09-05" Size="43767"/></ukm:Alternatives>
+					<ukm:ImpactAssessments>
+									
+									<ukm:ImpactAssessment URI="http://www.legislation.gov.uk/ukia/2019/144/pdfs/ukia_20190144_en.pdf" Date="2019-09-05" Title="The Food Information (Amendment) (England) Regulations 2019" Stage="Final" Department="Department for Environment, Food and Rural Affairs" Year="2019" Number="144" Size="535206"/>
+								</ukm:ImpactAssessments>
+					<ukm:Statistics>
+									<ukm:TotalParagraphs Value="4"/>
+									<ukm:BodyParagraphs Value="4"/>
+									<ukm:ScheduleParagraphs Value="0"/>
+									<ukm:AttachmentParagraphs Value="0"/>
+									<ukm:TotalImages Value="0"/>
+								</ukm:Statistics>
+				</ukm:Metadata><Secondary>
+<SecondaryPrelims DocumentURI="http://www.legislation.gov.uk/uksi/2019/1218/introduction/made" IdURI="http://www.legislation.gov.uk/id/uksi/2019/1218/introduction">
+<Number>2019 No. 1218</Number>
+<SubjectInformation>
+<Subject>
+<Title>Food, England</Title>
+</Subject>
+</SubjectInformation>
+<Title>The Food Information (Amendment) (England) Regulations 2019</Title>
+<MadeDate>
+<Text>Made</Text>
+<DateText>4th September 2019</DateText>
+</MadeDate>
+<LaidDate>
+<Text>Laid before Parliament</Text>
+<DateText>5th September 2019</DateText>
+</LaidDate>
+<ComingIntoForce>
+<Text>Coming into force</Text>
+<DateText>1st October 2021</DateText>
+</ComingIntoForce>
+<SecondaryPreamble>
+<IntroductoryText>
+<P>
+<Text>The Secretary of State makes these Regulations in exercise of the powers conferred by sections 16(1)(e), 26(3) and 48(1) of the Food Safety Act 1990<FootnoteRef Ref="f00001"/>, and, in relation to regulation 2(4), (6) and (10), by paragraph 1A of Schedule 2 to the European Communities Act 1972 (“the 1972 Act”)<FootnoteRef Ref="f00002"/>.</Text></P>
+<P>
+<Text>The Secretary of State is a Minister designated for the purposes of section 2(2) of the 1972 Act in relation to food and drink intended for sale for human consumption, including the presentation, packaging, labelling, marketing and advertising of such food and drink<FootnoteRef Ref="f00003"/>.</Text></P>
+<P>
+<Text>These Regulations make provision for a purpose mentioned in section 2(2) of the 1972 Act and it appears to the Secretary of State that it is expedient for references to Regulation (EU) No 1169/2011 of the European Parliament and of the Council on the provision of food information to consumers<FootnoteRef Ref="f00004"/> mentioned in regulation 2(4) and (6) of these Regulations to be construed as references to that instrument as amended from time to time.</Text></P>
+<P>
+<Text>The Secretary of State has had regard to relevant advice given by the Food Standards Agency in accordance with section 48(4A) of the Food Safety Act 1990<FootnoteRef Ref="f00005"/>.</Text></P>
+</IntroductoryText>
+<EnactingText>
+<Para>
+<Text>There has been consultation as required by Article 9 of Regulation <Citation URI="http://www.legislation.gov.uk/european/regulation/2002/0178" id="c00001" Class="EuropeanUnionRegulation" Year="2002" Number="0178">(EC) No 178/2002</Citation> of the European Parliament and of the Council laying down the general principles and requirements of food law, establishing the European Food Safety Authority and laying down procedures in matters of food safety<FootnoteRef Ref="f00006"/> during the preparation, evaluation and revision of food law in relation to these Regulations.</Text></Para>
+</EnactingText>
+</SecondaryPreamble>
+</SecondaryPrelims>
+<Body DocumentURI="http://www.legislation.gov.uk/uksi/2019/1218/body/made" IdURI="http://www.legislation.gov.uk/id/uksi/2019/1218/body" NumberOfProvisions="4">
+<P1group>
+<Title>Citation and commencement</Title>
+<P1 DocumentURI="http://www.legislation.gov.uk/uksi/2019/1218/regulation/1/made" IdURI="http://www.legislation.gov.uk/id/uksi/2019/1218/regulation/1" id="regulation-1">
+<Pnumber>1</Pnumber>
+<P1para>
+<Text>These Regulations may be cited as the Food Information (Amendment) (England) Regulations 2019 and come into force on 1st October 2021.</Text>
+</P1para>
+</P1>
+</P1group>
+<P1group>
+<Title>Amendment of the Food Information Regulations 2014</Title>
+<P1 DocumentURI="http://www.legislation.gov.uk/uksi/2019/1218/regulation/2/made" IdURI="http://www.legislation.gov.uk/id/uksi/2019/1218/regulation/2" id="regulation-2">
+<Pnumber>2</Pnumber>
+<P1para>
+<P2 DocumentURI="http://www.legislation.gov.uk/uksi/2019/1218/regulation/2/1/made" IdURI="http://www.legislation.gov.uk/id/uksi/2019/1218/regulation/2/1" id="regulation-2-1">
+<Pnumber>1</Pnumber>
+<P2para><Text>The Food Information Regulations 2014<FootnoteRef Ref="f00007"/> are amended as follows.</Text>
+</P2para>
+</P2>
+<P2 DocumentURI="http://www.legislation.gov.uk/uksi/2019/1218/regulation/2/2/made" IdURI="http://www.legislation.gov.uk/id/uksi/2019/1218/regulation/2/2" id="regulation-2-2">
+<Pnumber>2</Pnumber>
+<P2para>
+<Text>In regulation 1 (citation, extent, application, commencement and expiry), omit paragraph (9).</Text>
+</P2para>
+</P2>
+<P2 DocumentURI="http://www.legislation.gov.uk/uksi/2019/1218/regulation/2/3/made" IdURI="http://www.legislation.gov.uk/id/uksi/2019/1218/regulation/2/3" id="regulation-2-3">
+<Pnumber>3</Pnumber>
+<P2para>
+<Text>In regulation 5 (foods that are not prepacked etc. containing an allergenic substance or product etc.), in paragraph (2)—</Text>
+<P3 DocumentURI="http://www.legislation.gov.uk/uksi/2019/1218/regulation/2/3/a/made" IdURI="http://www.legislation.gov.uk/id/uksi/2019/1218/regulation/2/3/a" id="regulation-2-3-a">
+<Pnumber>a</Pnumber>
+<P3para>
+<Text>in sub-paragraph (a), after “prepacked,”, insert “or”;</Text>
+</P3para></P3>
+<P3 DocumentURI="http://www.legislation.gov.uk/uksi/2019/1218/regulation/2/3/b/made" IdURI="http://www.legislation.gov.uk/id/uksi/2019/1218/regulation/2/3/b" id="regulation-2-3-b">
+<Pnumber>b</Pnumber>
+<P3para>
+<Text>in sub-paragraph (b), omit the final “or”;</Text>
+</P3para></P3>
+<P3 DocumentURI="http://www.legislation.gov.uk/uksi/2019/1218/regulation/2/3/c/made" IdURI="http://www.legislation.gov.uk/id/uksi/2019/1218/regulation/2/3/c" id="regulation-2-3-c">
+<Pnumber>c</Pnumber>
+<P3para>
+<Text>omit sub-paragraph (c).</Text>
+</P3para></P3>
+</P2para>
+</P2>
+<P2 DocumentURI="http://www.legislation.gov.uk/uksi/2019/1218/regulation/2/4/made" IdURI="http://www.legislation.gov.uk/id/uksi/2019/1218/regulation/2/4" id="regulation-2-4">
+<Pnumber>4</Pnumber>
+<P2para>
+<Text>After regulation 5, insert—</Text>
+<BlockAmendment Context="unknown" TargetClass="secondary" TargetSubClass="unknown" Format="double">
+<P1group>
+<Title>Foods that are prepacked for direct sale – duty to list ingredients</Title>
+<P1>
+<Pnumber PuncAfter=".">5A</Pnumber>
+<P1para>
+<P2>
+<Pnumber>1</Pnumber>
+<P2para>
+<Text>A food business operator who offers for sale a food to which this regulation applies must provide directly on the package or on a label attached to the package the particulars required by—</Text>
+<P3>
+<Pnumber>a</Pnumber>
+<P3para><Text>Article 9(1)(b) (list of ingredients), as read with—</Text>
+<P4>
+<Pnumber>i</Pnumber>
+<P4para><Text>Article 13(1) to (3), as read with any delegated acts made under Article 13(4),</Text></P4para>
+</P4>
+<P4>
+<Pnumber>ii</Pnumber>
+<P4para><Text>Article 15,</Text></P4para>
+</P4>
+<P4>
+<Pnumber>iii</Pnumber>
+<P4para><Text>Article 16(2), so far as it relates to the particulars required by Article 9(1)(b),</Text></P4para>
+</P4>
+<P4>
+<Pnumber>iv</Pnumber>
+<P4para><Text>Article 17, as read with Parts A and C of Annex 6 and, in the case of an ingredient using a minced meat designation as a name, the following points of Part B of Annex 6—</Text>
+<P5>
+<Pnumber>aa</Pnumber>
+<P5para><Text>point 1, and</Text></P5para>
+</P5>
+<P5>
+<Pnumber>bb</Pnumber>
+<P5para><Text>point 3, as read with regulation 4 and Schedule 2,</Text>
+</P5para>
+</P5>
+</P4para>
+</P4>
+<P4>
+<Pnumber>v</Pnumber>
+<P4para><Text>Article 18, as read with Annex 7 and paragraph (1)(a)(iv) of this regulation,</Text></P4para>
+</P4>
+<P4>
+<Pnumber>vi</Pnumber>
+<P4para><Text>Article 19(1), as read with any delegated acts made under Article 19(2), and</Text></P4para>
+</P4>
+<P4>
+<Pnumber>vii</Pnumber>
+<P4para><Text>Article 20;</Text></P4para>
+</P4>
+</P3para>
+</P3>
+<P3>
+<Pnumber>b</Pnumber>
+<P3para><Text>Article 9(1)(c) (labelling of certain substances or products causing allergies or intolerances), as read with Article 21(1) and Annex 2.</Text>
+</P3para>
+</P3>
+</P2para>
+</P2>
+<P2>
+<Pnumber>2</Pnumber>
+<P2para><Text>This regulation applies to a food that—</Text>
+<P3>
+<Pnumber>a</Pnumber>
+<P3para><Text>is offered for sale to a final consumer or to a mass caterer otherwise than by means of distance communication, and</Text>
+</P3para>
+</P3>
+<P3>
+<Pnumber>b</Pnumber>
+<P3para><Text>is prepacked for direct sale.</Text>
+</P3para>
+</P3>
+</P2para>
+</P2>
+</P1para>
+</P1>
+</P1group>
+</BlockAmendment>
+<AppendText>.</AppendText>
+</P2para>
+</P2>
+<P2 DocumentURI="http://www.legislation.gov.uk/uksi/2019/1218/regulation/2/5/made" IdURI="http://www.legislation.gov.uk/id/uksi/2019/1218/regulation/2/5" id="regulation-2-5">
+<Pnumber>5</Pnumber>
+<P2para>
+<Text>In regulation 6 (foods that are not prepacked etc. – general requirement to name them), in paragraph (2)—</Text>
+<P3 DocumentURI="http://www.legislation.gov.uk/uksi/2019/1218/regulation/2/5/a/made" IdURI="http://www.legislation.gov.uk/id/uksi/2019/1218/regulation/2/5/a" id="regulation-2-5-a">
+<Pnumber>a</Pnumber>
+<P3para>
+<Text>in sub-paragraph (a), after “prepacked,”, insert “or”;</Text>
+</P3para></P3>
+<P3 DocumentURI="http://www.legislation.gov.uk/uksi/2019/1218/regulation/2/5/b/made" IdURI="http://www.legislation.gov.uk/id/uksi/2019/1218/regulation/2/5/b" id="regulation-2-5-b">
+<Pnumber>b</Pnumber>
+<P3para>
+<Text>in sub-paragraph (b), omit the final “or”;</Text>
+</P3para></P3>
+<P3 DocumentURI="http://www.legislation.gov.uk/uksi/2019/1218/regulation/2/5/c/made" IdURI="http://www.legislation.gov.uk/id/uksi/2019/1218/regulation/2/5/c" id="regulation-2-5-c">
+<Pnumber>c</Pnumber>
+<P3para>
+<Text>omit sub-paragraph (c).</Text>
+</P3para></P3>
+</P2para>
+</P2>
+<P2 DocumentURI="http://www.legislation.gov.uk/uksi/2019/1218/regulation/2/6/made" IdURI="http://www.legislation.gov.uk/id/uksi/2019/1218/regulation/2/6" id="regulation-2-6">
+<Pnumber>6</Pnumber>
+<P2para>
+<Text>After regulation 6, insert—</Text>
+<BlockAmendment Context="unknown" TargetClass="secondary" TargetSubClass="unknown" Format="double">
+<P1group>
+<Title>Foods that are prepacked for direct sale – general requirement to name them</Title>
+<P1>
+<Pnumber PuncAfter=".">6A</Pnumber>
+<P1para>
+<P2>
+<Pnumber>1</Pnumber>
+<P2para>
+<Text>A food business operator who offers for sale a food to which this regulation applies must provide the particulars required by Article 9(1)(a) (the name of the food), as read with—</Text>
+<P3>
+<Pnumber>a</Pnumber>
+<P3para><Text>Article 17(1) to (4),</Text>
+</P3para>
+</P3>
+<P3>
+<Pnumber>b</Pnumber>
+<P3para><Text>Part A of Annex 6, and</Text>
+</P3para>
+</P3>
+<P3>
+<Pnumber>c</Pnumber>
+<P3para><Text>in the case of a food offered for sale using a minced meat designation as a name—</Text>
+<P4>
+<Pnumber>i</Pnumber>
+<P4para><Text>Article 17(5),</Text></P4para>
+</P4>
+<P4>
+<Pnumber>ii</Pnumber>
+<P4para><Text>point 1 of Part B of Annex 6, and</Text></P4para>
+</P4>
+<P4>
+<Pnumber>iii</Pnumber>
+<P4para><Text>point 3 of Part B of Annex 6, as read with regulation 4 and Schedule 2.</Text></P4para>
+</P4>
+</P3para>
+</P3>
+</P2para>
+</P2>
+<P2>
+<Pnumber>2</Pnumber>
+<P2para><Text>This regulation applies to a food that—</Text>
+<P3>
+<Pnumber>a</Pnumber>
+<P3para><Text>is offered for sale to a final consumer or to a mass caterer, and</Text>
+</P3para>
+</P3>
+<P3>
+<Pnumber>b</Pnumber>
+<P3para><Text>is prepacked for direct sale.</Text>
+</P3para>
+</P3>
+</P2para>
+</P2>
+<P2>
+<Pnumber>3</Pnumber>
+<P2para><Text>The particulars in paragraph (1) must be provided directly on the package or on a label attached to the package, except in the case of an offer for sale made by means of distance communication.</Text>
+</P2para>
+</P2>
+</P1para>
+</P1>
+</P1group>
+</BlockAmendment>
+<AppendText>.</AppendText>
+</P2para>
+</P2>
+<P2 DocumentURI="http://www.legislation.gov.uk/uksi/2019/1218/regulation/2/7/made" IdURI="http://www.legislation.gov.uk/id/uksi/2019/1218/regulation/2/7" id="regulation-2-7">
+<Pnumber>7</Pnumber>
+<P2para>
+<Text>In regulation 10(1) (offence)—</Text>
+<P3 DocumentURI="http://www.legislation.gov.uk/uksi/2019/1218/regulation/2/7/a/made" IdURI="http://www.legislation.gov.uk/id/uksi/2019/1218/regulation/2/7/a" id="regulation-2-7-a">
+<Pnumber>a</Pnumber>
+<P3para>
+<Text>in sub-paragraph (a), omit the final “or”;</Text>
+</P3para></P3>
+<P3 DocumentURI="http://www.legislation.gov.uk/uksi/2019/1218/regulation/2/7/b/made" IdURI="http://www.legislation.gov.uk/id/uksi/2019/1218/regulation/2/7/b" id="regulation-2-7-b">
+<Pnumber>b</Pnumber>
+<P3para>
+<Text>in sub-paragraph (b), after “5(5)”, insert “, or”;</Text>
+</P3para></P3>
+<P3 DocumentURI="http://www.legislation.gov.uk/uksi/2019/1218/regulation/2/7/c/made" IdURI="http://www.legislation.gov.uk/id/uksi/2019/1218/regulation/2/7/c" id="regulation-2-7-c">
+<Pnumber>c</Pnumber>
+<P3para>
+<Text>after sub-paragraph (b) insert—</Text>
+<BlockAmendment Context="unknown" TargetClass="unknown" TargetSubClass="unknown" Format="double">
+<P3>
+<Pnumber>c</Pnumber>
+<P3para><Text>regulation 5A(1)(b).</Text>
+</P3para>
+</P3>
+</BlockAmendment>
+<AppendText>.</AppendText>
+</P3para></P3>
+</P2para>
+</P2>
+<P2 DocumentURI="http://www.legislation.gov.uk/uksi/2019/1218/regulation/2/8/made" IdURI="http://www.legislation.gov.uk/id/uksi/2019/1218/regulation/2/8" id="regulation-2-8">
+<Pnumber>8</Pnumber>
+<P2para>
+<Text>In regulation 12 (application of provisions of the Act), in paragraph (1)(a)—</Text>
+<P3 DocumentURI="http://www.legislation.gov.uk/uksi/2019/1218/regulation/2/8/a/made" IdURI="http://www.legislation.gov.uk/id/uksi/2019/1218/regulation/2/8/a" id="regulation-2-8-a">
+<Pnumber>a</Pnumber>
+<P3para>
+<Text>after paragraph (ii), insert—</Text>
+<BlockAmendment Context="unknown" TargetClass="unknown" TargetSubClass="unknown" Format="double">
+<P4>
+<Pnumber>iia</Pnumber>
+<P4para><Text>regulation 5A(1);</Text></P4para>
+</P4>
+</BlockAmendment>
+<AppendText>;</AppendText>
+</P3para></P3>
+<P3 DocumentURI="http://www.legislation.gov.uk/uksi/2019/1218/regulation/2/8/b/made" IdURI="http://www.legislation.gov.uk/id/uksi/2019/1218/regulation/2/8/b" id="regulation-2-8-b">
+<Pnumber>b</Pnumber>
+<P3para>
+<Text>after paragraph (iii), insert—</Text>
+<BlockAmendment Context="unknown" TargetClass="unknown" TargetSubClass="unknown" Format="double">
+<P4>
+<Pnumber>iiia</Pnumber>
+<P4para><Text>regulation 6A(1) or (3);</Text></P4para>
+</P4>
+</BlockAmendment>
+<AppendText>.</AppendText>
+</P3para></P3>
+</P2para>
+</P2>
+<P2 DocumentURI="http://www.legislation.gov.uk/uksi/2019/1218/regulation/2/9/made" IdURI="http://www.legislation.gov.uk/id/uksi/2019/1218/regulation/2/9" id="regulation-2-9">
+<Pnumber>9</Pnumber>
+<P2para>
+<Text>In regulation 15(4) (review)—</Text>
+<P4 DocumentURI="http://www.legislation.gov.uk/uksi/2019/1218/regulation/2/9/i/made" IdURI="http://www.legislation.gov.uk/id/uksi/2019/1218/regulation/2/9/i" id="regulation-2-9-i">
+<Pnumber>i</Pnumber>
+<P4para>
+<Text>for “The first” substitute “A”;</Text>
+</P4para></P4>
+<P4 DocumentURI="http://www.legislation.gov.uk/uksi/2019/1218/regulation/2/9/ii/made" IdURI="http://www.legislation.gov.uk/id/uksi/2019/1218/regulation/2/9/ii" id="regulation-2-9-ii">
+<Pnumber>ii</Pnumber>
+<P4para>
+<Text>for “2019” substitute “2024”.</Text>
+</P4para></P4>
+</P2para>
+</P2>
+<P2 DocumentURI="http://www.legislation.gov.uk/uksi/2019/1218/regulation/2/10/made" IdURI="http://www.legislation.gov.uk/id/uksi/2019/1218/regulation/2/10" id="regulation-2-10">
+<Pnumber>10</Pnumber>
+<P2para>
+<Text>In Schedule 1 (provisions of these Regulations that contain ambulatory references to FIC by virtue of regulation 2(3)), at the appropriate place, insert—</Text>
+<BlockAmendment Context="unknown" TargetClass="unknown" TargetSubClass="unknown" Format="double">
+<P1para><Text>Regulation 5A(1)</Text>
+</P1para>
+</BlockAmendment>
+<AppendText>;</AppendText>
+<BlockAmendment Context="unknown" TargetClass="unknown" TargetSubClass="unknown" Format="double">
+<P1para><Text>Regulation 6A(1)</Text>
+</P1para>
+</BlockAmendment>
+<AppendText>.</AppendText>
+</P2para>
+</P2>
+<P2 DocumentURI="http://www.legislation.gov.uk/uksi/2019/1218/regulation/2/11/made" IdURI="http://www.legislation.gov.uk/id/uksi/2019/1218/regulation/2/11" id="regulation-2-11">
+<Pnumber>11</Pnumber>
+<P2para>
+<Text>In Schedule 4, in Part 1, in paragraph 1 (modification of section 10(1) of the Act), in the modified section 10(1A)(d)—</Text>
+<P3 DocumentURI="http://www.legislation.gov.uk/uksi/2019/1218/regulation/2/11/a/made" IdURI="http://www.legislation.gov.uk/id/uksi/2019/1218/regulation/2/11/a" id="regulation-2-11-a">
+<Pnumber>a</Pnumber>
+<P3para>
+<Text>after sub-paragraph (i), insert—</Text>
+<BlockAmendment Context="unknown" TargetClass="unknown" TargetSubClass="unknown" Format="double">
+<P4>
+<Pnumber>ia</Pnumber>
+<P4para><Text>regulation 5A(1);</Text></P4para>
+</P4>
+</BlockAmendment>
+<AppendText>;</AppendText>
+</P3para></P3>
+<P3 DocumentURI="http://www.legislation.gov.uk/uksi/2019/1218/regulation/2/11/b/made" IdURI="http://www.legislation.gov.uk/id/uksi/2019/1218/regulation/2/11/b" id="regulation-2-11-b">
+<Pnumber>b</Pnumber>
+<P3para>
+<Text>after sub-paragraph (ii), insert—</Text>
+<BlockAmendment Context="unknown" TargetClass="unknown" TargetSubClass="unknown" Format="double">
+<P4>
+<Pnumber>iia</Pnumber>
+<P4para><Text>regulation 6A(1) or (3);</Text></P4para>
+</P4>
+</BlockAmendment>
+<AppendText>.</AppendText>
+</P3para></P3>
+</P2para>
+</P2>
+</P1para>
+</P1>
+</P1group>
+<SignedSection DocumentURI="http://www.legislation.gov.uk/uksi/2019/1218/signature/made" IdURI="http://www.legislation.gov.uk/id/uksi/2019/1218/signature">
+<Signatory>
+<Signee>
+<PersonName>Zac Goldsmith</PersonName>
+<JobTitle>Parliamentary Under Secretary of State</JobTitle>
+<Department>Department for Environment, Food and Rural Affairs</Department>
+<DateSigned Date="2019-09-04"><DateText>4th September 2019</DateText></DateSigned>
+</Signee>
+</Signatory>
+</SignedSection>
+</Body>
+<ExplanatoryNotes DocumentURI="http://www.legislation.gov.uk/uksi/2019/1218/note/made" IdURI="http://www.legislation.gov.uk/id/uksi/2019/1218/note">
+<Title>EXPLANATORY NOTE</Title>
+<Comment>
+<Para><Text>(This note is not part of the Regulations)</Text></Para>
+</Comment>
+<P><Text>These Regulations amend the Food Information Regulations 2014 (<Citation URI="http://www.legislation.gov.uk/id/uksi/2014/1855" id="c00002" Class="UnitedKingdomStatutoryInstrument" Year="2014" Number="1855">S.I. 2014/1855</Citation>) (“the Regulations”).</Text></P>
+<P><Text>New regulation 5A, inserted by regulation 2(4) of this instrument, provides that food that is prepacked for direct sale, whether supplied to a final consumer or to a mass caterer, must have a list of ingredients provided directly on the package or on a label attached to the package. There is an exemption for packaging or containers the largest surface of which has an area of less than 10cm<Superior>2</Superior>. There is also an exemption where an offer for sale is made by means of distance communication.</Text></P>
+<P><Text>New regulation 6A, inserted by regulation 2(6) of this instrument, provides that food that is prepacked for direct sale, whether supplied to a final consumer or to a mass caterer, must have the name of the food provided directly on the package or on a label attached to the package. There is an exemption where an offer for sale is made by means of distance communication.</Text></P>
+<P><Text>Other provisions make amendments in consequence of these changes.</Text></P>
+<P><Text>Following a Post Implementation Review, the Secretary of State has decided that the Regulations should continue in force. Accordingly, by virtue of regulation 2(2) and (9) of this instrument, the sunset clause at regulation 1(9) has been removed and the deadline for publishing a report on the next review under regulation 15 has been set for 13th December 2024. The Post Implementation Review is published on <ExternalLink URI="http://www.legislation.gov.uk/" Title="UK Legislation website" id="i00020">www.legislation.gov.uk</ExternalLink>.</Text></P>
+<P><Text>A full impact assessment of the effect these Regulations will have on the costs of business, the voluntary sector and the public sector is available from the Food Standards and Consumers Team, Department for Environment, Food and Rural Affairs, 2 Marsham Street, London, SWIP 4DF and is published with the Explanatory Memorandum alongside these Regulations on <ExternalLink Title="UK Legislation website" URI="http://www.legislation.gov.uk/" id="i00021">www.legislation.gov.uk</ExternalLink>.</Text></P>
+</ExplanatoryNotes>
+</Secondary><Footnotes><Footnote id="f00001">
+<FootnoteText>
+<Para><Text><Citation URI="http://www.legislation.gov.uk/id/ukpga/1990/16" id="c00003" Class="UnitedKingdomPublicGeneralAct" Year="1990" Number="0016">1990 c.16</Citation>. Section 16(1) was amended by paragraph 8 of Schedule 5 to the Food Standards Act <Citation URI="http://www.legislation.gov.uk/id/ukpga/1999/21" id="c00004" Class="UnitedKingdomPublicGeneralAct" Year="1999" Number="0021">1999 (c.21)</Citation> (“the 1999 Act”). Section 26(3) was amended by Schedule 6 to the 1999 Act. Section 48(1) was amended by paragraph 8 of Schedule 5 to the 1999 Act.</Text></Para>
+</FootnoteText>
+</Footnote><Footnote id="f00002">
+<FootnoteText>
+<Para><Text><Citation URI="http://www.legislation.gov.uk/id/ukpga/1972/68" id="c00005" Class="UnitedKingdomPublicGeneralAct" Year="1972" Number="0068">1972 c.68</Citation>. Paragraph 1A of Schedule 2 was inserted by section 28 of the Legislative and Regulatory Reform Act <Citation URI="http://www.legislation.gov.uk/id/ukpga/2006/51" id="c00006" Class="UnitedKingdomPublicGeneralAct" Year="2006" Number="0051">2006 (c.51)</Citation> and was amended by Part 1 of the Schedule to the European Union (Amendment) Act <Citation URI="http://www.legislation.gov.uk/id/ukpga/2008/7" id="c00007" Class="UnitedKingdomPublicGeneralAct" Year="2008" Number="0007">2008 (c.7)</Citation> and <Citation URI="http://www.legislation.gov.uk/id/uksi/2007/1388" id="c00008" Class="UnitedKingdomStatutoryInstrument" Year="2007" Number="1388">S.I. 2007/1388</Citation>. It is prospectively repealed by section 1 of the European Union (Withdrawal) Act <Citation URI="http://www.legislation.gov.uk/id/ukpga/2018/16" id="c00009" Class="UnitedKingdomPublicGeneralAct" Year="2018" Number="0016">2018 (c.16)</Citation> from exit day (see section 20 of that Act).</Text></Para>
+</FootnoteText>
+</Footnote><Footnote id="f00003">
+<FootnoteText>
+<Para><Text><Citation URI="http://www.legislation.gov.uk/id/uksi/2005/2766" id="c00010" Class="UnitedKingdomStatutoryInstrument" Year="2005" Number="2766">S.I. 2005/2766</Citation>. It is prospectively revoked by <Citation URI="http://www.legislation.gov.uk/id/uksi/2018/1011" id="c00011" Class="UnitedKingdomStatutoryInstrument" Year="2018" Number="1011">S.I. 2018/1011</Citation> from exit day.</Text></Para>
+</FootnoteText>
+</Footnote><Footnote id="f00004">
+<FootnoteText>
+<Para><Text>OJ No L 304, 22.11.2011, p.18, as last amended by Regulation (EU) No. 2015/2283 (OJ No 327, 11.12.2015, p.1).</Text></Para>
+</FootnoteText>
+</Footnote><Footnote id="f00005">
+<FootnoteText>
+<Para><Text>Section 48(4A) was inserted by paragraph 21 of Schedule 5 to the 1999 Act.</Text></Para>
+</FootnoteText>
+</Footnote><Footnote id="f00006">
+<FootnoteText>
+<Para><Text>OJ No L 31, 1.2.2002, p.1, as last amended by Regulation (EU) No. 2017/228 (OJ No L 35, 10.2.17 p.10).</Text></Para>
+</FootnoteText>
+</Footnote><Footnote id="f00007">
+<FootnoteText>
+<Para><Text><Citation URI="http://www.legislation.gov.uk/id/uksi/2014/1855" id="c00012" Class="UnitedKingdomStatutoryInstrument" Year="2014" Number="1855">S.I. 2014/1855</Citation>, amended by <Citation URI="http://www.legislation.gov.uk/id/uksi/2015/1348" id="c00013" Class="UnitedKingdomStatutoryInstrument" Year="2015" Number="1348">S.I. 2015/1348</Citation>. It is prospectively amended by <Citation URI="http://www.legislation.gov.uk/id/uksi/2019/150" id="c00014" Class="UnitedKingdomStatutoryInstrument" Year="2019" Number="0150">S.I. 2019/150</Citation> from exit day.</Text></Para>
+</FootnoteText>
+</Footnote></Footnotes></Legislation>

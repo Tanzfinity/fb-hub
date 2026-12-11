@@ -6,3 +6,4 @@ supabase/.temp
 src/lib/supabase/database.types.ts
 docs
 *.md
+supabase/functions/_shared/regulatory/fixtures
