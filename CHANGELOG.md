@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Regulatory Intelligence, R3: plain-English explanations and Assistant tools (built 11/12/2026; not applied to the live database)
+- **Explanations:** each new version of a regulation can carry a plain-English explanation in a fixed form (main points, what it asks of businesses, dates, still to verify). Every statement must quote the official text; a statement whose quote is not found in the sections it names is removed before it is recorded. Businesses see an explanation only once Taventra has verified that version; the reader shows it above the text as "Practice explanation (picked from the text, no AI)" or "AI explanation, checked against the text", with links to the sections quoted, and lists the sections a version removed.
+- **Console → Regulatory → Explanations:** an "Analyse waiting versions" button (platform admins, two-step sign-in) explains up to 10 waiting versions with the free practice explainer, or up to 3 with live AI when the AI Core live switches are on and the monthly regulatory analysis budget (`private.app_settings.reg_ai_monthly_budget_pence`, default £0) is above zero. The live model gets no tools, the official text is marked untrusted, the database checks the server proof and the budget again on every record, and every run (cost, tokens, outcome) is kept in `private.reg_ai_runs`, including failed ones.
+- **Assistant:** four read-only tools for managers with `regulatory.view` (`reg_search`, `reg_item`, `reg_obligations`, `reg_controls`); answers are labelled verified or not yet verified and end with the information-only line.
+- Migration `20261213003900_reg_ai_analysis`; suite `regulatory_r3_test.sql` (13/13); `ai_staff_tools_test` now counts 29 catalogue tools.
+
 ### Regulatory Intelligence, R2: monitoring (built and live 11/12/2026)
 - **Live rollout (11/12/2026):** migrations 003500–003700 applied; `reg-monitor` deployed (v2 after a non-breaking-space transcription fix); all 11 sources passed Test now; 33 Library documents approved; monitor switched on and its first scheduled runs watched; the first 34 versions decided (15 verified, 18 rejected, 1 left for the owner).
 - **Keyword rules fixed after live runs:** "Food Standards Agency/Scotland" no longer counts as a food standards topic (it let every FSA feed item through), and everyday "tips" no longer files items under employment; tips law still does. Live in `reg-monitor` version 3 (deployed 11/12/2026).
