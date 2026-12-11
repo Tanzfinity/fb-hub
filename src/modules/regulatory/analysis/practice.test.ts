@@ -43,6 +43,19 @@ describe("practiceAnalysis", () => {
     expect(checkCitations(a, sections).dropped).toBe(0);
     expect(a.still_to_verify).toContain(PRACTICE_LINE);
   });
+  it("does not cut a sentence at abbreviations such as No.", () => {
+    const body =
+      "These Regulations may be cited as the Employment Rights Act 2025 (Commencement No. 7) (Amendment) Regulations 2026. See art. 3 and reg. 2 and s. 4 of the Act.";
+    const a = practiceAnalysis([{ anchor: "regulation-1", heading: null, body }], null);
+    expect(a.points[0].text).toBe(
+      "These Regulations may be cited as the Employment Rights Act 2025 (Commencement No. 7) (Amendment) Regulations 2026.",
+    );
+  });
+  it("gives each date the sentence it comes from, not a repeat of the date", () => {
+    const a = practiceAnalysis(sections, null);
+    expect(a.dates[0].text).toBe("(2) This Part comes into force on 6th January 2027.");
+    expect(a.dates[0].quote).toBe("comes into force on 6th January 2027");
+  });
   it("gives empty lists for no text", () => {
     expect(practiceAnalysis([], null)).toEqual({
       points: [],

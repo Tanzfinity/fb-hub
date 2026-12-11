@@ -129,21 +129,21 @@ export default async function RegulatoryItemPage({
         </CardContent>
       </Card>
 
+      {detail.explanation ? (
+        <ExplanationCard
+          explanation={detail.explanation}
+          headings={
+            new Map(detail.sections.filter((s) => s.heading).map((s) => [s.anchor, s.heading!]))
+          }
+          labels={explanationLabels(t)}
+        />
+      ) : null}
       <section className="flex flex-col gap-3">
         <SectionHeading title={t("item.readerTitle")} />
         {item.changes_not_applied ? (
           <Alert tone="warning" live={false}>
             {t("item.changesNotApplied")}
           </Alert>
-        ) : null}
-        {detail.explanation ? (
-          <ExplanationCard
-            explanation={detail.explanation}
-            headings={
-              new Map(detail.sections.filter((s) => s.heading).map((s) => [s.anchor, s.heading!]))
-            }
-            labels={explanationLabels(t)}
-          />
         ) : null}
         {current ? (
           <p className="text-muted-foreground text-xs">

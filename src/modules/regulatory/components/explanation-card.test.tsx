@@ -61,6 +61,7 @@ describe("ExplanationCard", () => {
     expect(markup).toContain("See: Section 2");
     expect(markup).toContain("See: s1");
     expect(markup).toContain("06/01/2027");
+    expect(markup).toMatch(/06\/01\/2027(<!-- -->)? · (<!-- -->)?comes into force(<!-- -->)?:/);
     expect(markup).toContain("Practice explanation");
     expect(markup).toContain("Check the exemptions");
     expect(markup).toContain("For information only");

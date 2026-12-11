@@ -79,7 +79,7 @@ export function ExplanationCard({
               {fields.dates.map((d, i) => (
                 <li key={i} className="break-words">
                   <span className="font-semibold">
-                    {formatDate(d.date)} · {labels.dateKinds[d.kind]}
+                    {formatDate(d.date)} · {labels.dateKinds[d.kind]}:
                   </span>{" "}
                   {d.text}
                   {links(d)}

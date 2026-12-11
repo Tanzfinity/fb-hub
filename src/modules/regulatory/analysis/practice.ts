@@ -22,12 +22,25 @@ const IN_FORCE =
   /comes? into force on (\d{1,2})(?:st|nd|rd|th)? (January|February|March|April|May|June|July|August|September|October|November|December) (\d{4})/gi;
 const DUTY = /\bmust\b|\bshall\b|\bis required to\b/i;
 
+/** Abbreviations in legal text whose full stop does not end a sentence ("No. 7", "reg. 2"). */
+const ABBREVIATION =
+  /(?:^|[\s(])(?:No|Nos|reg|regs|art|arts|para|paras|s|ss|Sch|e\.g|i\.e|cf|etc)\.$/i;
+
 /** Sentences of a body, trimmed, short enough to quote (8–400 characters). */
 function sentences(body: string): string[] {
-  return body
-    .split(/(?<=[.;:!?])\s+|\n+/)
-    .map((s) => s.trim())
-    .filter((s) => s.length >= 8 && s.length <= 400);
+  const parts: string[] = [];
+  for (const line of body.split(/\n+/)) {
+    let current = "";
+    for (const piece of line.split(/(?<=[.;:!?])\s+/)) {
+      current = current ? `${current} ${piece}` : piece;
+      if (!ABBREVIATION.test(current)) {
+        parts.push(current);
+        current = "";
+      }
+    }
+    if (current) parts.push(current);
+  }
+  return parts.map((s) => s.trim()).filter((s) => s.length >= 8 && s.length <= 400);
 }
 
 function claim(anchor: string, sentence: string): Claim {
@@ -57,13 +70,14 @@ export function practiceAnalysis(
     for (const sentence of sentences(s.body)) {
       if (duties.length < 8 && DUTY.test(sentence)) duties.push(claim(s.anchor, sentence));
     }
+    const bodySentences = sentences(s.body);
     for (const m of s.body.matchAll(IN_FORCE)) {
       if (dates.length >= 8) break;
       const month = MONTHS.indexOf(m[2].toLowerCase()) + 1;
       const date = `${m[3]}-${String(month).padStart(2, "0")}-${m[1].padStart(2, "0")}`;
       if (dates.some((d) => d.date === date)) continue;
       dates.push({
-        text: `In force on ${m[1]} ${m[2]} ${m[3]}`,
+        text: bodySentences.find((x) => x.includes(m[0])) ?? m[0],
         anchors: [s.anchor],
         quote: m[0],
         date,
