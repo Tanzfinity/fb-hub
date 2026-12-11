@@ -806,6 +806,140 @@
       "label": "Your account",
       "switchBusiness": "Switch business",
       "newBusiness": "New business"
+    },
+    "hubs": {
+      "restaurant": {
+        "title": "Restaurant",
+        "description": "Today's service at a glance: checks, team, issues, allergens and events."
+      },
+      "kitchen": {
+        "title": "Kitchen",
+        "description": "Temperatures, deliveries, cleaning, recipes, stock and HACCP records for today."
+      },
+      "bar": {
+        "title": "Bar & drinks",
+        "description": "Bar stock, deliveries, set-up checks, drinks allergens and tonight's events."
+      },
+      "noProperty": "Choose a property in the top bar to see this page.",
+      "loadFailed": "Some figures could not be loaded. Refresh the page to try again.",
+      "empty": "Nothing here is switched on for you yet. Ask your manager about the modules this page uses.",
+      "figures": "Today's figures",
+      "today": "Today",
+      "now": "Now",
+      "noData": "No data",
+      "noneDue": "Nothing due today",
+      "done": "done",
+      "openShifts": "{count, plural, one {# open shift} other {# open shifts}}",
+      "overdue": "{count} overdue",
+      "outOfRange": "{count} out of range",
+      "missed": "{count} missed",
+      "guests": "{count, plural, one {# guest} other {# guests}}",
+      "onHand": "{count} left",
+      "allergenDisclaimer": "Always confirm with the kitchen before you tell a guest a dish is safe for them. Taventra Hub does not certify that a dish is safe for anyone with an allergy.",
+      "status": {
+        "done": "Done",
+        "overdue": "Overdue",
+        "toDo": "To do"
+      },
+      "actions": {
+        "startChecks": "Start opening checks",
+        "logIssue": "Log an issue",
+        "handover": "Shift handover",
+        "recordTemperature": "Record temperature",
+        "recordDelivery": "Record a delivery",
+        "startBarSetUp": "Start bar set-up",
+        "recordWaste": "Record waste"
+      },
+      "kpis": {
+        "covers": "Covers (forecast)",
+        "bookings": "Bookings",
+        "team": "On shift",
+        "checks": "Checks",
+        "issues": "Open issues",
+        "temperatures": "Temperature checks",
+        "deliveries": "Deliveries",
+        "cleaning": "Cleaning",
+        "stock": "Low stock",
+        "till": "Till sales"
+      },
+      "cards": {
+        "checks": {
+          "title": "Checklists today",
+          "link": "Open checklists"
+        },
+        "barChecks": {
+          "title": "Bar set-up and close",
+          "link": "Open checklists"
+        },
+        "allergens": {
+          "title": "Allergen lookup",
+          "link": "Allergen chart",
+          "body": "Look up the 14 allergens for every approved dish in the allergen chart."
+        },
+        "drinksAllergens": {
+          "title": "Drinks allergens",
+          "link": "Allergen chart",
+          "body": "Drinks are on the allergen chart with the dishes: check sulphites, milk, cereals and nuts in cocktails and mixers."
+        },
+        "issues": {
+          "title": "Issues and guest feedback",
+          "link": "Open issues",
+          "empty": "No open issues."
+        },
+        "team": {
+          "title": "Team on shift",
+          "link": "Open rota",
+          "description": "Everyone rostered here today, in all departments.",
+          "body": "{people, plural, one {# person} other {# people}} on {shifts, plural, one {# shift} other {# shifts}} today."
+        },
+        "events": {
+          "title": "Events and private dining",
+          "link": "Open events",
+          "empty": "No events today."
+        },
+        "eventsTonight": {
+          "title": "Events today",
+          "link": "Open events",
+          "empty": "No events today."
+        },
+        "temperatures": {
+          "title": "Temperatures",
+          "link": "Open food safety"
+        },
+        "cleaning": {
+          "title": "Cleaning",
+          "link": "Open cleaning"
+        },
+        "deliveries": {
+          "title": "Deliveries today",
+          "link": "Open deliveries",
+          "empty": "No deliveries recorded today.",
+          "problem": "Issue"
+        },
+        "recipes": {
+          "title": "Recipes and allergens",
+          "link": "Open dishes",
+          "body": "{approved} of {total} dishes approved; {waiting} waiting for approval.",
+          "note": "Allergen changes always need an authorised person to approve them."
+        },
+        "stock": {
+          "title": "Stock to order",
+          "link": "Open stock",
+          "empty": "Nothing is below its reorder level."
+        },
+        "barStock": {
+          "title": "Stock to watch",
+          "link": "Open stock",
+          "empty": "Nothing is below its reorder level."
+        },
+        "haccp": {
+          "title": "HACCP plan and records",
+          "link": "Open HACCP plan",
+          "body": "Your HACCP plan, its review dates and the records that back it.",
+          "records": "Food safety records",
+          "note": "Taventra Hub helps you keep records. It does not guarantee food safety or legal compliance."
+        }
+      }
     }
   },
   "moreMenu": {
