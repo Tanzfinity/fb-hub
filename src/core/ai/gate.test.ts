@@ -162,6 +162,7 @@ describe("Server-only audit writes (review I1)", () => {
     for (const file of [
       "20261213001300_fs_haccp_attention.sql",
       "20261213001500_ai_readiness_tools.sql",
+      "20261213003900_reg_ai_analysis.sql",
     ]) {
       const added = readFileSync(join(process.cwd(), "supabase/migrations", file), "utf8");
       for (const m of added.matchAll(

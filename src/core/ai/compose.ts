@@ -170,6 +170,83 @@ export function composeStatements(t: Translate, payloads: ToolPayload[]): Statem
         }
         break;
       }
+      case "reg_search": {
+        const items = rows(d.items);
+        if (!items.length) fact(t("statements.regSearchNone"));
+        for (const i of items.slice(0, 10)) {
+          fact(
+            t("statements.regItem", { title: str(i.title), authority: str(i.authority) || "—" }),
+            i.label === "verified_fact" ? "verified" : "unknown",
+          );
+        }
+        if (items.length) fact(t("statements.regInfoOnly"), "unknown");
+        break;
+      }
+      case "reg_item": {
+        const item = (d.item ?? null) as Row | null;
+        if (!item) {
+          fact(t("statements.regItemMissing"), "unknown");
+          break;
+        }
+        const label = d.verified ? "verified" : "unknown";
+        fact(
+          t(d.verified ? "statements.regItemVerified" : "statements.regItemUnverified", {
+            title: str(item.title),
+          }),
+          label,
+        );
+        if (item.effective_from) {
+          fact(t("statements.regEffective", { date: str(item.effective_from) }), label);
+        }
+        const ex = (d.explanation ?? null) as Row | null;
+        if (ex) {
+          for (const p of (Array.isArray(ex.points) ? ex.points : []).slice(0, 5)) {
+            fact(t("statements.regPoint", { text: str(p) }), "unknown");
+          }
+          for (const p of (Array.isArray(ex.duties) ? ex.duties : []).slice(0, 5)) {
+            fact(t("statements.regDuty", { text: str(p) }), "recommendation");
+          }
+        }
+        fact(t("statements.regInfoOnly"), "unknown");
+        break;
+      }
+      case "reg_obligations": {
+        const list = rows(d.obligations);
+        fact(
+          list.length
+            ? t("statements.regObligations", { count: list.length })
+            : t("statements.regObligationsNone"),
+        );
+        for (const o of list.slice(0, 5)) {
+          fact(
+            o.review_due
+              ? t("statements.regObligationDue", {
+                  requirement: str(o.requirement),
+                  date: str(o.review_due),
+                })
+              : t("statements.regObligation", { requirement: str(o.requirement) }),
+          );
+        }
+        if (list.length) fact(t("statements.regInfoOnly"), "unknown");
+        break;
+      }
+      case "reg_controls": {
+        const list = rows(d.controls);
+        fact(
+          list.length
+            ? t("statements.regControls", {
+                count: list.length,
+                names: list
+                  .map((c) => str(c.name))
+                  .filter(Boolean)
+                  .slice(0, 5)
+                  .join(", "),
+              })
+            : t("statements.regControlsNone"),
+        );
+        if (!list.length) fact(t("statements.recRegControls"), "recommendation");
+        break;
+      }
       case "maintenance_open_jobs": {
         const open = num(d.open_jobs);
         fact(

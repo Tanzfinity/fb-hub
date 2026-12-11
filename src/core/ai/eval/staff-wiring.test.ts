@@ -140,6 +140,7 @@ describe("The database's tool list names the staff tools (migration 202612104000
       "20261210400000_ai_core_staff_tools.sql",
       "20261213001300_fs_haccp_attention.sql",
       "20261213001500_ai_readiness_tools.sql",
+      "20261213003900_reg_ai_analysis.sql",
     ]
       .map((f) => readFileSync(join(process.cwd(), "supabase/migrations", f), "utf8"))
       .join("\n");
@@ -164,6 +165,7 @@ describe("The database checks modules and level like the code (migration 2026121
     "20261210400100_ai_core_tool_level_modules.sql",
     "20261213001300_fs_haccp_attention.sql",
     "20261213001500_ai_readiness_tools.sql",
+    "20261213003900_reg_ai_analysis.sql",
   ]
     .map((f) => readFileSync(join(process.cwd(), "supabase/migrations", f), "utf8"))
     .join("\n");

@@ -30,6 +30,9 @@ export const TOOL_KEYWORDS: Record<string, RegExp> = {
   haccp_plan_status:
     /\b(haccp|food safety (management )?plan|critical control points?|ccps?|hazard analysis)\b/i,
   suppliers_attention: /\b(suppliers?|unapproved|supplier approval)\b/i,
+  reg_search:
+    /\b(regulat\w*|legislation|laws?|guidance|rules? on|new rules|compliance|legal requirements?)\b/i,
+  reg_obligations: /\b(obligations?|what do we need to do|duties|deadlines?)\b/i,
   // Staff tools: about the person asking ("my …"), so a manager's question does not match.
   my_shifts: /\b(my (next )?(shifts?|rota)|when am i (working|on)|am i working)\b/i,
   my_tasks: /\b(my (tasks?|jobs|to-?dos?)|what do i (need|have) to do)\b/i,

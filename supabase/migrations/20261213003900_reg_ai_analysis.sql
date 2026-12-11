@@ -233,5 +233,11 @@ insert into private.ai_core_tools (name, sensitivity, access, permission, min_le
   ('reg_item', 'operational', 'read', 'regulatory.view', 'department'),
   ('reg_obligations', 'operational', 'read', 'regulatory.view', 'department'),
   ('reg_controls', 'operational', 'read', 'regulatory.view', 'department');
-update private.ai_core_tools set modules = array['regulatory_intelligence']
-where name in ('reg_search', 'reg_item', 'reg_obligations', 'reg_controls');
+update private.ai_core_tools t set modules = v.modules
+from (values
+  ('reg_search', array['regulatory_intelligence']),
+  ('reg_item', array['regulatory_intelligence']),
+  ('reg_obligations', array['regulatory_intelligence']),
+  ('reg_controls', array['regulatory_intelligence'])
+) as v(name, modules)
+where t.name = v.name;

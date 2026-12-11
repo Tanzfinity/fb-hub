@@ -2,6 +2,7 @@ import { z } from "zod";
 import { addDays, formatDate, formatDateTime } from "@/core/time";
 import { readActionItems } from "./action-items";
 import { READINESS_TOOLS } from "./attention";
+import { REGULATORY_TOOLS } from "./regulatory";
 import { departmentFilter } from "./policy";
 import {
   createRegistry,
@@ -750,6 +751,7 @@ export const OPERATIONAL_TOOLS = [
   haccpPlanStatusTool,
   suppliersAttentionTool,
   ...READINESS_TOOLS,
+  ...REGULATORY_TOOLS,
 ] as const;
 
 /** The registry the Manager Copilot uses. */
