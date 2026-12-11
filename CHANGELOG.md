@@ -4,7 +4,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
-### Regulatory Intelligence, R1 (built 11/12/2026; not applied to the live database, not deployed)
+### Regulatory Intelligence, R1 (built 11/12/2026; applied to the live database 11/12/2026)
 - **Regulatory Intelligence module** (`regulatory_intelligence`, granted per business like any module): a scales button in the header (with the number of items waiting) opens `/regulatory` with three tabs: **Feed** (what is new or changed in the last 90 days, by category), **Library** (documents in force per category) and **Licences**. Each category opens a workspace (Library, Updates, Obligations, and Licences under Licensing) with search and nation/type filters.
 - **Item page and reader:** the official text as retrieved, shown as text only, with contents, search and "Changed in this version"; a link only to the item's own https official host; versions, verification, sightings and history. Unverified items are labelled and never treated as confirmed. Every page says it is information, not legal advice.
 - **Your decisions:** on a verified item a business records Does not apply, Action required or Already in place, adds obligations (nations, responsible role, evidence, review frequency and date) and links them to its own checks (checklists, audits, SOPs, HACCP plans, assets, qualifications, properties). Every change is kept as history.

@@ -326,7 +326,7 @@ Suite `header_backgrounds_test.sql` (12/12, local harness and live).
 - **Bucket `header-photos`:** private, 5 MB, `image/jpeg`, `image/png`, `image/webp` only. Insert only into `{org}/{auth.uid()}/` in a business you belong to, never as an anonymous user. Read and delete: your own folder, or (for clean-up only) a `people.manage` holder in that business when the folder's owner has been removed (`private.header_photo_owner_deleted`). That manager check runs per file; acceptable because the bucket holds at most a few files per person.
 - **Clean-up:** the save action deletes the replaced photo; `delete_member` clears the row (trigger on `memberships.deleted_at`) and the app removes the folder (`src/core/header-photos.ts`). Signed URLs last one hour.
 
-## 1al. Regulatory Intelligence, R1 (11/12/2026; not applied to the live database)
+## 1al. Regulatory Intelligence, R1 (11/12/2026; applied to the live database 11/12/2026)
 Suite `regulatory_test.sql` (29/29, local harness).
 - **Shared tables carry public information only.** The ten `reg_*` platform tables have no `organisation_id`; signed-in people read them only with `regulatory.view` in a business with the module on (`private.reg_reader()`, set-based in policies) or as platform admins; anon has nothing; nobody can write them through the API (G5–G10). Business notes and obligations never go into them and the Console never shows tenant data.
 - **Console writes need a platform admin with aal2** (`private.check_reg_admin()`); every change writes a `reg_events` row with the admin as actor (G11, G12). `reg_admin_sources` / `reg_admin_queue` (reads) need a platform admin (G27). Facts are metadata only: `title` and `text` keys are stripped before they reach the table.

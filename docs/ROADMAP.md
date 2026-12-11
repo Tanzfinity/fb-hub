@@ -33,7 +33,7 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [ ] Front Office & Guest beyond the hotel figures (Claude)
 - [ ] Finance & Commercial (Claude)
 - [ ] Guest Intelligence (Claude)
-- [ ] Regulatory Intelligence (Claude): Information only, never presented as legal advice. R1 (dashboard, Library and Feed screens, item reader, decisions and obligations, licences register with reminders, Action Centre, Console) built 11/12/2026, not live; R2 (monitoring) after approval.
+- [ ] Regulatory Intelligence (Claude): Information only, never presented as legal advice. R1 (dashboard, Library and Feed screens, item reader, decisions and obligations, licences register with reminders, Action Centre, Console) built 11/12/2026, database applied to live 11/12/2026; R2 (monitoring) after approval.
 - [ ] Group & Enterprise tools for multi-property groups (Claude)
 - [ ] Intelligence & Business Strategy (Claude)
 - [ ] Switch on live AI answers (Both): After the AI budget and key (paid list).
