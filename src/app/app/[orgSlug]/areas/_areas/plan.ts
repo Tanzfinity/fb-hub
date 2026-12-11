@@ -74,6 +74,8 @@ const NAV_AREA_OF: Record<string, NavGroupKey> = {
   allergen_unapproved: "fnb",
   allergen_unread: "fnb",
   stock_low: "fnb",
+  prep_open: "fnb",
+  refusal_review: "fnb",
   stocktake_approval: "fnb",
   stocktake_open: "fnb",
   event_numbers_due: "fnb",

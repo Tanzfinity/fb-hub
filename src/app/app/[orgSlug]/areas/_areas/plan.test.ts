@@ -19,6 +19,8 @@ describe("navAreaOf: Action Centre kinds on area dashboards (owner, 11/12/2026)"
     ["stock_low", "fnb"],
     ["stocktake_open", "fnb"],
     ["event_numbers_due", "fnb"],
+    ["prep_open", "fnb"],
+    ["refusal_review", "fnb"],
     ["leave_pending", "people"],
     ["timesheets_to_approve", "people"],
     ["certificate_expiring", "people"],

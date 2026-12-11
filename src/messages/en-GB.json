@@ -844,7 +844,8 @@
         "recordTemperature": "Record temperature",
         "recordDelivery": "Record a delivery",
         "startBarSetUp": "Start bar set-up",
-        "recordWaste": "Record waste"
+        "recordWaste": "Record waste",
+        "recordRefusal": "Record a refusal"
       },
       "kpis": {
         "covers": "Covers (forecast)",
@@ -856,7 +857,10 @@
         "deliveries": "Deliveries",
         "cleaning": "Cleaning",
         "stock": "Low stock",
-        "till": "Till sales"
+        "till": "Till sales",
+        "prep": "Prep done",
+        "eightySix": "Items 86",
+        "refusals": "Refusals"
       },
       "cards": {
         "checks": {
@@ -934,6 +938,24 @@
           "body": "Your HACCP plan, its review dates and the records that back it.",
           "records": "Food safety records",
           "note": "Taventra Hub helps you keep records. It does not guarantee food safety or legal compliance."
+        },
+        "prep": {
+          "title": "Prep list",
+          "link": "Open prep list",
+          "body": "{done} of {needed} prep tasks done today.",
+          "empty": "No prep list built for today yet."
+        },
+        "eightySix": {
+          "title": "86 board",
+          "link": "Open 86 board",
+          "empty": "Nothing is 86 right now.",
+          "since": "Since {time}"
+        },
+        "refusals": {
+          "title": "Refusals log",
+          "link": "Open refusals log",
+          "body": "{count, plural, =0 {No refusals recorded today.} one {# refusal recorded today.} other {# refusals recorded today.}}",
+          "note": "Recording refusals shows due diligence under Challenge 25."
         }
       }
     }
@@ -1353,7 +1375,8 @@
     "assistant": "Assistant",
     "pms": "Hotel system (rooms and guests)",
     "integrations": "Integrations with other systems",
-    "housekeeping": "Housekeeping and rooms"
+    "housekeeping": "Housekeeping and rooms",
+    "fnb": "Food & Beverage service (prep, 86 board, refusals)"
   },
   "actions": {
     "saved": "Saved.",
@@ -1419,6 +1442,8 @@
       "supplier_review_due": "Supplier review due",
       "supplier_document_expiring": "Supplier document expiring",
       "delivery_unapproved_supplier": "Delivery from a supplier not approved",
+      "prep_open": "Prep list still open",
+      "refusal_review": "Refusal to review",
       "qualification_missing": "Required qualification missing",
       "qualification_expired": "Required qualification expired"
     },
@@ -6978,6 +7003,32 @@
             "body": "You get a notification before each of your published shifts, and one if you haven't clocked in. To stop them, open <b>Me</b> and select <b>Turn off</b> under <b>Shift reminders</b>."
           }
         }
+      },
+      "prep-86-and-refusals": {
+        "title": "Prep lists, the 86 board and refusals",
+        "summary": "Tick off today's prep, mark dishes and drinks as unavailable, and record a refused sale of alcohol.",
+        "steps": {
+          "prep": {
+            "title": "Work through today's prep list",
+            "body": "Open Kitchen, then Prep list. You see your section's tasks and any that are not assigned. Tap a status to mark a task Doing, Done or Not needed; tap it again to set it back to To do."
+          },
+          "manage": {
+            "title": "Build and close the list (managers)",
+            "body": "If there is no list yet, Build today's list copies every prep item at its par level. Add one-off tasks, change quantities or assign a person, then Close list at the end of service. Keep your regular items in Prep items. A list left open after its day shows in the Action Centre."
+          },
+          "eightySix": {
+            "title": "Mark something as 86",
+            "body": "Open the 86 board from the Kitchen, Restaurant or Bar & drinks page. Enter the dish or drink, choose kitchen or bar and a reason. Everyone at the property sees it straight away. Press Back on when it is available again; the board clears itself at 04:00."
+          },
+          "refusal": {
+            "title": "Record a refused sale",
+            "body": "On Bar & drinks, press Record a refusal. Choose the reason, the ID shown and, if you like, a short description and a witness. Do not write names, ID numbers or anything that identifies the customer. You cannot change a refusal afterwards, but you can add a note."
+          },
+          "review": {
+            "title": "Review refusals (managers)",
+            "body": "New refusals appear in the Action Centre. Open the refusals log, mark each one as reviewed and add a note if needed. Download CSV gives the whole log for a licensing visit; each download is recorded. Refusals are deleted after 12 months."
+          }
+        }
       }
     }
   },
@@ -10630,5 +10681,206 @@
     "reportsHint": "Reports you can open, by group. Open the Reports hub for a period and problem counts.",
     "reportsNone": "No reports you can open yet.",
     "reportsCount": "{n, plural, one {# report} other {# reports}}"
+  },
+  "fnb": {
+    "optional": "optional",
+    "noProperty": "Choose a property at the top of the page first.",
+    "loadError": "This could not be loaded. Refresh the page to try again.",
+    "errors": {
+      "name": "Give it a name of 2 to 120 characters.",
+      "invalid": "Something in the form is not valid. Check it and try again.",
+      "department": "That department is not at this property, or you cannot use it.",
+      "link": "That recipe or stock item is not available here.",
+      "date": "Prep lists can be built from 7 days ago up to 14 days ahead.",
+      "listClosed": "This prep list is closed, so it cannot be changed.",
+      "person": "That person does not work at this property.",
+      "already86": "That item is already on the 86 board.",
+      "notActive": "That item is already back on.",
+      "time": "The time must be within the last 7 days and not in the future.",
+      "description": "Keep the description under 200 characters.",
+      "alreadyReviewed": "This refusal has already been reviewed."
+    },
+    "units": {
+      "each": "each",
+      "kg": "kg",
+      "g": "g",
+      "litre": "litre",
+      "ml": "ml",
+      "bottle": "bottle",
+      "case": "case",
+      "pack": "pack",
+      "box": "box",
+      "portion": "portion"
+    },
+    "periods": {
+      "all_day": "All day",
+      "morning": "Morning",
+      "evening": "Evening"
+    },
+    "statuses": {
+      "to_do": "To do",
+      "doing": "Doing",
+      "done": "Done",
+      "not_needed": "Not needed"
+    },
+    "prep": {
+      "title": "Prep list",
+      "description": "Today's prep for the kitchen, built from your par levels. Tick tasks off as they are done.",
+      "library": "Prep items",
+      "periodsLabel": "Service",
+      "progress": "{done} of {needed} done",
+      "progressLabel": "Prep progress",
+      "noList": "No prep list for this service yet",
+      "noListBody": "Build it from your prep items, then add anything extra for today.",
+      "noListStaff": "A manager has not built today's list yet.",
+      "build": "Build prep list",
+      "buildHint": "Copies every active prep item for this property, with its par level.",
+      "noItems": "Add prep items first, then build the list from them.",
+      "tasks": "Tasks",
+      "noTasks": "No tasks on this list.",
+      "par": "Par {quantity} {unit}",
+      "assigned": "For {name}",
+      "markAs": "Mark {name} as {status}",
+      "addTask": "Add a task",
+      "taskName": "Task",
+      "quantity": "Quantity",
+      "unit": "Unit",
+      "assignTo": "Assign to",
+      "nobody": "Anyone",
+      "department": "Department",
+      "anyDepartment": "Whole kitchen",
+      "add": "Add task",
+      "close": "Close list",
+      "closeHint": "Closing locks the list. Open tasks stay as they are for the record.",
+      "closed": "Closed",
+      "closedOn": "Closed {when}",
+      "listBuilt": "Prep list built.",
+      "taskSaved": "Task saved.",
+      "listClosed": "Prep list closed.",
+      "itemSaved": "Prep item saved.",
+      "itemArchived": "Prep item archived.",
+      "itemRestored": "Prep item restored.",
+      "libraryTitle": "Prep items",
+      "libraryDescription": "The things your kitchen preps regularly, with par levels. Each day's list is built from these.",
+      "addItem": "Add a prep item",
+      "editItem": "Edit {name}",
+      "itemName": "Name",
+      "section": "Section",
+      "sectionHint": "For example Larder, Pastry or Grill.",
+      "parLevel": "Par level",
+      "parHint": "How much should be ready at the start of service.",
+      "sort": "Order",
+      "save": "Save",
+      "archive": "Archive",
+      "restore": "Restore",
+      "archived": "Archived",
+      "noLibrary": "No prep items yet",
+      "noLibraryBody": "Add the things you prep every day. You can then build a list in one step.",
+      "back": "Prep list"
+    },
+    "eightySix": {
+      "title": "86 board",
+      "description": "Items that are off tonight. The board clears itself at 04:00.",
+      "mark": "86 an item",
+      "markHint": "Everyone at this property can see the board straight away.",
+      "item": "Item",
+      "area": "Area",
+      "reason": "Reason",
+      "note": "Note",
+      "submit": "Mark as 86",
+      "active": "Off now",
+      "noneActive": "Nothing is 86 right now.",
+      "back": "Back on",
+      "backLabel": "Mark {name} as back on",
+      "history": "Earlier today",
+      "noHistory": "Nothing else in the last 24 hours.",
+      "since": "Off since {time}",
+      "backAt": "Back on at {time}",
+      "expired": "Cleared at 04:00",
+      "marked": "{name} is now 86.",
+      "backDone": "Marked as back on.",
+      "readOnly": "You can see the board but not change it.",
+      "areas": {
+        "kitchen": "Kitchen",
+        "bar": "Bar"
+      },
+      "reasons": {
+        "ran_out": "Ran out",
+        "quality": "Quality",
+        "supplier": "Supplier",
+        "equipment": "Equipment",
+        "other": "Other"
+      }
+    },
+    "refusals": {
+      "title": "Refusals log",
+      "description": "A record of age-restricted sales you refused. It can help show due diligence; it is not a legal guarantee.",
+      "record": "Record a refusal",
+      "when": "When",
+      "area": "Area",
+      "product": "Product",
+      "reason": "Reason",
+      "idType": "ID shown",
+      "noId": "None shown",
+      "describe": "Description",
+      "describeHint": "No names, photos or ID numbers. For example: \"male, about 18, grey hoodie\".",
+      "witness": "Witness",
+      "noWitness": "No witness",
+      "submit": "Save refusal",
+      "recorded": "Refusal recorded.",
+      "list": "Last 30 days",
+      "listOwn": "Your refusals, last 30 days",
+      "none": "No refusals recorded in the last 30 days.",
+      "recordedBy": "Recorded by {name}",
+      "witnessedBy": "Witness: {name}",
+      "toReview": "To review",
+      "reviewed": "Reviewed",
+      "reviewedBy": "Reviewed by {name}, {when}",
+      "review": "Mark as reviewed",
+      "reviewedDone": "Refusal marked as reviewed.",
+      "notes": "Notes",
+      "addNote": "Add a note",
+      "noteLabel": "Note on this refusal",
+      "saveNote": "Add note",
+      "noteAdded": "Note added.",
+      "download": "Download CSV",
+      "retention": "Refusals are kept for 12 months, then deleted automatically.",
+      "areas": {
+        "bar": "Bar",
+        "restaurant": "Restaurant",
+        "other": "Other"
+      },
+      "products": {
+        "alcohol": "Alcohol",
+        "other_age_restricted": "Other age-restricted item"
+      },
+      "reasons": {
+        "no_id": "No ID",
+        "id_not_accepted": "ID not accepted",
+        "appeared_underage": "Appeared under 18",
+        "intoxicated": "Appeared drunk",
+        "proxy_purchase": "Suspected proxy sale",
+        "behaviour": "Behaviour",
+        "other": "Other"
+      },
+      "idTypes": {
+        "passport": "Passport",
+        "driving_licence": "Driving licence",
+        "pass_card": "PASS card",
+        "other": "Other"
+      },
+      "csv": {
+        "occurred": "When",
+        "area": "Area",
+        "product": "Product",
+        "reason": "Reason",
+        "idType": "ID shown",
+        "description": "Description",
+        "recordedBy": "Recorded by",
+        "witness": "Witness",
+        "reviewedBy": "Reviewed by",
+        "reviewedAt": "Reviewed at"
+      }
+    }
   }
 }

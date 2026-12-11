@@ -12,6 +12,9 @@ const ALL: HubGates = {
   stock: true,
   stockManage: true,
   allergens: true,
+  prep: true,
+  eightySix: true,
+  refusals: true,
 };
 const NONE: HubGates = Object.fromEntries(Object.keys(ALL).map((k) => [k, false])) as HubGates;
 
@@ -19,15 +22,32 @@ describe("hubPlan", () => {
   it("gives the Restaurant its actions, figures and cards in board order", () => {
     const p = hubPlan("restaurant", ALL);
     expect(p.actions).toEqual(["startChecks", "logIssue", "handover"]);
-    expect(p.kpis).toEqual(["covers", "bookings", "team", "checks", "issues"]);
-    expect(p.cards).toEqual(["checks", "allergens", "issues", "team", "events"]);
+    expect(p.kpis).toEqual(["covers", "bookings", "team", "checks", "issues", "eightySix"]);
+    expect(p.cards).toEqual([
+      "checks",
+      "eightySix",
+      "allergens",
+      "issues",
+      "team",
+      "events",
+      "refusals",
+    ]);
   });
 
   it("gives the Kitchen temperatures, deliveries, cleaning, recipes, stock and HACCP", () => {
     const p = hubPlan("kitchen", ALL);
     expect(p.actions).toEqual(["recordTemperature", "recordDelivery"]);
-    expect(p.kpis).toEqual(["temperatures", "deliveries", "cleaning", "stock"]);
+    expect(p.kpis).toEqual([
+      "prep",
+      "temperatures",
+      "deliveries",
+      "cleaning",
+      "stock",
+      "eightySix",
+    ]);
     expect(p.cards).toEqual([
+      "prep",
+      "eightySix",
       "temperatures",
       "deliveries",
       "cleaning",
@@ -40,9 +60,18 @@ describe("hubPlan", () => {
 
   it("gives Bar & drinks stock, deliveries, set-up checks, drinks allergens and events", () => {
     const p = hubPlan("bar", ALL);
-    expect(p.actions).toEqual(["startBarSetUp", "recordWaste", "recordDelivery"]);
-    expect(p.kpis).toEqual(["stock", "deliveries", "checks", "till"]);
-    expect(p.cards).toEqual(["stock", "deliveries", "checks", "allergens", "team", "events"]);
+    expect(p.actions).toEqual(["startBarSetUp", "recordRefusal", "recordWaste", "recordDelivery"]);
+    expect(p.kpis).toEqual(["stock", "deliveries", "checks", "eightySix", "refusals", "till"]);
+    expect(p.cards).toEqual([
+      "stock",
+      "eightySix",
+      "deliveries",
+      "checks",
+      "refusals",
+      "allergens",
+      "team",
+      "events",
+    ]);
   });
 
   it("never offers a card, figure or button whose module or permission is missing", () => {
@@ -66,6 +95,15 @@ describe("hubPlan", () => {
       "recordWaste",
       "recordDelivery",
     ]);
+  });
+
+  it("shows the prep list, 86 board and refusals log only with their permissions (owner, 11/12/2026)", () => {
+    expect(hubPlan("kitchen", { ...NONE, prep: true }).cards).toEqual(["prep"]);
+    expect(hubPlan("restaurant", { ...NONE, eightySix: true }).cards).toEqual(["eightySix"]);
+    const bar = hubPlan("bar", { ...NONE, refusals: true });
+    expect(bar.cards).toEqual(["refusals"]);
+    expect(bar.actions).toEqual(["recordRefusal"]);
+    expect(hubPlan("kitchen", { ...NONE, refusals: true }).cards).toEqual([]);
   });
 
   it("says whether the page has anything to show at all", () => {

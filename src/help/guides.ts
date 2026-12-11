@@ -354,6 +354,21 @@ export const helpGuides: HelpGuide[] = [
     ],
     related: ["complete-a-checklist", "report-an-issue"],
   },
+  {
+    slug: "prep-86-and-refusals",
+    section: "everyday",
+    audience: "everyone",
+    device: "phone",
+    minutes: 3,
+    steps: [
+      { key: "prep" },
+      { key: "manage" },
+      { key: "eightySix" },
+      { key: "refusal" },
+      { key: "review" },
+    ],
+    related: ["complete-a-checklist", "use-today-and-the-action-centre"],
+  },
 ];
 
 export function getGuide(slug: string): HelpGuide | undefined {

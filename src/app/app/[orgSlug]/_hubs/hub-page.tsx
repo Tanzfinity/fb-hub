@@ -1,12 +1,15 @@
 import { getTranslations } from "next-intl/server";
 import {
+  Ban,
   CalendarClock,
   ChefHat,
   ClipboardCheck,
+  ClipboardList,
   FileCheck,
   Package,
   PartyPopper,
   Receipt,
+  ShieldX,
   SprayCan,
   Thermometer,
   TriangleAlert,
@@ -64,6 +67,7 @@ export async function HubPage({ orgSlug, kind }: { orgSlug: string; kind: HubKin
     recordTemperature: `${base}/food-safety`,
     recordDelivery: kind === "bar" ? `${base}/stock/deliveries` : `${base}/food-safety/deliveries`,
     recordWaste: `${base}/stock/waste`,
+    recordRefusal: `${base}/bar/refusals`,
   };
 
   return (
@@ -99,7 +103,7 @@ export async function HubPage({ orgSlug, kind }: { orgSlug: string; kind: HubKin
       ) : null}
 
       {plan.cards.length ? (
-        <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
           {plan.cards.map((c) => (
             <HubCardView key={c} c={c} kind={kind} data={data} t={t} base={base} today={today} />
           ))}
@@ -204,6 +208,28 @@ function Kpi({ k, data, t, settings }: { k: HubKpi; data: HubData; t: T; setting
           tone={data.stock?.length ? "warning" : "accent"}
         />
       );
+    case "prep":
+      return (
+        <StatTile
+          icon={ClipboardList}
+          label={label}
+          period={t("today")}
+          value={data.prep ? `${data.prep.done} / ${data.prep.done + data.prep.open}` : null}
+          tone={data.prep?.open ? "warning" : "accent"}
+        />
+      );
+    case "eightySix":
+      return (
+        <StatTile
+          icon={Ban}
+          label={label}
+          period={t("now")}
+          value={data.eightySix?.length ?? null}
+          tone={data.eightySix?.length ? "warning" : "accent"}
+        />
+      );
+    case "refusals":
+      return <StatTile icon={ShieldX} label={label} period={t("today")} value={data.refusals} />;
   }
 }
 
@@ -498,6 +524,49 @@ function HubCardView({
             {t("cards.haccp.records")}
           </Link>
           <p className="text-muted-foreground text-xs">{t("cards.haccp.note")}</p>
+        </Shell>
+      );
+    case "prep":
+      return (
+        <Shell icon={ClipboardList} {...card("prep")} href={`${base}/kitchen/prep`}>
+          {data.prep ? (
+            <p className="text-sm">
+              {t("cards.prep.body", {
+                done: data.prep.done,
+                needed: data.prep.done + data.prep.open,
+              })}
+            </p>
+          ) : (
+            <p className="text-muted-foreground text-sm">{t("cards.prep.empty")}</p>
+          )}
+        </Shell>
+      );
+    case "eightySix":
+      return (
+        <Shell icon={Ban} {...card("eightySix")} href={`${base}/eighty-six`}>
+          <Rows
+            empty={t("cards.eightySix.empty")}
+            items={(data.eightySix ?? []).map((e) => ({
+              id: e.id,
+              main: e.name,
+              side: (
+                <Badge tone="danger">
+                  {t("cards.eightySix.since", { time: formatClock(e.marked_at) })}
+                </Badge>
+              ),
+            }))}
+          />
+        </Shell>
+      );
+    case "refusals":
+      return (
+        <Shell icon={ShieldX} {...card("refusals")} href={`${base}/bar/refusals`}>
+          <p className="text-sm">
+            {data.refusals === null
+              ? t("noData")
+              : t("cards.refusals.body", { count: data.refusals })}
+          </p>
+          <p className="text-muted-foreground text-xs">{t("cards.refusals.note")}</p>
         </Shell>
       );
   }

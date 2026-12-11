@@ -29,7 +29,7 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [x] Area dashboards Phase 1 (Claude): each area opens its own dashboard, sections as tabs, sidebar lists areas only; built 11/12/2026 on `claude/mint-redesign`, not deployed.
 - [x] Area dashboards Phase 2 (Claude): figures per area, Overview cards by area, Intelligence dashboard, area filter in the Action Centre; built 11/12/2026 on `claude/mint-redesign`, not deployed.
 - [ ] Approve the redesign branch for production (You): Review `claude/mint-redesign`, then say whether to merge and deploy.
-- [ ] Prep list, 86 board and Refusals log for Food & Beverage (Claude): Each needs new tables; database proposal first.
+- [x] Prep list, 86 board and Refusals log for Food & Beverage (Claude): built and live 11/12/2026 (Daily Operations; migrations `20261213002100`–`002600`).
 - [ ] Front Office & Guest beyond the hotel figures (Claude)
 - [ ] Finance & Commercial (Claude)
 - [ ] Guest Intelligence (Claude)

@@ -25,6 +25,12 @@ export type HubGates = {
   /** Stock managers record waste and deliveries. */
   stockManage: boolean;
   allergens: boolean;
+  /** Daily Operations on, with fnb.prep or fnb.prep_manage. */
+  prep: boolean;
+  /** Daily Operations on (everyone at the property sees the 86 board). */
+  eightySix: boolean;
+  /** Daily Operations on, with fnb.refusals_record or fnb.refusals_view. */
+  refusals: boolean;
 };
 
 export type HubAction =
@@ -34,6 +40,7 @@ export type HubAction =
   | "recordTemperature"
   | "recordDelivery"
   | "startBarSetUp"
+  | "recordRefusal"
   | "recordWaste";
 
 export type HubKpi =
@@ -46,7 +53,10 @@ export type HubKpi =
   | "deliveries"
   | "cleaning"
   | "stock"
-  | "till";
+  | "till"
+  | "prep"
+  | "eightySix"
+  | "refusals";
 
 export type HubCard =
   | "checks"
@@ -59,7 +69,10 @@ export type HubCard =
   | "cleaning"
   | "recipes"
   | "stock"
-  | "haccp";
+  | "haccp"
+  | "prep"
+  | "eightySix"
+  | "refusals";
 
 export type HubPlan = { actions: HubAction[]; kpis: HubKpi[]; cards: HubCard[]; empty: boolean };
 
@@ -76,6 +89,7 @@ export function hubPlan(kind: HubKind, g: HubGates): HubPlan {
     recordTemperature: g.foodSafety,
     recordDelivery: kind === "bar" ? barDeliveries : kitchenDeliveries,
     startBarSetUp: g.checks,
+    recordRefusal: g.refusals,
     recordWaste: g.stockManage,
   };
   const kpi: Record<HubKpi, boolean> = {
@@ -89,6 +103,9 @@ export function hubPlan(kind: HubKind, g: HubGates): HubPlan {
     cleaning: g.foodSafety,
     stock: g.stock,
     till: true,
+    prep: g.prep,
+    eightySix: g.eightySix,
+    refusals: g.refusals,
   };
   const card: Record<HubCard, boolean> = {
     checks: g.checks,
@@ -102,22 +119,44 @@ export function hubPlan(kind: HubKind, g: HubGates): HubPlan {
     recipes: g.allergens,
     stock: g.stock,
     haccp: g.foodSafety,
+    prep: g.prep,
+    eightySix: g.eightySix,
+    refusals: g.refusals,
   };
   const order = {
     restaurant: {
       actions: ["startChecks", "logIssue", "handover"],
-      kpis: ["covers", "bookings", "team", "checks", "issues"],
-      cards: ["checks", "allergens", "issues", "team", "events"],
+      kpis: ["covers", "bookings", "team", "checks", "issues", "eightySix"],
+      cards: ["checks", "eightySix", "allergens", "issues", "team", "events", "refusals"],
     },
     kitchen: {
       actions: ["recordTemperature", "recordDelivery"],
-      kpis: ["temperatures", "deliveries", "cleaning", "stock"],
-      cards: ["temperatures", "deliveries", "cleaning", "recipes", "team", "stock", "haccp"],
+      kpis: ["prep", "temperatures", "deliveries", "cleaning", "stock", "eightySix"],
+      cards: [
+        "prep",
+        "eightySix",
+        "temperatures",
+        "deliveries",
+        "cleaning",
+        "recipes",
+        "team",
+        "stock",
+        "haccp",
+      ],
     },
     bar: {
-      actions: ["startBarSetUp", "recordWaste", "recordDelivery"],
-      kpis: ["stock", "deliveries", "checks", "till"],
-      cards: ["stock", "deliveries", "checks", "allergens", "team", "events"],
+      actions: ["startBarSetUp", "recordRefusal", "recordWaste", "recordDelivery"],
+      kpis: ["stock", "deliveries", "checks", "eightySix", "refusals", "till"],
+      cards: [
+        "stock",
+        "eightySix",
+        "deliveries",
+        "checks",
+        "refusals",
+        "allergens",
+        "team",
+        "events",
+      ],
     },
   } satisfies Record<HubKind, { actions: HubAction[]; kpis: HubKpi[]; cards: HubCard[] }>;
   const o = order[kind];

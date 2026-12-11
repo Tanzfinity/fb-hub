@@ -18,6 +18,7 @@ import {
   type HubPlan,
   type StockRow,
 } from "./plan";
+import { prepProgress } from "@/modules/fnb/rules";
 
 /** Who may see each part of a hub: the module on and the same permission as its page. */
 export function hubGates(ws: Workspace): HubGates {
@@ -34,6 +35,10 @@ export function hubGates(ws: Workspace): HubGates {
     stock: on("stock") && (can(ws, "stock.count") || can(ws, "stock.manage")),
     stockManage: on("stock") && can(ws, "stock.manage"),
     allergens: gates.allergens(ws),
+    prep: on("daily_operations") && (can(ws, "fnb.prep") || can(ws, "fnb.prep_manage")),
+    eightySix: on("daily_operations"),
+    refusals:
+      on("daily_operations") && (can(ws, "fnb.refusals_record") || can(ws, "fnb.refusals_view")),
   };
 }
 
@@ -53,6 +58,12 @@ export type HubData = {
   events: { id: string; title: string; starts_at: string; guests: number }[] | null;
   stock: StockRow[] | null;
   recipes: { approved: number; total: number } | null;
+  /** Today's prep tasks; null when today has no list. */
+  prep: { done: number; open: number; total: number } | null;
+  /** Items 86 now (the kitchen and bar hubs show their own area). */
+  eightySix: { id: string; name: string; area: string; marked_at: string }[] | null;
+  /** Refusals recorded today that the person can see (their own, or all for managers). */
+  refusals: number | null;
 };
 
 type Result<T> = { data: T | null; error?: unknown };
@@ -91,6 +102,9 @@ export async function loadHub(
     stock,
     dishes,
     approved,
+    prepTasks,
+    eightySix,
+    refusals,
   ] = await Promise.all([
     want.has("checks") ? getTodaysChecklists(org) : skip(),
     temps
@@ -212,6 +226,31 @@ export async function loadHub(
           .is("archived_at", null)
           .not("approved_version_id", "is", null)
       : Promise.resolve({ data: null, count: null }),
+    want.has("prep") ? loadPrepToday(supabase, org, loc, today) : skip<{ status: string }[]>(),
+    want.has("eightySix")
+      ? (() => {
+          const q = supabase
+            .from("fnb_eighty_six")
+            .select("id, name, area, marked_at")
+            .eq("organisation_id", org)
+            .eq("location_id", loc)
+            .is("back_at", null)
+            .gt("expires_at", new Date().toISOString());
+          return (kind === "restaurant" ? q : q.eq("area", kind))
+            .order("marked_at", { ascending: false })
+            .order("id")
+            .limit(50);
+        })()
+      : skip<{ id: string; name: string; area: string; marked_at: string }[]>(),
+    want.has("refusals")
+      ? supabase
+          .from("fnb_refusals")
+          .select("id", { count: "exact", head: true })
+          .eq("organisation_id", org)
+          .eq("location_id", loc)
+          .gte("occurred_at", dayStart)
+          .lt("occurred_at", dayEnd)
+      : Promise.resolve({ data: null, count: null }),
   ]);
 
   const all: Result<unknown>[] = [
@@ -228,6 +267,9 @@ export async function loadHub(
     stock,
     dishes,
     approved,
+    prepTasks,
+    eightySix,
+    refusals,
   ];
   const failed = all.some((r) => !!r.error);
 
@@ -303,5 +345,33 @@ export async function loadHub(
       want.has("recipes") && dishes.count !== null && approved.count !== null
         ? { approved: approved.count, total: dishes.count }
         : null,
+    prep: want.has("prep") && prepTasks.data ? prepProgress(prepTasks.data) : null,
+    eightySix: want.has("eightySix") ? (eightySix.data ?? []) : null,
+    refusals: want.has("refusals") ? (refusals.count ?? null) : null,
   };
+}
+
+/** Today's prep tasks at a property (every service), or null data when no list was built. */
+async function loadPrepToday(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  org: string,
+  loc: string,
+  today: string,
+): Promise<Result<{ status: string }[]>> {
+  const lists = await supabase
+    .from("fnb_prep_lists")
+    .select("id")
+    .eq("organisation_id", org)
+    .eq("location_id", loc)
+    .eq("service_date", today)
+    .limit(10);
+  if (lists.error) return { data: null, error: lists.error };
+  const ids = (lists.data ?? []).map((l) => l.id);
+  if (!ids.length) return { data: null };
+  return supabase
+    .from("fnb_prep_tasks")
+    .select("status")
+    .eq("organisation_id", org)
+    .in("list_id", ids)
+    .limit(1000);
 }

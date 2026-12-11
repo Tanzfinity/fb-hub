@@ -65,6 +65,11 @@ export const PERMISSIONS = [
   "housekeeping.clean",
   "housekeeping.inspect",
   "housekeeping.manage",
+  "fnb.prep",
+  "fnb.prep_manage",
+  "fnb.eighty_six",
+  "fnb.refusals_record",
+  "fnb.refusals_view",
 ] as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[number];

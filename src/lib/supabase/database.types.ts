@@ -1372,6 +1372,41 @@ export type Database = {
         link_type: "equipment" | "cleaning_task" | "deliveries"; equipment_id: string | null;
         cleaning_task_id: string | null;
       }>;
+      fnb_prep_items: Tbl<{
+        id: string; organisation_id: string; location_id: string; name: string; section: string | null;
+        unit: string; par_quantity: number | null; department_id: string | null; recipe_id: string | null;
+        stock_item_id: string | null; sort: number; archived_at: string | null; created_by: string | null;
+        created_at: string;
+      }>;
+      fnb_prep_lists: Tbl<{
+        id: string; organisation_id: string; location_id: string; service_date: string;
+        period: "all_day" | "morning" | "evening"; status: "open" | "closed"; created_by: string | null;
+        created_at: string; closed_by: string | null; closed_at: string | null;
+      }>;
+      fnb_prep_tasks: Tbl<{
+        id: string; organisation_id: string; location_id: string; list_id: string; item_id: string | null;
+        name: string; quantity: number | null; unit: string; department_id: string | null;
+        assigned_to: string | null; status: "to_do" | "doing" | "done" | "not_needed";
+        done_by: string | null; done_at: string | null; note: string | null; sort: number; created_at: string;
+      }>;
+      fnb_eighty_six: Tbl<{
+        id: string; organisation_id: string; location_id: string; name: string; area: "kitchen" | "bar";
+        reason: "ran_out" | "quality" | "supplier" | "equipment" | "other"; note: string | null;
+        recipe_id: string | null; stock_item_id: string | null; marked_by: string | null; marked_at: string;
+        back_by: string | null; back_at: string | null; expires_at: string;
+      }>;
+      fnb_refusals: Tbl<{
+        id: string; organisation_id: string; location_id: string; occurred_at: string;
+        area: "bar" | "restaurant" | "other"; product: "alcohol" | "other_age_restricted";
+        reason: "no_id" | "id_not_accepted" | "appeared_underage" | "intoxicated" | "proxy_purchase" | "behaviour" | "other";
+        id_type_seen: "passport" | "driving_licence" | "pass_card" | "other" | null; description: string | null;
+        recorded_by: string | null; recorded_at: string; witness_id: string | null; reviewed_by: string | null;
+        reviewed_at: string | null;
+      }>;
+      fnb_refusal_notes: Tbl<{
+        id: string; organisation_id: string; location_id: string; refusal_id: string; body: string;
+        created_by: string | null; created_at: string;
+      }>;
       fs_haccp_changes: Tbl<{
         id: string; organisation_id: string; location_id: string; plan_id: string;
         change_kind: "dish" | "supplier" | "equipment" | "process" | "other"; note: string;
@@ -1475,6 +1510,48 @@ export type Database = {
       };
     };
     Functions: {
+      fnb_prep_item_save: {
+        Args: {
+          p_org: string; p_id: string | null; p_location: string; p_name: string; p_section: string | null;
+          p_unit: string; p_par: number | null; p_department: string | null; p_recipe: string | null;
+          p_stock_item: string | null; p_sort: number;
+        };
+        Returns: string;
+      };
+      fnb_prep_item_archive: { Args: { p_org: string; p_id: string; p_archive: boolean }; Returns: undefined };
+      fnb_build_prep_list: {
+        Args: { p_org: string; p_location: string; p_date: string; p_period: string };
+        Returns: string;
+      };
+      fnb_prep_task_save: {
+        Args: {
+          p_org: string; p_id: string | null; p_list: string | null; p_name: string; p_quantity: number | null;
+          p_unit: string; p_assigned_to: string | null; p_department: string | null;
+        };
+        Returns: string;
+      };
+      fnb_prep_task_set_status: {
+        Args: { p_org: string; p_id: string; p_status: string; p_note: string | null };
+        Returns: undefined;
+      };
+      fnb_prep_list_close: { Args: { p_org: string; p_id: string }; Returns: undefined };
+      fnb_eighty_six_mark: {
+        Args: {
+          p_org: string; p_location: string; p_name: string; p_area: string; p_reason: string;
+          p_note: string | null; p_recipe: string | null; p_stock_item: string | null;
+        };
+        Returns: string;
+      };
+      fnb_eighty_six_back: { Args: { p_org: string; p_id: string }; Returns: undefined };
+      fnb_record_refusal: {
+        Args: {
+          p_org: string; p_location: string; p_occurred_at: string; p_area: string; p_product: string;
+          p_reason: string; p_id_type: string | null; p_description: string | null; p_witness: string | null;
+        };
+        Returns: string;
+      };
+      fnb_review_refusal: { Args: { p_org: string; p_id: string }; Returns: undefined };
+      fnb_add_refusal_note: { Args: { p_org: string; p_id: string; p_body: string }; Returns: string };
       pms_save_connection: {
         Args: {
           p_location: string; p_mode: string; p_site_id: string | null; p_interface_id: number | null;
