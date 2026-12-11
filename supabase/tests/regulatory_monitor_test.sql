@@ -318,17 +318,18 @@ begin
   if n <> 2 then raise exception 'REGULATORY MONITOR TEST FAILED: M10 % cron jobs', n; end if;
   passed := passed + 1;
 
-  -- M13 Seeded sources start switched off and unchecked; seeded Library candidates start pending
+  -- M13 The seeded sources and Library candidates exist with official addresses and evidence.
+  -- (They start switched off and pending, but the owner switches sources on and decides candidates
+  -- on live, so this checks only what the seeds guarantee for good.)
   select count(*) into n from public.reg_sources
    where key in ('fsa-govuk', 'hse-govuk', 'ico-govuk', 'acas-govuk', 'ehrc-govuk', 'cma-govuk', 'dbt-govuk',
                  'legislation-uksi', 'legislation-ssi', 'legislation-wsi', 'legislation-nisr')
-     and not enabled and status = 'not_checked' and next_check_at is null and verified_at is null
      and feed_url ~ '^https://(www\.gov\.uk|www\.legislation\.gov\.uk)/';
   if n <> 11 then raise exception 'REGULATORY MONITOR TEST FAILED: M13 % seeded sources as expected', n; end if;
   select count(*) into n from public.reg_library_candidates
-   where decision is null and item_id is null and evidence like '[V] 11/12/2026%'
+   where evidence like '[V] 11/12/2026%'
      and official_url ~ '^https://[a-z0-9.-]+\.gov\.uk(/|$)';
-  if n <> 33 then raise exception 'REGULATORY MONITOR TEST FAILED: M13 % seeded candidates pending', n; end if;
+  if n <> 33 then raise exception 'REGULATORY MONITOR TEST FAILED: M13 % seeded candidates as expected', n; end if;
   passed := passed + 1;
 
   raise exception 'REGULATORY MONITOR TESTS PASSED (%/13)', passed;
