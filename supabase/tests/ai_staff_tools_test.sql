@@ -69,7 +69,7 @@ begin
   where t.name <> 'unknown_tool'
     and (t.permission is null or t.min_level is null
          or not exists (select 1 from public.permissions p where p.key = t.permission));
-  if n <> 0 or (select count(*) from private.ai_core_tools) <> 25 then
+  if n <> 0 or (select count(*) from private.ai_core_tools) <> 29 then  -- 25 + the four regulatory tools (R3)
     raise exception 'AI STAFF TOOLS TEST FAILED: S2 % tools without a real permission or level', n;
   end if;
   npass := npass + 1;
