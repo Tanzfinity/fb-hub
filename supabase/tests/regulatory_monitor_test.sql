@@ -235,11 +235,31 @@ begin
   end if;
   passed := passed + 1;
 
+  -- M11 Comparison: one section changed and one added since the previous version, stored on the
+  -- new version with any note the source gave; the first version has no comparison
+  select changes into e1 from public.reg_item_versions where id = v1;
+  if e1 is not null then raise exception 'REGULATORY MONITOR TEST FAILED: M11 first version changes %', e1; end if;
+  insert into private.reg_monitor_jobs (kind, item_id) values ('document_fetch', itm2) returning id into j2;
+  perform public.reg_claim_job(j2);
+  v1 := public.reg_record_version(j2, itm2, jsonb_build_object('content_hash', 'd1'),
+    jsonb_build_array(jsonb_build_object('anchor', 's1', 'text', 'One'), jsonb_build_object('anchor', 's2', 'text', 'Two'),
+                      jsonb_build_object('anchor', 'gone', 'text', 'Old')));
+  v2 := public.reg_record_version(j2, itm2, jsonb_build_object('content_hash', 'd2', 'changes', jsonb_build_object('note', 'Updated')),
+    jsonb_build_array(jsonb_build_object('anchor', 's1', 'text', 'One'), jsonb_build_object('anchor', 's2', 'text', 'Two, amended'),
+                      jsonb_build_object('anchor', 's3', 'text', 'Three')));
+  select changes into e1 from public.reg_item_versions where id = v2;
+  if e1 is distinct from jsonb_build_object('note', 'Updated', 'added', '["s3"]'::jsonb, 'removed', '["gone"]'::jsonb,
+                                           'changed', '["s2"]'::jsonb) then
+    raise exception 'REGULATORY MONITOR TEST FAILED: M11 changes %', e1;
+  end if;
+  perform public.reg_finish_job(j2, 'ok', '{}'::jsonb);
+  passed := passed + 1;
+
   -- M10 The scheduled job exists
   select count(*) into n from cron.job where jobname in ('reg-monitor', 'reg-monitor-purge');
   if n <> 2 then raise exception 'REGULATORY MONITOR TEST FAILED: M10 % cron jobs', n; end if;
   passed := passed + 1;
 
-  raise exception 'REGULATORY MONITOR TESTS PASSED (%/10)', passed;
+  raise exception 'REGULATORY MONITOR TESTS PASSED (%/11)', passed;
 end;
 $t$;

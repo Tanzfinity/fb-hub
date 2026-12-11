@@ -5,6 +5,7 @@ import type { Workspace } from "@/core/tenancy";
 import type { RegCategory } from "./categories";
 import { titlePattern, type WorkspaceFilters } from "./filters";
 import type { ReaderSection } from "./components/reader";
+import { changedAnchors } from "./diff";
 
 export const LIST_PAGE_SIZE = 50;
 
@@ -138,13 +139,6 @@ export type ItemDetail = {
   }[];
 };
 
-/** Anchors marked as changed in a version's comparison (Task 15 fills `changes.sections`). */
-function changedFrom(changes: unknown): string[] {
-  if (!changes || typeof changes !== "object") return [];
-  const list = (changes as { sections?: unknown }).sections;
-  return Array.isArray(list) ? list.filter((a): a is string => typeof a === "string") : [];
-}
-
 /** Everything the item page shows, in two rounds of parallel reads. Null: no such item (or no access). */
 export async function loadItem(ws: Workspace, id: string): Promise<ItemDetail | null> {
   const supabase = await createClient();
@@ -222,7 +216,7 @@ export async function loadItem(ws: Workspace, id: string): Promise<ItemDetail | 
   return {
     item,
     sections: sections.data ?? [],
-    changedAnchors: changedFrom(current?.changes),
+    changedAnchors: changedAnchors(current?.changes),
     versions: versionRows.map(({ id: vid, version_no, retrieved_at, change_kind }) => ({
       id: vid,
       version_no,

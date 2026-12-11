@@ -310,6 +310,8 @@ declare
   v_analysis jsonb := p_version -> 'analysis';
   v_ver uuid;
   v_no integer;
+  v_secs jsonb;
+  v_changes jsonb;
 begin
   v := private.reg_open_job(p_job);
   if v_hash is null or v_hash = '' then
@@ -338,25 +340,49 @@ begin
 
   v_kind := case when v_withdrawn then 'withdrawn' when prev.id is null then 'new' else coalesce(v_kind, 'amended') end;
   select coalesce(max(version_no), 0) + 1 into v_no from public.reg_item_versions where item_id = p_item;
+
+  -- The sections as they will be stored: anchors lower case, safe characters and unique within the
+  -- version; bodies within the column's 100,000 bytes (25,000 characters always fit).
+  select coalesce(jsonb_agg(jsonb_build_object('ord', s.ord, 'anchor', s.anchor, 'heading', s.heading, 'body', s.body)
+                            order by s.ord), '[]'::jsonb)
+  into v_secs
+  from (
+    select (x.ord - 1)::integer as ord,
+           case when count(*) over (partition by a.anchor) > 1 then left(a.anchor, 110) || '-' || x.ord else a.anchor end as anchor,
+           left(nullif(btrim(x.heading), ''), 500) as heading,
+           case when octet_length(x.body) <= 100000 then x.body else left(x.body, 25000) end as body
+    from jsonb_array_elements(p_sections) with ordinality as e(val, ord)
+    cross join lateral (select e.val ->> 'heading' as heading, e.val ->> 'text' as body, e.ord) x
+    cross join lateral (
+      select coalesce(nullif(regexp_replace(regexp_replace(lower(coalesce(e.val ->> 'anchor', '')), '[^a-z0-9._-]+', '-', 'g'),
+                                            '^[^a-z0-9]+', ''), ''), 's' || e.ord) as anchor0
+    ) a0
+    cross join lateral (select left(a0.anchor0, 120) as anchor) a
+  ) s;
+
+  -- Comparison with the previous version (spec §8): anchors added, removed, and changed in heading
+  -- or text. Versions are immutable, so it is worked out before the row is written.
+  v_changes := case when jsonb_typeof(p_version -> 'changes') = 'object' then p_version -> 'changes' end;
+  if prev.id is not null then
+    with n as (select * from jsonb_to_recordset(v_secs) as t(ord integer, anchor text, heading text, body text)),
+         o as (select ord, anchor, heading, body from public.reg_version_sections where version_id = prev.id)
+    select coalesce(v_changes, '{}'::jsonb) || jsonb_build_object(
+             'added', coalesce((select jsonb_agg(n.anchor order by n.ord) from n
+                                where not exists (select 1 from o where o.anchor = n.anchor)), '[]'::jsonb),
+             'removed', coalesce((select jsonb_agg(o.anchor order by o.ord) from o
+                                  where not exists (select 1 from n where n.anchor = o.anchor)), '[]'::jsonb),
+             'changed', coalesce((select jsonb_agg(n.anchor order by n.ord) from n join o on o.anchor = n.anchor
+                                  where md5(n.body) <> md5(o.body) or n.heading is distinct from o.heading), '[]'::jsonb))
+    into v_changes;
+  end if;
+
   insert into public.reg_item_versions (item_id, version_no, content_hash, source_updated_at, change_kind, changes)
-  values (p_item, v_no, v_hash, v_updated, v_kind,
-          case when jsonb_typeof(p_version -> 'changes') = 'object' then p_version -> 'changes' end)
+  values (p_item, v_no, v_hash, v_updated, v_kind, v_changes)
   returning id into v_ver;
 
   insert into public.reg_version_sections (version_id, ord, anchor, heading, body)
-  select v_ver, (x.ord - 1)::integer,
-         -- anchors: lower case, safe characters, unique within the version
-         case when count(*) over (partition by a.anchor) > 1 then left(a.anchor, 110) || '-' || x.ord else a.anchor end,
-         left(nullif(btrim(x.heading), ''), 500),
-         -- the column holds at most 100,000 bytes; 25,000 characters always fit
-         case when octet_length(x.body) <= 100000 then x.body else left(x.body, 25000) end
-  from jsonb_array_elements(p_sections) with ordinality as e(val, ord)
-  cross join lateral (select e.val ->> 'heading' as heading, e.val ->> 'text' as body, e.ord) x
-  cross join lateral (
-    select coalesce(nullif(regexp_replace(regexp_replace(lower(coalesce(e.val ->> 'anchor', '')), '[^a-z0-9._-]+', '-', 'g'),
-                                          '^[^a-z0-9]+', ''), ''), 's' || e.ord) as anchor0
-  ) a0
-  cross join lateral (select left(a0.anchor0, 120) as anchor) a;
+  select v_ver, t.ord, t.anchor, t.heading, t.body
+  from jsonb_to_recordset(v_secs) as t(ord integer, anchor text, heading text, body text);
 
   if v_analysis is not null and jsonb_typeof(v_analysis) = 'object' then
     insert into public.reg_analyses (version_id, method, fields) values (v_ver, 'rules', v_analysis);
