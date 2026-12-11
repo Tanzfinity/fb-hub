@@ -1665,6 +1665,13 @@ export type Database = {
       reg_admin_item_facts: { Args: { p_item: string; p_facts: Json }; Returns: undefined };
       reg_admin_source_enable: { Args: { p_source: string; p_on: boolean }; Returns: undefined };
       reg_admin_source_save: { Args: { p_source: Json }; Returns: string };
+      reg_admin_queue: {
+        Args: Record<string, never>;
+        Returns: {
+          version_id: string; item_id: string; title: string; authority: string; version_no: number;
+          change_kind: string; retrieved_at: string; item_status: string; needs_more: boolean;
+        }[];
+      };
       reg_admin_sources: {
         Args: Record<string, never>;
         Returns: {

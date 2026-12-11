@@ -1458,6 +1458,8 @@
       "delivery_unapproved_supplier": "Delivery from a supplier not approved",
       "prep_open": "Prep list still open",
       "refusal_review": "Refusal to review",
+      "reg_assessment": "Regulation to assess",
+      "reg_licence_due": "Licence date coming up",
       "qualification_missing": "Required qualification missing",
       "qualification_expired": "Required qualification expired"
     },
@@ -4626,7 +4628,8 @@
       "overview": "Overview",
       "businesses": "Businesses",
       "access": "Access",
-      "plans": "Plans"
+      "plans": "Plans",
+      "regulatory": "Regulatory"
     },
     "overview": {
       "title": "Overview",
@@ -4794,6 +4797,114 @@
       "keyHint": "Lower-case letters, numbers and underscores, for example base or premium.",
       "create": "Add plan",
       "legend": "Modules in {name}"
+    },
+    "regulatory": {
+      "title": "Regulatory Library",
+      "description": "Verify retrieved versions, decide Library candidates and watch the sources. Business notes and obligations are never shown here.",
+      "loadError": "Some Console data could not be loaded. Refresh to try again.",
+      "banner": "{queue, plural, =0 {Nothing waiting for verification} one {# version waiting for verification} other {# versions waiting for verification}} · {failing, plural, =0 {no sources failing} one {# source failing} other {# sources failing}}.",
+      "twoStepNote": "Verifying, deciding candidates and switching sources need a two-step sign-in.",
+      "allNations": "All nations",
+      "queue": {
+        "title": "Verification queue",
+        "description": "Oldest first. Nothing reaches a business as verified until you confirm it against the official source.",
+        "empty": "Nothing is waiting for verification.",
+        "meta": "{authority} · version {version} · retrieved {when}",
+        "needsMore": "Needs more"
+      },
+      "candidates": {
+        "title": "Library candidates",
+        "description": "Official documents proposed for the Library. Approving adds the item; it shows once the monitor has fetched it.",
+        "empty": "No candidates waiting.",
+        "meta": "{authority} · {type} · {category} · {nations}",
+        "relevance": "Why it matters",
+        "evidence": "Evidence",
+        "note": "Note (optional)",
+        "approve": "Approve",
+        "reject": "Reject",
+        "addTitle": "Propose a document",
+        "add": "Add candidate",
+        "fields": {
+          "title": "Title",
+          "officialUrl": "Official link (https)",
+          "authority": "Authority",
+          "docType": "Document type",
+          "category": "Category",
+          "nations": "Nations it applies to (none = all)",
+          "relevance": "Why it matters",
+          "evidence": "Evidence (where and how it was found)"
+        }
+      },
+      "sources": {
+        "title": "Sources",
+        "description": "Where the monitor looks for changes. Editing sources and testing them arrive with monitoring (R2).",
+        "empty": "No sources yet.",
+        "meta": "{method} · last success {last} · {failures} failures in a row",
+        "never": "never",
+        "simulated": "Simulated",
+        "enable": "Switch on",
+        "disable": "Switch off",
+        "testLater": "\"Test now\" arrives with monitoring (R2).",
+        "statuses": {
+          "not_checked": "Not checked",
+          "working": "Working",
+          "failing": "Failing",
+          "blocked": "Blocked",
+          "disabled": "Off"
+        }
+      },
+      "facts": {
+        "docType": "Document type",
+        "effectiveFrom": "In force from (optional)",
+        "jurisdictions": "Nations (none = all)",
+        "categories": "Categories",
+        "areas": "Areas of the app"
+      },
+      "verify": {
+        "title": "Verify a version",
+        "meta": "{authority} · version {version} · retrieved {when}",
+        "official": "Official page",
+        "newTab": "(opens in a new tab)",
+        "back": "Back to the queue",
+        "textTitle": "Text as retrieved",
+        "textDescription": "From the official source. It is never typed in or changed here.",
+        "noText": "No text was retrieved for this version.",
+        "loadError": "The text could not be loaded. Refresh to try again.",
+        "decideTitle": "Confirm the facts",
+        "decideDescription": "Check each fact against the official page, then decide.",
+        "suggested": "A suggestion was made by {method}. Check every fact yourself; suggestions are never verified.",
+        "notes": "Notes (optional)",
+        "decisions": {
+          "verified": "Verify",
+          "needs_more": "Needs more",
+          "rejected": "Reject"
+        },
+        "factsTitle": "Correct the item's facts",
+        "factsDescription": "For a fact that was wrong after verification. Every change is recorded.",
+        "saveFacts": "Save facts",
+        "historyTitle": "Decisions on this version",
+        "historyLine": "{decision} · {when}"
+      },
+      "messages": {
+        "forbidden": "Only Taventra Hub administrators can do that.",
+        "generic": "Something went wrong. Please try again.",
+        "twoStep": "Sign in with two-step verification to change the Library.",
+        "invalidFacts": "Check the facts and try again.",
+        "invalidDecision": "Choose a decision and try again.",
+        "invalidCandidate": "Fill in every field with an official https link.",
+        "candidateExists": "That link is already a candidate.",
+        "decided": {
+          "verified": "Version verified.",
+          "needs_more": "Marked as needing more.",
+          "rejected": "Version rejected."
+        },
+        "factsSaved": "Facts saved.",
+        "candidateAdded": "Candidate added.",
+        "candidateApproved": "Candidate approved and added to the Library.",
+        "candidateRejected": "Candidate rejected.",
+        "sourceOn": "Source switched on.",
+        "sourceOff": "Source switched off."
+      }
     }
   },
   "mfa": {

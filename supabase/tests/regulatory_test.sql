@@ -8,7 +8,7 @@ declare
   sfx text := substr(md5(random()::text), 1, 8);
   org_a uuid; org_b uuid; loc uuid; loc_b uuid; ma uuid; mm uuid; mt uuid; mb uuid;
   v text; n int; n2 int; ok boolean; passed int := 0;
-  itm2 uuid; asm uuid; obl uuid; lic uuid; lic2 uuid; cnd uuid; sop_b uuid; sop_a uuid; st text;
+  itm2 uuid; lic30 uuid; lic90 uuid; licn uuid; d0 date := (now() at time zone 'Europe/London')::date; asm uuid; obl uuid; lic uuid; lic2 uuid; cnd uuid; sop_b uuid; sop_a uuid; st text;
   c_a2 text := json_build_object('sub', ua, 'role', 'authenticated', 'aal', 'aal2')::text;
   src uuid; itm uuid; ver uuid; sec uuid; ana uuid; vrf uuid; evt uuid; cand uuid; run uuid;
   plat text[] := array['reg_sources', 'reg_items', 'reg_item_versions', 'reg_version_sections', 'reg_sightings',
@@ -505,6 +505,106 @@ begin
   select count(*) into n2 from public.reg_library_counts();
   reset role;
   if n <> 0 or n2 <> 0 then raise exception 'REGULATORY TEST FAILED: B2 team member dashboard % / %', n, n2; end if;
+  passed := passed + 1;
+
+  -- G23 Action Centre: reg_assessment lists each item awaiting a decision for an assessor, none for a
+  -- view-only manager
+  perform set_config('request.jwt.claims', c_b, true);
+  set local role authenticated;
+  select count(*), count(distinct a.ref_id) into n, n2 from private.action_items_for(org_b, array['reg_assessment']) a
+  where a.severity = 3 and a.link like '/regulatory/item/%';
+  reset role;
+  if n <> 2 or n2 <> 2 then raise exception 'REGULATORY TEST FAILED: G23 assessor items % (%)', n, n2; end if;
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  select count(*) into n from private.action_items_for(org_a, array['reg_assessment']);
+  reset role;
+  if n <> 0 then raise exception 'REGULATORY TEST FAILED: G23 view-only manager sees % items', n; end if;
+  passed := passed + 1;
+
+  -- G24 reg_licence_due: a licence expiring in 30 days shows (severity 3), in 90 days does not, at 10 days
+  -- it is severity 2; people without regulatory.licences see nothing
+  perform set_config('request.jwt.claims', c_a, true);
+  set local role authenticated;
+  lic30 := public.reg_licence_save(org_a, jsonb_build_object('location_id', loc, 'type', 'late_night_refreshment',
+             'reference', 'LNR/30', 'expires_on', d0 + 30, 'status', 'active'));
+  lic90 := public.reg_licence_save(org_a, jsonb_build_object('location_id', loc, 'type', 'pavement',
+             'reference', 'PAV/90', 'expires_on', d0 + 90, 'status', 'active'));
+  licn := public.reg_licence_save(org_a, jsonb_build_object('type', 'other', 'reference', 'NO/DATES', 'status', 'active'));
+  select count(*) into n from private.action_items_for(org_a, array['reg_licence_due']) a
+  where a.ref_id = lic30 and a.severity = 3 and a.location_id = loc and a.link = '/regulatory/licences/' || lic30;
+  select count(*) into n2 from private.action_items_for(org_a, array['reg_licence_due']) a where a.ref_id = lic90;
+  reset role;
+  if n <> 1 or n2 <> 0 then raise exception 'REGULATORY TEST FAILED: G24 30 days % / 90 days %', n, n2; end if;
+  update public.reg_licences set expires_on = d0 + 10 where id = lic30;
+  perform set_config('request.jwt.claims', c_a, true);
+  set local role authenticated;
+  select count(*) into n from private.action_items_for(org_a, array['reg_licence_due']) a
+  where a.ref_id = lic30 and a.severity = 2;
+  reset role;
+  if n <> 1 then raise exception 'REGULATORY TEST FAILED: G24 10 days not severity 2'; end if;
+  update public.reg_licences set expires_on = d0 + 30 where id = lic30;
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  select count(*) into n from private.action_items_for(org_a, array['reg_licence_due']);
+  reset role;
+  if n <> 0 then raise exception 'REGULATORY TEST FAILED: G24 view-only manager sees % licence items', n; end if;
+  passed := passed + 1;
+
+  -- G25 Reminders: running twice on the same day notifies the licence managers once, records one
+  -- reminder_60 event, and does not notify view-only people
+  perform private.reg_licence_reminders();
+  perform private.reg_licence_reminders();
+  select count(*) into n from public.notifications
+  where recipient_id = ua and kind = 'regulatory.licence_due' and link like '%/regulatory/licences/' || lic30;
+  select count(*) into n2 from public.reg_licence_events where licence_id = lic30 and kind = 'reminder_60';
+  if n <> 1 or n2 <> 1 then raise exception 'REGULATORY TEST FAILED: G25 notified % times, % events', n, n2; end if;
+  select count(*) into n from public.notifications where recipient_id = um and kind = 'regulatory.licence_due';
+  if n <> 0 then raise exception 'REGULATORY TEST FAILED: G25 view-only manager notified'; end if;
+  select count(*) into n from public.reg_licence_events where licence_id = lic90 and kind like 'reminder%';
+  if n <> 0 then raise exception 'REGULATORY TEST FAILED: G25 90-day licence reminded'; end if;
+  update public.reg_licences set expires_on = d0 + 10 where id = lic30;
+  perform private.reg_licence_reminders();
+  perform private.reg_licence_reminders();
+  select count(*) into n from public.reg_licence_events where licence_id = lic30 and kind = 'reminder_14';
+  select count(*) into n2 from public.notifications where recipient_id = ua and kind = 'regulatory.licence_due'
+    and link like '%/regulatory/licences/' || lic30;
+  if n <> 1 or n2 <> 2 then raise exception 'REGULATORY TEST FAILED: G25 14-day reminder % events, % notices', n, n2; end if;
+  passed := passed + 1;
+
+  -- G26 A licence with no dates never appears and is never reminded
+  perform set_config('request.jwt.claims', c_a, true);
+  set local role authenticated;
+  select count(*) into n from private.action_items_for(org_a, array['reg_licence_due']) a where a.ref_id = licn;
+  select count(*) into n2 from private.action_items_for(org_a, null) a where a.ref_id = licn;
+  reset role;
+  select count(*) + n + n2 into n from public.reg_licence_events where licence_id = licn and kind like 'reminder%';
+  if n <> 0 then raise exception 'REGULATORY TEST FAILED: G26 undated licence shows (%)', n; end if;
+  passed := passed + 1;
+
+  -- G27 Console queue: versions with no verified/rejected decision, oldest first, for platform admins only
+  insert into public.reg_items (canonical_url, title, authority, doc_type, jurisdictions, categories, status, simulated)
+  values ('https://www.gov.uk/guidance/queue-' || sfx, 'Queued guidance', 'Food Standards Agency', 'guidance',
+          '{england}', '{food_safety}', 'awaiting_verification', true) returning id into itm2;
+  insert into public.reg_item_versions (item_id, version_no, content_hash, change_kind, retrieved_at)
+  values (itm2, 1, md5('q1-' || sfx), 'new', now() - interval '400 days') returning id into ver;
+  insert into private.platform_admins (user_id) values (ua) on conflict do nothing;
+  perform set_config('request.jwt.claims', c_a, true);
+  set local role authenticated;
+  select q.version_id into v from public.reg_admin_queue() q limit 1;
+  select count(*) into n from public.reg_admin_queue() q where q.version_id = ver and q.item_id = itm2;
+  reset role;
+  if n <> 1 or v is distinct from ver::text then raise exception 'REGULATORY TEST FAILED: G27 queue % first %', n, v; end if;
+  delete from private.platform_admins where user_id = ua;
+  ok := false;
+  begin
+    perform set_config('request.jwt.claims', c_m, true);
+    set local role authenticated;
+    perform public.reg_admin_queue();
+  exception when insufficient_privilege then ok := true;
+  end;
+  reset role;
+  if not ok then raise exception 'REGULATORY TEST FAILED: G27 non-admin read the queue'; end if;
   passed := passed + 1;
 
   raise exception 'REGULATORY TESTS PASSED (%/%)', passed, passed;

@@ -28,6 +28,8 @@ describe("navAreaOf: Action Centre kinds on area dashboards (owner, 11/12/2026)"
     ["haccp_review_due", "safety"],
     ["supplier_document_expiring", "safety"],
     ["audit_due", "safety"],
+    ["reg_assessment", "safety"],
+    ["reg_licence_due", "safety"],
     ["maintenance_overdue", "maintenance"],
     ["briefing_unread", "briefing"],
   ])("%s belongs to %s", (kind, key) => {

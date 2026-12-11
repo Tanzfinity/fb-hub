@@ -1,6 +1,8 @@
 /** Icons for Action Centre item kinds. Shared by server lists and the overview's client list. */
 import { createElement } from "react";
 import {
+  FileBadge,
+  Scale,
   AlertTriangle,
   BookOpenCheck,
   CalendarClock,
@@ -76,6 +78,8 @@ const ICONS: Record<string, LucideIcon> = {
   stock_low: Package,
   prep_open: ClipboardList,
   refusal_review: ShieldX,
+  reg_assessment: Scale,
+  reg_licence_due: FileBadge,
   stocktake_approval: ClipboardCheck,
   stocktake_open: ClipboardList,
   event_numbers_due: PartyPopper,

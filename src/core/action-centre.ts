@@ -67,6 +67,8 @@ const AREA_OF: Record<string, ActionArea> = {
   stock_low: "work",
   prep_open: "work",
   refusal_review: "work",
+  reg_assessment: "work",
+  reg_licence_due: "work",
   stocktake_approval: "work",
   stocktake_open: "work",
   event_numbers_due: "work",

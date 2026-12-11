@@ -25,6 +25,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
             { href: "/admin/businesses", label: t("tabs.businesses") },
             { href: "/admin/plans", label: t("tabs.plans") },
             { href: "/admin/access", label: t("tabs.access") },
+            { href: "/admin/regulatory", label: t("tabs.regulatory") },
           ]}
         />
         {/* Success messages stay visible when their form goes, e.g. after ending a grant. */}

@@ -70,6 +70,8 @@ const NAV_AREA_OF: Record<string, NavGroupKey> = {
   audit_action_overdue: "safety",
   audit_action_mine: "safety",
   audit_due: "safety",
+  reg_assessment: "safety",
+  reg_licence_due: "safety",
   allergen_review: "fnb",
   allergen_unapproved: "fnb",
   allergen_unread: "fnb",
