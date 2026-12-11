@@ -11103,6 +11103,7 @@
     },
     "loadError": "Regulatory Intelligence could not be loaded. Try again in a moment.",
     "notLegalAdvice": "Taventra Hub does not give legal advice and cannot guarantee that any list is complete. Always check the official source.",
+    "licence": "Contains public sector information licensed under the Open Government Licence v3.0.",
     "workspace": {
       "back": "Regulatory Intelligence",
       "description": "Every official document Taventra tracks for this area, the latest changes and your business's obligations.",

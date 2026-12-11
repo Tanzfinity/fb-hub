@@ -133,6 +133,7 @@ export default async function RegulatoryPage({
         </>
       )}
       <p className="text-muted-foreground text-xs">{t("notLegalAdvice")}</p>
+      <p className="text-muted-foreground text-xs">{t("licence")}</p>
     </div>
   );
 }

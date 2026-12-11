@@ -173,6 +173,7 @@ export default async function AreaWorkspacePage({
         </Card>
       )}
       <p className="text-muted-foreground text-xs">{t("notLegalAdvice")}</p>
+      <p className="text-muted-foreground text-xs">{t("licence")}</p>
     </div>
   );
 }

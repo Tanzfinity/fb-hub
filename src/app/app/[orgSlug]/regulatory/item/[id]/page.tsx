@@ -329,6 +329,7 @@ export default async function RegulatoryItemPage({
         </Panel>
       </div>
       <p className="text-muted-foreground text-xs">{t("notLegalAdvice")}</p>
+      <p className="text-muted-foreground text-xs">{t("licence")}</p>
     </div>
   );
 }
