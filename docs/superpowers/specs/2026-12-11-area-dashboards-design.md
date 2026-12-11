@@ -1,6 +1,6 @@
 # Area dashboards: click an area, land on its dashboard, then go into its sections
 
-Status: **design, awaiting owner approval.** Date 11/12/2026. Branch `claude/mint-redesign`.
+Status: **approved by the owner 11/12/2026** (answers in §7). Date 11/12/2026. Branch `claude/mint-redesign`.
 
 ## 1. Intent
 
@@ -36,7 +36,7 @@ Anti-goal: dashboards that repeat the Overview with a different heading.
 ### Routes
 
 - New route `/app/[orgSlug]/areas/[area]` for areas with their own dashboard. Existing routes stay exactly as they are.
-- Areas that already have a natural dashboard land on it instead of a new one: Daily Briefing → Today, Intelligence → Reports hub.
+- Daily Briefing lands on Today. Intelligence gets its own new dashboard (owner, 11/12/2026: more will be added there later); the Reports hub stays one of its sections.
 - Areas with a single section (Rooms & Housekeeping, Maintenance & Facilities today) go straight to that section (owner question 1).
 - "Soon" areas stay as they are: no link, no empty dashboard.
 
@@ -82,8 +82,8 @@ Content per area (first version, from data already in the app):
 
 Each phase ends with screenshots and a report; the second starts after the owner approves the first.
 
-## 7. Questions for the owner
+## 7. Owner decisions (11/12/2026)
 
-1. Sidebar: A (areas only, sections as tabs on the page; fits without scrolling), B (expandable sections in the sidebar) or C (dashboard only)?
-2. Areas with one section today (Rooms & Housekeeping, Maintenance & Facilities): go straight to the page, or have a dashboard too?
-3. Daily Briefing lands on Today and Intelligence on the Reports hub, rather than new dashboards: agreed?
+1. Sidebar: **A** — areas only, sections as tabs on the page.
+2. Areas with one section (Rooms & Housekeeping, Maintenance & Facilities): **straight to the page**.
+3. Daily Briefing opens **Today**; Intelligence gets a **new dashboard**.

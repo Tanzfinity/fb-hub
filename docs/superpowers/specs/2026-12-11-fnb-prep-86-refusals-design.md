@@ -1,6 +1,6 @@
 # Food & Beverage: Prep list, 86 board and Refusals log — database proposal
 
-Status: **proposal, awaiting owner approval.** Nothing is built or applied. Date 11/12/2026.
+Status: **approved by the owner 11/12/2026** with the recommended answers (§8). Nothing is applied to the live database without separate permission. Date 11/12/2026.
 
 ## 1. Why
 
@@ -79,9 +79,9 @@ Everyone at the property with the module can **see** the 86 board. Department sc
 - Then `catalogue_test.sql` and `table_grants_test.sql`; all on the local harness. Applying to the live database needs the owner's permission.
 - Migrations (one concern each): prep tables, 86 table, refusals tables and function, permissions and role defaults, retention job.
 
-## 8. Questions for the owner
+## 8. Owner decisions (11/12/2026: "yes do the Food & Beverage proposal", taken as the recommended answers)
 
-1. Module: A (inside Daily Operations), B (new paid module) or C?
-2. Refusals: allow the optional description (no names), or no description at all? Keep 12 months by default?
-3. 86 items: clear automatically each morning, or stay until someone marks them back?
-4. Prep list v1 from par levels only (scaling by forecast covers later)?
+1. Module: **A, inside Daily Operations** (`daily_operations`).
+2. Refusals: **optional description, never names or photos; kept 12 months** (fixed in v1; a setting can come later).
+3. 86 items: **clear automatically at 04:00 London** each morning.
+4. Prep list v1: **par levels only**; scaling by forecast covers later.
