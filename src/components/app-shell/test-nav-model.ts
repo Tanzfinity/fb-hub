@@ -12,19 +12,26 @@ export type NavFixture = {
   reports?: boolean;
 };
 
-const GROUP_LABELS: Record<NavGroupKey, string> = {
-  briefing: "Briefing",
+export const GROUP_LABELS: Record<NavGroupKey, string> = {
+  briefing: "Daily Briefing",
   operations: "Operations",
-  people: "People",
-  fnb: "F&B",
-  rooms: "Rooms",
+  guests: "Guests & Front Office",
+  fnb: "Food & Beverage",
+  rooms: "Rooms & Housekeeping",
+  spa: "Spa & Wellness",
+  people: "People & Workforce",
+  finance: "Finance & Commercial",
   safety: "Safety & Compliance",
+  maintenance: "Maintenance & Facilities",
+  marketing: "Marketing",
+  intelligence: "Intelligence & Reports",
 };
 
 /** Builds the menu for a fixture at `/app/x`, with message keys as labels. */
 export function buildNavFixture(
   f: NavFixture,
   groupLabels: Record<NavGroupKey, string> = GROUP_LABELS,
+  opts?: { soon?: boolean },
 ): NavModel {
   const perms = new Set(f.perms);
   return shapeNav(
@@ -40,6 +47,7 @@ export function buildNavFixture(
       t: (k) => k,
     }),
     groupLabels,
+    opts,
   );
 }
 

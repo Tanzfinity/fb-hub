@@ -15,9 +15,8 @@ import {
 } from "./nav-model";
 
 /**
- * Main navigation: Overview, the menu groups (Briefing, Operations, People, F&B,
- * Rooms, Safety & Compliance), the single pages (Tasks, Approvals, Reports) and
- * the foot, derived from enabled modules and permissions so people only see what
+ * Main navigation: Overview, the hospitality domains (Daily Briefing, Operations, Food &
+ * Beverage, People & Workforce, …) and the foot (Properties, Settings, Help), derived from enabled modules and permissions so people only see what
  * applies to them. (A convenience — the server and RLS enforce access.)
  */
 export async function buildNav(ws: Workspace): Promise<NavModel> {
@@ -36,7 +35,8 @@ export async function buildNav(ws: Workspace): Promise<NavModel> {
     reports: reportCatalogue(ws, { from: "", to: "" }).length > 0,
     t: (key) => t(key as Parameters<typeof t>[0]),
   });
-  return shapeNav(items, await navGroupLabels());
+  // Domains with no module yet are listed as "Soon" only for people who manage the business.
+  return shapeNav(items, await navGroupLabels(), { soon: canSeeSettings(ws) });
 }
 
 /** The menu groups' names (Briefing, Operations, …), as headings for the More page. */

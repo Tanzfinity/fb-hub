@@ -37,12 +37,13 @@ describe("MoreMenu", () => {
     const { model, html } = render("(a) everything on, owner");
     const headings = [...html.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map((m) => m[1]);
     expect(headings).toEqual([
-      "Briefing",
+      "Daily Briefing",
       "Operations",
-      "People",
-      "F&amp;B",
-      "Rooms",
+      "Food &amp; Beverage",
+      "People &amp; Workforce",
       "Safety &amp; Compliance",
+      "Maintenance &amp; Facilities",
+      "Intelligence &amp; Reports",
     ]);
     const hrefs = [...html.matchAll(/<a [^>]*href="([^"]*)"/g)].map((m) => m[1]);
     expect(hrefs).toEqual(flattenNav(model, { includeExternal: true }).map((i) => i.href));
@@ -59,7 +60,8 @@ describe("MoreMenu", () => {
 
   it("keeps a one-page group under its heading", () => {
     const { html } = render("(c) events on, no events permission");
-    expect(html).toMatch(/<h2[^>]*>People<\/h2>.*href="\/app\/x\/rota"/);
-    expect(html).toMatch(/<h2[^>]*>F&amp;B<\/h2>.*href="\/app\/x\/events"/);
+    expect(html).toMatch(
+      /<h2[^>]*>Daily Briefing<\/h2><ul[^>]*><li><a [^>]*href="\/app\/x\/today"/,
+    );
   });
 });

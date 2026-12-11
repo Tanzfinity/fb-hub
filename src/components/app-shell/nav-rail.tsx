@@ -100,6 +100,7 @@ function RailGroup({
 }) {
   const [open, setOpen] = useState(false);
   const [tip, setTip] = useState(false);
+  const counted = entry.items.find((i) => i.badge !== undefined || i.liveBadge !== undefined);
   const panel = useRef<HTMLDivElement>(null);
   // Close after one of its pages is opened.
   const pathname = usePathname();
@@ -120,7 +121,20 @@ function RailGroup({
               className={cn(ICON_BUTTON, current ? ACTIVE : IDLE)}
             >
               <NavIcon name={entry.icon} className="size-5" />
-              <span className="sr-only">{entry.label}</span>
+              <span className="sr-only">
+                {entry.label}
+                {counted ? (
+                  <ItemCount item={counted}>
+                    {(n) => (n ? <span className="sr-only"> ({n})</span> : null)}
+                  </ItemCount>
+                ) : null}
+              </span>
+              {/* A count inside the closed fly-out (approvals) shows on the group's icon. */}
+              {counted ? (
+                <ItemCount item={counted}>
+                  {(n) => <CountPill count={n} corner className="-top-1 -right-1" />}
+                </ItemCount>
+              ) : null}
             </button>
           </Popover.Trigger>
         </Tooltip.Trigger>
@@ -193,15 +207,17 @@ export function NavRail({
                 <RailLink item={item} />
               </li>
             ))}
-            {model.entries.map((entry) => (
-              <li key={entry.kind === "group" ? entry.key : entry.item.href}>
-                {entry.kind === "group" ? (
-                  <RailGroup entry={entry} current={entry.key === current} />
-                ) : (
-                  <RailLink item={entry.item} />
-                )}
-              </li>
-            ))}
+            {model.entries.map((entry) =>
+              entry.kind === "soon" ? null : (
+                <li key={entry.kind === "group" ? entry.key : entry.item.href}>
+                  {entry.kind === "group" ? (
+                    <RailGroup entry={entry} current={entry.key === current} />
+                  ) : (
+                    <RailLink item={entry.item} />
+                  )}
+                </li>
+              ),
+            )}
             {model.singles.map((item) => (
               <li key={item.href}>
                 <RailLink item={item} />

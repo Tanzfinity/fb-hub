@@ -13,9 +13,17 @@ export type AreaKey = (typeof AREA_KEYS)[number];
 export function areaTiles(model: NavModel): { key: AreaKey; href: string }[] {
   const tiles: { key: AreaKey; href: string }[] = [];
   for (const key of AREA_KEYS) {
-    const entry = model.entries.find((e) => e.key === key);
-    const first = !entry ? undefined : entry.kind === "link" ? entry.item : entry.items[0];
+    // The Rooms tile covers Housekeeping and, where that is off, Maintenance (its old home).
+    const first = (key === "rooms" ? ["rooms", "maintenance"] : [key])
+      .map((k) => firstPage(model, k))
+      .find(Boolean);
     if (first) tiles.push({ key, href: first.href });
   }
   return tiles;
+}
+
+function firstPage(model: NavModel, key: string) {
+  const entry = model.entries.find((e) => e.key === key);
+  if (!entry) return undefined;
+  return entry.kind === "link" ? entry.item : entry.kind === "group" ? entry.items[0] : undefined;
 }

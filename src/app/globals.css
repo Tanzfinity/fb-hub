@@ -563,6 +563,50 @@ body:has(.brand-navy) {
       ),
       linear-gradient(162deg, rgb(255 255 255 / 0.08) 0%, transparent 38%, rgb(0 0 0 / 0.16) 100%);
   }
+  /* The floating sidebar: a glass rim on every edge and a soft drop shadow. */
+  .crystal-panel {
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--sidebar-active) 28%, transparent),
+      inset 0 1px 0 rgb(255 255 255 / 0.18),
+      0 18px 40px rgb(0 0 0 / 0.22);
+  }
+  /* Glossy buttons: a light top edge, a soft inner base and a coloured drop shadow. */
+  .gloss-accent,
+  .gloss-ink {
+    --gloss: var(--accent);
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--gloss) 55%, white) 0%,
+      var(--gloss) 42%,
+      color-mix(in srgb, var(--gloss) 86%, black) 100%
+    );
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.65),
+      inset 0 -3px 8px rgb(0 0 0 / 0.14),
+      0 10px 22px color-mix(in srgb, var(--gloss) 42%, transparent),
+      0 3px 8px rgb(0 0 0 / 0.18);
+  }
+  .gloss-ink {
+    --gloss: var(--ink);
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--gloss) 72%, white) 0%,
+      var(--gloss) 45%,
+      color-mix(in srgb, var(--gloss) 80%, black) 100%
+    );
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.35),
+      inset 0 -3px 8px rgb(0 0 0 / 0.3),
+      0 12px 26px color-mix(in srgb, var(--gloss) 45%, transparent),
+      0 4px 10px rgb(0 0 0 / 0.22);
+  }
+  @media (prefers-contrast: more), (forced-colors: active) {
+    .gloss-accent,
+    .gloss-ink {
+      background-image: none;
+      box-shadow: none;
+    }
+  }
   .crystal-glass-right::after,
   .crystal-glass-bottom::after,
   .crystal-glass-top::after {

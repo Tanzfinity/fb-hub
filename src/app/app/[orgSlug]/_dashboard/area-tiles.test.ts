@@ -5,11 +5,20 @@ import { areaTiles } from "./area-tiles";
 
 const fixture = (name: keyof typeof NAV_FIXTURES) => buildNavFixture(NAV_FIXTURES[name]);
 
-/** The menu's own first page of a group, read straight from the model. */
+/** The menu's own first page of a tile's group (Rooms falls back to Maintenance). */
 function firstOf(model: NavModel, key: string): string | undefined {
+  return key === "rooms"
+    ? (pageOf(model, "rooms") ?? pageOf(model, "maintenance"))
+    : pageOf(model, key);
+}
+function pageOf(model: NavModel, key: string): string | undefined {
   const entry = model.entries.find((e) => e.key === key);
   if (!entry) return undefined;
-  return entry.kind === "link" ? entry.item.href : entry.items[0]?.href;
+  return entry.kind === "link"
+    ? entry.item.href
+    : entry.kind === "group"
+      ? entry.items[0]?.href
+      : undefined;
 }
 
 describe("areaTiles", () => {
@@ -54,7 +63,7 @@ describe("areaTiles", () => {
     }
   });
 
-  it("counts a one-page group shown as a direct link (Rooms → Maintenance)", () => {
+  it("gives the Rooms tile to Maintenance, a one-page domain shown as a direct link", () => {
     const model = buildNavFixture({
       modules: ["maintenance"],
       perms: [],
@@ -62,8 +71,8 @@ describe("areaTiles", () => {
       approver: false,
       seeSettings: false,
     });
-    const rooms = model.entries.find((e) => e.key === "rooms");
-    expect(rooms?.kind).toBe("link");
+    const maintenance = model.entries.find((e) => e.key === "maintenance");
+    expect(maintenance?.kind).toBe("link");
     expect(areaTiles(model)).toContainEqual({ key: "rooms", href: firstOf(model, "rooms") });
     expect(firstOf(model, "rooms")).toBe("/app/x/maintenance");
   });

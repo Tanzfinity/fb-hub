@@ -147,7 +147,13 @@ export async function AppShell({
             role: workspace.role.name,
             initials: initialsOf(displayName),
           }}
-          labels={{ main: t("nav.mainLabel"), newTab: t("nav.opensInNewTab") }}
+          labels={{
+            main: t("nav.mainLabel"),
+            newTab: t("nav.opensInNewTab"),
+            soon: t("nav.soon"),
+            assistantTitle: t("nav.assistantCardTitle"),
+            assistantCta: t("nav.assistantCardCta"),
+          }}
         />
         <NavRail
           model={nav}

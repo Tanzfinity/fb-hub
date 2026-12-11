@@ -20,7 +20,9 @@ export type PhoneTabLabels = {
 /** Every page in the menu, flat (groups, links and single pages). */
 function menuPages(model: NavModel): NavItem[] {
   return [
-    ...model.entries.flatMap((e) => (e.kind === "link" ? [e.item] : e.items)),
+    ...model.entries.flatMap((e) =>
+      e.kind === "link" ? [e.item] : e.kind === "group" ? e.items : [],
+    ),
     ...model.singles,
   ];
 }
@@ -93,7 +95,9 @@ export function phoneTabs(
     ? []
     : briefing.kind === "link"
       ? [briefing.item]
-      : briefing.items;
+      : briefing.kind === "group"
+        ? briefing.items
+        : [];
   if (briefingPages.length) {
     // The first page is Briefings when they have it. The tab is called "Briefing" only when it
     // opens that page; otherwise it takes its page's own label, so name and destination match.

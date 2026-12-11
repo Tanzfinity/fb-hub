@@ -15,10 +15,16 @@ const base = "/app/x";
 const groupLabels: Record<NavGroupKey, string> = {
   briefing: "groups.briefing",
   operations: "groups.operations",
-  people: "groups.people",
+  guests: "groups.guests",
   fnb: "groups.fnb",
   rooms: "groups.rooms",
+  spa: "groups.spa",
+  people: "groups.people",
+  finance: "groups.finance",
   safety: "groups.safety",
+  maintenance: "groups.maintenance",
+  marketing: "groups.marketing",
+  intelligence: "groups.intelligence",
 };
 
 /**
@@ -62,27 +68,40 @@ const FIXTURES: Record<
       "/assistant",
       "/checklists",
       "/handovers",
+      "/tasks",
       "/issues",
       "/actions",
+      "/approvals",
       "/sops",
+      "/restaurant",
+      "/kitchen",
+      "/events",
+      "/bar",
+      "/allergens",
+      "/stock",
+      "/stock/suppliers",
       "/rota",
       "/requests",
       "/clock",
       "/rota/timesheets",
       "/staff",
-      "/allergens",
-      "/stock",
-      "/events",
-      "/maintenance",
       "/food-safety",
       "/audits",
-      "/tasks",
-      "/approvals",
+      "/maintenance",
       "/reports",
       "/settings/locations",
       "/settings",
     ],
-    added: ["/checklists", "/handovers", "/actions", "/requests"],
+    added: [
+      "/checklists",
+      "/handovers",
+      "/actions",
+      "/requests",
+      "/restaurant",
+      "/kitchen",
+      "/bar",
+      "/stock/suppliers",
+    ],
   },
   "(b) frontline staff with a few modules": {
     fixture: NAV_FIXTURES["(b) frontline staff with a few modules"],
@@ -102,22 +121,25 @@ const FIXTURES: Record<
       "/briefings",
       "/assistant",
       "/checklists",
+      "/tasks",
       "/actions",
       "/sops",
+      "/restaurant",
+      "/kitchen",
+      "/bar",
+      "/allergens",
+      "/stock",
       "/rota",
       "/requests",
       "/clock",
-      "/allergens",
-      "/stock",
-      "/tasks",
     ],
-    added: ["/checklists", "/actions", "/requests"],
+    added: ["/checklists", "/actions", "/requests", "/restaurant", "/kitchen", "/bar"],
   },
   "(c) events on, no events permission": {
     fixture: NAV_FIXTURES["(c) events on, no events permission"],
     before: ["/", "/today", "/actions", "/rota", "/events"],
-    after: ["/", "/today", "/actions", "/rota", "/requests", "/events"],
-    added: ["/requests"],
+    after: ["/", "/today", "/actions", "/restaurant", "/events", "/rota", "/requests"],
+    added: ["/requests", "/restaurant"],
   },
   "(d) time_attendance without rota": {
     fixture: NAV_FIXTURES["(d) time_attendance without rota"],
@@ -135,10 +157,10 @@ const FIXTURES: Record<
       "/",
       "/today",
       "/actions",
+      "/approvals",
       "/clock",
       "/rota/timesheets",
       "/staff",
-      "/approvals",
       "/settings",
     ],
     added: [],
@@ -146,8 +168,8 @@ const FIXTURES: Record<
   "(e) one module only": {
     fixture: NAV_FIXTURES["(e) one module only"],
     before: ["/", "/today", "/checklists"],
-    after: ["/", "/today", "/checklists", "/actions"],
-    added: ["/actions"],
+    after: ["/", "/today", "/checklists", "/actions", "/restaurant", "/bar"],
+    added: ["/actions", "/restaurant", "/bar"],
   },
   "(f) no optional modules (core only)": {
     fixture: NAV_FIXTURES["(f) no optional modules (core only)"],
@@ -159,9 +181,26 @@ const FIXTURES: Record<
 
 /**
  * The only pages allowed to be new: the split-out parts of the old combined items, and the
- * role-based workspace pages (09/12/2026): My requests and Departments.
+ * role-based workspace pages (09/12/2026): My requests and Departments, and the Food & Beverage
+ * pages and existing pages listed under their domains (11/12/2026).
  */
-const SPLIT_OUT = ["/tasks", "/checklists", "/actions", "/handovers", "/requests", "/departments"];
+const SPLIT_OUT = [
+  "/tasks",
+  "/checklists",
+  "/actions",
+  "/handovers",
+  "/requests",
+  "/departments",
+  // Food & Beverage pages and existing pages given their own menu entry (11/12/2026).
+  "/restaurant",
+  "/kitchen",
+  "/bar",
+  "/stock/suppliers",
+  "/food-safety/suppliers",
+  "/food-safety/haccp",
+  "/rota/planning",
+  "/staff/pay",
+];
 
 const rel = (href: string) => (href === base ? "/" : href.slice(base.length));
 const hrefsOf = (model: NavModel) => flattenNav(model).map((i) => rel(i.href));
@@ -219,47 +258,131 @@ describe("navigation model", () => {
     });
   });
 
-  it("orders Overview, the groups, the singles, then the footer", () => {
+  it("orders Overview, the domains, then the footer", () => {
     const model = everything();
     expect(labels(model.pinned)).toEqual(["overview"]);
-    expect(NAV_GROUPS).toEqual(["briefing", "operations", "people", "fnb", "rooms", "safety"]);
-    const keys = model.entries.map((e) => (e.kind === "group" ? e.key : e.item.href));
-    // Rooms holds only Maintenance, so it is a plain link in its place.
+    expect(NAV_GROUPS).toEqual([
+      "briefing",
+      "operations",
+      "guests",
+      "fnb",
+      "rooms",
+      "spa",
+      "people",
+      "finance",
+      "safety",
+      "maintenance",
+      "marketing",
+      "intelligence",
+    ]);
+    const keys = model.entries.map((e) => (e.kind === "link" ? e.item.href : e.key));
+    // Maintenance and Reports are one page each: plain links under their domain's name.
     expect(keys).toEqual([
       "briefing",
       "operations",
-      "people",
       "fnb",
-      `${base}/maintenance`,
+      "people",
       "safety",
+      `${base}/maintenance`,
+      `${base}/reports`,
     ]);
     const groups = model.entries.flatMap((e) => (e.kind === "group" ? [e] : []));
     expect(groups.map((g) => labels(g.items))).toEqual([
       ["briefings", "today", "managerAssistant"],
-      ["checklists", "handovers", "issues", "actions", "sops"],
+      ["checklists", "handovers", "tasks", "issues", "actions", "approvals", "sops"],
+      ["restaurant", "kitchen", "events", "bar", "allergens", "stock", "suppliers"],
       ["rota", "requests", "clock", "timesheets", "staff"],
-      ["allergens", "stock", "events"],
       ["foodSafety", "audits"],
     ]);
     expect(groups.map((g) => g.label)).toEqual([
       "groups.briefing",
       "groups.operations",
-      "groups.people",
       "groups.fnb",
+      "groups.people",
       "groups.safety",
     ]);
-    expect(labels(model.singles)).toEqual(["tasks", "approvals", "reports"]);
-    expect(model.singles[1].badge).toBe(13);
+    const links = model.entries.flatMap((e) => (e.kind === "link" ? [e.item] : []));
+    expect(links.map((l) => [l.label, l.icon])).toEqual([
+      ["groups.maintenance", "maintenance"],
+      ["groups.intelligence", "intelligence"],
+    ]);
+    expect(model.singles).toEqual([]);
+    const approvals = flattenNav(model).find((i) => i.label === "approvals");
+    expect(approvals?.badge).toBe(13);
     expect(labels(model.footer)).toEqual(["properties", "settings", "help"]);
   });
 
-  it("renders a group with one page as a link (Rota and My requests make People a group)", () => {
+  it("lists domains with no module yet as Soon, only when asked (people who manage)", () => {
+    const items = navItemsFor({
+      base,
+      modules: new Set(),
+      can: () => false,
+      frontline: false,
+      approver: false,
+      seeSettings: true,
+      t: (k) => k,
+    });
+    const soon = (m: NavModel) =>
+      m.entries.filter((e) => e.kind === "soon").map((e) => [e.key, e.label]);
+    expect(soon(shapeNav(items, groupLabels))).toEqual([]);
+    expect(soon(shapeNav(items, groupLabels, { soon: true }))).toEqual([
+      ["guests", "groups.guests"],
+      ["spa", "groups.spa"],
+      ["marketing", "groups.marketing"],
+    ]);
+    // Soon entries are not pages: never in the flat list (jump box, More, phone tabs).
+    expect(
+      flattenNav(shapeNav(items, groupLabels, { soon: true })).map((i) => rel(i.href)),
+    ).toEqual(["/", "/today", "/actions", "/settings"]);
+  });
+
+  it("gives HACCP, suppliers, labour and pay their own entries without lighting two items", () => {
+    const perms = new Set(["food_safety.record", "stock.manage", "rota.manage", "pay.manage"]);
+    const model = shapeNav(
+      navItemsFor({
+        base,
+        modules: new Set(["food_safety", "stock", "rota", "staff", "hr_pay"]),
+        can: (p) => perms.has(p),
+        frontline: false,
+        approver: false,
+        seeSettings: true,
+        t: (k) => k,
+      }),
+      groupLabels,
+    );
+    const flat = flattenNav(model);
+    const hrefs = flat.map((i) => rel(i.href));
+    expect(hrefs).toEqual(
+      expect.arrayContaining([
+        "/food-safety/haccp",
+        "/food-safety/suppliers",
+        "/rota/planning",
+        "/staff/pay",
+      ]),
+    );
+    expect(hrefs).not.toContain("/stock/suppliers");
+    const finance = model.entries.find((e) => e.key === "finance");
+    expect(finance?.kind === "group" && labels(finance.items)).toEqual(["labour", "pay"]);
+    for (const path of [
+      "/food-safety/haccp",
+      "/food-safety/suppliers/abc",
+      "/rota/planning",
+      "/staff/pay",
+      "/food-safety/equipment",
+      "/rota",
+    ]) {
+      const lit = flat.filter((i) => isNavItemActive(i, base + path));
+      expect(lit.length, path).toBe(1);
+    }
+  });
+
+  it("renders a group with one page as a link (Restaurant and Events make F&B a group)", () => {
     const model = build(FIXTURES["(c) events on, no events permission"].fixture);
     expect(model.entries.map((e) => (e.kind === "link" ? rel(e.item.href) : e.key))).toEqual([
       "/today",
       "/actions",
+      "fnb",
       "people",
-      "/events",
     ]);
   });
 
@@ -289,17 +412,16 @@ describe("navigation model", () => {
 
   it("hides empty groups", () => {
     const model = build(FIXTURES["(f) no optional modules (core only)"].fixture);
-    expect(model.entries.filter((e) => e.kind === "group")).toEqual([]);
-    expect(model.entries.map((e) => e.kind === "link" && rel(e.item.href))).toEqual([
+    expect(model.entries.map((e) => (e.kind === "link" ? rel(e.item.href) : e.key))).toEqual([
       "/today",
-      "/actions",
+      "operations",
     ]);
     const staff = build(FIXTURES["(b) frontline staff with a few modules"].fixture);
-    expect(staff.entries.map((e) => (e.kind === "group" ? e.key : rel(e.item.href)))).toEqual([
+    expect(staff.entries.map((e) => (e.kind === "link" ? rel(e.item.href) : e.key))).toEqual([
       "briefing",
       "operations",
-      "people",
       "fnb",
+      "people",
     ]);
   });
 
@@ -313,22 +435,20 @@ describe("navigation model", () => {
 
   it("gives no badge for zero approvals", () => {
     const model = build({ ...everythingFixture(), approvalsBadge: 0 });
-    expect(model.singles.find((i) => i.label === "approvals")?.badge).toBeUndefined();
+    expect(flattenNav(model).find((i) => i.label === "approvals")?.badge).toBeUndefined();
   });
 
   it("marks Approvals for the streamed count when no count is given, and only then", () => {
     const live = build({ ...everythingFixture(), approvalsBadge: undefined });
-    expect(live.singles.find((i) => i.label === "approvals")?.liveBadge).toBe("approvals");
+    expect(flattenNav(live).find((i) => i.label === "approvals")?.liveBadge).toBe("approvals");
     const fixed = build({ ...everythingFixture(), approvalsBadge: 3 });
-    expect(fixed.singles.find((i) => i.label === "approvals")?.liveBadge).toBeUndefined();
+    expect(flattenNav(fixed).find((i) => i.label === "approvals")?.liveBadge).toBeUndefined();
   });
 
   it("shows Reports whenever the person has a report in the Reports hub", () => {
     const shift = { ...everythingFixture(), perms: ["time.manage"] };
-    expect(labels(flattenNav(build({ ...shift, reports: true })))).toContain("reports");
-    expect(labels(flattenNav(build({ ...everythingFixture(), reports: false })))).not.toContain(
-      "reports",
-    );
+    expect(hrefsOf(build({ ...shift, reports: true }))).toContain("/reports");
+    expect(hrefsOf(build({ ...everythingFixture(), reports: false }))).not.toContain("/reports");
   });
 
   it("keeps the permission conditions on modules", () => {

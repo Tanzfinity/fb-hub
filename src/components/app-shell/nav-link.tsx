@@ -39,6 +39,18 @@ import {
   Sparkles,
   Network,
   CalendarClock,
+  ConciergeBell,
+  Flower2,
+  PoundSterling,
+  Target,
+  TrendingUp,
+  Utensils,
+  ChefHat,
+  Wine,
+  Truck,
+  PiggyBank,
+  Banknote,
+  FileCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isNavItemActive } from "./nav-model";
@@ -84,6 +96,19 @@ const ICONS: Record<string, LucideIcon> = {
   fnb: UtensilsCrossed,
   rooms: Hotel,
   safety: ShieldCheck,
+  guests: ConciergeBell,
+  spa: Flower2,
+  finance: PoundSterling,
+  marketing: Target,
+  intelligence: TrendingUp,
+  // Food & Beverage, Finance and Safety pages
+  restaurant: Utensils,
+  kitchen: ChefHat,
+  bar: Wine,
+  suppliers: Truck,
+  labour: PiggyBank,
+  pay: Banknote,
+  haccp: FileCheck,
 };
 
 export type NavItem = {

@@ -4,7 +4,7 @@ import { ItemCount } from "./live-badge";
 
 import { useEffect, useId, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Sparkles } from "lucide-react";
 import Link from "@/components/ui/link";
 import { Logo } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
@@ -17,6 +17,11 @@ export type SidebarLabels = {
   main: string;
   /** "(opens in a new tab)", read after Help. */
   newTab: string;
+  /** The tag on a domain with no module yet ("Soon"). */
+  soon: string;
+  /** The Assistant card's title and button. */
+  assistantTitle: string;
+  assistantCta: string;
 };
 
 const ROW =
@@ -148,6 +153,13 @@ export function Sidebar({
     if (current && !open.has(current)) setOpen(new Set([...open, current]));
   }
   const { scroller, content, cues } = useScrollCues();
+  // The compact Assistant card shows only when the Assistant is in this person's menu.
+  const assistant = [
+    ...model.pinned,
+    ...model.entries.flatMap((e) =>
+      e.kind === "group" ? e.items : e.kind === "link" ? [e.item] : [],
+    ),
+  ].find((i) => i.icon === "assistant");
   const toggle = (key: NavGroupKey) =>
     setOpen((o) => {
       const next = new Set(o);
@@ -158,7 +170,7 @@ export function Sidebar({
   return (
     <div
       data-sidebar
-      className="bg-sidebar crystal-glass crystal-glass-right text-sidebar-foreground sticky top-0 hidden h-dvh w-[262px] shrink-0 flex-col self-start [--ring:var(--accent)] xl:flex print:hidden"
+      className="bg-sidebar crystal-glass crystal-panel text-sidebar-foreground sticky top-3 my-3 ml-3 hidden h-[calc(100dvh-1.5rem)] w-[262px] shrink-0 flex-col self-start overflow-hidden rounded-3xl [--ring:var(--accent)] xl:flex print:hidden"
     >
       <div className="px-6 pt-4 pb-3">
         <Link href={home} className="inline-flex rounded-md">
@@ -179,6 +191,20 @@ export function Sidebar({
                 </li>
               ))}
               {model.entries.map((entry) => {
+                if (entry.kind === "soon")
+                  return (
+                    <li
+                      key={entry.key}
+                      data-soon
+                      className={cn(ROW, "text-sidebar-muted font-medium")}
+                    >
+                      <NavIcon name={entry.icon} className="size-5 shrink-0" />
+                      <span className="min-w-0 flex-1">{entry.label}</span>
+                      <span className="border-sidebar-foreground/25 shrink-0 rounded-md border px-1.5 py-0.5 text-[11px] font-semibold">
+                        {labels.soon}
+                      </span>
+                    </li>
+                  );
                 if (entry.kind === "link")
                   return (
                     <li key={entry.item.href}>
@@ -226,6 +252,28 @@ export function Sidebar({
           <ScrollCue edge="top" visible={cues.top} />
           <ScrollCue edge="bottom" visible={cues.bottom} />
         </div>
+        {assistant ? (
+          <div
+            data-sidebar-assistant
+            className="border-ai-edge bg-ai-surface text-foreground mx-3 mb-2 rounded-2xl border px-3 pt-2.5 pb-3 shadow-lg"
+          >
+            <p className="flex items-center gap-2 text-sm font-bold">
+              <span
+                aria-hidden
+                className="bg-surface text-accent-text flex size-7 shrink-0 items-center justify-center rounded-full shadow-[0_0_10px_var(--accent)]"
+              >
+                <Sparkles className="size-4" />
+              </span>
+              {labels.assistantTitle}
+            </p>
+            <Link
+              href={assistant.href}
+              className="gloss-ink bg-ink text-ink-foreground mt-2 flex min-h-9 items-center justify-center rounded-full text-sm font-bold"
+            >
+              {labels.assistantCta}
+            </Link>
+          </div>
+        ) : null}
         <div data-sidebar-foot className="border-sidebar-foreground/15 border-t px-3 pt-1.5">
           <ul className="flex flex-col gap-0.5">
             {model.footer.map((item) => (

@@ -8,13 +8,27 @@ import type { NavItem } from "./nav-link";
  * Hiding links is a convenience; server code and RLS enforce access.
  */
 
-export type NavGroupKey = "briefing" | "operations" | "people" | "fnb" | "rooms" | "safety";
+export type NavGroupKey =
+  | "briefing"
+  | "operations"
+  | "guests"
+  | "fnb"
+  | "rooms"
+  | "spa"
+  | "people"
+  | "finance"
+  | "safety"
+  | "maintenance"
+  | "marketing"
+  | "intelligence";
 /** "single": a page of its own after the groups (Tasks, Approvals, Reports). */
 export type NavPlacement = "pinned" | NavGroupKey | "single" | "footer";
 export type PlacedItem = NavItem & { placement: NavPlacement; external?: boolean };
 export type NavEntry =
   | { kind: "link"; key: NavGroupKey; item: NavItem }
-  | { kind: "group"; key: NavGroupKey; label: string; icon: string; items: NavItem[] };
+  | { kind: "group"; key: NavGroupKey; label: string; icon: string; items: NavItem[] }
+  /** A domain with no module yet, shown to managers as "Soon" (not a link). */
+  | { kind: "soon"; key: NavGroupKey; label: string; icon: string };
 export type NavModel = {
   pinned: NavItem[];
   entries: NavEntry[];
@@ -22,22 +36,46 @@ export type NavModel = {
   footer: NavItem[];
 };
 
+/** The hospitality domains in menu order (owner, 11/12/2026, from the Amethyst reference). */
 export const NAV_GROUPS: readonly NavGroupKey[] = [
   "briefing",
   "operations",
-  "people",
+  "guests",
   "fnb",
   "rooms",
+  "spa",
+  "people",
+  "finance",
   "safety",
+  "maintenance",
+  "marketing",
+  "intelligence",
 ];
+
+/** Domains whose one page is shown under the domain's own name (Rooms & Housekeeping, …). */
+const NAMED_LINKS: ReadonlySet<NavGroupKey> = new Set([
+  "rooms",
+  "finance",
+  "maintenance",
+  "intelligence",
+]);
+
+/** Domains with no module yet: listed as "Soon" for people who manage the business. */
+export const SOON_GROUPS: ReadonlySet<NavGroupKey> = new Set(["guests", "spa", "marketing"]);
 
 const GROUP_ICONS: Record<NavGroupKey, string> = {
   briefing: "briefing",
   operations: "operations",
-  people: "people",
+  guests: "guests",
   fnb: "fnb",
   rooms: "rooms",
+  spa: "spa",
+  people: "people",
+  finance: "finance",
   safety: "safety",
+  maintenance: "maintenance",
+  marketing: "marketing",
+  intelligence: "intelligence",
 };
 
 const under = (pathname: string, prefix: string) =>
@@ -94,6 +132,8 @@ export function navItemsFor(input: {
     add("operations", { href: `${base}/checklists`, label: t("checklists"), icon: "checklists" });
   if (m.has("handovers"))
     add("operations", { href: `${base}/handovers`, label: t("handovers"), icon: "handovers" });
+  if (m.has("tasks"))
+    add("operations", { href: `${base}/tasks`, label: t("tasks"), icon: "tasks" });
   if (m.has("incidents"))
     add("operations", {
       href: `${base}/issues`,
@@ -102,6 +142,15 @@ export function navItemsFor(input: {
     });
   // The Action Centre is core: always there.
   add("operations", { href: `${base}/actions`, label: t("actions"), icon: "actions" });
+  if (input.approver)
+    add("operations", {
+      href: `${base}/approvals`,
+      label: t("approvals"),
+      icon: "approvals",
+      badge: input.approvalsBadge || undefined,
+      // Without a fixed count, the layout's count fills it in once it arrives.
+      ...(input.approvalsBadge === undefined ? { liveBadge: "approvals" as const } : {}),
+    });
   // One workspace page per department the person can open (core: no module).
   if (input.departments)
     add("operations", {
@@ -116,13 +165,72 @@ export function navItemsFor(input: {
       icon: "sops",
     });
 
-  // People
+  // Food & Beverage: the Restaurant, Kitchen and Bar pages gather what the modules already record.
+  const foodSafety =
+    m.has("food_safety") && (can("food_safety.record") || can("food_safety.manage"));
+  const stock = m.has("stock") && (can("stock.count") || can("stock.manage"));
+  if (m.has("daily_operations") || m.has("allergens") || m.has("events") || m.has("rota"))
+    add("fnb", { href: `${base}/restaurant`, label: t("restaurant"), icon: "restaurant" });
+  if (foodSafety || m.has("allergens") || stock)
+    add("fnb", { href: `${base}/kitchen`, label: t("kitchen"), icon: "kitchen" });
+  // Every member of a business with Events on: people with no events permission only see the
+  // function sheets shared with them (the list is filtered by the database).
+  if (m.has("events"))
+    add("fnb", {
+      href: `${base}/events`,
+      label: t("events"),
+      icon: "events",
+    });
+  if (stock || m.has("daily_operations"))
+    add("fnb", { href: `${base}/bar`, label: t("bar"), icon: "bar" });
+  if (m.has("allergens"))
+    add("fnb", {
+      href: `${base}/allergens`,
+      label: t("allergens"),
+      icon: "allergens",
+    });
+  // Approved suppliers live with the HACCP records; without Food safety, the stock suppliers.
+  const suppliers = foodSafety
+    ? `${base}/food-safety/suppliers`
+    : m.has("stock") && can("stock.manage")
+      ? `${base}/stock/suppliers`
+      : null;
+  if (stock)
+    add("fnb", {
+      href: `${base}/stock`,
+      label: t("stock"),
+      icon: "stock",
+      ...(suppliers === `${base}/stock/suppliers` ? { exclude: [suppliers] } : {}),
+    });
+  if (suppliers) add("fnb", { href: suppliers, label: t("suppliers"), icon: "suppliers" });
+
+  // Rooms & Housekeeping
+  if (
+    m.has("housekeeping") &&
+    (can("housekeeping.view") ||
+      can("housekeeping.clean") ||
+      can("housekeeping.inspect") ||
+      can("housekeeping.manage"))
+  )
+    add("rooms", {
+      href: `${base}/housekeeping`,
+      label: t("housekeeping"),
+      icon: "housekeeping",
+    });
+
+  // People & Workforce
+  const planning = m.has("rota") && can("rota.manage");
+  const pay = m.has("staff") && m.has("hr_pay") && can("pay.manage");
   if (m.has("rota"))
     add("people", {
       href: `${base}/rota`,
       label: t("rota"),
       icon: "rota",
-      exclude: [`${base}/rota/timesheets`, `${base}/rota/clocking`],
+      exclude: [
+        `${base}/rota/timesheets`,
+        `${base}/rota/clocking`,
+        ...(planning ? [`${base}/rota/planning`] : []),
+      ],
     });
   // Everyone on the rota asks for leave and sets unavailability on their own requests page.
   if (m.has("rota"))
@@ -141,49 +249,13 @@ export function navItemsFor(input: {
       href: `${base}/staff`,
       label: t("staff"),
       icon: "staff",
+      ...(pay ? { exclude: [`${base}/staff/pay`] } : {}),
     });
 
-  // F&B
-  if (m.has("allergens"))
-    add("fnb", {
-      href: `${base}/allergens`,
-      label: t("allergens"),
-      icon: "allergens",
-    });
-  if (m.has("stock") && (can("stock.count") || can("stock.manage")))
-    add("fnb", {
-      href: `${base}/stock`,
-      label: t("stock"),
-      icon: "stock",
-    });
-  // Every member of a business with Events on: people with no events permission only see the
-  // function sheets shared with them (the list is filtered by the database).
-  if (m.has("events"))
-    add("fnb", {
-      href: `${base}/events`,
-      label: t("events"),
-      icon: "events",
-    });
-
-  // Rooms
-  if (
-    m.has("housekeeping") &&
-    (can("housekeeping.view") ||
-      can("housekeeping.clean") ||
-      can("housekeeping.inspect") ||
-      can("housekeeping.manage"))
-  )
-    add("rooms", {
-      href: `${base}/housekeeping`,
-      label: t("housekeeping"),
-      icon: "housekeeping",
-    });
-  if (m.has("maintenance"))
-    add("rooms", {
-      href: `${base}/maintenance`,
-      label: t("maintenance"),
-      icon: "maintenance",
-    });
+  // Finance & Commercial: labour budgets and pay rates (existing pages, gathered here).
+  if (planning)
+    add("finance", { href: `${base}/rota/planning`, label: t("labour"), icon: "labour" });
+  if (pay) add("finance", { href: `${base}/staff/pay`, label: t("pay"), icon: "pay" });
 
   // Safety & Compliance
   if (m.has("food_safety"))
@@ -191,7 +263,12 @@ export function navItemsFor(input: {
       href: `${base}/food-safety`,
       label: t("foodSafety"),
       icon: "foodSafety",
+      exclude: foodSafety
+        ? [`${base}/food-safety/haccp`, `${base}/food-safety/suppliers`]
+        : undefined,
     });
+  if (foodSafety)
+    add("safety", { href: `${base}/food-safety/haccp`, label: t("haccp"), icon: "haccp" });
   if (m.has("audits") && (can("audits.conduct") || can("audits.manage")))
     add("safety", {
       href: `${base}/audits`,
@@ -199,19 +276,17 @@ export function navItemsFor(input: {
       icon: "audits",
     });
 
-  // Single pages after the groups
-  if (m.has("tasks")) add("single", { href: `${base}/tasks`, label: t("tasks"), icon: "tasks" });
-  if (input.approver)
-    add("single", {
-      href: `${base}/approvals`,
-      label: t("approvals"),
-      icon: "approvals",
-      badge: input.approvalsBadge || undefined,
-      // Without a fixed count, the layout's count fills it in once it arrives.
-      ...(input.approvalsBadge === undefined ? { liveBadge: "approvals" as const } : {}),
+  // Maintenance & Facilities
+  if (m.has("maintenance"))
+    add("maintenance", {
+      href: `${base}/maintenance`,
+      label: t("maintenance"),
+      icon: "maintenance",
     });
+
+  // Intelligence & Reports
   if (input.reports ?? (m.has("reporting") && can("reports.view")))
-    add("single", {
+    add("intelligence", {
       href: `${base}/reports`,
       label: t("reports"),
       icon: "reports",
@@ -243,14 +318,26 @@ function strip(item: PlacedItem): NavItem {
 }
 
 /**
- * Overview, then the groups in a fixed order (empty groups left out, one-page groups
- * become plain links), then the single pages, then the foot.
+ * Overview, then the domains in a fixed order: empty domains are left out (or listed as "Soon"
+ * when `soon` is set and the domain has no module yet), a domain with one page becomes a plain
+ * link (under the domain's name for Rooms, Finance, Maintenance and Reports), then the foot.
  */
-export function shapeNav(items: PlacedItem[], groupLabels: Record<NavGroupKey, string>): NavModel {
+export function shapeNav(
+  items: PlacedItem[],
+  groupLabels: Record<NavGroupKey, string>,
+  opts?: { soon?: boolean },
+): NavModel {
   const entries: NavEntry[] = [];
   for (const key of NAV_GROUPS) {
     const inGroup = items.filter((i) => i.placement === key).map(strip);
-    if (inGroup.length === 1) entries.push({ kind: "link", key, item: inGroup[0] });
+    if (inGroup.length === 1)
+      entries.push({
+        kind: "link",
+        key,
+        item: NAMED_LINKS.has(key)
+          ? { ...inGroup[0], label: groupLabels[key], icon: GROUP_ICONS[key] }
+          : inGroup[0],
+      });
     else if (inGroup.length > 1)
       entries.push({
         kind: "group",
@@ -259,6 +346,8 @@ export function shapeNav(items: PlacedItem[], groupLabels: Record<NavGroupKey, s
         icon: GROUP_ICONS[key],
         items: inGroup,
       });
+    else if (opts?.soon && SOON_GROUPS.has(key))
+      entries.push({ kind: "soon", key, label: groupLabels[key], icon: GROUP_ICONS[key] });
   }
   return {
     pinned: items.filter((i) => i.placement === "pinned").map(strip),
@@ -280,7 +369,9 @@ export function activeGroup(model: NavModel, pathname: string): NavGroupKey | nu
 export function flattenNav(model: NavModel, opts?: { includeExternal?: boolean }): NavItem[] {
   const all = [
     ...model.pinned,
-    ...model.entries.flatMap((e) => (e.kind === "link" ? [e.item] : e.items)),
+    ...model.entries.flatMap((e) =>
+      e.kind === "link" ? [e.item] : e.kind === "group" ? e.items : [],
+    ),
     ...model.singles,
     ...model.footer,
   ];

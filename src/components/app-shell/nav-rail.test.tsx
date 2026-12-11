@@ -43,8 +43,11 @@ describe("NavRail", () => {
     for (const [i, g] of groups.entries()) {
       expect(buttons[i]).toContain('aria-haspopup="dialog"');
       expect(buttons[i]).toContain('aria-expanded="false"');
-      expect(buttons[i]).toContain(`<span class="sr-only">${g.label.replace("&", "&amp;")}</span>`);
+      expect(buttons[i]).toContain(`<span class="sr-only">${g.label.replace("&", "&amp;")}`);
     }
+    // Approvals sits in Operations: its count shows on the closed group's icon, in words too.
+    const operations = buttons[groups.findIndex((g) => g.key === "operations")];
+    expect(operations).toContain('<span class="sr-only"> (13)</span>');
     // The group holding the current page is lit and says so.
     const people = buttons[groups.findIndex((g) => g.key === "people")];
     expect(people).toContain('aria-current="true"');
@@ -61,7 +64,7 @@ describe("NavRail", () => {
     ];
     for (const item of direct) {
       expect(markup).toContain(`href="${item.href}"`);
-      expect(markup).toContain(`<span class="sr-only">${item.label}`);
+      expect(markup).toContain(`<span class="sr-only">${item.label.replace("&", "&amp;")}`);
     }
     expect(markup).toContain('<span class="sr-only"> (13)</span>');
   });

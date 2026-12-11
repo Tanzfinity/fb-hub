@@ -146,11 +146,15 @@ export async function DashboardHeader({ ctx }: { ctx: DashCtx }) {
         </div>
       </div>
 
-      <div className="text-sidebar-foreground hidden min-h-[190px] min-w-0 flex-col items-start gap-4 [--ring:var(--accent)] md:flex lg:flex-row lg:justify-between">
+      {/* A rounded crystal card: the chosen scene behind a glass sheen, rim and drop shadow. */}
+      <div
+        data-overview-hero
+        className="text-sidebar-foreground bg-sidebar crystal-panel relative isolate hidden min-h-[190px] min-w-0 flex-col items-start gap-4 overflow-hidden rounded-[26px] px-9 py-8 [--ring:var(--accent)] md:flex lg:flex-row lg:justify-between"
+      >
         <div
           aria-hidden="true"
           data-header-background="wide"
-          className="pointer-events-none absolute -top-8 -left-8 -z-10 hidden h-[300px] w-[calc(100%+4rem)] bg-cover bg-center md:block print:hidden"
+          className="pointer-events-none absolute inset-0 -z-10 hidden bg-cover bg-center md:block print:hidden"
           style={{
             backgroundImage: headerBackgroundImage(
               background.selected,
@@ -159,6 +163,7 @@ export async function DashboardHeader({ ctx }: { ctx: DashCtx }) {
             ),
           }}
         />
+        <div aria-hidden className="crystal-glass pointer-events-none absolute inset-0 -z-10" />
         <div className="flex min-w-0 flex-col gap-1.5 pt-2">
           <h1 className="text-[30px] leading-tight font-semibold tracking-[-0.025em] xl:text-[38px]">
             {greeting}

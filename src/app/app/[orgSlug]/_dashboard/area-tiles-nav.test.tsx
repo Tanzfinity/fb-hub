@@ -27,8 +27,11 @@ describe("AreaTilesNav", () => {
     const labels = [...html.matchAll(/<\/span>([^<]+)<\/a>/g)].map((m) => m[1]);
     expect(labels).toEqual(["Rooms", "F&amp;B", "People", "Safety"]);
     for (const key of ["rooms", "fnb", "people", "safety"]) {
-      const entry = model.entries.find((e) => e.key === key)!;
-      const href = entry.kind === "link" ? entry.item.href : entry.items[0].href;
+      // The Rooms tile falls back to Maintenance where Housekeeping is off.
+      const entry = (model.entries.find((e) => e.key === key) ??
+        model.entries.find((e) => key === "rooms" && e.key === "maintenance"))!;
+      const href =
+        entry.kind === "link" ? entry.item.href : entry.kind === "group" ? entry.items[0].href : "";
       expect(html).toMatch(new RegExp(`data-tile="${key}"><a[^>]* href="${href}"`));
     }
     expect(html).not.toMatch(/data-slot="stat-value"/);

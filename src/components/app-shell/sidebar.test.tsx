@@ -1,24 +1,32 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { Sidebar } from "./sidebar";
-import { testNavModel as model } from "./test-nav-model";
+import { buildNavFixture, NAV_FIXTURES, testNavModel as model } from "./test-nav-model";
 
 let pathname = "/app/x/rota";
 vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
 
 const LONG_NAME = "Alexandra Constantinescu-Whitfield-Montgomery of Oakmere";
-const html = () =>
+const LABELS = {
+  main: "Main",
+  newTab: "(opens in a new tab)",
+  soon: "Soon",
+  assistantTitle: "Manager Assistant AI",
+  assistantCta: "Open Assistant",
+};
+const html = (m = model) =>
   renderToStaticMarkup(
     <Sidebar
-      model={model}
+      model={m}
       home="/app/x"
       person={{ name: LONG_NAME, role: "Duty Manager", initials: "AC" }}
-      labels={{ main: "Main", newTab: "(opens in a new tab)" }}
+      labels={LABELS}
     />,
   );
 
 /** The <button> whose text includes this label. */
-function buttonFor(markup: string, label: string) {
+function buttonFor(markup: string, raw: string) {
+  const label = raw.replace("&", "&amp;");
   return (
     markup.match(
       new RegExp(`<button[^>]*>(?:(?!</button>).)*>${label}<(?:(?!</button>).)*</button>`),
@@ -43,7 +51,6 @@ describe("Sidebar", () => {
     expect(root).toMatch(/\bhidden\b/);
     expect(root).toContain("xl:flex");
     expect(root).toContain("sticky");
-    expect(root).toContain("h-dvh");
   });
 
   it("shows the brand: the current mark and Taventra Hub, with Hub in turquoise", () => {
@@ -58,12 +65,12 @@ describe("Sidebar", () => {
     expect(markup.match(/<nav [^>]*aria-label="Main"/g)).toHaveLength(1);
     const order = [
       "overview",
-      ...model.entries.map((e) => (e.kind === "group" ? e.label : e.item.label)),
+      ...model.entries.map((e) => (e.kind === "link" ? e.item.label : e.label)),
       ...model.singles.map((i) => i.label),
     ];
     let at = -1;
     for (const label of order) {
-      const next = markup.indexOf(`>${label}<`, at + 1);
+      const next = markup.indexOf(`>${label.replace("&", "&amp;")}<`, at + 1);
       expect(next, label).toBeGreaterThan(at);
       at = next;
     }
@@ -129,7 +136,7 @@ describe("Sidebar", () => {
     try {
       const markup = html();
       expect(buttonFor(markup, "Operations")).toContain('aria-expanded="true"');
-      expect(buttonFor(markup, "People")).toContain('aria-expanded="false"');
+      expect(buttonFor(markup, "People & Workforce")).toContain('aria-expanded="false"');
     } finally {
       pathname = "/app/x/rota";
     }
@@ -165,5 +172,38 @@ describe("Sidebar", () => {
       expect(cue).toContain("from-sidebar");
       expect(cue).toContain("motion-reduce:transition-none");
     }
+  });
+
+  it("floats as a rounded crystal panel inside the page margin", () => {
+    const root = html().match(/^<div[^>]*>/)?.[0] ?? "";
+    expect(root).toContain("rounded-3xl");
+    expect(root).toContain("overflow-hidden");
+    expect(root).toContain("top-3");
+    expect(root).toContain("h-[calc(100dvh-1.5rem)]");
+  });
+
+  it("shows domains with no module yet as a row marked Soon, not a link or button", () => {
+    const owner = buildNavFixture(NAV_FIXTURES["(a) everything on, owner"], undefined, {
+      soon: true,
+    });
+    const markup = html(owner);
+    const row = markup.match(/<li data-soon[^>]*>(?:(?!<\/li>).)*<\/li>/)?.[0] ?? "";
+    expect(row).toContain("Guests &amp; Front Office");
+    expect(row).toContain(">Soon<");
+    expect(row).not.toMatch(/<a |<button/);
+    expect(markup.match(/<li data-soon/g)).toHaveLength(3);
+  });
+
+  it("puts a compact Manager Assistant card above the foot when the assistant is in the menu", () => {
+    const owner = buildNavFixture(NAV_FIXTURES["(a) everything on, owner"]);
+    const markup = html(owner);
+    const card = markup.match(/<div data-sidebar-assistant[^>]*>.*?<\/a><\/div>/)?.[0] ?? "";
+    expect(card).toContain("Manager Assistant AI");
+    expect(card).toMatch(/<a [^>]*href="\/app\/x\/assistant"[^>]*>Open Assistant<\/a>/);
+    expect(markup.indexOf("data-sidebar-assistant")).toBeLessThan(
+      markup.indexOf("data-sidebar-foot"),
+    );
+    const plain = buildNavFixture({ ...NAV_FIXTURES["(a) everything on, owner"], modules: [] });
+    expect(html(plain)).not.toContain("data-sidebar-assistant");
   });
 });

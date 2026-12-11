@@ -26,7 +26,7 @@ export function moreSections(
     ...model.entries.map((e) => ({
       key: e.key,
       label: groupLabels[e.key],
-      items: e.kind === "link" ? [e.item] : e.items,
+      items: e.kind === "link" ? [e.item] : e.kind === "group" ? e.items : [],
     })),
     { key: "single", items: model.singles },
     { key: "footer", items: model.footer },

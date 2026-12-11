@@ -5,12 +5,18 @@ import { filterPages } from "./jump-filter";
 import { filterMoreSections, jumpPages, moreSections } from "./more-sections";
 
 const LABELS: Record<NavGroupKey, string> = {
-  briefing: "Briefing",
+  briefing: "Daily Briefing",
   operations: "Operations",
-  people: "People",
-  fnb: "F&B",
-  rooms: "Rooms",
+  guests: "Guests & Front Office",
+  fnb: "Food & Beverage",
+  rooms: "Rooms & Housekeeping",
+  spa: "Spa & Wellness",
+  people: "People & Workforce",
+  finance: "Finance & Commercial",
   safety: "Safety & Compliance",
+  maintenance: "Maintenance & Facilities",
+  marketing: "Marketing",
+  intelligence: "Intelligence & Reports",
 };
 const hrefs = (items: { href: string }[]) => items.map((i) => i.href);
 
@@ -35,7 +41,7 @@ describe("moreSections", () => {
         const section = sections.find((s) => s.key === entry.key);
         expect(section?.label).toBe(LABELS[entry.key]);
         expect(hrefs(section?.items ?? [])).toEqual(
-          hrefs(entry.kind === "link" ? [entry.item] : entry.items),
+          hrefs(entry.kind === "link" ? [entry.item] : entry.kind === "group" ? entry.items : []),
         );
       }
       // No empty sections, and only groups carry a heading.
@@ -97,6 +103,8 @@ describe("jumpPages", () => {
 
   it("gives a one-page group's page its group's name", () => {
     const model = buildNavFixture(NAV_FIXTURES["(a) everything on, owner"], LABELS);
-    expect(hrefs(filterPages(jumpPages(model, LABELS), "rooms"))).toEqual(["/app/x/maintenance"]);
+    expect(hrefs(filterPages(jumpPages(model, LABELS), "facilities"))).toEqual([
+      "/app/x/maintenance",
+    ]);
   });
 });
