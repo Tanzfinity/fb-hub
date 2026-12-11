@@ -37,3 +37,15 @@ export const categoryAreas: Record<RegCategory, readonly NavGroupKey[]> = {
 
 export const DOC_TYPES = ["legislation", "guidance", "standard", "announcement"] as const;
 export type DocType = (typeof DOC_TYPES)[number];
+
+/** The app areas an item can be routed to (the areas with a dashboard). */
+export const REG_AREAS = [
+  "operations",
+  "fnb",
+  "rooms",
+  "people",
+  "finance",
+  "safety",
+  "maintenance",
+  "intelligence",
+] as const satisfies readonly NavGroupKey[];

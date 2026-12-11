@@ -10,7 +10,11 @@ import { ForbiddenError } from "@/core/permissions";
 import { listMyProperties } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, formatDateTime } from "@/core/time";
-import { isRegCategory } from "@/modules/regulatory/categories";
+import { categoryAreas, isRegCategory } from "@/modules/regulatory/categories";
+import { AssessForm } from "@/modules/regulatory/components/assess-form";
+import { ControlPicker } from "@/modules/regulatory/components/control-picker";
+import { ObligationForm } from "@/modules/regulatory/components/obligation-form";
+import { loadControlLinks, loadControlOptions } from "@/modules/regulatory/controls";
 import { Reader } from "@/modules/regulatory/components/reader";
 import { loadItem, loadObligations } from "@/modules/regulatory/items";
 import { officialLink } from "@/modules/regulatory/links";
@@ -54,6 +58,17 @@ export default async function RegulatoryItemPage({
   }
   const [detail, obligations, properties] = loaded;
   if (!detail) notFound();
+  const assess = can(ws, "regulatory.assess");
+  const [controlOptions, controlLinks] =
+    obligations.length > 0
+      ? await Promise.all([
+          loadControlOptions(ws),
+          loadControlLinks(
+            ws,
+            obligations.map((o) => o.id),
+          ),
+        ]).catch(() => [null, null] as const)
+      : [null, null];
   const { item } = detail;
   const firstCategory = item.categories.find(isRegCategory);
   const back = firstCategory
@@ -158,6 +173,24 @@ export default async function RegulatoryItemPage({
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Panel title={t("item.assessmentTitle")}>
+          {assess ? (
+            item.status === "verified" ? (
+              <details className="border-border rounded-md border p-3">
+                <summary className="min-h-11 cursor-pointer content-center font-semibold">
+                  {t("assess.title")}
+                </summary>
+                <p className="text-muted-foreground my-2 text-sm">{t("assess.hint")}</p>
+                <AssessForm
+                  orgSlug={ws.organisation.slug}
+                  itemId={item.id}
+                  properties={properties}
+                  defaultAreas={firstCategory ? categoryAreas[firstCategory] : []}
+                />
+              </details>
+            ) : (
+              <p className="text-muted-foreground text-sm">{t("assess.notVerifiedYet")}</p>
+            )
+          ) : null}
           {detail.assessments.length === 0 ? (
             <Empty>{t("item.noAssessment")}</Empty>
           ) : (
@@ -183,10 +216,13 @@ export default async function RegulatoryItemPage({
           {obligations.length === 0 ? (
             <Empty>{t("item.noObligations")}</Empty>
           ) : (
-            <ul className="flex flex-col gap-2 text-sm">
+            <ul className="flex flex-col gap-4 text-sm">
               {obligations.map((o) => (
-                <li key={o.id} className="flex flex-col gap-1">
-                  <p>{o.requirement}</p>
+                <li
+                  key={o.id}
+                  className="border-border flex flex-col gap-2 border-b pb-4 last:border-0"
+                >
+                  <p className="whitespace-pre-line">{o.requirement}</p>
                   <p className="text-muted-foreground flex flex-wrap gap-2 text-xs">
                     <Badge tone={o.status === "action_required" ? "warning" : "neutral"}>
                       {t(`workspace.obligationStatus.${o.status}`)}
@@ -195,10 +231,35 @@ export default async function RegulatoryItemPage({
                       <span>{t("workspace.reviewDue", { date: formatDate(o.review_due) })}</span>
                     ) : null}
                   </p>
+                  {controlOptions && controlLinks ? (
+                    <ControlPicker
+                      orgSlug={ws.organisation.slug}
+                      obligationId={o.id}
+                      links={controlLinks.filter((l) => l.obligationId === o.id)}
+                      options={controlOptions}
+                      canEdit={assess}
+                    />
+                  ) : null}
+                  {assess && item.status === "verified" ? (
+                    <details>
+                      <summary className="text-accent-text min-h-11 cursor-pointer content-center font-semibold">
+                        {t("obligation.editTitle")}
+                      </summary>
+                      <ObligationForm orgSlug={ws.organisation.slug} itemId={item.id} values={o} />
+                    </details>
+                  ) : null}
                 </li>
               ))}
             </ul>
           )}
+          {assess && item.status === "verified" ? (
+            <details className="border-border rounded-md border p-3">
+              <summary className="min-h-11 cursor-pointer content-center font-semibold">
+                {t("obligation.title")}
+              </summary>
+              <ObligationForm orgSlug={ws.organisation.slug} itemId={item.id} />
+            </details>
+          ) : null}
         </Panel>
         <Panel title={t("item.versionsTitle")}>
           {detail.versions.length === 0 ? (

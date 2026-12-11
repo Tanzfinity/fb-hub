@@ -66,6 +66,10 @@ export type ObligationRow = {
   status: string;
   review_due: string | null;
   responsible_role: string | null;
+  jurisdictions: string[];
+  effective_from: string | null;
+  evidence_expected: string | null;
+  review_frequency: string;
 };
 
 /** The business's obligations for an area's items (or one item), newest first. */
@@ -76,7 +80,9 @@ export async function loadObligations(
   const supabase = await createClient();
   let query = supabase
     .from("reg_obligations")
-    .select("id, item_id, requirement, status, review_due, responsible_role")
+    .select(
+      "id, item_id, requirement, status, review_due, responsible_role, jurisdictions, effective_from, evidence_expected, review_frequency",
+    )
     .eq("organisation_id", ws.organisation.id);
   if ("itemId" in scope) query = query.eq("item_id", scope.itemId);
   const { data, error } = await query

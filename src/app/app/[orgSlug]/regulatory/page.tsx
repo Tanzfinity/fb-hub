@@ -10,6 +10,7 @@ import { ForbiddenError } from "@/core/permissions";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime } from "@/core/time";
 import { AreaCard } from "@/modules/regulatory/components/area-card";
+import { MarkSeen } from "@/modules/regulatory/components/mark-seen";
 import { loadDashboard, type Dashboard } from "@/modules/regulatory/queries";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -43,7 +44,19 @@ export default async function RegulatoryPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("title")} description={t("description")} />
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        actions={
+          <Link
+            href={`${base}/settings`}
+            className="text-accent-text inline-flex min-h-11 items-center text-sm font-semibold hover:underline"
+          >
+            {t("settings.link")}
+          </Link>
+        }
+      />
+      {tab === "feed" ? <MarkSeen orgSlug={ws.organisation.slug} /> : null}
       <LinkTabs
         label={t("tabs.label")}
         tabs={TABS.map((x) => ({

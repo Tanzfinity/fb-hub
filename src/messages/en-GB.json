@@ -11079,6 +11079,85 @@
       "noMatches": "No sections match your search.",
       "official": "Read on the official site",
       "changed": "Changed in this version"
+    },
+    "optional": "optional",
+    "areas": {
+      "operations": "Operations",
+      "fnb": "Food & Beverage",
+      "rooms": "Rooms",
+      "people": "People",
+      "finance": "Finance",
+      "safety": "Safety",
+      "maintenance": "Maintenance",
+      "intelligence": "Intelligence"
+    },
+    "assess": {
+      "title": "Record your decision",
+      "hint": "Decide whether this applies to your business and what you are doing about it. Taventra does not decide this for you.",
+      "property": "Applies to",
+      "decision": "Decision",
+      "areas": "Areas it affects",
+      "notes": "Notes",
+      "save": "Save decision",
+      "notVerifiedYet": "You can record a decision once Taventra has verified this document."
+    },
+    "obligation": {
+      "title": "Add an obligation",
+      "editTitle": "Change this obligation",
+      "requirement": "What your business must do",
+      "responsible": "Who is responsible (role)",
+      "reviewFrequency": "Review",
+      "effectiveFrom": "Applies from",
+      "reviewDue": "Next review by",
+      "status": "Status",
+      "evidence": "Evidence you keep",
+      "nations": "Nations it applies in (leave empty for all)",
+      "add": "Add obligation",
+      "save": "Save changes",
+      "frequencies": {
+        "none": "No regular review",
+        "monthly": "Monthly",
+        "quarterly": "Quarterly",
+        "six_monthly": "Every six months",
+        "annual": "Every year"
+      }
+    },
+    "controls": {
+      "title": "Checks that show you meet it",
+      "none": "No checks linked yet.",
+      "add": "Link one of your checks",
+      "choose": "Choose a check",
+      "link": "Link check",
+      "unlink": "Unlink",
+      "unavailable": "A record you cannot see",
+      "kinds": {
+        "checklist_template": "Checklist",
+        "audit_template": "Audit",
+        "sop": "SOP",
+        "haccp_plan": "HACCP plan",
+        "mt_asset": "Maintenance asset",
+        "certificate_type": "Certificate",
+        "refusals_log": "Refusals log"
+      }
+    },
+    "actions": {
+      "assessed": "Decision saved.",
+      "obligationSaved": "Obligation saved.",
+      "linked": "Check linked.",
+      "unlinked": "Check unlinked.",
+      "prefsSaved": "Preferences saved."
+    },
+    "errors": {
+      "notVerified": "Taventra has not verified this document yet, so it cannot be assessed or given obligations."
+    },
+    "settings": {
+      "title": "Regulatory Intelligence preferences",
+      "description": "Choose which areas you hear about. These choices are yours only.",
+      "link": "Your preferences",
+      "categories": "Areas to hear about (none ticked: all areas)",
+      "digest": "Send me a weekly summary instead of each update",
+      "effectiveReminders": "Remind me before a change comes into force",
+      "save": "Save preferences"
     }
   }
 }
