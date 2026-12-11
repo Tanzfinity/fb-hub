@@ -73,6 +73,10 @@ Deno.serve(async (req) => {
           }),
     rpc,
     now: () => new Date(),
+    sleep: (ms: number) =>
+      new Promise<void>((resolve) =>
+        setTimeout(resolve, Math.min(ms, Math.max(0, deadline - Date.now()))),
+      ),
   }).then(
     (out) => log({ job: jobId, kind: job.kind, ...out }),
     () => log({ job: jobId, outcome: "crashed" }),

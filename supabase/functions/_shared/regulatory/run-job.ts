@@ -60,6 +60,7 @@ export type Deps = {
   ) => Promise<FetchOk | FetchError>;
   rpc: Rpc;
   now: () => Date;
+  sleep: (ms: number) => Promise<void>;
 };
 
 export type JobOutcome = {
@@ -67,13 +68,15 @@ export type JobOutcome = {
   entries: number;
   versions: number;
   skipped: number;
-  /** Legislation feed entries left out because no keyword rule matched their title. */
+  /** Feed entries left out as off-topic (no keyword rule matched) or about the regulator itself. */
   filtered: number;
   docErrors: number;
 };
 
 /** Entries sent to the database in one check (the function's own limit). */
 const MAX_ENTRIES = 200;
+/** legislation.gov.uk's robots.txt asks for five seconds between requests (Crawl-delay: 5). */
+const CRAWL_DELAYS: Record<string, number> = { "www.legislation.gov.uk": 5000 };
 const FILTERED_METHODS = new Set(["atom", "rss", "legislation_feed"]);
 /** Documents retrieved in one source check; the rest stay "needs fetch" for the next check. */
 const MAX_DOCUMENTS = 15;
@@ -319,7 +322,12 @@ async function runSource(job: Extract<ClaimedJob, { kind: "source_check" }>, dep
     p_entries: entries,
   })) as { items?: { url: string; item_id: string; needs_fetch: boolean }[] } | null;
   const due = (recorded?.items ?? []).filter((i) => i.needs_fetch).slice(0, MAX_DOCUMENTS);
+  let lastHost = new URL(job.source.feed_url).hostname;
   for (const item of due) {
+    const host = new URL(item.url).hostname;
+    const delay = CRAWL_DELAYS[host];
+    if (delay && host === lastHost) await deps.sleep(delay);
+    lastHost = host;
     const doc = await readDocument(item.url, allow, deps);
     if (!doc || isError(doc)) {
       out.docErrors += 1;

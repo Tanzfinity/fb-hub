@@ -40,7 +40,16 @@ function deps(
     if (!allow.has(new URL(url).hostname)) return { error: "blocked_host" } as FetchError;
     return pages[url] ?? ({ error: "http", status: 404 } as FetchError);
   };
-  return { deps: { fetch, rpc, now: () => new Date("2026-12-11T12:00:00Z") }, calls, fetched };
+  const slept: { url: string; ms: number }[] = [];
+  const sleep = async (ms: number) => {
+    slept.push({ url: fetched.at(-1) ?? "", ms });
+  };
+  return {
+    deps: { fetch, rpc, now: () => new Date("2026-12-11T12:00:00Z"), sleep },
+    calls,
+    fetched,
+    slept,
+  };
 }
 
 const ok = (body: string, type = "application/atom+xml"): FetchOk => ({ status: 200, type, body });
@@ -254,6 +263,42 @@ describe("runJob", () => {
     }[];
     expect(entries.map((e) => e.url)).toEqual([keep]);
     expect(d.calls.at(-1)!.args.p_detail).toMatchObject({ entries: 1, filtered: 2 });
+  });
+
+  it("waits five seconds before each legislation.gov.uk document request (its Crawl-delay)", async () => {
+    const feed = "https://www.legislation.gov.uk/new/uksi/data.feed";
+    const a = "https://www.legislation.gov.uk/uksi/2026/1301";
+    const b = "https://www.legislation.gov.uk/uksi/2026/1303";
+    const d = deps(
+      {
+        [feed]: ok(
+          atom([
+            { url: a, title: "The Tips Regulations 2026", updated: "2026-12-11T09:00:00Z" },
+            {
+              url: b,
+              title: "The Employment Tribunals Regulations 2026",
+              updated: "2026-12-11T09:00:00Z",
+            },
+          ]),
+        ),
+      },
+      {
+        reg_record_entries: (args) => ({
+          items: (args.p_entries as { url: string }[]).map((e) => ({
+            url: e.url,
+            item_id: "i",
+            is_new: true,
+            needs_fetch: true,
+          })),
+          new_items: 2,
+        }),
+      },
+    );
+    await runJob(source("legislation_feed", feed, ["www.legislation.gov.uk"]), d.deps);
+    expect(d.slept).toEqual([
+      { url: feed, ms: 5000 },
+      { url: `${a}/data.xml`, ms: 5000 },
+    ]);
   });
 
   it("reads legislation data XML for a Library document and records its pending changes", async () => {
