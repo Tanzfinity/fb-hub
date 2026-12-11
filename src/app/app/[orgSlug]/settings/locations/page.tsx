@@ -153,7 +153,7 @@ export default async function LocationsPage({
                     ) : null}
 
                     <div className="grid gap-6 md:grid-cols-2">
-                      <section className="flex flex-col gap-3">
+                      <section className="flex min-w-0 flex-col gap-3">
                         <h3 className="flex items-center gap-2 text-base font-semibold">
                           <Building2 className="text-muted-foreground size-4" aria-hidden />
                           {t("locations.departments")}
@@ -167,9 +167,9 @@ export default async function LocationsPage({
                             {locDepartments.map((d) => (
                               <li
                                 key={d.id}
-                                className="bg-background flex items-center justify-between gap-2 rounded-sm px-3 py-2"
+                                className="bg-background flex flex-wrap items-center justify-between gap-2 rounded-sm px-3 py-2"
                               >
-                                <span className="flex items-center gap-2 text-sm">
+                                <span className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
                                   <span
                                     className={`${deptClass(d.colour)} dept-swatch size-3 shrink-0 rounded-full`}
                                     aria-hidden
@@ -266,7 +266,7 @@ export default async function LocationsPage({
                         ) : null}
                       </section>
 
-                      <section className="flex flex-col gap-3">
+                      <section className="flex min-w-0 flex-col gap-3">
                         <h3 className="flex items-center gap-2 text-base font-semibold">
                           <Store className="text-muted-foreground size-4" aria-hidden />
                           {t("locations.outlets")}
@@ -283,7 +283,7 @@ export default async function LocationsPage({
                             {locOutlets.map((o) => (
                               <li
                                 key={o.id}
-                                className="bg-background flex items-center justify-between gap-2 rounded-sm px-3 py-2 text-sm"
+                                className="bg-background flex flex-wrap items-center justify-between gap-2 rounded-sm px-3 py-2 text-sm"
                               >
                                 {o.name}
                                 {editable ? (

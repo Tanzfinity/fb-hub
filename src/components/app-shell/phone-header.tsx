@@ -1,6 +1,7 @@
 import Link from "@/components/ui/link";
 import { Search } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
+import { cn } from "@/lib/utils";
 import { NotificationsLink } from "./notifications-link";
 import { RegulatoryLink } from "./regulatory-link";
 
@@ -44,7 +45,11 @@ export function PhoneHeader({
   return (
     <header
       data-phone-header
-      className="bg-sidebar crystal-glass crystal-glass-bottom text-sidebar-foreground sticky top-0 z-30 flex h-(--app-header-h) items-center gap-2 px-4 md:hidden print:hidden"
+      className={cn(
+        "bg-sidebar crystal-glass crystal-glass-bottom text-sidebar-foreground sticky top-0 z-30 flex h-(--app-header-h) items-center px-4 md:hidden print:hidden",
+        // Four round buttons and the logo need the narrower gap to fit a 360 px phone.
+        regulatory ? "gap-1" : "gap-2",
+      )}
     >
       <Link
         href={home}
