@@ -5,6 +5,8 @@ The feeds the monitor checks (spec §8). Seeded switched off by `20261213003600_
 admin runs **Test now** in Console → Regulatory and switches on the sources that pass. [V] = checked on 11/12/2026
 with the monitor's own user agent (`TaventraHub-RegulatoryMonitor/1.0`).
 
+Second batch on live (11/12/2026): Test now passed for `defra-govuk` (6 of 20 entries kept) and `govwales-announcements` (1 of 100 kept), with no errors; the owner switched both on.
+
 ## How the feeds were chosen
 
 - Most regulators do not publish a feed on their own site (hse.gov.uk, ico.org.uk, acas.org.uk,
