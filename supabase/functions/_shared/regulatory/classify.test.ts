@@ -6,6 +6,7 @@ import {
   classify,
   isNoiseTitle,
   legislationTypeOf,
+  matchesKeywordRule,
   type Nation,
 } from "./classify.ts";
 import { legislationExtent } from "./parse-legislation.ts";
@@ -141,5 +142,52 @@ describe("legislationExtent", () => {
     expect(isNoiseTitle("Official Statistics: Individuals referred")).toBe(true);
     expect(isNoiseTitle("Guidance: Data protection fining")).toBe(false);
     expect(isNoiseTitle("Make a claim to an employment tribunal")).toBe(false);
+  });
+});
+
+describe("keyword rules seen on live feeds (11/12/2026)", () => {
+  it("does not treat the regulator's own name as a food safety topic", () => {
+    expect(
+      matchesKeywordRule(
+        "Food Standards Agency Board meeting takes place today\nThe Food Standards Agency board meets in public.",
+      ),
+    ).toBe(false);
+    expect(
+      matchesKeywordRule("FSA and FSS call for evidence\nFood Standards Scotland and the FSA."),
+    ).toBe(false);
+  });
+
+  it("still keeps real food standards and hygiene topics", () => {
+    expect(matchesKeywordRule("Food standards for allergen labelling")).toBe(true);
+    expect(matchesKeywordRule("Food hygiene rating scheme changes")).toBe(true);
+  });
+
+  it("does not file everyday tips under employment", () => {
+    const c = classify({
+      title: "Hosting at Christmas? Simple festive food tips for sharing food safely",
+      summary: null,
+      authority: "Food Standards Agency",
+      sourceCategories: ["food_safety"],
+      sourceNations: ["england"],
+    });
+    expect(c.categories).not.toContain("employment");
+  });
+
+  it("keeps the tips law under employment", () => {
+    for (const title of [
+      "The Code of Practice (Fair and Transparent Distribution of Tips) Regulations 2026",
+      "Employment (Allocation of Tips) Act 2023: guidance",
+      "Tipping and service charges at work",
+      "The Tips Regulations 2026",
+    ]) {
+      const c = classify({
+        title,
+        summary: null,
+        authority: "x",
+        sourceCategories: [],
+        sourceNations: [],
+      });
+      expect(c.categories).toContain("employment");
+    }
   });
 });

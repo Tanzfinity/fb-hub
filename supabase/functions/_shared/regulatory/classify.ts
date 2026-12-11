@@ -109,7 +109,7 @@ const CATEGORY_KINDS: Record<RegCategory, readonly DeptKind[]> = {
 /** Keyword rules: a match adds the category (and any extra department kinds). */
 const RULES: { re: RegExp; category: RegCategory; kinds?: DeptKind[] }[] = [
   {
-    re: /\ballergen|\bfood (hygiene|safety|business|information|labelling|standards|law)|\bhaccp\b|hygiene rating|listeria|e\. ?coli|natasha/i,
+    re: /\ballergen|\bfood (hygiene|safety|business|information|labelling|standards(?! agency| scotland)|law)|\bhaccp\b|hygiene rating|listeria|e\. ?coli|natasha/i,
     category: "food_safety",
   },
   {
@@ -122,7 +122,7 @@ const RULES: { re: RegExp; category: RegCategory; kinds?: DeptKind[] }[] = [
     kinds: ["housekeeping", "maintenance"],
   },
   {
-    re: /minimum wage|living wage|holiday pay|right to work|\btip(s|ping)\b|working time|sick pay|redundan|employment (law|tribunal|rights)|flexible working|zero[- ]hours/i,
+    re: /minimum wage|living wage|holiday pay|right to work|\btipping\b|\b(allocation|distribution) of tips\b|\btips? (act|law|policy|code|regulations?|order|bill)\b|\btronc\b|working time|sick pay|redundan|employment (law|tribunal|rights)|flexible working|zero[- ]hours/i,
     category: "employment",
   },
   {
