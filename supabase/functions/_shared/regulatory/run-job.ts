@@ -6,13 +6,7 @@
 // Documents: GOV.UK pages through the Content API JSON, legislation.gov.uk through its data XML,
 // anything else as the page's plain text. Retrieved content leaves here as plain text only.
 import { canonicalUrl, upgradeKnownHttp } from "./canonical.ts";
-import {
-  classify,
-  isNoiseTitle,
-  legislationTypeOf,
-  matchesKeywordRule,
-  type Nation,
-} from "./classify.ts";
+import { classify, isRelevantEntry, legislationTypeOf, type Nation } from "./classify.ts";
 import { parseFeed } from "./parse-feed.ts";
 import { govukContentFacts, govukContentSections, parseGovukSearch } from "./parse-govuk.ts";
 import { legislationExtent, legislationSections } from "./parse-legislation.ts";
@@ -291,12 +285,8 @@ async function runSource(job: Extract<ClaimedJob, { kind: "source_check" }>, dep
     }
     if (seen.has(url) || entries.length >= MAX_ENTRIES) continue;
     // Regulator and legislation feeds list everything they publish (traffic orders, pesticides,
-    // annual reports, appointments): keep entries that match a hospitality keyword rule and are
-    // not about the regulator itself
-    if (
-      FILTERED_METHODS.has(job.source.method) &&
-      (isNoiseTitle(e.title) || !matchesKeywordRule(`${e.title}\n${e.summary ?? ""}`))
-    ) {
+    // annual reports, enforcement cases): keep entries a hospitality keyword rule matches
+    if (FILTERED_METHODS.has(job.source.method) && !isRelevantEntry(e.title, e.summary)) {
       out.filtered += 1;
       continue;
     }

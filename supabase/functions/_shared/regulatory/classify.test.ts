@@ -5,6 +5,7 @@ import {
   CATEGORY_AREAS,
   classify,
   isNoiseTitle,
+  isRelevantEntry,
   legislationTypeOf,
   matchesKeywordRule,
   type Nation,
@@ -189,5 +190,49 @@ describe("keyword rules seen on live feeds (11/12/2026)", () => {
       });
       expect(c.categories).toContain("employment");
     }
+  });
+});
+
+describe("isRelevantEntry (feed items decided on live, 11/12/2026)", () => {
+  it("keeps entries with a keyword in the title", () => {
+    for (const title of [
+      "Make a claim to an employment tribunal",
+      "Guidance: Data protection fining",
+      "The Code of Practice (Fair and Transparent Distribution of Tips) Regulations 2026",
+      "New advice hub to help disabled people understand their rights at work",
+    ]) {
+      expect(isRelevantEntry(title, null)).toBe(true);
+    }
+  });
+
+  it("keeps GOV.UK guidance whose summary matches", () => {
+    expect(
+      isRelevantEntry(
+        "Policy paper: FSA recognition of third-party guidance",
+        "Guidance for food businesses.",
+      ),
+    ).toBe(true);
+  });
+
+  it("drops news, cases and reports that match only in the summary", () => {
+    for (const title of [
+      "Suspected abuse of a dominant position by Meta in relation to its treatment of third-party AI assistants",
+      "UK strategic export controls",
+      "FSA’s Food Crime Unit records busiest year on record",
+      "Cell-Cultivated Products Sandbox extended by a year",
+    ]) {
+      expect(isRelevantEntry(title, "Food business licence, consumer and personal data.")).toBe(
+        false,
+      );
+    }
+  });
+
+  it("drops independent reports even with a keyword in the title", () => {
+    expect(
+      isRelevantEntry(
+        "Independent report: Processing of personal data for the purposes of journalism",
+        null,
+      ),
+    ).toBe(false);
   });
 });

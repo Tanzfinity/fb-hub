@@ -10,7 +10,7 @@ declare
   v text; n int; n2 int; ok boolean; passed int := 0;
   itm2 uuid; lic30 uuid; lic90 uuid; licn uuid; d0 date := (now() at time zone 'Europe/London')::date; asm uuid; obl uuid; lic uuid; lic2 uuid; cnd uuid; sop_b uuid; sop_a uuid; st text;
   c_a2 text := json_build_object('sub', ua, 'role', 'authenticated', 'aal', 'aal2')::text;
-  src uuid; itm uuid; ver uuid; sec uuid; ana uuid; vrf uuid; evt uuid; cand uuid; run uuid;
+  src uuid; itm uuid; ver uuid; sec uuid; ana uuid; vrf uuid; evt uuid; cand uuid; run uuid; itm_v uuid;
   plat text[] := array['reg_sources', 'reg_items', 'reg_item_versions', 'reg_version_sections', 'reg_sightings',
                        'reg_analyses', 'reg_verifications', 'reg_monitor_runs', 'reg_events', 'reg_library_candidates'];
   c_a text := json_build_object('sub', ua, 'role', 'authenticated', 'aal', 'aal1')::text;
@@ -605,6 +605,52 @@ begin
   end;
   reset role;
   if not ok then raise exception 'REGULATORY TEST FAILED: G27 non-admin read the queue'; end if;
+  passed := passed + 1;
+
+  -- G28 Rejecting: a feed item becomes not_relevant and leaves the dashboard cards; a Library item goes
+  -- back to analysed; a verified item stays verified when a later version is rejected
+  itm_v := itm;
+  insert into public.reg_items (canonical_url, title, authority, doc_type, jurisdictions, categories, status, simulated)
+  values ('https://www.gov.uk/cma-cases/noise-' || sfx, 'Noise enforcement case', 'Competition and Markets Authority',
+          'guidance', '{england}', '{food_safety}', 'awaiting_verification', true) returning id into itm2;
+  insert into public.reg_item_versions (item_id, version_no, content_hash, change_kind)
+  values (itm2, 1, md5('n1-' || sfx), 'new') returning id into ver;
+  update public.reg_items set current_version_id = ver where id = itm2;
+  insert into public.reg_items (canonical_url, title, authority, doc_type, jurisdictions, categories, status, simulated,
+                                in_library)
+  values ('https://www.gov.uk/guidance/lib-' || sfx, 'Library guidance', 'Food Standards Agency', 'guidance',
+          '{england}', '{food_safety}', 'awaiting_verification', true, true) returning id into itm;
+  insert into public.reg_item_versions (item_id, version_no, content_hash, change_kind)
+  values (itm, 1, md5('l1-' || sfx), 'new') returning id into sec;
+  update public.reg_items set current_version_id = sec where id = itm;
+  insert into private.platform_admins (user_id) values (ua) on conflict do nothing;
+  perform set_config('request.jwt.claims', c_a2, true);
+  set local role authenticated;
+  perform public.reg_admin_verify(ver, 'rejected', null, 'Not a duty for hospitality');
+  perform public.reg_admin_verify(sec, 'rejected', null, 'Reading incomplete');
+  reset role;
+  select status into v from public.reg_items where id = itm2;
+  if v <> 'not_relevant' then raise exception 'REGULATORY TEST FAILED: G28 rejected feed item status %', v; end if;
+  select status into v from public.reg_items where id = itm;
+  if v <> 'analysed' then raise exception 'REGULATORY TEST FAILED: G28 rejected Library item status %', v; end if;
+  select count(*) into n from public.reg_events where item_id = itm2 and kind = 'rejected';
+  if n <> 1 then raise exception 'REGULATORY TEST FAILED: G28 rejected event'; end if;
+  -- the item verified in G11 keeps its status when a newer version is rejected
+  itm := itm_v;
+  insert into public.reg_item_versions (item_id, version_no, content_hash, change_kind)
+  values (itm, 99, md5('v99-' || sfx), 'amended') returning id into sec;
+  perform set_config('request.jwt.claims', c_a2, true);
+  set local role authenticated;
+  perform public.reg_admin_verify(sec, 'rejected', null, null);
+  reset role;
+  select status into v from public.reg_items where id = itm;
+  if v <> 'verified' then raise exception 'REGULATORY TEST FAILED: G28 verified item became %', v; end if;
+  delete from private.platform_admins where user_id = ua;
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  select count(*) into n from public.reg_dashboard() d where d.item_id = itm2;
+  reset role;
+  if n <> 0 then raise exception 'REGULATORY TEST FAILED: G28 not_relevant item on the dashboard cards'; end if;
   passed := passed + 1;
 
   raise exception 'REGULATORY TESTS PASSED (%/%)', passed, passed;

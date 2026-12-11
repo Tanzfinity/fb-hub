@@ -4,6 +4,7 @@ export const PLATFORM_STATUSES = [
   "analysed",
   "awaiting_verification",
   "verified",
+  "not_relevant",
   "superseded",
   "withdrawn",
 ] as const;
@@ -27,7 +28,8 @@ export function isUnverified(status: PlatformStatus): boolean {
     status === "detected" ||
     status === "retrieved" ||
     status === "analysed" ||
-    status === "awaiting_verification"
+    status === "awaiting_verification" ||
+    status === "not_relevant"
   );
 }
 
@@ -42,6 +44,7 @@ export function badgeFor(
   now: Date,
 ): Badge | null {
   if (item.status === "awaiting_verification") return "under_review";
+  if (item.status === "not_relevant") return null;
   const recent = (iso: string) => now.getTime() - new Date(iso).getTime() < BADGE_DAYS * DAY;
   if (item.versionCount <= 1 && recent(item.firstSeenAt)) return "new";
   if (item.versionCount > 1 && recent(item.latestVersionAt)) return "updated";

@@ -54,11 +54,11 @@ function deps(
 
 const ok = (body: string, type = "application/atom+xml"): FetchOk => ({ status: 200, type, body });
 
-const atom = (entries: { url: string; title: string; updated: string }[]) =>
+const atom = (entries: { url: string; title: string; updated: string; summary?: string }[]) =>
   `<?xml version="1.0" encoding="UTF-8"?><feed xmlns="http://www.w3.org/2005/Atom"><title>t</title>${entries
     .map(
       (e) =>
-        `<entry><id>${e.url}</id><title>${e.title}</title><updated>${e.updated}</updated><link rel="alternate" type="text/html" href="${e.url}"/></entry>`,
+        `<entry><id>${e.url}</id><title>${e.title}</title><updated>${e.updated}</updated>${e.summary ? `<summary>${e.summary}</summary>` : ""}<link rel="alternate" type="text/html" href="${e.url}"/></entry>`,
     )
     .join("")}</feed>`;
 
@@ -240,6 +240,55 @@ describe("runJob", () => {
             {
               url: "https://www.gov.uk/government/news/board-appointments",
               title: "Seven non-executive members appointed to the Board",
+              updated: "2026-12-11T09:00:00Z",
+            },
+          ]),
+        ),
+      },
+      {
+        reg_record_entries: (args) => ({
+          items: (args.p_entries as { url: string }[]).map((e) => ({
+            url: e.url,
+            item_id: "i",
+            is_new: true,
+            needs_fetch: false,
+          })),
+          new_items: 1,
+        }),
+      },
+    );
+    await runJob(source("atom", feed, ["www.gov.uk"]), d.deps);
+    const entries = d.calls.find((c) => c.fn === "reg_record_entries")!.args.p_entries as {
+      url: string;
+    }[];
+    expect(entries.map((e) => e.url)).toEqual([keep]);
+    expect(d.calls.at(-1)!.args.p_detail).toMatchObject({ entries: 1, filtered: 2 });
+  });
+
+  it("keeps a summary-only match for GOV.UK guidance but not for news or cases (live, 11/12/2026)", async () => {
+    const feed =
+      "https://www.gov.uk/government/organisations/competition-and-markets-authority.atom";
+    const keep =
+      "https://www.gov.uk/government/publications/fsa-recognition-of-third-party-guidance";
+    const d = deps(
+      {
+        [feed]: ok(
+          atom([
+            {
+              url: keep,
+              title: "Policy paper: FSA recognition of third-party guidance",
+              summary: "How the FSA recognises industry guidance for food businesses.",
+              updated: "2026-12-11T09:00:00Z",
+            },
+            {
+              url: "https://www.gov.uk/cma-cases/meta-whatsapp",
+              title: "Suspected abuse of a dominant position by Meta on its WhatsApp platform",
+              summary: "The CMA is investigating; consumer messaging and personal data.",
+              updated: "2026-12-11T09:00:00Z",
+            },
+            {
+              url: "https://www.gov.uk/government/publications/journalism-report",
+              title: "Independent report: Processing of personal data for journalism",
               updated: "2026-12-11T09:00:00Z",
             },
           ]),

@@ -79,3 +79,22 @@ describe("isUnverified", () => {
     expect(isUnverified("superseded")).toBe(false);
   });
 });
+
+describe("not relevant items (rejected in the Console)", () => {
+  it("are never shown as verified", () => {
+    expect(isUnverified("not_relevant")).toBe(true);
+  });
+  it("get no New or Updated badge", () => {
+    expect(
+      badgeFor(
+        {
+          status: "not_relevant",
+          firstSeenAt: daysAgo(1),
+          latestVersionAt: daysAgo(1),
+          versionCount: 1,
+        },
+        now,
+      ),
+    ).toBeNull();
+  });
+});

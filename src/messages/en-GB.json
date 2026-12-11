@@ -11180,6 +11180,7 @@
         "analysed": "Analysed",
         "awaiting_verification": "Awaiting verification",
         "verified": "Verified",
+        "not_relevant": "Not relevant",
         "superseded": "Superseded",
         "withdrawn": "Withdrawn"
       },

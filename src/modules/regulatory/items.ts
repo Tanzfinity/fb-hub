@@ -41,6 +41,9 @@ export async function loadAreaItems(
   let query = supabase.from("reg_items").select(LIST_COLUMNS).contains("categories", [category]);
   if (tab === "library") {
     query = query.eq("in_library", true).not("status", "in", "(superseded,withdrawn)");
+  } else {
+    // items a platform admin found not relevant stay on record but leave the business's Updates
+    query = query.neq("status", "not_relevant");
   }
   if (filters.q) query = query.ilike("title", titlePattern(filters.q));
   if (filters.nation) query = query.contains("jurisdictions", [filters.nation]);

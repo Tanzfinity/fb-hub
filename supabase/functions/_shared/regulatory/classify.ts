@@ -139,7 +139,7 @@ const RULES: { re: RegExp; category: RegCategory; kinds?: DeptKind[] }[] = [
     category: "data_protection",
   },
   {
-    re: /accessib|disabilit|equality act|reasonable adjustment/i,
+    re: /accessib|disabilit|\bdisabled\b|equality act|reasonable adjustment/i,
     category: "accessibility",
   },
   {
@@ -186,11 +186,27 @@ export function matchesKeywordRule(text: string): boolean {
 // GOV.UK prefixes its feed titles with the document type: these kinds are about the regulator
 // itself (accounts, statistics, board papers), not duties for a hospitality business
 const NOISE_PREFIX =
-  /^(corporate report|accredited official statistics|official statistics|national statistics|transparency data|foi release|research|correspondence|statistical data set|impact assessment):/i;
+  /^(corporate report|accredited official statistics|official statistics|national statistics|transparency data|foi release|research|independent report|correspondence|statistical data set|impact assessment):/i;
 
 /** Whether a feed title names a document about the regulator itself rather than guidance. */
 export function isNoiseTitle(title: string): boolean {
   return NOISE_PREFIX.test(title.trim());
+}
+
+// GOV.UK prefixes that mark a document a business may have to follow (guidance, policy, forms,
+// consultations). Only these may pass on a keyword in their summary: news stories, enforcement
+// cases and reports often mention a keyword there without being about a duty (live, 11/12/2026).
+const GUIDANCE_PREFIX =
+  /^(guidance|statutory guidance|detailed guide|policy paper|form|notice|regulation|open consultation|consultation outcome):/i;
+
+/**
+ * Whether a feed entry is worth recording: not about the regulator itself, and a keyword rule
+ * matches its title, or its summary when GOV.UK labels it as guidance.
+ */
+export function isRelevantEntry(title: string, summary: string | null): boolean {
+  if (isNoiseTitle(title)) return false;
+  if (matchesKeywordRule(title)) return true;
+  return GUIDANCE_PREFIX.test(title.trim()) && !!summary && matchesKeywordRule(summary);
 }
 
 const TITLE_NATION: [RegExp, Nation][] = [
