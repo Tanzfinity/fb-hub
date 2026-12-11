@@ -369,6 +369,21 @@ export const helpGuides: HelpGuide[] = [
     ],
     related: ["complete-a-checklist", "use-today-and-the-action-centre"],
   },
+  {
+    slug: "regulatory-intelligence",
+    section: "modules",
+    audience: "managers",
+    device: "desktop",
+    minutes: 4,
+    steps: [
+      { key: "open" },
+      { key: "library" },
+      { key: "assess" },
+      { key: "licences" },
+      { key: "reminders" },
+    ],
+    related: ["use-today-and-the-action-centre"],
+  },
 ];
 
 export function getGuide(slug: string): HelpGuide | undefined {

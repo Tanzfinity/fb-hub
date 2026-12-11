@@ -7154,6 +7154,32 @@
             "body": "New refusals appear in the Action Centre. Open the refusals log, mark each one as reviewed and add a note if needed. Download CSV gives the whole log for a licensing visit; each download is recorded. Refusals are deleted after 12 months."
           }
         }
+      },
+      "regulatory-intelligence": {
+        "title": "Regulatory Intelligence and your licences",
+        "summary": "Read the official regulations that apply to your business, decide what they mean for you, and keep your licences and their dates in one place.",
+        "steps": {
+          "open": {
+            "title": "Open Regulatory Intelligence",
+            "body": "Press the scales button at the top of any page. The number on it is how many items wait for you. The Feed shows what is new or changed, the Library holds the documents in force, and Licences holds your own licences. Set each property's nation in Settings, Properties so you see the right rules."
+          },
+          "library": {
+            "title": "Read an item",
+            "body": "Choose an area such as Food safety, then an item. You see the official text as it was retrieved, what changed in this version, and a link to the official page. Only items marked Verified have been checked by Taventra against the official source. This is information, not legal advice."
+          },
+          "assess": {
+            "title": "Decide what it means for you",
+            "body": "On a verified item, choose Does not apply, Action required or Already in place, and add a note. Add obligations for anything you need to do, with a review date, and link them to your own checklists, SOPs, HACCP plans or qualifications so you can show how you meet them."
+          },
+          "licences": {
+            "title": "Keep your licences",
+            "body": "Open Licences and add each premises, personal or other licence with its reference, holder and dates. Type in the conditions exactly as they appear on your licence, and link each one to the check that shows you meet it. Upload a copy (PDF, JPEG or PNG up to 10 MB); it stays private to your business."
+          },
+          "reminders": {
+            "title": "Get reminded in time",
+            "body": "When a licence expires, or a fee or renewal is due, within 60 days it shows in the Action Centre, and the people who manage licences get a notification 60 days and 14 days before. Items waiting for your decision also show in the Action Centre."
+          }
+        }
       }
     }
   },

@@ -286,6 +286,13 @@ The refusals log records age-restricted sales that staff refused (Daily Operatio
 | 20.7 | **Record of processing and privacy notice.** Add "refusals log" to our processor record and to the template privacy notice (customers refused service; staff who record or witness). | ☐ | **[A]** Owner action with the documents in 1.4 and 1.5 before launch. |
 | 20.8 | **DPIA screening.** Low risk (no special category data, no names, no profiling), so a full DPIA is probably not needed; record the screening with the DPIA in 1.6. | ☐ | **[S]** ICO DPIA screening checklist. Owner action, LAUNCH_REMINDERS §3. |
 
+## 21. Regulatory Intelligence and licences (11/12/2026)
+- [ ] **Not legal advice.** Every Regulatory Intelligence page says items are information only and that the official source decides; nothing is assumed to apply and only Taventra-verified items can be assessed [A: built in R1; wording to be reviewed with the legal drafts before launch].
+- [ ] **Licence copies are business documents** held for the customer as processor, in a private bucket with signed URLs; they may name the licence holder (personal data). Add to the processing record and the customer DPA's list of data types; deleted with the business [A].
+- [ ] **Licence holder names** (a membership or free text) are personal data shown to anyone with `regulatory.view` in that business; covered by the staff privacy notice template [A: to add].
+- [ ] **Official text and attribution.** Text retrieved from GOV.UK and legislation.gov.uk is reused under the Open Government Licence v3.0, which needs an attribution statement; confirm the terms per source before a source is switched on in R2 and record them in `reg_sources.terms_note` [S: OGL v3.0 is the default licence for GOV.UK content; per-source check pending].
+- [ ] **No scraping against terms.** Sources are added only where their terms allow automated access (R2) [A].
+
 ### Sources checked on 02/12/2026
 - **ICO:**
   - [Data protection fee](https://ico.org.uk/for-organisations/data-protection-fee/data-protection-fee)
