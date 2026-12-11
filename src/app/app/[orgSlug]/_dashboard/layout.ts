@@ -23,6 +23,9 @@ export const PHONE_ORDER: Record<DashCard["key"], string> = {
   more: "order-14",
 };
 
+/** Cards that start full width when a person arranges the Overview themselves; the rest are half. */
+export const DASHBOARD_DEFAULT_WIDE = ["assistant", "needs_you_now", "more"] as const;
+
 /** Phone order classes by position, for a person's own card order (customise mode). */
 export const ORDER_AT = [
   "order-0",

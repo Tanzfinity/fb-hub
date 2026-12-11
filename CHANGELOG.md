@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Redesign rounds 3 and 4 (branch `claude/mint-redesign`, not deployed): 11/12/2026
+- **Menu by area of the business.** The sidebar now follows the agreed domain menu (Overview, Daily Briefing, Operations, Guests & Front Office, Food & Beverage, Rooms & Housekeeping, Spa & Wellness, People & Workforce, Finance & Commercial, Safety & Compliance, Maintenance & Facilities, Marketing). Areas not built yet show a "Soon" tag to people who can change settings, with no link. The footer keeps Properties & departments, Settings & permissions, Help and the person, as before (owner, 11/12/2026).
+- **New look:** floating rounded sidebar with a clear-glass finish, a compact Manager Assistant card above the footer, glossy buttons with stronger shadows (switched off for high-contrast and forced colours), full-width pages, and a clear-glass Overview header. The Taventra logo is unchanged.
+- **Restaurant, Kitchen and Bar & drinks pages** (Food & Beverage), built only from records the app already keeps for the current property and today: checklists, temperatures, deliveries, cleaning, open issues, who is on shift, forecast covers, events, stock below reorder level and allergen records. Bookings and till figures say "Not connected". Allergen, recipe and HACCP cards carry the usual wording that the app does not certify dishes or guarantee food safety.
+- **Customisable Overview:** in Customise, anyone can drag widgets (or use the arrows), make each full or half width, hide widgets and add them back from an "Add widgets" list. A saved layout now applies on every screen size. Sizes are saved in the person's existing preferences (`wide` list); no database change.
+- Not built yet, each needs a database proposal first: Prep list, 86 board, Refusals log.
+
 ### Staff documents: 10/12/2026
 - **Documents on a person's profile (HR & Pay).** HR managers with two-step sign-in add right-to-work copies, contracts and other documents (PDF, JPG, PNG or WebP, up to 10 MB), download them through one-minute links and remove them. The person can see and download their own. Every list view, add, download, removal and automatic deletion is recorded in the HR access log (no titles or file names).
 - **"Check again by" date** for time-limited permission to work: HR managers get a notification 28 days before.

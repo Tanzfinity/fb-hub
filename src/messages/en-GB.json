@@ -9228,7 +9228,7 @@
     "open": "Customise",
     "title": "Customise this page",
     "intro": "Move cards up or down, or hide the ones you don't need. Only you see these changes, and you only ever see cards you have access to.",
-    "boardNote": "On phones the cards follow your order. On larger screens the overview keeps its layout; hidden cards are hidden everywhere.",
+    "boardNote": "Drag a widget, or use the arrows, to change its place. Full-width widgets span the whole row on larger screens. Hidden widgets are hidden everywhere.",
     "save": "Save layout",
     "cancel": "Cancel",
     "reset": "Use the default layout",
@@ -9240,6 +9240,17 @@
     "show": "Show {card}",
     "saved": "Layout saved.",
     "failed": "Your layout couldn't be saved. Try again.",
+    "sizes": {
+      "dragHint": "Drag {card} to move it",
+      "wide": "Full width",
+      "half": "Half width",
+      "makeWide": "Make {card} full width",
+      "makeHalf": "Make {card} half width",
+      "addTitle": "Add widgets",
+      "addIntro": "These widgets are hidden. Add one to put it back at the end of your dashboard.",
+      "add": "Add {card}",
+      "addEmpty": "Every widget you can use is on your dashboard."
+    },
     "dashboardCards": {
       "header": "Greeting",
       "assistant": "Manager Assistant",

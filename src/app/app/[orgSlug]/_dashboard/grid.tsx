@@ -11,6 +11,8 @@ export function OverviewGrid({
   cards,
   render,
   phoneOrder = null,
+  desktopOrder = null,
+  wide = [],
 }: {
   cards: DashCard[];
   render: (card: DashCard) => React.ReactNode;
@@ -19,7 +21,40 @@ export function OverviewGrid({
    * column; from 768 px the board keeps its approved arrangement. Null: the board's order.
    */
   phoneOrder?: readonly string[] | null;
+  /**
+   * The person's own order (they saved one in customise mode): every screen follows it, in a
+   * two-column flow from 768 px with `wide` cards across both columns. Null: the board.
+   */
+  desktopOrder?: readonly string[] | null;
+  /** Cards shown full width in the person's own arrangement. */
+  wide?: readonly string[];
 }) {
+  if (desktopOrder) {
+    const byKey = new Map<string, DashCard>(cards.map((c) => [c.key, c]));
+    const ordered = desktopOrder.flatMap((k) => (k === "header" ? [] : (byKey.get(k) ?? [])));
+    const full = new Set(wide);
+    return (
+      <div className="relative isolate flex flex-col gap-5 md:gap-6">
+        {cards
+          .filter((c) => c.slot === "head")
+          .map((c) => (
+            <div key={c.key} className="min-w-0 empty:hidden">
+              {render(c)}
+            </div>
+          ))}
+        <div data-custom-grid className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6">
+          {ordered.map((c) => (
+            <div
+              key={c.key}
+              className={cn("min-w-0 empty:hidden", full.has(c.key) && "md:col-span-2")}
+            >
+              {render(c)}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
   const slot = (s: DashCard["slot"]) => cards.filter((c) => c.slot === s);
 
   const place = (card: DashCard, className?: string) => (

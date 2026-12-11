@@ -13,7 +13,12 @@ import { cardNames, customiseLabels } from "@/components/workspace/customise-lab
 import { timeZone } from "@/i18n/request";
 import { DASHBOARD_CARDS, type DashCtx } from "./_dashboard/registry";
 import { parseMonth } from "./_dashboard/format";
-import { phoneOrderFor, showsPropertyWideNote, SKELETON } from "./_dashboard/layout";
+import {
+  DASHBOARD_DEFAULT_WIDE,
+  phoneOrderFor,
+  showsPropertyWideNote,
+  SKELETON,
+} from "./_dashboard/layout";
 import { OverviewGrid } from "./_dashboard/grid";
 
 function dayPeriod(date: Date): "morning" | "afternoon" | "evening" {
@@ -69,10 +74,13 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
     template,
     pref,
   );
+  // The person's own arrangement (they saved an order) applies on every screen, with sizes.
+  const ownOrder = !!pref?.order?.length;
+  const wide = pref?.wide ?? [...DASHBOARD_DEFAULT_WIDE];
   const propertyNote = showsPropertyWideNote(workspace.workspaceLevel);
   const tc = await getTranslations("workspaceCustomise");
   const [labels, names] = await Promise.all([
-    customiseLabels(tc("boardNote")),
+    customiseLabels(tc("boardNote"), { sizes: true }),
     cardNames(
       "dashboardCards",
       custom.map((c) => c.key),
@@ -83,14 +91,17 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
     <CustomiseBoard
       orgSlug={workspace.organisation.slug}
       surface="dashboard"
-      cards={editableLayout(custom, template, pref)}
+      cards={editableLayout(custom, template, pref, [], { defaultWide: DASHBOARD_DEFAULT_WIDE })}
       names={names}
       labels={labels}
       placement="bottom"
+      sizes={{ fixed: ["header"] }}
     >
       <OverviewGrid
         cards={[...header, ...shown]}
         phoneOrder={phoneOrder}
+        desktopOrder={ownOrder ? shown.map((c) => c.key) : null}
+        wide={wide}
         render={(card) => {
           const body = (
             <Suspense

@@ -29,6 +29,8 @@ export const preferenceDocSchema = z
   .strictObject({
     order: z.array(itemKey).max(100).optional(),
     hidden: z.array(itemKey).max(100).optional(),
+    /** Cards shown full width (pages with card sizes; the rest are half width). */
+    wide: z.array(itemKey).max(100).optional(),
     /** Landing page (an app path under the workspace, e.g. "rota/me"). */
     path: z
       .string()
@@ -50,7 +52,7 @@ export const preferenceDocSchema = z
 export type PreferenceDoc = z.infer<typeof preferenceDocSchema>;
 
 /** The part of a preference or template that shapes a list. */
-export type LayoutDoc = { order?: string[]; hidden?: string[] };
+export type LayoutDoc = { order?: string[]; hidden?: string[]; wide?: string[] };
 
 /**
  * Applies a preference to the items the person may see. It can only reorder or hide items already

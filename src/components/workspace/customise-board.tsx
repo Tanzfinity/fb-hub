@@ -1,12 +1,31 @@
 "use client";
 
 import * as React from "react";
-import { ArrowDown, ArrowUp, Eye, EyeOff, SlidersHorizontal } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Eye,
+  EyeOff,
+  GripVertical,
+  Maximize2,
+  Minimize2,
+  Plus,
+  SlidersHorizontal,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, Badge } from "@/components/ui/feedback";
 import { resetPreference, savePreference } from "@/core/workspace-prefs-actions";
-import { layoutDoc, moveCard, toggleCard, type EditableCard } from "@/core/workspace-customise";
+import {
+  addCard,
+  layoutDoc,
+  moveAmongShown,
+  moveCard,
+  moveCardTo,
+  toggleCard,
+  toggleWide,
+  type EditableCard,
+} from "@/core/workspace-customise";
 import { cn } from "@/lib/utils";
 
 export type CustomiseLabels = {
@@ -27,14 +46,30 @@ export type CustomiseLabels = {
   failed: string;
   /** Optional note under the intro (e.g. where the order applies). */
   note?: string;
+  /** Words for pages with card sizes (the overview); "{card}" is replaced as above. */
+  sizes?: {
+    dragHint: string;
+    wide: string;
+    half: string;
+    makeWide: string;
+    makeHalf: string;
+    addTitle: string;
+    addIntro: string;
+    add: string;
+    addEmpty: string;
+  };
 };
+
+/** Pages with card sizes: cards can be full or half width, and these keys keep their size. */
+export type CardSizes = { fixed: readonly string[] };
 
 const fill = (template: string, card: string) => template.replace("{card}", card);
 
 /**
  * Customise mode for a page of cards: move cards up or down and hide or show them, then save
- * (one save per change set, through savePreference). Buttons only, no dragging, so it works
- * with a keyboard, a screen reader and one finger (WCAG 2.2 2.5.7). The list only ever holds
+ * (one save per change set, through savePreference). Every change has a button, so it works
+ * with a keyboard, a screen reader and one finger (WCAG 2.2 2.5.7); pages with sizes also let
+ * a mouse drag rows, set full or half width and add hidden cards back. The list only ever holds
  * cards the person is allowed (the server filtered them), and mandatory cards cannot be
  * hidden; the server applies the same rules again when the page is drawn.
  */
@@ -45,6 +80,7 @@ export function CustomiseBoard({
   names,
   labels,
   placement = "top",
+  sizes,
   children,
 }: {
   orgSlug: string;
@@ -54,6 +90,8 @@ export function CustomiseBoard({
   names: Record<string, string>;
   labels: CustomiseLabels;
   placement?: "top" | "bottom";
+  /** Turns on drag and drop, full/half width and the Add widgets list. */
+  sizes?: CardSizes;
   children: React.ReactNode;
 }) {
   const [editing, setEditing] = React.useState(false);
@@ -123,62 +161,14 @@ export function CustomiseBoard({
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             {status?.tone === "danger" ? <Alert tone="danger">{status.text}</Alert> : null}
-            <ol className="divide-border flex flex-col divide-y">
-              {cards.map((card, i) => {
-                const name = names[card.key] ?? card.key;
-                return (
-                  <li
-                    key={card.key}
-                    className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 py-2"
-                  >
-                    <span
-                      className={cn(
-                        "min-w-0 flex-1 basis-40 text-sm font-semibold",
-                        card.hidden && "text-muted-foreground line-through",
-                      )}
-                    >
-                      {name}
-                    </span>
-                    {card.mandatory ? <Badge tone="neutral">{labels.alwaysShown}</Badge> : null}
-                    {card.hidden ? <Badge tone="warning">{labels.hiddenBadge}</Badge> : null}
-                    <span className="flex shrink-0 items-center gap-1">
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="ghost"
-                        aria-label={fill(labels.moveUp, name)}
-                        disabled={i === 0 || pending}
-                        onClick={() => setCards((c) => moveCard(c, card.key, -1))}
-                      >
-                        <ArrowUp aria-hidden />
-                      </Button>
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="ghost"
-                        aria-label={fill(labels.moveDown, name)}
-                        disabled={i === cards.length - 1 || pending}
-                        onClick={() => setCards((c) => moveCard(c, card.key, 1))}
-                      >
-                        <ArrowDown aria-hidden />
-                      </Button>
-                      {card.mandatory ? null : (
-                        <Button
-                          type="button"
-                          size="icon"
-                          variant="ghost"
-                          aria-label={fill(card.hidden ? labels.show : labels.hide, name)}
-                          disabled={pending}
-                          onClick={() => setCards((c) => toggleCard(c, card.key))}
-                        >
-                          {card.hidden ? <Eye aria-hidden /> : <EyeOff aria-hidden />}
-                        </Button>
-                      )}
-                    </span>
-                  </li>
-                );
-              })}
-            </ol>
+            <CardRows
+              cards={cards}
+              names={names}
+              labels={labels}
+              sizes={sizes}
+              pending={pending}
+              onChange={setCards}
+            />
             <div className="flex flex-wrap gap-3">
               <Button type="button" onClick={save} disabled={pending}>
                 {labels.save}
@@ -198,5 +188,172 @@ export function CustomiseBoard({
       {children}
       {!editing && placement === "bottom" ? openButton : null}
     </div>
+  );
+}
+
+/** The editor's list. With `sizes`, hidden cards move to an "Add widgets" list below it. */
+export function CardRows({
+  cards,
+  names,
+  labels,
+  sizes,
+  pending,
+  onChange,
+}: {
+  cards: EditableCard[];
+  names: Record<string, string>;
+  labels: CustomiseLabels;
+  sizes?: CardSizes;
+  pending: boolean;
+  onChange: (update: (cards: EditableCard[]) => EditableCard[]) => void;
+}) {
+  const [dragging, setDragging] = React.useState<string | null>(null);
+  const [over, setOver] = React.useState<string | null>(null);
+  const sized = sizes && labels.sizes ? { ...sizes, words: labels.sizes } : null;
+  const listed = sized ? cards.filter((c) => !c.hidden) : cards;
+  const hidden = sized ? cards.filter((c) => c.hidden) : [];
+  const move = (key: string, by: -1 | 1) =>
+    onChange((c) => (sized ? moveAmongShown(c, key, by) : moveCard(c, key, by)));
+  const nameOf = (key: string) => names[key] ?? key;
+
+  return (
+    <>
+      <ol className="divide-border flex flex-col divide-y">
+        {listed.map((card, i) => {
+          const name = nameOf(card.key);
+          const canResize = sized && card.wide !== undefined && !sized.fixed.includes(card.key);
+          return (
+            <li
+              key={card.key}
+              {...(sized
+                ? {
+                    draggable: !pending,
+                    onDragStart: (e: React.DragEvent) => {
+                      e.dataTransfer.effectAllowed = "move";
+                      e.dataTransfer.setData("text/plain", card.key);
+                      setDragging(card.key);
+                    },
+                    onDragOver: (e: React.DragEvent) => {
+                      if (!dragging) return;
+                      e.preventDefault();
+                      setOver(card.key);
+                    },
+                    onDrop: (e: React.DragEvent) => {
+                      e.preventDefault();
+                      if (dragging) onChange((c) => moveCardTo(c, dragging, card.key));
+                      setDragging(null);
+                      setOver(null);
+                    },
+                    onDragEnd: () => {
+                      setDragging(null);
+                      setOver(null);
+                    },
+                  }
+                : {})}
+              className={cn(
+                "flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 py-2",
+                sized && "cursor-grab active:cursor-grabbing",
+                dragging === card.key && "opacity-50",
+                over === card.key && dragging !== card.key && "bg-accent/10 rounded-md",
+              )}
+            >
+              {sized ? (
+                // Pointer hint only: the up and down buttons do the same for everyone else.
+                <span aria-hidden title={fill(sized.words.dragHint, name)} className="shrink-0">
+                  <GripVertical className="text-muted-foreground size-4" />
+                </span>
+              ) : null}
+              <span
+                className={cn(
+                  "min-w-0 flex-1 basis-40 text-sm font-semibold",
+                  card.hidden && "text-muted-foreground line-through",
+                )}
+              >
+                {name}
+              </span>
+              {card.mandatory ? <Badge tone="neutral">{labels.alwaysShown}</Badge> : null}
+              {card.hidden ? <Badge tone="warning">{labels.hiddenBadge}</Badge> : null}
+              {canResize ? (
+                <Badge tone="neutral">{card.wide ? sized.words.wide : sized.words.half}</Badge>
+              ) : null}
+              <span className="flex shrink-0 items-center gap-1">
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  aria-label={fill(labels.moveUp, name)}
+                  disabled={i === 0 || pending}
+                  onClick={() => move(card.key, -1)}
+                >
+                  <ArrowUp aria-hidden />
+                </Button>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  aria-label={fill(labels.moveDown, name)}
+                  disabled={i === listed.length - 1 || pending}
+                  onClick={() => move(card.key, 1)}
+                >
+                  <ArrowDown aria-hidden />
+                </Button>
+                {canResize ? (
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    aria-label={fill(card.wide ? sized.words.makeHalf : sized.words.makeWide, name)}
+                    disabled={pending}
+                    onClick={() => onChange((c) => toggleWide(c, card.key))}
+                  >
+                    {card.wide ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
+                  </Button>
+                ) : null}
+                {card.mandatory ? null : (
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    aria-label={fill(card.hidden ? labels.show : labels.hide, name)}
+                    disabled={pending}
+                    onClick={() => onChange((c) => toggleCard(c, card.key))}
+                  >
+                    {card.hidden ? <Eye aria-hidden /> : <EyeOff aria-hidden />}
+                  </Button>
+                )}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      {sized ? (
+        <section className="flex flex-col gap-2">
+          <h3 className="text-sm font-semibold">{sized.words.addTitle}</h3>
+          {hidden.length === 0 ? (
+            <p className="text-muted-foreground text-sm">{sized.words.addEmpty}</p>
+          ) : (
+            <>
+              <p className="text-muted-foreground text-sm">{sized.words.addIntro}</p>
+              <ul className="flex flex-wrap gap-2">
+                {hidden.map((card) => (
+                  <li key={card.key}>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      aria-label={fill(sized.words.add, nameOf(card.key))}
+                      disabled={pending}
+                      onClick={() => onChange((c) => addCard(c, card.key))}
+                    >
+                      <Plus aria-hidden />
+                      {nameOf(card.key)}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+      ) : null}
+    </>
   );
 }

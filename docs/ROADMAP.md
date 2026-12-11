@@ -25,6 +25,9 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [x] Operational Health speed (Claude): fixed by Action Centre speed part 2 (09/12/2026); on live the score now takes 70–300 ms on a new connection and about 25 ms after, down from about 0.5 s. No further change needed.
 - [x] Action Centre speed, part 1 (Claude): permissions and modules worked out once per load; on the live database 09/12/2026. No visible change on live in one timing; the rest of the cost is in the table rules.
 - [x] Action Centre speed, part 2 (Claude): the eight access-rule helpers keep their query plans (PL/pgSQL); on the live database 09/12/2026. Action Centre on live about 170 → 80 ms for repeat calls, 730 → 210–240 ms for the first call.
+- [x] Redesign rounds 3 and 4 (Claude): domain menu, glass sidebar, glossy buttons, full width, customisable Overview, Restaurant, Kitchen and Bar & drinks pages; built 11/12/2026 on `claude/mint-redesign`, not deployed.
+- [ ] Approve the redesign branch for production (You): Review `claude/mint-redesign`, then say whether to merge and deploy.
+- [ ] Prep list, 86 board and Refusals log for Food & Beverage (Claude): Each needs new tables; database proposal first.
 - [ ] Front Office & Guest beyond the hotel figures (Claude)
 - [ ] Finance & Commercial (Claude)
 - [ ] Guest Intelligence (Claude)

@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { editableLayout, layoutDoc, moveCard, toggleCard } from "./workspace-customise";
+import {
+  addCard,
+  moveAmongShown,
+  editableLayout,
+  layoutDoc,
+  moveCard,
+  moveCardTo,
+  toggleCard,
+  toggleWide,
+} from "./workspace-customise";
 import { layoutFor, type ResolvedTemplate } from "./workspace-prefs-core";
 
 const allowed = [{ key: "a" }, { key: "b" }, { key: "c" }, { key: "d" }];
@@ -63,5 +72,50 @@ describe("editing", () => {
     expect(doc).toEqual({ order: ["a", "b", "d", "c"], hidden: ["b"] });
     const shown = layoutFor(allowed, { ...none, mandatoryKeys: ["a"] }, doc);
     expect(shown.map((c) => c.key)).toEqual(["a", "d", "c"]);
+  });
+});
+
+describe("drag and size", () => {
+  const start = editableLayout(allowed, none, null);
+
+  it("drops a dragged card in the place of the card it lands on", () => {
+    expect(moveCardTo(start, "d", "b").map((c) => c.key)).toEqual(["a", "d", "b", "c"]);
+    expect(moveCardTo(start, "a", "c").map((c) => c.key)).toEqual(["b", "c", "a", "d"]);
+    expect(moveCardTo(start, "a", "a")).toBe(start);
+    expect(moveCardTo(start, "zzz", "a")).toBe(start);
+  });
+
+  it("starts each card at its page's default size, and the person's saved sizes win", () => {
+    const sized = editableLayout(allowed, none, null, [], { defaultWide: ["c"] });
+    expect(sized.filter((c) => c.wide).map((c) => c.key)).toEqual(["c"]);
+    const saved = editableLayout(allowed, none, { order: ["a"], wide: ["a", "b"] }, [], {
+      defaultWide: ["c"],
+    });
+    expect(saved.filter((c) => c.wide).map((c) => c.key)).toEqual(["a", "b"]);
+  });
+
+  it("switches a card between half and full width and saves the full list of wide cards", () => {
+    const sized = editableLayout(allowed, none, null, [], { defaultWide: ["c"] });
+    const doc = layoutDoc(toggleWide(toggleWide(sized, "a"), "c"));
+    expect(doc.wide).toEqual(["a"]);
+  });
+
+  it("moves a card past hidden cards to its next shown neighbour", () => {
+    const withHidden = toggleCard(start, "b");
+    expect(moveAmongShown(withHidden, "c", -1).map((c) => c.key)).toEqual(["c", "a", "b", "d"]);
+    expect(moveAmongShown(withHidden, "a", 1).map((c) => c.key)).toEqual(["b", "c", "a", "d"]);
+    expect(moveAmongShown(withHidden, "a", -1)).toBe(withHidden);
+    expect(moveAmongShown(withHidden, "d", 1)).toBe(withHidden);
+  });
+
+  it("adds a hidden card back at the end of the shown cards", () => {
+    const withHidden = toggleCard(start, "a");
+    const added = addCard(withHidden, "a");
+    expect(added.map((c) => c.key)).toEqual(["b", "c", "d", "a"]);
+    expect(added.find((c) => c.key === "a")?.hidden).toBe(false);
+  });
+
+  it("saves no sizes for a page without them", () => {
+    expect(layoutDoc(start)).not.toHaveProperty("wide");
   });
 });
