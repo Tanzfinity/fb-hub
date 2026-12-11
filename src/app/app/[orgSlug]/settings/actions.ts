@@ -144,6 +144,7 @@ function parseLocation(fd: FormData, t: Translate) {
     town: fd.get("town") ?? "",
     postcode: (str(fd, "postcode") || "").toUpperCase(),
     phone: fd.get("phone") ?? "",
+    nation: str(fd, "nation") || null,
   });
   if (!parsed.success) invalid(t, parsed.error.issues[0]?.message);
   const d = parsed.data;
@@ -154,6 +155,7 @@ function parseLocation(fd: FormData, t: Translate) {
     town: d.town ?? null,
     postcode: d.postcode ?? null,
     phone: d.phone ?? null,
+    nation: d.nation ?? null,
   };
 }
 

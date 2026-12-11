@@ -11,6 +11,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { DEPARTMENT_KINDS } from "@/core/schemas";
+import { NATIONS, suggestNation } from "@/core/nations";
 import { can, getWorkspace } from "@/core/tenancy";
 import {
   archiveDepartment,
@@ -36,6 +37,7 @@ type Location = {
   town: string | null;
   postcode: string | null;
   phone: string | null;
+  nation: string | null;
   archived_at: string | null;
 };
 
@@ -55,7 +57,7 @@ export default async function LocationsPage({
   const [{ data: locations }, { data: departments }, { data: outlets }] = await Promise.all([
     supabase
       .from("locations")
-      .select("id, name, address_line1, address_line2, town, postcode, phone, archived_at")
+      .select("id, name, address_line1, address_line2, town, postcode, phone, nation, archived_at")
       .eq("organisation_id", workspace.organisation.id)
       .order("name"),
     supabase
@@ -371,6 +373,8 @@ function LocationFields({
   location?: Location;
   idPrefix?: string;
 }) {
+  // A suggestion only pre-selects the choice; nothing is saved until the person saves.
+  const suggested = location && !location.nation ? suggestNation(location.postcode) : null;
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <div className="sm:col-span-2">
@@ -409,6 +413,20 @@ function LocationFields({
           defaultValue={location?.postcode ?? ""}
           autoComplete="postal-code"
         />
+      </Field>
+      <Field
+        id={`${idPrefix}-nation`}
+        label={t("locations.nation")}
+        hint={suggested ? t("locations.nationSuggested") : t("locations.nationHint")}
+      >
+        <Select name="nation" defaultValue={location?.nation ?? suggested ?? ""}>
+          <option value="">{t("locations.nationNotSet")}</option>
+          {NATIONS.map((n) => (
+            <option key={n} value={n}>
+              {t(`locations.nations.${n}`)}
+            </option>
+          ))}
+        </Select>
       </Field>
       <Field id={`${idPrefix}-phone`} label={t("locations.phone")}>
         <Input

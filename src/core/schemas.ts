@@ -86,6 +86,7 @@ export const locationSchema = z.object({
   town: optionalText(100),
   postcode: optionalText(10),
   phone: optionalText(30),
+  nation: z.enum(["england", "wales", "scotland", "northern_ireland"]).nullable().optional(),
 });
 
 export const DEPARTMENT_KINDS = [

@@ -245,6 +245,7 @@ export type Database = {
           created_by: string | null;
           id: string;
           name: string;
+          nation: string | null;
           organisation_id: string;
           phone: string | null;
           postcode: string | null;
@@ -260,6 +261,7 @@ export type Database = {
           created_by?: string | null;
           id?: string;
           name: string;
+          nation: string | null;
           organisation_id: string;
           phone?: string | null;
           postcode?: string | null;
@@ -275,6 +277,7 @@ export type Database = {
           created_by?: string | null;
           id?: string;
           name?: string;
+          nation?: string | null;
           organisation_id?: string;
           phone?: string | null;
           postcode?: string | null;

@@ -1050,6 +1050,16 @@
       "town": "Town or city",
       "postcode": "Postcode",
       "phone": "Phone",
+      "nation": "Nation",
+      "nationNotSet": "Not set",
+      "nationSuggested": "Suggested from the postcode. Check it is right, then save.",
+      "nationHint": "Law differs between the UK nations. Regulatory Intelligence uses this to show which rules apply here.",
+      "nations": {
+        "england": "England",
+        "wales": "Wales",
+        "scotland": "Scotland",
+        "northern_ireland": "Northern Ireland"
+      },
       "noAddress": "No address added",
       "editDetails": "Edit details",
       "departments": "Departments",
@@ -1331,7 +1341,8 @@
     "hr_pay": "HR & Pay",
     "assistant": "Assistant",
     "pms": "Hotel PMS",
-    "housekeeping": "Housekeeping & Rooms"
+    "housekeeping": "Housekeeping & Rooms",
+    "regulatory_intelligence": "Regulatory Intelligence"
   },
   "departmentKinds": {
     "kitchen": "Kitchen",
@@ -1376,7 +1387,8 @@
     "pms": "Hotel system (rooms and guests)",
     "integrations": "Integrations with other systems",
     "housekeeping": "Housekeeping and rooms",
-    "fnb": "Food & Beverage service (prep, 86 board, refusals)"
+    "fnb": "Food & Beverage service (prep, 86 board, refusals)",
+    "regulatory": "Regulatory Intelligence (regulations, changes and licences)"
   },
   "actions": {
     "saved": "Saved.",

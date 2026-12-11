@@ -70,6 +70,9 @@ export const PERMISSIONS = [
   "fnb.eighty_six",
   "fnb.refusals_record",
   "fnb.refusals_view",
+  "regulatory.view",
+  "regulatory.assess",
+  "regulatory.licences",
 ] as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[number];
