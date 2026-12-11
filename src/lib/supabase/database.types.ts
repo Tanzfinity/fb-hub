@@ -1410,6 +1410,108 @@ export type Database = {
         id: string; organisation_id: string; location_id: string; refusal_id: string; body: string;
         created_by: string | null; created_at: string;
       }>;
+      reg_analyses: Tbl<{
+        id: string; version_id: string; method: string; ai_run_id: string | null; fields: Json;
+        created_at: string;
+      }>;
+      reg_assessment_events: Tbl<{
+        id: string; organisation_id: string; assessment_id: string; status: string;
+        area_keys: string[]; department_kinds: string[]; notes: string | null; actor: string | null;
+        created_at: string;
+      }>;
+      reg_assessments: Tbl<{
+        id: string; organisation_id: string; item_id: string; location_id: string | null;
+        status: string; area_keys: string[]; department_kinds: string[]; notes: string | null;
+        decided_by: string | null; decided_at: string; created_at: string; updated_at: string;
+      }>;
+      reg_control_links: Tbl<{
+        id: string; organisation_id: string; obligation_id: string | null;
+        condition_id: string | null; kind: string; ref_id: string; created_by: string | null;
+        created_at: string;
+      }>;
+      reg_events: Tbl<{
+        id: string; item_id: string | null; version_id: string | null; source_id: string | null;
+        kind: string; actor: string | null; detail: Json; created_at: string;
+      }>;
+      reg_item_versions: Tbl<{
+        id: string; item_id: string; version_no: number; retrieved_at: string; content_hash: string;
+        source_updated_at: string | null; change_kind: string; changes: Json | null;
+        created_at: string;
+      }>;
+      reg_items: Tbl<{
+        id: string; canonical_url: string; title: string; authority: string | null;
+        doc_type: string | null; jurisdictions: string[]; categories: string[]; area_keys: string[];
+        department_kinds: string[]; published_at: string | null; effective_from: string | null;
+        first_seen_at: string; current_version_id: string | null; status: string;
+        supersedes: string | null; superseded_by: string | null; withdrawn_at: string | null;
+        in_library: boolean; library_added_by: string | null; library_added_at: string | null;
+        legislation_uri: string | null; changes_not_applied: boolean; simulated: boolean;
+        created_at: string; updated_at: string;
+      }>;
+      reg_library_candidates: Tbl<{
+        id: string; title: string; official_url: string; authority: string; doc_type: string;
+        category: string; nations: string[]; relevance: string; evidence: string;
+        decision: string | null; decision_note: string | null; decided_by: string | null;
+        decided_at: string | null; item_id: string | null; created_at: string;
+      }>;
+      reg_licence_conditions: Tbl<{
+        id: string; organisation_id: string; licence_id: string; number: string | null;
+        text: string; obligation_id: string | null; created_by: string | null; created_at: string;
+        updated_at: string;
+      }>;
+      reg_licence_events: Tbl<{
+        id: string; organisation_id: string; licence_id: string; kind: string; snapshot: Json;
+        actor: string | null; created_at: string;
+      }>;
+      reg_licences: Tbl<{
+        id: string; organisation_id: string; location_id: string | null; type: string;
+        reference: string | null; issuing_authority: string | null;
+        holder_membership_id: string | null; holder_name: string | null; granted_on: string | null;
+        expires_on: string | null; next_date_on: string | null; next_date_kind: string | null;
+        status: string; item_ids: string[]; file_path: string | null; notes: string | null;
+        created_by: string | null; created_at: string; updated_at: string;
+      }>;
+      reg_monitor_runs: Tbl<{
+        id: string; source_id: string; started_at: string; finished_at: string | null;
+        outcome: string; entries_read: number; new_items: number; new_versions: number;
+        error: string | null;
+      }>;
+      reg_notification_prefs: Tbl<{
+        id: string; organisation_id: string; user_id: string; categories: string[]; digest: boolean;
+        effective_reminders: boolean; last_seen_at: string | null; updated_at: string;
+      }>;
+      reg_obligation_events: Tbl<{
+        id: string; organisation_id: string; obligation_id: string; snapshot: Json;
+        actor: string | null; created_at: string;
+      }>;
+      reg_obligations: Tbl<{
+        id: string; organisation_id: string; item_id: string; requirement: string;
+        jurisdictions: string[]; business_types: string[]; area_keys: string[];
+        department_kinds: string[]; responsible_role: string | null; effective_from: string | null;
+        evidence_expected: string | null; review_frequency: string; status: string;
+        review_due: string | null; created_by: string | null; created_at: string;
+        updated_at: string;
+      }>;
+      reg_sightings: Tbl<{
+        id: string; item_id: string; source_id: string; entry_url: string; seen_at: string;
+      }>;
+      reg_sources: Tbl<{
+        id: string; key: string; authority: string; name: string; homepage_url: string;
+        feed_url: string; method: string; jurisdictions: string[]; categories: string[];
+        enabled: boolean; check_interval: string; next_check_at: string | null;
+        last_success_at: string | null; last_item_at: string | null; status: string;
+        last_error: string | null; consecutive_failures: number; terms_note: string | null;
+        verified_by: string | null; verified_at: string | null; simulated: boolean;
+        created_at: string; updated_at: string;
+      }>;
+      reg_verifications: Tbl<{
+        id: string; version_id: string; verifier: string; decision: string; facts: Json;
+        notes: string | null; created_at: string;
+      }>;
+      reg_version_sections: Tbl<{
+        id: string; version_id: string; ord: number; anchor: string; heading: string | null;
+        body: string; created_at: string;
+      }>;
       fs_haccp_changes: Tbl<{
         id: string; organisation_id: string; location_id: string; plan_id: string;
         change_kind: "dish" | "supplier" | "equipment" | "process" | "other"; note: string;
@@ -1555,6 +1657,69 @@ export type Database = {
       };
       fnb_review_refusal: { Args: { p_org: string; p_id: string }; Returns: undefined };
       fnb_add_refusal_note: { Args: { p_org: string; p_id: string; p_body: string }; Returns: string };
+      reg_admin_candidate_add: { Args: { p_candidate: Json }; Returns: string };
+      reg_admin_candidate_decide: {
+        Args: { p_candidate: string; p_decision: string; p_note: string | null };
+        Returns: string;
+      };
+      reg_admin_item_facts: { Args: { p_item: string; p_facts: Json }; Returns: undefined };
+      reg_admin_source_enable: { Args: { p_source: string; p_on: boolean }; Returns: undefined };
+      reg_admin_source_save: { Args: { p_source: Json }; Returns: string };
+      reg_admin_sources: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string; key: string; authority: string; name: string; method: string; enabled: boolean;
+          status: string; last_success_at: string | null; last_item_at: string | null;
+          next_check_at: string | null; consecutive_failures: number; last_error: string | null;
+          simulated: boolean;
+        }[];
+      };
+      reg_admin_verify: {
+        Args: { p_version: string; p_decision: string; p_facts: Json; p_notes: string | null };
+        Returns: undefined;
+      };
+      reg_assess: {
+        Args: {
+          p_org: string; p_item: string; p_location: string | null; p_status: string;
+          p_areas: string[]; p_kinds: string[]; p_notes: string | null;
+        };
+        Returns: string;
+      };
+      reg_awaiting_assessment: {
+        Args: { p_org: string };
+        Returns: { item_id: string; title: string; category: string; verified_at: string }[];
+      };
+      reg_badge_count: { Args: { p_org: string }; Returns: number };
+      reg_condition_link: {
+        Args: { p_org: string; p_condition: string; p_kind: string; p_ref: string; p_on: boolean };
+        Returns: undefined;
+      };
+      reg_control_link: {
+        Args: { p_org: string; p_obligation: string; p_kind: string; p_ref: string; p_on: boolean };
+        Returns: undefined;
+      };
+      reg_dashboard: {
+        Args: Record<string, never>;
+        Returns: {
+          category: string; item_id: string; title: string; authority: string | null;
+          doc_type: string | null; status: string; published_at: string | null; first_seen_at: string;
+          latest_version_at: string; version_count: number; canonical_url: string;
+          jurisdictions: string[];
+        }[];
+      };
+      reg_library_counts: {
+        Args: Record<string, never>;
+        Returns: { category: string; documents: number }[];
+      };
+      reg_licence_condition_delete: { Args: { p_org: string; p_condition: string }; Returns: undefined };
+      reg_licence_condition_save: { Args: { p_org: string; p_condition: Json }; Returns: string };
+      reg_licence_file_set: {
+        Args: { p_org: string; p_licence: string; p_path: string | null };
+        Returns: undefined;
+      };
+      reg_licence_save: { Args: { p_org: string; p_licence: Json }; Returns: string };
+      reg_obligation_save: { Args: { p_org: string; p_obligation: Json }; Returns: string };
+      reg_prefs_save: { Args: { p_org: string; p_prefs: Json }; Returns: undefined };
       pms_save_connection: {
         Args: {
           p_location: string; p_mode: string; p_site_id: string | null; p_interface_id: number | null;

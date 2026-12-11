@@ -472,6 +472,41 @@ begin
   passed := passed + 1;
   delete from private.platform_admins where user_id = ua;
 
+  -- B1 Header badge: assessors see items awaiting a decision; view-only people see new verified items
+  -- since their last visit; people without access get 0, never an error
+  perform set_config('request.jwt.claims', c_b, true);
+  set local role authenticated;
+  select public.reg_badge_count(org_b) into n;
+  reset role;
+  if n <> 2 then raise exception 'REGULATORY TEST FAILED: B1 assessor badge %', n; end if;
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  select public.reg_badge_count(org_a) into n;
+  perform public.reg_prefs_save(org_a, '{"seen": true}');
+  select public.reg_badge_count(org_a) into n2;
+  reset role;
+  if n < 1 or n2 <> 0 then raise exception 'REGULATORY TEST FAILED: B1 viewer badge % then %', n, n2; end if;
+  perform set_config('request.jwt.claims', c_t, true);
+  set local role authenticated;
+  select public.reg_badge_count(org_a) into n;
+  reset role;
+  if n <> 0 then raise exception 'REGULATORY TEST FAILED: B1 team member badge %', n; end if;
+  passed := passed + 1;
+
+  -- B2 Dashboard reads follow access: a reader sees the fetched item's card row; a team member sees none
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  select count(*) into n from public.reg_dashboard() where item_id = itm and category = 'food_safety';
+  reset role;
+  if n <> 1 then raise exception 'REGULATORY TEST FAILED: B2 reader dashboard %', n; end if;
+  perform set_config('request.jwt.claims', c_t, true);
+  set local role authenticated;
+  select count(*) into n from public.reg_dashboard();
+  select count(*) into n2 from public.reg_library_counts();
+  reset role;
+  if n <> 0 or n2 <> 0 then raise exception 'REGULATORY TEST FAILED: B2 team member dashboard % / %', n, n2; end if;
+  passed := passed + 1;
+
   raise exception 'REGULATORY TESTS PASSED (%/%)', passed, passed;
 end
 $t$;

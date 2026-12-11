@@ -958,7 +958,9 @@
           "note": "Recording refusals shows due diligence under Challenge 25."
         }
       }
-    }
+    },
+    "regulatoryLabel": "Regulatory Intelligence",
+    "regulatoryCount": ", {count} to review"
   },
   "moreMenu": {
     "find": "Find a page",
@@ -10894,5 +10896,72 @@
         "reviewedAt": "Reviewed at"
       }
     }
+  },
+  "regulatory": {
+    "title": "Regulatory Intelligence",
+    "description": "Official UK regulations, guidance and changes for hospitality, sorted by area. Taventra checks the facts; you decide what applies to your business. Not legal advice.",
+    "tabs": {
+      "label": "Regulatory Intelligence views",
+      "feed": "Feed",
+      "library": "Library",
+      "licences": "Your licences"
+    },
+    "categories": {
+      "food_safety": "Food Safety & Hygiene",
+      "health_safety": "Health & Safety",
+      "fire_safety": "Fire Safety",
+      "employment": "Employment & Staff",
+      "licensing": "Licensing & Premises",
+      "environment": "Environment & Waste",
+      "data_protection": "Data Protection & Privacy",
+      "accessibility": "Accessibility & Equality",
+      "consumer": "Consumer Protection & Pricing",
+      "industry_guidance": "Industry Guidance & Standards",
+      "other": "Other"
+    },
+    "docTypes": {
+      "legislation": "Legislation",
+      "guidance": "Official guidance",
+      "standard": "Industry standard",
+      "announcement": "Announcement"
+    },
+    "badges": {
+      "new": "New",
+      "updated": "Updated",
+      "under_review": "Under review",
+      "verified": "Verified"
+    },
+    "unverified": "Not yet verified by Taventra",
+    "nations": {
+      "england": "England",
+      "wales": "Wales",
+      "scotland": "Scotland",
+      "northern_ireland": "Northern Ireland"
+    },
+    "card": {
+      "open": "Open {area}",
+      "opensInNewTab": "(opens in a new tab)",
+      "noUpdatesSince": "No new updates detected since {date}.",
+      "noUpdates": "No new updates detected yet.",
+      "notMonitored": "Not monitored yet",
+      "officialSource": "Official source",
+      "seeAll": "See everything in {area}"
+    },
+    "health": {
+      "label": "Monitoring",
+      "none": "Monitoring has not started yet. The Library and the Feed fill in once Taventra has checked the official sources.",
+      "summary": "{working, plural, one {# source working} other {# sources working}}{failing, plural, =0 {} one {, # needs attention} other {, # need attention}}. Last successful check {date}.",
+      "never": "No successful check yet."
+    },
+    "comingSoon": {
+      "title": "Coming soon",
+      "body": "Taventra is setting up the official sources. Until a source has been checked, nothing here is shown as monitored."
+    },
+    "library": {
+      "documents": "{count, plural, =0 {No documents yet} one {# document in force} other {# documents in force}}",
+      "open": "Open the {area} Library"
+    },
+    "loadError": "Regulatory Intelligence could not be loaded. Try again in a moment.",
+    "notLegalAdvice": "Taventra Hub does not give legal advice and cannot guarantee that any list is complete. Always check the official source."
   }
 }

@@ -16,6 +16,8 @@ import { PropertyName, PropertySelect } from "./shell-controls";
 import { Sidebar } from "./sidebar";
 import { NavRail } from "./nav-rail";
 import { NotificationsLink } from "./notifications-link";
+import { RegulatoryLink } from "./regulatory-link";
+import { regulatoryBadgeCount, showsRegulatory } from "@/core/regulatory-badge";
 import { NAVY_ICON_BUTTON, PHONE_MENU_PANEL, PhoneContext, PhoneHeader } from "./phone-header";
 import { PhoneTabBar } from "./phone-bar";
 import { MainColumn } from "./main-column";
@@ -54,6 +56,10 @@ export async function AppShell({
   // Started, not awaited: the badge fills in when the count arrives (live-badge.tsx). The
   // count is null on any failure, so the badge is left off rather than showing a wrong 0.
   const approvalsCount = canApprove(workspace) ? countApprovals(workspace).catch(() => null) : null;
+  // Same pattern: the Regulatory Intelligence button's count fills in when it arrives.
+  const regulatoryCount = showsRegulatory(workspace)
+    ? regulatoryBadgeCount(workspace).catch(() => null)
+    : null;
   const nav = await buildNav(workspace);
   // Phones: Overview, Briefing, Tasks (or the Action Centre), Approvals (or Rota for frontline staff) and More, from the menu.
   // Staff-level people get their own set (Home, My shifts, Tasks, Requests, More), by level.
@@ -134,6 +140,14 @@ export async function AppShell({
     label: t("notificationsLabel", { count: unreadCount }),
     count: unreadCount,
   };
+  const regulatory = regulatoryCount
+    ? {
+        href: `${base}/regulatory`,
+        label: t("regulatoryLabel"),
+        countLabel: t.raw("regulatoryCount") as string,
+        count: regulatoryCount,
+      }
+    : null;
 
   return (
     // Phones: edge-to-edge ground with a bottom bar. 768 px up: the navy rail (to 1279 px) or the
@@ -196,6 +210,7 @@ export async function AppShell({
             home={base}
             search={{ href: `${base}/search`, label: t("search.label") }}
             notifications={notifications}
+            regulatory={regulatory}
             account={accountMenu(true)}
           />
           <PhoneContext>{propertyPicker("navy")}</PhoneContext>
@@ -213,6 +228,12 @@ export async function AppShell({
               searchAction={`${base}/search`}
               labels={jumpLabels}
             />
+            {regulatory ? (
+              <RegulatoryLink
+                {...regulatory}
+                className="text-foreground border-border bg-surface hover:bg-surface-muted border"
+              />
+            ) : null}
             <NotificationsLink
               {...notifications}
               className="text-foreground border-border bg-surface hover:bg-surface-muted border"

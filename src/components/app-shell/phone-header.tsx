@@ -2,6 +2,7 @@ import Link from "@/components/ui/link";
 import { Search } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { NotificationsLink } from "./notifications-link";
+import { RegulatoryLink } from "./regulatory-link";
 
 /**
  * Round icon buttons on navy: light ink, a faint ring, a lighter wash on hover, and a turquoise
@@ -30,11 +31,14 @@ export function PhoneHeader({
   home,
   search,
   notifications,
+  regulatory,
   account,
 }: {
   home: string;
   search: { href: string; label: string };
   notifications: { href: string; label: string; count: number };
+  /** Regulatory Intelligence (module on and regulatory.view), else null. */
+  regulatory?: Omit<React.ComponentProps<typeof RegulatoryLink>, "className"> | null;
   account: React.ReactNode;
 }) {
   return (
@@ -55,6 +59,7 @@ export function PhoneHeader({
       >
         <Search className="size-5" aria-hidden />
       </Link>
+      {regulatory ? <RegulatoryLink {...regulatory} className={NAVY_ICON_BUTTON} /> : null}
       <NotificationsLink {...notifications} className={NAVY_ICON_BUTTON} />
       {account}
     </header>
