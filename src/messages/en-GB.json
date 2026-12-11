@@ -11237,7 +11237,26 @@
       "search": "Search this document",
       "noMatches": "No sections match your search.",
       "official": "Read on the official site",
-      "changed": "Changed in this version"
+      "changed": "Changed in this version",
+      "removedTitle": "Removed in this version",
+      "removedHint": "These sections were in the previous version and are not in this one."
+    },
+    "explanation": {
+      "title": "Explanation",
+      "practice": "Practice explanation (picked from the text, no AI)",
+      "live": "AI explanation, checked against the text",
+      "points": "Main points",
+      "duties": "What it asks of businesses",
+      "dates": "Dates",
+      "stillToVerify": "Still to verify",
+      "seeSection": "See: {section}",
+      "dateKinds": {
+        "in_force": "comes into force",
+        "deadline": "deadline",
+        "consultation_closes": "consultation closes",
+        "other": "date"
+      },
+      "infoOnly": "For information only, not legal advice. Every statement quotes the official text; the official text is what counts."
     },
     "optional": "optional",
     "areas": {

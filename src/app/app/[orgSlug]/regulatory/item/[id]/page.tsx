@@ -15,6 +15,7 @@ import { AssessForm } from "@/modules/regulatory/components/assess-form";
 import { ControlPicker } from "@/modules/regulatory/components/control-picker";
 import { ObligationForm } from "@/modules/regulatory/components/obligation-form";
 import { loadControlLinks, loadControlOptions } from "@/modules/regulatory/controls";
+import { ExplanationCard } from "@/modules/regulatory/components/explanation-card";
 import { Reader } from "@/modules/regulatory/components/reader";
 import { loadItem, loadObligations } from "@/modules/regulatory/items";
 import { officialLink } from "@/modules/regulatory/links";
@@ -135,6 +136,15 @@ export default async function RegulatoryItemPage({
             {t("item.changesNotApplied")}
           </Alert>
         ) : null}
+        {detail.explanation ? (
+          <ExplanationCard
+            explanation={detail.explanation}
+            headings={
+              new Map(detail.sections.filter((s) => s.heading).map((s) => [s.anchor, s.heading!]))
+            }
+            labels={explanationLabels(t)}
+          />
+        ) : null}
         {current ? (
           <p className="text-muted-foreground text-xs">
             {t("item.retrieved", { date: formatDateTime(current.retrieved_at) })}
@@ -169,6 +179,22 @@ export default async function RegulatoryItemPage({
             )}
           </CardContent>
         </Card>
+        {detail.removedSections.length ? (
+          <Card>
+            <CardContent className="flex flex-col gap-4 p-5">
+              <h3 className="text-base font-bold">{t("reader.removedTitle")}</h3>
+              <p className="text-muted-foreground text-sm">{t("reader.removedHint")}</p>
+              {detail.removedSections.map((r) => (
+                <div key={r.anchor} className="flex flex-col gap-1">
+                  {r.heading ? <h4 className="text-sm font-semibold">{r.heading}</h4> : null}
+                  <p className="text-muted-foreground text-sm leading-relaxed break-words whitespace-pre-line">
+                    {r.body}
+                  </p>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        ) : null}
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -344,6 +370,26 @@ function readerLabels(t: T) {
     official: t("reader.official"),
     opensInNewTab: t("card.opensInNewTab"),
     changed: t("reader.changed"),
+  };
+}
+
+function explanationLabels(t: T) {
+  return {
+    title: t("explanation.title"),
+    practice: t("explanation.practice"),
+    live: t("explanation.live"),
+    points: t("explanation.points"),
+    duties: t("explanation.duties"),
+    dates: t("explanation.dates"),
+    stillToVerify: t("explanation.stillToVerify"),
+    seeSection: (section: string) => t("explanation.seeSection", { section }),
+    dateKinds: {
+      in_force: t("explanation.dateKinds.in_force"),
+      deadline: t("explanation.dateKinds.deadline"),
+      consultation_closes: t("explanation.dateKinds.consultation_closes"),
+      other: t("explanation.dateKinds.other"),
+    },
+    infoOnly: t("explanation.infoOnly"),
   };
 }
 

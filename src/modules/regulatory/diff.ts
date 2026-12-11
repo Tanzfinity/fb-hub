@@ -13,3 +13,11 @@ export function changedAnchors(changes: unknown): string[] {
   }
   return out;
 }
+
+/** Anchors the current version removed (`changes.removed`). A first version has none. Pure. */
+export function removedAnchors(changes: unknown): string[] {
+  if (!changes || typeof changes !== "object") return [];
+  const list = (changes as { removed?: unknown }).removed;
+  if (!Array.isArray(list)) return [];
+  return [...new Set(list.filter((a): a is string => typeof a === "string"))];
+}

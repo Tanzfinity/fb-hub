@@ -5,7 +5,8 @@ import type { Workspace } from "@/core/tenancy";
 import type { RegCategory } from "./categories";
 import { titlePattern, type WorkspaceFilters } from "./filters";
 import type { ReaderSection } from "./components/reader";
-import { changedAnchors } from "./diff";
+import { explanationFor, type Explanation } from "./analysis/explanation";
+import { changedAnchors, removedAnchors } from "./diff";
 
 export const LIST_PAGE_SIZE = 50;
 
@@ -127,6 +128,10 @@ export type ItemDetail = {
   };
   sections: ReaderSection[];
   changedAnchors: string[];
+  /** Shown only once the version is verified (the database hides AI explanations until then). */
+  explanation: Explanation | null;
+  /** Sections the current version removed, from the previous version's text. */
+  removedSections: ReaderSection[];
   versions: { id: string; version_no: number; retrieved_at: string; change_kind: string }[];
   sightings: { source: string; entry_url: string; seen_at: string }[];
   verifications: { decision: string; created_at: string; version_no: number }[];
@@ -155,7 +160,7 @@ export async function loadItem(ws: Workspace, id: string): Promise<ItemDetail | 
   if (error) throw error;
   if (!item) return null;
 
-  const [versions, sections, sightings, events, assessments] = await Promise.all([
+  const [versions, sections, sightings, events, assessments, analyses] = await Promise.all([
     supabase
       .from("reg_item_versions")
       .select("id, version_no, retrieved_at, change_kind, changes")
@@ -190,13 +195,29 @@ export async function loadItem(ws: Workspace, id: string): Promise<ItemDetail | 
       .select("id, location_id, status, area_keys, department_kinds, notes, decided_at")
       .eq("organisation_id", ws.organisation.id)
       .eq("item_id", id),
+    item.current_version_id
+      ? supabase
+          .from("reg_analyses")
+          .select("method, fields, created_at")
+          .eq("version_id", item.current_version_id)
+          .in("method", ["ai_practice", "ai_live"])
+          .order("created_at", { ascending: false })
+          .limit(20)
+      : Promise.resolve({
+          data: [] as { method: string; fields: unknown; created_at: string }[],
+          error: null,
+        }),
   ]);
-  for (const r of [versions, sections, sightings, events, assessments]) if (r.error) throw r.error;
+  for (const r of [versions, sections, sightings, events, assessments, analyses])
+    if (r.error) throw r.error;
 
   const versionRows = versions.data ?? [];
   const versionNo = new Map(versionRows.map((v) => [v.id, v.version_no]));
   const sourceIds = [...new Set((sightings.data ?? []).map((s) => s.source_id))];
-  const [sources, verifications] = await Promise.all([
+  const current = versionRows.find((v) => v.id === item.current_version_id);
+  const removed = removedAnchors(current?.changes);
+  const previous = current ? versionRows.find((v) => v.version_no < current.version_no) : undefined;
+  const [sources, verifications, removedRows] = await Promise.all([
     sourceIds.length
       ? supabase.from("reg_sources").select("id, name").in("id", sourceIds)
       : Promise.resolve({ data: [] as { id: string; name: string }[], error: null }),
@@ -210,16 +231,27 @@ export async function loadItem(ws: Workspace, id: string): Promise<ItemDetail | 
           data: [] as { version_id: string; decision: string; created_at: string }[],
           error: null,
         }),
+    previous && removed.length
+      ? supabase
+          .from("reg_version_sections")
+          .select("anchor, heading, body")
+          .eq("version_id", previous.id)
+          .in("anchor", removed.slice(0, 200))
+          .order("ord")
+          .order("id")
+      : Promise.resolve({ data: [] as ReaderSection[], error: null }),
   ]);
   if (sources.error) throw sources.error;
   if (verifications.error) throw verifications.error;
+  if (removedRows.error) throw removedRows.error;
   const sourceName = new Map((sources.data ?? []).map((s) => [s.id, s.name]));
-  const current = versionRows.find((v) => v.id === item.current_version_id);
 
   return {
     item,
     sections: sections.data ?? [],
     changedAnchors: changedAnchors(current?.changes),
+    explanation: explanationFor(analyses.data ?? []),
+    removedSections: removedRows.data ?? [],
     versions: versionRows.map(({ id: vid, version_no, retrieved_at, change_kind }) => ({
       id: vid,
       version_no,

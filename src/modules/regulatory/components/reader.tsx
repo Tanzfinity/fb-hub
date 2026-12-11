@@ -4,6 +4,7 @@ import { useId, useMemo, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { Badge } from "@/components/ui/feedback";
 import { Input } from "@/components/ui/form-controls";
+import { readerAnchorId } from "../anchor-id";
 import { officialLink } from "../links";
 
 export type ReaderSection = { anchor: string; heading: string | null; body: string };
@@ -17,8 +18,7 @@ type Labels = {
   changed: string;
 };
 
-/** Anchors become element ids: letters, digits, dots, dashes and underscores only. */
-const idFor = (anchor: string) => `reg-${anchor.replace(/[^A-Za-z0-9._-]/g, "-")}`;
+const idFor = readerAnchorId;
 
 /**
  * The official text, section by section, with a contents list and a search within the loaded
