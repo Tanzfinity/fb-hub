@@ -68,7 +68,7 @@ export function htmlToText(html: string): string {
     .replace(/<[^>]*>/g, "");
   return decoded
     .split("\n")
-    .map((line) => line.replace(/[ \t \r\f\v]+/g, " ").trim())
+    .map((line) => line.replace(/[ \t\u00a0\r\f\v]+/g, " ").trim())
     .filter((line) => line.length > 0)
     .join("\n");
 }

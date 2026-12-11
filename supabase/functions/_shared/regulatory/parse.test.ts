@@ -185,6 +185,10 @@ describe("text and hashing", () => {
     );
   });
 
+  it("collapses raw non-breaking spaces like other spaces", () => {
+    expect(htmlToText("<p>Food   safety </p>")).toBe("Food safety");
+  });
+
   it("hashes the same sections the same way and different text differently", async () => {
     const a = [{ anchor: "s1", heading: "H", text: "one" }];
     const b = [{ anchor: "s1", heading: "H", text: "one!" }];
