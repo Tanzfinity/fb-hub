@@ -71,7 +71,115 @@ Not legal advice: Taventra Hub links to the official text and never says a busin
 - **Why it matters in hospitality:** How inspections produce the 0 to 5 hygiene rating, and how to appeal, ask for a re-visit or reply.
 - **Evidence:** [V] 11/12/2026: GOV.UK guidance by the Food Standards Agency; applies to England, Wales and Northern Ireland; updated 30/06/2026. Scotland runs the Food Hygiene Information Scheme.
 
-## Left out of this batch
+## Second batch (11/12/2026)
 
-- Food Standards Scotland's CookSafe: the address tried returned 404 on 11/12/2026; to be found and added in the second batch.
-- Wales, Scotland and Northern Ireland food hygiene and food information regulations: second batch.
+Added by `20261213004100_reg_candidates_seed_batch2.sql`: the Welsh, Scottish and Northern Ireland rules and
+Food Standards Scotland's CookSafe left out of the first batch, and calorie labelling in England.
+
+## The Food Hygiene (Wales) Regulations 2006
+
+- **Address:** https://www.legislation.gov.uk/wsi/2006/31
+- **Authority:** legislation.gov.uk
+- **Type:** legislation
+- **Nations:** Wales
+- **Why it matters in hospitality:** Hygiene rules for every food business in Wales: HACCP-based food safety management, temperature control, cleaning and training.
+- **Evidence:** [V] 11/12/2026: page title 'The Food Hygiene (Wales) Regulations 2006'; stated extent E+W. Wales named in the title.
+
+## The Food Hygiene (Scotland) Regulations 2006
+
+- **Address:** https://www.legislation.gov.uk/ssi/2006/3
+- **Authority:** legislation.gov.uk
+- **Type:** legislation
+- **Nations:** Scotland
+- **Why it matters in hospitality:** Hygiene rules for every food business in Scotland, enforced by local authority officers.
+- **Evidence:** [V] 11/12/2026: page title 'The Food Hygiene (Scotland) Regulations 2006'; stated extent S.
+
+## The Food Hygiene Regulations (Northern Ireland) 2006
+
+- **Address:** https://www.legislation.gov.uk/nisr/2006/3
+- **Authority:** legislation.gov.uk
+- **Type:** legislation
+- **Nations:** Northern Ireland
+- **Why it matters in hospitality:** Hygiene rules for every food business in Northern Ireland.
+- **Evidence:** [V] 11/12/2026: page title 'The Food Hygiene Regulations (Northern Ireland) 2006'; stated extent N.I..
+
+## The Food Information (Wales) Regulations 2014
+
+- **Address:** https://www.legislation.gov.uk/wsi/2014/2303
+- **Authority:** legislation.gov.uk
+- **Type:** legislation
+- **Nations:** Wales
+- **Why it matters in hospitality:** Enforces food information and allergen rules in Wales, including the 14 allergens on food served by restaurants and bars.
+- **Evidence:** [V] 11/12/2026: page title 'The Food Information (Wales) Regulations 2014'; stated extent E+W. Wales named in the title.
+
+## The Food Information (Scotland) Regulations 2014
+
+- **Address:** https://www.legislation.gov.uk/ssi/2014/312
+- **Authority:** legislation.gov.uk
+- **Type:** legislation
+- **Nations:** Scotland
+- **Why it matters in hospitality:** Enforces food information and allergen rules in Scotland.
+- **Evidence:** [V] 11/12/2026: page title 'The Food Information (Scotland) Regulations 2014'; stated extent S.
+
+## The Food Information Regulations (Northern Ireland) 2014
+
+- **Address:** https://www.legislation.gov.uk/nisr/2014/223
+- **Authority:** legislation.gov.uk
+- **Type:** legislation
+- **Nations:** Northern Ireland
+- **Why it matters in hospitality:** Enforces food information and allergen rules in Northern Ireland.
+- **Evidence:** [V] 11/12/2026: page title 'The Food Information Regulations (Northern Ireland) 2014'; stated extent N.I..
+
+## Food Hygiene Rating (Wales) Act 2013
+
+- **Address:** https://www.legislation.gov.uk/anaw/2013/2
+- **Authority:** legislation.gov.uk
+- **Type:** legislation
+- **Nations:** Wales
+- **Why it matters in hospitality:** Food businesses in Wales must display their food hygiene rating where customers can see it.
+- **Evidence:** [V] 11/12/2026: page title 'Food Hygiene Rating (Wales) Act 2013'; stated extent E+W. An Act of the Senedd; applies in Wales.
+
+## Food Hygiene Rating Act (Northern Ireland) 2016
+
+- **Address:** https://www.legislation.gov.uk/nia/2016/3
+- **Authority:** legislation.gov.uk
+- **Type:** legislation
+- **Nations:** Northern Ireland
+- **Why it matters in hospitality:** Food businesses in Northern Ireland must display their food hygiene rating.
+- **Evidence:** [V] 11/12/2026: page title 'Food Hygiene Rating Act (Northern Ireland) 2016'; stated extent N.I..
+
+## The Food Safety (Northern Ireland) Order 1991
+
+- **Address:** https://www.legislation.gov.uk/nisi/1991/762
+- **Authority:** legislation.gov.uk
+- **Type:** legislation
+- **Nations:** Northern Ireland
+- **Why it matters in hospitality:** The main food safety law in Northern Ireland, the counterpart of the Food Safety Act 1990.
+- **Evidence:** [V] 11/12/2026: page title 'The Food Safety (Northern Ireland) Order 1991'; stated extent N.I..
+
+## CookSafe Guide
+
+- **Address:** https://www.foodstandards.gov.scot/business-guidance/running-a-food-business/publications/cooksafe-guide
+- **Authority:** Food Standards Scotland
+- **Type:** guidance
+- **Nations:** Scotland
+- **Why it matters in hospitality:** Food Standards Scotland's HACCP-based food safety management system for caterers.
+- **Evidence:** [V] 11/12/2026: page title 'CookSafe Guide | Food Standards Scotland'. The address noted in the first batch returned 404; this is where Food Standards Scotland's own publications link now leads.
+
+## The Calorie Labelling (Out of Home Sector) (England) Regulations 2021
+
+- **Address:** https://www.legislation.gov.uk/uksi/2021/909
+- **Authority:** legislation.gov.uk
+- **Type:** legislation
+- **Nations:** England
+- **Why it matters in hospitality:** Businesses in England with 250 or more employees must show calories on menus for food prepared for immediate consumption.
+- **Evidence:** [V] 11/12/2026: page title 'The Calorie Labelling (Out of Home Sector) (England) Regulations 2021'; no extent stated on the page. England named in the title.
+
+## Calorie labelling in the out of home sector
+
+- **Address:** https://www.gov.uk/government/publications/calorie-labelling-in-the-out-of-home-sector
+- **Authority:** Department of Health and Social Care
+- **Type:** guidance
+- **Nations:** England
+- **Why it matters in hospitality:** Government guidance on which businesses must label calories and how to show them.
+- **Evidence:** [V] 11/12/2026: GOV.UK guidance by the Department of Health and Social Care; applies to England; updated 17/09/2021.

@@ -10,6 +10,8 @@ const urlsIn = (sql: string) => [...sql.matchAll(/'(https?:\/\/[^']*)'/g)].map((
 describe.each([
   ["sources", "20261213003600_reg_sources_seed.sql", 22],
   ["Library candidates", "20261213003700_reg_candidates_seed.sql", 33],
+  ["second-batch sources", "20261213004000_reg_sources_seed_batch2.sql", 4],
+  ["second-batch Library candidates", "20261213004100_reg_candidates_seed_batch2.sql", 41],
 ])("seeded %s", (_label, file, count) => {
   const urls = urlsIn(migration(file));
 
@@ -23,8 +25,11 @@ describe.each([
 });
 
 describe("seeded Library candidates", () => {
-  it("lists each document once", () => {
-    const urls = urlsIn(migration("20261213003700_reg_candidates_seed.sql"));
+  it("lists each document once, across both batches", () => {
+    const urls = [
+      ...urlsIn(migration("20261213003700_reg_candidates_seed.sql")),
+      ...urlsIn(migration("20261213004100_reg_candidates_seed_batch2.sql")),
+    ];
     expect(new Set(urls).size).toBe(urls.length);
   });
 });
