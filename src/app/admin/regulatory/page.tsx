@@ -12,7 +12,15 @@ import { NATIONS } from "@/core/nations";
 import { formatDate, formatDateTime } from "@/core/time";
 import { DOC_TYPES, REG_CATEGORIES } from "@/modules/regulatory/categories";
 import { requireAdmin } from "../guard";
-import { addCandidate, decideCandidate, setSourceEnabled, testSource } from "./actions";
+import { formatPence } from "@/core/money";
+import {
+  addCandidate,
+  analyseWaitingVersions,
+  decideCandidate,
+  setSourceEnabled,
+  testSource,
+} from "./actions";
+import { liveAvailable } from "@/core/ai/flags";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("platformAdmin.regulatory");
@@ -27,7 +35,7 @@ export default async function AdminRegulatoryPage() {
   const supabase = await requireAdmin("/admin/regulatory");
   const t = await getTranslations("platformAdmin.regulatory");
   const r = await getTranslations("regulatory");
-  const [queue, sources, candidates] = await Promise.all([
+  const [queue, sources, candidates, aiStatus] = await Promise.all([
     supabase.rpc("reg_admin_queue"),
     supabase.rpc("reg_admin_sources"),
     supabase
@@ -39,10 +47,18 @@ export default async function AdminRegulatoryPage() {
       .order("created_at")
       .order("id")
       .limit(200),
+    supabase.rpc("reg_admin_ai_status"),
   ]);
   const failed = queue.error || sources.error || candidates.error;
   const queueRows = queue.data ?? [];
   const sourceRows = sources.data ?? [];
+  const ai = (aiStatus.data ?? null) as {
+    budget_pence: number;
+    used_millipence_this_month: number;
+    waiting_practice: number;
+    waiting_live: number;
+  } | null;
+  const live = liveAvailable() && (ai?.budget_pence ?? 0) > 0;
   const failing = sourceRows.filter((s) => s.status === "failing" || s.status === "blocked").length;
 
   return (
@@ -53,6 +69,39 @@ export default async function AdminRegulatoryPage() {
         {t("banner", { queue: queueRows.length, failing })}
       </Alert>
       <p className="text-muted-foreground text-sm">{t("twoStepNote")}</p>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("analysis.title")}</CardTitle>
+          <CardDescription>{t("analysis.description")}</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          <ul className="flex flex-col gap-1 text-sm">
+            <li>
+              {t("analysis.mode", {
+                mode: live ? t("analysis.modeLive") : t("analysis.modePractice"),
+              })}
+            </li>
+            <li>
+              {t("analysis.budget", {
+                used: formatPence(Math.ceil((ai?.used_millipence_this_month ?? 0) / 1000)),
+                budget: formatPence(ai?.budget_pence ?? 0),
+              })}
+            </li>
+            <li>
+              {t("analysis.waiting", {
+                count: (live ? ai?.waiting_live : ai?.waiting_practice) ?? 0,
+              })}
+            </li>
+          </ul>
+          <p className="text-muted-foreground text-sm">{t("analysis.liveNote")}</p>
+          <ActionForm action={analyseWaitingVersions} className="gap-2">
+            <div>
+              <SubmitButton>{t("analysis.run")}</SubmitButton>
+            </div>
+          </ActionForm>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

@@ -3,6 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import type { ActionResult } from "@/core/action-result";
+import { liveAvailable, runSecret } from "@/core/ai/flags";
+import { AiGateway } from "@/core/ai/gateway";
+import { AnthropicProvider } from "@/core/ai/providers/anthropic";
 import { requireUser } from "@/core/auth";
 import { uuidSchema } from "@/core/schemas";
 import { createClient } from "@/lib/supabase/server";
@@ -12,9 +15,10 @@ import {
   factsSchema,
   verifySchema,
 } from "@/modules/regulatory/admin-schemas";
+import { analyseWaiting, type Rpc } from "@/modules/regulatory/analysis/run";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
-type T = (k: string) => string;
+type T = (k: string, values?: Record<string, string | number>) => string;
 
 class Invalid extends Error {}
 
@@ -162,5 +166,43 @@ export async function testSource(_: ActionResult, fd: FormData) {
     const { error } = await supabase.rpc("reg_admin_test_source", { p_source: source.data });
     dbError(error, t);
     return t("testQueued");
+  });
+}
+
+/** Live explanations cost money and take time, so a press explains at most this many versions. */
+const LIVE_PER_PRESS = 3;
+const PRACTICE_PER_PRESS = 10;
+
+/**
+ * Explains the versions waiting for an explanation. Live only when the AI Core live switches are on and
+ * the platform budget for regulatory analysis is above 0; the database checks the proof and the budget
+ * again on every record. Otherwise the free practice explainer runs.
+ */
+export async function analyseWaitingVersions(): Promise<ActionResult> {
+  return asRegAdmin(async (supabase, t) => {
+    const status = await supabase.rpc("reg_admin_ai_status");
+    dbError(status.error, t);
+    const budget = Number((status.data as { budget_pence?: number } | null)?.budget_pence ?? 0);
+    const secret = runSecret();
+    const live = liveAvailable() && budget > 0 && secret !== null;
+    const rpc = ((fn: string, args: Record<string, unknown>) =>
+      supabase.rpc(fn as never, args as never)) as unknown as Rpc;
+    let result;
+    try {
+      result = await analyseWaiting(
+        {
+          rpc,
+          live: live
+            ? { gateway: () => new AiGateway(new AnthropicProvider()), proof: secret }
+            : null,
+        },
+        live ? LIVE_PER_PRESS : PRACTICE_PER_PRESS,
+      );
+    } catch (e) {
+      if ((e as { code?: string }).code === "42501") throw new Invalid(t("twoStep"));
+      throw e;
+    }
+    const line = t("analysed", { recorded: result.recorded, failed: result.failed });
+    return result.stoppedForBudget ? `${line} ${t("analysedBudget")}` : line;
   });
 }

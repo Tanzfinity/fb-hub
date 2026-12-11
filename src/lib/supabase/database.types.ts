@@ -1657,12 +1657,22 @@ export type Database = {
       };
       fnb_review_refusal: { Args: { p_org: string; p_id: string }; Returns: undefined };
       fnb_add_refusal_note: { Args: { p_org: string; p_id: string; p_body: string }; Returns: string };
+      reg_admin_ai_status: { Args: Record<PropertyKey, never>; Returns: Json };
+      reg_admin_analysis_queue: { Args: { p_limit?: number; p_method?: string }; Returns: Json };
       reg_admin_candidate_add: { Args: { p_candidate: Json }; Returns: string };
       reg_admin_candidate_decide: {
         Args: { p_candidate: string; p_decision: string; p_note: string | null };
         Returns: string;
       };
       reg_admin_item_facts: { Args: { p_item: string; p_facts: Json }; Returns: undefined };
+      reg_admin_record_analysis: {
+        Args: { p_version: string; p_method: string; p_fields: Json; p_run: Json; p_proof?: string | null };
+        Returns: string;
+      };
+      reg_admin_record_analysis_failure: {
+        Args: { p_version: string; p_method: string; p_run: Json };
+        Returns: undefined;
+      };
       reg_admin_source_enable: { Args: { p_source: string; p_on: boolean }; Returns: undefined };
       reg_admin_source_save: { Args: { p_source: Json }; Returns: string };
       reg_admin_queue: {

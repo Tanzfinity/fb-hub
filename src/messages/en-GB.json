@@ -4805,6 +4805,17 @@
       "banner": "{queue, plural, =0 {Nothing waiting for verification} one {# version waiting for verification} other {# versions waiting for verification}} · {failing, plural, =0 {no sources failing} one {# source failing} other {# sources failing}}.",
       "twoStepNote": "Verifying, deciding candidates and switching sources need a two-step sign-in.",
       "allNations": "All nations",
+      "analysis": {
+        "title": "Explanations",
+        "description": "Plain-English explanations of new versions, checked against the text: every statement must quote it. Businesses see an explanation only once its version is verified.",
+        "modeLive": "Live AI",
+        "modePractice": "Practice (free, picks sentences from the text)",
+        "mode": "Mode: {mode}",
+        "budget": "This month: {used} used of {budget}",
+        "waiting": "{count, plural, =0 {Nothing waiting for an explanation} one {# version waiting for an explanation} other {# versions waiting for an explanation}}",
+        "run": "Analyse waiting versions",
+        "liveNote": "Live mode needs the AI Core live switches and a monthly budget above £0. Each press explains up to 3 versions."
+      },
       "queue": {
         "title": "Verification queue",
         "description": "Oldest first. Nothing reaches a business as verified until you confirm it against the official source.",
@@ -4890,6 +4901,8 @@
       "messages": {
         "forbidden": "Only Taventra Hub administrators can do that.",
         "generic": "Something went wrong. Please try again.",
+        "analysed": "{recorded, plural, =0 {No versions explained} one {# version explained} other {# versions explained}}, {failed, plural, =0 {none failed} other {# failed}}.",
+        "analysedBudget": "Stopped because this month's analysis budget is used up.",
         "twoStep": "Sign in with two-step verification to change the Library.",
         "invalidFacts": "Check the facts and try again.",
         "invalidDecision": "Choose a decision and try again.",
