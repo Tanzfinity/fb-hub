@@ -79,8 +79,8 @@ describe("runJob", () => {
       {
         [feed]: ok(
           atom([
-            { url: known, title: "Known", updated: "2026-12-01T09:00:00Z" },
-            { url: fresh, title: "Register", updated: "2026-12-02T09:00:00Z" },
+            { url: known, title: "Food hygiene: known", updated: "2026-12-01T09:00:00Z" },
+            { url: fresh, title: "Register a food business", updated: "2026-12-02T09:00:00Z" },
           ]),
         ),
         "https://www.gov.uk/api/content/guidance/food-business-registration": ok(
@@ -133,13 +133,17 @@ describe("runJob", () => {
           atom([
             {
               url: "https://www.example.com/a",
-              title: "Elsewhere",
+              title: "Fire safety elsewhere",
               updated: "2026-12-01T09:00:00Z",
             },
-            { url: "https://www.hse.gov.uk/news/a", title: "HSE", updated: "2026-12-01T09:00:00Z" },
+            {
+              url: "https://www.hse.gov.uk/news/a",
+              title: "Fire safety at HSE",
+              updated: "2026-12-01T09:00:00Z",
+            },
             {
               url: "https://www.gov.uk/guidance/a",
-              title: "Here",
+              title: "Fire safety here",
               updated: "2026-12-01T09:00:00Z",
             },
           ]),
@@ -163,6 +167,93 @@ describe("runJob", () => {
     }[];
     expect(entries.map((e) => e.url)).toEqual(["https://www.gov.uk/guidance/a"]);
     expect(d.calls.at(-1)!.args.p_detail).toMatchObject({ entries: 1, skipped: 2 });
+  });
+
+  it("keeps only hospitality-relevant titles from a legislation feed", async () => {
+    const feed = "https://www.legislation.gov.uk/new/uksi/data.feed";
+    const tips = "https://www.legislation.gov.uk/uksi/2026/1301";
+    const d = deps(
+      {
+        [feed]: ok(
+          atom([
+            {
+              url: tips,
+              title:
+                "The Code of Practice (Fair and Transparent Distribution of Tips) Regulations 2026",
+              updated: "2026-12-11T09:00:00Z",
+            },
+            {
+              url: "https://www.legislation.gov.uk/uksi/2026/1302",
+              title: "The Child Trust Funds (Amendment) (No. 2) Regulations 2026",
+              updated: "2026-12-11T09:00:00Z",
+            },
+          ]),
+        ),
+      },
+      {
+        reg_record_entries: (args) => ({
+          items: (args.p_entries as { url: string }[]).map((e) => ({
+            url: e.url,
+            item_id: "i",
+            is_new: true,
+            needs_fetch: false,
+          })),
+          new_items: 1,
+        }),
+      },
+    );
+    await runJob(source("legislation_feed", feed, ["www.legislation.gov.uk"]), d.deps);
+    const entries = d.calls.find((c) => c.fn === "reg_record_entries")!.args.p_entries as {
+      url: string;
+    }[];
+    expect(entries.map((e) => e.url)).toEqual([tips]);
+    expect(d.calls.at(-1)!.args.p_detail).toMatchObject({ entries: 1, filtered: 1 });
+  });
+
+  it("drops corporate, statistics and off-topic entries from a regulator's atom feed", async () => {
+    const feed =
+      "https://www.gov.uk/government/organisations/information-commissioner-s-office.atom";
+    const keep = "https://www.gov.uk/guidance/data-protection-fining";
+    const d = deps(
+      {
+        [feed]: ok(
+          atom([
+            {
+              url: keep,
+              title: "Guidance: Data protection fining",
+              updated: "2026-12-11T09:00:00Z",
+            },
+            {
+              url: "https://www.gov.uk/government/publications/ico-annual-report",
+              title: "Corporate report: Data protection annual report and accounts",
+              updated: "2026-12-11T09:00:00Z",
+            },
+            {
+              url: "https://www.gov.uk/government/news/board-appointments",
+              title: "Seven non-executive members appointed to the Board",
+              updated: "2026-12-11T09:00:00Z",
+            },
+          ]),
+        ),
+      },
+      {
+        reg_record_entries: (args) => ({
+          items: (args.p_entries as { url: string }[]).map((e) => ({
+            url: e.url,
+            item_id: "i",
+            is_new: true,
+            needs_fetch: false,
+          })),
+          new_items: 1,
+        }),
+      },
+    );
+    await runJob(source("atom", feed, ["www.gov.uk"]), d.deps);
+    const entries = d.calls.find((c) => c.fn === "reg_record_entries")!.args.p_entries as {
+      url: string;
+    }[];
+    expect(entries.map((e) => e.url)).toEqual([keep]);
+    expect(d.calls.at(-1)!.args.p_detail).toMatchObject({ entries: 1, filtered: 2 });
   });
 
   it("reads legislation data XML for a Library document and records its pending changes", async () => {

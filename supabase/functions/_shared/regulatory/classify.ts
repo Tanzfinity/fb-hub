@@ -177,6 +177,21 @@ const add = <T>(list: T[], values: readonly T[]) => {
   for (const v of values) if (!list.includes(v)) list.push(v);
 };
 
+/** Whether a title or summary matches any keyword rule (used to keep feeds relevant). */
+export function matchesKeywordRule(text: string): boolean {
+  return RULES.some((rule) => rule.re.test(text));
+}
+
+// GOV.UK prefixes its feed titles with the document type: these kinds are about the regulator
+// itself (accounts, statistics, board papers), not duties for a hospitality business
+const NOISE_PREFIX =
+  /^(corporate report|accredited official statistics|official statistics|national statistics|transparency data|foi release|research|correspondence|statistical data set|impact assessment):/i;
+
+/** Whether a feed title names a document about the regulator itself rather than guidance. */
+export function isNoiseTitle(title: string): boolean {
+  return NOISE_PREFIX.test(title.trim());
+}
+
 export function classify(input: ClassifyInput): Classification {
   const categories: RegCategory[] = [];
   const kinds: DeptKind[] = [];

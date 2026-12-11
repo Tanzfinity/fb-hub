@@ -6,7 +6,13 @@
 // Documents: GOV.UK pages through the Content API JSON, legislation.gov.uk through its data XML,
 // anything else as the page's plain text. Retrieved content leaves here as plain text only.
 import { canonicalUrl, upgradeKnownHttp } from "./canonical.ts";
-import { classify, legislationTypeOf, type Nation } from "./classify.ts";
+import {
+  classify,
+  isNoiseTitle,
+  legislationTypeOf,
+  matchesKeywordRule,
+  type Nation,
+} from "./classify.ts";
 import { parseFeed } from "./parse-feed.ts";
 import { govukContentFacts, govukContentSections, parseGovukSearch } from "./parse-govuk.ts";
 import { legislationExtent, legislationSections } from "./parse-legislation.ts";
@@ -61,11 +67,14 @@ export type JobOutcome = {
   entries: number;
   versions: number;
   skipped: number;
+  /** Legislation feed entries left out because no keyword rule matched their title. */
+  filtered: number;
   docErrors: number;
 };
 
 /** Entries sent to the database in one check (the function's own limit). */
 const MAX_ENTRIES = 200;
+const FILTERED_METHODS = new Set(["atom", "rss", "legislation_feed"]);
 /** Documents retrieved in one source check; the rest stay "needs fetch" for the next check. */
 const MAX_DOCUMENTS = 15;
 
@@ -240,6 +249,7 @@ async function finish(deps: Deps, jobId: string, out: JobOutcome, error?: string
     entries: out.entries,
     versions: out.versions,
     skipped: out.skipped,
+    filtered: out.filtered,
     doc_errors: out.docErrors,
   };
   if (error) detail.error = error;
@@ -252,7 +262,14 @@ async function finish(deps: Deps, jobId: string, out: JobOutcome, error?: string
 
 async function runSource(job: Extract<ClaimedJob, { kind: "source_check" }>, deps: Deps) {
   const allow = new Set(job.allow_hosts.map((h) => h.toLowerCase()));
-  const out: JobOutcome = { outcome: "ok", entries: 0, versions: 0, skipped: 0, docErrors: 0 };
+  const out: JobOutcome = {
+    outcome: "ok",
+    entries: 0,
+    versions: 0,
+    skipped: 0,
+    filtered: 0,
+    docErrors: 0,
+  };
   const res = await deps.fetch(job.source.feed_url, allow);
   if (isError(res)) {
     out.outcome = outcomeOf(res);
@@ -270,6 +287,16 @@ async function runSource(job: Extract<ClaimedJob, { kind: "source_check" }>, dep
       continue;
     }
     if (seen.has(url) || entries.length >= MAX_ENTRIES) continue;
+    // Regulator and legislation feeds list everything they publish (traffic orders, pesticides,
+    // annual reports, appointments): keep entries that match a hospitality keyword rule and are
+    // not about the regulator itself
+    if (
+      FILTERED_METHODS.has(job.source.method) &&
+      (isNoiseTitle(e.title) || !matchesKeywordRule(`${e.title}\n${e.summary ?? ""}`))
+    ) {
+      out.filtered += 1;
+      continue;
+    }
     seen.add(url);
     byUrl.set(url, e);
     entries.push({
@@ -315,7 +342,14 @@ async function runSource(job: Extract<ClaimedJob, { kind: "source_check" }>, dep
 
 async function runDocument(job: Extract<ClaimedJob, { kind: "document_fetch" }>, deps: Deps) {
   const allow = new Set(job.allow_hosts.map((h) => h.toLowerCase()));
-  const out: JobOutcome = { outcome: "ok", entries: 0, versions: 0, skipped: 0, docErrors: 0 };
+  const out: JobOutcome = {
+    outcome: "ok",
+    entries: 0,
+    versions: 0,
+    skipped: 0,
+    filtered: 0,
+    docErrors: 0,
+  };
   const url = job.item.legislation_uri ?? job.item.canonical_url;
   const doc = await readDocument(url, allow, deps);
   if (doc && isError(doc)) {
@@ -346,7 +380,14 @@ export async function runJob(job: ClaimedJob, deps: Deps): Promise<JobOutcome> {
   try {
     return job.kind === "source_check" ? await runSource(job, deps) : await runDocument(job, deps);
   } catch (e) {
-    const out: JobOutcome = { outcome: "error", entries: 0, versions: 0, skipped: 0, docErrors: 0 };
+    const out: JobOutcome = {
+      outcome: "error",
+      entries: 0,
+      versions: 0,
+      skipped: 0,
+      filtered: 0,
+      docErrors: 0,
+    };
     const reason = e instanceof RpcError ? e.message : "crashed";
     await finish(deps, job.job_id, out, reason).catch(() => undefined);
     return out;

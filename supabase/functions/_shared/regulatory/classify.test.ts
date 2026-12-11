@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { categoryAreas } from "@/modules/regulatory/categories";
-import { CATEGORY_AREAS, classify, legislationTypeOf } from "./classify.ts";
+import { CATEGORY_AREAS, classify, isNoiseTitle, legislationTypeOf } from "./classify.ts";
 import { legislationExtent } from "./parse-legislation.ts";
 
 const fixture = (name: string) =>
@@ -102,5 +102,14 @@ describe("legislationExtent", () => {
     expect(legislationExtent(fixture("legislation-uksi-2019-1218.xml"))).toBeNull();
     expect(legislationExtent('<Legislation RestrictExtent="E+W">')).toEqual(["england", "wales"]);
     expect(legislationExtent('<Legislation RestrictExtent="S">')).toEqual(["scotland"]);
+  });
+
+  it("treats GOV.UK corporate, statistics and transparency titles as noise", () => {
+    expect(isNoiseTitle("Corporate report: Health and Safety Executive annual report")).toBe(true);
+    expect(isNoiseTitle("Accredited official statistics: Health and Safety statistics")).toBe(true);
+    expect(isNoiseTitle("Transparency data: Food Standards Agency Board meeting")).toBe(true);
+    expect(isNoiseTitle("Official Statistics: Individuals referred")).toBe(true);
+    expect(isNoiseTitle("Guidance: Data protection fining")).toBe(false);
+    expect(isNoiseTitle("Make a claim to an employment tribunal")).toBe(false);
   });
 });
