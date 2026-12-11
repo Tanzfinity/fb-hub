@@ -234,7 +234,7 @@ export default async function RegulatoryItemPage({
                   {controlOptions && controlLinks ? (
                     <ControlPicker
                       orgSlug={ws.organisation.slug}
-                      obligationId={o.id}
+                      target={{ obligationId: o.id }}
                       links={controlLinks.filter((l) => l.obligationId === o.id)}
                       options={controlOptions}
                       canEdit={assess}

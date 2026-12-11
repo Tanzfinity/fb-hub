@@ -4,6 +4,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
 import { Field, Select } from "@/components/ui/form-controls";
 import { toggleControlLink } from "../actions";
+import { toggleConditionLink } from "../licence-actions";
 import type { ControlLink, ControlOption } from "../controls";
 import { CONTROL_KINDS, type ControlKind } from "../schemas";
 
@@ -13,19 +14,25 @@ import { CONTROL_KINDS, type ControlKind } from "../schemas";
  */
 export async function ControlPicker({
   orgSlug,
-  obligationId,
+  target,
   links,
   options,
   canEdit,
 }: {
   orgSlug: string;
-  obligationId: string;
-  links: ControlLink[];
+  /** An obligation (regulatory.assess) or a licence condition (regulatory.licences). */
+  target: { obligationId: string } | { conditionId: string };
+  links: Pick<ControlLink, "kind" | "refId">[];
   options: Record<ControlKind, ControlOption[]>;
   canEdit: boolean;
 }) {
   const t = await getTranslations("regulatory");
-  const label = (l: ControlLink) =>
+  const [field, targetId] =
+    "obligationId" in target
+      ? (["obligationId", target.obligationId] as const)
+      : (["conditionId", target.conditionId] as const);
+  const action = field === "obligationId" ? toggleControlLink : toggleConditionLink;
+  const label = (l: Pick<ControlLink, "kind" | "refId">) =>
     options[l.kind].find((o) => o.id === l.refId)?.label ?? t("controls.unavailable");
   const choices = CONTROL_KINDS.flatMap((k) =>
     options[k]
@@ -44,9 +51,9 @@ export async function ControlPicker({
               <span className="text-muted-foreground text-xs">{t(`controls.kinds.${l.kind}`)}</span>
               <span>{label(l)}</span>
               {canEdit ? (
-                <ActionForm action={toggleControlLink} className="gap-0" hideSuccess>
+                <ActionForm action={action} className="gap-0" hideSuccess>
                   <input type="hidden" name="orgSlug" value={orgSlug} />
-                  <input type="hidden" name="obligationId" value={obligationId} />
+                  <input type="hidden" name={field} value={targetId} />
                   <input type="hidden" name="kind" value={l.kind} />
                   <input type="hidden" name="refId" value={l.refId} />
                   <input type="hidden" name="on" value="0" />
@@ -61,11 +68,11 @@ export async function ControlPicker({
         </ul>
       )}
       {canEdit && choices.length > 0 ? (
-        <ActionForm action={toggleControlLink} className="gap-2">
+        <ActionForm action={action} className="gap-2">
           <input type="hidden" name="orgSlug" value={orgSlug} />
-          <input type="hidden" name="obligationId" value={obligationId} />
+          <input type="hidden" name={field} value={targetId} />
           <input type="hidden" name="on" value="1" />
-          <Field id={`reg-link-${obligationId}`} label={t("controls.add")}>
+          <Field id={`reg-link-${targetId}`} label={t("controls.add")}>
             <Select name="choice" required defaultValue="">
               <option value="" disabled>
                 {t("controls.choose")}

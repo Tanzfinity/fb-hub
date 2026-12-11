@@ -11158,6 +11158,98 @@
       "digest": "Send me a weekly summary instead of each update",
       "effectiveReminders": "Remind me before a change comes into force",
       "save": "Save preferences"
+    },
+    "licences": {
+      "title": "Your licences",
+      "description": "Your business's licences, permits and registrations, with their conditions, holders, dates and scanned copies. Taventra reminds you 60 and 14 days before a renewal or fee date.",
+      "empty": "No licences recorded yet",
+      "emptyBody": "Add your premises licence, personal licences, food business registration and any other permits so their dates and conditions are in one place.",
+      "wholeBusiness": "Whole business",
+      "addTitle": "Add a licence",
+      "editTitle": "Change this licence",
+      "add": "Add licence",
+      "save": "Save licence",
+      "saved": "Licence saved.",
+      "noHolder": "No named holder",
+      "noNextDate": "No date recorded",
+      "noExpiry": "No expiry date",
+      "nothingDue": "Nothing due",
+      "duePassed": "Expired {date}",
+      "due": {
+        "expiry": "Expires {date}",
+        "fee_or_renewal": "Fee or renewal due {date}"
+      },
+      "nextKinds": {
+        "fee": "Annual fee",
+        "renewal": "Renewal"
+      },
+      "fields": {
+        "type": "Type",
+        "property": "Property",
+        "reference": "Licence number",
+        "authority": "Issuing authority",
+        "holder": "Holder in your team",
+        "holderName": "Holder's name",
+        "holderNameHint": "As printed on the licence (for a personal licence or a designated premises supervisor).",
+        "granted": "Granted on",
+        "expires": "Expires on",
+        "expiresHint": "Leave empty if it does not expire (for example an English personal licence).",
+        "nextDate": "Next fee or renewal date",
+        "nextDateKind": "That date is for",
+        "status": "Status",
+        "notes": "Notes"
+      },
+      "types": {
+        "premises": "Premises licence",
+        "club_premises": "Club premises certificate",
+        "personal": "Personal licence",
+        "temporary_event": "Temporary event notice",
+        "late_night_refreshment": "Late night refreshment",
+        "pavement": "Pavement licence",
+        "music": "Music licence (PPL PRS)",
+        "food_registration": "Food business registration",
+        "gambling_permit": "Gaming machine permit",
+        "other": "Other licence or permit",
+        "premises_scotland": "Premises licence (Scotland)",
+        "personal_scotland": "Personal licence (Scotland)",
+        "occasional": "Occasional licence (Scotland)"
+      },
+      "statuses": {
+        "active": "Active",
+        "applied": "Applied for",
+        "varied": "Being varied",
+        "suspended": "Suspended",
+        "surrendered": "Surrendered",
+        "expired": "Expired"
+      },
+      "conditionsTitle": "Conditions from your licence",
+      "noConditions": "No conditions recorded. Copy the conditions printed on your licence so each can be linked to the check that shows you meet it.",
+      "gap": "No check linked",
+      "addCondition": "Add a condition",
+      "conditionNumber": "Condition number",
+      "conditionText": "Condition, as written on the licence",
+      "saveCondition": "Save condition",
+      "conditionSaved": "Condition saved.",
+      "deleteCondition": "Remove condition",
+      "conditionDeleted": "Condition removed.",
+      "lawTitle": "The law it comes from",
+      "noLaw": "No Library documents linked yet.",
+      "copyTitle": "Scanned copy",
+      "noCopy": "No scanned copy uploaded yet.",
+      "openCopy": "Open the scanned copy",
+      "copyField": "Scanned copy (PDF, JPEG or PNG)",
+      "copyHint": "Up to 10 MB. It is stored privately and opened through a link that lasts one minute.",
+      "uploadCopy": "Upload copy",
+      "replaceCopy": "Replace copy",
+      "copySaved": "Scanned copy saved.",
+      "copyError": "The scanned copy could not be opened. Try again in a moment.",
+      "errors": {
+        "noFile": "Choose a file to upload.",
+        "fileType": "Upload a PDF, JPEG or PNG file.",
+        "fileSize": "The file must be under 10 MB and not empty.",
+        "upload": "The file could not be uploaded. Try again in a moment.",
+        "nextDateKind": "Say whether the next date is a fee or a renewal."
+      }
     }
   }
 }
