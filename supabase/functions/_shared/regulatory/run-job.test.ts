@@ -106,6 +106,13 @@ describe("runJob", () => {
     expect(versions[0].args.p_item).toBe("i-fresh");
     const v = versions[0].args.p_version as Record<string, unknown>;
     expect(v.content_hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(v.analysis).toEqual({
+      doc_type: "guidance",
+      categories: ["food_safety"],
+      areas: ["fnb", "safety"],
+      department_kinds: ["kitchen", "foh", "bar"],
+      nations: ["england"],
+    });
     expect((versions[0].args.p_sections as unknown[]).length).toBeGreaterThan(1);
     expect(d.fetched).not.toContain("https://www.gov.uk/api/content/guidance/known");
     const entries = d.calls.find((c) => c.fn === "reg_record_entries")!.args.p_entries as {
@@ -179,7 +186,16 @@ describe("runJob", () => {
     const out = await runJob(job, d.deps);
     expect(out.outcome).toBe("ok");
     const v = d.calls.find((c) => c.fn === "reg_record_version")!;
-    expect(v.args).toMatchObject({ p_item: "i-doc", p_version: { changes_not_applied: true } });
+    expect(v.args).toMatchObject({
+      p_item: "i-doc",
+      p_version: {
+        changes_not_applied: true,
+        analysis: {
+          doc_type: "legislation",
+          nations: ["england", "wales", "scotland", "northern_ireland"],
+        },
+      },
+    });
     expect(d.calls.at(-1)).toMatchObject({ fn: "reg_finish_job", args: { p_outcome: "ok" } });
   });
 

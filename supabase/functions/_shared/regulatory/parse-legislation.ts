@@ -67,3 +67,26 @@ export function legislationSections(xml: string): { sections: Section[]; changes
   }
   return { sections, changesPending };
 }
+
+const EXTENT: Record<string, "england" | "wales" | "scotland" | "northern_ireland"> = {
+  E: "england",
+  W: "wales",
+  S: "scotland",
+  "N.I.": "northern_ireland",
+};
+
+/**
+ * The document's own stated extent (RestrictExtent on <Legislation>, e.g. "E+W"), or null when it
+ * states none (made instruments usually do not). Never inferred from anything else.
+ */
+export function legislationExtent(
+  xml: string,
+): ("england" | "wales" | "scotland" | "northern_ireland")[] | null {
+  const attr = /<Legislation\b[^>]*\bRestrictExtent="([^"]*)"/.exec(xml)?.[1];
+  if (!attr) return null;
+  const out = attr
+    .split("+")
+    .map((p) => EXTENT[p.trim()])
+    .filter((n): n is NonNullable<typeof n> => !!n);
+  return out.length ? out : null;
+}

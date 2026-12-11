@@ -6,9 +6,10 @@
 // Documents: GOV.UK pages through the Content API JSON, legislation.gov.uk through its data XML,
 // anything else as the page's plain text. Retrieved content leaves here as plain text only.
 import { canonicalUrl, upgradeKnownHttp } from "./canonical.ts";
+import { classify, legislationTypeOf, type Nation } from "./classify.ts";
 import { parseFeed } from "./parse-feed.ts";
 import { govukContentFacts, govukContentSections, parseGovukSearch } from "./parse-govuk.ts";
-import { legislationSections } from "./parse-legislation.ts";
+import { legislationExtent, legislationSections } from "./parse-legislation.ts";
 import { pageWatchEntries } from "./parse-page.ts";
 import type { FetchError, FetchOk, safeFetch } from "./safe-fetch.ts";
 import { hashSections, htmlToText, type Entry, type Section } from "./sections.ts";
@@ -32,6 +33,8 @@ export type ClaimedItem = {
   source_updated_at: string | null;
   authority?: string | null;
   title?: string | null;
+  jurisdictions?: string[];
+  categories?: string[];
 };
 
 export type ClaimedJob =
@@ -73,6 +76,19 @@ type Doc = {
   changesPending: boolean;
   changeKind: string | null;
   note: string | null;
+  title: string | null;
+  documentType: string | null;
+  extent: Nation[] | null;
+};
+
+/** What the classifier knows about a document besides its own reply. */
+type Context = {
+  url: string;
+  title: string;
+  summary: string | null;
+  authority: string;
+  categories: string[];
+  nations: string[];
 };
 
 const isError = <T extends object>(r: T | FetchError): r is FetchError => "error" in r;
@@ -143,6 +159,9 @@ async function readDocument(
       changesPending: false,
       changeKind: null,
       note: facts.latestChangeNote,
+      title: facts.title,
+      documentType: facts.documentType,
+      extent: null,
     };
   }
   if (req.kind === "legislation") {
@@ -154,6 +173,9 @@ async function readDocument(
       changesPending,
       changeKind: null,
       note: null,
+      title: null,
+      documentType: null,
+      extent: legislationExtent(res.body),
     };
   }
   if (!/html/.test(res.type)) return null;
@@ -165,6 +187,9 @@ async function readDocument(
     changesPending: false,
     changeKind: null,
     note: null,
+    title: null,
+    documentType: null,
+    extent: null,
   };
 }
 
@@ -172,9 +197,20 @@ async function recordDocument(
   jobId: string,
   itemId: string,
   doc: Doc,
+  ctx: Context,
   deps: Deps,
 ): Promise<boolean> {
   if (!doc.sections.length && !doc.withdrawn) return false;
+  const c = classify({
+    title: doc.title ?? ctx.title,
+    summary: ctx.summary,
+    authority: ctx.authority,
+    sourceCategories: ctx.categories,
+    sourceNations: ctx.nations,
+    govukDocumentType: doc.documentType ?? undefined,
+    legislationType: legislationTypeOf(ctx.url),
+    extent: doc.extent,
+  });
   const version: Record<string, unknown> = {
     content_hash: await hashSections(doc.sections),
     source_updated_at: doc.updatedAt,
@@ -183,6 +219,13 @@ async function recordDocument(
   };
   if (doc.changeKind) version.change_kind = doc.changeKind;
   if (doc.note) version.changes = { note: doc.note };
+  version.analysis = {
+    doc_type: c.docType,
+    categories: c.categories,
+    areas: c.areas,
+    department_kinds: c.departmentKinds,
+    nations: c.nations,
+  };
   await call(deps.rpc, "reg_record_version", {
     p_job: jobId,
     p_item: itemId,
@@ -219,6 +262,7 @@ async function runSource(job: Extract<ClaimedJob, { kind: "source_check" }>, dep
 
   const seen = new Set<string>();
   const entries: Record<string, unknown>[] = [];
+  const byUrl = new Map<string, Entry>();
   for (const e of entriesFor(job.source, res.body)) {
     const url = canonicalUrl(upgradeKnownHttp(e.url));
     if (!url || !allow.has(new URL(url).hostname)) {
@@ -227,6 +271,7 @@ async function runSource(job: Extract<ClaimedJob, { kind: "source_check" }>, dep
     }
     if (seen.has(url) || entries.length >= MAX_ENTRIES) continue;
     seen.add(url);
+    byUrl.set(url, e);
     entries.push({
       url,
       title: e.title,
@@ -253,7 +298,16 @@ async function runSource(job: Extract<ClaimedJob, { kind: "source_check" }>, dep
       out.docErrors += 1;
       continue;
     }
-    if (await recordDocument(job.job_id, item.item_id, doc, deps)) out.versions += 1;
+    const e = byUrl.get(item.url);
+    const ctx: Context = {
+      url: item.url,
+      title: e?.title ?? item.url,
+      summary: e?.summary ?? null,
+      authority: job.source.authority,
+      categories: job.source.categories,
+      nations: job.source.jurisdictions,
+    };
+    if (await recordDocument(job.job_id, item.item_id, doc, ctx, deps)) out.versions += 1;
   }
   await finish(deps, job.job_id, out);
   return out;
@@ -270,7 +324,15 @@ async function runDocument(job: Extract<ClaimedJob, { kind: "document_fetch" }>,
     await finish(deps, job.job_id, out, doc.status ? `HTTP ${doc.status}` : doc.error);
     return out;
   }
-  if (doc && (await recordDocument(job.job_id, job.item.id, doc, deps))) out.versions = 1;
+  const ctx: Context = {
+    url,
+    title: job.item.title ?? url,
+    summary: null,
+    authority: job.item.authority ?? "",
+    categories: job.item.categories ?? [],
+    nations: job.item.jurisdictions ?? [],
+  };
+  if (doc && (await recordDocument(job.job_id, job.item.id, doc, ctx, deps))) out.versions = 1;
   else {
     out.outcome = "parse_error";
     out.docErrors = 1;

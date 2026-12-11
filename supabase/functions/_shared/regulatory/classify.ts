@@ -1,0 +1,210 @@
+// Regulatory Intelligence: rules classifier (spec §7, §8: "Automatic classification", free, no AI).
+// Source configuration comes first; keyword rules (the table below) only add to it. Nations are
+// never guessed: the legislation's stated extent where given, else the source's own nations.
+// Pure. The Edge Function cannot import the app, so CATEGORY_AREAS mirrors
+// src/modules/regulatory/categories.ts (a test keeps the two equal).
+
+export type RegCategory =
+  | "food_safety"
+  | "health_safety"
+  | "fire_safety"
+  | "employment"
+  | "licensing"
+  | "environment"
+  | "data_protection"
+  | "accessibility"
+  | "consumer"
+  | "industry_guidance"
+  | "other";
+export type Nation = "england" | "wales" | "scotland" | "northern_ireland";
+export type DocType = "legislation" | "guidance" | "standard" | "announcement";
+/** The app's nav area keys (spec §9). */
+export type AreaKey =
+  | "operations"
+  | "fnb"
+  | "rooms"
+  | "spa"
+  | "people"
+  | "finance"
+  | "safety"
+  | "maintenance"
+  | "guests"
+  | "marketing";
+/** public.departments.kind values (spec §9), without "other". */
+export type DeptKind =
+  | "kitchen"
+  | "foh"
+  | "bar"
+  | "housekeeping"
+  | "events"
+  | "maintenance"
+  | "management"
+  | "reception";
+
+export type ClassifyInput = {
+  title: string;
+  summary: string | null;
+  authority: string;
+  sourceCategories: string[];
+  sourceNations: string[];
+  govukDocumentType?: string;
+  legislationType?: string;
+  /** The legislation's own stated extent, when the document gives one. */
+  extent?: Nation[] | null;
+};
+
+export type Classification = {
+  docType: DocType;
+  categories: RegCategory[];
+  areas: AreaKey[];
+  departmentKinds: DeptKind[];
+  nations: Nation[];
+};
+
+const CATEGORIES: readonly RegCategory[] = [
+  "food_safety",
+  "health_safety",
+  "fire_safety",
+  "employment",
+  "licensing",
+  "environment",
+  "data_protection",
+  "accessibility",
+  "consumer",
+  "industry_guidance",
+  "other",
+];
+const NATIONS: readonly Nation[] = ["england", "wales", "scotland", "northern_ireland"];
+
+/** Mirrors categoryAreas in src/modules/regulatory/categories.ts. */
+export const CATEGORY_AREAS: Record<RegCategory, readonly AreaKey[]> = {
+  food_safety: ["fnb", "safety"],
+  health_safety: ["safety", "operations"],
+  fire_safety: ["safety", "maintenance"],
+  employment: ["people"],
+  licensing: ["fnb", "operations"],
+  environment: ["operations", "maintenance"],
+  data_protection: ["people", "operations"],
+  accessibility: ["rooms", "operations"],
+  consumer: ["fnb", "finance"],
+  industry_guidance: ["operations"],
+  other: ["operations"],
+};
+
+const CATEGORY_KINDS: Record<RegCategory, readonly DeptKind[]> = {
+  food_safety: ["kitchen", "foh", "bar"],
+  health_safety: ["management"],
+  fire_safety: ["maintenance", "management"],
+  employment: ["management"],
+  licensing: ["bar", "foh", "management"],
+  environment: ["maintenance", "kitchen"],
+  data_protection: ["management", "reception"],
+  accessibility: ["reception", "foh"],
+  consumer: ["foh", "reception"],
+  industry_guidance: [],
+  other: [],
+};
+
+/** Keyword rules: a match adds the category (and any extra department kinds). */
+const RULES: { re: RegExp; category: RegCategory; kinds?: DeptKind[] }[] = [
+  {
+    re: /\ballergen|\bfood (hygiene|safety|business|information|labelling|standards|law)|\bhaccp\b|hygiene rating|listeria|e\. ?coli|natasha/i,
+    category: "food_safety",
+  },
+  {
+    re: /\bfire (safety|risk|door|alarm)|evacuation|fire precautions/i,
+    category: "fire_safety",
+  },
+  {
+    re: /health and safety|\briddor\b|\bcoshh\b|legionella|manual handling|workplace (safety|injur)/i,
+    category: "health_safety",
+    kinds: ["housekeeping", "maintenance"],
+  },
+  {
+    re: /minimum wage|living wage|holiday pay|right to work|\btip(s|ping)\b|working time|sick pay|redundan|employment (law|tribunal|rights)|flexible working|zero[- ]hours/i,
+    category: "employment",
+  },
+  {
+    re: /licen[cs](e|ing)|\balcohol\b|late night|pavement|tables and chairs|gambling machine|regulated entertainment/i,
+    category: "licensing",
+  },
+  {
+    re: /\bwaste\b|recycling|packaging|emissions|grease|fats, oils|trade effluent|environmental permit/i,
+    category: "environment",
+    kinds: ["housekeeping"],
+  },
+  {
+    re: /data protection|\bu?k? ?gdpr\b|personal data|\bcctv\b|cookies|privacy notice/i,
+    category: "data_protection",
+  },
+  {
+    re: /accessib|disabilit|equality act|reasonable adjustment/i,
+    category: "accessibility",
+  },
+  {
+    re: /consumer|price (display|marking)|drip pricing|trading standards|calorie|unfair (terms|practices)/i,
+    category: "consumer",
+  },
+];
+
+const ANNOUNCEMENT_TYPES = new Set([
+  "news_story",
+  "press_release",
+  "speech",
+  "announcement",
+  "correspondence",
+  "government_response",
+  "written_statement",
+  "oral_statement",
+  "fatality_notice",
+]);
+
+function docTypeOf(input: ClassifyInput): DocType {
+  if (input.legislationType) return "legislation";
+  const t = input.govukDocumentType;
+  if (t && ANNOUNCEMENT_TYPES.has(t)) return "announcement";
+  if (t === "statutory_instrument") return "legislation";
+  return "guidance";
+}
+
+/** legislation.gov.uk's type code in an address (uksi, ukpga, ssi, wsi, nisr, asp, …). */
+export function legislationTypeOf(url: string): string | undefined {
+  const m = /^https:\/\/www\.legislation\.gov\.uk\/([a-z]+)\/\d{4}\//.exec(url);
+  return m?.[1];
+}
+
+const add = <T>(list: T[], values: readonly T[]) => {
+  for (const v of values) if (!list.includes(v)) list.push(v);
+};
+
+export function classify(input: ClassifyInput): Classification {
+  const categories: RegCategory[] = [];
+  const kinds: DeptKind[] = [];
+  add(
+    categories,
+    input.sourceCategories.filter((c): c is RegCategory =>
+      (CATEGORIES as readonly string[]).includes(c),
+    ),
+  );
+  const text = `${input.title}\n${input.summary ?? ""}`;
+  const extraKinds: DeptKind[] = [];
+  for (const rule of RULES) {
+    if (!rule.re.test(text)) continue;
+    add(categories, [rule.category]);
+    if (rule.kinds) add(extraKinds, rule.kinds);
+  }
+  if (!categories.length) categories.push("other");
+
+  const areas: AreaKey[] = [];
+  for (const c of categories) {
+    add(areas, CATEGORY_AREAS[c]);
+    add(kinds, CATEGORY_KINDS[c]);
+  }
+  add(kinds, extraKinds);
+
+  const nations: Nation[] = input.extent?.length
+    ? NATIONS.filter((n) => input.extent!.includes(n))
+    : NATIONS.filter((n) => input.sourceNations.includes(n));
+
+  return { docType: docTypeOf(input), categories, areas, departmentKinds: kinds, nations };
+}

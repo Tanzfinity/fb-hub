@@ -1,0 +1,106 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { categoryAreas } from "@/modules/regulatory/categories";
+import { CATEGORY_AREAS, classify, legislationTypeOf } from "./classify.ts";
+import { legislationExtent } from "./parse-legislation.ts";
+
+const fixture = (name: string) =>
+  readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
+
+describe("classify", () => {
+  it("files FSA allergen guidance under food safety, F&B and the kitchen", () => {
+    const c = classify({
+      title: "Allergen guidance for food businesses",
+      summary: "How to give allergen information to customers.",
+      authority: "Food Standards Agency",
+      sourceCategories: ["food_safety"],
+      sourceNations: ["england", "wales", "northern_ireland"],
+      govukDocumentType: "detailed_guide",
+    });
+    expect(c.docType).toBe("guidance");
+    expect(c.categories).toEqual(["food_safety"]);
+    expect(c.areas).toContain("fnb");
+    expect(c.departmentKinds).toContain("kitchen");
+    expect(c.nations).toEqual(["england", "wales", "northern_ireland"]);
+  });
+
+  it("takes a UK SI's nations from its stated extent, never wider", () => {
+    const c = classify({
+      title: "The Food Information (Amendment) Regulations 2026",
+      summary: null,
+      authority: "legislation.gov.uk",
+      sourceCategories: [],
+      sourceNations: ["england", "wales", "scotland", "northern_ireland"],
+      legislationType: "uksi",
+      extent: ["england", "wales"],
+    });
+    expect(c.docType).toBe("legislation");
+    expect(c.nations).toEqual(["england", "wales"]);
+    expect(c.categories).toContain("food_safety");
+  });
+
+  it("keeps only the source's categories when no keyword matches", () => {
+    const c = classify({
+      title: "Annual report and accounts",
+      summary: null,
+      authority: "Health and Safety Executive",
+      sourceCategories: ["health_safety"],
+      sourceNations: ["england"],
+      govukDocumentType: "corporate_report",
+    });
+    expect(c.categories).toEqual(["health_safety"]);
+    expect(c.areas).toEqual(["safety", "operations"]);
+  });
+
+  it("reads news as an announcement and adds keyword categories after the source's", () => {
+    const c = classify({
+      title: "National Minimum Wage rises in April",
+      summary: "New rates for employers",
+      authority: "HMRC",
+      sourceCategories: ["consumer"],
+      sourceNations: ["england"],
+      govukDocumentType: "press_release",
+    });
+    expect(c.docType).toBe("announcement");
+    expect(c.categories).toEqual(["consumer", "employment"]);
+    expect(c.areas).toEqual(["fnb", "finance", "people"]);
+  });
+
+  it("files an item with no category at all under other", () => {
+    const c = classify({
+      title: "Corporate report",
+      summary: null,
+      authority: "X",
+      sourceCategories: [],
+      sourceNations: [],
+    });
+    expect(c.categories).toEqual(["other"]);
+    expect(c.nations).toEqual([]);
+  });
+
+  it("keeps the area table in step with the app's", () => {
+    expect(CATEGORY_AREAS).toEqual(categoryAreas);
+  });
+
+  it("finds the legislation type in an address", () => {
+    expect(legislationTypeOf("https://www.legislation.gov.uk/uksi/2019/1218")).toBe("uksi");
+    expect(legislationTypeOf("https://www.legislation.gov.uk/ukpga/1990/16/section/8")).toBe(
+      "ukpga",
+    );
+    expect(legislationTypeOf("https://www.gov.uk/guidance/x")).toBeUndefined();
+  });
+});
+
+describe("legislationExtent", () => {
+  it("reads the document's stated extent, and nothing when it states none", () => {
+    expect(legislationExtent(fixture("legislation-ukpga-1990-16-s8.xml"))).toEqual([
+      "england",
+      "wales",
+      "scotland",
+      "northern_ireland",
+    ]);
+    expect(legislationExtent(fixture("legislation-uksi-2019-1218.xml"))).toBeNull();
+    expect(legislationExtent('<Legislation RestrictExtent="E+W">')).toEqual(["england", "wales"]);
+    expect(legislationExtent('<Legislation RestrictExtent="S">')).toEqual(["scotland"]);
+  });
+});
