@@ -7,7 +7,9 @@ declare
   ub uuid := gen_random_uuid();
   sfx text := substr(md5(random()::text), 1, 8);
   org_a uuid; org_b uuid; loc uuid; loc_b uuid; ma uuid; mm uuid; mt uuid; mb uuid;
-  v text; n int; ok boolean; passed int := 0;
+  v text; n int; n2 int; ok boolean; passed int := 0;
+  itm2 uuid; asm uuid; obl uuid; lic uuid; lic2 uuid; cnd uuid; sop_b uuid; sop_a uuid; st text;
+  c_a2 text := json_build_object('sub', ua, 'role', 'authenticated', 'aal', 'aal2')::text;
   src uuid; itm uuid; ver uuid; sec uuid; ana uuid; vrf uuid; evt uuid; cand uuid; run uuid;
   plat text[] := array['reg_sources', 'reg_items', 'reg_item_versions', 'reg_version_sections', 'reg_sightings',
                        'reg_analyses', 'reg_verifications', 'reg_monitor_runs', 'reg_events', 'reg_library_candidates'];
@@ -222,6 +224,253 @@ begin
   delete from private.platform_admins where user_id = ut;
   if n <> 1 then raise exception 'REGULATORY TEST FAILED: G10 platform admin cannot see candidates'; end if;
   passed := passed + 1;
+
+  -- G11 Verification needs a platform admin with a two-step sign-in
+  ok := false;
+  begin
+    perform set_config('request.jwt.claims', c_a2, true);
+    set local role authenticated;
+    perform public.reg_admin_verify(ver, 'verified', '{"doc_type":"guidance","jurisdictions":["england","wales","northern_ireland"],"categories":["food_safety"]}', null);
+  exception when insufficient_privilege then ok := true;
+  end;
+  reset role;
+  if not ok then raise exception 'REGULATORY TEST FAILED: G11 non-admin verified'; end if;
+  insert into private.platform_admins (user_id) values (ua);
+  ok := false;
+  begin
+    perform set_config('request.jwt.claims', c_a, true);
+    set local role authenticated;
+    perform public.reg_admin_verify(ver, 'verified', '{"doc_type":"guidance","jurisdictions":["england","wales","northern_ireland"],"categories":["food_safety"]}', null);
+  exception when insufficient_privilege then ok := true;
+  end;
+  reset role;
+  if not ok then raise exception 'REGULATORY TEST FAILED: G11 admin at aal1 verified'; end if;
+  perform set_config('request.jwt.claims', c_a2, true);
+  set local role authenticated;
+  perform public.reg_admin_verify(ver, 'verified', '{"doc_type":"guidance","effective_from":"2027-01-01","jurisdictions":["england","wales","northern_ireland"],"categories":["food_safety"]}', 'Checked against the page');
+  reset role;
+  select status into v from public.reg_items where id = itm;
+  if v <> 'verified' then raise exception 'REGULATORY TEST FAILED: G11 item status %', v; end if;
+  select count(*) into n from public.reg_events where item_id = itm and kind = 'verified';
+  if n <> 1 then raise exception 'REGULATORY TEST FAILED: G11 verified event'; end if;
+  passed := passed + 1;
+
+  -- G12 Facts only: title and text keys are ignored
+  perform set_config('request.jwt.claims', c_a2, true);
+  set local role authenticated;
+  perform public.reg_admin_item_facts(itm, '{"title":"Hacked","text":"x","effective_from":"2027-02-01","areas":["food_beverage"]}');
+  reset role;
+  select count(*) into n from public.reg_items where id = itm and title = 'Simulated guidance'
+    and effective_from = date '2027-02-01' and area_keys = '{food_beverage}';
+  if n <> 1 then raise exception 'REGULATORY TEST FAILED: G12 facts'; end if;
+  select count(*) into n from public.reg_version_sections where version_id = ver and body = 'Simulated text.';
+  if n <> 1 then raise exception 'REGULATORY TEST FAILED: G12 sections changed'; end if;
+  passed := passed + 1;
+
+  -- A Scotland-only verified item; org B gets the module (owner B assesses); org A's property is in England
+  insert into public.reg_items (canonical_url, title, authority, doc_type, jurisdictions, categories, status, simulated)
+  values ('https://www.foodstandards.gov.scot/test-' || sfx, 'Simulated Scottish guidance', 'Food Standards Scotland',
+          'guidance', '{scotland}', '{food_safety}', 'verified', true) returning id into itm2;
+  insert into public.organisation_modules (organisation_id, module_key) values (org_b, 'regulatory_intelligence');
+  update public.locations set nation = 'england' where id = loc;
+
+  -- G14 Only verified items can be assessed
+  update public.reg_items set status = 'awaiting_verification' where id = itm2;
+  ok := false;
+  begin
+    perform set_config('request.jwt.claims', c_a, true);
+    set local role authenticated;
+    perform public.reg_assess(org_a, itm2, null, 'not_applicable', '{}', '{}', null);
+  exception when raise_exception then ok := sqlerrm = 'regulatory.errors.notVerified';
+  end;
+  reset role;
+  if not ok then raise exception 'REGULATORY TEST FAILED: G14 unverified item assessed'; end if;
+  update public.reg_items set status = 'verified' where id = itm2;
+  passed := passed + 1;
+
+  -- G15 Awaiting assessment follows property nations; an unset nation shows everything
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  select count(*) filter (where item_id = itm), count(*) filter (where item_id = itm2) into n, n2
+  from public.reg_awaiting_assessment(org_a);
+  reset role;
+  if n <> 1 or n2 <> 0 then raise exception 'REGULATORY TEST FAILED: G15 England property sees % / %', n, n2; end if;
+  perform set_config('request.jwt.claims', c_b, true);
+  set local role authenticated;
+  select count(*) into n from public.reg_awaiting_assessment(org_b) where item_id in (itm, itm2);
+  reset role;
+  if n <> 2 then raise exception 'REGULATORY TEST FAILED: G15 unset nation sees %', n; end if;
+  ok := false;
+  begin
+    perform set_config('request.jwt.claims', c_t, true);
+    set local role authenticated;
+    perform count(*) from public.reg_awaiting_assessment(org_a);
+  exception when insufficient_privilege then ok := true;
+  end;
+  reset role;
+  if not ok then raise exception 'REGULATORY TEST FAILED: G15 team member listed awaiting items'; end if;
+  passed := passed + 1;
+
+  -- G16 Deciding takes the item off the list; the decision is kept as an event
+  perform set_config('request.jwt.claims', c_a, true);
+  set local role authenticated;
+  asm := public.reg_assess(org_a, itm, null, 'not_applicable', '{}', '{}', 'We do not serve food');
+  select count(*) into n from public.reg_awaiting_assessment(org_a) where item_id = itm;
+  reset role;
+  if n <> 0 then raise exception 'REGULATORY TEST FAILED: G16 still awaiting'; end if;
+  passed := passed + 1;
+
+  -- Obligation, licence and condition in org A
+  perform set_config('request.jwt.claims', c_a, true);
+  set local role authenticated;
+  perform public.reg_assess(org_a, itm, null, 'action_required', '{food_beverage}', '{kitchen}', 'Applies after all');
+  obl := public.reg_obligation_save(org_a, jsonb_build_object('item_id', itm, 'requirement', 'Keep chilled food at 8 °C or below',
+           'review_frequency', 'annual'));
+  lic := public.reg_licence_save(org_a, jsonb_build_object('location_id', loc, 'type', 'premises', 'reference', 'PL/123',
+           'issuing_authority', 'Test Council', 'granted_on', '2024-01-01', 'next_date_on', '2027-01-20', 'status', 'active'));
+  lic2 := public.reg_licence_save(org_a, jsonb_build_object('type', 'personal', 'reference', 'PER/9',
+           'holder_membership_id', mt, 'status', 'active'));
+  cnd := public.reg_licence_condition_save(org_a, jsonb_build_object('licence_id', lic, 'number', '1',
+           'text', 'Challenge 25 applies'));
+  reset role;
+  insert into public.sop_documents (organisation_id, title) values (org_b, 'B SOP') returning id into sop_b;
+  insert into public.sop_documents (organisation_id, title) values (org_a, 'A SOP') returning id into sop_a;
+
+  -- G17 Control links only to the business's own records
+  ok := false;
+  begin
+    perform set_config('request.jwt.claims', c_a, true);
+    set local role authenticated;
+    perform public.reg_control_link(org_a, obl, 'sop', sop_b, true);
+  exception when insufficient_privilege then ok := true;
+  end;
+  reset role;
+  if not ok then raise exception 'REGULATORY TEST FAILED: G17 linked another business''s SOP'; end if;
+  perform set_config('request.jwt.claims', c_a, true);
+  set local role authenticated;
+  perform public.reg_control_link(org_a, obl, 'sop', sop_a, true);
+  perform public.reg_condition_link(org_a, cnd, 'refusals_log', loc, true);
+  select count(*) into n from public.reg_control_links where organisation_id = org_a;
+  reset role;
+  if n <> 2 then raise exception 'REGULATORY TEST FAILED: G17 own links (%)', n; end if;
+  passed := passed + 1;
+
+  -- G13 Another business can neither read nor write org A's records
+  perform set_config('request.jwt.claims', c_b, true);
+  set local role authenticated;
+  foreach v in array array['reg_assessments', 'reg_assessment_events', 'reg_obligations', 'reg_obligation_events',
+                           'reg_control_links', 'reg_licences', 'reg_licence_events', 'reg_licence_conditions'] loop
+    execute format('select count(*) from public.%I where organisation_id = %L', v, org_a) into n;
+    if n <> 0 then reset role; raise exception 'REGULATORY TEST FAILED: G13 org B reads %', v; end if;
+  end loop;
+  reset role;
+  foreach v in array array[
+      format('select public.reg_assess(%L, %L, null, %L, %L, %L, null)', org_a, itm, 'implemented', '{}', '{}'),
+      format('select public.reg_obligation_save(%L, %L)', org_a, jsonb_build_object('id', obl, 'item_id', itm, 'requirement', 'x')),
+      format('select public.reg_licence_save(%L, %L)', org_a, jsonb_build_object('id', lic, 'type', 'premises', 'status', 'active')),
+      format('select public.reg_licence_condition_save(%L, %L)', org_a, jsonb_build_object('id', cnd, 'licence_id', lic, 'text', 'x')),
+      format('select public.reg_control_link(%L, %L, %L, %L, false)', org_a, obl, 'sop', sop_a),
+      format('select public.reg_licence_save(%L, %L)', org_b, jsonb_build_object('id', lic, 'type', 'premises', 'status', 'active'))] loop
+    ok := false;
+    begin
+      perform set_config('request.jwt.claims', c_b, true);
+      set local role authenticated;
+      execute v;
+    exception when insufficient_privilege or raise_exception then ok := true;
+    end;
+    reset role;
+    if not ok then raise exception 'REGULATORY TEST FAILED: G13 org B ran %', v; end if;
+  end loop;
+  select count(*) into n from public.reg_licences where id = lic and organisation_id = org_a and status = 'active';
+  if n <> 1 then raise exception 'REGULATORY TEST FAILED: G13 licence moved'; end if;
+  passed := passed + 1;
+
+  -- G18 Managers read licences but cannot change them; a personal licence holder reads only their own
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  select count(*) into n from public.reg_licences where organisation_id = org_a;
+  reset role;
+  if n <> 2 then raise exception 'REGULATORY TEST FAILED: G18 manager reads % licences', n; end if;
+  ok := false;
+  begin
+    perform set_config('request.jwt.claims', c_m, true);
+    set local role authenticated;
+    perform public.reg_licence_save(org_a, jsonb_build_object('type', 'music', 'status', 'active'));
+  exception when insufficient_privilege then ok := true;
+  end;
+  reset role;
+  if not ok then raise exception 'REGULATORY TEST FAILED: G18 manager saved a licence'; end if;
+  perform set_config('request.jwt.claims', c_t, true);
+  set local role authenticated;
+  select string_agg(id::text, ',') into v from public.reg_licences;
+  reset role;
+  if v is distinct from lic2::text then raise exception 'REGULATORY TEST FAILED: G18 holder reads %', v; end if;
+  passed := passed + 1;
+
+  -- G19 A licence with no expiry saves and stays active
+  select count(*) into n from public.reg_licences where id = lic2 and expires_on is null and status = 'active';
+  if n <> 1 then raise exception 'REGULATORY TEST FAILED: G19 no-expiry licence'; end if;
+  passed := passed + 1;
+
+  -- G20 Changes are kept as immutable events
+  select count(*) into n from public.reg_assessment_events where organisation_id = org_a;
+  if n <> 2 then raise exception 'REGULATORY TEST FAILED: G20 assessment events %', n; end if;
+  select count(*) into n from public.reg_licence_events where licence_id = lic;
+  if n < 1 then raise exception 'REGULATORY TEST FAILED: G20 licence events'; end if;
+  select count(*) into n from public.reg_obligation_events where obligation_id = obl;
+  if n < 1 then raise exception 'REGULATORY TEST FAILED: G20 obligation events'; end if;
+  foreach v in array array['reg_assessment_events', 'reg_obligation_events', 'reg_licence_events'] loop
+    ok := false;
+    begin
+      execute format('update public.%I set created_at = created_at where organisation_id = %L', v, org_a);
+    exception when others then ok := sqlerrm like '%immutable%';
+    end;
+    if not ok then raise exception 'REGULATORY TEST FAILED: G20 % updatable', v; end if;
+  end loop;
+  passed := passed + 1;
+
+  -- G21 anon gets nothing from the new tables and functions
+  foreach v in array array['reg_assessments', 'reg_assessment_events', 'reg_obligations', 'reg_obligation_events',
+                           'reg_control_links', 'reg_notification_prefs', 'reg_licences', 'reg_licence_events',
+                           'reg_licence_conditions'] loop
+    if has_table_privilege('anon', 'public.' || v, 'select') or has_table_privilege('authenticated', 'public.' || v, 'insert')
+       or has_table_privilege('authenticated', 'public.' || v, 'update') or has_table_privilege('authenticated', 'public.' || v, 'delete') then
+      raise exception 'REGULATORY TEST FAILED: G21 privileges on %', v;
+    end if;
+  end loop;
+  select string_agg(p.oid::regprocedure::text, ', ') into v from pg_proc p join pg_namespace s on s.oid = p.pronamespace
+  where s.nspname = 'public' and p.proname like 'reg\_%' and has_function_privilege('anon', p.oid, 'execute');
+  if v is not null then raise exception 'REGULATORY TEST FAILED: G21 anon can run %', v; end if;
+  passed := passed + 1;
+
+  -- G22 Licence copies: org B cannot read org A's files
+  perform set_config('request.jwt.claims', c_a, true);
+  set local role authenticated;
+  insert into storage.objects (bucket_id, name, owner)
+  values ('regulatory-licences', org_a || '/' || lic || '/copy.pdf', ua);
+  perform public.reg_licence_file_set(org_a, lic, org_a || '/' || lic || '/copy.pdf');
+  reset role;
+  perform set_config('request.jwt.claims', c_b, true);
+  set local role authenticated;
+  select count(*) into n from storage.objects where bucket_id = 'regulatory-licences';
+  reset role;
+  if n <> 0 then raise exception 'REGULATORY TEST FAILED: G22 org B sees licence files'; end if;
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  select count(*) into n from storage.objects where bucket_id = 'regulatory-licences';
+  reset role;
+  if n <> 1 then raise exception 'REGULATORY TEST FAILED: G22 manager cannot read the copy'; end if;
+  ok := false;
+  begin
+    perform set_config('request.jwt.claims', c_b, true);
+    set local role authenticated;
+    insert into storage.objects (bucket_id, name, owner) values ('regulatory-licences', org_a || '/' || lic || '/evil.pdf', ub);
+  exception when insufficient_privilege then ok := true;
+  end;
+  reset role;
+  if not ok then raise exception 'REGULATORY TEST FAILED: G22 org B uploaded into org A'; end if;
+  passed := passed + 1;
+  delete from private.platform_admins where user_id = ua;
 
   raise exception 'REGULATORY TESTS PASSED (%/%)', passed, passed;
 end
