@@ -153,3 +153,14 @@ export async function setSourceEnabled(_: ActionResult, fd: FormData) {
     return t(on ? "sourceOn" : "sourceOff");
   });
 }
+
+/** Queues one check of a source now (allowed before it is switched on; never switches it on). */
+export async function testSource(_: ActionResult, fd: FormData) {
+  return asRegAdmin(async (supabase, t) => {
+    const source = uuidSchema.safeParse(fd.get("sourceId"));
+    if (!source.success) throw new Invalid(t("generic"));
+    const { error } = await supabase.rpc("reg_admin_test_source", { p_source: source.data });
+    dbError(error, t);
+    return t("testQueued");
+  });
+}

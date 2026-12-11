@@ -4837,14 +4837,16 @@
       },
       "sources": {
         "title": "Sources",
-        "description": "Where the monitor looks for changes. Editing sources and testing them arrive with monitoring (R2).",
+        "description": "Where the monitor looks for changes, with each source's health. Scheduled checks run only while monitoring is switched on.",
         "empty": "No sources yet.",
-        "meta": "{method} · last success {last} · {failures} failures in a row",
+        "meta": "{method} · last success {last} · next check {next} · {failures} failures in a row",
+        "notScheduled": "not scheduled",
         "never": "never",
         "simulated": "Simulated",
         "enable": "Switch on",
         "disable": "Switch off",
-        "testLater": "\"Test now\" arrives with monitoring (R2).",
+        "test": "Test now",
+        "testNote": "\"Test now\" checks a source once straight away, even before it is switched on, and never switches it on. Refresh after a minute to see the result.",
         "statuses": {
           "not_checked": "Not checked",
           "working": "Working",
@@ -4903,7 +4905,8 @@
         "candidateApproved": "Candidate approved and added to the Library.",
         "candidateRejected": "Candidate rejected.",
         "sourceOn": "Source switched on.",
-        "sourceOff": "Source switched off."
+        "sourceOff": "Source switched off.",
+        "testQueued": "Test queued. Refresh in a minute to see the result."
       }
     }
   },

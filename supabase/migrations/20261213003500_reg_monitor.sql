@@ -33,6 +33,7 @@ create table private.reg_monitor_jobs (
   claimed_at timestamptz,
   finished_at timestamptz,
   attempts integer not null default 0,
+  manual boolean not null default false,
   dated_entries integer not null default 0,
   outcome text check (length(outcome) <= 40),
   detail jsonb not null default '{}',
@@ -172,7 +173,9 @@ begin
     return null;
   end if;
   if v.kind = 'source_check' then
-    select * into s from public.reg_sources where id = v.source_id and enabled and status not in ('blocked', 'disabled');
+    -- scheduled checks only for switched-on, unblocked sources; a manual "Test now" for any
+    select * into s from public.reg_sources
+    where id = v.source_id and ((enabled and status not in ('blocked', 'disabled')) or v.manual);
     if s.id is null then
       update private.reg_monitor_jobs set finished_at = now(), outcome = 'skipped' where id = v.id;
       return null;
@@ -184,7 +187,9 @@ begin
       'source', jsonb_build_object('id', s.id, 'key', s.key, 'authority', s.authority, 'method', s.method,
                                    'feed_url', s.feed_url, 'homepage_url', s.homepage_url,
                                    'jurisdictions', to_jsonb(s.jurisdictions), 'categories', to_jsonb(s.categories)),
-      'allow_hosts', private.reg_allow_hosts());
+      -- a source being tested before it is switched on may fetch its own host
+      'allow_hosts', private.reg_allow_hosts()
+                     || jsonb_build_array(lower(substring(s.feed_url from '^https://([^/:?#]+)'))));
   end if;
   select * into i from public.reg_items where id = v.item_id;
   select ver.content_hash, ver.source_updated_at into v_hash, v_updated
@@ -470,7 +475,16 @@ begin
   where id = v.run_id;
 
   select * into s from public.reg_sources where id = v.source_id for update;
-  if p_outcome = 'ok' then
+  if not s.enabled then
+    -- a test of a switched-off source: record the result, leave its status and schedule alone
+    update public.reg_sources set
+      last_success_at = case when p_outcome = 'ok' and (v.dated_entries > 0 or v_versions > 0) then now() else last_success_at end,
+      last_error = case when p_outcome = 'ok' then (case when v.dated_entries > 0 or v_versions > 0 then null
+                                                         else 'The check found no dated entries.' end)
+                        else coalesce(v_error, p_outcome) end,
+      updated_at = now()
+    where id = s.id;
+  elsif p_outcome = 'ok' then
     update public.reg_sources set
       status = case when v.dated_entries > 0 or v_versions > 0 then 'working'
                     when status = 'failing' then 'not_checked' else status end,

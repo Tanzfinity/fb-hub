@@ -1672,6 +1672,7 @@ export type Database = {
           change_kind: string; retrieved_at: string; item_status: string; needs_more: boolean;
         }[];
       };
+      reg_admin_test_source: { Args: { p_source: string }; Returns: string };
       reg_admin_sources: {
         Args: Record<string, never>;
         Returns: {

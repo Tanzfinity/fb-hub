@@ -8,6 +8,10 @@ declare
   r jsonb; n int; st text; nxt timestamptz; ok boolean; passed int := 0;
   ut uuid := gen_random_uuid();
   c_t text := json_build_object('sub', ut, 'role', 'authenticated', 'aal', 'aal2')::text;
+  ua uuid := gen_random_uuid();
+  c_a1 text := json_build_object('sub', ua, 'role', 'authenticated', 'aal', 'aal1')::text;
+  c_a2 text := json_build_object('sub', ua, 'role', 'authenticated', 'aal', 'aal2')::text;
+  s4 uuid;
   fn text;
   e1 jsonb; secs jsonb;
 begin
@@ -255,11 +259,62 @@ begin
   perform public.reg_finish_job(j2, 'ok', '{}'::jsonb);
   passed := passed + 1;
 
+  -- M12 "Test now": platform admins at aal2 only; queues one manual job even with the switch off;
+  -- a switched-off source can be tested (its own host allowed) and stays switched off
+  insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
+  values (ua, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+          'regmon-' || sfx || '@example.test', now(), now(), now());
+  insert into public.reg_sources (key, authority, name, homepage_url, feed_url, method, enabled)
+  values ('t4-' || sfx, 'ICO', 'ICO news', 'https://ico.org.uk/', 'https://ico.org.uk/about-the-ico/media-centre/news-and-blogs/feed', 'rss', false)
+  returning id into s4;
+  update private.app_settings set value = 'off' where key = 'reg_monitor_enabled';
+  ok := false;
+  begin
+    perform set_config('request.jwt.claims', c_t, true);
+    set local role authenticated;
+    perform public.reg_admin_test_source(s4);
+  exception when insufficient_privilege then ok := true;
+  end;
+  reset role;
+  if not ok then raise exception 'REGULATORY MONITOR TEST FAILED: M12 non-admin queued a test'; end if;
+  insert into private.platform_admins (user_id) values (ua);
+  ok := false;
+  begin
+    perform set_config('request.jwt.claims', c_a1, true);
+    set local role authenticated;
+    perform public.reg_admin_test_source(s4);
+  exception when insufficient_privilege then ok := true;
+  end;
+  reset role;
+  if not ok then raise exception 'REGULATORY MONITOR TEST FAILED: M12 admin at aal1 queued a test'; end if;
+  perform set_config('request.jwt.claims', c_a2, true);
+  set local role authenticated;
+  j2 := public.reg_admin_test_source(s4);
+  if public.reg_admin_test_source(s4) <> j2 then
+    reset role;
+    raise exception 'REGULATORY MONITOR TEST FAILED: M12 second test queued another job';
+  end if;
+  reset role;
+  perform set_config('request.jwt.claims', '', true);
+  select count(*) into n from private.reg_monitor_jobs where source_id = s4 and manual;
+  if n <> 1 then raise exception 'REGULATORY MONITOR TEST FAILED: M12 % manual jobs', n; end if;
+  r := public.reg_claim_job(j2);
+  if r is null or not (r -> 'allow_hosts') ? 'ico.org.uk' then
+    raise exception 'REGULATORY MONITOR TEST FAILED: M12 claim %', r;
+  end if;
+  perform public.reg_record_entries(j2, jsonb_build_array(jsonb_build_object(
+    'url', 'https://ico.org.uk/news-' || sfx, 'title', 'News', 'published_at', '2026-12-10T09:00:00Z')));
+  perform public.reg_finish_job(j2, 'ok', '{}'::jsonb);
+  select status || ':' || enabled::text || ':' || coalesce(next_check_at::text, '-') || ':' || (last_success_at is not null)::text
+  into st from public.reg_sources where id = s4;
+  if st <> 'not_checked:false:-:true' then raise exception 'REGULATORY MONITOR TEST FAILED: M12 source after test %', st; end if;
+  passed := passed + 1;
+
   -- M10 The scheduled job exists
   select count(*) into n from cron.job where jobname in ('reg-monitor', 'reg-monitor-purge');
   if n <> 2 then raise exception 'REGULATORY MONITOR TEST FAILED: M10 % cron jobs', n; end if;
   passed := passed + 1;
 
-  raise exception 'REGULATORY MONITOR TESTS PASSED (%/11)', passed;
+  raise exception 'REGULATORY MONITOR TESTS PASSED (%/12)', passed;
 end;
 $t$;

@@ -12,7 +12,7 @@ import { NATIONS } from "@/core/nations";
 import { formatDate, formatDateTime } from "@/core/time";
 import { DOC_TYPES, REG_CATEGORIES } from "@/modules/regulatory/categories";
 import { requireAdmin } from "../guard";
-import { addCandidate, decideCandidate, setSourceEnabled } from "./actions";
+import { addCandidate, decideCandidate, setSourceEnabled, testSource } from "./actions";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("platformAdmin.regulatory");
@@ -235,6 +235,9 @@ export default async function AdminRegulatoryPage() {
                         last: s.last_success_at
                           ? formatDate(s.last_success_at)
                           : t("sources.never"),
+                        next: s.next_check_at
+                          ? formatDateTime(s.next_check_at)
+                          : t("sources.notScheduled"),
                         failures: s.consecutive_failures,
                       })}
                     </span>
@@ -255,6 +258,12 @@ export default async function AdminRegulatoryPage() {
                       {t(`sources.statuses.${s.status}`)}
                     </Badge>
                     {s.simulated ? <Badge>{t("sources.simulated")}</Badge> : null}
+                    <ActionForm action={testSource}>
+                      <input type="hidden" name="sourceId" value={s.id} />
+                      <SubmitButton size="sm" variant="secondary">
+                        {t("sources.test")}
+                      </SubmitButton>
+                    </ActionForm>
                     <ActionForm action={setSourceEnabled}>
                       <input type="hidden" name="sourceId" value={s.id} />
                       <input type="hidden" name="on" value={s.enabled ? "0" : "1"} />
@@ -267,7 +276,7 @@ export default async function AdminRegulatoryPage() {
               ))}
             </ul>
           )}
-          <p className="text-muted-foreground mt-3 text-sm">{t("sources.testLater")}</p>
+          <p className="text-muted-foreground mt-3 text-sm">{t("sources.testNote")}</p>
         </CardContent>
       </Card>
     </>
