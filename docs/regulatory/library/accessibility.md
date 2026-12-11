@@ -15,7 +15,7 @@ Not legal advice: Taventra Hub links to the official text and never says a busin
 - **Type:** legislation
 - **Nations:** England, Wales and Scotland
 - **Why it matters in hospitality:** Service providers must not discriminate against customers and must make reasonable adjustments for disabled people.
-- **Evidence:** [V] 11/12/2026: page title 'Equality Act 2010'; stated extent E+W+S+N.I.. Mainly Great Britain; Northern Ireland has its own equality laws [A].
+- **Evidence:** [V] 11/12/2026: page title 'Equality Act 2010'; stated extent E+W+S+N.I. Mainly Great Britain; Northern Ireland has its own equality laws [A].
 
 ## Equality Act 2010: guidance
 

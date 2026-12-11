@@ -101,7 +101,7 @@ Food Standards Scotland's CookSafe left out of the first batch, and calorie labe
 - **Type:** legislation
 - **Nations:** Northern Ireland
 - **Why it matters in hospitality:** Hygiene rules for every food business in Northern Ireland.
-- **Evidence:** [V] 11/12/2026: page title 'The Food Hygiene Regulations (Northern Ireland) 2006'; stated extent N.I..
+- **Evidence:** [V] 11/12/2026: page title 'The Food Hygiene Regulations (Northern Ireland) 2006'; stated extent N.I.
 
 ## The Food Information (Wales) Regulations 2014
 
@@ -128,7 +128,7 @@ Food Standards Scotland's CookSafe left out of the first batch, and calorie labe
 - **Type:** legislation
 - **Nations:** Northern Ireland
 - **Why it matters in hospitality:** Enforces food information and allergen rules in Northern Ireland.
-- **Evidence:** [V] 11/12/2026: page title 'The Food Information Regulations (Northern Ireland) 2014'; stated extent N.I..
+- **Evidence:** [V] 11/12/2026: page title 'The Food Information Regulations (Northern Ireland) 2014'; stated extent N.I.
 
 ## Food Hygiene Rating (Wales) Act 2013
 
@@ -146,7 +146,7 @@ Food Standards Scotland's CookSafe left out of the first batch, and calorie labe
 - **Type:** legislation
 - **Nations:** Northern Ireland
 - **Why it matters in hospitality:** Food businesses in Northern Ireland must display their food hygiene rating.
-- **Evidence:** [V] 11/12/2026: page title 'Food Hygiene Rating Act (Northern Ireland) 2016'; stated extent N.I..
+- **Evidence:** [V] 11/12/2026: page title 'Food Hygiene Rating Act (Northern Ireland) 2016'; stated extent N.I.
 
 ## The Food Safety (Northern Ireland) Order 1991
 
@@ -155,7 +155,7 @@ Food Standards Scotland's CookSafe left out of the first batch, and calorie labe
 - **Type:** legislation
 - **Nations:** Northern Ireland
 - **Why it matters in hospitality:** The main food safety law in Northern Ireland, the counterpart of the Food Safety Act 1990.
-- **Evidence:** [V] 11/12/2026: page title 'The Food Safety (Northern Ireland) Order 1991'; stated extent N.I..
+- **Evidence:** [V] 11/12/2026: page title 'The Food Safety (Northern Ireland) Order 1991'; stated extent N.I.
 
 ## CookSafe Guide
 

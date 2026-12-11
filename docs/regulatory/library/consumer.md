@@ -15,7 +15,7 @@ Not legal advice: Taventra Hub links to the official text and never says a busin
 - **Type:** legislation
 - **Nations:** England, Wales, Scotland and Northern Ireland
 - **Why it matters in hospitality:** Customers' rights when buying goods and services, including food, drink and rooms: services must be given with reasonable care and skill.
-- **Evidence:** [V] 11/12/2026: page title 'Consumer Rights Act 2015'; stated extent E+W+S+N.I..
+- **Evidence:** [V] 11/12/2026: page title 'Consumer Rights Act 2015'; stated extent E+W+S+N.I.
 
 ## Digital Markets, Competition and Consumers Act 2024
 
@@ -24,7 +24,7 @@ Not legal advice: Taventra Hub links to the official text and never says a busin
 - **Type:** legislation
 - **Nations:** England, Wales, Scotland and Northern Ireland
 - **Why it matters in hospitality:** Bans unfair practices such as hidden or drip pricing and fake reviews; the CMA can fine businesses directly.
-- **Evidence:** [V] 11/12/2026: page title 'Digital Markets, Competition and Consumers Act 2024'; stated extent E+W+S+N.I..
+- **Evidence:** [V] 11/12/2026: page title 'Digital Markets, Competition and Consumers Act 2024'; stated extent E+W+S+N.I.
 
 ## Unfair commercial practices
 

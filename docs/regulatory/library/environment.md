@@ -15,7 +15,7 @@ Not legal advice: Taventra Hub links to the official text and never says a busin
 - **Type:** legislation
 - **Nations:** England, Wales and Scotland
 - **Why it matters in hospitality:** Section 34 places a duty of care on every business for its waste: store it safely and pass it only to an authorised carrier, with a waste transfer note.
-- **Evidence:** [V] 11/12/2026: page title 'Environmental Protection Act 1990'; stated extent E+W+S+N.I.. The waste duty of care applies in Great Britain; Northern Ireland has its own waste law [A].
+- **Evidence:** [V] 11/12/2026: page title 'Environmental Protection Act 1990'; stated extent E+W+S+N.I. The waste duty of care applies in Great Britain; Northern Ireland has its own waste law [A].
 
 ## The Waste (England and Wales) Regulations 2011
 
@@ -24,7 +24,7 @@ Not legal advice: Taventra Hub links to the official text and never says a busin
 - **Type:** legislation
 - **Nations:** England and Wales
 - **Why it matters in hospitality:** Businesses must apply the waste hierarchy and confirm it on waste transfer notes.
-- **Evidence:** [V] 11/12/2026: page title 'The Waste (England and Wales) Regulations 2011'; stated extent E+W+S+N.I.. England and Wales named in the title.
+- **Evidence:** [V] 11/12/2026: page title 'The Waste (England and Wales) Regulations 2011'; stated extent E+W+S+N.I. England and Wales named in the title.
 
 ## The Waste (Scotland) Regulations 2012
 

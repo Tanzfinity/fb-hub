@@ -24,7 +24,7 @@ Not legal advice: Taventra Hub links to the official text and never says a busin
 - **Type:** legislation
 - **Nations:** England
 - **Why it matters in hospitality:** Part 1 makes enclosed workplaces and public places smoke-free, with offences for the business that allows smoking.
-- **Evidence:** [V] 11/12/2026: page title 'Health Act 2006'; stated extent E+W+S+N.I.. The smoke-free part now applies in England; Wales, Scotland and Northern Ireland have their own laws [A].
+- **Evidence:** [V] 11/12/2026: page title 'Health Act 2006'; stated extent E+W+S+N.I. The smoke-free part now applies in England; Wales, Scotland and Northern Ireland have their own laws [A].
 
 ## The Smoke-free Premises and Vehicles (Wales) Regulations 2020
 
@@ -51,7 +51,7 @@ Not legal advice: Taventra Hub links to the official text and never says a busin
 - **Type:** legislation
 - **Nations:** Northern Ireland
 - **Why it matters in hospitality:** Bans smoking in enclosed workplaces and public places in Northern Ireland.
-- **Evidence:** [V] 11/12/2026: page title 'The Smoking (Northern Ireland) Order 2006'; stated extent N.I..
+- **Evidence:** [V] 11/12/2026: page title 'The Smoking (Northern Ireland) Order 2006'; stated extent N.I.
 
 ## Gambling Act 2005
 
@@ -60,7 +60,7 @@ Not legal advice: Taventra Hub links to the official text and never says a busin
 - **Type:** legislation
 - **Nations:** England, Wales and Scotland
 - **Why it matters in hospitality:** Pubs with an alcohol licence may offer gaming machines and some low-stakes gaming under conditions set by this Act.
-- **Evidence:** [V] 11/12/2026: page title 'Gambling Act 2005'; stated extent E+W+S+N.I.. Mainly Great Britain; Northern Ireland has its own gambling law [A].
+- **Evidence:** [V] 11/12/2026: page title 'Gambling Act 2005'; stated extent E+W+S+N.I. Mainly Great Britain; Northern Ireland has its own gambling law [A].
 
 ## The Pubs Code etc. Regulations 2016
 
