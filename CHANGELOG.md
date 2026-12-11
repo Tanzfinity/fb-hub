@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Area dashboards, Phase 2 (branch `claude/mint-redesign`, not deployed): 11/12/2026
+- **Key figures on each area dashboard**, from the Overview's own figures (no new database reads): Operations (checks done, checks overdue, decisions waiting), Food & Beverage (covers forecast, events today, event guests, dishes with approved allergens), People & Workforce (on shift, on leave today, decisions waiting), Finance & Commercial (labour this week against budget, with pay access and two-step sign-in, as today), Safety & Compliance (checks overdue, and over the last 7 days temperatures out of range, open food safety incidents, rejected deliveries, missed cleaning). A figure the person may not see is left out; a failed read says "Unavailable"; no records say "No data", never 0.
+- **The Overview's cards placed by area**, each with its usual permission check: Today's plan and Today at a glance (Operations), Covers forecast and Calendar (Food & Beverage), Calendar (People), Food safety, Checks on time and Health by area (Safety). Section tiles show the same count as the menu.
+- **Intelligence dashboard:** Operational health, Health by area, a Reports card (the report groups the person can open) and the Manager Assistant; room for more later.
+- **Action Centre area filter:** "View all" on an area's Needs attention opens the Action Centre showing only that area's items, with "Show every area" to clear it.
+
 ### Area dashboards, Phase 1 (branch `claude/mint-redesign`, not deployed): 11/12/2026
 - **Each area opens its own dashboard** (owner, 11/12/2026). The sidebar and the tablet rail list areas only, one link each, with nothing to expand. Areas with several sections open `/areas/<area>`, with a "Needs attention" card (that area's items from the Action Centre, current property) and a "Sections" card; both can be moved, resized and hidden in Customise (saved in the person's existing preferences, no database change). Intelligence & Reports always has a dashboard, as more is coming there. Daily Briefing opens Today. Areas with one section go straight to that page.
 - **Section tabs on every page of an area:** "Overview" (the dashboard) and the area's sections, on phone too (the row scrolls sideways). The separate Workflows and Incidents tab rows are gone, as the area tabs now do the same job. The More page and the jump menu list each area's overview first.

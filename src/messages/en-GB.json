@@ -1458,7 +1458,8 @@
       "thisProperty": "This property",
       "allProperties": "All properties",
       "everything": "Everything",
-      "givenToMe": "Given to me"
+      "givenToMe": "Given to me",
+      "clearArea": "Show every area"
     },
     "areas": {
       "food_safety": "Food safety",
@@ -9293,7 +9294,9 @@
     },
     "areaCards": {
       "attention": "Needs attention",
-      "sections": "Sections"
+      "sections": "Sections",
+      "figures": "Key figures",
+      "reports": "Reports"
     }
   },
   "departmentPage": {
@@ -10588,6 +10591,44 @@
     "attentionHint": "Items from the Action Centre for this area, most urgent first.",
     "sectionsTitle": "Sections",
     "sectionsHint": "Everything in this area you can open.",
-    "noCards": "Every card is hidden. Use Customise to show them again."
+    "noCards": "Every card is hidden. Use Customise to show them again.",
+    "figures": {
+      "title": "Key figures",
+      "hint": "Today at the property you are looking at, unless a figure says otherwise.",
+      "none": "No figures you can see in this area yet.",
+      "ofTotal": "{done} of {total}",
+      "chooseProperty": "Choose one property to see labour cost.",
+      "noBudget": "No budget set",
+      "budget": "Budget {amount}",
+      "labels": {
+        "checksDone": "Checks done",
+        "checksOverdue": "Checks overdue",
+        "approvals": "Decisions waiting",
+        "covers": "Covers",
+        "eventsToday": "Events today",
+        "eventGuests": "Event guests",
+        "dishesApproved": "Dishes with approved allergens",
+        "onShift": "On shift",
+        "onLeave": "On leave today",
+        "labour": "Labour this week",
+        "tempsOutOfRange": "Temperatures out of range",
+        "incidentsOpen": "Food safety incidents open",
+        "deliveriesRejected": "Deliveries rejected",
+        "cleaningMissed": "Cleaning tasks missed"
+      },
+      "notes": {
+        "covers": "Forecast",
+        "eventGuests": "Final numbers where given",
+        "onShift": "Now, of rostered today",
+        "tempsOutOfRange": "Last 7 days",
+        "incidentsOpen": "Last 7 days",
+        "deliveriesRejected": "Last 7 days",
+        "cleaningMissed": "Last 7 days"
+      }
+    },
+    "reportsTitle": "Reports",
+    "reportsHint": "Reports you can open, by group. Open the Reports hub for a period and problem counts.",
+    "reportsNone": "No reports you can open yet.",
+    "reportsCount": "{n, plural, one {# report} other {# reports}}"
   }
 }

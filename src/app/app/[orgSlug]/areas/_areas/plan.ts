@@ -1,4 +1,4 @@
-import type { NavArea, NavGroupKey } from "@/components/app-shell/nav-model";
+import { AREA_SLUGS, type NavArea, type NavGroupKey } from "@/components/app-shell/nav-model";
 import type { NavItem } from "@/components/app-shell/nav-link";
 
 /**
@@ -6,11 +6,42 @@ import type { NavItem } from "@/components/app-shell/nav-link";
  * which is already limited to what the person can open, so nothing here grants access.
  */
 
-export const AREA_CARD_KEYS = ["attention", "sections"] as const;
-export type AreaCardKey = (typeof AREA_CARD_KEYS)[number];
+/** The dashboard's own cards; areas add some of the Overview's cards after them. */
+export const AREA_OWN_CARDS = ["attention", "figures", "sections", "reports"] as const;
+export type AreaOwnCard = (typeof AREA_OWN_CARDS)[number];
 
-/** Both cards start full width; people can make either half width. */
-export const AREA_DEFAULT_WIDE: readonly AreaCardKey[] = ["attention", "sections"];
+/** The Overview cards (registry keys) each area shows after its own (owner, 11/12/2026). */
+export const AREA_OVERVIEW_CARDS: Partial<Record<NavGroupKey, readonly string[]>> = {
+  operations: ["plan", "today_glance"],
+  fnb: ["covers_forecast", "calendar"],
+  people: ["calendar"],
+  safety: ["food_safety", "checks_week", "health_areas"],
+  intelligence: ["health", "health_areas", "assistant"],
+};
+
+/** Areas with a key figures row (see `figures.ts`). */
+const FIGURE_AREAS: ReadonlySet<NavGroupKey> = new Set([
+  "operations",
+  "fnb",
+  "people",
+  "finance",
+  "safety",
+]);
+
+/** Areas whose items appear in the Action Centre (every area but Intelligence today). */
+const NO_ATTENTION: ReadonlySet<NavGroupKey> = new Set(["intelligence"]);
+
+/** Cards drawn for a whole row: always full width, whatever the saved sizes say. */
+export const ALWAYS_WIDE: readonly string[] = ["assistant"];
+
+/** The dashboard's own cards start full width; the Overview's cards start half width. */
+export const AREA_DEFAULT_WIDE: readonly string[] = [
+  "attention",
+  "figures",
+  "sections",
+  "reports",
+  ...ALWAYS_WIDE,
+];
 
 /** Each area keeps its own saved layout. */
 export function areaSurface(key: NavGroupKey): string {
@@ -76,7 +107,31 @@ export function areaSections(entry: NavArea): NavItem[] {
   return entry.kind === "group" ? entry.items : [entry.item];
 }
 
-/** The cards the dashboard offers (Phase 2 adds figures and cards chosen per area). */
-export function areaCards(): { key: AreaCardKey }[] {
-  return AREA_CARD_KEYS.map((key) => ({ key }));
+/**
+ * The cards an area's dashboard offers, in their default order: Needs attention, key figures
+ * (only when at least one of its figures is open to the person), sections, then the
+ * Overview's cards the person may see (`overviewCard` is the registry's own gate). Intelligence
+ * also lists the reports the person can open.
+ */
+export function areaCards(
+  area: NavGroupKey,
+  open: { overviewCard: (key: string) => boolean; figures: boolean },
+): { key: string }[] {
+  const keys: string[] = NO_ATTENTION.has(area) ? [] : ["attention"];
+  if (FIGURE_AREAS.has(area) && open.figures) keys.push("figures");
+  keys.push("sections");
+  const overview = (AREA_OVERVIEW_CARDS[area] ?? []).filter(open.overviewCard);
+  if (area === "intelligence") {
+    // Reports sit after the health cards and before the Assistant.
+    const assistant = overview.filter((k) => k === "assistant");
+    keys.push(...overview.filter((k) => k !== "assistant"), "reports", ...assistant);
+  } else keys.push(...overview);
+  return keys.map((key) => ({ key }));
+}
+
+/** The Action Centre's `?nav=` filter: an area that can have a dashboard, otherwise none. */
+export function parseNavArea(value: unknown): NavGroupKey | null {
+  return typeof value === "string" && Object.hasOwn(AREA_SLUGS, value)
+    ? (value as NavGroupKey)
+    : null;
 }

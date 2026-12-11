@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { testNavModel as model } from "@/components/app-shell/test-nav-model";
-import { areaCards, areaSections, areaSurface, navAreaOf } from "./plan";
+import { ALWAYS_WIDE, areaCards, areaSections, areaSurface, navAreaOf, parseNavArea } from "./plan";
 
 const area = (key: string, m = model) => {
   const e = m.entries.find((x) => x.key === key);
@@ -49,13 +49,84 @@ describe("area dashboard plan", () => {
     expect(areaSections(people).some((s) => s.href.includes("/areas/"))).toBe(false);
   });
 
-  it("offers Needs attention and the section tiles", () => {
-    expect(areaCards().map((c) => c.key)).toEqual(["attention", "sections"]);
+  const all = () => true;
+  const keysOf = (
+    a: Parameters<typeof areaCards>[0],
+    open: (k: string) => boolean = all,
+    figures = true,
+  ) => areaCards(a, { overviewCard: open, figures }).map((c) => c.key);
+
+  it("orders Needs attention, key figures, sections, then the area's Overview cards", () => {
+    expect(keysOf("operations")).toEqual([
+      "attention",
+      "figures",
+      "sections",
+      "plan",
+      "today_glance",
+    ]);
+    expect(keysOf("fnb")).toEqual([
+      "attention",
+      "figures",
+      "sections",
+      "covers_forecast",
+      "calendar",
+    ]);
+    expect(keysOf("people")).toEqual(["attention", "figures", "sections", "calendar"]);
+    expect(keysOf("finance")).toEqual(["attention", "figures", "sections"]);
+    expect(keysOf("safety")).toEqual([
+      "attention",
+      "figures",
+      "sections",
+      "food_safety",
+      "checks_week",
+      "health_areas",
+    ]);
+  });
+
+  it("Intelligence: health, health by area, reports and the Assistant, room for more later", () => {
+    // No Action Centre items belong to Intelligence and its health card is the figure, so it
+    // has neither Needs attention nor a figures row.
+    expect(keysOf("intelligence")).toEqual([
+      "sections",
+      "health",
+      "health_areas",
+      "reports",
+      "assistant",
+    ]);
+  });
+
+  it("drops Overview cards the person may not see, and the figures when none are open", () => {
+    const onlyCalendar = (k: string) => k === "calendar";
+    expect(keysOf("fnb", onlyCalendar, false)).toEqual(["attention", "sections", "calendar"]);
+    expect(keysOf("intelligence", () => false)).toEqual(["sections", "reports"]);
+  });
+
+  it("the Assistant card is always full width (it is drawn for a whole row)", () => {
+    expect(ALWAYS_WIDE).toContain("assistant");
+  });
+
+  it("areas without a figures row never offer it", () => {
+    expect(keysOf("briefing")).toEqual(["attention", "sections"]);
   });
 
   it("Intelligence with one section still gets its dashboard, with that section's tile", () => {
     const intel = area("intelligence");
     expect(intel.home.href).toBe("/app/x/areas/intelligence");
     expect(areaSections(intel).map((s) => s.href)).toEqual(["/app/x/reports"]);
+  });
+});
+
+describe("parseNavArea: the Action Centre's ?nav= filter from an area dashboard", () => {
+  it("accepts areas that can have a dashboard", () => {
+    expect(parseNavArea("safety")).toBe("safety");
+    expect(parseNavArea("fnb")).toBe("fnb");
+    expect(parseNavArea("operations")).toBe("operations");
+  });
+  it("ignores anything else (unknown, Soon areas, arrays, missing)", () => {
+    expect(parseNavArea("nope")).toBeNull();
+    expect(parseNavArea("guests")).toBeNull();
+    expect(parseNavArea("briefing")).toBeNull();
+    expect(parseNavArea(["safety"])).toBeNull();
+    expect(parseNavArea(undefined)).toBeNull();
   });
 });

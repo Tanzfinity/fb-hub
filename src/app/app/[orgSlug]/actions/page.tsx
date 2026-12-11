@@ -28,6 +28,7 @@ import {
 } from "@/core/action-centre";
 import { saveActionSettings } from "@/core/action-centre-actions";
 import { cn } from "@/lib/utils";
+import { navAreaOf, parseNavArea } from "../areas/_areas/plan";
 
 /** Filter chips in the section-tab pill style: the chosen one turquoise with dark ink. */
 function chipClass(active: boolean) {
@@ -51,7 +52,10 @@ export default async function ActionCentrePage({
   const { orgSlug } = await params;
   const sp = await searchParams;
   const ws = await getWorkspace(orgSlug);
-  const t = await getTranslations("actionCentre");
+  const [t, tg] = await Promise.all([
+    getTranslations("actionCentre"),
+    getTranslations("app.nav.groups"),
+  ]);
   const canResolve = can(ws, "actions.resolve");
   const manage = can(ws, "actions.manage");
   const canSettings = can(ws, "org.manage");
@@ -59,6 +63,8 @@ export default async function ActionCentrePage({
   const all = sp.scope === "all";
   const area: ActionArea | null = isActionArea(sp.area) ? sp.area : null;
   const mine = sp.owner === "me";
+  // From an area dashboard's "View all": only that area's items (owner, 11/12/2026).
+  const nav = parseNavArea(sp.nav);
 
   const supabase = await createClient();
   const { current, properties } = await getCurrentProperty(ws);
@@ -104,11 +110,14 @@ export default async function ActionCentrePage({
     (i) => !locationId || !i.location_id || i.location_id === locationId,
   );
   const counts = countByArea(inScope);
-  const { open: openItems, snoozed } = filterActionItems(items ?? [], {
+  const filtered = filterActionItems(items ?? [], {
     locationId,
     area,
     ownerId: mine ? ws.user.id : null,
   });
+  const inNav = (i: { kind: string }) => !nav || navAreaOf(i.kind) === nav;
+  const openItems = filtered.open.filter(inNav);
+  const snoozed = filtered.snoozed.filter(inNav);
   // The hero counts everything open at this property scope, whatever area or owner is chosen.
   const hero = queueFigures(
     filterActionItems(items ?? [], { locationId, area: null, ownerId: null }).open,
@@ -117,7 +126,13 @@ export default async function ActionCentrePage({
   const heroTarget = hero.firstUrgent ?? hero.first;
   const href = (over: Record<string, string | null>) => {
     const q = new URLSearchParams();
-    const next = { scope: all ? "all" : null, area, owner: mine ? "me" : null, ...over };
+    const next = {
+      scope: all ? "all" : null,
+      area,
+      owner: mine ? "me" : null,
+      nav,
+      ...over,
+    };
     for (const [k, v] of Object.entries(next)) if (v) q.set(k, v);
     const qs = q.toString();
     return `/app/${orgSlug}/actions${qs ? `?${qs}` : ""}`;
@@ -172,6 +187,17 @@ export default async function ActionCentrePage({
                 aria-current={all ? "true" : undefined}
               >
                 {t("filters.allProperties")}
+              </Link>
+            </div>
+          ) : null}
+          {nav ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={chipClass(true)}>{tg(nav)}</span>
+              <Link
+                href={href({ nav: null })}
+                className="text-primary text-sm font-semibold hover:underline"
+              >
+                {t("filters.clearArea")}
               </Link>
             </div>
           ) : null}

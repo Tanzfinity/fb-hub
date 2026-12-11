@@ -1,21 +1,27 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { buildNav } from "@/components/app-shell/nav-items";
 import { areaBySlug, areaLink } from "@/components/app-shell/nav-model";
+import { Skeleton } from "@/components/ui/feedback";
 import { CustomiseBoard } from "@/components/workspace/customise-board";
 import { cardNames, customiseLabels } from "@/components/workspace/customise-labels";
-import { getCurrentProperty } from "@/core/properties";
+import { getPropertyScope } from "@/core/properties";
 import { getWorkspace } from "@/core/tenancy";
-import { formatLongDate } from "@/core/time";
+import { formatLongDate, londonToday } from "@/core/time";
 import { editableLayout } from "@/core/workspace-customise";
 import { getPreference, getTemplate, layoutFor } from "@/core/workspace-prefs";
 import { cn } from "@/lib/utils";
-import { AttentionCard, SectionsCard } from "../_areas/area-dashboard";
+import { parseMonth } from "../../_dashboard/format";
+import { DASHBOARD_CARDS, type DashCtx } from "../../_dashboard/registry";
+import { AttentionCard, ReportsCard, SectionsCard } from "../_areas/area-dashboard";
+import { FiguresCard, hasFigures } from "../_areas/figures-card";
 import {
-  AREA_CARD_KEYS,
+  ALWAYS_WIDE,
   AREA_DEFAULT_WIDE,
+  AREA_OWN_CARDS,
   areaCards,
   areaSections,
   areaSurface,
@@ -31,44 +37,78 @@ export async function generateMetadata({
 }
 
 /**
- * An area's own dashboard (owner, 11/12/2026): what needs attention in the area and its
- * sections. Only areas the person has a dashboard for open; anything else is "Page not found".
- * The sections come from the menu, which is already limited to what they can open.
+ * An area's own dashboard (owner, 11/12/2026): what needs attention in the area, its key
+ * figures, its sections and the Overview's cards that belong to it. Only areas the person has a
+ * dashboard for open; anything else is "Page not found". Sections come from the menu and cards
+ * from the Overview registry, each with its own module and permission gate.
  */
-export default async function AreaPage({ params }: PageProps<"/app/[orgSlug]/areas/[area]">) {
+export default async function AreaPage({
+  params,
+  searchParams,
+}: PageProps<"/app/[orgSlug]/areas/[area]">) {
   const { orgSlug, area } = await params;
   const ws = await getWorkspace(orgSlug);
   const entry = areaBySlug(await buildNav(ws), area);
   if (!entry) notFound();
 
   const surface = areaSurface(entry.key);
-  const allowed = areaCards();
-  const [t, template, pref, labels, names, { current }] = await Promise.all([
+  const [scope, sp] = await Promise.all([getPropertyScope(ws), searchParams]);
+  const today = londonToday();
+  const query: Record<string, string> = {};
+  for (const [k, v] of Object.entries(sp)) if (k !== "month" && typeof v === "string") query[k] = v;
+  const ctx: DashCtx = { ws, scope, today, month: parseMonth(sp.month, today), query };
+  const overview = new Map(DASHBOARD_CARDS.map((c) => [c.key as string, c]));
+  const allowed = areaCards(entry.key, {
+    overviewCard: (k) => !!overview.get(k)?.visible(ctx),
+    figures: hasFigures(ws, entry.key),
+  });
+  const own = new Set<string>(AREA_OWN_CARDS);
+  const ownKeys = allowed.map((c) => c.key).filter((k) => own.has(k));
+  const overviewKeys = allowed.map((c) => c.key).filter((k) => !own.has(k));
+
+  const [t, template, pref, labels, ownNames, overviewNames] = await Promise.all([
     getTranslations("areaDashboard"),
     getTemplate(ws, surface),
     getPreference(ws, surface),
     customiseLabels(undefined, { sizes: true }),
-    cardNames("areaCards", AREA_CARD_KEYS),
-    getCurrentProperty(ws),
+    cardNames("areaCards", ownKeys),
+    cardNames("dashboardCards", overviewKeys),
   ]);
   const shown = layoutFor(allowed, template, pref);
-  const wide = new Set(pref?.wide ?? AREA_DEFAULT_WIDE);
+  const wide = new Set([...(pref?.wide ?? AREA_DEFAULT_WIDE), ...ALWAYS_WIDE]);
   const title = areaLink(entry).label;
   const sections = areaSections(entry);
+
+  const render = (key: string) => {
+    switch (key) {
+      case "attention":
+        return <AttentionCard ws={ws} area={entry.key} locationId={scope.current?.id} />;
+      case "figures":
+        return <FiguresCard ctx={ctx} area={entry.key} />;
+      case "sections":
+        return <SectionsCard sections={sections} />;
+      case "reports":
+        return <ReportsCard ws={ws} />;
+      default: {
+        const card = overview.get(key);
+        return card ? <card.Card ctx={ctx} /> : null;
+      }
+    }
+  };
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title={title}
-        eyebrow={[current?.name, formatLongDate(new Date())].filter(Boolean).join(" · ")}
+        eyebrow={[scope.current?.name, formatLongDate(new Date())].filter(Boolean).join(" · ")}
       />
       <CustomiseBoard
         orgSlug={ws.organisation.slug}
         surface={surface}
         cards={editableLayout(allowed, template, pref, [], { defaultWide: AREA_DEFAULT_WIDE })}
-        names={names}
+        names={{ ...ownNames, ...overviewNames }}
         labels={labels}
-        sizes={{ fixed: [] }}
+        sizes={{ fixed: [...ALWAYS_WIDE] }}
       >
         {shown.length === 0 ? (
           <p className="text-muted-foreground text-sm">{t("noCards")}</p>
@@ -76,11 +116,9 @@ export default async function AreaPage({ params }: PageProps<"/app/[orgSlug]/are
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 [&>*]:min-w-0">
             {shown.map(({ key }) => (
               <div key={key} data-card={key} className={cn(wide.has(key) && "lg:col-span-2")}>
-                {key === "attention" ? (
-                  <AttentionCard ws={ws} area={entry.key} locationId={current?.id} />
-                ) : (
-                  <SectionsCard sections={sections} />
-                )}
+                <Suspense fallback={<Skeleton className="h-40 w-full rounded-lg" />}>
+                  {render(key)}
+                </Suspense>
               </div>
             ))}
           </div>

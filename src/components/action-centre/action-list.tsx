@@ -127,12 +127,15 @@ export async function ActionList({
   limit,
   exclude,
   only,
+  viewAllHref,
   locationId,
 }: {
   ws: Workspace;
   limit?: number;
   /** Only kinds this accepts (an area dashboard's own items). */
   only?: (kind: string) => boolean;
+  /** Where "View all" goes (defaults to the whole Action Centre). */
+  viewAllHref?: string;
   /** Kinds already shown elsewhere on the page. */
   exclude?: string[];
   /** Only this property (items without a property still show). */
@@ -165,7 +168,7 @@ export async function ActionList({
       </ListRows>
       {limit && items.length > limit ? (
         <Link
-          href={`${base}/actions`}
+          href={viewAllHref ?? `${base}/actions`}
           className="text-primary self-start text-sm font-semibold hover:underline"
         >
           {t("viewAll", { count: items.length })}
