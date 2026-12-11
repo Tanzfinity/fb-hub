@@ -335,6 +335,14 @@ Suite `regulatory_test.sql` (29/29, local harness).
 - **Rendering:** retrieved text is stored and shown as plain text (React text nodes, ids built from a sanitised anchor); links go only to the item's own https official host (`officialLink`), never to a link found in the text (reader tests, including script and `javascript:` cases).
 - **Action Centre and reminders:** `reg_assessment` needs `regulatory.assess`, `reg_licence_due` needs `regulatory.licences` and the licence's property (or a business-wide licence), both with the module on for the person (G23, G24). Reminders go only to `regulatory.licences` holders at the property through `private.notify()`, which also checks the module grant (G25).
 
+## 1am. Regulatory Intelligence, R2: monitoring (11/12/2026; not yet on the live database)
+Suite `regulatory_monitor_test.sql` (13/13, local harness).
+- **Service role only.** `reg_claim_job`, `reg_record_entries`, `reg_record_version` and `reg_finish_job` are executable by `service_role` alone; the jobs table has no grants. All are `security definer` with `search_path = ''`.
+- **Edge Function without JWT checks** (as `pms-sync`): it takes only a job id, which must be a queued job under 10 minutes old and is claimed once; a document job may write only its own item and a source job only items its source has seen.
+- **Fetching:** https only, exact allow-listed official hosts (enabled sources and Library items), no IP addresses, redirects followed by hand and refused off the list, size and time limits, no cookies, an identifying user agent; one job per host per run and five seconds between legislation.gov.uk requests.
+- **Stored text is data:** sections are stored and shown as plain text (anchors sanitised, bodies capped); classification is keyword rules only, so fetched text never reaches a model.
+- **"Test now"** (`reg_admin_test_source`) needs a platform admin at `aal2`. Kill switch: `private.app_settings.reg_monitor_enabled` (anything but `on` stops all scheduled checks).
+
 ## 1ab. Security and performance review (Phase 8B, 04–05/12/2026)
 An internal review, not a penetration test: it checks the rules in §2 across the whole product, and it is no substitute for an independent test before scale.
 

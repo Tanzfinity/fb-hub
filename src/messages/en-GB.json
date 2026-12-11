@@ -7170,6 +7170,10 @@
             "title": "Read an item",
             "body": "Choose an area such as Food safety, then an item. You see the official text as it was retrieved, what changed in this version, and a link to the official page. Only items marked Verified have been checked by Taventra against the official source. This is information, not legal advice."
           },
+          "updates": {
+            "title": "How the Library stays up to date",
+            "body": "Taventra checks official sources such as the Food Standards Agency, the Health and Safety Executive and legislation.gov.uk several times a day, and re-reads every Library document weekly. New or changed documents appear first as Not yet verified; a Taventra reviewer checks the facts against the official text before they count. A change to a document you have assessed shows in the Feed, and Changed in this version shows exactly which sections moved."
+          },
           "assess": {
             "title": "Decide what it means for you",
             "body": "On a verified item, choose Does not apply, Action required or Already in place, and add a note. Add obligations for anything you need to do, with a review date, and link them to your own checklists, SOPs, HACCP plans or qualifications so you can show how you meet them."

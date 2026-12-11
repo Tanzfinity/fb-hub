@@ -219,3 +219,10 @@ Email and SMS have their own setting: `NOTIFY_EMAIL_PROVIDER` and `NOTIFY_SMS_PR
 - **Evidence:** Vercel Hobby is personal and non-commercial only and its DPA covers Pro and Enterprise only (LAUNCH_REMINDERS §2); Vercel Pro ~US$20/user/month (BUDGET.md, indicative); free alternatives need their commercial terms verified.
 - **Configuration steps:** owner approval ("pay at launch", 05/12/2026); upgrade or move; check `lhr1`; set the server environment variables listed in this register.
 - **State:** awaiting paid provider; Vercel Hobby used for owner testing only.
+
+## 16. Regulatory monitoring (R2)
+- **What it is:** the `reg-monitor` Edge Function and the 30-minute `reg-monitor` cron queue (`supabase/functions/reg-monitor`, shared code in `supabase/functions/_shared/regulatory/`). Free: public official feeds only, no API keys, no AI.
+- **Switch on:** apply migrations 003500 to 003700; deploy `reg-monitor` with JWT verification off; in Console → Regulatory run **Test now** on each source and switch on the ones that pass; approve Library candidates; then set `private.app_settings.reg_monitor_enabled` to `on`. `functions_base_url` must be set for the queue to call the function.
+- **Switch off:** set `reg_monitor_enabled` to anything other than `on` (or delete the row); scheduled checks stop at the next run. Single sources are switched off in the Console. Nothing already stored is removed.
+- **Sources:** `docs/regulatory/sources.md` (what each is, why, test-fetch results); Library candidates in `docs/regulatory/library/`.
+

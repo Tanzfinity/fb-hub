@@ -292,6 +292,7 @@ The refusals log records age-restricted sales that staff refused (Daily Operatio
 - [ ] **Licence holder names** (a membership or free text) are personal data shown to anyone with `regulatory.view` in that business; covered by the staff privacy notice template [A: to add].
 - [ ] **Official text and attribution.** Text retrieved from GOV.UK and legislation.gov.uk is reused under the Open Government Licence v3.0, which needs an attribution statement; confirm the terms per source before a source is switched on in R2 and record them in `reg_sources.terms_note` [S: OGL v3.0 is the default licence for GOV.UK content; per-source check pending].
 - [ ] **No scraping against terms.** Sources are added only where their terms allow automated access (R2) [A].
+- [ ] **R2 sources checked (11/12/2026).** GOV.UK and legislation.gov.uk footers state the Open Government Licence v3.0 [V]; GOV.UK robots.txt allows the feeds and content API [V]; legislation.gov.uk robots.txt sets Crawl-delay 5, which the monitor honours [V]. Terms recorded per source in `reg_sources.terms_note` (`docs/regulatory/sources.md`). Attribution line "Contains public sector information licensed under the Open Government Licence v3.0" shown on the Library screens [A: wording to confirm on nationalarchives.gov.uk, not reachable from the build session]. Tick once a source passes Test now on live.
 
 ### Sources checked on 02/12/2026
 - **ICO:**

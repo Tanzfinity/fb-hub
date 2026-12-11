@@ -378,6 +378,7 @@ export const helpGuides: HelpGuide[] = [
     steps: [
       { key: "open" },
       { key: "library" },
+      { key: "updates" },
       { key: "assess" },
       { key: "licences" },
       { key: "reminders" },
