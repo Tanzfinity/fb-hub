@@ -1,0 +1,56 @@
+-- Regulatory Intelligence R2: the first official sources (docs/regulatory/sources.md).
+-- Every source starts switched off and not checked: a platform admin runs "Test now" in the Console
+-- and switches on the ones that pass. Feed addresses were test-fetched on 11/12/2026 [V].
+-- Regulator feeds are GOV.UK organisation feeds; the monitor keeps only entries that match a
+-- hospitality keyword rule and drops corporate, statistics and transparency titles.
+
+insert into public.reg_sources (key, authority, name, homepage_url, feed_url, method, jurisdictions, categories,
+                                check_interval, terms_note)
+values
+  ('fsa-govuk', 'Food Standards Agency', 'Food Standards Agency: GOV.UK updates',
+   'https://www.food.gov.uk', 'https://www.gov.uk/government/organisations/food-standards-agency.atom',
+   'atom', array['england', 'wales', 'northern_ireland'], array['food_safety'], interval '6 hours',
+   'Feed advertised on food.gov.uk. GOV.UK content under the Open Government Licence v3.0; GOV.UK robots.txt allows feeds. Checked 11/12/2026.'),
+  ('hse-govuk', 'Health and Safety Executive', 'Health and Safety Executive: GOV.UK updates',
+   'https://www.hse.gov.uk', 'https://www.gov.uk/government/organisations/health-and-safety-executive.atom',
+   'atom', array['england', 'wales', 'scotland'], array['health_safety'], interval '6 hours',
+   'GOV.UK organisation feed (hse.gov.uk advertises none). Open Government Licence v3.0. Checked 11/12/2026.'),
+  ('ico-govuk', 'Information Commissioner''s Office', 'Information Commissioner''s Office: GOV.UK updates',
+   'https://ico.org.uk', 'https://www.gov.uk/government/organisations/information-commissioner-s-office.atom',
+   'atom', array['england', 'wales', 'scotland', 'northern_ireland'], array['data_protection'], interval '12 hours',
+   'GOV.UK organisation feed (ico.org.uk advertises none). Open Government Licence v3.0. Checked 11/12/2026.'),
+  ('acas-govuk', 'Acas', 'Acas: GOV.UK updates',
+   'https://www.acas.org.uk', 'https://www.gov.uk/government/organisations/acas.atom',
+   'atom', array['england', 'wales', 'scotland'], array['employment'], interval '12 hours',
+   'GOV.UK organisation feed (acas.org.uk advertises none). Open Government Licence v3.0. Checked 11/12/2026.'),
+  ('ehrc-govuk', 'Equality and Human Rights Commission', 'Equality and Human Rights Commission: GOV.UK updates',
+   'https://www.equalityhumanrights.com', 'https://www.gov.uk/government/organisations/equality-and-human-rights-commission.atom',
+   'atom', array['england', 'wales', 'scotland'], array['accessibility'], interval '12 hours',
+   'GOV.UK organisation feed (equalityhumanrights.com advertises none). Open Government Licence v3.0. Checked 11/12/2026.'),
+  ('cma-govuk', 'Competition and Markets Authority', 'Competition and Markets Authority: GOV.UK updates',
+   'https://www.gov.uk/government/organisations/competition-and-markets-authority',
+   'https://www.gov.uk/government/organisations/competition-and-markets-authority.atom',
+   'atom', array['england', 'wales', 'scotland', 'northern_ireland'], array['consumer'], interval '12 hours',
+   'GOV.UK organisation feed. Open Government Licence v3.0. Checked 11/12/2026.'),
+  ('dbt-govuk', 'Department for Business and Trade', 'Department for Business and Trade: GOV.UK updates',
+   'https://www.gov.uk/government/organisations/department-for-business-and-trade',
+   'https://www.gov.uk/government/organisations/department-for-business-and-trade.atom',
+   'atom', array['england', 'wales', 'scotland', 'northern_ireland'], array['employment', 'consumer'], interval '6 hours',
+   'GOV.UK organisation feed; busy, so most entries are filtered out. Open Government Licence v3.0. Checked 11/12/2026.'),
+  ('legislation-uksi', 'legislation.gov.uk', 'New UK Statutory Instruments',
+   'https://www.legislation.gov.uk', 'https://www.legislation.gov.uk/new/uksi/data.feed',
+   'legislation_feed', array['england', 'wales', 'scotland', 'northern_ireland'], array[]::text[], interval '6 hours',
+   'Open Government Licence v3.0. robots.txt Crawl-delay 5, which the monitor honours. Checked 11/12/2026.'),
+  ('legislation-ssi', 'legislation.gov.uk', 'New Scottish Statutory Instruments',
+   'https://www.legislation.gov.uk', 'https://www.legislation.gov.uk/new/ssi/data.feed',
+   'legislation_feed', array['scotland'], array[]::text[], interval '12 hours',
+   'Open Government Licence v3.0. robots.txt Crawl-delay 5, which the monitor honours. Checked 11/12/2026.'),
+  ('legislation-wsi', 'legislation.gov.uk', 'New Welsh Statutory Instruments',
+   'https://www.legislation.gov.uk', 'https://www.legislation.gov.uk/new/wsi/data.feed',
+   'legislation_feed', array['wales'], array[]::text[], interval '12 hours',
+   'Open Government Licence v3.0. robots.txt Crawl-delay 5, which the monitor honours. Checked 11/12/2026.'),
+  ('legislation-nisr', 'legislation.gov.uk', 'New Northern Ireland Statutory Rules',
+   'https://www.legislation.gov.uk', 'https://www.legislation.gov.uk/new/nisr/data.feed',
+   'legislation_feed', array['northern_ireland'], array[]::text[], interval '12 hours',
+   'Open Government Licence v3.0. robots.txt Crawl-delay 5, which the monitor honours. Checked 11/12/2026.')
+on conflict (key) do nothing;
