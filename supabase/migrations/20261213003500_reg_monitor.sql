@@ -73,21 +73,30 @@ begin
   if coalesce((select s.value from private.app_settings s where s.key = 'reg_monitor_enabled'), 'off') <> 'on' then
     return 0;
   end if;
+  -- At most one job per host per run, so no site gets parallel requests (legislation.gov.uk asks
+  -- for five seconds between requests); the rest wait for the next run
   for r in
-    (select 'source_check'::text as kind, s.id as source_id, null::uuid as item_id, coalesce(s.next_check_at, '-infinity') as due
+    select q.kind, q.source_id, q.item_id from
+    (select distinct on (d.host) d.kind, d.source_id, d.item_id, d.due
+     from (
+     select 'source_check'::text as kind, s.id as source_id, null::uuid as item_id, coalesce(s.next_check_at, '-infinity') as due,
+            substring(s.feed_url from '^https://([^/?#]+)') as host
      from public.reg_sources s
      where s.enabled and s.status not in ('blocked', 'disabled')
        and (s.next_check_at is null or s.next_check_at <= now())
        and not exists (select 1 from private.reg_monitor_jobs j
                        where j.source_id = s.id and j.finished_at is null and j.queued_at > now() - interval '30 minutes')
      union all
-     select 'document_fetch', null, i.id, coalesce(i.doc_checked_at, '-infinity')
+     select 'document_fetch', null, i.id, coalesce(i.doc_checked_at, '-infinity'),
+            substring(i.canonical_url from '^https://([^/?#]+)')
      from public.reg_items i
      where i.in_library and i.status not in ('withdrawn', 'superseded')
        and (i.doc_checked_at is null or i.doc_checked_at <= now() - private.reg_document_interval())
        and not exists (select 1 from private.reg_monitor_jobs j
-                       where j.item_id = i.id and j.finished_at is null and j.queued_at > now() - interval '30 minutes'))
-    order by due, kind, source_id, item_id
+                       where j.item_id = i.id and j.finished_at is null and j.queued_at > now() - interval '30 minutes')
+     ) d
+     order by d.host, d.due, d.kind, d.source_id, d.item_id) q
+    order by q.due, q.kind, q.source_id, q.item_id
     limit 10
   loop
     insert into private.reg_monitor_jobs (kind, source_id, item_id)

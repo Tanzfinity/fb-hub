@@ -35,6 +35,9 @@ begin
   -- switched on, enabled due sources are queued (not the disabled one), and not twice
   insert into private.app_settings (key, value) values ('reg_monitor_enabled', 'on');
   perform private.reg_queue_checks();
+  -- one job per host per run, so a site never gets parallel requests (both are on www.gov.uk)
+  select count(*) into n from private.reg_monitor_jobs where source_id in (s1, s2) and kind = 'source_check';
+  if n <> 1 then raise exception 'REGULATORY MONITOR TEST FAILED: M1 % jobs for one host in one run', n; end if;
   perform private.reg_queue_checks();
   select count(*) into n from private.reg_monitor_jobs where source_id in (s1, s2) and kind = 'source_check';
   if n <> 2 then raise exception 'REGULATORY MONITOR TEST FAILED: M1 expected 2 jobs, got %', n; end if;
