@@ -10962,6 +10962,123 @@
       "open": "Open the {area} Library"
     },
     "loadError": "Regulatory Intelligence could not be loaded. Try again in a moment.",
-    "notLegalAdvice": "Taventra Hub does not give legal advice and cannot guarantee that any list is complete. Always check the official source."
+    "notLegalAdvice": "Taventra Hub does not give legal advice and cannot guarantee that any list is complete. Always check the official source.",
+    "workspace": {
+      "back": "Regulatory Intelligence",
+      "description": "Every official document Taventra tracks for this area, the latest changes and your business's obligations.",
+      "tabsLabel": "{area} views",
+      "tabs": {
+        "library": "Library",
+        "updates": "Updates",
+        "obligations": "Our obligations",
+        "licences": "Our licences"
+      },
+      "filtersLabel": "Filter documents",
+      "search": "Search titles",
+      "nation": "Nation",
+      "anyNation": "Any nation",
+      "type": "Document type",
+      "anyType": "Any type",
+      "apply": "Apply filters",
+      "clear": "Clear filters",
+      "emptyLibrary": "No documents in this area's Library yet.",
+      "emptyUpdates": "No updates detected in this area yet.",
+      "emptyFiltered": "No documents match these filters.",
+      "emptyObligations": "Your business has not recorded any obligations for this area yet.",
+      "obligationsHint": "Obligations are recorded from a verified document's page.",
+      "licencesLink": "Open your licences",
+      "previous": "Previous page",
+      "next": "Next page",
+      "page": "Page {page}",
+      "published": "Published {date}",
+      "effective": "In force from {date}",
+      "firstSeen": "First seen {date}",
+      "reviewDue": "Review by {date}",
+      "obligationStatus": {
+        "action_required": "Action required",
+        "implemented": "Implemented",
+        "retired": "Retired"
+      }
+    },
+    "item": {
+      "factsTitle": "About this document",
+      "authority": "Authority",
+      "type": "Type",
+      "nations": "Applies in",
+      "allNations": "All UK nations",
+      "published": "Published",
+      "effective": "In force from",
+      "firstSeen": "First seen by Taventra",
+      "status": "Taventra status",
+      "withdrawn": "Withdrawn {date}",
+      "simulated": "Practice data: this document was made up for testing and is not real.",
+      "changesNotApplied": "legislation.gov.uk says this text may not yet include all amendments. Check the official site before relying on it.",
+      "readerTitle": "Official text",
+      "noText": "Taventra has not retrieved the text of this document yet. Read it on the official site.",
+      "retrieved": "Retrieved {date}",
+      "versionsTitle": "Versions",
+      "version": "Version {n}",
+      "noVersions": "No versions retrieved yet.",
+      "sightingsTitle": "Where Taventra saw it",
+      "noSightings": "Not seen in any monitored source yet.",
+      "verificationTitle": "Taventra verification",
+      "noVerification": "Not yet verified by Taventra.",
+      "assessmentTitle": "Your business's assessment",
+      "noAssessment": "Not assessed yet.",
+      "obligationsTitle": "Your obligations",
+      "noObligations": "No obligations recorded for this document.",
+      "historyTitle": "History",
+      "noHistory": "Nothing recorded yet.",
+      "statuses": {
+        "detected": "Detected",
+        "retrieved": "Retrieved",
+        "analysed": "Analysed",
+        "awaiting_verification": "Awaiting verification",
+        "verified": "Verified",
+        "superseded": "Superseded",
+        "withdrawn": "Withdrawn"
+      },
+      "changeKinds": {
+        "new": "First retrieval",
+        "amended": "Amended",
+        "replaced": "Replaced",
+        "withdrawn": "Withdrawn"
+      },
+      "decisions": {
+        "verified": "Verified",
+        "rejected": "Rejected",
+        "needs_more": "Needs more checking"
+      },
+      "businessStatuses": {
+        "impact_assessment_required": "Impact assessment required",
+        "action_required": "Action required",
+        "implemented": "Implemented",
+        "not_applicable": "Not applicable"
+      },
+      "allProperties": "All properties",
+      "eventKinds": {
+        "detected": "Detected",
+        "version_added": "New version retrieved",
+        "analysed": "Analysed",
+        "verified": "Verified by Taventra",
+        "rejected": "Rejected by Taventra",
+        "needs_more": "Sent back for more checking",
+        "facts_changed": "Facts corrected by Taventra",
+        "superseded": "Superseded",
+        "withdrawn": "Withdrawn",
+        "library_added": "Added to the Library",
+        "source_added": "Source added",
+        "source_changed": "Source changed",
+        "source_enabled": "Source switched on",
+        "source_disabled": "Source switched off"
+      }
+    },
+    "reader": {
+      "contents": "Contents",
+      "search": "Search this document",
+      "noMatches": "No sections match your search.",
+      "official": "Read on the official site",
+      "changed": "Changed in this version"
+    }
   }
 }

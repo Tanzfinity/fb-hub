@@ -36,3 +36,14 @@ export function parseWorkspaceFilters(params: Params): WorkspaceFilters {
   }
   return out;
 }
+
+/** A title search as an ILIKE pattern: the person's text matched literally anywhere. */
+export function titlePattern(q: string): string {
+  return `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+}
+
+/** Page number from the URL (1-based); anything else is page 1. */
+export function parsePage(raw: string | string[] | undefined): number {
+  const n = Number(Array.isArray(raw) ? raw[0] : raw);
+  return Number.isInteger(n) && n >= 1 && n <= 1000 ? n : 1;
+}

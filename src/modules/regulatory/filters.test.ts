@@ -15,3 +15,19 @@ describe("parseWorkspaceFilters", () => {
     expect(parseWorkspaceFilters({ q: "x".repeat(300) }).q).toHaveLength(100);
   });
 });
+
+describe("titlePattern", () => {
+  it("escapes the LIKE wildcards and backslash, and wraps in %", async () => {
+    const { titlePattern } = await import("./filters");
+    expect(titlePattern("allergen")).toBe("%allergen%");
+    expect(titlePattern("50%_off\\")).toBe("%50\\%\\_off\\\\%");
+  });
+});
+
+describe("parsePage", () => {
+  it("accepts whole pages from 1, else 1", async () => {
+    const { parsePage } = await import("./filters");
+    expect(parsePage("3")).toBe(3);
+    for (const v of [undefined, "0", "-1", "2.5", "abc", "100000"]) expect(parsePage(v)).toBe(1);
+  });
+});
