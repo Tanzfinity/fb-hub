@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { NavRail } from "./nav-rail";
+import { areaLink } from "./nav-model";
 import { testNavModel as model } from "./test-nav-model";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/app/x/rota" }));
@@ -14,9 +15,9 @@ const html = () =>
     />,
   );
 
-const groups = model.entries.flatMap((e) => (e.kind === "group" ? [e] : []));
-const triggers = (markup: string) =>
-  markup.match(/<button[^>]*aria-haspopup[^>]*>.*?<\/button>/g) ?? [];
+const areas = model.entries.flatMap((e) => (e.kind === "soon" ? [] : [e]));
+const linkTo = (markup: string, href: string) =>
+  markup.match(new RegExp(`<a [^>]*href="${href}"[^>]*>.*?</a>`))?.[0] ?? "";
 
 describe("NavRail", () => {
   it("is a 72 px navy rail shown from 768 to 1279 px, with a turquoise focus ring", () => {
@@ -37,31 +38,27 @@ describe("NavRail", () => {
     );
   });
 
-  it("gives every group an icon button that opens a fly-out, named by the group", () => {
-    const buttons = triggers(html());
-    expect(buttons).toHaveLength(groups.length);
-    for (const [i, g] of groups.entries()) {
-      expect(buttons[i]).toContain('aria-haspopup="dialog"');
-      expect(buttons[i]).toContain('aria-expanded="false"');
-      expect(buttons[i]).toContain(`<span class="sr-only">${g.label.replace("&", "&amp;")}`);
+  it("makes each area one link to its home, with no fly-outs (owner, 11/12/2026)", () => {
+    const markup = html();
+    expect(markup).not.toContain("aria-haspopup");
+    for (const area of areas) {
+      const link = linkTo(markup, area.home.href);
+      expect(link).not.toBe("");
+      const name = areaLink(area).label.replace("&", "&amp;");
+      expect(link).toContain(`<span class="sr-only">${name}`);
     }
-    // Approvals sits in Operations: its count shows on the closed group's icon, in words too.
-    const operations = buttons[groups.findIndex((g) => g.key === "operations")];
-    expect(operations).toContain('<span class="sr-only"> (13)</span>');
-    // The group holding the current page is lit and says so.
-    const people = buttons[groups.findIndex((g) => g.key === "people")];
-    expect(people).toContain('aria-current="true"');
-    expect(people).toContain("bg-sidebar-active");
+    // Approvals sits in Operations: its count shows on the area's icon, in words too.
+    const operations = areas.find((a) => a.key === "operations")!;
+    expect(linkTo(markup, operations.home.href)).toContain('<span class="sr-only"> (13)</span>');
+    // The area holding the current page (/rota) is lit and says so.
+    const people = areas.find((a) => a.key === "people")!;
+    expect(linkTo(markup, people.home.href)).toContain('aria-current="true"');
+    expect(linkTo(markup, people.home.href)).toContain("bg-sidebar-active");
   });
 
-  it("links Overview, one-page groups, single pages and the foot directly, each with a name", () => {
+  it("links Overview, single pages and the foot directly, each with a name", () => {
     const markup = html();
-    const direct = [
-      ...model.pinned,
-      ...model.entries.flatMap((e) => (e.kind === "link" ? [e.item] : [])),
-      ...model.singles,
-      ...model.footer,
-    ];
+    const direct = [...model.pinned, ...model.singles, ...model.footer];
     for (const item of direct) {
       expect(markup).toContain(`href="${item.href}"`);
       expect(markup).toContain(`<span class="sr-only">${item.label.replace("&", "&amp;")}`);

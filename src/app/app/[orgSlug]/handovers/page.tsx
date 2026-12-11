@@ -3,7 +3,6 @@ import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
 import { CircleAlert, MessagesSquare, PenLine } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { IncidentTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
 import { HeroCard } from "@/components/ui/hero-card";
 import { ListRow, ListRows } from "@/components/ui/list-row";
@@ -84,7 +83,6 @@ export default async function HandoversPage({ params }: PageProps<"/app/[orgSlug
           ) : undefined
         }
       />
-      <IncidentTabs ws={ws} />
 
       {heroShown ? (
         <HeroCard

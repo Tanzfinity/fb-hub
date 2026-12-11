@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { Sidebar } from "./sidebar";
+import { areaLink } from "./nav-model";
 import { buildNavFixture, NAV_FIXTURES, testNavModel as model } from "./test-nav-model";
 
 let pathname = "/app/x/rota";
@@ -23,18 +24,6 @@ const html = (m = model) =>
       labels={LABELS}
     />,
   );
-
-/** The <button> whose text includes this label. */
-function buttonFor(markup: string, raw: string) {
-  const label = raw.replace("&", "&amp;");
-  return (
-    markup.match(
-      new RegExp(`<button[^>]*>(?:(?!</button>).)*>${label}<(?:(?!</button>).)*</button>`),
-    )?.[0] ?? ""
-  );
-}
-const listFor = (markup: string, id: string) =>
-  markup.match(new RegExp(`<ul[^>]*id="${id}"[^>]*>(?:(?!</ul>).)*</ul>`))?.[0] ?? "";
 
 const groups = model.entries.flatMap((e) => (e.kind === "group" ? [e] : []));
 
@@ -65,7 +54,7 @@ describe("Sidebar", () => {
     expect(markup.match(/<nav [^>]*aria-label="Main"/g)).toHaveLength(1);
     const order = [
       "overview",
-      ...model.entries.map((e) => (e.kind === "link" ? e.item.label : e.label)),
+      ...model.entries.map((e) => (e.kind === "soon" ? e.label : areaLink(e).label)),
       ...model.singles.map((i) => i.label),
     ];
     let at = -1;
@@ -76,25 +65,22 @@ describe("Sidebar", () => {
     }
   });
 
-  it("makes each group a button with a chevron and aria-expanded; the current page's group is open", () => {
+  it("makes each area one link to its home, with no expand buttons (owner, 11/12/2026)", () => {
     const markup = html();
     expect(groups.length).toBeGreaterThan(2);
+    expect(markup).not.toContain("aria-expanded");
     for (const g of groups) {
-      const button = buttonFor(markup, g.label);
-      expect(button, g.label).toContain(`aria-expanded="${g.key === "people"}"`);
-      expect(button).toContain("<svg");
-      const id = button.match(/aria-controls="([^"]+)"/)?.[1] ?? "missing";
-      const list = listFor(markup, id);
-      for (const item of g.items) expect(list).toContain(`href="${item.href}"`);
-      if (g.key === "people") expect(list).not.toMatch(/^<ul[^>]*hidden/);
-      else expect(list).toMatch(/^<ul[^>]*hidden/);
+      expect(markup, g.label).toContain(`href="${g.home.href}"`);
+      // Sections are not listed in the sidebar any more: they are tabs on the area's pages.
+      for (const item of g.items)
+        if (item.href !== g.home.href) expect(markup).not.toContain(`href="${item.href}"`);
     }
   });
 
-  it("marks the current page as a turquoise pill with navy text and icon", () => {
+  it("marks the area holding the current page as a turquoise pill with navy text and icon", () => {
     const current = html().match(/<a [^>]*aria-current="page"[^>]*>/g) ?? [];
     expect(current).toHaveLength(1);
-    expect(current[0]).toContain('href="/app/x/rota"');
+    expect(current[0]).toContain('href="/app/x/areas/people"');
     expect(current[0]).toContain("bg-sidebar-active");
     expect(current[0]).toContain("text-sidebar-active-foreground");
   });
@@ -131,12 +117,12 @@ describe("Sidebar", () => {
     expect(html()).toMatch(new RegExp(`<p [^>]*class="[^"]*truncate[^"]*" title="${LONG_NAME}"`));
   });
 
-  it("opens whichever group holds the current page", () => {
+  it("marks whichever area holds the current page", () => {
     pathname = "/app/x/issues";
     try {
-      const markup = html();
-      expect(buttonFor(markup, "Operations")).toContain('aria-expanded="true"');
-      expect(buttonFor(markup, "People & Workforce")).toContain('aria-expanded="false"');
+      const current = html().match(/<a [^>]*aria-current="page"[^>]*>/g) ?? [];
+      expect(current).toHaveLength(1);
+      expect(current[0]).toContain('href="/app/x/areas/operations"');
     } finally {
       pathname = "/app/x/rota";
     }

@@ -93,15 +93,21 @@ test("Dashboard: menu groups, jump box, overview, small screen and accessibility
     await page.goto(`/app/${slug}`);
   });
 
-  await test.step("the People group in the sidebar opens and closes from its button", async () => {
-    const people = menu.getByRole("button", { name: "People" });
-    await people.click();
-    await expect(people).toHaveAttribute("aria-expanded", "true");
-    await expect(menu.getByRole("link", { name: "Timesheets" })).toBeVisible();
-    await people.press("Enter");
-    await expect(people).toHaveAttribute("aria-expanded", "false");
-    await expect(menu.getByRole("link", { name: "Timesheets" })).toBeHidden();
-    await expect(people).toBeFocused();
+  await test.step("the People area opens its dashboard, with its sections as tabs", async () => {
+    await menu.getByRole("link", { name: "People & Workforce" }).click();
+    await page.waitForURL(`**/app/${slug}/areas/people`);
+    const tabs = page.getByRole("navigation", { name: "People & Workforce sections" });
+    await expect(tabs.getByRole("link", { name: "Overview" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await tabs.getByRole("link", { name: "Timesheets" }).click();
+    await page.waitForURL(`**/app/${slug}/rota/timesheets`);
+    await expect(tabs.getByRole("link", { name: "Timesheets" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await page.goto(`/app/${slug}`);
   });
 
   await test.step("an overdue task puts an item in Needs you now", async () => {

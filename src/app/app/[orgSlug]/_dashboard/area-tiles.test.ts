@@ -5,7 +5,7 @@ import { areaTiles } from "./area-tiles";
 
 const fixture = (name: keyof typeof NAV_FIXTURES) => buildNavFixture(NAV_FIXTURES[name]);
 
-/** The menu's own first page of a tile's group (Rooms falls back to Maintenance). */
+/** The home of a tile's area in the menu (Rooms falls back to Maintenance; owner, 11/12/2026). */
 function firstOf(model: NavModel, key: string): string | undefined {
   return key === "rooms"
     ? (pageOf(model, "rooms") ?? pageOf(model, "maintenance"))
@@ -14,11 +14,7 @@ function firstOf(model: NavModel, key: string): string | undefined {
 function pageOf(model: NavModel, key: string): string | undefined {
   const entry = model.entries.find((e) => e.key === key);
   if (!entry) return undefined;
-  return entry.kind === "link"
-    ? entry.item.href
-    : entry.kind === "group"
-      ? entry.items[0]?.href
-      : undefined;
+  return entry.kind === "soon" ? undefined : entry.home.href;
 }
 
 describe("areaTiles", () => {
@@ -56,7 +52,7 @@ describe("areaTiles", () => {
       expect(keys.includes(key as never)).toBe(!!firstOf(model, key));
   });
 
-  it("links each tile to the first page of its group in the menu", () => {
+  it("links each tile to its area's home in the menu", () => {
     for (const name of Object.keys(NAV_FIXTURES) as (keyof typeof NAV_FIXTURES)[]) {
       const model = fixture(name);
       for (const tile of areaTiles(model)) expect(tile.href, name).toBe(firstOf(model, tile.key));
@@ -79,5 +75,16 @@ describe("areaTiles", () => {
 
   it("gives no tiles for an empty menu", () => {
     expect(areaTiles({ pinned: [], entries: [], singles: [], footer: [] })).toEqual([]);
+  });
+});
+
+describe("areaTiles open area homes (owner, 11/12/2026)", () => {
+  it("opens the F&B, People and Safety dashboards", () => {
+    const tiles = Object.fromEntries(
+      areaTiles(fixture("(a) everything on, owner")).map((t) => [t.key, t.href]),
+    );
+    expect(tiles.fnb).toBe("/app/x/areas/food-beverage");
+    expect(tiles.people).toBe("/app/x/areas/people");
+    expect(tiles.safety).toBe("/app/x/areas/safety");
   });
 });

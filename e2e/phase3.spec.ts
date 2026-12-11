@@ -215,12 +215,11 @@ test("Phase 3: daily operations, procedures, handovers, tasks and the Action Cen
     await page.goto(`/app/${slug}/search?q=fryer`);
     await expect(page.getByRole("link", { name: /Deep clean the fryer/ })).toBeVisible();
     await page.goto(`/app/${slug}/tasks`);
+    // Tasks is a section of Operations: the area is lit in the menu and Tasks in its tab row.
     await expect(
       page
-        .getByRole("navigation", { name: "Main" })
-        // Tasks is a single page of its own: a sidebar link from 1280px, a rail icon below.
-        .getByRole("link", { name: "Tasks", exact: true, includeHidden: true })
-        .first(),
+        .getByRole("navigation", { name: "Operations sections" })
+        .getByRole("link", { name: "Tasks", exact: true }),
     ).toHaveAttribute("aria-current", "page");
   });
 

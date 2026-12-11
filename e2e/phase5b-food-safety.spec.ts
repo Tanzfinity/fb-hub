@@ -49,16 +49,12 @@ test("Phase 5b: temperatures, deliveries, cleaning, issues and inspection record
     await page.waitForURL(`**/app/${slug}`);
     await grantAllModules(page, slug);
     await page.goto(`/app/${slug}`);
-    // Food safety sits in the Safety & Compliance group, which is a plain link when
-    // Food safety is its only page, and otherwise a tab that opens a panel.
+    // Food safety sits in Safety & Compliance: the area's one link opens Food safety when it is
+    // the only section, and otherwise the area's dashboard (owner, 11/12/2026).
     const menu = page.getByRole("navigation", { name: "Main" });
-    const safetyGroup = menu.getByRole("button", { name: "Safety & Compliance" });
-    if (
-      (await safetyGroup.count()) > 0 &&
-      (await safetyGroup.getAttribute("aria-expanded")) !== "true"
-    )
-      await safetyGroup.click();
-    await expect(menu.getByRole("link", { name: "Food safety" })).toBeVisible();
+    await expect(
+      menu.locator('a[href$="/food-safety"], a[href$="/areas/safety"]').first(),
+    ).toBeVisible();
   });
 
   await test.step("add a fridge with the suggested limit", async () => {

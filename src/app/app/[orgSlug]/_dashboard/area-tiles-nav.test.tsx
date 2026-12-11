@@ -20,7 +20,7 @@ const { AreaTilesNav } = await import("./area-tiles-nav");
 const ctx = {} as DashCtx;
 
 describe("AreaTilesNav", () => {
-  it("shows Rooms, F&B, People and Safety as links to each group's first page, no figures", async () => {
+  it("shows Rooms, F&B, People and Safety as links to each area's home, no figures", async () => {
     model = buildNavFixture(NAV_FIXTURES["(a) everything on, owner"]);
     const html = renderToStaticMarkup(await AreaTilesNav({ ctx }));
     expect(html).toMatch(/^<nav aria-label="Areas">/);
@@ -30,8 +30,7 @@ describe("AreaTilesNav", () => {
       // The Rooms tile falls back to Maintenance where Housekeeping is off.
       const entry = (model.entries.find((e) => e.key === key) ??
         model.entries.find((e) => key === "rooms" && e.key === "maintenance"))!;
-      const href =
-        entry.kind === "link" ? entry.item.href : entry.kind === "group" ? entry.items[0].href : "";
+      const href = entry.kind === "soon" ? "" : entry.home.href;
       expect(html).toMatch(new RegExp(`data-tile="${key}"><a[^>]* href="${href}"`));
     }
     expect(html).not.toMatch(/data-slot="stat-value"/);

@@ -2,15 +2,15 @@
 
 import { ItemCount } from "./live-badge";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { ChevronDown, Sparkles } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import Link from "@/components/ui/link";
 import { Logo } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
 import { CountPill } from "./count-pill";
 import { ExternalNote, externalProps, NavIcon, type NavItem } from "./nav-link";
-import { activeGroup, isNavItemActive, type NavGroupKey, type NavModel } from "./nav-model";
+import { activeGroup, areaLink, countedPage, isNavItemActive, type NavModel } from "./nav-model";
 
 export type SidebarLabels = {
   /** The navigation landmark's name ("Main"). */
@@ -40,38 +40,37 @@ const FOOT_ROW = "min-h-9 gap-2.5 rounded-lg py-1.5 text-sm";
 function SideLink({
   item,
   newTab,
-  nested,
   foot,
+  active: forced,
+  count,
 }: {
   item: NavItem;
   newTab?: string;
-  nested?: boolean;
   foot?: boolean;
+  /** Set for an area: lit while any of its pages is open. */
+  active?: boolean;
+  /** The page whose live count the row shows (an area shows its counted section's). */
+  count?: NavItem;
 }) {
-  const active = isNavItemActive(item, usePathname());
+  const pathname = usePathname();
+  const active = forced ?? isNavItemActive(item, pathname);
+  const counted = count ?? item;
   return (
     <Link
       href={item.href}
       {...externalProps(item)}
       aria-current={active ? "page" : undefined}
-      className={cn(
-        ROW,
-        nested && "min-h-9 py-1.5 pl-11 text-sm",
-        foot && FOOT_ROW,
-        active ? ACTIVE : IDLE,
-      )}
+      className={cn(ROW, foot && FOOT_ROW, active ? ACTIVE : IDLE)}
     >
-      {nested ? null : (
-        <NavIcon name={item.icon} className={cn("shrink-0", foot ? "size-4.5" : "size-5")} />
-      )}
+      <NavIcon name={item.icon} className={cn("shrink-0", foot ? "size-4.5" : "size-5")} />
       <span className="min-w-0 flex-1">
         {item.label}
-        <ItemCount item={item}>
+        <ItemCount item={counted}>
           {(n) => (n ? <span className="sr-only"> ({n})</span> : null)}
         </ItemCount>
         <ExternalNote item={item} newTab={newTab} />
       </span>
-      <ItemCount item={item}>{(n) => <CountPill count={n} />}</ItemCount>
+      <ItemCount item={counted}>{(n) => <CountPill count={n} />}</ItemCount>
     </Link>
   );
 }
@@ -126,8 +125,9 @@ function ScrollCue({ edge, visible }: { edge: "top" | "bottom"; visible: boolean
 /**
  * The desktop navigation (1280 px and wider), from the approved boards: a navy column with the
  * brand, the menu (Overview, the groups, the single pages) scrolling on its own, and a foot that
- * stays put with Properties, Settings, Help and the signed-in person. Groups are disclosures
- * (button + list): the one holding the current page starts open.
+ * stays put with Properties, Settings, Help and the signed-in person. Each area is one link to
+ * its home (its dashboard, Today, or its one page); its sections are tabs on its pages
+ * (owner, 11/12/2026), so the menu fits a laptop screen.
  */
 export function Sidebar({
   model,
@@ -141,17 +141,7 @@ export function Sidebar({
   labels: SidebarLabels;
 }) {
   const pathname = usePathname();
-  const idBase = useId();
   const current = activeGroup(model, pathname);
-  const [open, setOpen] = useState<ReadonlySet<NavGroupKey>>(
-    () => new Set(current ? [current] : []),
-  );
-  // A page reached in another group opens that group too.
-  const [seenGroup, setSeenGroup] = useState(current);
-  if (seenGroup !== current) {
-    setSeenGroup(current);
-    if (current && !open.has(current)) setOpen(new Set([...open, current]));
-  }
   const { scroller, content, cues } = useScrollCues();
   // The compact Assistant card shows only when the Assistant is in this person's menu.
   const assistant = [
@@ -160,12 +150,6 @@ export function Sidebar({
       e.kind === "group" ? e.items : e.kind === "link" ? [e.item] : [],
     ),
   ].find((i) => i.icon === "assistant");
-  const toggle = (key: NavGroupKey) =>
-    setOpen((o) => {
-      const next = new Set(o);
-      if (!next.delete(key)) next.add(key);
-      return next;
-    });
 
   return (
     <div
@@ -205,40 +189,16 @@ export function Sidebar({
                       </span>
                     </li>
                   );
-                if (entry.kind === "link")
-                  return (
-                    <li key={entry.item.href}>
-                      <SideLink item={entry.item} />
-                    </li>
-                  );
-                const listId = `${idBase}-${entry.key}`;
-                const isOpen = open.has(entry.key);
                 return (
                   <li key={entry.key}>
-                    <button
-                      type="button"
-                      aria-expanded={isOpen}
-                      aria-controls={listId}
-                      onClick={() => toggle(entry.key)}
-                      className={cn(ROW, IDLE, entry.key === current && "font-bold")}
-                    >
-                      <NavIcon name={entry.icon} className="size-5 shrink-0" />
-                      <span className="min-w-0 flex-1">{entry.label}</span>
-                      <ChevronDown
-                        className={cn(
-                          "text-sidebar-muted size-4 shrink-0 transition-transform",
-                          isOpen && "rotate-180",
-                        )}
-                        aria-hidden
-                      />
-                    </button>
-                    <ul id={listId} hidden={!isOpen} className="mt-0.5 flex flex-col gap-0.5">
-                      {entry.items.map((item) => (
-                        <li key={item.href}>
-                          <SideLink item={item} nested />
-                        </li>
-                      ))}
-                    </ul>
+                    <SideLink
+                      item={areaLink(entry)}
+                      active={
+                        entry.key === current ||
+                        (entry.kind === "link" && isNavItemActive(entry.item, pathname))
+                      }
+                      count={countedPage(entry)}
+                    />
                   </li>
                 );
               })}

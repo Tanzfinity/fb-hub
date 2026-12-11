@@ -2,15 +2,15 @@
 
 import { ItemCount } from "./live-badge";
 
-import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { Popover, Tooltip } from "radix-ui";
+import { Tooltip } from "radix-ui";
 import Link from "@/components/ui/link";
 import { LogoMark } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
 import { CountPill } from "./count-pill";
-import { externalProps, ExternalNote, NavIcon, TopPanelLink, type NavItem } from "./nav-link";
-import { activeGroup, isNavItemActive, type NavEntry, type NavModel } from "./nav-model";
+import { externalProps, ExternalNote, NavIcon, type NavItem } from "./nav-link";
+import { activeGroup, areaLink, countedPage, isNavItemActive, type NavModel } from "./nav-model";
 
 export type NavRailLabels = {
   /** The navigation landmark's name ("Main"). */
@@ -42,25 +42,40 @@ function Tip({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function RailLink({ item, newTab }: { item: NavItem; newTab?: string }) {
-  const active = isNavItemActive(item, usePathname());
+function RailLink({
+  item,
+  newTab,
+  active: holds,
+  count = item,
+}: {
+  item: NavItem;
+  newTab?: string;
+  /** Set for an area: lit while the current page is one of its sections. */
+  active?: boolean;
+  /** The page whose count shows on the icon (an area shows its counted section's). */
+  count?: NavItem;
+}) {
+  const pathname = usePathname();
+  const active = holds ?? isNavItemActive(item, pathname);
+  // An area holding the current page says so; a page link says it is the page.
+  const current = active ? (holds === undefined ? "page" : "true") : undefined;
   return (
     <Tip label={item.label}>
       <Link
         href={item.href}
         {...externalProps(item)}
-        aria-current={active ? "page" : undefined}
+        aria-current={current}
         className={cn(ICON_BUTTON, active ? ACTIVE : IDLE)}
       >
         <NavIcon name={item.icon} className="size-5" />
         <span className="sr-only">
           {item.label}
-          <ItemCount item={item}>
+          <ItemCount item={count}>
             {(n) => (n ? <span className="sr-only"> ({n})</span> : null)}
           </ItemCount>
           <ExternalNote item={item} newTab={newTab} />
         </span>
-        <ItemCount item={item}>
+        <ItemCount item={count}>
           {(n) => <CountPill count={n} corner className="-top-1 -right-1" />}
         </ItemCount>
       </Link>
@@ -68,117 +83,9 @@ function RailLink({ item, newTab }: { item: NavItem; newTab?: string }) {
   );
 }
 
-/** Up and down arrows, Home and End move between the fly-out's pages (Tab works too). */
-function moveFocus(e: KeyboardEvent<HTMLElement>) {
-  const keys = ["ArrowDown", "ArrowUp", "Home", "End"];
-  if (!keys.includes(e.key)) return;
-  const links = [...e.currentTarget.querySelectorAll<HTMLElement>("a[href]")];
-  if (!links.length) return;
-  e.preventDefault();
-  const at = links.indexOf(document.activeElement as HTMLElement);
-  const next =
-    e.key === "Home"
-      ? 0
-      : e.key === "End"
-        ? links.length - 1
-        : e.key === "ArrowDown"
-          ? (at + 1) % links.length
-          : (at - 1 + links.length) % links.length;
-  links[next]?.focus();
-}
-
-/**
- * A group as an icon button opening a fly-out of its pages. Enter or Space opens it and moves focus
- * to the first page; Escape or a click outside closes it, and Escape returns focus to the button.
- */
-function RailGroup({
-  entry,
-  current,
-}: {
-  entry: Extract<NavEntry, { kind: "group" }>;
-  current: boolean;
-}) {
-  const [open, setOpen] = useState(false);
-  const [tip, setTip] = useState(false);
-  const counted = entry.items.find((i) => i.badge !== undefined || i.liveBadge !== undefined);
-  const panel = useRef<HTMLDivElement>(null);
-  // Close after one of its pages is opened.
-  const pathname = usePathname();
-  const [seenPath, setSeenPath] = useState(pathname);
-  if (seenPath !== pathname) {
-    setSeenPath(pathname);
-    setOpen(false);
-  }
-  return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
-      <Tooltip.Root open={tip && !open} onOpenChange={setTip}>
-        <Tooltip.Trigger asChild>
-          <Popover.Trigger asChild>
-            <button
-              type="button"
-              // The current page sits in the closed fly-out: the button says it holds it.
-              aria-current={current ? "true" : undefined}
-              className={cn(ICON_BUTTON, current ? ACTIVE : IDLE)}
-            >
-              <NavIcon name={entry.icon} className="size-5" />
-              <span className="sr-only">
-                {entry.label}
-                {counted ? (
-                  <ItemCount item={counted}>
-                    {(n) => (n ? <span className="sr-only"> ({n})</span> : null)}
-                  </ItemCount>
-                ) : null}
-              </span>
-              {/* A count inside the closed fly-out (approvals) shows on the group's icon. */}
-              {counted ? (
-                <ItemCount item={counted}>
-                  {(n) => <CountPill count={n} corner className="-top-1 -right-1" />}
-                </ItemCount>
-              ) : null}
-            </button>
-          </Popover.Trigger>
-        </Tooltip.Trigger>
-        <Tooltip.Portal>
-          <Tooltip.Content side="right" sideOffset={10} className={TIP}>
-            {entry.label}
-          </Tooltip.Content>
-        </Tooltip.Portal>
-      </Tooltip.Root>
-      <Popover.Portal>
-        <Popover.Content
-          ref={panel}
-          data-rail-flyout
-          side="right"
-          align="start"
-          sideOffset={12}
-          collisionPadding={12}
-          aria-label={entry.label}
-          onOpenAutoFocus={(e) => {
-            e.preventDefault();
-            panel.current?.querySelector<HTMLElement>("a[href]")?.focus();
-          }}
-          onKeyDown={moveFocus}
-          className="bg-surface text-foreground border-border z-40 w-64 rounded-lg border p-2 shadow-lg"
-        >
-          <p className="text-muted-foreground px-3.5 pt-1.5 pb-1 text-xs font-semibold">
-            {entry.label}
-          </p>
-          <ul>
-            {entry.items.map((item) => (
-              <li key={item.href}>
-                <TopPanelLink item={item} />
-              </li>
-            ))}
-          </ul>
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
-  );
-}
-
 /**
  * The tablet navigation (768–1279 px): a 72 px navy rail of icons with their names as tooltips.
- * Overview, one-page groups and single pages are links; each group opens a fly-out of its pages.
+ * Every icon is a link: each area opens its home, whose sections show as tabs (owner, 11/12/2026).
  * The foot (Properties, Settings, Help) stays at the bottom while the icons above scroll.
  */
 export function NavRail({
@@ -190,7 +97,8 @@ export function NavRail({
   home: string;
   labels: NavRailLabels;
 }) {
-  const current = activeGroup(model, usePathname());
+  const pathname = usePathname();
+  const current = activeGroup(model, pathname);
   return (
     <div
       data-rail
@@ -209,12 +117,15 @@ export function NavRail({
             ))}
             {model.entries.map((entry) =>
               entry.kind === "soon" ? null : (
-                <li key={entry.kind === "group" ? entry.key : entry.item.href}>
-                  {entry.kind === "group" ? (
-                    <RailGroup entry={entry} current={entry.key === current} />
-                  ) : (
-                    <RailLink item={entry.item} />
-                  )}
+                <li key={entry.key}>
+                  <RailLink
+                    item={areaLink(entry)}
+                    active={
+                      entry.key === current ||
+                      (entry.kind === "link" && isNavItemActive(entry.item, pathname))
+                    }
+                    count={countedPage(entry)}
+                  />
                 </li>
               ),
             )}

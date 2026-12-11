@@ -24,9 +24,21 @@ export type NavGroupKey =
 /** "single": a page of its own after the groups (Tasks, Approvals, Reports). */
 export type NavPlacement = "pinned" | NavGroupKey | "single" | "footer";
 export type PlacedItem = NavItem & { placement: NavPlacement; external?: boolean };
+/**
+ * `home` is where the area's sidebar link goes (owner, 11/12/2026): its own dashboard
+ * (`/areas/<slug>`) when it has several sections or is Intelligence, Today for Daily Briefing,
+ * otherwise its one page.
+ */
 export type NavEntry =
-  | { kind: "link"; key: NavGroupKey; item: NavItem }
-  | { kind: "group"; key: NavGroupKey; label: string; icon: string; items: NavItem[] }
+  | { kind: "link"; key: NavGroupKey; item: NavItem; home: NavItem }
+  | {
+      kind: "group";
+      key: NavGroupKey;
+      label: string;
+      icon: string;
+      items: NavItem[];
+      home: NavItem;
+    }
   /** A domain with no module yet, shown to managers as "Soon" (not a link). */
   | { kind: "soon"; key: NavGroupKey; label: string; icon: string };
 export type NavModel = {
@@ -59,6 +71,21 @@ const NAMED_LINKS: ReadonlySet<NavGroupKey> = new Set([
   "maintenance",
   "intelligence",
 ]);
+
+/** Addresses of the area dashboards (`/areas/<slug>`). */
+export const AREA_SLUGS: Partial<Record<NavGroupKey, string>> = {
+  operations: "operations",
+  fnb: "food-beverage",
+  rooms: "rooms",
+  people: "people",
+  finance: "finance",
+  safety: "safety",
+  maintenance: "maintenance",
+  intelligence: "intelligence",
+};
+
+/** Areas with a dashboard even with one section (more is coming there; owner, 11/12/2026). */
+const ALWAYS_DASHBOARD: ReadonlySet<NavGroupKey> = new Set(["intelligence"]);
 
 /** Domains with no module yet: listed as "Soon" for people who manage the business. */
 export const SOON_GROUPS: ReadonlySet<NavGroupKey> = new Set(["guests", "spa", "marketing"]);
@@ -328,25 +355,38 @@ export function shapeNav(
   opts?: { soon?: boolean },
 ): NavModel {
   const entries: NavEntry[] = [];
+  const base = items.find((i) => i.placement === "pinned")?.href ?? "";
+  const dashboard = (key: NavGroupKey): NavItem => ({
+    href: `${base}/areas/${AREA_SLUGS[key]}`,
+    label: groupLabels[key],
+    icon: GROUP_ICONS[key],
+    exact: true,
+  });
   for (const key of NAV_GROUPS) {
     const inGroup = items.filter((i) => i.placement === key).map(strip);
-    if (inGroup.length === 1)
-      entries.push({
-        kind: "link",
-        key,
-        item: NAMED_LINKS.has(key)
+    if (inGroup.length === 1) {
+      // An area that always has its dashboard (Intelligence) keeps its one page's own name: the
+      // dashboard carries the area's name in the menu, the page is a tab beside it.
+      const always = ALWAYS_DASHBOARD.has(key) && !!AREA_SLUGS[key];
+      const item =
+        NAMED_LINKS.has(key) && !always
           ? { ...inGroup[0], label: groupLabels[key], icon: GROUP_ICONS[key] }
-          : inGroup[0],
-      });
-    else if (inGroup.length > 1)
+          : inGroup[0];
+      entries.push({ kind: "link", key, item, home: always ? dashboard(key) : item });
+    } else if (inGroup.length > 1) {
+      const today = inGroup.find((i) => i.href === `${base}/today`);
       entries.push({
         kind: "group",
         key,
         label: groupLabels[key],
         icon: GROUP_ICONS[key],
         items: inGroup,
+        home:
+          key === "briefing"
+            ? { ...(today ?? inGroup[0]), label: groupLabels[key], icon: GROUP_ICONS[key] }
+            : dashboard(key),
       });
-    else if (opts?.soon && SOON_GROUPS.has(key))
+    } else if (opts?.soon && SOON_GROUPS.has(key))
       entries.push({ kind: "soon", key, label: groupLabels[key], icon: GROUP_ICONS[key] });
   }
   return {
@@ -357,12 +397,46 @@ export function shapeNav(
   };
 }
 
-/** The group holding the current page, if that page sits inside a group. */
+/** The area's sections in menu order: its dashboard first when it has one. */
+export function sectionsOf(entry: Exclude<NavEntry, { kind: "soon" }>): NavItem[] {
+  const pages = entry.kind === "group" ? entry.items : [entry.item];
+  return pages.some((p) => p.href === entry.home.href) ? pages : [entry.home, ...pages];
+}
+
+/** Areas with tabs: several sections, or a dashboard of their own. */
+function tabbed(entry: NavEntry): entry is Exclude<NavEntry, { kind: "soon" }> {
+  return entry.kind !== "soon" && sectionsOf(entry).length > 1;
+}
+
+/** The area holding the current page (only areas with tabs: several sections or a dashboard). */
 export function activeGroup(model: NavModel, pathname: string): NavGroupKey | null {
   for (const entry of model.entries)
-    if (entry.kind === "group" && entry.items.some((i) => isNavItemActive(i, pathname)))
+    if (tabbed(entry) && sectionsOf(entry).some((i) => isNavItemActive(i, pathname)))
       return entry.key;
   return null;
+}
+
+/** The tab row for the area holding the current page, or null outside an area with tabs. */
+export function areaTabs(
+  model: NavModel,
+  pathname: string,
+): { key: NavGroupKey; label: string; tabs: NavItem[] } | null {
+  const key = activeGroup(model, pathname);
+  const entry = model.entries.find((e) => e.key === key);
+  if (!entry || !tabbed(entry)) return null;
+  return {
+    key: entry.key,
+    label: entry.kind === "group" ? entry.label : entry.home.label,
+    tabs: sectionsOf(entry),
+  };
+}
+
+/** The area whose dashboard is at `/areas/<slug>`, if the person has that dashboard. */
+export function areaBySlug(model: NavModel, slug: string) {
+  return model.entries.find(
+    (e): e is Exclude<NavEntry, { kind: "soon" }> =>
+      e.kind !== "soon" && AREA_SLUGS[e.key] === slug && e.home.href.endsWith(`/areas/${slug}`),
+  );
 }
 
 /** One flat list in sidebar order; external pages (Help) only when asked for. */
@@ -376,4 +450,20 @@ export function flattenNav(model: NavModel, opts?: { includeExternal?: boolean }
     ...model.footer,
   ];
   return opts?.includeExternal ? all : all.filter((i) => !i.external);
+}
+
+/** An area in the sidebar or rail: a group of sections, or a single page. */
+export type NavArea = Exclude<NavEntry, { kind: "soon" }>;
+
+/** The one link an area shows in the sidebar and rail: its home, named and drawn as the area. */
+export function areaLink(e: NavArea): NavItem {
+  // A single-page area's home is its page (named as the area where the menu names it so) or,
+  // for Intelligence, its dashboard, which carries the area's name.
+  return e.kind === "group" ? { ...e.home, label: e.label, icon: e.icon } : e.home;
+}
+
+/** The section whose count the area shows (Approvals in Operations, for example). */
+export function countedPage(e: NavArea): NavItem {
+  const pages = e.kind === "group" ? e.items : [e.item];
+  return pages.find((i) => i.badge !== undefined || i.liveBadge !== undefined) ?? pages[0];
 }

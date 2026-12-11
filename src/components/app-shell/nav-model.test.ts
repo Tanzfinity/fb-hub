@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   activeGroup,
+  areaLink,
+  areaBySlug,
+  areaTabs,
   flattenNav,
   isNavItemActive,
   NAV_GROUPS,
@@ -301,11 +304,14 @@ describe("navigation model", () => {
       "groups.people",
       "groups.safety",
     ]);
-    const links = model.entries.flatMap((e) => (e.kind === "link" ? [e.item] : []));
-    expect(links.map((l) => [l.label, l.icon])).toEqual([
+    // The menu names one-page areas as the area; Intelligence's page keeps its own name beside
+    // the area's dashboard (owner, 11/12/2026).
+    const links = model.entries.flatMap((e) => (e.kind === "link" ? [e] : []));
+    expect(links.map((l) => [areaLink(l).label, areaLink(l).icon])).toEqual([
       ["groups.maintenance", "maintenance"],
       ["groups.intelligence", "intelligence"],
     ]);
+    expect(links.map((l) => l.item.label)).toEqual(["groups.maintenance", "reports"]);
     expect(model.singles).toEqual([]);
     const approvals = flattenNav(model).find((i) => i.label === "approvals");
     expect(approvals?.badge).toBe(13);
@@ -486,7 +492,11 @@ describe("navigation model", () => {
     expect(activeGroup(model, `${base}/checklists/history`)).toBe("operations");
     expect(activeGroup(model, `${base}/today`)).toBe("briefing");
     expect(activeGroup(model, base)).toBeNull();
-    expect(activeGroup(model, `${base}/reports`)).toBeNull();
+    // Intelligence has its own dashboard, so Reports sits inside an area (owner, 11/12/2026).
+    expect(activeGroup(model, `${base}/reports`)).toBe("intelligence");
+    expect(activeGroup(model, `${base}/areas/intelligence`)).toBe("intelligence");
+    expect(activeGroup(model, `${base}/areas/food-beverage`)).toBe("fnb");
+    // A single-section area has no dashboard and no tabs.
     expect(activeGroup(model, `${base}/maintenance`)).toBeNull();
   });
 
@@ -494,5 +504,60 @@ describe("navigation model", () => {
     const model = everything();
     expect(labels(flattenNav(model))).not.toContain("help");
     expect(labels(flattenNav(model, { includeExternal: true }))).toContain("help");
+  });
+
+  describe("area homes (owner, 11/12/2026)", () => {
+    const home = (model: NavModel, key: NavGroupKey) => {
+      const e = model.entries.find((x) => x.key === key);
+      return e && e.kind !== "soon" ? rel(e.home.href) : undefined;
+    };
+
+    it("opens an area with several sections on its own dashboard", () => {
+      const model = everything();
+      expect(home(model, "operations")).toBe("/areas/operations");
+      expect(home(model, "fnb")).toBe("/areas/food-beverage");
+      expect(home(model, "people")).toBe("/areas/people");
+      expect(home(model, "safety")).toBe("/areas/safety");
+    });
+
+    it("opens Daily Briefing on Today, and Intelligence on its own dashboard", () => {
+      const model = everything();
+      expect(home(model, "briefing")).toBe("/today");
+      expect(home(model, "intelligence")).toBe("/areas/intelligence");
+    });
+
+    it("opens an area with one section straight on that page", () => {
+      const model = everything();
+      expect(home(model, "maintenance")).toBe("/maintenance");
+    });
+
+    it("finds an area by its address only when the person has its dashboard", () => {
+      const model = everything();
+      expect(areaBySlug(model, "food-beverage")?.key).toBe("fnb");
+      expect(areaBySlug(model, "intelligence")?.key).toBe("intelligence");
+      expect(areaBySlug(model, "maintenance")).toBeUndefined();
+      expect(areaBySlug(model, "briefing")).toBeUndefined();
+      expect(areaBySlug(model, "nope")).toBeUndefined();
+    });
+
+    it("gives the area's tabs for any page inside it, dashboard first", () => {
+      const model = everything();
+      const fnb = areaTabs(model, `${base}/kitchen`);
+      expect(fnb?.key).toBe("fnb");
+      expect(fnb?.tabs.map((t) => rel(t.href))[0]).toBe("/areas/food-beverage");
+      expect(fnb?.tabs.map((t) => rel(t.href))).toContain("/kitchen");
+      expect(areaTabs(model, `${base}/areas/food-beverage`)?.key).toBe("fnb");
+      // Deep pages light up their area.
+      expect(areaTabs(model, `${base}/food-safety/haccp`)?.key).toBe("safety");
+      expect(areaTabs(model, `${base}/rota/timesheets`)?.key).toBe("people");
+      // Daily Briefing lands on Today, so it has no separate dashboard tab.
+      expect(areaTabs(model, `${base}/today`)?.tabs.map((t) => rel(t.href))).not.toContain(
+        "/areas/briefing",
+      );
+      // No tabs on the main Overview, single-section areas or the foot.
+      expect(areaTabs(model, base)).toBeNull();
+      expect(areaTabs(model, `${base}/maintenance`)).toBeNull();
+      expect(areaTabs(model, `${base}/settings`)).toBeNull();
+    });
   });
 });

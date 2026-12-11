@@ -18,7 +18,6 @@ import { displayName, listPeople } from "@/core/people";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime, nowMs } from "@/core/time";
 import { createTask } from "@/modules/tasks/actions";
-import { WorkflowTabs } from "@/components/app-shell/section-tabs";
 import { getCurrentProperty } from "@/core/properties";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -113,7 +112,6 @@ export default async function TasksPage({
         title={t("title")}
         description={t("description")}
       />
-      <WorkflowTabs ws={ws} />
       {tasksError ? <Alert tone="warning">{t("loadFailed")}</Alert> : null}
       {view === "mine" && !tasksError ? (
         <HeroCard

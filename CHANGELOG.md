@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Area dashboards, Phase 1 (branch `claude/mint-redesign`, not deployed): 11/12/2026
+- **Each area opens its own dashboard** (owner, 11/12/2026). The sidebar and the tablet rail list areas only, one link each, with nothing to expand. Areas with several sections open `/areas/<area>`, with a "Needs attention" card (that area's items from the Action Centre, current property) and a "Sections" card; both can be moved, resized and hidden in Customise (saved in the person's existing preferences, no database change). Intelligence & Reports always has a dashboard, as more is coming there. Daily Briefing opens Today. Areas with one section go straight to that page.
+- **Section tabs on every page of an area:** "Overview" (the dashboard) and the area's sections, on phone too (the row scrolls sideways). The separate Workflows and Incidents tab rows are gone, as the area tabs now do the same job. The More page and the jump menu list each area's overview first.
+- Overview tiles link to the area dashboards. An unknown or unavailable area shows "Page not found".
+
 ### Redesign rounds 3 and 4 (branch `claude/mint-redesign`, not deployed): 11/12/2026
 - **Menu by area of the business.** The sidebar now follows the agreed domain menu (Overview, Daily Briefing, Operations, Guests & Front Office, Food & Beverage, Rooms & Housekeeping, Spa & Wellness, People & Workforce, Finance & Commercial, Safety & Compliance, Maintenance & Facilities, Marketing). Areas not built yet show a "Soon" tag to people who can change settings, with no link. The footer keeps Properties & departments, Settings & permissions, Help and the person, as before (owner, 11/12/2026).
 - **New look:** floating rounded sidebar with a clear-glass finish, a compact Manager Assistant card above the footer, glossy buttons with stronger shadows (switched off for high-contrast and forced colours), full-width pages, and a clear-glass Overview header. The Taventra logo is unchanged.

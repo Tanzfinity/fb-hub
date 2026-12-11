@@ -18,7 +18,6 @@ import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace } from "@/core/tenancy";
 import { formatDateTime } from "@/core/time";
 import { resolveCorrectiveAction } from "@/modules/daily-operations/actions";
-import { WorkflowTabs } from "@/components/app-shell/section-tabs";
 import { getCurrentProperty } from "@/core/properties";
 import {
   ACTION_AREAS,
@@ -131,7 +130,6 @@ export default async function ActionCentrePage({
         title={t("title")}
         description={t("description")}
       />
-      <WorkflowTabs ws={ws} />
 
       {loadFailed ? null : (
         <HeroCard

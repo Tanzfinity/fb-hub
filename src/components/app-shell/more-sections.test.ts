@@ -108,3 +108,23 @@ describe("jumpPages", () => {
     ]);
   });
 });
+
+describe("moreSections with area dashboards (owner, 11/12/2026)", () => {
+  const model = buildNavFixture(NAV_FIXTURES["(a) everything on, owner"], LABELS);
+  const sections = moreSections(model, LABELS, "{area} overview");
+  const of = (key: string) => sections.find((s) => s.key === key)!;
+
+  it("opens each area's dashboard first, then lists its sections for quick jumps", () => {
+    const people = model.entries.find((e) => e.key === "people")!;
+    if (people.kind !== "group") throw new Error("fixture: People is a group");
+    expect(of("people").items[0]).toMatchObject({
+      href: "/app/x/areas/people",
+      label: "People & Workforce overview",
+    });
+    expect(hrefs(of("people").items.slice(1))).toEqual(hrefs(people.items));
+  });
+
+  it("adds nothing where the area's home is one of its pages (Daily Briefing opens Today)", () => {
+    expect(hrefs(of("briefing").items).filter((h) => h.includes("/areas/"))).toEqual([]);
+  });
+});

@@ -28,7 +28,7 @@ export default async function MorePage({ params }: PageProps<"/app/[orgSlug]/mor
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <PageHeader title={t("more")} />
       <MoreMenu
-        sections={moreSections(nav, groupLabels)}
+        sections={moreSections(nav, groupLabels, t.raw("areaOverviewOf") as string)}
         label={t("more")}
         searchHref={`/app/${ws.organisation.slug}/search`}
         newTab={t("opensInNewTab")}

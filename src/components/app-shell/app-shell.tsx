@@ -19,6 +19,7 @@ import { NotificationsLink } from "./notifications-link";
 import { NAVY_ICON_BUTTON, PHONE_MENU_PANEL, PhoneContext, PhoneHeader } from "./phone-header";
 import { PhoneTabBar } from "./phone-bar";
 import { MainColumn } from "./main-column";
+import { AreaTabs } from "./area-tabs";
 import { phoneTabs } from "./phone-tabs";
 
 /**
@@ -77,7 +78,7 @@ export async function AppShell({
 
   // Pages for the jump box, with their group's name (one-page groups too, as on the More page),
   // so "safety" finds Allergens and "rooms" finds Maintenance.
-  const jumpItems = jumpPages(nav, await navGroupLabels());
+  const jumpItems = jumpPages(nav, await navGroupLabels(), t.raw("nav.areaOverviewOf") as string);
 
   const displayName = workspace.user.fullName ?? workspace.user.email ?? "";
   const jumpLabels = {
@@ -219,7 +220,17 @@ export async function AppShell({
             {accountMenu()}
           </header>
 
-          <MainColumn>{children}</MainColumn>
+          <MainColumn>
+            <AreaTabs
+              model={nav}
+              labels={{
+                overview: t("nav.areaOverview"),
+                // Keeps the {area} placeholder for the client to fill in.
+                sections: t.raw("nav.areaSections") as string,
+              }}
+            />
+            {children}
+          </MainColumn>
         </div>
 
         {/* Phone bottom navigation (below 768 px); the page above is padded clear of it. */}

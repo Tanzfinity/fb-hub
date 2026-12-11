@@ -3,7 +3,6 @@ import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
 import { Megaphone, TriangleAlert } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { IncidentTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { LinkTabs } from "@/components/ui/link-tabs";
@@ -99,7 +98,6 @@ export default async function IssuesPage({
           ) : undefined
         }
       />
-      <IncidentTabs ws={ws} />
 
       {heroShown ? (
         <HeroCard

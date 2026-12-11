@@ -68,8 +68,14 @@ test("Stage E: reports and CSV download", async ({ browser }) => {
 
   await test.step("the owner opens Reports from the menu and switches period", async () => {
     await page.goto(`/app/${slug}`);
+    // Intelligence opens its own dashboard; Reports is one of its tabs (owner, 11/12/2026).
     await page
       .getByRole("navigation", { name: "Main" })
+      .getByRole("link", { name: "Intelligence & Reports", exact: true })
+      .click();
+    await page.waitForURL(`**/app/${slug}/areas/intelligence`);
+    await page
+      .getByRole("navigation", { name: "Intelligence & Reports sections" })
       .getByRole("link", { name: "Reports", exact: true })
       .click();
     await page.waitForURL(`**/app/${slug}/reports`);

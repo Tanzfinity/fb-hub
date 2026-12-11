@@ -45,7 +45,7 @@ export async function customiseLabels(
 
 /** Names for a set of card keys, from `workspaceCustomise.<group>.<key>`. */
 export async function cardNames(
-  group: "dashboardCards" | "staffCards" | "departmentCards",
+  group: "dashboardCards" | "staffCards" | "departmentCards" | "areaCards",
   keys: readonly string[],
 ): Promise<Record<string, string>> {
   const t = await getTranslations(`workspaceCustomise.${group}`);

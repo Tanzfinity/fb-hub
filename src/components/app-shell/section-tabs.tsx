@@ -3,18 +3,6 @@ import { can, type Workspace } from "@/core/tenancy";
 import { workforceReportAccess } from "@/core/workforce-reports";
 import { SectionTabList, type SectionTab } from "./section-tab-list";
 
-/** Tabs for "Tasks & Workflows": tasks, today's checklists and the Action Centre. */
-export async function WorkflowTabs({ ws }: { ws: Workspace }) {
-  const t = await getTranslations("app.sectionTabs");
-  const base = `/app/${ws.organisation.slug}`;
-  const tabs: SectionTab[] = [];
-  if (ws.enabledModules.has("tasks")) tabs.push({ href: `${base}/tasks`, label: t("tasks") });
-  if (ws.enabledModules.has("daily_operations"))
-    tabs.push({ href: `${base}/checklists`, label: t("checklists") });
-  tabs.push({ href: `${base}/actions`, label: t("actionCentre") });
-  return <SectionTabList tabs={tabs} label={t("workflowsLabel")} />;
-}
-
 /** Tabs for "Workforce": people, skills, onboarding steps, pay and the HR access log. */
 export async function WorkforceTabs({ ws }: { ws: Workspace }) {
   const t = await getTranslations("app.sectionTabs");
@@ -35,17 +23,6 @@ export async function WorkforceTabs({ ws }: { ws: Workspace }) {
       tabs.push({ href: `${base}/staff/hr-log`, label: t("hrLog") });
   }
   return <SectionTabList tabs={tabs} label={t("workforceLabel")} />;
-}
-
-/** Tabs for "Incidents & Handovers": the issue register and shift handovers. */
-export async function IncidentTabs({ ws }: { ws: Workspace }) {
-  const t = await getTranslations("app.sectionTabs");
-  const base = `/app/${ws.organisation.slug}`;
-  const tabs: SectionTab[] = [];
-  if (ws.enabledModules.has("incidents")) tabs.push({ href: `${base}/issues`, label: t("issues") });
-  if (ws.enabledModules.has("handovers"))
-    tabs.push({ href: `${base}/handovers`, label: t("handovers") });
-  return <SectionTabList tabs={tabs} label={t("incidentsLabel")} />;
 }
 
 /** Tabs for "Allergens": the staff lookup and chart, then dishes, ingredients and suppliers for managers. */

@@ -1,6 +1,6 @@
 import type { NavItem } from "./nav-link";
 import { filterPages, type JumpItem } from "./jump-filter";
-import type { NavGroupKey, NavModel } from "./nav-model";
+import { sectionsOf, type NavGroupKey, type NavModel } from "./nav-model";
 
 /**
  * One list on the More page. Only the menu groups carry a heading; Overview, the single pages
@@ -15,18 +15,29 @@ export type MoreSection = {
 /**
  * The whole menu as the More page lists it: Overview, each group under its heading (one-page
  * groups too), the single pages, then the foot with Help. Read straight from the menu model, so
- * it holds exactly what the sidebar shows (`flattenNav` with Help).
+ * it holds exactly what the sidebar shows (`flattenNav` with Help). Given `overview` ("{area}
+ * overview"), an area with its own dashboard lists it first, before its sections (owner, 11/12/2026).
  */
 export function moreSections(
   model: NavModel,
   groupLabels: Record<NavGroupKey, string>,
+  overview?: string,
 ): MoreSection[] {
   const sections: MoreSection[] = [
     { key: "pinned", items: model.pinned },
     ...model.entries.map((e) => ({
       key: e.key,
       label: groupLabels[e.key],
-      items: e.kind === "link" ? [e.item] : e.kind === "group" ? e.items : [],
+      items:
+        e.kind === "soon"
+          ? []
+          : overview
+            ? sectionsOf(e).map((i) =>
+                i === e.home ? { ...i, label: overview.replace("{area}", groupLabels[e.key]) } : i,
+              )
+            : e.kind === "link"
+              ? [e.item]
+              : e.items,
     })),
     { key: "single", items: model.singles },
     { key: "footer", items: model.footer },
@@ -58,8 +69,12 @@ function pagesOf(sections: MoreSection[]): JumpItem[] {
  * The jump box's pages: the menu in order (Help left out), each with its group's name, one-page
  * groups included, so a word finds the same pages here as on the More page.
  */
-export function jumpPages(model: NavModel, groupLabels: Record<NavGroupKey, string>): JumpItem[] {
-  const sections = moreSections(model, groupLabels).map((s) => ({
+export function jumpPages(
+  model: NavModel,
+  groupLabels: Record<NavGroupKey, string>,
+  overview?: string,
+): JumpItem[] {
+  const sections = moreSections(model, groupLabels, overview).map((s) => ({
     ...s,
     items: s.items.filter((i) => !i.external),
   }));

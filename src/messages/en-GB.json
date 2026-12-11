@@ -431,7 +431,10 @@
       "haccp": "HACCP plan",
       "soon": "Soon",
       "assistantCardTitle": "Manager Assistant AI",
-      "assistantCardCta": "Open Assistant"
+      "assistantCardCta": "Open Assistant",
+      "areaOverview": "Overview",
+      "areaSections": "{area} sections",
+      "areaOverviewOf": "{area} overview"
     },
     "allLocations": "All properties",
     "noLocations": "No properties yet",
@@ -714,17 +717,10 @@
     "propertySelect": "Current property",
     "noProperties": "No properties yet",
     "sectionTabs": {
-      "workflowsLabel": "Tasks & Workflows",
       "workforceLabel": "Workforce",
-      "tasks": "Tasks",
-      "checklists": "Checklists",
-      "actionCentre": "Action Centre",
       "people": "People",
       "skills": "Skills matrix",
       "onboarding": "Onboarding steps",
-      "issues": "Issues",
-      "handovers": "Shift handovers",
-      "incidentsLabel": "Incidents & Handovers",
       "pay": "Pay & payroll",
       "hrLog": "HR access log",
       "workforceReports": "Reports",
@@ -9294,6 +9290,10 @@
       "procedures": "Procedures",
       "tasksOwn": "Your tasks",
       "issuesOwn": "Your issues"
+    },
+    "areaCards": {
+      "attention": "Needs attention",
+      "sections": "Sections"
     }
   },
   "departmentPage": {
@@ -10582,5 +10582,12 @@
         "unapproved": "The supplier was not assessed, was suspended, or had an expired document when the delivery was recorded."
       }
     }
+  },
+  "areaDashboard": {
+    "attentionTitle": "Needs attention",
+    "attentionHint": "Items from the Action Centre for this area, most urgent first.",
+    "sectionsTitle": "Sections",
+    "sectionsHint": "Everything in this area you can open.",
+    "noCards": "Every card is hidden. Use Customise to show them again."
   }
 }

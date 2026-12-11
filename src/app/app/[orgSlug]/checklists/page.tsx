@@ -12,7 +12,6 @@ import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, formatTime, londonToday } from "@/core/time";
 import { startRun } from "@/modules/daily-operations/actions";
-import { WorkflowTabs } from "@/components/app-shell/section-tabs";
 import { getCurrentProperty } from "@/core/properties";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -94,7 +93,6 @@ export default async function ChecklistsTodayPage({
           </>
         }
       />
-      <WorkflowTabs ws={ws} />
       {todayError || onDemandError ? <Alert tone="warning">{t("loadFailed")}</Alert> : null}
 
       {!today?.length ? (

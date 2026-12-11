@@ -126,10 +126,13 @@ export async function ActionList({
   ws,
   limit,
   exclude,
+  only,
   locationId,
 }: {
   ws: Workspace;
   limit?: number;
+  /** Only kinds this accepts (an area dashboard's own items). */
+  only?: (kind: string) => boolean;
   /** Kinds already shown elsewhere on the page. */
   exclude?: string[];
   /** Only this property (items without a property still show). */
@@ -142,6 +145,7 @@ export async function ActionList({
   const items = all.filter(
     (i) =>
       !exclude?.includes(i.kind) &&
+      (!only || only(i.kind)) &&
       !i.snoozed_until &&
       (!locationId || !i.location_id || i.location_id === locationId),
   );

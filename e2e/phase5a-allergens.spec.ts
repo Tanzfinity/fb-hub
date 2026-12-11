@@ -112,13 +112,12 @@ test("Phase 5a: Head Chef keeps allergens; everyone else reads, confirms and pri
     await grantAllModules(page, slug);
     await page.goto(`/app/${slug}`);
     // Recommended for restaurants, so it is switched on with the workspace.
-    // Allergens sits in the F&B group, which is a plain link when Allergens is its
-    // only page, and otherwise a tab that opens a panel (it may already be open).
+    // Allergens sits in Food & Beverage: the area's one link opens Allergens when it is the
+    // only section, and otherwise the area's dashboard (owner, 11/12/2026).
     const menu = page.getByRole("navigation", { name: "Main" });
-    const fnbGroup = menu.getByRole("button", { name: "F&B" });
-    if ((await fnbGroup.count()) > 0 && (await fnbGroup.getAttribute("aria-expanded")) !== "true")
-      await fnbGroup.click();
-    await expect(menu.getByRole("link", { name: "Allergens" })).toBeVisible();
+    await expect(
+      menu.locator('a[href$="/allergens"], a[href$="/areas/food-beverage"]').first(),
+    ).toBeVisible();
 
     await page.goto(`/app/${slug}/allergens`);
     await expect(page.getByText("Only the Head Chef changes allergen information")).toBeVisible();
