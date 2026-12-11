@@ -12,6 +12,8 @@ export type FetchError = {
 export const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
 export const DEFAULT_TIMEOUT_MS = 20_000;
 const MAX_REDIRECTS = 5;
+/** Generic and identifying (spec §7): names the monitor, carries no account or person. */
+export const USER_AGENT = "TaventraHub-RegulatoryMonitor/1.0 (official guidance monitor)";
 
 function allowed(u: URL, allowHosts: Set<string>): boolean {
   const host = u.hostname.toLowerCase();
@@ -72,6 +74,7 @@ export async function safeFetch(
         credentials: "omit",
         signal: controller.signal,
         headers: {
+          "user-agent": USER_AGENT,
           accept:
             opts.accept ??
             "application/json, application/xml, application/atom+xml, text/html;q=0.8, */*;q=0.5",

@@ -35,6 +35,16 @@ describe("safeFetch", () => {
     expect(calls).toHaveLength(0);
   });
 
+  it("sends a generic identifying user agent and no cookies", async () => {
+    const { impl, calls } = fakeFetch({
+      "https://www.gov.uk/a": () => new Response("ok", { status: 200 }),
+    });
+    await safeFetch("https://www.gov.uk/a", allow, { fetchImpl: impl });
+    const headers = calls[0].init?.headers as Record<string, string>;
+    expect(headers["user-agent"]).toMatch(/^TaventraHub-RegulatoryMonitor\/1\.0/);
+    expect(calls[0].init?.credentials).toBe("omit");
+  });
+
   it("follows a redirect on the same host, refuses one to another host", async () => {
     const { impl } = fakeFetch({
       "https://www.gov.uk/a": () =>
