@@ -1,6 +1,7 @@
 // Regulatory Intelligence: rules classifier (spec §7, §8: "Automatic classification", free, no AI).
 // Source configuration comes first; keyword rules (the table below) only add to it. Nations are
-// never guessed: the legislation's stated extent where given, else the source's own nations.
+// never guessed: a nation named in the title, else the legislation's stated extent, else the
+// source's own nations.
 // Pure. The Edge Function cannot import the app, so CATEGORY_AREAS mirrors
 // src/modules/regulatory/categories.ts (a test keeps the two equal).
 
@@ -192,6 +193,27 @@ export function isNoiseTitle(title: string): boolean {
   return NOISE_PREFIX.test(title.trim());
 }
 
+const TITLE_NATION: [RegExp, Nation][] = [
+  [/\bengland\b/i, "england"],
+  [/\bwales\b/i, "wales"],
+  [/\bscotland\b/i, "scotland"],
+  [/\bnorthern ireland\b/i, "northern_ireland"],
+];
+
+/**
+ * Nations named in a bracket of the title, as in "(England)" or "(England and Wales)". A law's
+ * stated extent is where it forms part of the law, which is often wider than where it applies.
+ */
+function titleNations(title: string): Nation[] {
+  const named = new Set<Nation>();
+  for (const [, inner] of title.matchAll(/\(([^()]*)\)/g)) {
+    if (!/^(?:\s*(?:england|wales|scotland|northern ireland)\s*(?:,|and)?)+$/i.test(inner))
+      continue;
+    for (const [re, n] of TITLE_NATION) if (re.test(inner)) named.add(n);
+  }
+  return NATIONS.filter((n) => named.has(n));
+}
+
 export function classify(input: ClassifyInput): Classification {
   const categories: RegCategory[] = [];
   const kinds: DeptKind[] = [];
@@ -217,9 +239,12 @@ export function classify(input: ClassifyInput): Classification {
   }
   add(kinds, extraKinds);
 
-  const nations: Nation[] = input.extent?.length
-    ? NATIONS.filter((n) => input.extent!.includes(n))
-    : NATIONS.filter((n) => input.sourceNations.includes(n));
+  const named = titleNations(input.title);
+  const nations: Nation[] = named.length
+    ? named
+    : input.extent?.length
+      ? NATIONS.filter((n) => input.extent!.includes(n))
+      : NATIONS.filter((n) => input.sourceNations.includes(n));
 
   return { docType: docTypeOf(input), categories, areas, departmentKinds: kinds, nations };
 }

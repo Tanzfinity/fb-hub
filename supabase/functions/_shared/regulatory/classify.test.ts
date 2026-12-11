@@ -1,7 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { categoryAreas } from "@/modules/regulatory/categories";
-import { CATEGORY_AREAS, classify, isNoiseTitle, legislationTypeOf } from "./classify.ts";
+import {
+  CATEGORY_AREAS,
+  classify,
+  isNoiseTitle,
+  legislationTypeOf,
+  type Nation,
+} from "./classify.ts";
 import { legislationExtent } from "./parse-legislation.ts";
 
 const fixture = (name: string) =>
@@ -37,6 +43,30 @@ describe("classify", () => {
     expect(c.docType).toBe("legislation");
     expect(c.nations).toEqual(["england", "wales"]);
     expect(c.categories).toContain("food_safety");
+  });
+
+  it("prefers the nation a title names over the legal extent, which can be wider", () => {
+    const base = {
+      summary: null,
+      authority: "legislation.gov.uk",
+      sourceCategories: [],
+      sourceNations: ["england", "wales", "scotland", "northern_ireland"],
+      legislationType: "uksi",
+      extent: ["england", "wales", "scotland", "northern_ireland"] as Nation[],
+    };
+    expect(
+      classify({ ...base, title: "The Food Safety and Hygiene (England) Regulations 2013" })
+        .nations,
+    ).toEqual(["england"]);
+    expect(
+      classify({ ...base, title: "The Food Hygiene Rating (Wales) (Amendment) Regulations 2026" })
+        .nations,
+    ).toEqual(["wales"]);
+    expect(
+      classify({ ...base, title: "The Employment Tribunals (England and Wales) Rules 2026" })
+        .nations,
+    ).toEqual(["england", "wales"]);
+    expect(classify({ ...base, title: "Food Safety Act 1990" }).nations).toHaveLength(4);
   });
 
   it("keeps only the source's categories when no keyword matches", () => {
