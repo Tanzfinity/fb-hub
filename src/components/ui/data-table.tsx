@@ -53,7 +53,7 @@ export function TableHead({
     <th
       scope={scope}
       className={cn(
-        "bg-table-head text-muted-foreground px-3 py-[11px] text-left text-xs font-bold first:rounded-l-md last:rounded-r-md",
+        "bg-table-head text-foreground px-3 py-[11px] text-left text-xs font-bold first:rounded-l-md last:rounded-r-md",
         className,
       )}
       {...props}

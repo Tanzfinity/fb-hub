@@ -18,13 +18,13 @@ export function LinkTabs({
 }) {
   return (
     <nav aria-label={label} className={cn("max-w-full overflow-x-auto", className)}>
-      <ul className="border-border bg-surface-muted inline-flex gap-1 rounded-full border p-1">
+      <ul className="inline-flex gap-1">
         {tabs.map((tab) => (
           <li key={tab.href}>
             <Link
               href={tab.href}
               aria-current={tab.active ? "page" : undefined}
-              className="text-muted-foreground hover:text-foreground aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground flex min-h-11 items-center rounded-full px-4 text-[13px] font-bold whitespace-nowrap aria-[current=page]:shadow-[inset_0_0_0_1px_var(--foreground)] sm:min-h-9"
+              className="text-muted-foreground hover:bg-surface-muted hover:text-foreground aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground aria-[current=page]:hover:bg-primary-hover flex min-h-11 items-center rounded-full px-4 text-sm font-semibold whitespace-nowrap aria-[current=page]:shadow-sm sm:min-h-9"
             >
               {tab.label}
             </Link>

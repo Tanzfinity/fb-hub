@@ -38,6 +38,8 @@ describe("table parts", () => {
   it("renders a column header", () => {
     expect(html).toMatch(/<th[^>]*scope="col"/);
     expect(html).toContain("bg-table-head");
+    // FINAL boards: dark header words on the pale blue head row.
+    expect(html).toMatch(/<th[^>]*scope="col"[^>]*class="[^"]*text-foreground/);
   });
 
   it("keeps className", () => {

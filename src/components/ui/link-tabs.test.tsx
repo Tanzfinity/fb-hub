@@ -24,11 +24,11 @@ describe("LinkTabs", () => {
     const html = renderToStaticMarkup(<LinkTabs tabs={tabs} label="Show" />);
     expect(html).toContain("rounded-full");
     expect(html).toContain("min-h-11");
-    // The active item is turquoise with navy text (navy boards), never white text.
-    expect(html).toContain("aria-[current=page]:bg-accent");
-    expect(html).toContain("aria-[current=page]:text-accent-foreground");
-    expect(html).not.toContain("bg-ink");
-    // A 1px navy inset ring keeps the selected chip at 3:1 against the light track (WCAG 1.4.11).
-    expect(html).toContain("aria-[current=page]:shadow-[inset_0_0_0_1px_var(--foreground)]");
+    // FINAL boards (12/12/2026): plain page tabs with a solid primary-blue active pill, no grey
+    // track around them, never turquoise.
+    expect(html).toContain("aria-[current=page]:bg-primary");
+    expect(html).toContain("aria-[current=page]:text-primary-foreground");
+    expect(html).not.toContain("bg-accent");
+    expect(html).not.toContain("bg-surface-muted inline-flex");
   });
 });
