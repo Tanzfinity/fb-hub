@@ -165,6 +165,19 @@ begin
   if not ok then raise exception 'WEATHER FORECASTS TEST FAILED: W9 unknown outcome accepted'; end if;
   passed := passed + 1;
 
-  raise exception 'WEATHER FORECASTS TESTS PASSED (%/9)', passed;
+  -- W10 Demo businesses are skipped, except the registered Oakmere showcase
+  update public.organisations set is_demo = true where id = org_b;
+  select count(*) into n from private.weather_sites() s where s.location_id = locb;
+  if n <> 0 then raise exception 'WEATHER FORECASTS TEST FAILED: W10 a demo business was included'; end if;
+  if exists (select 1 from private.showcase_demo) then
+    update private.showcase_demo set organisation_id = org_b;
+  else
+    insert into private.showcase_demo (login_user_id, organisation_id) values (ux, org_b);
+  end if;
+  select count(*) into n from private.weather_sites() s where s.location_id = locb;
+  if n <> 1 then raise exception 'WEATHER FORECASTS TEST FAILED: W10 the showcase was skipped (%)', n; end if;
+  passed := passed + 1;
+
+  raise exception 'WEATHER FORECASTS TESTS PASSED (%/10)', passed;
 end
 $t$;
