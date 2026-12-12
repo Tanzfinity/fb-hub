@@ -23,6 +23,7 @@ import { headerAreas, HEADER_AREA_ORDER, type HeaderAreaKey } from "./header-are
 import type { HeaderLabels } from "./header-menu-state";
 import { flattenNav } from "./nav-model";
 import { RegulatoryButton } from "./regulatory-button";
+import { loadNeedsYou } from "./needs-you-actions";
 import { regulatoryBadgeCount, showsRegulatory } from "@/core/regulatory-badge";
 import { NAVY_ICON_BUTTON, PHONE_MENU_PANEL, PhoneContext, PhoneHeader } from "./phone-header";
 import { PhoneTabBar } from "./phone-bar";
@@ -58,6 +59,8 @@ export async function AppShell({
   const tl = await getTranslations("legal");
   const tb = await getTranslations("brand");
   const base = `/app/${workspace.organisation.slug}`;
+  // Bound server action: the dropdowns read "Needs you" items only when they open.
+  const loadNeeds = loadNeedsYou.bind(null, workspace.organisation.slug);
 
   // Started, not awaited: the badge fills in when the count arrives (live-badge.tsx). The
   // count is null on any failure, so the badge is left off rather than showing a wrong 0.
@@ -256,6 +259,7 @@ export async function AppShell({
                       countLabel={regulatory.countLabel}
                       count={regulatory.count}
                       labels={headerLabels}
+                      load={loadNeeds}
                     />
                   ) : null}
                   {assistantPage ? (
@@ -274,7 +278,12 @@ export async function AppShell({
                   {accountMenu()}
                 </div>
               </div>
-              <AreaBar areas={areas} labels={headerLabels} allPagesHref={`${base}/more`} />
+              <AreaBar
+                areas={areas}
+                labels={headerLabels}
+                allPagesHref={`${base}/more`}
+                load={loadNeeds}
+              />
             </header>
           </HeaderMenuProvider>
           {/* The page's context: which property, and today's date. */}

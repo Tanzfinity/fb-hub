@@ -21,6 +21,13 @@ export type LoadNeedsYou = (
 /** Loads an area's "Needs you" items the first time its dropdown opens (kept for the page view). */
 export function useNeedsYou(load?: LoadNeedsYou) {
   const [loaded, setLoaded] = useState<Partial<Record<string, NeedsYouState>>>({});
+  // Kept for one page view only: after moving to another page the items are read again.
+  const pathname = usePathname();
+  const [seenPath, setSeenPath] = useState(pathname);
+  if (seenPath !== pathname) {
+    setSeenPath(pathname);
+    setLoaded({});
+  }
   const fetchFor = useCallback(
     (key: HeaderAreaKey | "regulatory") => {
       if (!load) return;
