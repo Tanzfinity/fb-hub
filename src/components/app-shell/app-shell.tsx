@@ -29,6 +29,7 @@ import { loadNeedsYou } from "./needs-you-actions";
 import { regulatoryBadgeCount, showsRegulatory } from "@/core/regulatory-badge";
 import { PHONE_MENU_PANEL, PhoneContext, PhoneHeader } from "./phone-header";
 import { PhoneTabBar } from "./phone-bar";
+import type { MoreSheetProps } from "./phone-more-sheet";
 import { MainColumn } from "./main-column";
 import { AreaTabs } from "./area-tabs";
 import { phoneTabs } from "./phone-tabs";
@@ -72,7 +73,7 @@ export async function AppShell({
     ? regulatoryBadgeCount(workspace).catch(() => null)
     : null;
   const nav = await buildNav(workspace);
-  // Phones: Overview, Briefing, Tasks (or the Action Centre), Approvals (or Rota for frontline staff) and More, from the menu.
+  // Phones: Overview, Today, Approvals, Rota (Tasks moves up when one is missing) and More, from the menu.
   // Staff-level people get their own set (Home, My shifts, Tasks, Requests, More), by level.
   const tabs = phoneTabs(
     nav,
@@ -80,6 +81,7 @@ export async function AppShell({
     {
       overview: t("nav.overview"),
       briefing: t("nav.briefing"),
+      today: t("nav.today"),
       tasks: t("nav.tasks"),
       actionCentre: t("nav.actions"),
       approvals: t("nav.approvals"),
@@ -188,6 +190,43 @@ export async function AppShell({
       }}
     />
   );
+  // Managers' phone More tab opens a sheet (approved board, 12/12/2026); staff keep the /more
+  // link until their own phone app is designed.
+  const moreSheet: MoreSheetProps | undefined =
+    workspace.workspaceLevel === "staff"
+      ? undefined
+      : {
+          initials: initialsOf(displayName),
+          name: displayName,
+          roleLine: t("phoneMore.roleLine", {
+            role: workspace.role.name,
+            business: workspace.organisation.name,
+          }),
+          profileHref: `${base}/me`,
+          allPagesHref: `${base}/more`,
+          links: accountMenuLinks(nav),
+          showSecurity: !workspace.user.isAnonymous,
+          organisations,
+          currentOrgId: workspace.organisation.id,
+          labels: {
+            title: t("phoneMore.title"),
+            close: t("phoneMore.close"),
+            profile: t("phoneMore.profile"),
+            allPages: t("phoneMore.allPages"),
+            allPagesHint: t("phoneMore.allPagesHint"),
+            yourBusiness: t("phoneMore.yourBusiness"),
+            support: t("phoneMore.support"),
+            account: t("phoneMore.account"),
+            theme: t("phoneMore.theme"),
+            security: tc("security"),
+            legal: tl("appCard.sidebar"),
+            newTab: t("nav.opensInNewTab"),
+            switchBusiness: t("account.switchBusiness"),
+            newBusiness: t("account.newBusiness"),
+            signOut: tc("signOut"),
+            hints: t.raw("phoneMore.hints") as Record<string, string>,
+          },
+        };
   const notifications = {
     href: `${base}/notifications`,
     label: t("notificationsLabel", { count: unreadCount }),
@@ -320,7 +359,7 @@ export async function AppShell({
         </div>
 
         {/* Phone bottom navigation (below 768 px); the page above is padded clear of it. */}
-        <PhoneTabBar tabs={tabs} label={t("nav.mainLabel")} />
+        <PhoneTabBar tabs={tabs} label={t("nav.mainLabel")} more={moreSheet} />
       </div>
     </LiveCountsProvider>
   );

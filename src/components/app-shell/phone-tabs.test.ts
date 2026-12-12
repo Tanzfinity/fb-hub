@@ -6,6 +6,7 @@ const base = "/app/x";
 const labels: PhoneTabLabels = {
   overview: "Overview",
   briefing: "Briefing",
+  today: "Today",
   tasks: "Tasks",
   actionCentre: "Action Centre",
   approvals: "Approvals",
@@ -18,42 +19,46 @@ const tabsOf = (name: keyof typeof NAV_FIXTURES) =>
 const summary = (name: keyof typeof NAV_FIXTURES) =>
   tabsOf(name).map((t) => `${t.label} ${rel(t.href)}`);
 
-/** Tabs and destinations for each of the six N2.1 mixes. */
+/**
+ * Tabs and destinations for each of the six N2.1 mixes. Managers (owner, 12/12/2026, approved
+ * phone board): Overview, Today, Approvals, Rota, More; a missing tab lets the next of Rota and
+ * Tasks (or the Action Centre) move up, never more than five.
+ */
 const EXPECTED: Record<keyof typeof NAV_FIXTURES, string[]> = {
   "(a) everything on, owner": [
     "Overview /",
-    "Briefing /briefings",
-    "Tasks /tasks",
+    "Today /today",
     "Approvals /approvals",
+    "Rota /rota",
     "More /more",
   ],
   "(b) frontline staff with a few modules": [
     "Overview /",
     "Briefing /briefings",
-    "Tasks /tasks",
     "Rota /rota",
+    "Tasks /tasks",
     "More /more",
   ],
   "(c) events on, no events permission": [
     "Overview /",
-    "today /today",
-    "Action Centre /actions",
+    "Today /today",
     "Rota /rota",
+    "Action Centre /actions",
     "More /more",
   ],
   "(d) time_attendance without rota": [
     "Overview /",
-    "today /today",
-    "Action Centre /actions",
+    "Today /today",
     "Approvals /approvals",
+    "Action Centre /actions",
     "More /more",
   ],
-  "(e) one module only": ["Overview /", "today /today", "Action Centre /actions", "More /more"],
+  "(e) one module only": ["Overview /", "Today /today", "Action Centre /actions", "More /more"],
   "(f) no optional modules (core only)": [
     "Overview /",
-    "today /today",
-    "Action Centre /actions",
+    "Today /today",
     "Approvals /approvals",
+    "Action Centre /actions",
     "More /more",
   ],
 };
@@ -70,29 +75,27 @@ describe("phone tabs", () => {
     expect(none?.badge).toBeUndefined();
   });
 
-  it("frontline tab bar has Rota as the fourth tab", () => {
+  it("without Approvals, Rota moves up and Tasks follows it", () => {
     const tabs = tabsOf("(b) frontline staff with a few modules");
-    expect(tabs[3].label).toBe("Rota");
-    expect(tabs[3].href).toBe(`${base}/rota`);
+    expect(tabs[2].label).toBe("Rota");
+    expect(tabs[2].href).toBe(`${base}/rota`);
+    expect(tabs[3].label).toBe("Tasks");
     expect(tabs.map((t) => t.label)).not.toContain("Approvals");
   });
 
-  it("approver tab bar keeps Approvals", () => {
+  it("the owner's bar is the approved board: Approvals then Rota", () => {
     const tabs = tabsOf("(a) everything on, owner");
-    expect(tabs[3].label).toBe("Approvals");
-    expect(tabs.map((t) => t.label)).not.toContain("Rota");
+    expect(tabs.map((t) => t.label)).toEqual(["Overview", "Today", "Approvals", "Rota", "More"]);
   });
 
-  it("Briefing tab opens /briefings and is labelled Briefing", () => {
+  it("the Today tab opens Today, labelled Today", () => {
     const tab = tabsOf("(a) everything on, owner")[1];
-    expect([tab.label, rel(tab.href)]).toEqual(["Briefing", "/briefings"]);
+    expect([tab.label, rel(tab.href)]).toEqual(["Today", "/today"]);
   });
 
-  it("Briefing tab label matches its page when there is no Briefings page", () => {
-    const tab = tabsOf("(c) events on, no events permission")[1];
-    expect([tab.label, rel(tab.href)]).toEqual(["today", "/today"]);
-    const only = tabsOf("(e) one module only")[1];
-    expect([only.label, rel(only.href)]).toEqual(["today", "/today"]);
+  it("falls back to the Briefing group's first page when there is no Today page", () => {
+    const tab = tabsOf("(b) frontline staff with a few modules")[1];
+    expect([tab.label, rel(tab.href)]).toEqual(["Briefing", "/briefings"]);
   });
 
   it("sends Briefing to Manager Assistant when it is the only Briefing page", () => {
@@ -145,10 +148,10 @@ describe("the lit phone tab", () => {
 
   it("lights the tab for its own pages", () => {
     expect(lit("")).toBe("Overview");
-    expect(lit("/today")).toBe("Briefing");
-    expect(lit("/briefings/new")).toBe("Briefing");
-    expect(lit("/assistant")).toBe("Briefing");
-    expect(lit("/tasks/1")).toBe("Tasks");
+    expect(lit("/today")).toBe("Today");
+    expect(lit("/briefings/new")).toBe("Today");
+    expect(lit("/assistant")).toBe("Today");
+    expect(lit("/rota/me")).toBe("Rota");
     expect(lit("/approvals")).toBe("Approvals");
     expect(lit("/more")).toBe("More");
   });
@@ -164,7 +167,7 @@ describe("the lit phone tab", () => {
   });
 
   it("lights More for pages without a tab of their own", () => {
-    expect(lit("/rota")).toBe("More");
+    expect(lit("/tasks/1")).toBe("More");
     expect(lit("/settings/locations")).toBe("More");
     expect(lit("/actions")).toBe("More");
   });
@@ -202,10 +205,10 @@ describe("the staff tab set (workspace level staff)", () => {
     ]);
   });
 
-  it("is chosen by the level: the same menu at management level is unchanged", () => {
+  it("is chosen by the level: the same menu at management level gets the manager set", () => {
     const fixture = NAV_FIXTURES["(b) frontline staff with a few modules"];
     const mgmt = phoneTabs(buildNavFixture(fixture), base, staffLabels, { level: "management" });
-    expect(mgmt.map((t) => t.label)).toEqual(["Overview", "Briefing", "Tasks", "Rota", "More"]);
+    expect(mgmt.map((t) => t.label)).toEqual(["Overview", "Briefing", "Rota", "Tasks", "More"]);
   });
 
   it("without the rota: Home, Tasks, Briefing, Clock when they clock in, then More", () => {

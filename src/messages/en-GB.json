@@ -1052,6 +1052,23 @@
         "settings": "Settings",
         "settingsLine": "Sources, categories and alerts"
       }
+    },
+    "phoneMore": {
+      "title": "More",
+      "close": "Close",
+      "profile": "Profile",
+      "roleLine": "{role} · {business}",
+      "allPages": "All pages",
+      "allPagesHint": "Every page, by business area",
+      "yourBusiness": "Your business",
+      "support": "Support",
+      "account": "Account",
+      "theme": "Theme",
+      "hints": {
+        "properties": "Sites, departments, opening hours",
+        "settings": "Roles, modules, integrations, billing",
+        "help": "Guides, what's new, contact us"
+      }
     }
   },
   "moreMenu": {

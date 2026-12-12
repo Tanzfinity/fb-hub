@@ -5,6 +5,8 @@ import type { NavItem } from "./nav-link";
 
 const path = vi.hoisted(() => ({ current: "/app/x/approvals" }));
 vi.mock("next/navigation", () => ({ usePathname: () => path.current }));
+vi.mock("@/app/(auth)/actions", () => ({ signOut: async () => {} }));
+vi.mock("next-intl", () => ({ useTranslations: () => (k: string) => k }));
 
 const tabs: NavItem[] = [
   { href: "/app/x", label: "Overview", icon: "home", exact: true },
@@ -76,5 +78,50 @@ describe("PhoneTabBar", () => {
     const markup = html("/app/x");
     expect(markup).toMatch(/<span aria-hidden="true" class="[^"]*bg-danger-solid[^"]*">13<\/span>/);
     expect(markup).toContain('<span class="sr-only"> (13)</span>');
+  });
+
+  it("opens the More sheet from the More tab, which still links to /more without JavaScript", () => {
+    path.current = "/app/x";
+    const markup = renderToStaticMarkup(
+      <PhoneTabBar
+        tabs={tabs}
+        label="Main"
+        more={{
+          initials: "AT",
+          name: "Alex Taylor",
+          roleLine: "Owner · Oakmere",
+          profileHref: "/app/x/me",
+          allPagesHref: "/app/x/more",
+          links: [],
+          showSecurity: false,
+          organisations: [{ id: "o1", name: "Oakmere", slug: "x" }],
+          currentOrgId: "o1",
+          labels: {
+            title: "More",
+            close: "Close",
+            profile: "Profile",
+            allPages: "All pages",
+            allPagesHint: "Every page",
+            yourBusiness: "Your business",
+            support: "Support",
+            account: "Account",
+            theme: "Theme",
+            security: "Security",
+            legal: "Legal",
+            newTab: "(new tab)",
+            switchBusiness: "Switch business",
+            newBusiness: "New business",
+            signOut: "Sign out",
+            hints: {},
+          },
+        }}
+      />,
+    );
+    const more = markup.match(/<a [^>]*href="\/app\/x\/more"[^>]*>/)?.[0] ?? "";
+    expect(more).toContain('aria-haspopup="dialog"');
+    const id = more.match(/aria-controls="([^"]+)"/)?.[1];
+    expect(markup).toMatch(new RegExp(`<dialog [^>]*id="${id}"`));
+    // Without the sheet (staff), More is a plain link and there is no dialog.
+    expect(html("/app/x")).not.toContain("<dialog");
   });
 });

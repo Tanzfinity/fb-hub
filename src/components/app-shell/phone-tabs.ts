@@ -5,6 +5,8 @@ import { isNavItemActive, type NavModel } from "./nav-model";
 export type PhoneTabLabels = {
   overview: string;
   briefing: string;
+  /** The manager set's second tab when the menu has the Today page. */
+  today?: string;
   tasks: string;
   actionCentre: string;
   approvals: string;
@@ -73,11 +75,12 @@ function staffPhoneTabs(model: NavModel, base: string, labels: PhoneTabLabels): 
 }
 
 /**
- * The phone bottom bar, derived from the menu so it never offers a page the menu does not:
- * Overview, Briefing (its group's first page, Briefings when they have it), Tasks (or the Action
- * Centre without the Tasks module), a fourth tab and More (everything else). The fourth tab is
- * Approvals (with its count) for anyone who has it in their menu, otherwise Rota when the Rota
- * page is in their menu (frontline staff); with neither there is no fourth tab.
+ * The phone bottom bar, derived from the menu so it never offers a page the menu does not.
+ * Managers (approved phone board, owner 12/12/2026): Overview, Today, Approvals (with its count),
+ * Rota and More. Today stands for the Briefing group (its other pages light it); without the
+ * Today page it is the group's first page under that page's own name. A tab the person does not
+ * have lets the next one move up, in the order Today, Approvals, Rota, Tasks (or the Action
+ * Centre without the Tasks module), so there are never more than five tabs.
  */
 export function phoneTabs(
   model: NavModel,
@@ -90,6 +93,7 @@ export function phoneTabs(
   const overview = model.pinned[0];
   if (overview) tabs.push({ ...overview, label: labels.overview, icon: "home" });
 
+  const middle: NavItem[] = [];
   const briefing = model.entries.find((e) => e.key === "briefing");
   const briefingPages = !briefing
     ? []
@@ -99,39 +103,41 @@ export function phoneTabs(
         ? briefing.items
         : [];
   if (briefingPages.length) {
-    // The first page is Briefings when they have it. The tab is called "Briefing" only when it
-    // opens that page; otherwise it takes its page's own label, so name and destination match.
-    const first = briefingPages[0];
-    tabs.push({
+    const today = briefingPages.find((i) => i.href === `${base}/today`);
+    const first = today ?? briefingPages[0];
+    const others = briefingPages.filter((i) => i !== first).map((i) => i.href);
+    // The tab's name always matches where it goes: Today, Briefing (for Briefings) or the page's
+    // own label.
+    const isBriefings = first.href === `${base}/briefings`;
+    middle.push({
       href: first.href,
-      label: first.href === `${base}/briefings` ? labels.briefing : first.label,
-      icon: first.href === `${base}/briefings` ? "briefings" : first.icon,
-      match: briefingPages.slice(1).map((i) => i.href),
+      label: today ? (labels.today ?? today.label) : isBriefings ? labels.briefing : first.label,
+      icon: today ? "today" : isBriefings ? "briefings" : first.icon,
+      match: others,
     });
   }
 
   const all = menuPages(model);
-  const tasks = all.find((i) => i.href === `${base}/tasks`);
-  const actions = all.find((i) => i.href === `${base}/actions`);
-  if (tasks) tabs.push({ href: tasks.href, label: labels.tasks, icon: "tasks" });
-  else if (actions) tabs.push({ href: actions.href, label: labels.actionCentre, icon: "actions" });
-
   const approvals = all.find((i) => i.href === `${base}/approvals`);
   if (approvals)
-    tabs.push({
+    middle.push({
       href: approvals.href,
       label: labels.approvals,
       icon: "approvals",
       badge: approvals.badge,
       liveBadge: approvals.liveBadge,
     });
-  else {
-    // Rota keeps its own href, match and exclude rules so its sub-pages (My shifts, Leave, a
-    // shift) light it, while Timesheets and Clocking stay with their own menu item.
-    const rota = all.find((i) => i.href === `${base}/rota`);
-    if (rota) tabs.push({ ...rota, label: labels.rota, icon: "rota" });
-  }
+  // Rota keeps its own href, match and exclude rules so its sub-pages (My shifts, Leave, a shift)
+  // light it, while Timesheets and Clocking stay with their own menu item.
+  const rota = all.find((i) => i.href === `${base}/rota`);
+  if (rota) middle.push({ ...rota, label: labels.rota, icon: "rota" });
+  const tasks = all.find((i) => i.href === `${base}/tasks`);
+  const actions = all.find((i) => i.href === `${base}/actions`);
+  if (tasks) middle.push({ href: tasks.href, label: labels.tasks, icon: "tasks" });
+  else if (actions)
+    middle.push({ href: actions.href, label: labels.actionCentre, icon: "actions" });
 
+  tabs.push(...middle.slice(0, 3));
   tabs.push({ href: `${base}/more`, label: labels.more, icon: "more" });
   return tabs;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useId, useState } from "react";
 import { ItemCount } from "./live-badge";
 
 import Link from "@/components/ui/link";
@@ -9,6 +10,7 @@ import { CountPill } from "./count-pill";
 import { NavIcon, type NavItem } from "./nav-link";
 import { isNavItemActive } from "./nav-model";
 import { activePhoneTab } from "./phone-tabs";
+import { MoreSheet, type MoreSheetProps } from "./phone-more-sheet";
 
 /**
  * The phone bottom bar (below 768 px): up to five tabs from `phoneTabs`, flush with the bottom
@@ -16,8 +18,29 @@ import { activePhoneTab } from "./phone-tabs";
  * current tab sits in a pale blue pill with blue text. The page is padded by the bar's height
  * plus the safe area (see AppShell), so the bar never covers content.
  */
-export function PhoneTabBar({ tabs, label }: { tabs: NavItem[]; label: string }) {
+export function PhoneTabBar({
+  tabs,
+  label,
+  more,
+}: {
+  tabs: NavItem[];
+  label: string;
+  /**
+   * Managers: the More tab opens this sheet (approved board, 12/12/2026). The tab keeps its link
+   * to /more, so it still works before JavaScript loads. Staff have no sheet.
+   */
+  more?: MoreSheetProps;
+}) {
   const pathname = usePathname();
+  const sheetId = useId();
+  const [open, setOpen] = useState(false);
+  // Close the sheet once one of its links has navigated.
+  const [seenPath, setSeenPath] = useState(pathname);
+  if (seenPath !== pathname) {
+    setSeenPath(pathname);
+    setOpen(false);
+  }
+  const moreIndex = tabs.length - 1;
   const lit = activePhoneTab(tabs, pathname);
   // "page" when the tab is the page shown (or holds it, like Briefing's pages); "true" when More
   // only stands for the section of a page without a tab of its own.
@@ -34,6 +57,17 @@ export function PhoneTabBar({ tabs, label }: { tabs: NavItem[]; label: string })
             <Link
               href={tab.href}
               aria-current={i === lit ? current : undefined}
+              {...(more && i === moreIndex
+                ? {
+                    "aria-haspopup": "dialog" as const,
+                    "aria-controls": sheetId,
+                    "aria-expanded": open,
+                    onClick: (e: React.MouseEvent) => {
+                      e.preventDefault();
+                      setOpen(true);
+                    },
+                  }
+                : {})}
               className={cn(
                 "flex min-h-11 w-full min-w-11 flex-col items-center justify-center gap-1 rounded-2xl px-0.5 transition-colors",
                 i === lit
@@ -57,6 +91,9 @@ export function PhoneTabBar({ tabs, label }: { tabs: NavItem[]; label: string })
           </li>
         ))}
       </ul>
+      {more ? (
+        <MoreSheet {...more} id={sheetId} open={open} onClose={() => setOpen(false)} />
+      ) : null}
     </nav>
   );
 }
