@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Headline cards and skills you can replace (12/12/2026, owner approved)
+
+- The blue headline card (13 pages: Tasks, Issues, Approvals, Action Centre, Handovers, Briefings, Today, Events, Audits, Maintenance, Food safety, Stock, Reports summary) is no longer a tall half-width card. It sizes itself to its space: across the page it is one compact band (figure and title, note, white "Open …" button); narrow, on phones or beside other cards it stacks. `HeroRow` puts several cards side by side from 768 px (owner: more than one card sit next to each other, not full width). The corner notch and arrow are replaced by the button, which shows the link's words.
+- Skills matrix: people with `staff.manage` get a rename (pencil) and remove (bin) button on each skill. Renaming keeps everyone's levels; removing asks first and archives the skill (hidden from the matrix and profiles, history kept). New actions `renameSkill` and `removeSkill` (workspace, module, permission, Zod, business-scoped update). No database change: the existing policy already allowed managers to update `name` and `archived_at`. Shifts that already require a removed skill keep that requirement.
+
 ## Design rollout, Task 3: shared components (12/12/2026, waiting for the owner's review)
 
 - Plan: `docs/superpowers/plans/2026-12-12-design-rollout.md`. Design only: no behaviour, route, data or permission changed.

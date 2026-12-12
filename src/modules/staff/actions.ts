@@ -204,6 +204,49 @@ export async function addSkill(_: ActionResult, fd: FormData) {
   });
 }
 
+const skillIdSchema = z.object({ skillId: z.uuid() });
+
+/** Renames a skill in this business. Levels stay attached to the skill, so nobody loses theirs. */
+export async function renameSkill(_: ActionResult, fd: FormData) {
+  return runAction(fd, MANAGE, async ({ ws, supabase, t }) => {
+    const parsed = skillIdSchema.safeParse({ skillId: fd.get("skillId") });
+    if (!parsed.success) return invalidInput();
+    const name = String(fd.get("name") ?? "").trim();
+    if (name.length < 2 || name.length > 80) throw new ActionError(t("errors.skillName"));
+    const { data, error } = await supabase
+      .from("skills")
+      .update({ name })
+      .eq("id", parsed.data.skillId)
+      .eq("organisation_id", ws.organisation.id)
+      .is("archived_at", null)
+      .select("id");
+    if (error) await throwDbError(error);
+    if (!data?.length) return invalidInput();
+    return { message: t("skills.renamed") };
+  });
+}
+
+/**
+ * Removes a skill from the matrix by archiving it (never deleting): people's past levels and
+ * any shift that already asks for it are kept.
+ */
+export async function removeSkill(_: ActionResult, fd: FormData) {
+  return runAction(fd, MANAGE, async ({ ws, supabase, t }) => {
+    const parsed = skillIdSchema.safeParse({ skillId: fd.get("skillId") });
+    if (!parsed.success) return invalidInput();
+    const { data, error } = await supabase
+      .from("skills")
+      .update({ archived_at: new Date().toISOString() })
+      .eq("id", parsed.data.skillId)
+      .eq("organisation_id", ws.organisation.id)
+      .is("archived_at", null)
+      .select("id");
+    if (error) await throwDbError(error);
+    if (!data?.length) return invalidInput();
+    return { message: t("skills.removed") };
+  });
+}
+
 export async function setStaffSkill(_: ActionResult, fd: FormData) {
   return runAction(fd, MANAGE, async ({ ws, supabase }) => {
     const membershipId = uuidSchema.safeParse(fd.get("membershipId"));
