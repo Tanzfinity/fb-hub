@@ -29,6 +29,7 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [x] Area dashboards Phase 1 (Claude): each area opens its own dashboard, sections as tabs, sidebar lists areas only; built 11/12/2026 on `claude/mint-redesign`, not deployed.
 - [x] Area dashboards Phase 2 (Claude): figures per area, Overview cards by area, Intelligence dashboard, area filter in the Action Centre; built 11/12/2026 on `claude/mint-redesign`, not deployed.
 - [ ] Approve the redesign branch for production (You): Review `claude/mint-redesign`, then say whether to merge and deploy.
+- [ ] Staff phone app: its own layout, different from the manager's (Claude): added 12/12/2026 at your request; after the manager phone layout. Staff already have their own bottom tabs (Home, My shifts, Tasks, Requests, More); the new layout is designed and approved first.
 - [x] Prep list, 86 board and Refusals log for Food & Beverage (Claude): built and live 11/12/2026 (Daily Operations; migrations `20261213002100`–`002600`).
 - [ ] Front Office & Guest beyond the hotel figures (Claude)
 - [ ] Finance & Commercial (Claude)
