@@ -28,6 +28,7 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [x] Redesign rounds 3 and 4 (Claude): domain menu, glass sidebar, glossy buttons, full width, customisable Overview, Restaurant, Kitchen and Bar & drinks pages; built 11/12/2026 on `claude/mint-redesign`, not deployed.
 - [x] Area dashboards Phase 1 (Claude): each area opens its own dashboard, sections as tabs, sidebar lists areas only; built 11/12/2026 on `claude/mint-redesign`, not deployed.
 - [x] Area dashboards Phase 2 (Claude): figures per area, Overview cards by area, Intelligence dashboard, area filter in the Action Centre; built 11/12/2026 on `claude/mint-redesign`, not deployed.
+- [x] Calmer colours across the app, Option A (Claude): done 12/12/2026; cards, tabs, pills and icon holders in white, grey and navy; menu, rota and urgent red unchanged.
 - [ ] Approve the redesign branch for production (You): Review `claude/mint-redesign`, then say whether to merge and deploy.
 - [ ] Staff phone app: its own layout, different from the manager's (Claude): added 12/12/2026 at your request; after the manager phone layout. Staff already have their own bottom tabs (Home, My shifts, Tasks, Requests, More); the new layout is designed and approved first.
 - [ ] Move the phone Overview "Customise" button to a better place (Claude): added 12/12/2026; you accepted it under the last card for now and want it moved later. One option: a small icon beside the settings icon next to the property picker.
@@ -101,6 +102,8 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [ ] Breach runbook, tested (Both)
 - [ ] Young-worker checks and irregular-hours holiday (12.07%) (Claude)
 - [ ] Add the April 2027 minimum wage rates by migration once the government confirms them, before 01/04/2027 (Claude)
+- [x] Record the Met Office terms in the compliance checklist (Claude): done 12/12/2026; credit line and no-redistribution rules checked against the terms (Version 13, 15/08/2024).
+- [ ] Send the Met Office free plan's call limits (You): the plan page is blocked from here; a screenshot of your plan page or order confirmation lets me tick the last Met Office item.
 - [ ] Re-check allergen sources and safety wording (Both): The product never claims to guarantee safety or compliance.
 - [ ] Full WCAG 2.2 AA audit with screen readers (Both): NVDA, VoiceOver, TalkBack; keyboard review of rota drag and drop.
 
