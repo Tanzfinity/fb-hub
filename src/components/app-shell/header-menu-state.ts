@@ -43,6 +43,11 @@ export type HeaderLabels = {
   /** "Open {area} dashboard" */
   openDashboard: string;
   allPages: string;
+  allPagesTitle: string;
+  /** The tag on areas that are not built yet. */
+  soon: string;
+  /** The heading over Properties & departments, Settings & permissions and Help. */
+  businessLinks: string;
   newTab: string;
   /** A page's grey line, by its icon name. */
   lines: Record<string, string>;

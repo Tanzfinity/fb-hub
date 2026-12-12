@@ -51,3 +51,21 @@ describe("AccountMenu", () => {
     expect(help).toContain("(opens in a new tab)");
   });
 });
+
+describe("accountMenuLinks", () => {
+  it("the account menu has the same three links as the foot of All pages", async () => {
+    const { accountMenuLinks } = await import("./account-menu");
+    const { NAV_FIXTURES, buildNavFixture } = await import("./test-nav-model");
+    const owner = buildNavFixture(NAV_FIXTURES["(a) everything on, owner"]);
+    expect(accountMenuLinks(owner).map((l) => l.icon)).toEqual(["properties", "settings", "help"]);
+    const me = { href: "/app/x/me", label: "Me", icon: "profile" as const };
+    expect(accountMenuLinks(owner, me).map((l) => l.icon)).toEqual([
+      "profile",
+      "properties",
+      "settings",
+      "help",
+    ]);
+    const staff = buildNavFixture(NAV_FIXTURES["(b) frontline staff with a few modules"]);
+    expect(accountMenuLinks(staff).map((l) => l.icon)).toEqual(["help"]);
+  });
+});

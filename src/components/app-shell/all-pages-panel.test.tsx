@@ -1,0 +1,75 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { AllPagesMenu } from "./all-pages-panel";
+import { headerAreas } from "./header-areas";
+import { flattenNav } from "./nav-model";
+import { HEADER_LABELS } from "./test-header-labels";
+import { NAV_FIXTURES, buildNavFixture } from "./test-nav-model";
+
+vi.mock("next/navigation", () => ({ usePathname: () => "/app/x/rota" }));
+
+const owner = buildNavFixture(NAV_FIXTURES["(a) everything on, owner"], undefined, { soon: true });
+const staff = buildNavFixture(NAV_FIXTURES["(b) frontline staff with a few modules"]);
+
+const html = (model = owner, open = true) =>
+  renderToStaticMarkup(
+    <AllPagesMenu
+      model={model}
+      areas={headerAreas(model, HEADER_LABELS.names)}
+      labels={HEADER_LABELS}
+      initialOpen={open}
+    />,
+  );
+const esc = (s: string) => s.replace(/&/g, "&amp;");
+const panel = (markup: string) => markup.slice(markup.indexOf('role="dialog"'));
+
+describe("AllPagesMenu", () => {
+  it("All pages lists every area's pages in the dropdown design", () => {
+    const closed = html(owner, false);
+    expect(closed).toContain('aria-expanded="false"');
+    expect(closed).toContain("All pages");
+    expect(closed).not.toContain('role="dialog"');
+
+    const markup = panel(html());
+    const areas = headerAreas(owner, HEADER_LABELS.names);
+    for (const a of areas) {
+      expect(markup).toContain(`area-${a.key}`);
+      expect(markup).toContain(esc(HEADER_LABELS.names[a.key]));
+      for (const p of a.pages) expect(markup).toContain(`href="${p.href}"`);
+    }
+    // Same row design as an area dropdown: icon tile in the area's tint, bold name.
+    expect(markup).toContain("bg-(--area-soft)");
+  });
+
+  it("Soon areas are shown, not as links, to managers only (as today)", () => {
+    const soon = owner.entries.filter((e) => e.kind === "soon");
+    expect(soon.length).toBeGreaterThan(0);
+    const markup = panel(html());
+    for (const s of soon) {
+      expect(markup).toContain(`data-soon="${s.key}"`);
+      const row = markup.match(new RegExp(`<li[^>]*data-soon="${s.key}"[\\s\\S]*?</li>`))?.[0];
+      expect(row).toContain(esc(s.label));
+      expect(row).toContain("Soon");
+      expect(row).not.toContain("<a ");
+    }
+    expect(panel(html(staff))).not.toContain("data-soon");
+  });
+
+  it("the footer has Properties & departments, Settings & permissions and Help when permitted", () => {
+    const markup = panel(html());
+    const foot = markup.slice(markup.indexOf("data-all-pages-footer"));
+    expect(foot).toContain("Your business");
+    for (const item of owner.footer) expect(foot).toContain(`href="${item.href}"`);
+    expect(owner.footer.map((i) => i.icon)).toEqual(["properties", "settings", "help"]);
+  });
+
+  it("frontline staff without settings permission see only Help", () => {
+    expect(staff.footer.map((i) => i.icon)).toEqual(["help"]);
+    const foot = panel(html(staff)).split("data-all-pages-footer")[1] ?? "";
+    expect(foot).toContain('href="/help"');
+    expect(foot).not.toContain("/settings");
+    // Every page the person can open is still listed.
+    for (const p of flattenNav(staff).filter((p) => p.href !== "/app/x"))
+      expect(panel(html(staff))).toContain(`href="${p.href}"`);
+  });
+});

@@ -31,6 +31,9 @@ export const HEADER_LABELS: HeaderLabels = {
   retry: "Try again",
   openDashboard: "Open {area} dashboard",
   allPages: "All pages",
+  allPagesTitle: "All pages",
+  soon: "Soon",
+  businessLinks: "Your business",
   newTab: "(opens in a new tab)",
   lines: {
     rota: "Plan and publish shifts",

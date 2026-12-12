@@ -6,7 +6,7 @@ import type { OrganisationSummary, Workspace } from "@/core/tenancy";
 import type { Property } from "@/core/properties";
 import { formatDateTime, formatLongDate } from "@/core/time";
 import { canApprove, countApprovals } from "@/components/approvals/approvals";
-import { AccountMenu } from "./account-menu";
+import { AccountMenu, accountMenuLinks } from "./account-menu";
 import { LiveCountsProvider } from "./live-badge";
 import { SearchPopover } from "./jump-box";
 import { buildNav, navGroupLabels } from "./nav-items";
@@ -16,6 +16,7 @@ import { PropertyName, PropertySelect } from "./shell-controls";
 import { NotificationsLink } from "./notifications-link";
 import { Sparkles } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
+import { AllPagesMenu } from "./all-pages-panel";
 import { AreaBar } from "./area-bar";
 import { HeaderMenuProvider } from "./header-menu";
 import { HeaderPins } from "./header-pins";
@@ -113,6 +114,9 @@ export async function AppShell({
     retry: th("retry"),
     openDashboard: th.raw("openDashboard") as string,
     allPages: th("allPages"),
+    allPagesTitle: th("allPagesTitle"),
+    soon: th("soon"),
+    businessLinks: th("businessLinks"),
     newTab: t("nav.opensInNewTab"),
     lines: t.raw("nav.lines") as Record<string, string>,
     regulatory: th.raw("regulatory") as HeaderLabels["regulatory"],
@@ -160,7 +164,12 @@ export async function AppShell({
       currentOrgId={workspace.organisation.id}
       showSecurity={!workspace.user.isAnonymous}
       // Phones have no Me tab: the person's own page is in the account menu.
-      links={phone ? [{ href: `${base}/me`, label: t("nav.me"), icon: "profile" }] : undefined}
+      // The same three links as the foot of All pages (Properties, Settings, Help; each only
+      // when permitted), after the person's own page on phones (they have no Me tab).
+      links={accountMenuLinks(
+        nav,
+        phone ? { href: `${base}/me`, label: t("nav.me"), icon: "profile" } : undefined,
+      )}
       buttonClassName={phone ? NAVY_ICON_BUTTON : undefined}
       panelClassName={phone ? PHONE_MENU_PANEL : undefined}
       above={phone ? "[data-bottom-bar]" : undefined}
@@ -282,6 +291,7 @@ export async function AppShell({
                 areas={areas}
                 labels={headerLabels}
                 allPagesHref={`${base}/more`}
+                allPages={<AllPagesMenu model={nav} areas={areas} labels={headerLabels} />}
                 load={loadNeeds}
               />
             </header>
