@@ -60,3 +60,9 @@ describe("SectionTabList counts (owner, 12/12/2026)", () => {
     expect(waste).not.toContain("aria-hidden");
   });
 });
+
+describe("SectionTabList count text stays inside the scrolling row", () => {
+  it("each tab link is a positioned box, so its screen-reader text cannot widen the page", () => {
+    expect(link("Items")).toMatch(/class="relative /);
+  });
+});

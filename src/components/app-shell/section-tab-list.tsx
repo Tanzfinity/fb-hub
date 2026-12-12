@@ -49,7 +49,7 @@ export function SectionTabList({
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex h-11 items-center gap-2 rounded-full px-4 text-sm whitespace-nowrap transition-colors sm:h-10",
+                  "relative flex h-11 items-center gap-2 rounded-full px-4 text-sm whitespace-nowrap transition-colors sm:h-10",
                   active
                     ? "bg-hero text-hero-foreground font-bold"
                     : "text-foreground hover:bg-surface-muted font-medium",
