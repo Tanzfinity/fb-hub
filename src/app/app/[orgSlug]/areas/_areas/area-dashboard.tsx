@@ -60,7 +60,7 @@ export async function SectionsCard({ sections }: { sections: NavItem[] }) {
                 href={s.href}
                 className="border-border hover:bg-surface-muted flex min-h-14 items-center gap-3 rounded-lg border px-4 py-3 font-semibold transition-colors"
               >
-                <span className="bg-surface-muted text-foreground flex size-9 shrink-0 items-center justify-center rounded-full">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-(--area-soft) text-(--area-ink)">
                   <NavIcon name={s.icon} className="size-5" />
                 </span>
                 <span className="min-w-0">{s.label}</span>

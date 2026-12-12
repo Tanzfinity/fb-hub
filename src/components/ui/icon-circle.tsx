@@ -9,6 +9,8 @@ const tones = {
   info: "bg-info/12 text-info",
   leave: "bg-leave/12 text-leave",
   neutral: "bg-neutral-tint text-neutral-foreground",
+  /** The area colour of an area dashboard (needs an `.area-* .header-area` ancestor). */
+  area: "bg-(--area-soft) text-(--area-ink)",
 } as const;
 
 const sizes = {

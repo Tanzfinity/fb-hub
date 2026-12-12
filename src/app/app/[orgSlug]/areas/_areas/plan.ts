@@ -139,3 +139,21 @@ export function parseNavArea(value: unknown): NavGroupKey | null {
     ? (value as NavGroupKey)
     : null;
 }
+
+/**
+ * The header colour class an area dashboard is painted in (`.area-*` in globals.css). Maintenance
+ * sits under Safety in the header, and Intelligence is the Reports area.
+ */
+const AREA_COLOUR: Partial<Record<NavGroupKey, string>> = {
+  operations: "operations",
+  fnb: "fnb",
+  rooms: "rooms",
+  people: "people",
+  finance: "finance",
+  safety: "safety",
+  maintenance: "safety",
+  intelligence: "reports",
+};
+export function areaColourClass(key: NavGroupKey): string {
+  return `area-${AREA_COLOUR[key] ?? "operations"}`;
+}

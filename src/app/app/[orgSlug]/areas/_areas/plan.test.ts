@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { testNavModel as model } from "@/components/app-shell/test-nav-model";
-import { ALWAYS_WIDE, areaCards, areaSections, areaSurface, navAreaOf, parseNavArea } from "./plan";
+import {
+  ALWAYS_WIDE,
+  areaCards,
+  areaColourClass,
+  areaSections,
+  areaSurface,
+  navAreaOf,
+  parseNavArea,
+} from "./plan";
 
 const area = (key: string, m = model) => {
   const e = m.entries.find((x) => x.key === key);
@@ -132,5 +140,21 @@ describe("parseNavArea: the Action Centre's ?nav= filter from an area dashboard"
     expect(parseNavArea("briefing")).toBeNull();
     expect(parseNavArea(["safety"])).toBeNull();
     expect(parseNavArea(undefined)).toBeNull();
+  });
+});
+
+describe("areaColourClass: each area dashboard in its own header colour (design rollout Task 4)", () => {
+  it.each([
+    ["operations", "area-operations"],
+    ["fnb", "area-fnb"],
+    ["rooms", "area-rooms"],
+    ["people", "area-people"],
+    ["finance", "area-finance"],
+    ["safety", "area-safety"],
+    // Maintenance sits under Safety in the header; Intelligence is the Reports area.
+    ["maintenance", "area-safety"],
+    ["intelligence", "area-reports"],
+  ] as const)("%s → %s", (key, cls) => {
+    expect(areaColourClass(key)).toBe(cls);
   });
 });

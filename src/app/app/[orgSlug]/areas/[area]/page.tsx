@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { buildNav } from "@/components/app-shell/nav-items";
+import { NavIcon } from "@/components/app-shell/nav-link";
 import { areaBySlug, areaLink } from "@/components/app-shell/nav-model";
 import { Skeleton } from "@/components/ui/feedback";
 import { CustomiseBoard } from "@/components/workspace/customise-board";
@@ -23,6 +24,7 @@ import {
   AREA_DEFAULT_WIDE,
   AREA_OWN_CARDS,
   areaCards,
+  areaColourClass,
   areaSections,
   areaSurface,
 } from "../_areas/plan";
@@ -76,7 +78,8 @@ export default async function AreaPage({
   ]);
   const shown = layoutFor(allowed, template, pref);
   const wide = new Set([...(pref?.wide ?? AREA_DEFAULT_WIDE), ...ALWAYS_WIDE]);
-  const title = areaLink(entry).label;
+  const link = areaLink(entry);
+  const title = link.label;
   const sections = areaSections(entry);
 
   const render = (key: string) => {
@@ -97,9 +100,16 @@ export default async function AreaPage({
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    // Visual only: the area's own colour (disc, pale tint, dark shade) on the header and tiles.
+    <div
+      className={cn(
+        "header-area flex flex-col gap-6 [--page-accent:var(--area-dark)]",
+        areaColourClass(entry.key),
+      )}
+    >
       <PageHeader
         title={title}
+        icon={<NavIcon name={link.icon} />}
         eyebrow={[scope.current?.name, formatLongDate(new Date())].filter(Boolean).join(" · ")}
       />
       <CustomiseBoard

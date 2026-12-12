@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Design rollout, Task 4: area dashboards in their own colours (12/12/2026, waiting for the owner's review)
+
+- Design only: no behaviour, route, data, link or permission changed.
+- Each area dashboard (`/areas/<area>`) takes its header colour: the page header card gets the area's dark shade as its left edge and a 52px icon square with the area's icon (hidden below 640 px); section tiles and key-figure icons use the area's pale tint and dark text (lighter text on a darker tint in dark mode).
+- Colours come from the existing header area classes (`areaColourClass()` in `areas/_areas/plan.ts`). Maintenance uses the Safety colour and Intelligence uses the Reports colour (they have no header colour of their own).
+- `PageHeader` has an optional `icon` and reads `--page-accent` for its edge (blue when unset, so other pages look the same). `IconCircle` has a new `area` tone.
+
 ## Headline cards and skills you can replace (12/12/2026, owner approved)
 
 - The blue headline card (13 pages: Tasks, Issues, Approvals, Action Centre, Handovers, Briefings, Today, Events, Audits, Maintenance, Food safety, Stock, Reports summary) is no longer a tall half-width card. It sizes itself to its space: across the page it is one compact band (figure and title, note, white "Open …" button); narrow, on phones or beside other cards it stacks. `HeroRow` puts several cards side by side from 768 px (owner: more than one card sit next to each other, not full width). The corner notch and arrow are replaced by the button, which shows the link's words.

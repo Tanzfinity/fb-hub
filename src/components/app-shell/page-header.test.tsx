@@ -14,8 +14,16 @@ describe("PageHeader", () => {
   it("sits in a white card with a blue left edge (FINAL boards)", () => {
     const html = renderToStaticMarkup(<PageHeader title="Today" />);
     expect(html).toMatch(/data-page-header-card[^>]*class="[^"]*bg-surface[^"]*shadow-card/);
-    expect(html).toContain("before:bg-primary");
+    expect(html).toContain("before:bg-[var(--page-accent,var(--primary))]");
     expect(html).toMatch(/<h1[^>]*font-bold/);
+  });
+
+  it("shows an optional icon square in the page accent (area dashboards)", () => {
+    const html = renderToStaticMarkup(<PageHeader title="Safety" icon={<svg data-x />} />);
+    expect(html).toMatch(/data-page-header-icon[^>]*class="[^"]*bg-\[var\(--page-accent/);
+    expect(renderToStaticMarkup(<PageHeader title="Tasks" />)).not.toContain(
+      "data-page-header-icon",
+    );
   });
 
   it("keeps the back link outside the card", () => {

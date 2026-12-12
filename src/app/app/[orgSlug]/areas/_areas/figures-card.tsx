@@ -145,6 +145,7 @@ export async function FiguresCard({ ctx, area }: { ctx: DashCtx; area: NavGroupK
               const tile = (
                 <StatTile
                   icon={ICON[f.key]}
+                  tone="area"
                   label={t(`labels.${f.key}`)}
                   value={show(f)}
                   unavailable={

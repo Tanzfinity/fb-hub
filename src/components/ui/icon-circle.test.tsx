@@ -38,3 +38,11 @@ describe("IconCircle", () => {
     expect(html).toContain("text-danger");
   });
 });
+
+describe("IconCircle area tone", () => {
+  it("uses the surrounding area's soft tint and ink (area dashboards)", () => {
+    const html = renderToStaticMarkup(<IconCircle icon={Bell} tone="area" />);
+    expect(html).toContain("bg-(--area-soft)");
+    expect(html).toContain("text-(--area-ink)");
+  });
+});
