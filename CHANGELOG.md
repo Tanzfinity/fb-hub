@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Oakmere demo keeps its weather after a rebuild (12/12/2026, owner approved)
+
+The showcase builder now gives both Oakmere sites a map position (central London), so the rota's Met Office forecast survives a demo rebuild. Migration `20261213004800_demo_weather_position`; demo rebuilt on live.
+
 ## Sub-menu row and menu names (12/12/2026, owner approved)
 - The property picker now starts the area tab row; the separate row with today's date is gone.
 - The first area tab reads "{Area} dashboard" (e.g. "People dashboard"). Menu names: "Team" → "Staff", "Clock in" → "Clock in and out", "My requests" → "Requests" (with the number of the person's own open leave requests, read with the tab counts). Same addresses.
