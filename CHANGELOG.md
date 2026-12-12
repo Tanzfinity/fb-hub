@@ -2,6 +2,9 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Oakmere demo: front of house is blue (12/12/2026, owner approved)
+- Migration `20261213004600_showcase_foh_blue`, applied to live: the showcase Front of house department and the demo builder now use blue, as on the FINAL-rota board.
+
 ## Rota: colours and weather pictures as on the FINAL-rota board (12/12/2026, owner asked)
 - Took out the "On during" row (Breakfast/Lunch/Dinner counts) from the grid; time bands stay in Settings.
 - Light department colours now match the board: front of house #2f7fd0, kitchen #d4621f, bar #7a52d1, housekeeping #0e8f9c; group rows a 14% tint. Dark colours unchanged.
