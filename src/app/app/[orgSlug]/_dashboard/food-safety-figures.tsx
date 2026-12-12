@@ -149,7 +149,7 @@ export function FoodSafetyFigures({
                         "h-full rounded-full",
                         r.ratio.pct !== null && r.ratio.pct < WARN_BELOW
                           ? "bg-warning"
-                          : "bg-accent",
+                          : "bg-primary",
                       )}
                       style={{ width: `${r.ratio.pct ?? 0}%` }}
                     />

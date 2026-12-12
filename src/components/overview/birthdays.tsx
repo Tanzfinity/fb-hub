@@ -31,7 +31,7 @@ export async function BirthdaysCard({ ws }: { ws: Workspace }) {
   return (
     <Card>
       <CardHeader className="flex-row items-center gap-3">
-        <span className="bg-primary/10 flex size-10 items-center justify-center rounded-full">
+        <span className="bg-neutral-tint text-foreground flex size-10 items-center justify-center rounded-full">
           <Cake className="text-primary size-5" aria-hidden />
         </span>
         <CardTitle>{t("title")}</CardTitle>

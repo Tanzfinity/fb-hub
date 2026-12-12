@@ -10,14 +10,15 @@ vi.mock("./section-count", () => ({ SectionCount: () => null }));
 const { SectionsCard } = await import("./area-dashboard");
 
 describe("SectionsCard (FINAL-area boards)", () => {
-  it("puts each section's icon in a rounded square in the area's soft tint and ink", async () => {
+  it("puts each section's icon in a grey rounded square (Option A: area colours stay in the menu)", async () => {
     const html = renderToStaticMarkup(
       await SectionsCard({
         sections: [{ href: "/app/x/tasks", label: "Tasks", icon: "tasks" } as never],
       }),
     );
-    const icon = html.match(/<span class="([^"]*bg-\(--area-soft\)[^"]*)"/)?.[1] ?? "";
-    expect(icon).toContain("text-(--area-ink)");
+    const icon = html.match(/<span class="([^"]*bg-neutral-tint[^"]*)"/)?.[1] ?? "";
+    expect(icon).toContain("text-foreground");
+    expect(html).not.toContain("--area-soft");
     expect(icon).toContain("rounded-[10px]");
     expect(html).toContain(">Tasks<");
   });

@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Calmer colours across the app: Option A (12/12/2026, owner approved)
+
+- Main buttons are one solid blue with the iPhone-style rim and shadow. Other buttons stay clear glass.
+- The selected sub-menu tab, page tab and filter pill are navy.
+- Headline cards are white with a dark figure (no blue band). Icon squares are grey, and page headers lose the coloured left edge.
+- Sub-menu tab counts are grey, and soft red only when something there is overdue. "Critical" labels are soft red. Charts and progress bars are blue, not mint.
+- Unchanged: the menu bar and its red counts, rota colours, the logo and red, amber and green meanings. No functionality, data or address changes.
+
 ## Oakmere demo keeps its weather after a rebuild (12/12/2026, owner approved)
 
 The showcase builder now gives both Oakmere sites a map position (central London), so the rota's Met Office forecast survives a demo rebuild. Migration `20261213004800_demo_weather_position`; demo rebuilt on live.

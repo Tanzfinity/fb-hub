@@ -112,7 +112,7 @@ async function HandoversWidget({ workspace }: { workspace: Workspace }) {
     <Card>
       <CardHeader className="flex-row items-start justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="bg-primary/10 flex size-10 items-center justify-center rounded-full">
+          <span className="bg-neutral-tint text-foreground flex size-10 items-center justify-center rounded-full">
             <MessagesSquare className="text-primary size-5" aria-hidden />
           </span>
           <CardTitle>{tw("handovers")}</CardTitle>

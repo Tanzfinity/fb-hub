@@ -59,7 +59,7 @@ export async function ReportPeriod({
           className={cn(
             "border-border flex min-h-11 cursor-pointer list-none items-center rounded-full border px-4 text-[13px] font-bold whitespace-nowrap sm:min-h-9 [&::-webkit-details-marker]:hidden",
             period === "custom"
-              ? "bg-accent text-accent-foreground shadow-[inset_0_0_0_1px_var(--foreground)]"
+              ? "bg-ink text-ink-foreground"
               : "bg-surface-muted text-muted-foreground hover:text-foreground",
           )}
         >

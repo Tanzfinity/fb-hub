@@ -176,7 +176,7 @@ export default async function PrepPage({
                 aria-valuenow={progress.percent}
                 className="bg-surface-muted h-2.5 overflow-hidden rounded-full"
               >
-                <div className="bg-accent h-full" style={{ width: `${progress.percent}%` }} />
+                <div className="bg-primary h-full" style={{ width: `${progress.percent}%` }} />
               </div>
             </CardContent>
           </Card>

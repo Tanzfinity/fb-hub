@@ -17,13 +17,13 @@ const html = renderToStaticMarkup(
 const link = (label: string) => html.match(new RegExp(`<a[^>]*>${label}</a>`))?.[0] ?? "";
 
 describe("SettingsNav", () => {
-  it("marks the current section as a turquoise pill with navy text (the section-tab style, not ink)", () => {
+  it("marks the current section as a navy pill with white text (the section-tab style, Option A)", () => {
     const current = link("People");
     expect(current).toContain('aria-current="page"');
-    expect(current).toContain("bg-hero");
-    expect(current).toContain("text-hero-foreground");
+    expect(current).toContain("bg-ink");
+    expect(current).toContain("text-ink-foreground");
     expect(current).toContain("rounded-full");
-    expect(html).not.toContain("bg-ink");
+    expect(html).not.toContain("bg-hero");
   });
 
   it("other sections are plain pills, 44px tall on phones", () => {
@@ -42,7 +42,7 @@ describe("SettingsNav", () => {
     expect(html).toMatch(/<nav[^>]*class="[^"]*\bsm:px-1\.5\b/);
   });
 
-  it("the current pill's focus outline uses the text colour, not the turquoise of its fill", () => {
+  it("the current pill's focus outline uses the text colour, not the colour of its fill", () => {
     expect(link("People")).toContain("focus-visible:outline-foreground");
   });
 });

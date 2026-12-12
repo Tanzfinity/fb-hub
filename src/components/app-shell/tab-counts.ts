@@ -1,3 +1,8 @@
+import { DEADLINE_KINDS } from "@/core/action-centre";
+
+/** What the area tabs load: open items per tab address, and the tabs with something late. */
+export type TabCountsResult = { counts: Record<string, number>; late: string[] };
+
 /**
  * Counts for the area tabs (owner, 12/12/2026): the person's open Action Centre items, each
  * given to the tab whose page it links to (the longest matching address). Snoozed items and
@@ -8,13 +13,49 @@ export function tabCounts(
   hrefs: readonly string[],
   now: number,
 ): Record<string, number> {
-  const byLength = [...hrefs].sort((a, b) => b.length - a.length);
   const out: Record<string, number> = {};
   for (const row of rows) {
-    if (row.snoozed_until && Date.parse(row.snoozed_until) > now) continue;
-    const path = row.link.split(/[?#]/)[0].replace(/\/+$/, "");
-    const tab = byLength.find((h) => path === h || path.startsWith(`${h}/`));
+    const tab = tabFor(row, hrefs, now);
     if (tab) out[tab] = (out[tab] ?? 0) + 1;
   }
   return out;
+}
+
+/**
+ * The tabs holding at least one open item past its due time (Option A, owner 12/12/2026): their
+ * count shows in soft red; the others are grey. Same matching and snooze rule as `tabCounts`.
+ * Only kinds whose `due_at` is a real deadline count (`DEADLINE_KINDS`, as the Action Centre).
+ */
+export function lateTabs(
+  rows: readonly {
+    link: string;
+    snoozed_until: string | null;
+    due_at: string | null;
+    kind: string;
+  }[],
+  hrefs: readonly string[],
+  now: number,
+): string[] {
+  const out = new Set<string>();
+  for (const row of rows) {
+    if (!DEADLINE_KINDS.has(row.kind)) continue;
+    const due = row.due_at ? Date.parse(row.due_at) : NaN;
+    if (!(due < now)) continue;
+    const tab = tabFor(row, hrefs, now);
+    if (tab) out.add(tab);
+  }
+  return [...out];
+}
+
+/** The tab an open, unsnoozed item belongs to (the longest matching address), if any. */
+function tabFor(
+  row: { link: string; snoozed_until: string | null },
+  hrefs: readonly string[],
+  now: number,
+): string | undefined {
+  if (row.snoozed_until && Date.parse(row.snoozed_until) > now) return undefined;
+  const path = row.link.split(/[?#]/)[0].replace(/\/+$/, "");
+  return [...hrefs]
+    .sort((a, b) => b.length - a.length)
+    .find((h) => path === h || path.startsWith(`${h}/`));
 }

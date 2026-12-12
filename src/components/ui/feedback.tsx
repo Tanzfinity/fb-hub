@@ -24,8 +24,8 @@ const badgeVariants = cva(
         info: "border-info/28 bg-info/8 text-info",
         leave: "border-leave/28 bg-leave/8 text-leave",
         accent: "border-transparent bg-tint text-tint-foreground",
-        /** Solid red: the most urgent items only. */
-        critical: "border-transparent bg-danger-solid text-danger-solid-foreground",
+        /** The most urgent items: soft red with bold text (Option A, owner 12/12/2026). */
+        critical: "border-transparent bg-danger-tint text-danger font-bold",
         draft:
           "border-transparent bg-neutral-tint text-neutral-foreground [.brand-navy_&]:border-border [.brand-navy_&]:bg-surface-muted [.brand-navy_&]:text-muted-foreground",
         dueSoon: "border-transparent bg-warning-tint text-warning",

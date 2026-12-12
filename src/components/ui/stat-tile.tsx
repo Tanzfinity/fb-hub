@@ -11,7 +11,8 @@ type BadgeTone = NonNullable<React.ComponentProps<typeof Badge>["tone"]>;
 /**
  * One headline figure with an icon, for use inside a `StatTileRow` in a single Card.
  * `period` names the window the figure covers (Now, Today, Last 7 days…). The `hero` variant
- * is the turquoise card used once per page for the figure that matters most.
+ * (the figure that matters most) is drawn like the others since Option A (owner, 12/12/2026):
+ * a dark figure on white, a grey icon; colour is kept for problems.
  *
  * Missing figures are never invented: `unavailable` (or a `null`/`undefined` value) shows a word
  * instead of the figure ("Not connected", "Unavailable" or "No data") and hides the pill. A real
@@ -20,14 +21,13 @@ type BadgeTone = NonNullable<React.ComponentProps<typeof Badge>["tone"]>;
  */
 export function StatTile({
   icon,
-  tone = "accent",
+  tone = "neutral",
   label,
   qualifier,
   value,
   pill,
   footnote,
   period,
-  variant = "plain",
   unavailable,
   unavailableHref,
   className,
@@ -40,6 +40,7 @@ export function StatTile({
   pill?: { text: string; tone: BadgeTone };
   footnote?: React.ReactNode;
   period?: string;
+  /** Kept for callers; since Option A the hero tile is drawn like the others. */
   variant?: "plain" | "hero";
   /** Why the figure is missing: the source is not set up, cannot be reached, or has no records. */
   unavailable?: "notConnected" | "unavailable" | "noData";
@@ -48,25 +49,12 @@ export function StatTile({
   className?: string;
 }) {
   const t = useTranslations("common");
-  const hero = variant === "hero";
   const missing = unavailable ?? (value === null || value === undefined ? "noData" : undefined);
   return (
-    <div
-      className={cn(
-        "flex items-start gap-3 p-4 sm:p-5",
-        hero && "bg-hero text-hero-foreground rounded-[20px]",
-        className,
-      )}
-    >
-      {hero ? (
-        <span className="bg-hero-foreground/10 inline-flex size-11 shrink-0 items-center justify-center rounded-full [&_svg]:size-5">
-          {React.createElement(icon, { "aria-hidden": true })}
-        </span>
-      ) : (
-        <IconCircle icon={icon} tone={tone} size="md" />
-      )}
+    <div className={cn("flex items-start gap-3 p-4 sm:p-5", className)}>
+      <IconCircle icon={icon} tone={tone} size="md" />
       <div className="min-w-0">
-        <p className={cn("text-[13px] font-medium", !hero && "text-muted-foreground")}>
+        <p className="text-muted-foreground text-[13px] font-medium">
           {label}
           {qualifier ? <span className="ml-1 font-normal">{qualifier}</span> : null}
         </p>
@@ -77,30 +65,23 @@ export function StatTile({
               missing
                 ? "text-[17px] leading-tight font-semibold"
                 : "text-[28px] leading-tight font-bold tracking-tight tabular-nums",
-              !hero && (missing ? "text-muted-foreground" : "text-foreground"),
+              missing ? "text-muted-foreground" : "text-foreground",
             )}
           >
             {missing ? t(missing) : value}
           </span>
-          {pill && !missing ? (
-            <Badge tone={pill.tone} className={hero ? "bg-surface" : undefined}>
-              {pill.text}
-            </Badge>
-          ) : null}
+          {pill && !missing ? <Badge tone={pill.tone}>{pill.text}</Badge> : null}
         </p>
         {missing && unavailableHref ? (
           <Link
             href={unavailableHref}
-            className={cn(
-              "focus-visible:ring-ring inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-2 focus-visible:ring-2 focus-visible:outline-none",
-              hero ? "text-hero-foreground" : "text-accent-text",
-            )}
+            className="focus-visible:ring-ring text-accent-text inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-2 focus-visible:ring-2 focus-visible:outline-none"
           >
             {t("setUp")}
           </Link>
         ) : null}
         {footnote || period ? (
-          <p className={cn("mt-0.5 text-xs", !hero && "text-muted-foreground")}>
+          <p className="text-muted-foreground mt-0.5 text-xs">
             {period ? <span className="font-semibold">{period}</span> : null}
             {period && footnote ? " · " : null}
             {footnote}

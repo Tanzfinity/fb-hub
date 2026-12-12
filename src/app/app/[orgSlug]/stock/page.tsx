@@ -290,7 +290,7 @@ function Chip({
       className={cn(
         "flex min-h-11 items-center rounded-full px-4 text-[13px] font-bold whitespace-nowrap sm:min-h-9",
         active
-          ? "bg-accent text-accent-foreground shadow-[inset_0_0_0_1px_var(--foreground)]"
+          ? "bg-ink text-ink-foreground"
           : "bg-surface-muted text-muted-foreground hover:text-foreground",
       )}
     >

@@ -11,10 +11,11 @@ describe("Badge", () => {
     expect(html).toContain("text-danger");
   });
 
-  it("has a solid critical tone and a draft tone", () => {
-    expect(renderToStaticMarkup(<Badge tone="critical">Critical</Badge>)).toContain(
-      "bg-danger-solid",
-    );
+  it("has a soft red critical tone (Option A) and a draft tone", () => {
+    const critical = renderToStaticMarkup(<Badge tone="critical">Critical</Badge>);
+    expect(critical).toContain("bg-danger-tint");
+    expect(critical).toContain("text-danger");
+    expect(critical).not.toContain("bg-danger-solid");
     expect(renderToStaticMarkup(<Badge tone="draft">Draft</Badge>)).toContain("bg-neutral-tint");
   });
 
@@ -70,7 +71,7 @@ describe("StatusBadge", () => {
     ["onTime", "bg-success-tint"],
     ["dueSoon", "bg-warning-tint"],
     ["overdue", "bg-danger-tint"],
-    ["critical", "bg-danger-solid"],
+    ["critical", "bg-danger-tint"],
     ["draft", "bg-neutral-tint"],
   ] as const)("shows the word and the %s colour", (status, cls) => {
     const html = renderToStaticMarkup(<StatusBadge status={status} label="Word" />);
@@ -102,7 +103,7 @@ describe("EmptyState", () => {
   it("renders the icon in a tinted rounded square, hidden from assistive tech", () => {
     const html = renderToStaticMarkup(<EmptyState icon={Bell} title="Nothing" body="Later" />);
     expect(html).toContain("rounded-[10px]");
-    expect(html).toContain("bg-tint");
+    expect(html).toContain("bg-neutral-tint");
     expect(html).toMatch(/<svg[^>]*aria-hidden="true"/);
     expect(html).toContain("Nothing");
   });

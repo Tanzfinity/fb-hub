@@ -2,15 +2,16 @@ import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const tones = {
-  accent: "bg-tint text-accent-text",
+  /** Grey since Option A (owner, 12/12/2026); the name is kept so callers need no change. */
+  accent: "bg-neutral-tint text-foreground",
   success: "bg-success-tint text-success",
   warning: "bg-warning-tint text-warning",
   danger: "bg-danger-tint text-danger",
   info: "bg-info/12 text-info",
   leave: "bg-leave/12 text-leave",
   neutral: "bg-neutral-tint text-neutral-foreground",
-  /** The area colour of an area dashboard (needs an `.area-* .header-area` ancestor). */
-  area: "bg-(--area-soft) text-(--area-ink)",
+  /** Area dashboards: grey too, as area colours stay in the menu bar (Option A). */
+  area: "bg-neutral-tint text-foreground",
 } as const;
 
 const sizes = {

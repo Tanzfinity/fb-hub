@@ -55,12 +55,13 @@ describe("Tabs", () => {
   it("styles the variants", () => {
     expect(render("underline")).toContain("border-b");
     expect(listOf("segmented")).toContain("rounded-full");
-    // FINAL boards (12/12/2026): the selected pill is solid primary blue (3:1+ against the
-    // track by itself, so no ring), never turquoise.
-    expect(render("segmented")).toContain("data-[state=active]:bg-primary");
-    expect(render("segmented")).toContain("data-[state=active]:text-primary-foreground");
+    // Option A (owner, 12/12/2026): the selected pill is navy (3:1+ against the track by itself,
+    // so no ring); blue is kept for the main button, never turquoise.
+    expect(render("segmented")).toContain("data-[state=active]:bg-ink");
+    expect(render("segmented")).toContain("data-[state=active]:text-ink-foreground");
     expect(render("segmented")).not.toContain("bg-accent");
-    expect(render("segmented")).not.toContain("bg-ink");
+    // Navy only on the selected pill, never on the whole track.
+    expect(render("segmented")).not.toMatch(/[\s"]bg-ink/);
     expect(render("segmented")).toMatch(/min-h-11 .*sm:min-h-9/);
     expect(render("underline")).toContain("shadow-[inset_0_-3px_var(--primary)]");
   });

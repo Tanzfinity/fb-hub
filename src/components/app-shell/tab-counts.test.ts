@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { tabCounts } from "./tab-counts";
+import { lateTabs, tabCounts } from "./tab-counts";
 
 const now = Date.parse("2026-12-12T12:00:00Z");
 const item = (link: string, snoozed_until: string | null = null) => ({ link, snoozed_until });
@@ -32,5 +32,43 @@ describe("tabCounts", () => {
       now,
     );
     expect(out).toEqual({ "/app/x/rota": 1 });
+  });
+});
+
+describe("lateTabs (Option A, owner 12/12/2026)", () => {
+  const row = (
+    link: string,
+    due_at: string | null,
+    snoozed_until: string | null = null,
+    kind = "task_overdue",
+  ) => ({ link, due_at, snoozed_until, kind });
+  it("names the tabs holding an open item past its due time", () => {
+    expect(
+      lateTabs(
+        [
+          row("/app/x/rota/timesheets/1", "2026-12-12T11:00:00Z"),
+          row("/app/x/rota", "2026-12-12T13:00:00Z"),
+          row("/app/x/staff/abc", null),
+        ],
+        tabs,
+        now,
+      ),
+    ).toEqual(["/app/x/rota/timesheets"]);
+  });
+
+  it("leaves out snoozed items, items outside the tabs and bad dates", () => {
+    expect(
+      lateTabs(
+        [
+          row("/app/x/rota", "2026-12-10T00:00:00Z", "2026-12-13T00:00:00Z"),
+          row("/app/x/tasks/9", "2026-12-10T00:00:00Z"),
+          row("/app/x/staff", "not a date"),
+          // An approval's due_at is when it was submitted, not a deadline: never late.
+          row("/app/x/staff/abc", "2026-12-01T00:00:00Z", null, "leave_request"),
+        ],
+        tabs,
+        now,
+      ),
+    ).toEqual([]);
   });
 });

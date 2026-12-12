@@ -30,13 +30,13 @@ import { saveActionSettings } from "@/core/action-centre-actions";
 import { cn } from "@/lib/utils";
 import { navAreaOf, parseNavArea } from "../areas/_areas/plan";
 
-/** Filter chips in the section-tab pill style: the chosen one turquoise with dark ink. */
+/** Filter chips in the section-tab pill style: the chosen one navy with white text (Option A). */
 function chipClass(active: boolean) {
   return cn(
     "flex h-11 items-center rounded-full px-4 text-sm whitespace-nowrap transition-colors sm:h-10",
     active
-      ? "bg-hero text-hero-foreground font-bold"
-      : "bg-surface-muted text-foreground hover:bg-tint font-medium",
+      ? "bg-ink text-ink-foreground font-bold"
+      : "bg-surface-muted text-foreground hover:bg-neutral-tint font-medium",
   );
 }
 

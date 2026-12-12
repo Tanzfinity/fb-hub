@@ -113,7 +113,7 @@ export default async function LocationsPage({
                 <Card>
                   <CardHeader className="flex-row items-start justify-between gap-4">
                     <div className="flex items-start gap-3">
-                      <span className="bg-primary/10 flex size-11 shrink-0 items-center justify-center rounded-full">
+                      <span className="bg-neutral-tint text-foreground flex size-11 shrink-0 items-center justify-center rounded-full">
                         <MapPin className="text-primary size-5" aria-hidden />
                       </span>
                       <div>

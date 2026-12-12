@@ -8,7 +8,7 @@ import { actionDetail, getActionItems } from "@/components/action-centre/action-
 import { HEADER_AREA_ORDER } from "./header-areas";
 import type { NeedsYouItem } from "./header-menu-state";
 import { itemsForArea, type NeedsYouKey } from "./needs-you";
-import { tabCounts } from "./tab-counts";
+import { lateTabs, tabCounts, type TabCountsResult } from "./tab-counts";
 import { createClient } from "@/lib/supabase/server";
 import { OPEN_STATUSES } from "@/modules/rota/requests/logic";
 
@@ -61,7 +61,7 @@ const TabsInput = z.object({
 export async function loadTabCounts(
   orgSlug: string,
   hrefs: string[],
-): Promise<Record<string, number> | null> {
+): Promise<TabCountsResult | null> {
   const parsed = TabsInput.safeParse({ orgSlug, hrefs });
   if (!parsed.success) return null;
   const ws = await getWorkspace(parsed.data.orgSlug);
@@ -79,12 +79,15 @@ export async function loadTabCounts(
       : null;
   const [rows, own] = await Promise.all([getActionItems(ws), mine]);
   if (!rows) return null;
-  const counts = tabCounts(
-    rows.map((r) => ({ link: `${base}${r.link}`, snoozed_until: r.snoozed_until })),
-    parsed.data.hrefs,
-    nowMs(),
-  );
+  const items = rows.map((r) => ({
+    link: `${base}${r.link}`,
+    snoozed_until: r.snoozed_until,
+    due_at: r.due_at,
+    kind: r.kind,
+  }));
+  const now = nowMs();
+  const counts = tabCounts(items, parsed.data.hrefs, now);
   if (own && !own.error && own.count)
     counts[requestsHref] = (counts[requestsHref] ?? 0) + own.count;
-  return counts;
+  return { counts, late: lateTabs(items, parsed.data.hrefs, now) };
 }

@@ -183,16 +183,16 @@ export function CalendarView({
                     className={cn(
                       "relative my-0.5 flex min-h-12 flex-col items-center gap-1 rounded-md pt-1.5 text-[13px]",
                       c.day === chosen
-                        ? "bg-accent text-accent-foreground font-bold"
+                        ? "bg-ink text-ink-foreground font-bold"
                         : "text-foreground hover:bg-surface-muted",
-                      c.isToday && c.day !== chosen && "ring-accent font-bold ring-2 ring-inset",
+                      c.isToday && c.day !== chosen && "ring-ink font-bold ring-2 ring-inset",
                     )}
                   >
                     <span aria-hidden>{c.dayNumber}</span>
                     {c.count > 0 ? (
                       <span
                         aria-hidden
-                        className="bg-primary text-primary-foreground flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1 text-xs font-bold"
+                        className="bg-neutral-tint text-foreground flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1 text-xs font-bold"
                       >
                         {c.count}
                       </span>

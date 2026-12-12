@@ -62,6 +62,14 @@ describe("AreaTabs counts (owner, 12/12/2026)", () => {
     expect(src).toContain("load(");
     expect(src).toMatch(/COUNTS_FRESH_MS = 60_000/);
   });
+
+  it("marks a tab late when the loader names it, so its count turns soft red (Option A)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync("src/components/app-shell/area-tabs.tsx", "utf8");
+    expect(src).toMatch(/late: !dashboard && late\.includes\(item\.href\)/);
+    const loader = readFileSync("src/components/app-shell/needs-you-actions.ts", "utf8");
+    expect(loader).toContain("lateTabs(");
+  });
 });
 
 describe("AreaTabs sub-menu row (owner, 12/12/2026)", () => {

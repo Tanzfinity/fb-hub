@@ -138,7 +138,7 @@ export default async function PeoplePage({ params }: PageProps<"/app/[orgSlug]/s
                 const isMe = m.id === workspace.membershipId;
                 const content = (
                   <>
-                    <span className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-bold">
+                    <span className="bg-neutral-tint text-foreground flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-bold">
                       {initials(name)}
                     </span>
                     <span className="flex min-w-0 flex-1 flex-col">

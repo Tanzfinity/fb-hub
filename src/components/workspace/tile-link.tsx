@@ -25,7 +25,7 @@ export function TileLink({
       <span
         className={cn(
           "flex size-12 shrink-0 items-center justify-center rounded-full",
-          tone === "warning" ? "bg-warning/12" : "bg-primary/10",
+          tone === "warning" ? "bg-warning/12" : "bg-neutral-tint",
         )}
       >
         <Icon

@@ -10,27 +10,25 @@ describe("Button", () => {
     expect(html).toContain("sm:h-10");
   });
 
-  it("has a tinted-glass primary (pale turquoise, dark text), never white text", () => {
+  it("has a solid blue primary with the glass rim and shadow (Option A, owner 12/12/2026)", () => {
     const primary = renderToStaticMarkup(<Button>a</Button>);
     const cls = primary.match(/class="([^"]*)"/)?.[1].split(" ") ?? [];
-    expect(cls).toContain("glass-tint");
+    expect(cls).toEqual(
+      expect.arrayContaining(["bg-primary", "text-primary-foreground", "glass-rim"]),
+    );
+    expect(cls).not.toContain("glass-tint");
     expect(cls).not.toContain("bg-accent");
     expect(primary).not.toContain("text-white");
-    // White (primary-foreground) text only inside .brand-navy, where primary is navy.
-    expect(cls).not.toContain("text-primary-foreground");
   });
 
-  it("keeps the navy primary on the public site (.brand-navy)", () => {
-    const primary = renderToStaticMarkup(<Button>a</Button>);
-    expect(primary).toContain("[.brand-navy_&amp;]:bg-primary");
-    expect(primary).toContain("[.brand-navy_&amp;]:text-primary-foreground");
-  });
-
-  it("has a tinted-glass accent with dark text", () => {
+  it("has the same solid blue accent, so every page's main button is one blue", () => {
     const cls = renderToStaticMarkup(<Button variant="accent">a</Button>)
       .match(/class="([^"]*)"/)?.[1]
       .split(" ");
-    expect(cls).toContain("glass-tint");
+    expect(cls).toEqual(
+      expect.arrayContaining(["bg-primary", "text-primary-foreground", "glass-rim"]),
+    );
+    expect(cls).not.toContain("glass-tint");
     expect(cls).not.toContain("bg-accent");
   });
 
@@ -123,8 +121,8 @@ describe("Button", () => {
       (variant) => expect(cls(variant)).toContain("glass-button"),
     );
 
-    it.each(["primary", "accent", "ink", "destructive"] as const)(
-      "%s is tinted glass (owner, 12/12/2026), not clear glass or a solid fill",
+    it.each(["ink", "destructive"] as const)(
+      "%s is tinted glass (owner, 12/12/2026), not clear glass or a solid fill (primary and accent are solid blue since Option A)",
       (variant) => {
         expect(cls(variant)).toContain("glass-tint");
         expect(cls(variant)).not.toContain("glass-button");

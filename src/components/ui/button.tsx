@@ -9,13 +9,14 @@ const buttonVariants = cva(
     variants: {
       variant: {
         /**
-         * Pale turquoise tinted glass with navy text (never white). The public site keeps its
-         * navy primary. Coloured buttons are tinted glass (`glass-tint`); neutral ones are clear
-         * glass (`glass-button`), as iPhone buttons (owner, 12/12/2026).
+         * The page's main action: solid blue with white text and the iPhone-style rim and shadow
+         * (`glass-rim`). Option A (owner, 12/12/2026): one blue for the main button on each page;
+         * every other button is clear glass (`glass-button`). The public site's primary token is
+         * navy, and `.brand-navy .glass-rim` drops the shadow there.
          */
-        primary:
-          "glass-tint [.brand-navy_&]:border-transparent [.brand-navy_&]:bg-primary [.brand-navy_&]:bg-none [.brand-navy_&]:shadow-none [.brand-navy_&]:text-primary-foreground [.brand-navy_&]:hover:bg-primary-hover [.brand-navy_&]:hover:brightness-100",
-        accent: "glass-tint",
+        primary: "glass-rim bg-primary text-primary-foreground hover:bg-primary-hover",
+        /** The same as `primary`: kept so older pages need no change. */
+        accent: "glass-rim bg-primary text-primary-foreground hover:bg-primary-hover",
         /**
          * Manager Assistant entry: clear glass with a turquoise icon, never a turquoise fill, so
          * it never competes with the main action. Pair with `AiLabel`.

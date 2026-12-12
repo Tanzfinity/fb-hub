@@ -16,9 +16,11 @@ const html = (props: Partial<Parameters<typeof HeroCard>[0]> = {}) =>
   );
 
 describe("HeroCard", () => {
-  it("is a turquoise card with dark ink, never white text", () => {
+  it("is a white card with a dark figure, not a blue band (Option A, owner 12/12/2026)", () => {
     const markup = html();
-    expect(markup).toMatch(/class="[^"]*bg-hero[^"]*text-hero-foreground/);
+    expect(markup).toMatch(/data-hero-card="true" class="[^"]*bg-surface[^"]*text-foreground/);
+    expect(markup).toContain("border-(--card-edge)");
+    expect(markup).not.toContain("bg-hero");
     expect(markup).not.toContain("text-white");
   });
 
@@ -38,7 +40,7 @@ describe("HeroCard", () => {
     const markup = html();
     const link = markup.match(/<a [^>]*>/)?.[0] ?? "";
     expect(link).toContain('href="/app/x/actions"');
-    expect(link).toContain("bg-surface");
+    expect(link).toContain("glass-button");
     expect(link).toContain("min-h-11");
     expect(markup).toMatch(/<a [^>]*>Open the Action Centre<svg/);
   });
@@ -59,9 +61,12 @@ describe("HeroCard", () => {
     expect(html()).not.toContain("hero-notch");
   });
 
-  it("marks overdue pills in solid red with the word kept", () => {
+  it("marks overdue pills in soft red with the word kept", () => {
     const markup = html({ pill: { label: "3 overdue", tone: "danger" } });
-    expect(markup).toMatch(/<span [^>]*class="[^"]*bg-danger-solid[^"]*"[^>]*>3 overdue<\/span>/);
+    expect(markup).toMatch(
+      /<span [^>]*class="[^"]*bg-danger-tint text-danger[^"]*"[^>]*>3 overdue<\/span>/,
+    );
+    expect(markup).not.toContain("bg-danger-solid");
   });
 
   it("keeps the card at zero and says so", () => {

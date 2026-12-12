@@ -10,13 +10,14 @@ describe("IconCircle", () => {
     expect(renderToStaticMarkup(<IconCircle icon={Bell} size="lg" />)).toContain("size-[52px]");
   });
 
-  it("is a rounded square, tinted and hides the icon", () => {
+  it("is a grey rounded square by default and hides the icon (Option A)", () => {
     const html = renderToStaticMarkup(<IconCircle icon={Bell} />);
     // FINAL boards: a rounded square, not a circle.
     expect(html).toContain("rounded-[10px]");
     expect(html).not.toContain("rounded-full");
-    expect(html).toContain("bg-tint");
-    expect(html).toContain("text-accent-text");
+    expect(html).toContain("bg-neutral-tint");
+    expect(html).toContain("text-foreground");
+    expect(html).not.toContain("bg-tint");
     expect(html).toMatch(/<svg[^>]*aria-hidden="true"/);
   });
 
@@ -40,9 +41,9 @@ describe("IconCircle", () => {
 });
 
 describe("IconCircle area tone", () => {
-  it("uses the surrounding area's soft tint and ink (area dashboards)", () => {
+  it("is grey on the area dashboards too: area colours stay in the menu bar (Option A)", () => {
     const html = renderToStaticMarkup(<IconCircle icon={Bell} tone="area" />);
-    expect(html).toContain("bg-(--area-soft)");
-    expect(html).toContain("text-(--area-ink)");
+    expect(html).toContain("bg-neutral-tint");
+    expect(html).not.toContain("--area-soft");
   });
 });

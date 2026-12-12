@@ -4,6 +4,19 @@ _Last updated: 09/12/2026 (owner's leaf logo: three turquoise leaves forming a "
 
 **Logo (owner's design, 09/12/2026).** `LogoMark` in `src/components/brand/logo.tsx`: three leaves forming a "T" — a bright crown leaf (`--logo-leaf` #2EE6C8) over two deeper ones (`--logo-leaf-deep` #19BFA2), transparent background, decorative (`aria-hidden`; the wordmark or a label names the product). Wordmark: bold display "Taventra" and a turquoise "Hub". Tones: `default` (light pages, "Hub" in `accent-text`), `sidebar` (app sidebar and phone header, larger, "Hub" in `accent`), `onDark` (navy panels outside the app — landing header, sign-in panel — standard size, "Hub" in `accent`). App and install icons: the leaves on a navy #102C40 rounded tile.
 
+## A0. Calm colour rules (Option A, owner 12/12/2026)
+
+The owner chose Option A ("I like option A") to make the app tidier and more professional. Mock-up: claude.ai artifact DiRYFwsZMWJj5wWWkqPVK9. Spec: `docs/superpowers/specs/2026-12-12-tidy-colours-design.md`. These rules win over older sections below.
+
+- **Cards** are white (`bg-surface`, `--card-edge`) on the grey ground. The headline card (`HeroCard`) and `StatTile variant="hero"` are white with a dark figure: there is no blue band.
+- **Buttons:** `primary` and `accent` are one solid blue (`bg-primary`, white text) with the iPhone-style rim and shadow (`glass-rim`). Use one per page, for the main action. All other buttons are clear glass (`glass-button`).
+- **Selected tab, page tab or filter pill:** navy (`bg-ink text-ink-foreground`) in `SectionTabList`, `SettingsNav`, `LinkTabs`, `Tabs`, the Action Centre chips and the stock and report filters.
+- **Icon squares:** grey (`IconCircle` `accent`, `neutral` and `area` are all `bg-neutral-tint`). Page headers have no coloured left edge, and their icon square is grey.
+- **Counts on sub-menu tabs:** grey (`CountPill tone="neutral"`). They turn soft red (`tone="late"`) only when a counted Action Centre item of a deadline kind (`DEADLINE_KINDS`) is past its due time. Menu-bar counts stay solid red.
+- **Problems:** "Critical" is soft red (`bg-danger-tint text-danger`, bold), not solid red. Amber means reorder or important; green means within limits.
+- **Charts and progress bars:** blue (`bg-primary`), not mint.
+- **Unchanged:** the top bar and area menu bar (colours and red counts), rota and department colours, the logo, the demo banner, the sign-in panel, the public site and the Manager Assistant look.
+
 ## A. Colour tokens (current)
 
 Every text pair below is measured in `src/lib/contrast.test.ts` (4.5:1 for text, 3:1 for field borders, the focus ring and chart marks), in both themes.

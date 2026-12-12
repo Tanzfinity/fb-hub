@@ -13,11 +13,12 @@ const html = renderToStaticMarkup(<SectionTabList tabs={tabs} label="Stock pages
 const link = (label: string) => html.match(new RegExp(`<a[^>]*>${label}</a>`))?.[0] ?? "";
 
 describe("SectionTabList", () => {
-  it("shows the current section as a turquoise pill with dark ink, named as the page", () => {
+  it("shows the current section as a navy pill with white text, named as the page (Option A)", () => {
     const current = link("Waste");
     expect(current).toContain('aria-current="page"');
-    expect(current).toContain("bg-hero");
-    expect(current).toContain("text-hero-foreground");
+    expect(current).toContain("bg-ink");
+    expect(current).toContain("text-ink-foreground");
+    expect(current).not.toContain("bg-hero");
     expect(current).toContain("rounded-full");
   });
 
@@ -25,7 +26,7 @@ describe("SectionTabList", () => {
     for (const label of ["Items", "Order"]) {
       const other = link(label);
       expect(other).toContain("rounded-full");
-      expect(other).not.toContain("bg-hero");
+      expect(other).not.toContain("bg-ink");
       expect(other).not.toContain("aria-current");
     }
     expect(html.indexOf(">Items<")).toBeLessThan(html.indexOf(">Waste<"));
@@ -58,6 +59,27 @@ describe("SectionTabList counts (owner, 12/12/2026)", () => {
     const waste =
       markup.match(/<a[^>]*href="\/app\/x\/stock\/waste"[^>]*>[\s\S]*?<\/a>/)?.[0] ?? "";
     expect(waste).not.toContain("aria-hidden");
+  });
+
+  it("shows counts in grey, and in soft red only when the tab has something late (Option A)", () => {
+    const markup = renderToStaticMarkup(
+      <SectionTabList
+        tabs={[
+          { href: "/app/x/stock", label: "Items", exact: true, count: 3 },
+          { href: "/app/x/stock/waste", label: "Waste", count: 2, late: true },
+        ]}
+        label="Stock pages"
+      />,
+    );
+    const pill = (href: string) =>
+      markup.match(
+        new RegExp(`href="${href}"[^>]*>[^<]*<span aria-hidden="true" class="([^"]*)"`),
+      )?.[1] ?? "";
+    expect(pill("/app/x/stock")).toContain("bg-neutral-tint");
+    expect(pill("/app/x/stock")).not.toContain("danger");
+    expect(pill("/app/x/stock/waste")).toContain("bg-danger-tint");
+    expect(pill("/app/x/stock/waste")).toContain("text-danger");
+    expect(markup).not.toContain("bg-danger-solid");
   });
 });
 

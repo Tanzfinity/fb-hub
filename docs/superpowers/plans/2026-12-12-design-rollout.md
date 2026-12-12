@@ -145,6 +145,11 @@ These components reach nearly every page:
 
 ### Task 6: Page-by-page sweep
 
+> Done 12/12/2026 as the owner's Option A colour tidy-up
+> (`docs/superpowers/specs/2026-12-12-tidy-colours-design.md`): the shared components changed,
+> then every leftover hand-coloured fill outside the menu and rota was swept. Checked at
+> 1440 px and 360 px, light and dark, axe 0, no sideways scroll.
+
 Go through the pages in groups:
 1. Operations;
 2. Food & Beverage;
@@ -163,6 +168,8 @@ Go through the pages in groups:
   4. Commit the group.
 
 ### Task 7: Docs, review and report
+
+> Done 12/12/2026: DESIGN_SYSTEM.md §A0, CHANGELOG, an ARCHITECTURE decision and a self-review.
 
 - [ ] Docs:
   - DESIGN_SYSTEM.md: tinted glass, card shadow, pill tabs and area colours;

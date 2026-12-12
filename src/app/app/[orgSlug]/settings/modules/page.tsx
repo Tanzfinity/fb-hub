@@ -88,7 +88,7 @@ export default async function ModulesPage({
 
       <Card>
         <CardHeader className="flex-row items-start gap-4">
-          <span className="bg-accent/20 flex size-11 shrink-0 items-center justify-center rounded-full">
+          <span className="bg-neutral-tint text-foreground flex size-11 shrink-0 items-center justify-center rounded-full">
             <Sparkles className="size-5" aria-hidden />
           </span>
           <div>

@@ -655,8 +655,8 @@ describe("NeedsYouNowList rows", () => {
     expect(html).not.toContain("divide-y");
   });
 
-  it("shows Critical as a solid red pill", () => {
-    expect(html).toMatch(/<span class="[^"]*bg-danger-solid[^"]*">Critical<\/span>/);
+  it("shows Critical as a soft red pill (Option A)", () => {
+    expect(html).toMatch(/<span class="[^"]*bg-danger-tint text-danger[^"]*">Critical<\/span>/);
   });
 });
 

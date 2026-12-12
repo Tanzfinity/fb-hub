@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { areaTabs, isNavItemActive, type NavModel } from "./nav-model";
 import { SectionTabList } from "./section-tab-list";
+import type { TabCountsResult } from "./tab-counts";
 
 export type AreaTabsLabels = {
   /** The tab for the area's own dashboard, with `{area}` for its short name ("{area} dashboard"). */
@@ -16,13 +17,13 @@ export type AreaTabsLabels = {
 
 /** Counts are read at most once a minute per area, to spare the database. */
 const COUNTS_FRESH_MS = 60_000;
-const cache = new Map<string, { at: number; counts: Record<string, number> }>();
+const cache = new Map<string, { at: number; counts: TabCountsResult }>();
 
 /** The counts for one area's tabs: from the cache while fresh, else read (null on failure). */
 async function readCounts(
   key: string,
-  load: (hrefs: string[]) => Promise<Record<string, number> | null>,
-): Promise<Record<string, number> | null> {
+  load: (hrefs: string[]) => Promise<TabCountsResult | null>,
+): Promise<TabCountsResult | null> {
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < COUNTS_FRESH_MS) return hit.counts;
   try {
@@ -52,13 +53,13 @@ export function AreaTabs({
   /** Short area names by key (the header's: "People"); else the area's full name. */
   names?: Partial<Record<string, string>>;
   labels: AreaTabsLabels;
-  /** Open Action Centre items per tab address, read after the page shows; null on failure. */
-  load?: (hrefs: string[]) => Promise<Record<string, number> | null>;
+  /** Open Action Centre items per tab address (and the late tabs), read after the page shows; null on failure. */
+  load?: (hrefs: string[]) => Promise<TabCountsResult | null>;
 }) {
   const pathname = usePathname();
   const area = areaTabs(model, pathname);
   const key = area ? area.tabs.map((i) => i.href).join("|") : "";
-  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [{ counts, late }, setCounts] = useState<TabCountsResult>({ counts: {}, late: [] });
   useEffect(() => {
     if (!key || !load) return;
     let live = true;
@@ -79,6 +80,7 @@ export function AreaTabs({
       label: dashboard ? labels.overview.replace("{area}", short) : item.label,
       active: dashboard ? pathname === item.href : isNavItemActive(item, pathname),
       count: dashboard ? undefined : counts[item.href],
+      late: !dashboard && late.includes(item.href),
       countLabel:
         !dashboard && counts[item.href] && labels.count
           ? labels.count.replace("{count}", String(counts[item.href]))

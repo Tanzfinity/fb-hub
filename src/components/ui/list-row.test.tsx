@@ -87,7 +87,7 @@ describe("ListRow", () => {
     // The status word is a visible pill (never screen-reader only, never cut off).
     expect(html).toMatch(/<span[^>]*data-slot="row-status"[^>]*>Critical<\/span>/);
     const pill = html.match(/<span[^>]*data-slot="row-status"[^>]*>/)![0];
-    expect(pill).toContain("bg-danger-solid");
+    expect(pill).toContain("bg-danger-tint");
     expect(pill).toContain("whitespace-nowrap");
     expect(pill).not.toContain("sr-only");
     // The meta line keeps its danger colour. Putting "Overdue" first is up to the page

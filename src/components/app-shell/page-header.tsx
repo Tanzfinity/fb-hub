@@ -3,7 +3,7 @@ import { ArrowLeft } from "lucide-react";
 
 /**
  * Consistent page heading: title, optional context line, description, actions and back link,
- * in a white card with a blue left edge (FINAL boards). The back link sits above the card.
+ * in a plain white card (Option A, owner 12/12/2026: no coloured edge). The back link sits above the card.
  * `eyebrow` is shown as a quiet line under the title (place, date, version); the business
  * name is already in the top bar, so pages should not pass it.
  */
@@ -20,7 +20,7 @@ export function PageHeader({
   description?: string;
   actions?: React.ReactNode;
   back?: { href: string; label: string };
-  /** A decorative icon in a square of the page accent (area dashboards). */
+  /** A decorative icon in a grey square (area dashboards). */
   icon?: React.ReactNode;
 }) {
   return (
@@ -37,14 +37,14 @@ export function PageHeader({
       ) : null}
       <div
         data-page-header-card
-        className="bg-surface shadow-card relative flex flex-col gap-4 overflow-hidden rounded-[20px] border border-(--card-edge) py-5 pr-5 pl-6 before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-[var(--page-accent,var(--primary))] sm:py-6 sm:pr-6 sm:pl-7 lg:flex-row lg:items-center lg:justify-between"
+        className="bg-surface shadow-card relative flex flex-col gap-4 overflow-hidden rounded-[20px] border border-(--card-edge) p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between"
       >
         <div className="flex min-w-0 items-center gap-4">
           {icon ? (
             <span
               data-page-header-icon
               aria-hidden
-              className="hidden size-[52px] shrink-0 items-center justify-center rounded-[14px] bg-[var(--page-accent)] text-white sm:flex [&_svg]:size-6"
+              className="bg-neutral-tint text-foreground hidden size-[52px] shrink-0 items-center justify-center rounded-[14px] sm:flex [&_svg]:size-6"
             >
               {icon}
             </span>

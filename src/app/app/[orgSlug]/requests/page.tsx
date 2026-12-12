@@ -77,7 +77,7 @@ export default async function MyRequestsPage({
         <Card>
           <CardContent className="pt-(--card-pad)">
             <details id="leave" open={open === "leave"} className="group scroll-mt-24">
-              <summary className="bg-accent text-accent-foreground flex min-h-12 cursor-pointer list-none items-center justify-center gap-2 rounded-(--radius-button) px-5 text-base font-bold hover:brightness-105 [&::-webkit-details-marker]:hidden">
+              <summary className="glass-rim bg-primary text-primary-foreground hover:bg-primary-hover flex min-h-12 cursor-pointer list-none items-center justify-center gap-2 rounded-(--radius-button) px-5 text-base font-bold [&::-webkit-details-marker]:hidden">
                 <CalendarDays className="size-5" aria-hidden />
                 {t("newLeave")}
               </summary>

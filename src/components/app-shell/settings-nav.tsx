@@ -24,7 +24,7 @@ export function SettingsNav({ items, label }: { items: SettingsNavItem[]; label:
                 className={cn(
                   "flex h-11 items-center rounded-full px-4 text-sm whitespace-nowrap transition-colors sm:h-10",
                   active
-                    ? "bg-hero text-hero-foreground focus-visible:outline-foreground font-bold"
+                    ? "bg-ink text-ink-foreground focus-visible:outline-foreground font-bold"
                     : "text-foreground hover:bg-surface-muted font-medium",
                 )}
               >

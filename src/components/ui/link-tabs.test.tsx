@@ -24,10 +24,11 @@ describe("LinkTabs", () => {
     const html = renderToStaticMarkup(<LinkTabs tabs={tabs} label="Show" />);
     expect(html).toContain("rounded-full");
     expect(html).toContain("min-h-11");
-    // FINAL boards (12/12/2026): plain page tabs with a solid primary-blue active pill, no grey
-    // track around them, never turquoise.
-    expect(html).toContain("aria-[current=page]:bg-primary");
-    expect(html).toContain("aria-[current=page]:text-primary-foreground");
+    // Option A (owner, 12/12/2026): the selected tab is navy with white text; blue is kept for
+    // the main button. No grey track around them, never turquoise.
+    expect(html).toContain("aria-[current=page]:bg-ink");
+    expect(html).toContain("aria-[current=page]:text-ink-foreground");
+    expect(html).not.toContain("aria-[current=page]:bg-primary");
     expect(html).not.toContain("bg-accent");
     expect(html).not.toContain("bg-surface-muted inline-flex");
   });

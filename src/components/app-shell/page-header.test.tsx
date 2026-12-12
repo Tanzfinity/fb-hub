@@ -11,16 +11,19 @@ describe("PageHeader", () => {
     expect(html).toContain("sm:text-[30px]");
   });
 
-  it("sits in a white card with a blue left edge (FINAL boards)", () => {
+  it("sits in a plain white card with no coloured left edge (Option A)", () => {
     const html = renderToStaticMarkup(<PageHeader title="Today" />);
     expect(html).toMatch(/data-page-header-card[^>]*class="[^"]*bg-surface[^"]*shadow-card/);
-    expect(html).toContain("before:bg-[var(--page-accent,var(--primary))]");
+    expect(html).not.toContain("before:");
+    expect(html).not.toContain("page-accent");
     expect(html).toMatch(/<h1[^>]*font-bold/);
   });
 
-  it("shows an optional icon square in the page accent (area dashboards)", () => {
+  it("shows an optional grey icon square (area dashboards, Option A)", () => {
     const html = renderToStaticMarkup(<PageHeader title="Safety" icon={<svg data-x />} />);
-    expect(html).toMatch(/data-page-header-icon[^>]*class="[^"]*bg-\[var\(--page-accent/);
+    expect(html).toMatch(
+      /data-page-header-icon[^>]*class="[^"]*bg-neutral-tint[^"]*text-foreground/,
+    );
     expect(renderToStaticMarkup(<PageHeader title="Tasks" />)).not.toContain(
       "data-page-header-icon",
     );

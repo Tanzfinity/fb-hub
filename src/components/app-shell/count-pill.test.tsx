@@ -36,4 +36,13 @@ describe("CountPill", () => {
     expect(html).toContain("-top-1 -right-1");
     expect(html).toContain(">99+<");
   });
+
+  it("has a grey tone for the sub-menu tabs and a soft red one for late items (Option A)", () => {
+    const grey = renderToStaticMarkup(<CountPill count={4} tone="neutral" />);
+    expect(grey).toContain("bg-neutral-tint text-foreground");
+    expect(grey).not.toContain("danger");
+    const late = renderToStaticMarkup(<CountPill count={4} tone="late" />);
+    expect(late).toContain("bg-danger-tint text-danger");
+    expect(late).not.toContain("bg-danger-solid");
+  });
 });

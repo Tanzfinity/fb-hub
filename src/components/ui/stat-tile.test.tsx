@@ -45,18 +45,19 @@ describe("StatTile", () => {
     expect(html).toMatch(/<svg[^>]*aria-hidden="true"/);
   });
 
-  it("has a turquoise hero variant with a period label", () => {
+  it("draws the hero variant as a plain tile with a dark figure (Option A, owner 12/12/2026)", () => {
     const html = render(
       <StatTile icon={Users} label="Needs you now" value="4" variant="hero" period="Now" />,
     );
-    expect(html).toContain("bg-hero");
-    expect(html).toContain("text-hero-foreground");
-    expect(html).toContain("rounded-[20px]");
-    expect(html).not.toContain("text-white");
+    expect(html).not.toContain("bg-hero");
+    expect(html).not.toContain("text-hero-foreground");
+    expect(html).toContain("bg-neutral-tint");
+    expect(valueSlot(html)).toBe("4");
+    expect(html).toMatch(/data-slot="stat-value" class="[^"]*text-foreground/);
     expect(html).toContain("Now");
   });
 
-  it("gives the pill an opaque background on the hero tile", () => {
+  it("shows the pill on the hero tile as on any other (Option A)", () => {
     const html = render(
       <StatTile
         icon={Users}
@@ -66,7 +67,7 @@ describe("StatTile", () => {
         pill={{ text: "Up", tone: "danger" }}
       />,
     );
-    expect(html).toMatch(/<span[^>]*bg-surface[^>]*>Up</);
+    expect(html).toMatch(/<span[^>]*bg-danger-tint[^>]*>Up</);
   });
 
   it("shows a period label on a plain tile", () => {
@@ -160,7 +161,7 @@ describe("StatTile missing-data states", () => {
     expect(html).not.toContain("Set up");
   });
 
-  it("the hero tile with notConnected has no digit in the value slot and a navy underlined link", () => {
+  it("the hero tile with notConnected has no digit in the value slot and an underlined link", () => {
     const html = render(
       <StatTile
         icon={Users}
@@ -173,7 +174,7 @@ describe("StatTile missing-data states", () => {
     );
     expect(valueSlot(html)).toBe("Not connected");
     expect(html).toContain("underline");
-    expect(html).not.toContain("text-accent-text");
+    expect(html).not.toContain("text-hero-foreground");
   });
 });
 

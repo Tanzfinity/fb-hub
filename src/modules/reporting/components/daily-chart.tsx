@@ -79,7 +79,7 @@ export function DailyChart({
                     <span className="bg-border block h-[2px] w-full" />
                   ) : (
                     <span
-                      className="bg-accent block w-full rounded-t-[4px]"
+                      className="bg-primary block w-full rounded-t-[4px]"
                       style={{ height: `${Math.max(pct ?? 0, 2)}%` }}
                     />
                   )}
