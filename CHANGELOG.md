@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Clock in setup: tablet link opens the right site (12/12/2026, owner reported)
+- The tablet link, the clock-in QR code and poster, and invite links were built from the `NEXT_PUBLIC_SITE_URL` setting, which can point at an old or local address. They now use the address the manager is on (`src/lib/site-origin.ts`, tested in `origin-from.test.ts`), with the setting only as a fallback. Email links are unchanged.
+
+## Rota: "All departments" pill (12/12/2026, owner asked)
+- The department pills start with "All departments". Any number of departments can be chosen (tap to add, tap again to remove), or just one.
+
 ## Oakmere demo: front of house is blue (12/12/2026, owner approved)
 - Migration `20261213004600_showcase_foh_blue`, applied to live: the showcase Front of house department and the demo builder now use blue, as on the FINAL-rota board.
 

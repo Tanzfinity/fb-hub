@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
+import { siteOrigin } from "@/lib/site-origin";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import QRCode from "qrcode";
 import { createClient } from "@/lib/supabase/server";
-import { publicEnv } from "@/lib/env";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
 import { PrintButton } from "@/modules/time/components/print-button";
@@ -31,7 +31,7 @@ export default async function PosterPage({
     .eq("location_id", current.id)
     .maybeSingle();
   if (!data || data.method !== "qr") notFound();
-  const svg = await QRCode.toString(`${publicEnv.NEXT_PUBLIC_SITE_URL}/clock/${data.qr_token}`, {
+  const svg = await QRCode.toString(`${await siteOrigin()}/clock/${data.qr_token}`, {
     type: "svg",
     margin: 1,
     errorCorrectionLevel: "M",

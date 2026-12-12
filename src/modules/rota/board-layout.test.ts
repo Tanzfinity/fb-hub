@@ -190,3 +190,17 @@ describe("FINAL-rota colours (owner, 12/12/2026)", () => {
     for (const m of ["breakfast", "lunch", "dinner"]) expect(board).toContain(`--meal-${m}-bg`);
   });
 });
+
+describe("Departments: all, several or one (owner, 12/12/2026)", () => {
+  it("starts the pills with an 'All departments' pill that links to dept=all", () => {
+    const pills = parts.slice(parts.indexOf("export async function DeptPills"));
+    expect(pills).toContain('tv("allDepartments")');
+    expect(pills).toContain('href("all")');
+    expect(pills).toMatch(/aria-current=\{filter\.all \? "true" : undefined\}/);
+  });
+  it("explains that several departments can be chosen", () => {
+    const msgs = read("src/messages/en-GB.json");
+    expect(msgs).toContain('"allDepartments": "All departments"');
+    expect(msgs).toContain("Choose one or more departments to show");
+  });
+});

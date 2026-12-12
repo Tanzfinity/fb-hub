@@ -1,10 +1,10 @@
 "use server";
 
+import { siteOrigin } from "@/lib/site-origin";
 import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
 import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
 import { londonLocalToIso } from "@/core/time";
-import { publicEnv } from "@/lib/env";
 import { weekBounds } from "@/modules/rota/week";
 import { breakMinutes } from "./attendance";
 import { breakEdit } from "./break-edit";
@@ -185,7 +185,7 @@ export async function createKioskLink(_: ActionResult, fd: FormData) {
     if (!id.success) return invalidInput();
     const { data, error } = await supabase.rpc("create_kiosk_link", { p_location: id.data });
     if (error) await throwDbError(error);
-    return { message: t("kioskCreated"), link: `${publicEnv.NEXT_PUBLIC_SITE_URL}/kiosk/${data}` };
+    return { message: t("kioskCreated"), link: `${await siteOrigin()}/kiosk/${data}` };
   });
 }
 

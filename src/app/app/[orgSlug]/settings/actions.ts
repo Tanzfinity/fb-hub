@@ -1,4 +1,5 @@
 "use server";
+import { siteOrigin } from "@/lib/site-origin";
 import { defaultColourForKind, isDepartmentColour } from "@/core/department-colours";
 
 import { createHash, randomBytes } from "node:crypto";
@@ -8,7 +9,6 @@ import { getTranslations } from "next-intl/server";
 import type { PostgrestError } from "@supabase/supabase-js";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { publicEnv } from "@/lib/env";
 import { slugify } from "@/lib/utils";
 import type { ActionResult } from "@/core/action-result";
 import { ForbiddenError, isPermissionKey, type PermissionKey } from "@/core/permissions";
@@ -310,7 +310,7 @@ export async function inviteMember(_: ActionResult, fd: FormData) {
 
     return {
       message: t("people.invited", { email }),
-      link: `${publicEnv.NEXT_PUBLIC_SITE_URL}/invite/${token}`,
+      link: `${await siteOrigin()}/invite/${token}`,
     };
   });
 }

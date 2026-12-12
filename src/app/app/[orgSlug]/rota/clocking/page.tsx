@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { siteOrigin } from "@/lib/site-origin";
 import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -13,7 +14,6 @@ import { CheckboxTile } from "@/components/ui/checkbox-tile";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
-import { publicEnv } from "@/lib/env";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
 import { formatDateTime } from "@/core/time";
@@ -55,7 +55,7 @@ export default async function ClockingSetupPage({
     .eq("location_id", current.id)
     .maybeSingle();
   const method = settings?.method ?? "qr";
-  const qrUrl = settings ? `${publicEnv.NEXT_PUBLIC_SITE_URL}/clock/${settings.qr_token}` : null;
+  const qrUrl = settings ? `${await siteOrigin()}/clock/${settings.qr_token}` : null;
   const qrSvg =
     qrUrl && method === "qr"
       ? await QRCode.toString(qrUrl, { type: "svg", margin: 1, errorCorrectionLevel: "M" })

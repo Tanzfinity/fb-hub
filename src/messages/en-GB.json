@@ -3651,7 +3651,8 @@
       "moreOpen": "Open and share",
       "moreWeek": "This week",
       "departmentsLabel": "Departments",
-      "pillsHint": "Tap a department to show only its shifts · colours are set in Settings",
+      "allDepartments": "All departments",
+      "pillsHint": "Choose one or more departments to show · tap again to remove · colours are set in Settings",
       "weekLine": "Week of {date}"
     },
     "print": {

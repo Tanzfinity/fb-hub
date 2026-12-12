@@ -185,8 +185,9 @@ export async function RotaMoreLinks({
 }
 
 /**
- * One pill per department, in its own colour. Tapping a pill shows only that department; tapping
- * more adds them, and tapping a chosen one again takes it away (the existing `dept` filter).
+ * "All departments", then one pill per department in its own colour. Tapping a pill shows only
+ * that department; tapping more adds them (any number), tapping a chosen one again takes it away,
+ * and "All departments" shows everyone again (the existing `dept` filter).
  */
 export async function DeptPills({
   departments,
@@ -208,6 +209,16 @@ export async function DeptPills({
         >
           {tv("departmentsLabel")}
         </span>
+        <Link
+          href={href("all")}
+          aria-current={filter.all ? "true" : undefined}
+          className={cn(
+            "bg-surface border-border text-foreground hover:bg-surface-muted flex h-11 items-center rounded-full border px-3.5 text-sm font-medium sm:h-8",
+            filter.all && "border-primary bg-primary/8 ring-primary font-semibold ring-1",
+          )}
+        >
+          {tv("allDepartments")}
+        </Link>
         {pills.map((d) => {
           const on = d.id === "none" ? !filter.all && filter.none : filter.ids.includes(d.id);
           return (
