@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Rota Stage A: page head, grid and tools bar like the FINAL-rota board (12/12/2026, owner approved plan; waiting for review)
+
+- Page head: the title "Rota", then one line (week, site, status), with Previous, Next, Build week, Publish, Print and More along the top. On phones these are a two-column grid. Print is its own button, as the owner asked.
+- More menu: View (Week, Day, 2 weeks, Month, This week), Arrange (Group by, Sort), Open and share (Clock in, My shifts, CSV, XLSX), and for managers This week (Record leave, Revert, Lock, Full screen). Every tool is still reachable; a test checks each one.
+- Department pills replace the colour list. Tapping one shows only that department's shifts (the same `dept` filter as before). There is also a "No department" pill.
+- Badges: Working Time warnings and "N changes to publish". The badge opens publishing.
+- Grid: a "Team" column, short day headings, an Hours column (hours and "of contract"), group rows reading "FRONT OF HOUSE · 6 PEOPLE · 123 H", and a grey "Day off" chip. Shift boxes show the time only, and clicking one opens its menu, with Edit inside. Dragging still works.
+- Under the grid, a tools bar holds the Grid/Stats toggle, Spotlight, Key, Totals and filters, Planning tools, Add a shift and Templates.
+- Default grouping is now by department; Group by person is still in More. Phones keep their day cards.
+- No database, permission or data-loading change. Checks: format, lint, typecheck, 2,657 tests and the build pass. In the browser: axe 0 and no sideways scroll at 1440 light/dark, at 360 and on the day view. Print emulation is unchanged.
+
 ## Design rollout, Task 5: the rota look (12/12/2026, waiting for the owner's review)
 
 - Design only: no behaviour, data, link or permission changed. Each business keeps its own department colours; no default colour changed.

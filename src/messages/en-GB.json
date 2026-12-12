@@ -3641,7 +3641,18 @@
         "cancel": "Cancel",
         "check": "Check and save"
       },
-      "agendaAdd": "Add shift"
+      "agendaAdd": "Add shift",
+      "previous": "Previous",
+      "next": "Next",
+      "printShort": "Print",
+      "more": "More",
+      "moreView": "View",
+      "moreArrange": "Arrange",
+      "moreOpen": "Open and share",
+      "moreWeek": "This week",
+      "departmentsLabel": "Departments",
+      "pillsHint": "Tap a department to show only its shifts · colours are set in Settings",
+      "weekLine": "Week of {date}"
     },
     "print": {
       "title": "Print the rota",
@@ -4098,7 +4109,18 @@
         "publishedNote": "Everyone on this week's rota can see their shifts",
         "emptyNote": "No shifts this week yet",
         "link": "Go to the publish button"
-      }
+      },
+      "team": "Team",
+      "hoursColumn": "Hours",
+      "groupLine": "{name} · {people, plural, one {# person} other {# people}} · {hours} h",
+      "hoursCell": "{n}h",
+      "hoursOfShort": "of {of}h",
+      "changesBadge": "{n, plural, one {# change} other {# changes}} to publish",
+      "warningsBadgeHint": "Look for the warning marks on the rota.",
+      "planningTools": "Planning tools",
+      "totals": "Totals and filters",
+      "toolsBar": "Rota tools",
+      "templatesLink": "Templates"
     },
     "history": {
       "title": "Rota history",

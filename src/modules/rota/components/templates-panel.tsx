@@ -21,7 +21,10 @@ export async function TemplatesPanel({
 }) {
   const t = await getTranslations("rota.templates");
   return (
-    <details className="bg-surface shadow-card rounded-[20px] border border-(--card-edge)">
+    <details
+      id="templates"
+      className="bg-surface shadow-card scroll-mt-24 rounded-[20px] border border-(--card-edge)"
+    >
       <summary className="flex cursor-pointer items-center gap-2 p-4 font-semibold">
         <LayoutTemplate className="size-4" aria-hidden />
         {t("title")}

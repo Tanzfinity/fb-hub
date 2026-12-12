@@ -47,8 +47,7 @@ async function addShift(
   const who = page.getByLabel("Who");
   const panel = page.locator("details").filter({ hasText: "Add a shift" });
   await expect(panel).toBeVisible();
-  if ((await panel.getAttribute("open")) === null)
-    await page.getByText("Add a shift", { exact: true }).click();
+  if ((await panel.getAttribute("open")) === null) await panel.locator("summary").click();
   await expect(who).toBeVisible();
   const option = who.locator("option").filter({ hasText: opts.who }).first();
   await who.selectOption((await option.getAttribute("value")) ?? "");

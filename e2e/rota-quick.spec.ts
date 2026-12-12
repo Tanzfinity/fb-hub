@@ -1,4 +1,11 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+
+/** Opens the rota's More menu (views, this week's actions, downloads). */
+const openMore = (page: Page) =>
+  page
+    .locator("summary")
+    .filter({ hasText: /^More$/ })
+    .click();
 import { grantAllModules } from "./support/grant-modules";
 
 /**
@@ -151,7 +158,7 @@ test("Rota board: drafts, drag to move or copy, save, publish and revert", async
     await page.getByRole("dialog").getByRole("button", { name: "Add shift" }).click();
     await reviewAndSave();
     await expect(chips(cellOf(samRow(), next))).toHaveCount(1);
-    await expect(cellOf(samRow(), next).getByText("Draft")).toBeVisible();
+    await expect(cellOf(samRow(), next).getByRole("button", { name: /Draft/ })).toBeVisible();
   });
 
   await test.step("a normal drag moves the shift; Discard puts it back", async () => {
@@ -189,7 +196,7 @@ test("Rota board: drafts, drag to move or copy, save, publish and revert", async
     // Move Sam's shift to Thursday with the shift menu (the keyboard and touch way).
     const thu = plusDays(next, 3);
     await cellOf(samRow(), next)
-      .getByRole("button", { name: "Shift options, 10:00–18:00" })
+      .getByRole("button", { name: /^10:00–18:00/ })
       .click();
     const menu = page.getByRole("dialog");
     await menu.getByLabel("Day", { exact: true }).selectOption({ index: 3 });
@@ -211,6 +218,7 @@ test("Rota board: drafts, drag to move or copy, save, publish and revert", async
   });
 
   await test.step("revert unpublished edits puts the published version back", async () => {
+    await openMore(page);
     await page.getByRole("button", { name: "Revert unpublished edits" }).click();
     await expect(chips(cellOf(samRow(), next))).toHaveCount(1);
     await expect(page.getByText("Changed", { exact: true })).toHaveCount(0);
@@ -243,13 +251,16 @@ test("Rota board: drafts, drag to move or copy, save, publish and revert", async
     await expect(page.getByText("Week plan saved.")).toBeVisible();
     await page.goto(`/app/${slug}/rota?week=${next}`);
     await expect(page.getByText(/Forecast 80 covers/).first()).toBeVisible();
+    await openMore(page);
     await page.getByRole("button", { name: "Lock week" }).click();
     await expect(
       page.getByText("This week is locked, so it cannot be changed.", { exact: false }),
     ).toBeVisible();
-    await expect(page.getByRole("button", { name: "Unlock week" })).toBeVisible();
     if (shots) await page.screenshot({ path: `${shots}/rota-locked.png` });
+    await openMore(page);
     await page.getByRole("button", { name: "Unlock week" }).click();
+    await expect(page.getByText("This week is locked", { exact: false })).toHaveCount(0);
+    await openMore(page);
     await expect(page.getByRole("button", { name: "Lock week" })).toBeVisible();
   });
 

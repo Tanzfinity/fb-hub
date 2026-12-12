@@ -48,8 +48,7 @@ async function addShift(
   const who = page.getByLabel("Who");
   const panel = page.locator("details").filter({ hasText: "Add a shift" });
   await expect(panel).toBeVisible();
-  if ((await panel.getAttribute("open")) === null)
-    await page.getByText("Add a shift", { exact: true }).click();
+  if ((await panel.getAttribute("open")) === null) await panel.locator("summary").click();
   await expect(who).toBeVisible();
   const option = who.locator("option").filter({ hasText: opts.who }).first();
   await who.selectOption((await option.getAttribute("value")) ?? "");
@@ -208,7 +207,7 @@ test("Stage H1b: rota planning, templates, swaps and leave balance", async ({ br
   });
 
   await test.step("save the week as a template and use it the following week", async () => {
-    await page.getByText("Templates", { exact: true }).click();
+    await page.locator("#templates > summary").click();
     await page.getByLabel("Save this week as a template").fill("Standard week");
     await page.getByRole("button", { name: "Save template" }).click();
     await expect(page.getByText(/Template saved with 2 shifts/)).toBeVisible();

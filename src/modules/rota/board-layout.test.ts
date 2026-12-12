@@ -1,0 +1,98 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import messages from "@/messages/en-GB.json";
+
+/**
+ * The rota laid out like the FINAL-rota board (plan 2026-12-12-rota-board-match, Stage A).
+ * These read the sources: the board is a large client component that needs a live session.
+ */
+const read = (p: string) => readFileSync(p, "utf8");
+const page = read("src/app/app/[orgSlug]/rota/page.tsx");
+const board = read("src/modules/rota/components/rota-board.tsx");
+const parts = read("src/modules/rota/components/view-toolbar.tsx");
+const head = read("src/modules/rota/components/rota-head.tsx");
+const css = read("src/app/globals.css");
+const all = page + board + parts + head;
+
+describe("page head", () => {
+  it("has its own h1 title and the week line", () => {
+    expect(head).toContain("<h1");
+    expect(page).toContain("rotaHeadLine(");
+  });
+  it("department pills are links that set the existing dept parameter", () => {
+    expect(parts).toContain("pillParam(");
+    expect(parts).toMatch(/aria-current=\{[^}]*\}/);
+    expect(parts).toContain("dept:");
+  });
+  it("Build week and Publish are only for people who can manage the rota", () => {
+    expect(board).toMatch(/const planActions =\s*manager && pub \?/);
+    expect(board).toMatch(/planActions[\s\S]{0,400}tb\("build"\)/);
+  });
+  it("groups by department unless the address says otherwise", () => {
+    expect(page).toMatch(/: "department";/);
+  });
+  it("Print sits in the head, with its own button", () => {
+    expect(parts).toMatch(/export (async )?function PrintButton/);
+  });
+});
+
+describe("grid", () => {
+  it("the header row is pale blue on screen only", () => {
+    expect(board).toContain("rota-head-row");
+    const start = css.indexOf("@media screen {\n  .dept-ink");
+    const block = css.slice(start, css.indexOf("\n}\n", start));
+    expect(start).toBeGreaterThan(-1);
+    expect(block).toContain(".rota-head-row");
+  });
+  it("a shift box shows the time and names the job and department for screen readers", () => {
+    expect(board).toContain("shiftName(");
+    expect(board).toMatch(/trigger=\{/);
+  });
+  it("a department row reads NAME · N PEOPLE · H H", () => {
+    expect(board).toMatch(/tb\(\s*"groupLine"/);
+    expect(messages.rota.board.groupLine).toBe(
+      "{name} · {people, plural, one {# person} other {# people}} · {hours} h",
+    );
+  });
+  it("has an Hours column from the week hours", () => {
+    expect(board).toContain('tb("hoursColumn")');
+    expect(board).toMatch(/rota-hours/);
+  });
+  it("print keeps the old group row look", () => {
+    expect(board).toContain("print:font-semibold print:tracking-normal print:normal-case");
+  });
+});
+
+describe("every tool from today's page is still reachable", () => {
+  const keys = [
+    'tb("build")',
+    'tb("publishButton"',
+    'tb("recordLeave")',
+    'tb("revert")',
+    'tb("lock.lock")',
+    'tb("fullScreen")',
+    'tb("spotlight.label")',
+    "tb(`mode.${m}`)",
+    'tb("key.title")',
+    'tb("stats.title")',
+    't("tools.planning")',
+    't("tools.weekPlan")',
+    't("board.history.open")',
+    't("tools.leave")',
+    't("people.open")',
+    't("tools.timesheets")',
+    't("tools.csv")',
+    't("tools.xlsx")',
+    't("clockIn")',
+    't("myShifts")',
+    't("addShift")',
+    'tv("fortnight")',
+    'tv("month")',
+    'tv("group")',
+    'tv("sort")',
+    'tv("print")',
+  ];
+  it.each(keys)("%s", (k) => {
+    expect(all).toContain(k);
+  });
+});

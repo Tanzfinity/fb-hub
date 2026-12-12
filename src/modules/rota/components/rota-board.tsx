@@ -1,7 +1,5 @@
 "use client";
 
-import { HeroCard } from "@/components/ui/hero-card";
-import { publishState } from "@/core/hero-figures";
 import {
   Fragment,
   memo,
@@ -13,19 +11,20 @@ import {
   useSyncExternalStore,
   useTransition,
 } from "react";
-import Link from "@/components/ui/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   BarChart3,
-  ChevronRight,
   Crosshair,
+  GraduationCap,
   Hammer,
   LayoutGrid,
+  LayoutTemplate,
   Lock,
   LockOpen,
   Maximize2,
   Plane,
+  Plus,
   Minimize2,
   MessageSquare,
   RotateCcw,
@@ -59,6 +58,9 @@ import { deleteLeave } from "../leave-window-actions";
 import { ReviewDialog } from "./review-dialog";
 import { AddPersonMenu, PersonMenu } from "./person-menu";
 import { BuildDialog } from "./build-dialog";
+import { MoreMenu, MoreSection, moreItem } from "./more-menu";
+import { RotaHead } from "./rota-head";
+import { groupLine, shiftName } from "../head";
 import { revertRotaWeek } from "../board-actions";
 import { setWeekLock } from "../calendar-actions";
 
@@ -85,7 +87,13 @@ export type BoardPerson = {
   tagIds: string[];
   defaultDepartment: string | null;
 };
-export type BoardDay = { date: string; label: string; long: string };
+export type BoardDay = {
+  date: string;
+  label: string;
+  long: string;
+  /** The column heading ("Mon 14"); the label when not given. */
+  short?: string;
+};
 
 export type RotaBoardProps = {
   orgSlug: string;
@@ -158,6 +166,21 @@ export type RotaBoardProps = {
   tools?: React.ReactNode;
   /** What publishing would announce: new drafts, changed shifts and removals. */
   publish?: { drafts: number; changed: number; removed: number; published: number };
+  /**
+   * The page head (FINAL-rota board): title, week line and the server-rendered week buttons,
+   * Print, More menu links, department pills, badges (Working Time warnings) and notes.
+   */
+  head?: {
+    title: string;
+    line: React.ReactNode;
+    nav: React.ReactNode;
+    print: React.ReactNode;
+    more: React.ReactNode;
+    moreLabel: string;
+    departments: React.ReactNode;
+    badges?: React.ReactNode;
+    notes?: React.ReactNode;
+  };
 };
 
 const hhmm = (iso: string) => isoToLondonLocal(iso).slice(11, 16);
@@ -593,63 +616,50 @@ export function RotaBoard(props: RotaBoardProps) {
     const label = `${hhmm(s.startsAt)}–${hhmm(s.endsAt)}`;
     const unsaved = draft.touched.has(s.id) || isNewId(s.id);
     const warnings = unsaved ? [] : (props.shiftWarnings[s.id] ?? []);
+    const state = unsaved
+      ? tb("unsaved")
+      : s.status === "draft"
+        ? t("draft")
+        : s.changed
+          ? tb("changed")
+          : null;
+    // The box shows the time only (FINAL-rota board); the job, department, state and any
+    // warnings are in its title and its accessible name.
+    const name = shiftName(label, [
+      s.roleLabel,
+      s.departmentId ? deptName.get(s.departmentId) : null,
+      state,
+      s.isTraining ? t("training.badge") : null,
+      ...warnings,
+    ]);
     const body = (
-      <>
-        <span className="block font-semibold whitespace-nowrap tabular-nums">{label}</span>
-        {s.roleLabel || s.departmentId ? (
-          <span className="text-muted-foreground block truncate text-[11px] leading-tight">
-            {[s.roleLabel, s.departmentId ? deptName.get(s.departmentId) : null]
-              .filter(Boolean)
-              .join(" · ")}
-          </span>
-        ) : null}
-        {s.status === "draft" || s.changed || unsaved || s.isTraining || warnings.length ? (
-          <span className="mt-0.5 flex flex-wrap gap-1">
-            {unsaved ? (
-              <Badge tone="accent" className="px-1 py-0 text-[10px]">
-                {tb("unsaved")}
-              </Badge>
-            ) : s.status === "draft" ? (
-              <Badge tone="neutral" className="px-1 py-0 text-[10px]">
-                {t("draft")}
-              </Badge>
-            ) : s.changed ? (
-              <Badge tone="warning" className="px-1 py-0 text-[10px]">
-                {tb("changed")}
-              </Badge>
-            ) : null}
-            {s.isTraining ? (
-              <Badge tone="info" className="px-1 py-0 text-[10px]">
-                {t("training.badge")}
-              </Badge>
-            ) : null}
-            {warnings.length ? (
-              <Badge tone="warning" className="px-1 py-0 text-[10px]" title={warnings.join("\n")}>
-                <TriangleAlert aria-hidden className="size-3" />
-                {warnings.length}
-                <span className="sr-only">{warnings.join(". ")}</span>
-              </Badge>
-            ) : null}
-          </span>
-        ) : null}
-      </>
+      <span className="flex items-center gap-1" aria-hidden>
+        <span className="font-bold whitespace-nowrap tabular-nums">{label}</span>
+        {s.isTraining ? <GraduationCap className="text-info size-3.5 shrink-0" /> : null}
+        {warnings.length ? <TriangleAlert className="text-warning size-3.5 shrink-0" /> : null}
+      </span>
     );
     const cls = cn(
-      "dept-tint dept-edge border-border block rounded-md border px-1.5 py-1 text-xs",
+      "dept-tint dept-edge border-border block rounded-md border px-2 py-1.5 text-xs",
       deptClass(s.departmentId ? colourOf.get(s.departmentId) : null),
       s.status === "draft" && "border-dashed",
       s.changed && "ring-warning ring-1",
       unsaved && "ring-accent ring-2",
       spotKind && (shiftLit(s) ? "ring-primary ring-2" : "opacity-30"),
     );
-    if (!editable) return <div className={cls}>{body}</div>;
+    if (!editable)
+      return (
+        <div className={cls} title={name}>
+          {body}
+          <span className="sr-only">{name}</span>
+        </div>
+      );
     return (
       <div
         className="rota-chip"
         data-shift={s.id}
         onPointerDown={(e) => {
           if (e.button !== 0 || pending.current) return;
-          if ((e.target as HTMLElement).closest("button")) return;
           const touch = e.pointerType === "touch";
           pending.current = {
             id: s.id,
@@ -661,23 +671,7 @@ export function RotaBoard(props: RotaBoardProps) {
           };
         }}
       >
-        {isNewId(s.id) ? (
-          <div className={cn(cls, "cursor-grab pr-7")}>{body}</div>
-        ) : (
-          <Link
-            href={`${props.shiftHref}/${s.id}?week=${props.week}`}
-            // Not prefetched: a big rota has hundreds of these.
-            prefetch={false}
-            draggable={false}
-            onClick={(e) => {
-              if (justDragged.current) e.preventDefault();
-              else if (dirty && !confirm(tb("leaveConfirm"))) e.preventDefault();
-            }}
-            className={cn(cls, "hover:bg-surface-muted cursor-grab pr-7")}
-          >
-            {body}
-          </Link>
-        )}
+        {/* The box is the button: a click, tap, Enter or Space opens the shift menu. */}
         <ShiftMenu
           shiftId={s.id}
           date={shiftDate(s)}
@@ -687,6 +681,13 @@ export function RotaBoard(props: RotaBoardProps) {
           days={dayOptions}
           editHref={isNewId(s.id) || dirty ? null : `${props.shiftHref}/${s.id}?week=${props.week}`}
           onDraft={push}
+          trigger={body}
+          triggerLabel={name}
+          triggerClassName={cn(
+            cls,
+            "text-foreground hover:text-foreground h-auto w-full cursor-grab justify-start print:block",
+          )}
+          canOpen={() => !justDragged.current}
         />
       </div>
     );
@@ -739,9 +740,9 @@ export function RotaBoard(props: RotaBoardProps) {
       >
         <div className="flex flex-col gap-1">
           {off ? (
-            <Badge tone="neutral" className="w-full justify-center text-[11px]">
+            <span className="bg-surface-muted text-muted-foreground block rounded-md px-2 py-1.5 text-xs font-medium">
               {t("quick.dayOff")}
-            </Badge>
+            </span>
           ) : null}
           {mine.length > 1 ? (
             <Badge tone="accent" className="self-start text-[10px]">
@@ -867,84 +868,72 @@ export function RotaBoard(props: RotaBoardProps) {
   const personHeader = (p: BoardPerson) => {
     const hours = round(hoursByPerson.get(p.membershipId) ?? 0);
     const of = Number(p.contracted ?? 0);
-    const pct = of ? Math.min(100, (hours / of) * 100) : 0;
-    const over = of > 0 && hours > of;
     const warn = props.personWarnings[p.membershipId] ?? [];
+    const tags = p.tagIds.map((id) => tagName.get(id)?.name).filter((x): x is string => !!x);
+    // Name and job on the board; hours, tags and warnings in the title (hours also in the
+    // Hours column, warnings also as the mark beside the name).
+    const extra = [
+      of ? t("hoursOf", { n: hours, of }) : t("hours", { n: hours }),
+      ...tags,
+      ...warn,
+    ].join("\n");
     return (
       <th
         scope="row"
+        title={extra}
         className={cn(
-          "border-border bg-surface sticky left-0 z-10 w-44 min-w-44 border-r border-b p-2 text-left align-top font-normal",
+          deptClass(colourOf.get(p.group) ?? null),
+          "border-border bg-surface dept-edge sticky left-0 z-10 w-48 min-w-48 border-r border-b p-2 pl-3 text-left align-middle font-normal",
           p.isSelf && "bg-accent/5",
           spotKind && !personLit(p) && "text-muted-foreground",
         )}
       >
-        {editable ? (
-          <PersonMenu
-            name={p.name}
-            shiftCount={draft.shifts.filter((s) => s.membershipId === p.membershipId).length}
-            candidates={() => latest.current?.swap(p) ?? []}
-            onPick={(to) => latest.current?.swapTo(p, to)}
-          />
-        ) : (
-          <span className="block truncate text-sm font-semibold">{p.name}</span>
-        )}
-        {p.role ? (
-          <span className="text-muted-foreground block truncate text-[11px]">{p.role}</span>
-        ) : null}
-        {p.tagIds.length ? (
-          <span className="mt-0.5 flex flex-wrap gap-1">
-            {p.tagIds.map((id) => {
-              const tag = tagName.get(id);
-              return tag ? (
-                <span
-                  key={id}
-                  className={cn(
-                    deptClass(tag.colour),
-                    "dept-tint border-border rounded-full border px-1.5 text-[10px] leading-4",
-                  )}
-                >
-                  {tag.name}
-                </span>
-              ) : null;
-            })}
-          </span>
-        ) : null}
-        <span className="mt-1 flex items-center gap-1.5">
-          {of ? (
-            <span
-              className="bg-surface-muted relative h-1.5 flex-1 overflow-hidden rounded-full"
-              aria-hidden
-            >
-              <span
-                className={cn(
-                  "absolute inset-y-0 left-0 rounded-full",
-                  over ? "bg-warning" : hours >= of ? "bg-success" : "bg-primary",
-                )}
-                style={{ width: `${pct}%` }}
-              />
+        <span className="flex min-w-0 items-center gap-1">
+          {editable ? (
+            <PersonMenu
+              name={p.name}
+              shiftCount={draft.shifts.filter((s) => s.membershipId === p.membershipId).length}
+              candidates={() => latest.current?.swap(p) ?? []}
+              onPick={(to) => latest.current?.swapTo(p, to)}
+            />
+          ) : (
+            <span className="block truncate text-sm font-bold">{p.name}</span>
+          )}
+          {warn.length ? (
+            <span className="text-warning shrink-0" title={warn.join("\n")}>
+              <TriangleAlert className="size-3.5" aria-hidden />
+              <span className="sr-only">{warn.join(". ")}</span>
             </span>
           ) : null}
-          <span
-            className={cn(
-              "text-[11px] tabular-nums",
-              over ? "text-warning font-semibold" : "text-muted-foreground",
-            )}
-          >
-            {of ? t("hoursOf", { n: hours, of }) : t("hours", { n: hours })}
-          </span>
         </span>
-        {warn.length ? (
-          <span
-            className="text-warning mt-1 flex items-start gap-1 text-[11px]"
-            title={warn.join("\n")}
-          >
-            <TriangleAlert className="mt-0.5 size-3 shrink-0" aria-hidden />
-            {warn[0]}
-            {warn.length > 1 ? ` +${warn.length - 1}` : ""}
+        {p.role ? (
+          <span className="text-muted-foreground block truncate text-xs">{p.role}</span>
+        ) : null}
+        {tags.length ? <span className="sr-only">{tags.join(", ")}</span> : null}
+      </th>
+    );
+  };
+
+  /** The person's week hours (the Hours column), with their contract when known. */
+  const hoursCell = (p: BoardPerson) => {
+    const hours = round(hoursByPerson.get(p.membershipId) ?? 0);
+    const of = Number(p.contracted ?? 0);
+    return (
+      <td className="rota-hours border-border border-b p-2 align-middle">
+        <span
+          className={cn(
+            "block text-sm font-bold tabular-nums",
+            of > 0 && hours > of && "text-warning",
+          )}
+        >
+          {tb("hoursCell", { n: hours })}
+        </span>
+        {of ? (
+          <span className="text-muted-foreground block text-[11px] tabular-nums">
+            {tb("hoursOfShort", { of })}
           </span>
         ) : null}
-      </th>
+      </td>
     );
   };
 
@@ -1039,6 +1028,7 @@ export function RotaBoard(props: RotaBoardProps) {
           </div>
         </td>
       ))}
+      <td className="border-border border-b" />
     </tr>
   );
 
@@ -1238,270 +1228,189 @@ export function RotaBoard(props: RotaBoardProps) {
 
   const pub = props.publish;
   const toPublish = pub ? pub.drafts + pub.changed + pub.removed : 0;
-  const hero = pub ? publishState(pub) : null;
-  const weekState = !pub
-    ? null
-    : toPublish === 0
-      ? pub.published
-        ? "published"
-        : "empty"
-      : pub.published + pub.changed > 0 || pub.removed > 0
-        ? "changed"
-        : "draft";
+  const revert = () => {
+    if (!pub || !confirm(tb("revertConfirm", pub))) return;
+    startRevert(async () => {
+      const r = await revertRotaWeek({
+        orgSlug: props.orgSlug,
+        locationId: props.locationId,
+        week: props.week,
+      });
+      if (r.message) notice?.(r.message);
+      router.refresh();
+    });
+  };
+  const toggleLock = () => {
+    if (!confirm(props.locked ? tb("lock.unlockConfirm") : tb("lock.lockConfirm"))) return;
+    startLock(async () => {
+      const r = await setWeekLock({
+        orgSlug: props.orgSlug,
+        locationId: props.locationId,
+        week: props.week,
+        lock: !props.locked,
+      });
+      if (r.message) notice?.(r.message);
+      router.refresh();
+    });
+  };
+  /** Opens a panel under the board (Add a shift, Templates) from the tools bar. */
+  const openPanel = (id: string) => {
+    const el = document.getElementById(id);
+    if (el instanceof HTMLDetailsElement) el.open = true;
+  };
+
+  // The week's main actions, beside Previous and Next (rota managers only).
+  const planActions =
+    manager && pub ? (
+      <>
+        {editable ? (
+          <Button
+            size="sm"
+            variant="accent"
+            className="h-11 [--tint:var(--primary)] sm:h-9"
+            onClick={() => setBuilding(true)}
+          >
+            <Hammer aria-hidden />
+            {tb("build")}
+          </Button>
+        ) : null}
+        <Button
+          size="sm"
+          variant="ink"
+          className="h-11 sm:h-9"
+          disabled={dirty || toPublish === 0 || props.locked}
+          title={dirty ? tb("saveFirst") : undefined}
+          onClick={() => setPublishing(true)}
+        >
+          <Send aria-hidden />
+          {toPublish ? tb("publishButton", { n: toPublish }) : t("allPublished")}
+        </Button>
+      </>
+    ) : null;
+  // The rest of this week's actions, in the More menu.
+  const weekItems = manager ? (
+    <MoreSection title={t("view.moreWeek")}>
+      {editable && props.leaveTypes.length ? (
+        <button
+          type="button"
+          className={moreItem}
+          onClick={() =>
+            setLeaveFor({
+              date: days.some((d) => d.date === props.today) ? props.today : days[0].date,
+            })
+          }
+        >
+          <Plane aria-hidden />
+          {tb("recordLeave")}
+        </button>
+      ) : null}
+      {pub && toPublish > 0 ? (
+        <button
+          type="button"
+          className={moreItem}
+          disabled={dirty || reverting || props.locked}
+          title={dirty ? tb("saveFirst") : undefined}
+          onClick={revert}
+        >
+          <RotateCcw aria-hidden />
+          {tb("revert")}
+        </button>
+      ) : null}
+      {props.canLock ? (
+        <button
+          type="button"
+          className={moreItem}
+          disabled={dirty || locking}
+          title={dirty ? tb("saveFirst") : undefined}
+          onClick={toggleLock}
+        >
+          {props.locked ? <LockOpen aria-hidden /> : <Lock aria-hidden />}
+          {props.locked ? tb("lock.unlock") : tb("lock.lock")}
+        </button>
+      ) : null}
+      <button
+        type="button"
+        className={moreItem}
+        onClick={() => {
+          setMode("grid");
+          setFull(true);
+        }}
+      >
+        <Maximize2 aria-hidden />
+        {tb("fullScreen")}
+      </button>
+    </MoreSection>
+  ) : null;
+  const keyItems = (
+    <>
+      {legend.map(([cls, label]) => (
+        <span key={label} className="flex items-center gap-1.5">
+          <span className={cn("inline-block size-3.5 shrink-0 rounded-sm", cls)} aria-hidden />
+          {label}
+        </span>
+      ))}
+      {props.departments.map((d) => (
+        <span key={d.id} className={cn(deptClass(d.colour), "flex items-center gap-1.5")}>
+          <span className="dept-swatch inline-block size-3 shrink-0 rounded-full" aria-hidden />
+          <span className="dept-ink font-medium print:font-normal">{d.name}</span>
+        </span>
+      ))}
+    </>
+  );
+  const barLink =
+    "text-primary flex min-h-11 items-center gap-1.5 text-sm font-semibold hover:underline sm:min-h-9 [&_svg]:size-4";
 
   return (
-    <div className="flex flex-col gap-3">
-      {manager && pub && hero ? (
-        <HeroCard
-          title={tb(`hero.${hero.state}`)}
-          value={hero.count}
-          unit={tb("hero.unit", { count: hero.count })}
-          note={hero.count ? tb("publishSummary", pub) : undefined}
-          zeroNote={hero.state === "published" ? tb("hero.publishedNote") : tb("hero.emptyNote")}
-          href="#publish"
-          linkLabel={tb("hero.link")}
-          className="max-w-xl"
+    <div className="flex flex-col gap-4">
+      {props.head ? (
+        <RotaHead
+          title={props.head.title}
+          line={props.head.line}
+          actions={
+            <>
+              {props.head.nav}
+              {planActions}
+              {props.head.print}
+              <MoreMenu label={props.head.moreLabel}>
+                {weekItems}
+                {props.head.more}
+              </MoreMenu>
+            </>
+          }
+          departments={props.head.departments}
         />
       ) : null}
-      {manager && pub ? (
-        <div id="publish" className="flex scroll-mt-24 flex-wrap items-center gap-2">
-          {weekState === "published" ? (
-            <Badge tone="success">{tb("state.published")}</Badge>
-          ) : weekState === "changed" ? (
-            <Badge tone="warning">{tb("state.changed")}</Badge>
-          ) : weekState === "draft" ? (
-            <Badge tone="neutral">{tb("state.draft")}</Badge>
+      {props.head?.badges || (manager && pub && (toPublish > 0 || props.locked)) ? (
+        <div className="flex flex-wrap items-center gap-2 print:hidden">
+          {props.head?.badges}
+          {manager && pub && toPublish > 0 ? (
+            <button
+              type="button"
+              className="flex min-h-6 items-center rounded-full disabled:cursor-default"
+              disabled={dirty || props.locked}
+              onClick={() => setPublishing(true)}
+            >
+              <Badge tone="warning">{tb("changesBadge", { n: toPublish })}</Badge>
+            </button>
           ) : null}
-          {props.locked ? (
+          {manager && props.locked ? (
             <Badge tone="danger">
               <Lock className="size-3" aria-hidden />
               {tb("lock.locked")}
             </Badge>
           ) : null}
-          <span className="ml-auto flex flex-wrap gap-2">
-            {editable && props.leaveTypes.length ? (
-              <Button
-                size="sm"
-                className="h-11 sm:h-9"
-                variant="secondary"
-                onClick={() =>
-                  setLeaveFor({
-                    date: days.some((d) => d.date === props.today) ? props.today : days[0].date,
-                  })
-                }
-              >
-                <Plane aria-hidden />
-                {tb("recordLeave")}
-              </Button>
-            ) : null}
-            {editable ? (
-              <Button
-                size="sm"
-                className="h-11 sm:h-9"
-                variant="secondary"
-                onClick={() => setBuilding(true)}
-              >
-                <Hammer aria-hidden />
-                {tb("build")}
-              </Button>
-            ) : null}
-            {pub.changed + pub.removed + pub.drafts > 0 ? (
-              <Button
-                size="sm"
-                className="h-11 sm:h-9"
-                variant="secondary"
-                disabled={dirty || reverting || props.locked}
-                title={dirty ? tb("saveFirst") : undefined}
-                onClick={() => {
-                  if (!confirm(tb("revertConfirm", pub))) return;
-                  startRevert(async () => {
-                    const r = await revertRotaWeek({
-                      orgSlug: props.orgSlug,
-                      locationId: props.locationId,
-                      week: props.week,
-                    });
-                    if (r.message) notice?.(r.message);
-                    router.refresh();
-                  });
-                }}
-              >
-                <RotateCcw aria-hidden />
-                {tb("revert")}
-              </Button>
-            ) : null}
-            <Button
-              size="sm"
-              className="h-11 sm:h-9"
-              disabled={dirty || toPublish === 0 || props.locked}
-              title={dirty ? tb("saveFirst") : undefined}
-              onClick={() => setPublishing(true)}
-            >
-              <Send aria-hidden />
-              {toPublish ? tb("publishButton", { n: toPublish }) : t("allPublished")}
-            </Button>
-            {props.canLock ? (
-              <Button
-                size="sm"
-                className="h-11 sm:h-9"
-                variant="secondary"
-                disabled={dirty || locking}
-                title={dirty ? tb("saveFirst") : undefined}
-                onClick={() => {
-                  if (!confirm(props.locked ? tb("lock.unlockConfirm") : tb("lock.lockConfirm")))
-                    return;
-                  startLock(async () => {
-                    const r = await setWeekLock({
-                      orgSlug: props.orgSlug,
-                      locationId: props.locationId,
-                      week: props.week,
-                      lock: !props.locked,
-                    });
-                    if (r.message) notice?.(r.message);
-                    router.refresh();
-                  });
-                }}
-              >
-                {props.locked ? <LockOpen aria-hidden /> : <Lock aria-hidden />}
-                {props.locked ? tb("lock.unlock") : tb("lock.lock")}
-              </Button>
-            ) : null}
-          </span>
         </div>
       ) : null}
+      {props.head?.notes}
       {manager && props.locked ? (
         <p role="status" className="text-muted-foreground text-sm">
           {props.canLock ? tb("lock.noticeCanUnlock") : tb("lock.notice")}
         </p>
       ) : null}
-      <div
-        className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs"
-        aria-label={tb("key.title")}
-      >
-        <span className="text-muted-foreground font-semibold">{tb("key.title")}</span>
-        {legend.map(([cls, label]) => (
-          <span key={label} className="flex items-center gap-1.5">
-            <span className={cn("inline-block size-3.5 rounded-sm", cls)} aria-hidden />
-            {label}
-          </span>
-        ))}
-        {props.departments.map((d) => (
-          <span key={d.id} className={cn(deptClass(d.colour), "flex items-center gap-1.5")}>
-            <span className="dept-swatch inline-block size-3 rounded-full" aria-hidden />
-            <span className="dept-ink font-medium print:font-normal">{d.name}</span>
-          </span>
-        ))}
-        {editable ? <span className="text-muted-foreground">{tb("dragHint")}</span> : null}
+      {/* The key prints with the board; on screen it is in the tools bar. */}
+      <div className="hidden flex-wrap items-center gap-x-4 gap-y-1 text-xs print:flex" aria-hidden>
+        {keyItems}
       </div>
-
-      {manager ? (
-        <div className="flex flex-wrap items-end gap-3 print:hidden">
-          <div
-            className="border-border flex overflow-hidden rounded-md border"
-            role="group"
-            aria-label={tb("mode.label")}
-          >
-            {(
-              [
-                ["grid", LayoutGrid],
-                ["stats", BarChart3],
-              ] as const
-            ).map(([m, Icon]) => (
-              <button
-                key={m}
-                type="button"
-                aria-pressed={mode === m}
-                onClick={() => setMode(m)}
-                className={cn(
-                  "flex h-11 items-center gap-1.5 px-3 text-sm font-semibold sm:h-9",
-                  mode === m ? "bg-primary text-primary-foreground" : "hover:bg-surface-muted",
-                )}
-              >
-                <Icon className="size-4" aria-hidden />
-                {tb(`mode.${m}`)}
-              </button>
-            ))}
-          </div>
-          <Button
-            size="sm"
-            variant="secondary"
-            className="h-11 sm:h-9"
-            onClick={() => {
-              setMode("grid");
-              setFull(true);
-            }}
-          >
-            <Maximize2 aria-hidden />
-            {tb("fullScreen")}
-          </Button>
-          <div className="flex flex-col gap-1">
-            <label
-              htmlFor="rota-spotlight"
-              className="text-muted-foreground flex items-center gap-1 text-xs font-medium"
-            >
-              <Crosshair className="size-3.5" aria-hidden />
-              {tb("spotlight.label")}
-            </label>
-            <select
-              id="rota-spotlight"
-              value={spotlight}
-              onChange={(e) => setSpotlight(e.target.value)}
-              className="border-border bg-surface h-11 w-56 rounded-md border px-2 text-base sm:h-9 sm:text-sm"
-            >
-              <option value="">{tb("spotlight.none")}</option>
-              <optgroup label={tb("spotlight.people")}>
-                {people.map((p) => (
-                  <option key={p.membershipId} value={`person:${p.membershipId}`}>
-                    {p.name}
-                  </option>
-                ))}
-              </optgroup>
-              {roles.length ? (
-                <optgroup label={tb("spotlight.roles")}>
-                  {roles.map((r) => (
-                    <option key={r} value={`role:${r}`}>
-                      {r}
-                    </option>
-                  ))}
-                </optgroup>
-              ) : null}
-              {shiftGroups.length ? (
-                <optgroup label={tb("spotlight.groups")}>
-                  {shiftGroups.map((r) => (
-                    <option key={r} value={`group:${r}`}>
-                      {r}
-                    </option>
-                  ))}
-                </optgroup>
-              ) : null}
-              {props.departments.length ? (
-                <optgroup label={tb("spotlight.departments")}>
-                  {props.departments.map((d) => (
-                    <option key={d.id} value={`dept:${d.id}`}>
-                      {d.name}
-                    </option>
-                  ))}
-                </optgroup>
-              ) : null}
-              {props.tags.length ? (
-                <optgroup label={tb("spotlight.tags")}>
-                  {props.tags.map((x) => (
-                    <option key={x.id} value={`tag:${x.id}`}>
-                      {x.name}
-                    </option>
-                  ))}
-                </optgroup>
-              ) : null}
-            </select>
-          </div>
-          {spotlight ? (
-            <p role="status" className="text-muted-foreground pb-2 text-xs">
-              {tb("spotlight.count", {
-                n: draft.shifts.filter((x) => shiftLit(x)).length,
-              })}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
 
       <div
         className={cn(
@@ -1543,13 +1452,14 @@ export function RotaBoard(props: RotaBoardProps) {
             <table className="w-full min-w-[900px] table-fixed border-separate border-spacing-0 text-sm">
               <caption className="sr-only">{t("gridCaption")}</caption>
               <thead>
-                <tr>
+                <tr className="rota-head-row">
                   <th
                     scope="col"
-                    className="border-border bg-surface sticky top-0 left-0 z-30 w-44 border-r border-b p-2 text-left text-xs font-semibold"
+                    className="border-border bg-surface sticky top-0 left-0 z-30 w-48 border-r border-b p-2 pl-3 text-left text-sm font-bold"
                   >
-                    {t("person")}
-                    <span className="text-muted-foreground block font-normal">
+                    {tb("team")}
+                    <span className="sr-only">
+                      {" "}
                       {tb("peopleShown", { n: visiblePeople.length })}
                     </span>
                   </th>
@@ -1565,7 +1475,7 @@ export function RotaBoard(props: RotaBoardProps) {
                           d.date === props.today && "text-accent-text",
                         )}
                       >
-                        {d.label}
+                        <span className="block text-sm font-bold">{d.short ?? d.label}</span>
                         {props.bankHolidays[d.date] ? (
                           <Badge
                             tone="accent"
@@ -1590,6 +1500,12 @@ export function RotaBoard(props: RotaBoardProps) {
                       </th>
                     );
                   })}
+                  <th
+                    scope="col"
+                    className="border-border bg-surface sticky top-0 z-20 w-20 border-b p-2 text-left align-top text-sm font-bold"
+                  >
+                    {tb("hoursColumn")}
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -1606,6 +1522,7 @@ export function RotaBoard(props: RotaBoardProps) {
                         {props.coverCells?.[d.date]}
                       </td>
                     ))}
+                    <td className="border-border border-b" />
                   </tr>
                 ) : null}
                 {props.bands.length ? (
@@ -1630,9 +1547,11 @@ export function RotaBoard(props: RotaBoardProps) {
                         </ul>
                       </td>
                     ))}
+                    <td className="border-border border-b" />
                   </tr>
                 ) : null}
-                {manager || totals.open ? openRow : null}
+                {/* Shown when there are open shifts, and to planners (a shift dropped here is unassigned). */}
+                {editable || totals.open ? openRow : null}
                 {props.group === "stacked" ? (
                   <tr>
                     <th
@@ -1663,6 +1582,7 @@ export function RotaBoard(props: RotaBoardProps) {
                         </div>
                       </td>
                     ))}
+                    <td className="border-border border-b" />
                   </tr>
                 ) : (
                   groups.map((g) => (
@@ -1670,20 +1590,27 @@ export function RotaBoard(props: RotaBoardProps) {
                       {g.name ? (
                         <tr>
                           <th
-                            colSpan={days.length + 1}
+                            colSpan={days.length + 2}
                             scope="rowgroup"
                             className={cn(
                               deptClass(g.colour),
-                              "border-border bg-surface-muted/60 dept-band sticky left-0 border-b p-1.5 text-left",
+                              "border-border bg-surface-muted/60 dept-band sticky left-0 border-b p-2 pl-3 text-left",
                             )}
                           >
                             <span className="flex items-center gap-2 text-xs font-semibold">
-                              <span className="dept-swatch size-3 rounded-full" aria-hidden />
+                              <span className="dept-swatch size-2.5 rounded-sm" aria-hidden />
                               <span className="dept-ink font-bold tracking-wide uppercase print:font-semibold print:tracking-normal print:normal-case">
-                                {g.name}
-                              </span>
-                              <span className="text-muted-foreground font-normal">
-                                {t("view.peopleCount", { count: g.people.length })}
+                                {tb(
+                                  "groupLine",
+                                  groupLine(
+                                    g.name,
+                                    g.people.length,
+                                    g.people.reduce(
+                                      (n, p) => n + (hoursByPerson.get(p.membershipId) ?? 0),
+                                      0,
+                                    ),
+                                  ),
+                                )}
                               </span>
                             </span>
                           </th>
@@ -1700,6 +1627,7 @@ export function RotaBoard(props: RotaBoardProps) {
                               {days.map((d) => (
                                 <Fragment key={d.date}>{cell(p, d)}</Fragment>
                               ))}
+                              {hoursCell(p)}
                             </>
                           )}
                         />
@@ -1718,7 +1646,7 @@ export function RotaBoard(props: RotaBoardProps) {
                         onPick={addPerson}
                       />
                     </th>
-                    <td colSpan={days.length} className="border-border border-b" />
+                    <td colSpan={days.length + 1} className="border-border border-b" />
                   </tr>
                 ) : null}
               </tbody>
@@ -1786,167 +1714,271 @@ export function RotaBoard(props: RotaBoardProps) {
             })}
           </div>
         ) : null}
-
-        {/* Stats and tools */}
-        {manager ? (
-          <aside
-            className={cn(
-              "bg-surface shadow-card flex flex-col gap-3 rounded-[20px] border border-(--card-edge) p-3 text-sm lg:sticky",
-              // Below the top bar on the page; at the top of the full-screen board's own scroll.
-              full ? "lg:top-4" : "lg:top-[calc(var(--app-header-h)+1rem)]",
-              statsOpen ? "lg:w-72" : "lg:w-auto",
-            )}
-            aria-label={tb("stats.title")}
-          >
-            <button
-              type="button"
-              className="flex items-center gap-2 text-left font-semibold"
-              aria-expanded={statsOpen}
-              onClick={() => setStatsOpen((v) => !v)}
-            >
-              <BarChart3 className="size-4" aria-hidden />
-              <span className={cn(!statsOpen && "lg:sr-only")}>{tb("stats.title")}</span>
-              <ChevronRight
-                className={cn("ml-auto size-4 transition-transform", statsOpen && "rotate-90")}
-                aria-hidden
-              />
-            </button>
-            {statsOpen ? (
-              <>
-                <dl className="grid grid-cols-2 gap-2">
-                  {(
-                    [
-                      [
-                        t("totals.hours"),
-                        totals.target
-                          ? t("totals.ofTarget", { n: totals.hours, of: totals.target })
-                          : String(totals.hours),
-                      ],
-                      ...(props.hoursBudget !== null
-                        ? [
-                            [
-                              tb("stats.budget"),
-                              (() => {
-                                const v = variance(totals.hours, props.hoursBudget);
-                                return v === null
-                                  ? String(props.hoursBudget)
-                                  : tb(v > 0 ? "stats.budgetOver" : "stats.budgetUnder", {
-                                      budget: props.hoursBudget,
-                                      diff: Math.abs(v),
-                                    });
-                              })(),
-                            ],
-                          ]
-                        : []),
-                      [t("totals.shifts"), String(totals.shifts)],
-                      [t("totals.open"), String(totals.open)],
-                      [t("totals.people"), String(totals.people)],
-                      [t("totals.drafts"), String(totals.drafts)],
-                      [tb("stats.changed"), String(totals.changed)],
-                      ...(totals.training ? [[t("totals.training"), String(totals.training)]] : []),
-                    ] as [string, string][]
-                  ).map(([k, v]) => (
-                    <div key={k} className="flex flex-col">
-                      <dt className="text-muted-foreground text-xs">{k}</dt>
-                      <dd className="font-semibold tabular-nums">{v}</dd>
-                    </div>
-                  ))}
-                </dl>
-                {dirty ? (
-                  <p className="text-accent-text text-xs">{tb("stats.includesUnsaved")}</p>
-                ) : null}
-                {employmentTypes.length > 1 ? (
-                  <fieldset className="flex flex-col gap-1">
-                    <legend className="mb-1 text-xs font-semibold">{tb("stats.staffType")}</legend>
-                    {employmentTypes.map((x) => (
-                      <label key={x} className="flex items-center gap-2 text-xs">
-                        <input
-                          type="checkbox"
-                          className="accent-primary size-4"
-                          checked={types.has(x)}
-                          onChange={(e) =>
-                            setTypes((cur) => {
-                              const next = new Set(cur);
-                              if (e.target.checked) next.add(x);
-                              else next.delete(x);
-                              return next;
-                            })
-                          }
-                        />
-                        {props.employmentLabels[x] ?? x}
-                      </label>
-                    ))}
-                    {types.size ? (
-                      <button
-                        type="button"
-                        className="text-primary self-start text-xs font-semibold hover:underline"
-                        onClick={() => setTypes(new Set())}
-                      >
-                        {tb("stats.clearFilter")}
-                      </button>
-                    ) : null}
-                  </fieldset>
-                ) : null}
-                {props.tags.length ? (
-                  <fieldset className="flex flex-col gap-1">
-                    <legend className="mb-1 text-xs font-semibold">{tb("stats.tags")}</legend>
-                    {props.tags.map((x) => (
-                      <label key={x.id} className="flex items-center gap-2 text-xs">
-                        <input
-                          type="checkbox"
-                          className="accent-primary size-4"
-                          checked={tagFilter.has(x.id)}
-                          onChange={(e) =>
-                            setTagFilter((cur) => {
-                              const next = new Set(cur);
-                              if (e.target.checked) next.add(x.id);
-                              else next.delete(x.id);
-                              return next;
-                            })
-                          }
-                        />
-                        <span
-                          className={cn(
-                            deptClass(x.colour),
-                            "dept-swatch inline-block size-2.5 rounded-full",
-                          )}
-                          aria-hidden
-                        />
-                        {x.name}
-                      </label>
-                    ))}
-                    {tagFilter.size ? (
-                      <button
-                        type="button"
-                        className="text-primary self-start text-xs font-semibold hover:underline"
-                        onClick={() => setTagFilter(new Set())}
-                      >
-                        {tb("stats.clearFilter")}
-                      </button>
-                    ) : null}
-                  </fieldset>
-                ) : null}
-                {props.weekPlanHref ? (
-                  <a
-                    href={props.weekPlanHref}
-                    className="text-primary text-xs font-semibold hover:underline"
-                  >
-                    {tb("weekPlanLink")}
-                  </a>
-                ) : null}
-                {props.statsExtra}
-                {props.tools}
-              </>
-            ) : null}
-          </aside>
-        ) : null}
       </div>
 
-      {/* With the stats panel closed, the planning links stay in reach under the board. */}
-      {manager && !statsOpen && props.tools ? (
-        <div className="rota-tools-row bg-surface shadow-card rounded-[20px] border border-(--card-edge) px-3 py-2 text-sm">
-          {props.tools}
-        </div>
+      {/* The tools bar under the table (FINAL-rota board): nothing from before is lost. */}
+      <section
+        aria-label={tb("toolsBar")}
+        className="bg-surface shadow-card flex flex-wrap items-center gap-x-5 gap-y-2 rounded-[20px] border border-(--card-edge) px-3 py-2 text-sm print:hidden"
+      >
+        {manager ? (
+          <div
+            className="border-border flex overflow-hidden rounded-full border"
+            role="group"
+            aria-label={tb("mode.label")}
+          >
+            {(
+              [
+                ["grid", LayoutGrid],
+                ["stats", BarChart3],
+              ] as const
+            ).map(([m, Icon]) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={mode === m}
+                onClick={() => setMode(m)}
+                className={cn(
+                  "flex h-11 items-center gap-1.5 px-3 text-sm font-semibold sm:h-8",
+                  mode === m ? "bg-primary text-primary-foreground" : "hover:bg-surface-muted",
+                )}
+              >
+                <Icon className="size-4" aria-hidden />
+                {tb(`mode.${m}`)}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {manager ? (
+          <div className="flex items-center gap-2">
+            <label
+              htmlFor="rota-spotlight"
+              className="flex items-center gap-1 text-sm font-medium whitespace-nowrap"
+            >
+              <Crosshair className="size-4" aria-hidden />
+              {tb("spotlight.label")}
+            </label>
+            <select
+              id="rota-spotlight"
+              value={spotlight}
+              onChange={(e) => setSpotlight(e.target.value)}
+              className="border-border bg-surface h-11 w-48 rounded-md border px-2 text-base sm:h-8 sm:text-sm"
+            >
+              <option value="">{tb("spotlight.none")}</option>
+              <optgroup label={tb("spotlight.people")}>
+                {people.map((p) => (
+                  <option key={p.membershipId} value={`person:${p.membershipId}`}>
+                    {p.name}
+                  </option>
+                ))}
+              </optgroup>
+              {roles.length ? (
+                <optgroup label={tb("spotlight.roles")}>
+                  {roles.map((r) => (
+                    <option key={r} value={`role:${r}`}>
+                      {r}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null}
+              {shiftGroups.length ? (
+                <optgroup label={tb("spotlight.groups")}>
+                  {shiftGroups.map((r) => (
+                    <option key={r} value={`group:${r}`}>
+                      {r}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null}
+              {props.departments.length ? (
+                <optgroup label={tb("spotlight.departments")}>
+                  {props.departments.map((d) => (
+                    <option key={d.id} value={`dept:${d.id}`}>
+                      {d.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null}
+              {props.tags.length ? (
+                <optgroup label={tb("spotlight.tags")}>
+                  {props.tags.map((x) => (
+                    <option key={x.id} value={`tag:${x.id}`}>
+                      {x.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null}
+            </select>
+            {spotlight ? (
+              <p role="status" className="text-muted-foreground text-xs">
+                {tb("spotlight.count", {
+                  n: draft.shifts.filter((x) => shiftLit(x)).length,
+                })}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+        <MoreMenu label={tb("key.title")} align="left" summaryClassName={barLink}>
+          <div className="flex flex-col gap-2 p-2 text-xs">{keyItems}</div>
+        </MoreMenu>
+        {manager ? (
+          <button
+            type="button"
+            className={barLink}
+            aria-expanded={statsOpen}
+            onClick={() => setStatsOpen((v) => !v)}
+          >
+            <BarChart3 aria-hidden />
+            {tb("totals")}
+          </button>
+        ) : null}
+        {manager && props.tools ? (
+          <MoreMenu label={tb("planningTools")} align="left" summaryClassName={barLink}>
+            <div className="p-2">{props.tools}</div>
+          </MoreMenu>
+        ) : null}
+        {manager ? (
+          <a href="#add-shift" className={barLink} onClick={() => openPanel("add-shift")}>
+            <Plus aria-hidden />
+            {t("addShift")}
+          </a>
+        ) : null}
+        {manager ? (
+          <a href="#templates" className={barLink} onClick={() => openPanel("templates")}>
+            <LayoutTemplate aria-hidden />
+            {tb("templatesLink")}
+          </a>
+        ) : null}
+        {editable ? <span className="text-muted-foreground text-xs">{tb("dragHint")}</span> : null}
+      </section>
+
+      {/* Totals and filters, opened from the tools bar. */}
+      {manager && statsOpen ? (
+        <aside
+          className="bg-surface shadow-card flex flex-wrap items-start gap-6 rounded-[20px] border border-(--card-edge) p-4 text-sm print:hidden [&>*]:min-w-56 [&>*]:flex-1"
+          aria-label={tb("stats.title")}
+        >
+          <dl className="grid grid-cols-2 gap-2">
+            {(
+              [
+                [
+                  t("totals.hours"),
+                  totals.target
+                    ? t("totals.ofTarget", { n: totals.hours, of: totals.target })
+                    : String(totals.hours),
+                ],
+                ...(props.hoursBudget !== null
+                  ? [
+                      [
+                        tb("stats.budget"),
+                        (() => {
+                          const v = variance(totals.hours, props.hoursBudget);
+                          return v === null
+                            ? String(props.hoursBudget)
+                            : tb(v > 0 ? "stats.budgetOver" : "stats.budgetUnder", {
+                                budget: props.hoursBudget,
+                                diff: Math.abs(v),
+                              });
+                        })(),
+                      ],
+                    ]
+                  : []),
+                [t("totals.shifts"), String(totals.shifts)],
+                [t("totals.open"), String(totals.open)],
+                [t("totals.people"), String(totals.people)],
+                [t("totals.drafts"), String(totals.drafts)],
+                [tb("stats.changed"), String(totals.changed)],
+                ...(totals.training ? [[t("totals.training"), String(totals.training)]] : []),
+              ] as [string, string][]
+            ).map(([k, v]) => (
+              <div key={k} className="flex flex-col">
+                <dt className="text-muted-foreground text-xs">{k}</dt>
+                <dd className="font-semibold tabular-nums">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          {dirty ? <p className="text-accent-text text-xs">{tb("stats.includesUnsaved")}</p> : null}
+          {employmentTypes.length > 1 ? (
+            <fieldset className="flex flex-col gap-1">
+              <legend className="mb-1 text-xs font-semibold">{tb("stats.staffType")}</legend>
+              {employmentTypes.map((x) => (
+                <label key={x} className="flex items-center gap-2 text-xs">
+                  <input
+                    type="checkbox"
+                    className="accent-primary size-4"
+                    checked={types.has(x)}
+                    onChange={(e) =>
+                      setTypes((cur) => {
+                        const next = new Set(cur);
+                        if (e.target.checked) next.add(x);
+                        else next.delete(x);
+                        return next;
+                      })
+                    }
+                  />
+                  {props.employmentLabels[x] ?? x}
+                </label>
+              ))}
+              {types.size ? (
+                <button
+                  type="button"
+                  className="text-primary self-start text-xs font-semibold hover:underline"
+                  onClick={() => setTypes(new Set())}
+                >
+                  {tb("stats.clearFilter")}
+                </button>
+              ) : null}
+            </fieldset>
+          ) : null}
+          {props.tags.length ? (
+            <fieldset className="flex flex-col gap-1">
+              <legend className="mb-1 text-xs font-semibold">{tb("stats.tags")}</legend>
+              {props.tags.map((x) => (
+                <label key={x.id} className="flex items-center gap-2 text-xs">
+                  <input
+                    type="checkbox"
+                    className="accent-primary size-4"
+                    checked={tagFilter.has(x.id)}
+                    onChange={(e) =>
+                      setTagFilter((cur) => {
+                        const next = new Set(cur);
+                        if (e.target.checked) next.add(x.id);
+                        else next.delete(x.id);
+                        return next;
+                      })
+                    }
+                  />
+                  <span
+                    className={cn(
+                      deptClass(x.colour),
+                      "dept-swatch inline-block size-2.5 rounded-full",
+                    )}
+                    aria-hidden
+                  />
+                  {x.name}
+                </label>
+              ))}
+              {tagFilter.size ? (
+                <button
+                  type="button"
+                  className="text-primary self-start text-xs font-semibold hover:underline"
+                  onClick={() => setTagFilter(new Set())}
+                >
+                  {tb("stats.clearFilter")}
+                </button>
+              ) : null}
+            </fieldset>
+          ) : null}
+          {props.weekPlanHref ? (
+            <a
+              href={props.weekPlanHref}
+              className="text-primary text-xs font-semibold hover:underline"
+            >
+              {tb("weekPlanLink")}
+            </a>
+          ) : null}
+          {props.statsExtra}
+        </aside>
       ) : null}
 
       {/* The floating "Move shift" / "Copy shift" label while dragging (filled in directly). */}

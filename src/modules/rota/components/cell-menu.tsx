@@ -449,10 +449,21 @@ export function ShiftMenu({
   days,
   editHref,
   onDraft,
+  trigger,
+  triggerLabel,
+  triggerClassName,
+  canOpen,
 }: {
   shiftId: string;
   date: string;
   timeLabel: string;
+  /** The shift box itself as the button (FINAL-rota board); a "⋯" button when not given. */
+  trigger?: React.ReactNode;
+  /** The button's accessible name and title (time, job, department, state). */
+  triggerLabel?: string;
+  triggerClassName?: string;
+  /** False just after a drag, so dropping a shift does not open its menu. */
+  canOpen?: () => boolean;
   currentId: string | null;
   people: PersonOption[];
   days: { date: string; label: string }[];
@@ -473,10 +484,14 @@ export function ShiftMenu({
   };
   return (
     <Popover
-      label={t("shiftLabel", { time: timeLabel })}
+      label={triggerLabel ?? t("shiftLabel", { time: timeLabel })}
       open={open}
-      setOpen={setOpen}
-      className="bg-surface/80 absolute top-0.5 right-0.5 size-6"
+      setOpen={(v) => {
+        if (v && canOpen && !canOpen()) return;
+        setOpen(v);
+      }}
+      trigger={trigger}
+      className={triggerClassName ?? "bg-surface/80 absolute top-0.5 right-0.5 size-6"}
     >
       <p className="text-muted-foreground text-xs font-semibold">{timeLabel}</p>
       {others.length ? (

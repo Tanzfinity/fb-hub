@@ -845,6 +845,10 @@ body:has(.brand-navy) {
   .dept-band {
     background-color: color-mix(in srgb, var(--dept, var(--dept-slate)) 12%, var(--surface));
   }
+  /* The rota's header row: pale blue, as the FINAL-rota board (owner, 12/12/2026). */
+  .rota-head-row > th {
+    background-color: color-mix(in srgb, var(--primary) 9%, var(--surface));
+  }
 }
 
 @media print {

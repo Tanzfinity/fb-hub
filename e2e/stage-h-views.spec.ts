@@ -1,4 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
+
+/** Opens the rota's More menu (views, this week's actions, downloads). */
+const openMore = (page: Page) =>
+  page
+    .locator("summary")
+    .filter({ hasText: /^More$/ })
+    .click();
 import { grantAllModules } from "./support/grant-modules";
 
 /**
@@ -45,8 +52,7 @@ async function addShift(
 ) {
   const panel = page.locator("details").filter({ hasText: "Add a shift" });
   await expect(panel).toBeVisible();
-  if ((await panel.getAttribute("open")) === null)
-    await page.getByText("Add a shift", { exact: true }).click();
+  if ((await panel.getAttribute("open")) === null) await panel.locator("summary").click();
   const who = page.getByLabel("Who");
   const option = who.locator("option").filter({ hasText: o.who }).first();
   await who.selectOption((await option.getAttribute("value")) ?? "");
@@ -151,31 +157,32 @@ test("Rota views: colours, department filter, day view and printing", async ({ b
     await publish.getByRole("checkbox").check();
     await publish.getByRole("button", { name: "Publish" }).click();
     await expect(page.getByText("Published", { exact: true })).toBeVisible();
-    await expect(
-      page.getByRole("list", { name: "Department colours" }).getByText("Bar"),
-    ).toBeVisible();
+    await expect(page.getByRole("group", { name: "Departments" }).getByText("Bar")).toBeVisible();
   });
 
   await test.step("filter by department and group by department", async () => {
-    // Department is a multi-select: tick Bar and press Show.
-    const depts = page.locator('details:has(input[name="dept"])');
-    await depts.locator("summary").click();
-    await depts.getByRole("checkbox", { name: "Bar" }).check();
-    await depts.getByRole("button", { name: "Show", exact: true }).click();
-    await page.waitForURL(/dept=/);
+    // Department pills: tapping Bar shows only Bar; tapping it again shows every department.
+    const pills = page.getByRole("group", { name: "Departments" });
+    await pills.getByRole("link", { name: "Bar" }).click();
+    await page.waitForURL((u) => (u.searchParams.get("dept") ?? "all") !== "all");
     const grid = page.getByRole("table");
     await expect(grid.getByText("17:00–23:00")).toBeVisible();
     await expect(grid.getByText("07:00–15:00")).toHaveCount(0);
-    await page.locator('details:has(input[name="dept"]) > summary').click();
-    await page.getByRole("link", { name: "Show all" }).click();
+    await pills.getByRole("link", { name: "Bar" }).click();
     await page.waitForURL(/dept=all/);
+    // Grouped by department as standard; the More menu changes it.
+    await expect(page.getByRole("table").getByText(/^Kitchen ·/)).toBeVisible();
+    await openMore(page);
+    await page.getByLabel("Group by").selectOption({ label: "Person" });
+    await page.waitForURL(/group=staff/);
+    await openMore(page);
     await page.getByLabel("Group by").selectOption({ label: "Department" });
     await page.waitForURL(/group=department/);
-    await expect(page.getByRole("table").getByText("Kitchen", { exact: true })).toBeVisible();
     await shot(page, "hv1-grouped");
   });
 
   await test.step("the day view shows who is working that day", async () => {
+    await openMore(page);
     await page.getByRole("link", { name: "Day", exact: true }).click();
     await page.waitForURL(/view=day/);
     await page.getByRole("link", { name: /^Mon \d/ }).click();

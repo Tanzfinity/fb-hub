@@ -3,22 +3,16 @@ import { LabourCost } from "@/modules/hr/components/labour-cost";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
 import {
-  CalendarDays,
   CalendarOff,
-  ChevronLeft,
-  Clock,
-  ChevronRight,
   ClipboardList,
-  Download,
   History,
   Settings2,
   Timer,
-  UserRound,
+  TriangleAlert,
   Users,
 } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Button } from "@/components/ui/button";
-import { Alert } from "@/components/ui/feedback";
+import { Alert, Badge } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -44,7 +38,16 @@ import {
   type RotaBoardProps,
 } from "@/modules/rota/components/rota-board";
 import { hourlyStaffing, sortPeople, type RotaSort } from "@/modules/rota/planning";
-import { ViewToolbar } from "@/modules/rota/components/view-toolbar";
+import {
+  DayStrip,
+  DeptPills,
+  PrintButton,
+  RotaMoreLinks,
+  RotaNav,
+} from "@/modules/rota/components/view-toolbar";
+import { RotaHead } from "@/modules/rota/components/rota-head";
+import { MoreMenu } from "@/modules/rota/components/more-menu";
+import { rotaHeadLine, weekState } from "@/modules/rota/head";
 import { parseWeek } from "@/modules/rota/week";
 import { matchesDept, memberInDept, parseDeptFilter } from "@/modules/rota/dept-filter";
 import { workedHours } from "@/modules/rota/working-time";
@@ -130,7 +133,10 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
     sp.group === "role" ||
     sp.group === "shiftGroup"
       ? sp.group
-      : "staff";
+      : // Grouped by department unless the address says otherwise (FINAL-rota board).
+        sp.group === "staff"
+        ? "staff"
+        : "department";
   const deptSel = parseDeptFilter(sp.dept, data.departments);
   const deptFilter = deptSel.param;
   const selectedDay =
@@ -395,6 +401,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
       date: d,
       label: dayLabel(d),
       long: `${tw(String(dow(d)))} ${formatDate(d)}`,
+      short: `${tw(String(dow(d)))} ${Number(d.slice(8, 10))}`,
     })),
     people: people.map(boardPerson),
     others: manager
@@ -518,99 +525,111 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
             {t("tools.timesheets")}
           </Link>
         ) : null}
-        <a href={`${base}/export?week=${monday}`} download className={toolLink}>
-          <Download className="size-3.5" aria-hidden />
-          {t("tools.csv")}
-        </a>
-        <a href={`${base}/export?week=${monday}&format=xlsx`} download className={toolLink}>
-          <Download className="size-3.5" aria-hidden />
-          {t("tools.xlsx")}
-        </a>
       </nav>
     ) : undefined,
   };
 
+  // ---- The page head (FINAL-rota board): title, week line, buttons, More menu, pills ----
+  const tv = await getTranslations("rota.view");
+  const tbs = await getTranslations("rota.board");
+  const state = manager
+    ? weekState({
+        drafts: data.drafts,
+        changed: data.changed,
+        removed: data.removals,
+        published: data.published,
+      })
+    : null;
+  // The status is its own piece of text, so it can be found and read on its own.
+  const statusText = state && state !== "empty" ? tbs(`state.${state}`) : null;
+  const headLine = (
+    <>
+      {rotaHeadLine({
+        week: tv("weekLine", { date: formatDate(days[0]) }),
+        site: current.name,
+        status: null,
+      })}
+      {statusText ? (
+        <>
+          {" · "}
+          <span className="text-foreground font-medium">{statusText}</span>
+        </>
+      ) : null}
+    </>
+  );
+  const printHref = `${base}/print?${new URLSearchParams({ week: monday, dept: deptFilter, group: group === "department" ? "department" : "staff" }).toString()}`;
+  const nav = (
+    <RotaNav
+      prevHref={link({ week: addDays(monday, -7), day: addDays(selectedDay, -7) })}
+      nextHref={link({ week: addDays(monday, 7), day: addDays(selectedDay, 7) })}
+    />
+  );
+  const more = (
+    <RotaMoreLinks
+      base={base}
+      week={monday}
+      view={view}
+      day={selectedDay}
+      dept={deptFilter}
+      group={group}
+      sort={sort}
+      thisWeekHref={monday !== parseWeek(undefined, today) ? base : null}
+      clockHref={
+        ws.enabledModules.has("time_attendance") && can(ws, "time.clock")
+          ? `/app/${slug}/clock`
+          : null
+      }
+      downloads={
+        manager
+          ? {
+              csv: `${base}/export?week=${monday}`,
+              xlsx: `${base}/export?week=${monday}&format=xlsx`,
+            }
+          : null
+      }
+    />
+  );
+  const pills = (
+    <DeptPills
+      departments={manager ? data.plannable : data.departments}
+      filter={deptSel}
+      href={(dept) => link({ dept })}
+    />
+  );
+  const warningBadge =
+    manager && data.warnings.length ? (
+      <Badge tone="danger" title={t("warningsBody")}>
+        <TriangleAlert className="size-3.5" aria-hidden />
+        {t("warningsTitle", { count: data.warnings.length })}
+      </Badge>
+    ) : null;
+
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        eyebrow={`${ws.organisation.name} · ${current.name}`}
-        title={t("title")}
-        description={manager ? t("descriptionManager") : t("descriptionStaff")}
-        actions={
-          <span className="flex flex-wrap gap-2">
-            {ws.enabledModules.has("time_attendance") && can(ws, "time.clock") ? (
-              <Button asChild variant="accent">
-                <Link href={`/app/${slug}/clock`}>
-                  <Clock aria-hidden />
-                  {t("clockIn")}
-                </Link>
-              </Button>
-            ) : null}
-            <Button asChild variant="secondary">
-              <Link href={`${base}/me`}>
-                <UserRound aria-hidden />
-                {t("myShifts")}
-              </Link>
-            </Button>
-          </span>
-        }
-      />
-
-      <div className="flex flex-wrap items-center gap-2">
-        <Button asChild variant="secondary" size="sm" className="h-11 sm:h-9">
-          <Link
-            href={link({ week: addDays(monday, -7), day: addDays(selectedDay, -7) })}
-            aria-label={t("previousWeek")}
-          >
-            <ChevronLeft aria-hidden />
-          </Link>
-        </Button>
-        <p className="flex items-center gap-2 font-semibold">
-          <CalendarDays className="size-4" aria-hidden />
-          {t("weekOf", { start: formatDate(days[0]), end: formatDate(days[6]) })}
-        </p>
-        <Button asChild variant="secondary" size="sm" className="h-11 sm:h-9">
-          <Link
-            href={link({ week: addDays(monday, 7), day: addDays(selectedDay, 7) })}
-            aria-label={t("nextWeek")}
-          >
-            <ChevronRight aria-hidden />
-          </Link>
-        </Button>
-        {monday !== parseWeek(undefined, today) ? (
-          <Link href={base} className="text-primary text-sm font-semibold hover:underline">
-            {t("thisWeek")}
-          </Link>
-        ) : null}
-      </div>
-
-      <ViewToolbar
-        base={base}
-        week={monday}
-        view={view}
-        day={selectedDay}
-        dept={deptFilter}
-        deptIds={deptSel.ids}
-        deptNone={deptSel.none}
-        group={group}
-        sort={sort}
-        days={days}
-        dayLabels={days.map((d) => `${tw(String(dow(d)))} ${formatDate(d).slice(0, 5)}`)}
-        departments={manager ? data.plannable : data.departments}
-        printHref={`${base}/print?${new URLSearchParams({ week: monday, dept: deptFilter, group: group === "department" ? "department" : "staff" }).toString()}`}
-        counts={Object.fromEntries(
-          days.map((d) => [d, shifts.filter((x) => dayOf(x.starts_at) === d).length]),
-        )}
-      />
-
-      {manager && data.warnings.length ? (
-        <Alert tone="warning" title={t("warningsTitle", { count: data.warnings.length })}>
-          {t("warningsBody")}
-        </Alert>
-      ) : null}
-
       {view === "day" ? (
         <>
+          <RotaHead
+            title={t("title")}
+            line={headLine}
+            actions={
+              <>
+                {nav}
+                <PrintButton href={printHref} />
+                <MoreMenu label={tv("more")}>{more}</MoreMenu>
+              </>
+            }
+            departments={pills}
+          />
+          {warningBadge ? <div className="flex flex-wrap gap-2">{warningBadge}</div> : null}
+          <DayStrip
+            days={days}
+            dayLabels={days.map((d) => `${tw(String(dow(d)))} ${formatDate(d).slice(0, 5)}`)}
+            day={selectedDay}
+            counts={Object.fromEntries(
+              days.map((d) => [d, shifts.filter((x) => dayOf(x.starts_at) === d).length]),
+            )}
+            href={(d) => link({ day: d })}
+          />
           {manager ? (
             <StaffingChart
               rows={hourlyStaffing(
@@ -716,12 +735,22 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
         </>
       ) : (
         <>
-          {pmsRows.some((r) => r.source === "practice") ? <PmsPracticeNote /> : null}
           <RotaBoard
             // A new property, week or department filter starts a fresh draft, so
             // unsaved changes can never be saved against the wrong week or site.
             key={`${current.id}|${monday}|${deptFilter}`}
             {...boardProps}
+            head={{
+              title: t("title"),
+              line: headLine,
+              nav,
+              print: <PrintButton href={printHref} />,
+              more,
+              moreLabel: tv("more"),
+              departments: pills,
+              badges: warningBadge,
+              notes: pmsRows.some((r) => r.source === "practice") ? <PmsPracticeNote /> : null,
+            }}
           />
         </>
       )}
