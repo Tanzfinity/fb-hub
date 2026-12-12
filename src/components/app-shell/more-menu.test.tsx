@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import messages from "@/messages/en-GB.json";
 import { flattenNav } from "./nav-model";
 import { MoreMenu } from "./more-menu";
-import { moreSections } from "./more-sections";
+import { moreAreaSections, moreSections } from "./more-sections";
 import { buildNavFixture, NAV_FIXTURES } from "./test-nav-model";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/app/x/more" }));
@@ -63,5 +63,34 @@ describe("MoreMenu", () => {
     expect(html).toMatch(
       /<h2[^>]*>Daily Briefing<\/h2><ul[^>]*><li><a [^>]*href="\/app\/x\/today"/,
     );
+  });
+});
+
+describe("MoreMenu with header areas (owner, 12/12/2026)", () => {
+  const AREAS = messages.app.header.areaNames;
+  const model = buildNavFixture(NAV_FIXTURES["(a) everything on, owner"], LABELS);
+  const html = renderToStaticMarkup(
+    <NextIntlClientProvider locale="en-GB" messages={messages} timeZone="Europe/London">
+      <MoreMenu
+        sections={moreAreaSections(model, AREAS, LABELS, "{area} overview")}
+        label="More"
+        searchHref="/app/x/search"
+        newTab="(opens in a new tab)"
+      />
+    </NextIntlClientProvider>,
+  );
+
+  it("shows each area in its colour: a disc by the heading and tinted icon tiles", () => {
+    expect(html).toMatch(/<section [^>]*class="[^"]*\bheader-area\b[^"]*\barea-people\b/);
+    expect(html).toMatch(/<h2[^>]*><span aria-hidden="true" class="[^"]*bg-\(--area\)/);
+    expect(html).toContain("bg-(--area-soft) text-(--area-ink)");
+  });
+
+  it("names the headings after the header areas", () => {
+    const headings = [...html.matchAll(/<h2[^>]*>(?:<span[^>]*><\/span>)?([^<]*)<\/h2>/g)].map(
+      (m) => m[1],
+    );
+    expect(headings[0]).toBe("Briefing");
+    expect(headings).toContain("Safety &amp; Compliance");
   });
 });

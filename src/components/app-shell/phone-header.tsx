@@ -6,12 +6,18 @@ import { NotificationsLink } from "./notifications-link";
 import { RegulatoryLink } from "./regulatory-link";
 
 /**
- * Round icon buttons on navy: light ink, a faint ring, a lighter wash on hover, and a turquoise
- * focus ring. The ring colour is set per control, not on the header, so the account menu's
- * white panel keeps the normal dark ring.
+ * Round outlined buttons on the light phone header (approved phone board, 12/12/2026), the same
+ * as the desktop header's search and notifications buttons.
+ */
+/**
+ * Round icon buttons on navy (the Overview's dark hero until Stage 3 restyles it): light ink, a
+ * faint ring, a lighter wash on hover and a turquoise focus ring.
  */
 export const NAVY_ICON_BUTTON =
   "text-sidebar-foreground border-sidebar-foreground/30 hover:bg-sidebar-foreground/10 border [--ring:var(--accent)]";
+
+export const PHONE_ICON_BUTTON =
+  "text-foreground border-border bg-surface hover:bg-surface-muted border";
 
 /**
  * The phone account menu's panel scrolls inside: `AccountMenu above="[data-bottom-bar]"` caps
@@ -22,11 +28,11 @@ export const PHONE_MENU_PANEL =
   "max-h-[calc(100dvh-10rem-env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain";
 
 /**
- * The navy phone header (below 768 px), from the approved phone board: the logo and
- * "Taventra Hub", search, notifications and the account menu. It stays at the top while the
+ * The light phone header (below 768 px), from the approved phone board (12/12/2026): the logo
+ * and "Taventra Hub", search, the navy Regulatory button, notifications and the account menu. It stays at the top while the
  * page scrolls (64 px, `--app-header-h`, which sticky page parts such as a checklist's progress
  * use as their `top`).
- * The property picker sits on the navy strip below it (`PhoneContext`), which scrolls away.
+ * The property picker sits on the light strip below it (`PhoneContext`), which scrolls away.
  */
 export function PhoneHeader({
   home,
@@ -46,37 +52,34 @@ export function PhoneHeader({
     <header
       data-phone-header
       className={cn(
-        "bg-sidebar crystal-glass crystal-glass-bottom text-sidebar-foreground sticky top-0 z-30 flex h-(--app-header-h) items-center px-4 md:hidden print:hidden",
+        "bg-surface border-border text-foreground sticky top-0 z-30 flex h-(--app-header-h) items-center border-b px-4 md:hidden print:hidden",
         // Four round buttons and the logo need the narrower gap to fit a 360 px phone.
         regulatory ? "gap-1" : "gap-2",
       )}
     >
-      <Link
-        href={home}
-        className="mr-auto inline-flex min-h-11 shrink-0 items-center rounded-md [--ring:var(--accent)]"
-      >
-        <Logo tone="sidebar" compact />
+      <Link href={home} className="mr-auto inline-flex min-h-11 shrink-0 items-center rounded-md">
+        <Logo compact />
       </Link>
       <Link
         href={search.href}
-        className={`${NAVY_ICON_BUTTON} flex size-11 shrink-0 items-center justify-center rounded-full`}
+        className={`${PHONE_ICON_BUTTON} flex size-11 shrink-0 items-center justify-center rounded-full`}
         aria-label={search.label}
       >
         <Search className="size-5" aria-hidden />
       </Link>
-      {regulatory ? <RegulatoryLink {...regulatory} className={NAVY_ICON_BUTTON} /> : null}
-      <NotificationsLink {...notifications} className={NAVY_ICON_BUTTON} />
+      {regulatory ? <RegulatoryLink {...regulatory} className="gloss-regulatory" /> : null}
+      <NotificationsLink {...notifications} className={PHONE_ICON_BUTTON} />
       {account}
     </header>
   );
 }
 
-/** The navy strip under the phone header with the property picker; it scrolls with the page. */
+/** The light strip under the phone header with the property picker; it scrolls with the page. */
 export function PhoneContext({ children }: { children: React.ReactNode }) {
   return (
     <div
       data-phone-context
-      className="bg-sidebar crystal-glass text-sidebar-foreground flex min-w-0 items-center px-4 pb-3 [--ring:var(--accent)] md:hidden print:hidden"
+      className="bg-surface border-border flex min-w-0 items-center border-b px-4 py-2 md:hidden print:hidden"
     >
       {children}
     </div>

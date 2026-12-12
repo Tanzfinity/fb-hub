@@ -21,7 +21,16 @@ import { filterMoreSections, type MoreSection } from "./more-sections";
  * A menu page as a list row (More, Me): the tinted icon, the name, any count and the chevron,
  * styled like `ListRow`. The whole row is the link, at least 56 px tall.
  */
-export function NavRow({ item, newTab }: { item: NavItem; newTab?: string }) {
+export function NavRow({
+  item,
+  newTab,
+  area,
+}: {
+  item: NavItem;
+  newTab?: string;
+  /** In a header area's list: the icon tile takes that area's tint and ink. */
+  area?: boolean;
+}) {
   const active = isNavItemActive(item, usePathname());
   return (
     <Link
@@ -33,7 +42,7 @@ export function NavRow({ item, newTab }: { item: NavItem; newTab?: string }) {
       <span
         className={cn(
           "inline-flex size-9 shrink-0 items-center justify-center rounded-full [&_svg]:size-4",
-          LIST_ICON_TONE.accent,
+          area ? "bg-(--area-soft) text-(--area-ink)" : LIST_ICON_TONE.accent,
         )}
       >
         <NavIcon name={item.icon} />
@@ -118,16 +127,28 @@ export function MoreMenu({
             <section
               key={s.key}
               aria-labelledby={s.label ? headingId : undefined}
-              className="flex flex-col gap-2"
+              className={cn("flex flex-col gap-2", s.area && `header-area area-${s.area}`)}
             >
               {s.label ? (
-                <h2 id={headingId} className="eyebrow px-1">
+                <h2
+                  id={headingId}
+                  className={cn(
+                    "eyebrow px-1",
+                    s.area && "flex items-center gap-2 text-(--area-ink)",
+                  )}
+                >
+                  {s.area ? (
+                    <span
+                      aria-hidden="true"
+                      className="size-2.5 shrink-0 rounded-full bg-(--area)"
+                    />
+                  ) : null}
                   {s.label}
                 </h2>
               ) : null}
               <ListRows>
                 {s.items.map((item) => (
-                  <NavRow key={item.href} item={item} newTab={newTab} />
+                  <NavRow key={item.href} item={item} newTab={newTab} area={!!s.area} />
                 ))}
               </ListRows>
             </section>

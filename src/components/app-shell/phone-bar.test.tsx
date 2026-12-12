@@ -42,20 +42,15 @@ describe("PhoneTabBar", () => {
     }
   });
 
-  it("is a crystal-glass navy bar with the current tab lit in the sidebar's active colour", () => {
+  it("is a light bar (approved phone board) with the current tab in a pale blue pill", () => {
     const bar = html("/app/x/approvals");
-    expect(bar).toContain("crystal-glass");
-    expect(bar).toContain("bg-sidebar");
-    expect(bar).not.toContain("bg-surface");
-  });
-
-  it("lights the current tab with the sidebar's active colour and its own foreground", () => {
-    const current = links(html("/app/x/approvals")).filter((a) => a.includes("aria-current"));
+    expect(bar.match(/^<nav [^>]*class="([^"]*)"/)?.[1]).toContain("bg-surface");
+    expect(bar).not.toContain("bg-sidebar");
+    const current = links(bar).filter((a) => a.includes("aria-current"));
     expect(current).toHaveLength(1);
     expect(current[0]).toContain('href="/app/x/approvals"');
-    expect(current[0]).toContain("bg-sidebar-active");
-    expect(current[0]).toContain("text-sidebar-active-foreground");
-    expect(current[0]).not.toContain("bg-hero");
+    expect(current[0]).toContain("bg-primary/10");
+    expect(current[0]).toContain("text-primary");
   });
 
   it("marks More as the page itself on /more", () => {
@@ -70,7 +65,7 @@ describe("PhoneTabBar", () => {
     expect(current).toHaveLength(1);
     expect(current[0]).toContain('href="/app/x/more"');
     expect(current[0]).toContain('aria-current="true"');
-    expect(current[0]).toContain("bg-sidebar-active");
+    expect(current[0]).toContain("bg-primary/10");
   });
 
   it("lights nothing outside the workspace", () => {

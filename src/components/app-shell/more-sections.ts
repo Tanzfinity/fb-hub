@@ -1,14 +1,22 @@
 import type { NavItem } from "./nav-link";
 import { filterPages, type JumpItem } from "./jump-filter";
 import { sectionsOf, type NavGroupKey, type NavModel } from "./nav-model";
+import {
+  HEADER_AREA_ORDER,
+  HEADER_AREA_SOURCES,
+  headerAreaOfSingle,
+  type HeaderAreaKey,
+} from "./header-areas";
 
 /**
  * One list on the More page. Only the menu groups carry a heading; Overview, the single pages
  * (Tasks, Approvals, Reports) and the foot (Properties, Settings, Help) stand on their own.
  */
 export type MoreSection = {
-  key: "pinned" | NavGroupKey | "single" | "footer";
+  key: "pinned" | NavGroupKey | HeaderAreaKey | "single" | "footer";
   label?: string;
+  /** A header area: the More page shows it in that area's colour. */
+  area?: HeaderAreaKey;
   items: NavItem[];
 };
 
@@ -43,6 +51,40 @@ export function moreSections(
     { key: "footer", items: model.footer },
   ];
   return sections.filter((s) => s.items.length > 0);
+}
+
+/**
+ * The More page grouped like the header (owner, 12/12/2026): Overview, then the 8 header areas in
+ * order, each in its colour, then the foot (Properties, Settings, Help). Each menu domain keeps its
+ * dashboard first under "{domain} overview", so the page holds exactly the links `moreSections`
+ * gives, only regrouped (Safety & Compliance also holds Maintenance).
+ */
+export function moreAreaSections(
+  model: NavModel,
+  areaNames: Record<HeaderAreaKey, string>,
+  groupLabels: Record<NavGroupKey, string>,
+  overview: string,
+): MoreSection[] {
+  const areas: MoreSection[] = HEADER_AREA_ORDER.map((key) => ({
+    key,
+    area: key,
+    label: areaNames[key],
+    items: [
+      ...HEADER_AREA_SOURCES[key].flatMap((g) => {
+        const e = model.entries.find((x) => x.key === g);
+        if (!e || e.kind === "soon") return [];
+        return sectionsOf(e).map((i) =>
+          i === e.home ? { ...i, label: overview.replace("{area}", groupLabels[e.key]) } : i,
+        );
+      }),
+      ...model.singles.filter((s) => headerAreaOfSingle(s) === key),
+    ],
+  }));
+  return [
+    { key: "pinned" as const, items: model.pinned },
+    ...areas,
+    { key: "footer" as const, items: model.footer },
+  ].filter((s) => s.items.length > 0);
 }
 
 /**

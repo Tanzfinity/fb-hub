@@ -27,7 +27,7 @@ import { flattenNav } from "./nav-model";
 import { RegulatoryButton } from "./regulatory-button";
 import { loadNeedsYou } from "./needs-you-actions";
 import { regulatoryBadgeCount, showsRegulatory } from "@/core/regulatory-badge";
-import { NAVY_ICON_BUTTON, PHONE_MENU_PANEL, PhoneContext, PhoneHeader } from "./phone-header";
+import { PHONE_MENU_PANEL, PhoneContext, PhoneHeader } from "./phone-header";
 import { PhoneTabBar } from "./phone-bar";
 import { MainColumn } from "./main-column";
 import { AreaTabs } from "./area-tabs";
@@ -175,7 +175,6 @@ export async function AppShell({
         nav,
         phone ? { href: `${base}/me`, label: t("nav.me"), icon: "profile" } : undefined,
       )}
-      buttonClassName={phone ? NAVY_ICON_BUTTON : undefined}
       panelClassName={phone ? PHONE_MENU_PANEL : undefined}
       above={phone ? "[data-bottom-bar]" : undefined}
       labels={{
@@ -246,7 +245,7 @@ export async function AppShell({
             regulatory={regulatory}
             account={accountMenu(true)}
           />
-          <PhoneContext>{propertyPicker("navy")}</PhoneContext>
+          <PhoneContext>{propertyPicker()}</PhoneContext>
           {/* Header from 768 px (owner, 12/12/2026): logo, pinned pages, search, Regulatory,
               Manager Assistant, alerts and the account menu; then the area buttons. */}
           <HeaderMenuProvider>

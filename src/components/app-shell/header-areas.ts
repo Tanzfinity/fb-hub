@@ -57,7 +57,7 @@ const ICONS: Record<HeaderAreaKey, string> = {
 };
 
 /** Which header area each menu domain belongs to; the first listed domain gives the dashboard. */
-const SOURCES: Record<HeaderAreaKey, NavGroupKey[]> = {
+export const HEADER_AREA_SOURCES: Record<HeaderAreaKey, NavGroupKey[]> = {
   briefing: ["briefing"],
   operations: ["operations"],
   fnb: ["fnb"],
@@ -69,7 +69,7 @@ const SOURCES: Record<HeaderAreaKey, NavGroupKey[]> = {
 };
 
 /** Pages placed as singles (none today) go to the area that names them, else Operations. */
-function singleArea(item: NavItem): HeaderAreaKey {
+export function headerAreaOfSingle(item: NavItem): HeaderAreaKey {
   return /\/(reports|areas\/intelligence)(\/|$)/.test(item.href) ? "reports" : "operations";
 }
 
@@ -77,13 +77,13 @@ function singleArea(item: NavItem): HeaderAreaKey {
 export function headerAreas(model: NavModel, labels: Record<HeaderAreaKey, string>): HeaderArea[] {
   const areas: HeaderArea[] = [];
   for (const key of HEADER_AREA_ORDER) {
-    const entries = SOURCES[key]
+    const entries = HEADER_AREA_SOURCES[key]
       .map((g) => model.entries.find((e) => e.key === g))
       .filter((e) => e !== undefined && e.kind !== "soon");
     const pages: NavItem[] = entries.flatMap((e) =>
       e.kind === "group" ? e.items : [e.page ?? e.item],
     );
-    pages.push(...model.singles.filter((s) => singleArea(s) === key));
+    pages.push(...model.singles.filter((s) => headerAreaOfSingle(s) === key));
     if (pages.length === 0) continue;
     const home = entries[0]?.home ?? pages[0];
     areas.push({ key, label: labels[key], icon: ICONS[key], pages, home });

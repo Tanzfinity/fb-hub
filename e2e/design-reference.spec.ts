@@ -19,8 +19,8 @@ const readOnly = process.env.E2E_READ_ONLY === "1";
 
 test.skip(!owner.email, "Set E2E_OWNER_* to run the end-to-end tests.");
 
-const NAVY = "rgb(16, 44, 64)"; // #102C40
-const NAVY_DARK = "rgb(6, 20, 31)"; // #06141F
+const SURFACE = "rgb(255, 255, 255)"; // --surface, light
+const SURFACE_DARK = "rgb(17, 44, 64)"; // --surface, dark (#112C40)
 
 /** Signs in and returns the workspace base path (/app/<slug>). */
 async function signIn(page: Page, opts?: { dark?: boolean }) {
@@ -227,11 +227,12 @@ for (const dark of [false, true])
     }));
     expect(contrast(bg, fg)).toBeGreaterThanOrEqual(4.5);
 
-    // The navy header: the brand, notifications and the account menu; the desktop header is hidden.
+    // The light header (approved phone board, 12/12/2026): the brand, notifications and the
+    // account menu on the surface colour; the desktop header is hidden.
     const header = page.locator("[data-phone-header]");
     await expect(header).toBeVisible();
     expect(await css(page, "[data-phone-header]", "background-color")).toBe(
-      dark ? NAVY_DARK : NAVY,
+      dark ? SURFACE_DARK : SURFACE,
     );
     await expect(header.getByRole("link", { name: "Taventra Hub" })).toBeVisible();
     await expect(header.getByRole("link", { name: /^Notifications/ })).toBeVisible();
@@ -277,15 +278,24 @@ for (const width of [390, 360])
   });
 
 for (const dark of [false, true])
-  test(`More lists the menu under its group headings and filters as you type (${dark ? "dark" : "light"})`, async ({
+  test(`More lists the menu under the header areas and filters as you type (${dark ? "dark" : "light"})`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const base = await signIn(page, { dark });
     await page.goto(`${base}/more`);
     const menu = page.getByRole("main").getByRole("navigation", { name: "More" });
-    // Headings are the menu groups, in menu order (whichever the demo shows).
-    const groups = ["Briefing", "Operations", "People", "F&B", "Rooms", "Safety & Compliance"];
+    // Headings are the header's areas, in header order (whichever the demo shows).
+    const groups = [
+      "Briefing",
+      "Operations",
+      "Food & Beverage",
+      "People",
+      "Safety & Compliance",
+      "Rooms & Housekeeping",
+      "Finance & Commercial",
+      "Reports & Insights",
+    ];
     const headings = await menu.locator("h2").allTextContents();
     expect(headings.length).toBeGreaterThan(0);
     expect(headings).toEqual(groups.filter((g) => headings.includes(g)));

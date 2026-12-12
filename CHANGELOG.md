@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Header menu redesign, Stage 2: phone (12/12/2026, waiting for the owner's review)
+
+- **Light phone header and bottom bar**, as the approved phone boards: the logo, search, the navy **Regulatory** scales button with its count, notifications and the account menu on white (dark surface in dark mode); the property picker on a light strip below; the bottom bar keeps its tabs, with the current one in a pale blue pill.
+- **More is grouped like the header**: Overview, then the 8 areas (Briefing, Operations, Food & Beverage, People, Safety & Compliance, Rooms & Housekeeping, Finance & Commercial, Reports & Insights) each with its colour disc and tinted icons, then Properties & departments, Settings & permissions and Help. It holds exactly the same links as before, only regrouped; the Find a page box, the search and the bottom-bar tabs are unchanged.
+- **Not changed (design only, owner 12/12/2026):** no page, link, permission, tab or flow was added or removed. The phone boards also show an account sheet without the avatar, a different set of bottom tabs and area sheets on the Overview; those change how the app works, so they wait for the owner's decision.
+- **Checks:** format, lint, typecheck, 2,490 Vitest tests and the production build pass. In a browser at 360 px (Overview, More, Rota; light and dark): 0 axe violations, no sideways scroll, every header button 44 px. The e2e spec for the phone header and More was updated; it has not been run on live.
+
 ## [Unreleased]
 
 ### Header menu redesign, Stage 1: desktop header (12/12/2026, waiting for the owner's review)

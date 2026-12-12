@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { flattenNav, NAV_GROUPS, type NavGroupKey } from "./nav-model";
+import { flattenNav, NAV_GROUPS, sectionsOf, type NavGroupKey } from "./nav-model";
 import { buildNavFixture, NAV_FIXTURES } from "./test-nav-model";
 import { filterPages } from "./jump-filter";
-import { filterMoreSections, jumpPages, moreSections } from "./more-sections";
+import { filterMoreSections, jumpPages, moreAreaSections, moreSections } from "./more-sections";
+import { HEADER_AREA_ORDER, type HeaderAreaKey } from "./header-areas";
 
 const LABELS: Record<NavGroupKey, string> = {
   briefing: "Daily Briefing",
@@ -126,5 +127,59 @@ describe("moreSections with area dashboards (owner, 11/12/2026)", () => {
 
   it("adds nothing where the area's home is one of its pages (Daily Briefing opens Today)", () => {
     expect(hrefs(of("briefing").items).filter((h) => h.includes("/areas/"))).toEqual([]);
+  });
+});
+
+describe("moreAreaSections: More grouped like the header (owner, 12/12/2026)", () => {
+  const AREAS: Record<HeaderAreaKey, string> = {
+    briefing: "Briefing",
+    operations: "Operations",
+    fnb: "Food & Beverage",
+    people: "People",
+    safety: "Safety & Compliance",
+    rooms: "Rooms & Housekeeping",
+    finance: "Finance & Commercial",
+    reports: "Reports & Insights",
+  };
+  for (const [name, fixture] of Object.entries(NAV_FIXTURES)) {
+    it(`keeps exactly the links the More page had, once each: ${name}`, () => {
+      const model = buildNavFixture(fixture, LABELS);
+      const before = moreSections(model, LABELS, "{area} overview").flatMap((s) => hrefs(s.items));
+      const after = moreAreaSections(model, AREAS, LABELS, "{area} overview").flatMap((s) =>
+        hrefs(s.items),
+      );
+      expect(new Set(after).size).toBe(after.length);
+      expect([...after].sort()).toEqual([...before].sort());
+    });
+  }
+
+  it("lists Overview, then the header areas in order with their names, then the foot", () => {
+    const model = buildNavFixture(NAV_FIXTURES["(a) everything on, owner"], LABELS);
+    const sections = moreAreaSections(model, AREAS, LABELS, "{area} overview");
+    expect(sections[0]).toMatchObject({ key: "pinned", items: model.pinned });
+    expect(sections.at(-1)).toMatchObject({ key: "footer", items: model.footer });
+    const areas = sections.slice(1, -1);
+    expect(areas.map((s) => s.key)).toEqual(
+      HEADER_AREA_ORDER.filter((k) => areas.some((s) => s.key === k)),
+    );
+    for (const s of areas) {
+      expect(s.area).toBe(s.key);
+      expect(s.label).toBe(AREAS[s.key as HeaderAreaKey]);
+    }
+  });
+
+  it("keeps each domain's dashboard first under its own name (Safety holds Maintenance)", () => {
+    const model = buildNavFixture(NAV_FIXTURES["(a) everything on, owner"], LABELS);
+    const sections = moreAreaSections(model, AREAS, LABELS, "{area} overview");
+    const people = sections.find((s) => s.key === "people")!;
+    expect(people.items[0]).toMatchObject({
+      href: "/app/x/areas/people",
+      label: "People & Workforce overview",
+    });
+    const safety = hrefs(sections.find((s) => s.key === "safety")!.items);
+    expect(safety).toContain("/app/x/areas/safety");
+    const maintenance = model.entries.find((e) => e.key === "maintenance")!;
+    if (maintenance.kind === "soon") throw new Error("fixture: Maintenance is on");
+    for (const h of hrefs(sectionsOf(maintenance))) expect(safety).toContain(h);
   });
 });
