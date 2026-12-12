@@ -1,10 +1,9 @@
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { CalendarDays } from "lucide-react";
 import { SignOutForm } from "@/components/push/sign-out-form";
 import type { OrganisationSummary, Workspace } from "@/core/tenancy";
 import type { Property } from "@/core/properties";
-import { formatDateTime, formatLongDate } from "@/core/time";
+import { formatDateTime } from "@/core/time";
 import { canApprove, countApprovals } from "@/components/approvals/approvals";
 import { AccountMenu } from "./account-menu";
 import { accountMenuLinks } from "./account-links";
@@ -311,25 +310,18 @@ export async function AppShell({
               />
             </header>
           </HeaderMenuProvider>
-          {/* The page's context: which property, and today's date. */}
-          <div className="border-border bg-surface-muted hidden items-center gap-3 border-b px-4 py-2 text-sm sm:px-8 md:flex print:hidden">
-            {propertyPicker()}
-            <p className="text-muted-foreground flex items-center gap-2 whitespace-nowrap">
-              <CalendarDays className="size-4" aria-hidden />
-              {formatLongDate(new Date())}
-            </p>
-          </div>
-
           <MainColumn>
             <AreaTabs
               model={nav}
               labels={{
-                overview: t("nav.areaOverview"),
+                overview: t.raw("nav.areaDashboard") as string,
                 // Keeps the {area} placeholder for the client to fill in.
                 sections: t.raw("nav.areaSections") as string,
                 count: t.raw("nav.areaTabCount") as string,
               }}
               load={loadCounts}
+              lead={propertyPicker()}
+              names={headerLabels.names}
             />
             {children}
           </MainColumn>

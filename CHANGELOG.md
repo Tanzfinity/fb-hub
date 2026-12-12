@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Sub-menu row and menu names (12/12/2026, owner approved)
+- The property picker now starts the area tab row; the separate row with today's date is gone.
+- The first area tab reads "{Area} dashboard" (e.g. "People dashboard"). Menu names: "Team" → "Staff", "Clock in" → "Clock in and out", "My requests" → "Requests" (with the number of the person's own open leave requests, read with the tab counts). Same addresses.
+
 ## Area tabs: counts of open items (12/12/2026, owner approved)
 - Each section tab in an area shows how many of the person's open Action Centre items link to that section (snoozed items left out), e.g. Rota 3. Same items and permissions as the Action Centre (`loadTabCounts`, `src/components/app-shell/tab-counts.ts`, tested).
 - Read after the page shows and reused for a minute per area, so pages are not slowed and the database is spared. No count shows when it cannot be read.

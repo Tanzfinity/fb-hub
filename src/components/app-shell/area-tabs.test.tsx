@@ -63,3 +63,42 @@ describe("AreaTabs counts (owner, 12/12/2026)", () => {
     expect(src).toMatch(/COUNTS_FRESH_MS = 60_000/);
   });
 });
+
+describe("AreaTabs sub-menu row (owner, 12/12/2026)", () => {
+  const withLead = (path: string) => {
+    pathname = path;
+    return renderToStaticMarkup(
+      <AreaTabs model={model} labels={LABELS} lead={<span data-lead>Oakmere</span>} />,
+    );
+  };
+  it("starts the row with the property picker, before the tabs", () => {
+    const markup = withLead("/app/x/rota");
+    expect(markup.indexOf("data-lead")).toBeGreaterThan(-1);
+    expect(markup.indexOf("data-lead")).toBeLessThan(markup.indexOf("<nav"));
+  });
+  it("still shows the property picker on pages outside the areas", () => {
+    const markup = withLead("/app/x/settings");
+    expect(markup).toContain("data-lead");
+    expect(markup).not.toContain("<nav");
+  });
+  it("the separate date row is gone from the shell", async () => {
+    const { readFileSync } = await import("node:fs");
+    const shell = readFileSync("src/components/app-shell/app-shell.tsx", "utf8");
+    expect(shell).not.toContain("formatLongDate(new Date())");
+    expect(shell).toMatch(/<AreaTabs[\s\S]{0,400}lead=\{propertyPicker\(\)\}/);
+  });
+});
+
+describe("AreaTabs dashboard tab name (owner, 12/12/2026)", () => {
+  it("names the first tab after the area, with the short area name", () => {
+    pathname = "/app/x/rota";
+    const markup = renderToStaticMarkup(
+      <AreaTabs
+        model={model}
+        labels={{ ...LABELS, overview: "{area} dashboard" }}
+        names={{ people: "People" }}
+      />,
+    );
+    expect(markup).toMatch(/href="\/app\/x\/areas\/people"[^>]*>People dashboard</);
+  });
+});

@@ -6,7 +6,7 @@ import { areaTabs, isNavItemActive, type NavModel } from "./nav-model";
 import { SectionTabList } from "./section-tab-list";
 
 export type AreaTabsLabels = {
-  /** The tab for the area's own dashboard ("Overview"). */
+  /** The tab for the area's own dashboard, with `{area}` for its short name ("{area} dashboard"). */
   overview: string;
   /** The tab row's name, with `{area}` for the area ("{area} sections"). */
   sections: string;
@@ -27,8 +27,14 @@ export function AreaTabs({
   model,
   labels,
   load,
+  lead,
+  names,
 }: {
   model: NavModel;
+  /** Starts the row from 768 px (the property picker), on every page. */
+  lead?: React.ReactNode;
+  /** Short area names by key (the header's: "People"); else the area's full name. */
+  names?: Partial<Record<string, string>>;
   labels: AreaTabsLabels;
   /** Open Action Centre items per tab address, read after the page shows; null on failure. */
   load?: (hrefs: string[]) => Promise<Record<string, number> | null>;
@@ -56,12 +62,14 @@ export function AreaTabs({
       live = false;
     };
   }, [key, load]);
-  if (!area) return null;
+  const leadBox = lead ? <div className="hidden shrink-0 md:block print:hidden">{lead}</div> : null;
+  if (!area) return leadBox ? <div className="-mt-2 mb-4 hidden md:flex">{leadBox}</div> : null;
+  const short = names?.[area.key === "intelligence" ? "reports" : area.key] ?? area.label;
   const tabs = area.tabs.map((item) => {
     const dashboard = item.href.includes("/areas/");
     return {
       href: item.href,
-      label: dashboard ? labels.overview : item.label,
+      label: dashboard ? labels.overview.replace("{area}", short) : item.label,
       active: dashboard ? pathname === item.href : isNavItemActive(item, pathname),
       count: dashboard ? undefined : counts[item.href],
       countLabel:
@@ -70,11 +78,19 @@ export function AreaTabs({
           : undefined,
     };
   });
-  return (
+  const list = (
     <SectionTabList
       tabs={tabs}
       label={labels.sections.replace("{area}", area.label)}
-      className="-mt-2 mb-4"
+      className={leadBox ? "min-w-0 flex-1" : "-mt-2 mb-4"}
     />
+  );
+  return leadBox ? (
+    <div className="-mt-2 mb-4 flex items-center gap-3">
+      {leadBox}
+      {list}
+    </div>
+  ) : (
+    list
   );
 }
