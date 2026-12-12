@@ -36,6 +36,10 @@ describe("AreaBar", () => {
     expect(people).toContain("bg-(--area-soft)");
     const ops = html().match(/<button[^>]*data-area-button="operations"[^>]*>/)?.[0] ?? "";
     expect(ops).not.toContain('data-active="true"');
+    // Inactive areas are clear glass; the active one keeps its tint with the glass rim.
+    expect(ops).toContain("glass-button");
+    expect(people).toContain("glass-rim");
+    expect(people).not.toContain("glass-button");
   });
 
   it("buttons say whether their dropdown is open and which panel they control", () => {

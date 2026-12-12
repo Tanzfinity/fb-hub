@@ -98,7 +98,7 @@ export function AreaBar({
       {allPages ?? (
         <Link
           href={allPagesHref}
-          className="border-border bg-surface text-foreground hover:bg-surface-muted ml-auto flex h-11 shrink-0 items-center gap-2 rounded-xl border border-dashed px-3 text-sm font-bold"
+          className="glass-button text-foreground ml-auto flex h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-bold"
         >
           <LayoutGrid className="size-4" aria-hidden />
           <span className="max-xl:sr-only">{labels.allPages}</span>
@@ -141,8 +141,8 @@ function AreaButton({
           "header-area flex h-11 w-full min-w-0 items-center gap-2 rounded-xl border py-1 pr-2 pl-1.5 text-sm transition-colors",
           `area-${area.key}`,
           active
-            ? "border-(--area) bg-(--area-soft) font-extrabold text-(--area-ink)"
-            : "border-border bg-surface text-foreground font-semibold hover:bg-(--area-soft)",
+            ? "glass-rim border-(--area) bg-(--area-soft) font-extrabold text-(--area-ink)"
+            : "glass-button text-foreground font-semibold",
         )}
       >
         <span

@@ -14,10 +14,10 @@ import { RegulatoryLink } from "./regulatory-link";
  * faint ring, a lighter wash on hover and a turquoise focus ring.
  */
 export const NAVY_ICON_BUTTON =
-  "text-sidebar-foreground border-sidebar-foreground/30 hover:bg-sidebar-foreground/10 border [--ring:var(--accent)]";
+  "glass-button glass-on-dark text-sidebar-foreground [--ring:var(--accent)]";
 
-export const PHONE_ICON_BUTTON =
-  "text-foreground border-border bg-surface hover:bg-surface-muted border";
+/** Crystal-clear glass round buttons with an iPhone-style shadow (owner, 12/12/2026). */
+export const PHONE_ICON_BUTTON = "glass-button text-foreground";
 
 /**
  * The phone account menu's panel scrolls inside: `AccountMenu above="[data-bottom-bar]"` caps
@@ -67,7 +67,9 @@ export function PhoneHeader({
       >
         <Search className="size-5" aria-hidden />
       </Link>
-      {regulatory ? <RegulatoryLink {...regulatory} className="gloss-regulatory" /> : null}
+      {regulatory ? (
+        <RegulatoryLink {...regulatory} className="gloss-regulatory glass-rim" />
+      ) : null}
       <NotificationsLink {...notifications} className={PHONE_ICON_BUTTON} />
       {account}
     </header>

@@ -58,6 +58,7 @@ describe("SearchPopover", () => {
     const button = markup.match(/<button[^>]*>/)?.[0] ?? "";
     expect(button).toContain('aria-expanded="false"');
     expect(button).toContain('aria-label="Search"');
+    expect(button).toContain("glass-button");
     expect(button).toContain("size-11");
     const id = button.match(/aria-controls="([^"]+)"/)?.[1] ?? "missing";
     const panel = markup.slice(markup.indexOf(`id="${id}"`) - 60);

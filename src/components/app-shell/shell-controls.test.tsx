@@ -26,6 +26,8 @@ describe("long property names", () => {
       />,
     );
     const select = markup.match(/<select[^>]*>/)?.[0] ?? "";
+    // The pill around the picker is clear glass (owner, 12/12/2026).
+    expect(markup).toMatch(/<div class="[^"]*glass-button[^"]*rounded-full/);
     expect(select).toContain(`title="${LONG}"`);
     expect(select).toContain("truncate");
     expect(select).toContain("min-w-0");

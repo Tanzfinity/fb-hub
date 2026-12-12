@@ -8,22 +8,25 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        /** Turquoise with navy text (never white). The public site keeps its navy primary. */
-        primary:
-          "gloss-accent bg-accent text-accent-foreground hover:brightness-105 [.brand-navy_&]:bg-primary [.brand-navy_&]:bg-none [.brand-navy_&]:shadow-none [.brand-navy_&]:text-primary-foreground [.brand-navy_&]:hover:bg-primary-hover [.brand-navy_&]:hover:brightness-100",
-        accent: "gloss-accent bg-accent text-accent-foreground hover:brightness-105",
         /**
-         * Manager Assistant entry: soft mint (navy in dark) with a turquoise icon, never a
-         * turquoise fill, so it never competes with the main action. Pair with `AiLabel`.
+         * Turquoise with navy text (never white). The public site keeps its navy primary.
+         * Coloured buttons keep their colour with a glass rim and shadow (`glass-rim`); neutral
+         * ones are clear glass (`glass-button`), as iPhone buttons (owner, 12/12/2026).
          */
-        assistant:
-          "border border-ai-edge bg-ai-surface text-foreground hover:bg-tint [&_svg]:text-accent",
-        ink: "gloss-ink bg-ink text-ink-foreground hover:opacity-90",
-        inverse: "border border-ink-foreground/30 text-ink-foreground hover:bg-ink-foreground/10",
-        secondary: "border border-foreground bg-surface text-foreground hover:bg-surface-muted",
-        outline: "border border-accent-text bg-surface text-accent-text hover:bg-tint",
+        primary:
+          "gloss-accent glass-rim bg-accent text-accent-foreground hover:brightness-105 [.brand-navy_&]:bg-primary [.brand-navy_&]:bg-none [.brand-navy_&]:shadow-none [.brand-navy_&]:text-primary-foreground [.brand-navy_&]:hover:bg-primary-hover [.brand-navy_&]:hover:brightness-100",
+        accent: "gloss-accent glass-rim bg-accent text-accent-foreground hover:brightness-105",
+        /**
+         * Manager Assistant entry: clear glass with a turquoise icon, never a turquoise fill, so
+         * it never competes with the main action. Pair with `AiLabel`.
+         */
+        assistant: "glass-button text-foreground [&_svg]:text-accent",
+        ink: "gloss-ink glass-rim bg-ink text-ink-foreground hover:opacity-90",
+        inverse: "glass-button glass-on-dark text-ink-foreground",
+        secondary: "glass-button text-foreground",
+        outline: "glass-button text-accent-text",
         ghost: "text-accent-text hover:bg-tint",
-        destructive: "bg-danger text-danger-foreground hover:opacity-90",
+        destructive: "gloss-danger glass-rim bg-danger text-danger-foreground hover:brightness-105",
         link: "text-accent-text underline-offset-4 hover:underline",
       },
       size: {

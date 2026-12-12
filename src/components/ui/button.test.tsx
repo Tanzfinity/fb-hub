@@ -31,10 +31,9 @@ describe("Button", () => {
     expect(accent).toContain("text-accent-foreground");
   });
 
-  it("has a secondary pill on the card background with a navy outline", () => {
+  it("has a clear-glass secondary pill with navy text", () => {
     const html = renderToStaticMarkup(<Button variant="secondary">a</Button>);
-    expect(html).toContain("border-foreground");
-    expect(html).toContain("bg-surface");
+    expect(html).toContain("glass-button");
     expect(html).toContain("text-foreground");
   });
 
@@ -44,9 +43,9 @@ describe("Button", () => {
     expect(html).toContain("text-danger-foreground");
   });
 
-  it("has an outline variant with a teal border", () => {
+  it("has an outline variant: clear glass with teal text", () => {
     const html = renderToStaticMarkup(<Button variant="outline">Go</Button>);
-    expect(html).toContain("border-accent");
+    expect(html).toContain("glass-button");
     expect(html).toContain("text-accent-text");
   });
 
@@ -56,7 +55,7 @@ describe("Button", () => {
         <a href="/x">Go</a>
       </Button>,
     );
-    expect(html).toMatch(/^<a [^>]*class="[^"]*border-accent/);
+    expect(html).toMatch(/^<a [^>]*class="[^"]*glass-button/);
   });
 
   it("keeps the disabled styling", () => {
@@ -87,16 +86,44 @@ describe("Button", () => {
   it("assistant variant is not the primary style", () => {
     const html = renderToStaticMarkup(<Button variant="assistant">Ask</Button>);
     const cls = html.match(/class="([^"]*)"/)?.[1].split(" ") ?? [];
-    expect(cls).toContain("bg-ai-surface");
+    expect(cls).toContain("glass-button");
     expect(cls).toContain("text-foreground");
     expect(cls).not.toContain("bg-accent");
     expect(cls).not.toContain("hover:bg-accent");
     expect(cls).not.toContain("text-accent-foreground");
-    expect(cls).toContain("border-ai-edge");
   });
 
   it("assistant variant icon is turquoise", () => {
     const html = renderToStaticMarkup(<Button variant="assistant">Ask</Button>);
     expect(html).toContain("[&amp;_svg]:text-accent");
+  });
+
+  describe("crystal-clear iPhone-style look (owner, 12/12/2026)", () => {
+    const cls = (variant: Parameters<typeof Button>[0]["variant"]) =>
+      renderToStaticMarkup(<Button variant={variant}>a</Button>)
+        .match(/class="([^"]*)"/)?.[1]
+        .split(" ") ?? [];
+
+    it.each(["secondary", "outline", "assistant", "inverse"] as const)(
+      "%s is clear glass with a soft shadow",
+      (variant) => expect(cls(variant)).toContain("glass-button"),
+    );
+
+    it.each(["primary", "accent", "ink", "destructive"] as const)(
+      "%s keeps its colour and gets the glass rim and shadow",
+      (variant) => {
+        expect(cls(variant)).toContain("glass-rim");
+        expect(cls(variant)).not.toContain("glass-button");
+      },
+    );
+
+    it("leaves text-like buttons (ghost, link) plain", () => {
+      expect(cls("ghost")).not.toContain("glass-button");
+      expect(cls("link")).not.toContain("glass-button");
+    });
+
+    it("gives the destructive button the glossy danger fill", () => {
+      expect(cls("destructive")).toContain("gloss-danger");
+    });
   });
 });

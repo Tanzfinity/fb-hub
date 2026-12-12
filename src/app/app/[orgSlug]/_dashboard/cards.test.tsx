@@ -756,7 +756,7 @@ describe("ManagerAssistantCard", () => {
     );
     expect(html).toMatch(/<a[^>]*href="\/app\/x\/briefings"[^>]*>.*Open Briefing/);
     const ask = html.match(/<a[^>]*href="\/app\/x\/assistant"[^>]*>/)?.[0] ?? "";
-    expect(ask).toContain("bg-ai-surface");
+    expect(ask).toContain("glass-button");
     expect(ask).not.toContain("bg-hero");
     expect(html).toContain("Ask Manager Assistant");
   });

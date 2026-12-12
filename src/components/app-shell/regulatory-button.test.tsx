@@ -20,6 +20,7 @@ describe("RegulatoryButton", () => {
   it("is the navy glossy pill with its label, and says the count to screen readers", async () => {
     const markup = await html(<RegulatoryButton {...props} count={Promise.resolve(3)} />);
     expect(markup).toContain("gloss-regulatory");
+    expect(markup).toContain("glass-rim");
     expect(markup).toContain(">Regulatory<");
     expect(markup).toContain("Regulatory Intelligence, 3 to review");
     expect(markup).toContain(">3</span>");

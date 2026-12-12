@@ -60,8 +60,7 @@ export function AllPagesMenu({
         onClick={toggle}
         title={labels.allPages}
         className={cn(
-          "border-border text-foreground hover:bg-surface-muted flex h-11 items-center gap-2 rounded-xl border border-dashed px-3 text-sm font-bold",
-          open ? "bg-surface-muted" : "bg-surface",
+          "glass-button text-foreground flex h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold",
         )}
       >
         <LayoutGrid className="size-4" aria-hidden />

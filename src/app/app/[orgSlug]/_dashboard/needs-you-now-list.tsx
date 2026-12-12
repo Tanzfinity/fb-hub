@@ -179,7 +179,7 @@ export function NeedsYouNowList({
                     <Link
                       href={r.href}
                       aria-label={labels.openItem[r.id]}
-                      className="border-accent/40 text-accent-text hover:bg-tint inline-flex size-9 items-center justify-center rounded-full border"
+                      className="glass-button text-accent-text inline-flex size-9 items-center justify-center rounded-full"
                     >
                       <ChevronRight className="size-4" aria-hidden />
                     </Link>

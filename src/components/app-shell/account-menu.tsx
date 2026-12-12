@@ -128,7 +128,7 @@ export function AccountMenu({
         onClick={() => setOpen((o) => !o)}
         className={cn(
           "flex size-11 items-center justify-center rounded-full text-sm font-extrabold",
-          buttonClassName ?? "bg-ink text-ink-foreground",
+          buttonClassName ?? "bg-ink text-ink-foreground glass-rim",
         )}
       >
         <span aria-hidden>{initials}</span>

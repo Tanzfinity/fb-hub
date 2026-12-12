@@ -28,6 +28,7 @@ describe("AllPagesMenu", () => {
     const closed = html(owner, false);
     expect(closed).toContain('aria-expanded="false"');
     expect(closed).toContain("All pages");
+    expect(closed.match(/<button[^>]*>/)?.[0]).toContain("glass-button");
     expect(closed).not.toContain('role="dialog"');
 
     const markup = panel(html());

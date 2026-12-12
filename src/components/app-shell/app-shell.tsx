@@ -278,16 +278,13 @@ export async function AppShell({
                   {assistantPage ? (
                     <Link
                       href={assistantPage.href}
-                      className="gloss-assistant flex h-11 items-center gap-2 rounded-full px-4 text-sm font-bold whitespace-nowrap"
+                      className="gloss-assistant glass-rim flex h-11 items-center gap-2 rounded-full px-4 text-sm font-bold whitespace-nowrap"
                     >
                       <Sparkles className="size-4" aria-hidden />
                       <span className="max-xl:sr-only">{th("assistant")}</span>
                     </Link>
                   ) : null}
-                  <NotificationsLink
-                    {...notifications}
-                    className="text-foreground border-border bg-surface hover:bg-surface-muted border"
-                  />
+                  <NotificationsLink {...notifications} className="glass-button text-foreground" />
                   {accountMenu()}
                 </div>
               </div>

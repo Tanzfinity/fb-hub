@@ -33,6 +33,12 @@ const html = () =>
   );
 
 describe("AccountMenu", () => {
+  it("the avatar button keeps its navy fill with the glass rim and shadow", () => {
+    const button = html().match(/<button[^>]*aria-label="Account"[^>]*>/)?.[0] ?? "";
+    expect(button).toContain("bg-ink");
+    expect(button).toContain("glass-rim");
+  });
+
   it("lists the workspace pages that used to sit at the foot of the sidebar", () => {
     const markup = html();
     const at = (s: string) => markup.indexOf(s);

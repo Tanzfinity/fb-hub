@@ -933,3 +933,147 @@ body:has(.brand-navy) {
     inset 0 1px 0 rgb(255 255 255 / 0.45),
     0 6px 14px rgb(31 167 201 / 0.3);
 }
+
+/*
+ * Crystal-clear buttons with an iPhone-style shadow (owner, 12/12/2026): "All the buttons I want
+ * them crystal clear with a shadow as the Iphone buttons". Unlayered, so they win over a
+ * button's own bg/border utilities.
+ *  - .glass-button: clear frosted glass (neutral buttons, header icon buttons, inactive areas).
+ *  - .glass-on-dark: the same glass on a navy or photo background, with light text.
+ *  - .glass-rim: coloured buttons keep their colour and get the same rim, highlight and shadow.
+ * High-contrast and forced-colours modes fall back to a plain surface and a solid border.
+ */
+:root {
+  --glass-fill-top: rgb(255 255 255 / 0.94);
+  --glass-fill-bottom: rgb(255 255 255 / 0.72);
+  --glass-fill-hover-top: rgb(255 255 255 / 1);
+  --glass-fill-hover-bottom: rgb(255 255 255 / 0.86);
+  --glass-edge: rgb(255 255 255 / 0.95);
+  --glass-hairline: rgb(16 44 64 / 0.14);
+  --glass-highlight: rgb(255 255 255 / 1);
+  --glass-shadow-near: rgb(16 44 64 / 0.1);
+  --glass-shadow-far: rgb(16 44 64 / 0.16);
+}
+@media screen and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --glass-fill-top: rgb(255 255 255 / 0.13);
+    --glass-fill-bottom: rgb(255 255 255 / 0.05);
+    --glass-fill-hover-top: rgb(255 255 255 / 0.19);
+    --glass-fill-hover-bottom: rgb(255 255 255 / 0.09);
+    --glass-edge: rgb(255 255 255 / 0.16);
+    --glass-hairline: rgb(0 0 0 / 0.45);
+    --glass-highlight: rgb(255 255 255 / 0.22);
+    --glass-shadow-near: rgb(0 0 0 / 0.35);
+    --glass-shadow-far: rgb(0 0 0 / 0.45);
+  }
+}
+@media screen {
+  :root[data-theme="dark"] {
+    --glass-fill-top: rgb(255 255 255 / 0.13);
+    --glass-fill-bottom: rgb(255 255 255 / 0.05);
+    --glass-fill-hover-top: rgb(255 255 255 / 0.19);
+    --glass-fill-hover-bottom: rgb(255 255 255 / 0.09);
+    --glass-edge: rgb(255 255 255 / 0.16);
+    --glass-hairline: rgb(0 0 0 / 0.45);
+    --glass-highlight: rgb(255 255 255 / 0.22);
+    --glass-shadow-near: rgb(0 0 0 / 0.35);
+    --glass-shadow-far: rgb(0 0 0 / 0.45);
+  }
+}
+.glass-button {
+  background-color: transparent;
+  background-image: linear-gradient(180deg, var(--glass-fill-top), var(--glass-fill-bottom));
+  border: 1px solid var(--glass-edge);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow:
+    0 0 0 0.5px var(--glass-hairline),
+    inset 0 1px 0 var(--glass-highlight),
+    0 1px 2px var(--glass-shadow-near),
+    0 6px 16px -4px var(--glass-shadow-far);
+  transition:
+    background-image 150ms,
+    box-shadow 150ms,
+    transform 100ms;
+}
+.glass-button:hover,
+.glass-button[aria-expanded="true"] {
+  background-image: linear-gradient(
+    180deg,
+    var(--glass-fill-hover-top),
+    var(--glass-fill-hover-bottom)
+  );
+  box-shadow:
+    0 0 0 0.5px var(--glass-hairline),
+    inset 0 1px 0 var(--glass-highlight),
+    0 2px 4px var(--glass-shadow-near),
+    0 10px 22px -6px var(--glass-shadow-far);
+}
+.glass-button:active,
+.glass-rim:active {
+  transform: scale(0.97);
+}
+.glass-button.glass-on-dark {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.08));
+  border-color: rgb(255 255 255 / 0.3);
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.3),
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    0 6px 16px -4px rgb(0 0 0 / 0.35);
+}
+.glass-button.glass-on-dark:hover {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.28), rgb(255 255 255 / 0.14));
+}
+.glass-rim {
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.22),
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    0 1px 2px rgb(16 44 64 / 0.14),
+    0 8px 20px -6px rgb(16 44 64 / 0.3);
+  transition:
+    box-shadow 150ms,
+    transform 100ms,
+    filter 150ms;
+}
+.glass-rim:hover {
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.28),
+    inset 0 1px 0 rgb(255 255 255 / 0.6),
+    0 2px 4px rgb(16 44 64 / 0.16),
+    0 12px 26px -8px rgb(16 44 64 / 0.36);
+}
+/* The danger button gets the same gloss as the others. */
+.gloss-danger {
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--danger) 78%, white) 0%,
+    var(--danger) 45%,
+    color-mix(in srgb, var(--danger) 85%, black) 100%
+  );
+}
+/* The public site keeps its flat navy buttons. */
+.brand-navy .glass-rim {
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass-button:active,
+  .glass-rim:active {
+    transform: none;
+  }
+}
+@media (prefers-contrast: more), (forced-colors: active) {
+  .glass-button,
+  .glass-button.glass-on-dark {
+    background-image: none;
+    background-color: var(--surface);
+    border-color: var(--foreground);
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .glass-rim,
+  .gloss-danger {
+    background-image: none;
+    box-shadow: none;
+  }
+}

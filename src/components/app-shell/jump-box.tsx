@@ -289,7 +289,7 @@ export function SearchPopover({
         aria-label={buttonLabel}
         title={buttonLabel}
         onClick={() => setOpen((o) => !o)}
-        className="text-foreground border-border bg-surface hover:bg-surface-muted flex size-11 shrink-0 items-center justify-center rounded-full border"
+        className="glass-button text-foreground flex size-11 shrink-0 items-center justify-center rounded-full"
       >
         <Search className="size-4.5" aria-hidden />
       </button>

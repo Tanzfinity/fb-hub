@@ -80,10 +80,8 @@ export function PropertySelect({
       </label>
       <div
         className={cn(
-          "relative flex h-11 min-w-0 items-center rounded-full border",
-          navy
-            ? "border-sidebar-foreground/30 bg-sidebar-foreground/10 hover:bg-sidebar-foreground/15"
-            : "border-input bg-surface-muted hover:bg-tint md:bg-surface md:hover:bg-surface-muted",
+          "glass-button relative flex h-11 min-w-0 items-center rounded-full",
+          navy && "glass-on-dark",
         )}
       >
         <span

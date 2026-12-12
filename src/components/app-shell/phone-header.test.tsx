@@ -42,10 +42,16 @@ describe("PhoneHeader (approved phone board, 12/12/2026)", () => {
     expect(header(false)).not.toContain("/app/x/regulatory");
   });
 
-  it("gives search and notifications outlined light round buttons", () => {
+  it("gives search and notifications crystal-clear glass round buttons", () => {
     const search = header(true).match(/<a [^>]*href="\/app\/x\/search"[^>]*>/)?.[0] ?? "";
-    expect(search).toContain("border-border");
-    expect(search).toContain("bg-surface");
+    expect(search).toContain("glass-button");
+    const bell = header(true).match(/<a [^>]*href="\/app\/x\/notifications"[^>]*>/)?.[0] ?? "";
+    expect(bell).toContain("glass-button");
+  });
+
+  it("gives the navy Regulatory button the glass rim and shadow", () => {
+    const reg = header(true).match(/<a [^>]*href="\/app\/x\/regulatory"[^>]*>/)?.[0] ?? "";
+    expect(reg).toContain("glass-rim");
   });
 });
 

@@ -42,7 +42,7 @@ export function RegulatoryButton(props: Props) {
           if (!open) needs.ensure(ID);
           toggle();
         }}
-        className="gloss-regulatory relative flex h-11 items-center gap-2 rounded-full py-1 pr-3 pl-1 text-sm font-bold"
+        className="gloss-regulatory glass-rim relative flex h-11 items-center gap-2 rounded-full py-1 pr-3 pl-1 text-sm font-bold"
       >
         <span
           aria-hidden

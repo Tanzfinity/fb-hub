@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Crystal-clear buttons (12/12/2026, waiting for the owner's review)
+
+- Owner: "All the buttons I want them crystal clear with a shadow as the Iphone buttons". Design only; no behaviour changed.
+- New `.glass-button` (clear frosted glass, white top highlight, hairline edge, soft two-layer shadow, slight press-in) and `.glass-rim` (coloured buttons keep their colour and get the same rim and shadow) in `globals.css`, with dark-mode values and plain fallbacks for high contrast and forced colours.
+- Button: secondary, outline, Manager Assistant entry and inverse are clear glass; primary, accent, ink and destructive keep their colour with the glass rim (destructive also gets the gloss). Ghost and link stay plain text buttons. The public site keeps its flat navy buttons.
+- Header and phone: search, notifications, area buttons (the active one keeps its tint), All pages, property picker, the Overview hero's round buttons and the Needs you open arrows are clear glass; Regulatory, Manager Assistant and the avatar keep their colours with the glass rim.
+- Page tabs, period pills and the rota are unchanged.
+
 ## Header menu redesign, Stage 2: phone (12/12/2026, waiting for the owner's review)
 
 - **Light phone header and bottom bar**, as the approved phone boards: the logo, search, the navy **Regulatory** scales button with its count, notifications and the account menu on white (dark surface in dark mode); the property picker on a light strip below; the bottom bar keeps its tabs, with the current one in a pale blue pill.
