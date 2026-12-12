@@ -1,11 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * Navy redesign, measurable values from the approved boards (docs/design/reference/), checked with
- * computed styles: the navy sidebar (262 px), the turquoise active item with navy text, the page
- * ground, card corners, the typeface and the page title size; the 72 px icon rail at 768–1279 px
- * with keyboard fly-outs; the sidebar menu scrolling on its own while the foot stays visible; and no
- * sideways scroll at the desktop and tablet widths; and, below 768 px, the navy phone header and
+ * Measurable values from the approved boards, checked with computed styles: the desktop header
+ * (logo, pinned pages, one button per business area with its dropdown, All pages; owner,
+ * 12/12/2026), card corners, the typeface and the page title size; no sideways scroll at the
+ * desktop and tablet widths; and, below 768 px, the navy phone header and
  * the bottom bar (five tabs, 44 px targets, a readable current tab) that never covers the page; and
  * the More page listing the menu under its group headings, with a box that filters it.
  *
@@ -22,9 +21,6 @@ test.skip(!owner.email, "Set E2E_OWNER_* to run the end-to-end tests.");
 
 const NAVY = "rgb(16, 44, 64)"; // #102C40
 const NAVY_DARK = "rgb(6, 20, 31)"; // #06141F
-const TURQUOISE = "rgb(32, 214, 190)"; // #20D6BE
-const GROUND_LIGHT = "rgb(232, 247, 243)"; // #E8F7F3
-const GROUND_DARK = "rgb(10, 28, 42)"; // #0A1C2A
 
 /** Signs in and returns the workspace base path (/app/<slug>). */
 async function signIn(page: Page, opts?: { dark?: boolean }) {
@@ -58,103 +54,91 @@ async function noSidewaysScroll(page: Page) {
   expect(scroll).toBeLessThanOrEqual(view);
 }
 
-test("light: navy sidebar 262 px, turquoise active item, mint ground, Plus Jakarta Sans", async ({
+test("desktop header: logo, pinned pages and one button per business area (owner, 12/12/2026)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const base = await signIn(page);
+  await page.goto(`${base}/rota`);
+
+  const header = page.locator("[data-top-header]");
+  await expect(header).toBeVisible();
+  await expect(header.getByRole("link", { name: "Taventra Hub" })).toBeVisible();
+  await expect(header.getByRole("navigation", { name: "Pinned pages" })).toBeVisible();
+  const areas = header.getByRole("navigation", { name: "Business areas" });
+  const buttons = areas.locator("[data-area-button]");
+  expect(await buttons.count()).toBeGreaterThanOrEqual(4);
+  expect(await buttons.count()).toBeLessThanOrEqual(8);
+  for (const b of await buttons.all()) expect((await b.boundingBox())?.height).toBe(44);
+  // The open page's area is marked.
+  await expect(areas.locator('[data-area-button="people"]')).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  // The header stays at the top as the page scrolls; no sidebar or rail any more.
+  expect(await css(page, "[data-top-header]", "position")).toBe("sticky");
+  await expect(page.locator("[data-sidebar], [data-rail]")).toHaveCount(0);
+  await expect(page.locator("[data-bottom-bar]")).toBeHidden();
+  expect(await css(page, "body", "font-family")).toMatch(/Plus Jakarta Sans/i);
+});
+
+test("an area button opens its pages and Needs you; Esc closes it and focus returns", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const base = await signIn(page);
   await page.goto(base);
-
-  const sidebar = page.locator("[data-sidebar]");
-  await expect(sidebar).toBeVisible();
-  expect((await sidebar.boundingBox())?.width).toBe(262);
-  expect(await css(page, "[data-sidebar]", "background-color")).toBe(NAVY);
-
-  const active = sidebar.locator('[aria-current="page"]');
-  await expect(active).toHaveCount(1);
-  expect(await active.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(TURQUOISE);
-  expect(await active.evaluate((el) => getComputedStyle(el).color)).toBe(NAVY);
-
-  expect(await css(page, "body", "background-color")).toBe(GROUND_LIGHT);
-  expect(await css(page, "body", "font-family")).toMatch(/Plus Jakarta Sans/i);
-
-  // The rail and the phone bar are not shown at this width.
-  await expect(page.locator("[data-rail]")).toBeHidden();
+  const button = page.locator('[data-area-button="people"]');
+  await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  const panel = page.getByRole("dialog", { name: "People pages" });
+  await expect(panel).toBeVisible();
+  await expect(panel.locator('a[href$="/rota"]')).toBeVisible();
+  await expect(panel.getByText("Needs you", { exact: true })).toBeVisible();
+  // Items load when it opens: either cards, "nothing needs you" or a retry line, never stuck.
+  await expect(panel.getByText("Loading…")).toHaveCount(0, { timeout: 15_000 });
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  await expect(button).toBeFocused();
+  // Only one dropdown at a time.
+  await button.click();
+  await page.locator('[data-area-button="operations"]').click();
+  await expect(panel).toBeHidden();
+  await expect(page.getByRole("dialog", { name: "Operations pages" })).toBeVisible();
+  // A click outside closes it.
+  await page.locator("main").click({ position: { x: 5, y: 5 } });
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
-test("dark: sidebar #06141F and ground #0A1C2A", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  const base = await signIn(page, { dark: true });
-  await page.goto(base);
-  await expect(page.locator("[data-sidebar]")).toBeVisible();
-  expect(await css(page, "[data-sidebar]", "background-color")).toBe(NAVY_DARK);
-  expect(await css(page, "body", "background-color")).toBe(GROUND_DARK);
-});
-
-test("cards have 20 px corners and the title is 30 px (26 px on phones)", async ({ page }) => {
+test("All pages lists every area and the three business links", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const base = await signIn(page);
-  await page.goto(`${base}/settings`);
-  await expect(page.locator("h1").first()).toBeVisible();
-  expect(await css(page, '[data-slot="card"]', "border-top-left-radius")).toBe("20px");
-  expect(await css(page, "h1", "font-size")).toBe("30px");
-
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.locator("h1").first()).toBeVisible();
-  expect(await css(page, "h1", "font-size")).toBe("26px");
+  await page.goto(base);
+  await page.locator('[data-menu-button="all-pages"]').click();
+  const panel = page.getByRole("dialog", { name: "All pages" });
+  await expect(panel).toBeVisible();
+  const foot = panel.locator("[data-all-pages-footer]");
+  await expect(foot.locator(`a[href="${base}/settings/locations"]`)).toBeVisible();
+  await expect(foot.locator(`a[href="${base}/settings"]`)).toBeVisible();
+  await expect(foot.locator('a[href="/help"]')).toBeVisible();
+  await foot.locator(`a[href="${base}/settings"]`).click();
+  await page.waitForURL(`**${base}/settings`);
+  await expect(panel).toBeHidden();
 });
 
 for (const width of [1024, 768]) {
-  test(`icon rail is 72 px at ${width} px, and the phone bar is hidden`, async ({ page }) => {
+  test(`at ${width} px the header shows area icons and the phone bar is hidden`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width, height: 800 });
     const base = await signIn(page);
     await page.goto(base);
-    const rail = page.locator("[data-rail]");
-    await expect(rail).toBeVisible();
-    expect((await rail.boundingBox())?.width).toBe(72);
-    expect(await css(page, "[data-rail]", "background-color")).toBe(NAVY);
-    await expect(page.locator("[data-sidebar]")).toBeHidden();
+    await expect(page.locator("[data-top-header]")).toBeVisible();
+    await expect(page.locator("[data-area-button]").first()).toBeVisible();
     await expect(page.locator("[data-bottom-bar]")).toBeHidden();
+    await noSidewaysScroll(page);
   });
 }
-
-test("every rail icon is a link: no fly-outs (owner, 11/12/2026)", async ({ page }) => {
-  await page.setViewportSize({ width: 1024, height: 800 });
-  const base = await signIn(page);
-  await page.goto(base);
-  const rail = page.locator("[data-rail]");
-  await expect(rail).toBeVisible();
-  await expect(rail.locator("button[aria-haspopup]")).toHaveCount(0);
-  expect(await rail.getByRole("link").count()).toBeGreaterThan(4);
-});
-
-test("the sidebar lists areas only, nothing to expand (owner, 11/12/2026)", async ({ page }) => {
-  await page.setViewportSize({ width: 1366, height: 768 });
-  const base = await signIn(page);
-  await page.goto(base);
-  const menu = page.locator("[data-sidebar-menu]");
-  await expect(menu).toBeVisible();
-  await expect(menu.locator("button[aria-expanded]")).toHaveCount(0);
-  await expect(menu.locator('a[href$="/areas/people"]')).toHaveCount(1);
-  await expect(page.locator("[data-sidebar-foot]")).toBeInViewport({ ratio: 1 });
-});
-
-test("on a short window the menu scrolls on its own while the foot stays visible", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1280, height: 480 });
-  const base = await signIn(page);
-  await page.goto(base);
-  const menu = page.locator("[data-sidebar-menu]");
-  await expect(menu).toBeVisible();
-  expect(await css(page, "[data-sidebar-menu]", "overflow-y")).toBe("auto");
-  const foot = page.locator("[data-sidebar-foot]");
-  await expect(foot).toBeInViewport({ ratio: 1 });
-  await menu.evaluate((el) => el.scrollTo(0, el.scrollHeight));
-  await expect(foot).toBeInViewport({ ratio: 1 });
-  // The page itself did not scroll to show the end of the menu.
-  expect(await page.evaluate(() => window.scrollY)).toBe(0);
-});
 
 test("no sideways scroll at 1440, 1280, 1024 and 768 px", async ({ page }) => {
   test.setTimeout(240_000);
@@ -243,7 +227,7 @@ for (const dark of [false, true])
     }));
     expect(contrast(bg, fg)).toBeGreaterThanOrEqual(4.5);
 
-    // The navy header: the brand, notifications and the account menu; the sidebar and rail are hidden.
+    // The navy header: the brand, notifications and the account menu; the desktop header is hidden.
     const header = page.locator("[data-phone-header]");
     await expect(header).toBeVisible();
     expect(await css(page, "[data-phone-header]", "background-color")).toBe(
@@ -253,8 +237,7 @@ for (const dark of [false, true])
     await expect(header.getByRole("link", { name: /^Notifications/ })).toBeVisible();
     await expect(header.getByRole("link", { name: "Search" })).toBeVisible();
     await expect(header.getByRole("button", { name: "Your account" })).toBeVisible();
-    await expect(page.locator("[data-sidebar]")).toBeHidden();
-    await expect(page.locator("[data-rail]")).toBeHidden();
+    await expect(page.locator("[data-top-header]")).toBeHidden();
   });
 
 for (const width of [390, 360])

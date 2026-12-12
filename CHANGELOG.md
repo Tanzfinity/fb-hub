@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Header menu redesign, Stage 1: desktop header (12/12/2026, waiting for the owner's review)
+- **The sidebar and icon rail are gone on desktop and tablet.** One sticky header instead: the logo, the pinned pages (Overview, Today, Approvals, Rota), search, the **Regulatory** button (navy pill with its count), the **Manager Assistant** button, notifications and the account menu; below it, one button per business area (Briefing, Operations, Food & Beverage, People, Safety & Compliance, Rooms & Housekeeping, Finance & Commercial, Reports & Insights; empty areas are left out) and **All pages**. The property picker and date sit in a row under the header.
+- **Area dropdowns:** one click opens the area's pages (icon, name, a grey line, counts) beside **Needs you**: up to four of the person's own open Action Centre items for that area, critical or overdue first, read only when the dropdown opens (`loadNeedsYou`, RLS as the user). If they cannot be read the dropdown says so and offers "Try again" (never "nothing needs you" by mistake). Esc closes and returns focus to the button; a click outside or following a link closes it; one dropdown at a time.
+- **All pages:** every area's pages in the same design, areas not built yet as "Soon" rows (managers only) and, at the foot, Properties & departments, Settings & permissions and Help (each only when permitted). The account menu carries the same three links.
+- **Colours:** each area has its own colour, used only in the area row and the dropdowns; the main accent is now blue (`--primary` #1c64ad light, #7db8f2 dark; the approved #1f6bb8 was darkened slightly to pass AA on the alert washes). The phone layout is unchanged in this stage.
+- **Checks:** format, lint, typecheck, 2,474 Vitest tests and the production build pass. In a browser on the local build (Overview, Rota, People area, Settings at 1440 and 1280 px, light and dark), 0 axe violations with the page alone, with an area dropdown open and with All pages open, no sideways scroll, and "Needs you" loaded each time. The e2e specs that clicked the sidebar now use the header; they have not been run on live yet.
+
 ### Saved the current design before the header-menu redesign (12/12/2026)
 - The owner asked to keep today's design (crystal-glass navy sidebar, mint and turquoise) so we can go back to it. The code is commit `7496de3`, kept in both branches' history (the tag `crystal-design-backup-2026-12-12` is local only: this environment cannot push tags). Six screenshots and notes on how to bring it back are in `docs/redesign/current-design-2026-12-12/`. No app code changed.
 

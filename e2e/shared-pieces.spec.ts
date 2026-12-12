@@ -54,32 +54,20 @@ test("no sideways scroll at 360 px", async ({ page }) => {
   expect(scroll).toBeLessThanOrEqual(view);
 });
 
-test("the sidebar and the rail show a visible focus ring on navy", async ({ page }) => {
-  for (const [width, selector] of [
-    [1440, "[data-sidebar]"],
-    [1024, "[data-rail]"],
-  ] as const) {
+test("the header's area buttons show a visible focus ring", async ({ page }) => {
+  for (const width of [1440, 1024]) {
     await page.setViewportSize({ width, height: 900 });
     if (width === 1440) await openSettings(page);
     else await page.reload();
-    const first = page.locator(`${selector} a, ${selector} button`).first();
+    const first = page.locator("[data-area-button]").first();
     await first.focus();
     await page.keyboard.press("Tab");
     const ring = await page.evaluate(() => {
       const el = document.activeElement as HTMLElement;
       const s = getComputedStyle(el);
-      return {
-        inside: !!el.closest("[data-sidebar], [data-rail]"),
-        style: s.outlineStyle,
-        color: s.outlineColor,
-      };
+      return { inside: !!el.closest("[data-top-header]"), style: s.outlineStyle };
     });
     expect(ring.inside).toBe(true);
     expect(ring.style).toBe("solid");
-    // The ring is turquoise (--accent) on the navy sidebar, not the navy page ring. Polled: the
-    // links' colour transition fades the outline in.
-    await expect
-      .poll(() => page.evaluate(() => getComputedStyle(document.activeElement!).outlineColor))
-      .toBe("rgb(32, 214, 190)");
   }
 });

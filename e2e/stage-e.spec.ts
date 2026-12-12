@@ -68,15 +68,11 @@ test("Stage E: reports and CSV download", async ({ browser }) => {
 
   await test.step("the owner opens Reports from the menu and switches period", async () => {
     await page.goto(`/app/${slug}`);
-    // Intelligence opens its own dashboard; Reports is one of its tabs (owner, 11/12/2026).
+    // Reports is in the Reports & Insights dropdown in the header (owner, 12/12/2026).
+    await page.locator('[data-area-button="reports"]').click();
     await page
-      .getByRole("navigation", { name: "Main" })
-      .getByRole("link", { name: "Intelligence & Reports", exact: true })
-      .click();
-    await page.waitForURL(`**/app/${slug}/areas/intelligence`);
-    await page
-      .getByRole("navigation", { name: "Intelligence & Reports sections" })
-      .getByRole("link", { name: "Reports", exact: true })
+      .getByRole("dialog", { name: "Reports & Insights pages" })
+      .locator(`a[href="/app/${slug}/reports"]`)
       .click();
     await page.waitForURL(`**/app/${slug}/reports`);
     await expect(page.getByRole("heading", { name: "Reports", exact: true })).toBeVisible();

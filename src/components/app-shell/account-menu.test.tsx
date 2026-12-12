@@ -54,7 +54,7 @@ describe("AccountMenu", () => {
 
 describe("accountMenuLinks", () => {
   it("the account menu has the same three links as the foot of All pages", async () => {
-    const { accountMenuLinks } = await import("./account-menu");
+    const { accountMenuLinks } = await import("./account-links");
     const { NAV_FIXTURES, buildNavFixture } = await import("./test-nav-model");
     const owner = buildNavFixture(NAV_FIXTURES["(a) everything on, owner"]);
     expect(accountMenuLinks(owner).map((l) => l.icon)).toEqual(["properties", "settings", "help"]);
@@ -67,5 +67,15 @@ describe("accountMenuLinks", () => {
     ]);
     const staff = buildNavFixture(NAV_FIXTURES["(b) frontline staff with a few modules"]);
     expect(accountMenuLinks(staff).map((l) => l.icon)).toEqual(["help"]);
+  });
+});
+
+describe("server-called shell helpers", () => {
+  it("live outside client files, so the server can call them", async () => {
+    const { readFileSync } = await import("node:fs");
+    for (const f of ["account-links.ts", "header-areas.ts", "needs-you.ts", "nav-model.ts"]) {
+      const src = readFileSync(new URL(`./${f}`, import.meta.url), "utf8");
+      expect(src.trimStart().startsWith('"use client"'), f).toBe(false);
+    }
   });
 });

@@ -7,7 +7,6 @@ import { LogOut, Plus, Scale, ShieldCheck } from "lucide-react";
 import { SignOutForm } from "@/components/push/sign-out-form";
 import { cn } from "@/lib/utils";
 import { TopPanelLink, type NavItem } from "./nav-link";
-import type { NavModel } from "./nav-model";
 import { ThemeSwitch } from "./theme-switch";
 
 export type AccountMenuLabels = {
@@ -19,15 +18,6 @@ export type AccountMenuLabels = {
   newBusiness: string;
   signOut: string;
 };
-
-/**
- * The workspace links in the account menu: the same Properties & departments, Settings &
- * permissions and Help as the foot of All pages (each only when permitted), after the person's
- * own page on phones.
- */
-export function accountMenuLinks(model: Pick<NavModel, "footer">, me?: NavItem): NavItem[] {
-  return me ? [me, ...model.footer] : [...model.footer];
-}
 
 const row =
   "text-foreground hover:bg-surface-muted flex min-h-10 w-full items-center gap-3 rounded-sm px-3 py-2 text-left text-sm";

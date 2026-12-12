@@ -126,7 +126,7 @@ function AreaButton({
   const { open, toggle, close } = useHeaderMenu(area.key, initialOpen);
   const counted = area.pages.find((p) => p.badge !== undefined || p.liveBadge !== undefined);
   return (
-    <div data-header-menu-root={area.key} className="relative min-w-0 flex-1">
+    <div data-header-menu-root={area.key} className="relative min-w-0 flex-auto">
       <button
         {...menuButtonProps(area.key, open)}
         data-area-button={area.key}
@@ -154,7 +154,7 @@ function AreaButton({
         >
           <NavIcon name={area.icon} className="size-4.5" />
         </span>
-        <span className="min-w-0 flex-1 truncate text-left max-xl:sr-only">
+        <span className="min-w-0 flex-1 truncate text-left whitespace-nowrap max-xl:sr-only">
           {labels.short[area.key]}
         </span>
         {counted ? (
@@ -169,7 +169,11 @@ function AreaButton({
         ) : null}
         <ChevronDown
           aria-hidden
-          className={cn("size-3.5 shrink-0 opacity-70 transition-transform", open && "rotate-180")}
+          className={cn(
+            // Hidden below 1440 px so every area's name fits; aria-expanded still says it opens.
+            "size-3.5 shrink-0 opacity-70 transition-transform max-[1439px]:hidden",
+            open && "rotate-180",
+          )}
         />
       </button>
       {open ? (

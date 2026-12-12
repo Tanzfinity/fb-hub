@@ -112,11 +112,10 @@ test("Phase 5a: Head Chef keeps allergens; everyone else reads, confirms and pri
     await grantAllModules(page, slug);
     await page.goto(`/app/${slug}`);
     // Recommended for restaurants, so it is switched on with the workspace.
-    // Allergens sits in Food & Beverage: the area's one link opens Allergens when it is the
-    // only section, and otherwise the area's dashboard (owner, 11/12/2026).
-    const menu = page.getByRole("navigation", { name: "Main" });
+    // Allergens is in the Food & Beverage dropdown in the header (owner, 12/12/2026).
+    await page.locator('[data-area-button="fnb"]').click();
     await expect(
-      menu.locator('a[href$="/allergens"], a[href$="/areas/food-beverage"]').first(),
+      page.getByRole("dialog", { name: "Food & Beverage pages" }).locator('a[href$="/allergens"]'),
     ).toBeVisible();
 
     await page.goto(`/app/${slug}/allergens`);

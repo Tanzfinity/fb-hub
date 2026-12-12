@@ -49,11 +49,12 @@ test("Phase 5b: temperatures, deliveries, cleaning, issues and inspection record
     await page.waitForURL(`**/app/${slug}`);
     await grantAllModules(page, slug);
     await page.goto(`/app/${slug}`);
-    // Food safety sits in Safety & Compliance: the area's one link opens Food safety when it is
-    // the only section, and otherwise the area's dashboard (owner, 11/12/2026).
-    const menu = page.getByRole("navigation", { name: "Main" });
+    // Food safety is in the Safety & Compliance dropdown in the header (owner, 12/12/2026).
+    await page.locator('[data-area-button="safety"]').click();
     await expect(
-      menu.locator('a[href$="/food-safety"], a[href$="/areas/safety"]').first(),
+      page
+        .getByRole("dialog", { name: "Safety & Compliance pages" })
+        .locator('a[href$="/food-safety"]'),
     ).toBeVisible();
   });
 
