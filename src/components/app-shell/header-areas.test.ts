@@ -92,3 +92,11 @@ describe("headerAreas", () => {
     expect(HEADER_AREA_COLOURS.fnb).toEqual({ disc: "#EE6A2C", dark: "#A6400C", tint: "#FFE7DA" });
   });
 });
+
+describe("the Reports area has one name (owner, 12/12/2026)", () => {
+  it("its dashboard and menu name match the header's Reports & Insights", async () => {
+    const messages = (await import("@/messages/en-GB.json")).default;
+    expect(messages.app.nav.groups.intelligence).toBe("Reports & Insights");
+    expect(messages.app.header.areaNames.reports).toBe(messages.app.nav.groups.intelligence);
+  });
+});

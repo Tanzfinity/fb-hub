@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Reports area renamed "Reports & Insights" (12/12/2026, owner approved)
+
+- The Intelligence area's name (dashboard title, sidebar, menus, phone and Search) changes from "Intelligence & Reports" to "Reports & Insights", matching the header's Reports drop-down. Wording only: the address `/areas/intelligence`, its contents and permissions are unchanged. A test keeps the two names the same.
+
 ## Briefing dashboard (12/12/2026, owner approved)
 
 - The Briefing area now opens its own dashboard at `/areas/briefing`, in the Briefing colour: Needs attention (unread briefings), its sections (Briefings, Today, Manager Assistant), Today at a glance, Today's Plan and the Manager Assistant card. Today stays one of its tabs; the phone bar's Briefing tab is unchanged. People with only one Briefing page still go straight to it.

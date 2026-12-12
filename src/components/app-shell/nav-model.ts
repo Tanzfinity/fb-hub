@@ -319,7 +319,7 @@ export function navItemsFor(input: {
       icon: "maintenance",
     });
 
-  // Intelligence & Reports
+  // Reports & Insights (the Intelligence domain)
   if (input.reports ?? (m.has("reporting") && can("reports.view")))
     add("intelligence", {
       href: `${base}/reports`,

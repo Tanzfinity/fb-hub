@@ -24,7 +24,7 @@ export const GROUP_LABELS: Record<NavGroupKey, string> = {
   safety: "Safety & Compliance",
   maintenance: "Maintenance & Facilities",
   marketing: "Marketing",
-  intelligence: "Intelligence & Reports",
+  intelligence: "Reports & Insights",
 };
 
 /** Builds the menu for a fixture at `/app/x`, with message keys as labels. */

@@ -43,7 +43,7 @@ describe("MoreMenu", () => {
       "People &amp; Workforce",
       "Safety &amp; Compliance",
       "Maintenance &amp; Facilities",
-      "Intelligence &amp; Reports",
+      "Reports &amp; Insights",
     ]);
     const hrefs = [...html.matchAll(/<a [^>]*href="([^"]*)"/g)].map((m) => m[1]);
     expect(hrefs).toEqual(flattenNav(model, { includeExternal: true }).map((i) => i.href));

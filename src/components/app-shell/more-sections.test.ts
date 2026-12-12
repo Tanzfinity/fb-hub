@@ -17,7 +17,7 @@ const LABELS: Record<NavGroupKey, string> = {
   safety: "Safety & Compliance",
   maintenance: "Maintenance & Facilities",
   marketing: "Marketing",
-  intelligence: "Intelligence & Reports",
+  intelligence: "Reports & Insights",
 };
 const hrefs = (items: { href: string }[]) => items.map((i) => i.href);
 
