@@ -1,0 +1,180 @@
+"use client";
+
+import { useCallback, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { ChevronDown, LayoutGrid } from "lucide-react";
+import Link from "@/components/ui/link";
+import { cn } from "@/lib/utils";
+import { AreaDropdown } from "./area-dropdown";
+import { CountPill } from "./count-pill";
+import { menuButtonProps, useHeaderMenu } from "./header-menu";
+import type { HeaderArea, HeaderAreaKey } from "./header-areas";
+import type { HeaderLabels, NeedsYouItem, NeedsYouState } from "./header-menu-state";
+import { ItemCount } from "./live-badge";
+import { NavIcon } from "./nav-link";
+import { isNavItemActive } from "./nav-model";
+
+export type LoadNeedsYou = (
+  area: HeaderAreaKey | "regulatory",
+) => Promise<{ ok: true; items: NeedsYouItem[] } | { ok: false }>;
+
+/** Loads an area's "Needs you" items the first time its dropdown opens (kept for the page view). */
+export function useNeedsYou(load?: LoadNeedsYou) {
+  const [loaded, setLoaded] = useState<Partial<Record<string, NeedsYouState>>>({});
+  const fetchFor = useCallback(
+    (key: HeaderAreaKey | "regulatory") => {
+      if (!load) return;
+      setLoaded((s) => ({ ...s, [key]: { status: "loading" } }));
+      load(key)
+        .then((r) =>
+          setLoaded((s) => ({
+            ...s,
+            [key]: r.ok ? { status: "ready", items: r.items } : { status: "error" },
+          })),
+        )
+        .catch(() => setLoaded((s) => ({ ...s, [key]: { status: "error" } })));
+    },
+    [load],
+  );
+  const stateOf = (key: HeaderAreaKey | "regulatory"): NeedsYouState =>
+    loaded[key] ?? (load ? { status: "loading" } : { status: "ready", items: [] });
+  const ensure = (key: HeaderAreaKey | "regulatory") => {
+    if (!loaded[key]) fetchFor(key);
+  };
+  return { stateOf, ensure, retry: fetchFor };
+}
+
+const isActive = (area: HeaderArea, pathname: string) =>
+  [area.home, ...area.pages].some((p) => isNavItemActive(p, pathname));
+
+/**
+ * The second header row (owner, 12/12/2026): one button per business area, each opening its
+ * pages and "Needs you" in one click, then All pages. Area colours appear here and in the
+ * dropdowns only.
+ */
+export function AreaBar({
+  areas,
+  labels,
+  allPagesHref,
+  allPages,
+  load,
+  initialOpen,
+}: {
+  areas: HeaderArea[];
+  labels: HeaderLabels;
+  /** Where All pages goes when no panel is given. */
+  allPagesHref: string;
+  /** The All pages button and panel (replaces the link). */
+  allPages?: ReactNode;
+  load?: LoadNeedsYou;
+  /** Tests only: render with this dropdown open. */
+  initialOpen?: HeaderAreaKey;
+}) {
+  const pathname = usePathname();
+  const needs = useNeedsYou(load);
+  return (
+    <nav
+      aria-label={labels.areasLabel}
+      className="border-border flex items-center gap-2 border-t px-4 py-2 sm:px-8"
+    >
+      {areas.map((area, index) => (
+        <AreaButton
+          key={area.key}
+          area={area}
+          labels={labels}
+          active={isActive(area, pathname)}
+          align={index >= Math.ceil(areas.length / 2) ? "right" : "left"}
+          needs={needs}
+          initialOpen={initialOpen === area.key}
+        />
+      ))}
+      {allPages ?? (
+        <Link
+          href={allPagesHref}
+          className="border-border bg-surface text-foreground hover:bg-surface-muted ml-auto flex h-11 shrink-0 items-center gap-2 rounded-xl border border-dashed px-3 text-sm font-bold"
+        >
+          <LayoutGrid className="size-4" aria-hidden />
+          <span className="max-xl:sr-only">{labels.allPages}</span>
+        </Link>
+      )}
+    </nav>
+  );
+}
+
+function AreaButton({
+  area,
+  labels,
+  active,
+  align,
+  needs,
+  initialOpen,
+}: {
+  area: HeaderArea;
+  labels: HeaderLabels;
+  active: boolean;
+  align: "left" | "right";
+  needs: ReturnType<typeof useNeedsYou>;
+  initialOpen: boolean;
+}) {
+  const { open, toggle, close } = useHeaderMenu(area.key, initialOpen);
+  const counted = area.pages.find((p) => p.badge !== undefined || p.liveBadge !== undefined);
+  return (
+    <div data-header-menu-root={area.key} className="relative min-w-0 flex-1">
+      <button
+        {...menuButtonProps(area.key, open)}
+        data-area-button={area.key}
+        data-active={active}
+        aria-current={active ? "true" : undefined}
+        title={labels.names[area.key]}
+        onClick={() => {
+          if (!open) needs.ensure(area.key);
+          toggle();
+        }}
+        className={cn(
+          "header-area flex h-11 w-full min-w-0 items-center gap-2 rounded-xl border py-1 pr-2 pl-1.5 text-sm transition-colors",
+          `area-${area.key}`,
+          active
+            ? "border-(--area) bg-(--area-soft) font-extrabold text-(--area-ink)"
+            : "border-border bg-surface text-foreground font-semibold hover:bg-(--area-soft)",
+        )}
+      >
+        <span
+          aria-hidden
+          className={cn(
+            "flex size-8 shrink-0 items-center justify-center rounded-lg text-(--area-ink)",
+            active ? "bg-surface" : "bg-(--area-soft)",
+          )}
+        >
+          <NavIcon name={area.icon} className="size-4.5" />
+        </span>
+        <span className="min-w-0 flex-1 truncate text-left max-xl:sr-only">
+          {labels.short[area.key]}
+        </span>
+        {counted ? (
+          <ItemCount item={counted}>
+            {(n) => (
+              <>
+                {n ? <span className="sr-only"> ({n})</span> : null}
+                <CountPill count={n} />
+              </>
+            )}
+          </ItemCount>
+        ) : null}
+        <ChevronDown
+          aria-hidden
+          className={cn("size-3.5 shrink-0 opacity-70 transition-transform", open && "rotate-180")}
+        />
+      </button>
+      {open ? (
+        <AreaDropdown
+          area={area}
+          labels={labels}
+          needsYou={needs.stateOf(area.key)}
+          onRetry={() => needs.retry(area.key)}
+          align={align}
+          onNavigate={close}
+        />
+      ) : null}
+    </div>
+  );
+}

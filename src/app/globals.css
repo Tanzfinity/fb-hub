@@ -36,8 +36,9 @@
   --muted-foreground: #4f6676;
 
   /* Brand */
-  --primary: #0a7266; /* teal: links, primary buttons */
-  --primary-hover: #086357;
+  --primary: #1c64ad; /* calm blue: primary buttons (header redesign, owner 12/12/2026; #1f6bb8
+  darkened to stay AA on alert washes) */
+  --primary-hover: #17548f;
   --primary-foreground: #ffffff;
   --accent: #20d6be; /* bright turquoise: highlights only, never text on white */
   --accent-foreground: #102c40;
@@ -126,8 +127,8 @@
     --input: #6f8da1;
     --foreground: #eaf4f2;
     --muted-foreground: #a9c0cb;
-    --primary: #3fe3cc; /* turquoise buttons with navy text in dark mode */
-    --primary-hover: #6ff0da;
+    --primary: #7db8f2; /* light blue buttons with navy text in dark mode */
+    --primary-hover: #a3cdf6;
     --primary-foreground: #102c40;
     --accent: #20d6be;
     --accent-foreground: #102c40;
@@ -204,8 +205,8 @@
     --input: #6f8da1;
     --foreground: #eaf4f2;
     --muted-foreground: #a9c0cb;
-    --primary: #3fe3cc; /* turquoise buttons with navy text in dark mode */
-    --primary-hover: #6ff0da;
+    --primary: #7db8f2; /* light blue buttons with navy text in dark mode */
+    --primary-hover: #a3cdf6;
     --primary-foreground: #102c40;
     --accent: #20d6be;
     --accent-foreground: #102c40;
@@ -468,7 +469,7 @@
 }
 @media (width >= 48rem) {
   :root {
-    --app-header-h: 5rem;
+    --app-header-h: 7.8125rem;
   }
 }
 
@@ -731,8 +732,8 @@ body:has(.brand-navy) {
     --input: #70878a;
     --foreground: #102c40;
     --muted-foreground: #4f6676;
-    --primary: #0a7266;
-    --primary-hover: #086357;
+    --primary: #1c64ad;
+    --primary-hover: #17548f;
     --primary-foreground: #ffffff;
     --accent: #20d6be;
     --accent-foreground: #102c40;
@@ -847,4 +848,88 @@ body:has(.brand-navy) {
 .hero-notch {
   -webkit-mask: radial-gradient(circle at calc(100% - 24px) 24px, transparent 31px, #000 32px);
   mask: radial-gradient(circle at calc(100% - 24px) 24px, transparent 31px, #000 32px);
+}
+
+/*
+ * Header areas (owner, 12/12/2026; docs/superpowers/specs/2026-12-12-header-menu-redesign-design.md):
+ * each area's disc colour, its dark shade (text, and the only fill white text may sit on) and its
+ * pale tint. `.header-area` reads them; dark mode lightens the text shade and darkens the tint.
+ */
+.area-briefing {
+  --area: #f2a516;
+  --area-dark: #8a4b06;
+  --area-tint: #fff3d6;
+}
+.area-operations {
+  --area: #3a8dde;
+  --area-dark: #1f5fa3;
+  --area-tint: #dcebfa;
+}
+.area-fnb {
+  --area: #ee6a2c;
+  --area-dark: #a6400c;
+  --area-tint: #ffe7da;
+}
+.area-people {
+  --area: #8b6ce0;
+  --area-dark: #5636b0;
+  --area-tint: #eee8fc;
+}
+.area-safety {
+  --area: #25a35c;
+  --area-dark: #176b3c;
+  --area-tint: #ddf4e6;
+}
+.area-rooms {
+  --area: #139fad;
+  --area-dark: #0b6a74;
+  --area-tint: #d9f3f5;
+}
+.area-finance {
+  --area: #d14d8a;
+  --area-dark: #9c2b62;
+  --area-tint: #fce4ef;
+}
+.area-reports {
+  --area: #5b6fe0;
+  --area-dark: #3446b0;
+  --area-tint: #e4e8fc;
+}
+.area-regulatory {
+  --area: #2c4c7a;
+  --area-dark: #14263d;
+  --area-tint: #e3eaf3;
+}
+.header-area {
+  --area-ink: var(--area-dark);
+  --area-soft: var(--area-tint);
+}
+@media screen and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .header-area {
+    --area-ink: color-mix(in oklab, var(--area) 45%, #ffffff);
+    --area-soft: color-mix(in oklab, var(--area) 24%, var(--surface));
+  }
+}
+@media screen {
+  :root[data-theme="dark"] .header-area {
+    --area-ink: color-mix(in oklab, var(--area) 45%, #ffffff);
+    --area-soft: color-mix(in oklab, var(--area) 24%, var(--surface));
+  }
+}
+
+/* The Regulatory button: a navy glossy pill (approved board 25). */
+.gloss-regulatory {
+  background: linear-gradient(180deg, #2c4c7a, #14263d);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.25),
+    0 6px 14px rgb(20 38 61 / 0.3);
+}
+/* Manager Assistant in the header: blue to turquoise, navy text keeps AA on both ends. */
+.gloss-assistant {
+  background: linear-gradient(90deg, #8fd0f2, #7fe6d6);
+  color: #102c40;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    0 6px 14px rgb(31 167 201 / 0.3);
 }

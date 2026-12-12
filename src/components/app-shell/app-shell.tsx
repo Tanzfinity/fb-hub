@@ -13,10 +13,16 @@ import { buildNav, navGroupLabels } from "./nav-items";
 import { jumpPages } from "./more-sections";
 import { initialsOf } from "./initials";
 import { PropertyName, PropertySelect } from "./shell-controls";
-import { Sidebar } from "./sidebar";
-import { NavRail } from "./nav-rail";
 import { NotificationsLink } from "./notifications-link";
-import { RegulatoryLink } from "./regulatory-link";
+import { Sparkles } from "lucide-react";
+import { Logo } from "@/components/brand/logo";
+import { AreaBar } from "./area-bar";
+import { HeaderMenuProvider } from "./header-menu";
+import { HeaderPins } from "./header-pins";
+import { headerAreas, HEADER_AREA_ORDER, type HeaderAreaKey } from "./header-areas";
+import type { HeaderLabels } from "./header-menu-state";
+import { flattenNav } from "./nav-model";
+import { RegulatoryButton } from "./regulatory-button";
 import { regulatoryBadgeCount, showsRegulatory } from "@/core/regulatory-badge";
 import { NAVY_ICON_BUTTON, PHONE_MENU_PANEL, PhoneContext, PhoneHeader } from "./phone-header";
 import { PhoneTabBar } from "./phone-bar";
@@ -86,6 +92,37 @@ export async function AppShell({
   // so "safety" finds Allergens and "rooms" finds Maintenance.
   const jumpItems = jumpPages(nav, await navGroupLabels(), t.raw("nav.areaOverviewOf") as string);
 
+  const th = await getTranslations("app.header");
+  const byKey = (group: string) =>
+    Object.fromEntries(HEADER_AREA_ORDER.map((k) => [k, th(`${group}.${k}`)])) as Record<
+      HeaderAreaKey,
+      string
+    >;
+  const headerLabels: HeaderLabels = {
+    areasLabel: th("areasLabel"),
+    short: byKey("areas"),
+    names: byKey("areaNames"),
+    pagesOf: th.raw("pagesOf") as string,
+    needsYou: th("needsYou"),
+    nothingNeedsYou: th("nothingNeedsYou"),
+    loading: th("loading"),
+    loadError: th("loadError"),
+    retry: th("retry"),
+    openDashboard: th.raw("openDashboard") as string,
+    allPages: th("allPages"),
+    newTab: t("nav.opensInNewTab"),
+    lines: t.raw("nav.lines") as Record<string, string>,
+    regulatory: th.raw("regulatory") as HeaderLabels["regulatory"],
+  };
+  const areas = headerAreas(nav, headerLabels.names);
+  // The pinned pages beside the logo (approved board): Overview, Today, Approvals and Rota.
+  const pages = flattenNav(nav);
+  const pins = [
+    ...nav.pinned,
+    ...["today", "approvals", "rota"].flatMap((icon) => pages.filter((p) => p.icon === icon)),
+  ];
+  const assistantPage = pages.find((p) => p.icon === "assistant");
+
   const displayName = workspace.user.fullName ?? workspace.user.email ?? "";
   const jumpLabels = {
     label: t("jump.label"),
@@ -154,27 +191,6 @@ export async function AppShell({
     // navy sidebar (1280 px up) flush left, and the page on the ground beside it.
     <LiveCountsProvider approvals={approvalsCount}>
       <div className="flex min-h-full flex-1">
-        <Sidebar
-          model={nav}
-          home={base}
-          person={{
-            name: displayName,
-            role: workspace.role.name,
-            initials: initialsOf(displayName),
-          }}
-          labels={{
-            main: t("nav.mainLabel"),
-            newTab: t("nav.opensInNewTab"),
-            soon: t("nav.soon"),
-            assistantTitle: t("nav.assistantCardTitle"),
-            assistantCta: t("nav.assistantCardCta"),
-          }}
-        />
-        <NavRail
-          model={nav}
-          home={base}
-          labels={{ main: t("nav.mainLabel"), brand: tb("name"), newTab: t("nav.opensInNewTab") }}
-        />
         <div className="flex min-w-0 flex-1 flex-col">
           {workspace.organisation.is_demo ? (
             <div
@@ -214,32 +230,61 @@ export async function AppShell({
             account={accountMenu(true)}
           />
           <PhoneContext>{propertyPicker("navy")}</PhoneContext>
-          {/* Top bar from 768 px (board): property, today's date, search, alerts and the account menu. */}
-          <header className="border-border bg-surface sticky top-0 z-20 hidden h-(--app-header-h) items-center gap-2 border-b px-4 sm:gap-3 sm:px-8 md:flex md:gap-4 print:hidden">
-            <div className="flex min-w-0 flex-1 items-center">{propertyPicker()}</div>
-            <p className="text-foreground hidden shrink-0 items-center gap-2 text-sm font-semibold whitespace-nowrap md:flex">
-              <CalendarDays className="text-muted-foreground size-5" aria-hidden />
+          {/* Header from 768 px (owner, 12/12/2026): logo, pinned pages, search, Regulatory,
+              Manager Assistant, alerts and the account menu; then the area buttons. */}
+          <HeaderMenuProvider>
+            <header
+              data-top-header
+              className="border-border bg-surface sticky top-0 z-30 hidden border-b md:block print:hidden"
+            >
+              <div className="flex h-16 items-center gap-3 px-4 sm:px-8 lg:gap-4">
+                <Link href={base} className="shrink-0 rounded-md" aria-label={tb("name")}>
+                  <Logo />
+                </Link>
+                <HeaderPins pins={pins} label={th("pinnedLabel")} />
+                <div className="ml-auto flex shrink-0 items-center gap-2 lg:gap-3">
+                  <SearchPopover
+                    buttonLabel={t("search.label")}
+                    items={jumpItems}
+                    searchAction={`${base}/search`}
+                    labels={jumpLabels}
+                  />
+                  {regulatory ? (
+                    <RegulatoryButton
+                      base={regulatory.href}
+                      label={regulatory.label}
+                      countLabel={regulatory.countLabel}
+                      count={regulatory.count}
+                      labels={headerLabels}
+                    />
+                  ) : null}
+                  {assistantPage ? (
+                    <Link
+                      href={assistantPage.href}
+                      className="gloss-assistant flex h-11 items-center gap-2 rounded-full px-4 text-sm font-bold whitespace-nowrap"
+                    >
+                      <Sparkles className="size-4" aria-hidden />
+                      <span className="max-xl:sr-only">{th("assistant")}</span>
+                    </Link>
+                  ) : null}
+                  <NotificationsLink
+                    {...notifications}
+                    className="text-foreground border-border bg-surface hover:bg-surface-muted border"
+                  />
+                  {accountMenu()}
+                </div>
+              </div>
+              <AreaBar areas={areas} labels={headerLabels} allPagesHref={`${base}/more`} />
+            </header>
+          </HeaderMenuProvider>
+          {/* The page's context: which property, and today's date. */}
+          <div className="border-border bg-surface-muted hidden items-center gap-3 border-b px-4 py-2 text-sm sm:px-8 md:flex print:hidden">
+            {propertyPicker()}
+            <p className="text-muted-foreground flex items-center gap-2 whitespace-nowrap">
+              <CalendarDays className="size-4" aria-hidden />
               {formatLongDate(new Date())}
             </p>
-            <SearchPopover
-              className="hidden md:block"
-              buttonLabel={t("search.label")}
-              items={jumpItems}
-              searchAction={`${base}/search`}
-              labels={jumpLabels}
-            />
-            {regulatory ? (
-              <RegulatoryLink
-                {...regulatory}
-                className="text-foreground border-border bg-surface hover:bg-surface-muted border"
-              />
-            ) : null}
-            <NotificationsLink
-              {...notifications}
-              className="text-foreground border-border bg-surface hover:bg-surface-muted border"
-            />
-            {accountMenu()}
-          </header>
+          </div>
 
           <MainColumn>
             <AreaTabs
