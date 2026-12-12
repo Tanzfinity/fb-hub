@@ -26,8 +26,8 @@ export type NavPlacement = "pinned" | NavGroupKey | "single" | "footer";
 export type PlacedItem = NavItem & { placement: NavPlacement; external?: boolean };
 /**
  * `home` is where the area's sidebar link goes (owner, 11/12/2026): its own dashboard
- * (`/areas/<slug>`) when it has several sections or is Intelligence, Today for Daily Briefing,
- * otherwise its one page.
+ * (`/areas/<slug>`) when it has several sections or is Intelligence (Daily Briefing too since
+ * 12/12/2026), otherwise its one page.
  */
 export type NavEntry =
   | {
@@ -81,6 +81,7 @@ const NAMED_LINKS: ReadonlySet<NavGroupKey> = new Set([
 
 /** Addresses of the area dashboards (`/areas/<slug>`). */
 export const AREA_SLUGS: Partial<Record<NavGroupKey, string>> = {
+  briefing: "briefing",
   operations: "operations",
   fnb: "food-beverage",
   rooms: "rooms",
@@ -387,17 +388,13 @@ export function shapeNav(
         ...(item === inGroup[0] ? {} : { page: inGroup[0] }),
       });
     } else if (inGroup.length > 1) {
-      const today = inGroup.find((i) => i.href === `${base}/today`);
       entries.push({
         kind: "group",
         key,
         label: groupLabels[key],
         icon: GROUP_ICONS[key],
         items: inGroup,
-        home:
-          key === "briefing"
-            ? { ...(today ?? inGroup[0]), label: groupLabels[key], icon: GROUP_ICONS[key] }
-            : dashboard(key),
+        home: dashboard(key),
       });
     } else if (opts?.soon && SOON_GROUPS.has(key))
       entries.push({ kind: "soon", key, label: groupLabels[key], icon: GROUP_ICONS[key] });

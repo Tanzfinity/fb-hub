@@ -95,6 +95,17 @@ describe("area dashboard plan", () => {
     ]);
   });
 
+  it("Briefing: Needs attention, its sections, today at a glance, today's plan and the Assistant", () => {
+    // No key figures of its own yet: briefings have no figure loader, and none is added here.
+    expect(keysOf("briefing")).toEqual([
+      "attention",
+      "sections",
+      "today_glance",
+      "plan",
+      "assistant",
+    ]);
+  });
+
   it("Intelligence: health, health by area, reports and the Assistant, room for more later", () => {
     // No Action Centre items belong to Intelligence and its health card is the figure, so it
     // has neither Needs attention nor a figures row.
@@ -118,7 +129,7 @@ describe("area dashboard plan", () => {
   });
 
   it("areas without a figures row never offer it", () => {
-    expect(keysOf("briefing")).toEqual(["attention", "sections"]);
+    expect(keysOf("briefing", () => false)).toEqual(["attention", "sections"]);
   });
 
   it("Intelligence with one section still gets its dashboard, with that section's tile", () => {
@@ -137,7 +148,7 @@ describe("parseNavArea: the Action Centre's ?nav= filter from an area dashboard"
   it("ignores anything else (unknown, Soon areas, arrays, missing)", () => {
     expect(parseNavArea("nope")).toBeNull();
     expect(parseNavArea("guests")).toBeNull();
-    expect(parseNavArea("briefing")).toBeNull();
+    expect(parseNavArea("briefing")).toBe("briefing");
     expect(parseNavArea(["safety"])).toBeNull();
     expect(parseNavArea(undefined)).toBeNull();
   });
@@ -154,6 +165,7 @@ describe("areaColourClass: each area dashboard in its own header colour (design 
     // Maintenance sits under Safety in the header; Intelligence is the Reports area.
     ["maintenance", "area-safety"],
     ["intelligence", "area-reports"],
+    ["briefing", "area-briefing"],
   ] as const)("%s → %s", (key, cls) => {
     expect(areaColourClass(key)).toBe(cls);
   });

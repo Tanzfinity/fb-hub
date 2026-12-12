@@ -520,9 +520,9 @@ describe("navigation model", () => {
       expect(home(model, "safety")).toBe("/areas/safety");
     });
 
-    it("opens Daily Briefing on Today, and Intelligence on its own dashboard", () => {
+    it("opens Daily Briefing and Intelligence on their own dashboards", () => {
       const model = everything();
-      expect(home(model, "briefing")).toBe("/today");
+      expect(home(model, "briefing")).toBe("/areas/briefing");
       expect(home(model, "intelligence")).toBe("/areas/intelligence");
     });
 
@@ -536,7 +536,7 @@ describe("navigation model", () => {
       expect(areaBySlug(model, "food-beverage")?.key).toBe("fnb");
       expect(areaBySlug(model, "intelligence")?.key).toBe("intelligence");
       expect(areaBySlug(model, "maintenance")).toBeUndefined();
-      expect(areaBySlug(model, "briefing")).toBeUndefined();
+      expect(areaBySlug(model, "briefing")?.key).toBe("briefing");
       expect(areaBySlug(model, "nope")).toBeUndefined();
     });
 
@@ -550,8 +550,8 @@ describe("navigation model", () => {
       // Deep pages light up their area.
       expect(areaTabs(model, `${base}/food-safety/haccp`)?.key).toBe("safety");
       expect(areaTabs(model, `${base}/rota/timesheets`)?.key).toBe("people");
-      // Daily Briefing lands on Today, so it has no separate dashboard tab.
-      expect(areaTabs(model, `${base}/today`)?.tabs.map((t) => rel(t.href))).not.toContain(
+      // Daily Briefing has its own dashboard, first among its tabs (owner, 12/12/2026).
+      expect(areaTabs(model, `${base}/today`)?.tabs.map((t) => rel(t.href))[0]).toBe(
         "/areas/briefing",
       );
       // No tabs on the main Overview, single-section areas or the foot.

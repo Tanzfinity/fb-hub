@@ -12,6 +12,8 @@ export type AreaOwnCard = (typeof AREA_OWN_CARDS)[number];
 
 /** The Overview cards (registry keys) each area shows after its own (owner, 11/12/2026). */
 export const AREA_OVERVIEW_CARDS: Partial<Record<NavGroupKey, readonly string[]>> = {
+  // Briefing (owner, 12/12/2026): the day at a glance, today's plan and the Assistant.
+  briefing: ["today_glance", "plan", "assistant"],
   operations: ["plan", "today_glance"],
   fnb: ["covers_forecast", "calendar"],
   people: ["calendar"],
@@ -145,6 +147,7 @@ export function parseNavArea(value: unknown): NavGroupKey | null {
  * sits under Safety in the header, and Intelligence is the Reports area.
  */
 const AREA_COLOUR: Partial<Record<NavGroupKey, string>> = {
+  briefing: "briefing",
   operations: "operations",
   fnb: "fnb",
   rooms: "rooms",

@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Briefing dashboard (12/12/2026, owner approved)
+
+- The Briefing area now opens its own dashboard at `/areas/briefing`, in the Briefing colour: Needs attention (unread briefings), its sections (Briefings, Today, Manager Assistant), Today at a glance, Today's Plan and the Manager Assistant card. Today stays one of its tabs; the phone bar's Briefing tab is unchanged. People with only one Briefing page still go straight to it.
+- Existing cards only, each with its own module and permission gate; no new data, route permission or migration.
+
 ## Design rollout, Task 4: area dashboards in their own colours (12/12/2026, waiting for the owner's review)
 
 - Design only: no behaviour, route, data, link or permission changed.

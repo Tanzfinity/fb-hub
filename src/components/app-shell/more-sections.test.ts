@@ -125,8 +125,10 @@ describe("moreSections with area dashboards (owner, 11/12/2026)", () => {
     expect(hrefs(of("people").items.slice(1))).toEqual(hrefs(people.items));
   });
 
-  it("adds nothing where the area's home is one of its pages (Daily Briefing opens Today)", () => {
-    expect(hrefs(of("briefing").items).filter((h) => h.includes("/areas/"))).toEqual([]);
+  it("puts Daily Briefing's own dashboard first (owner, 12/12/2026)", () => {
+    expect(hrefs(of("briefing").items).filter((h) => h.includes("/areas/"))).toEqual([
+      "/app/x/areas/briefing",
+    ]);
   });
 });
 
