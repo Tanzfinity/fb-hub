@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Rota: colours and weather pictures as on the FINAL-rota board (12/12/2026, owner asked)
+- Took out the "On during" row (Breakfast/Lunch/Dinner counts) from the grid; time bands stay in Settings.
+- Light department colours now match the board: front of house #2f7fd0, kitchen #d4621f, bar #7a52d1, housekeeping #0e8f9c; group rows a 14% tint. Dark colours unchanged.
+- Header row pale blue (#dcebfa; dark #182839) through a new `--rota-head` token; the cells' own white background no longer hides it.
+- Meal letters (B/L/D) in amber, blue and violet (`--meal-*` tokens); Day off chip rounded like the board.
+- Weather: temperatures first, then the picture in a small white rounded box; pictures redrawn in the board's outlined style (`--wx-*` tokens, light, dark and print).
+- Design only: no function, data or database change. Oakmere's front of house is still green because that colour is the business's own setting.
+
 ## Rota Stage D: Met Office weather in the day headers (12/12/2026, owner asked)
 
 - Owner feedback 12/12/2026: the Met Office credit moved under the tools bar so the rota grid takes the full width; the weather pictures are now coloured (yellow sun, soft moon, grey clouds, blue rain, pale-blue snow, amber lightning) from new `--wx-*` tokens with light, dark and print-paper values (`src/components/weather/weather-icon.tsx`).

@@ -100,25 +100,33 @@
 
   /* Department colours (rota). Used for borders, bars and tints only — text stays
      in --foreground so contrast never depends on the colour. ≥3:1 against white. */
-  --dept-teal: #1c9b91;
-  --dept-blue: #2e69a3;
-  --dept-violet: #7c4dbd;
+  --dept-teal: #0e8f9c;
+  --dept-blue: #2f7fd0;
+  --dept-violet: #7a52d1;
   --dept-pink: #c2417f;
   --dept-red: #c0392b;
-  --dept-orange: #c2611a;
+  --dept-orange: #d4621f;
   --dept-amber: #8a5a3c;
   --dept-green: #2f8a4c;
   --dept-slate: #64748b;
-  /* Weather pictures on the rota (Met Office). Decorative: the forecast is also text. */
-  --wx-sun: #f5b301;
+  /* Rota: Met Office weather pictures (decorative; the forecast is also text) and the meal
+     letters of the "Guests expected" row, both as on the FINAL-rota board. */
+  --wx-sun-fill: #f2b01e;
+  --wx-sun-stroke: #d18a06;
   --wx-moon: #8f9bd6;
-  --wx-cloud: #d2dbe6;
-  --wx-cloud-dark: #8c9bae;
-  --wx-cloud-edge: #6b7d93;
-  --wx-rain: #2f80ed;
-  --wx-snow: #b9dcff;
-  --wx-snow-edge: #3d8fd6;
+  --wx-cloud-fill: #eef2f6;
+  --wx-cloud-stroke: #4a6a8a;
+  --wx-rain-cloud: #dcebfa;
+  --wx-rain: #2f7fd0;
+  --wx-snow: #7fb6e8;
   --wx-bolt: #f59e0b;
+  --meal-breakfast-bg: #fff4dc;
+  --meal-breakfast-fg: #9a5b0b;
+  --meal-lunch-bg: #e1eefb;
+  --meal-lunch-fg: #1f64ad;
+  --meal-dinner-bg: #ece9fb;
+  --meal-dinner-fg: #5b4bc4;
+  --rota-head: #dcebfa;
 }
 
 @media screen and (prefers-color-scheme: dark) {
@@ -197,15 +205,22 @@
     --shadow-md: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 12px 28px -14px rgb(0 0 0 / 0.7);
     --shadow-lg: 0 24px 48px -16px rgb(0 0 0 / 0.7);
     --shadow-glow: none;
-    --wx-sun: #ffc83d;
+    --wx-sun-fill: #f8d68b;
+    --wx-sun-stroke: #fcd388;
     --wx-moon: #c3cbf2;
-    --wx-cloud: #c9d4e0;
-    --wx-cloud-dark: #7f8fa3;
-    --wx-cloud-edge: #dfe7f0;
-    --wx-rain: #6fb1ff;
-    --wx-snow: #f2f9ff;
-    --wx-snow-edge: #9ccfff;
+    --wx-cloud-fill: #eef2f6;
+    --wx-cloud-stroke: #afc2d4;
+    --wx-rain-cloud: #dcebfa;
+    --wx-rain: #9bc2e8;
+    --wx-snow: #cfe6fb;
     --wx-bolt: #ffb020;
+    --meal-breakfast-bg: #372d17;
+    --meal-breakfast-fg: #edca96;
+    --meal-lunch-bg: #172737;
+    --meal-lunch-fg: #9bc2e8;
+    --meal-dinner-bg: #1a1534;
+    --meal-dinner-fg: #aba3e1;
+    --rota-head: #182839;
   }
 }
 
@@ -285,15 +300,22 @@
     --shadow-md: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 12px 28px -14px rgb(0 0 0 / 0.7);
     --shadow-lg: 0 24px 48px -16px rgb(0 0 0 / 0.7);
     --shadow-glow: none;
-    --wx-sun: #ffc83d;
+    --wx-sun-fill: #f8d68b;
+    --wx-sun-stroke: #fcd388;
     --wx-moon: #c3cbf2;
-    --wx-cloud: #c9d4e0;
-    --wx-cloud-dark: #7f8fa3;
-    --wx-cloud-edge: #dfe7f0;
-    --wx-rain: #6fb1ff;
-    --wx-snow: #f2f9ff;
-    --wx-snow-edge: #9ccfff;
+    --wx-cloud-fill: #eef2f6;
+    --wx-cloud-stroke: #afc2d4;
+    --wx-rain-cloud: #dcebfa;
+    --wx-rain: #9bc2e8;
+    --wx-snow: #cfe6fb;
     --wx-bolt: #ffb020;
+    --meal-breakfast-bg: #372d17;
+    --meal-breakfast-fg: #edca96;
+    --meal-lunch-bg: #172737;
+    --meal-lunch-fg: #9bc2e8;
+    --meal-dinner-bg: #1a1534;
+    --meal-dinner-fg: #aba3e1;
+    --rota-head: #182839;
   }
 }
 
@@ -808,12 +830,12 @@ body:has(.brand-navy) {
     --chart-track: #e4edf7;
     --chart-covers: #2e6fa3;
     --sea-glass: #8fe3d3;
-    --dept-teal: #1c9b91;
-    --dept-blue: #2e69a3;
-    --dept-violet: #7c4dbd;
+    --dept-teal: #0e8f9c;
+    --dept-blue: #2f7fd0;
+    --dept-violet: #7a52d1;
     --dept-pink: #c2417f;
     --dept-red: #c0392b;
-    --dept-orange: #c2611a;
+    --dept-orange: #d4621f;
     --dept-amber: #8a5a3c;
     --dept-green: #2f8a4c;
     --dept-slate: #64748b;
@@ -823,15 +845,22 @@ body:has(.brand-navy) {
     --shadow-glow: none;
     background-color: var(--surface);
     color: var(--foreground);
-    --wx-sun: #f5b301;
+    --wx-sun-fill: #f2b01e;
+    --wx-sun-stroke: #d18a06;
     --wx-moon: #8f9bd6;
-    --wx-cloud: #d2dbe6;
-    --wx-cloud-dark: #8c9bae;
-    --wx-cloud-edge: #6b7d93;
-    --wx-rain: #2f80ed;
-    --wx-snow: #b9dcff;
-    --wx-snow-edge: #3d8fd6;
+    --wx-cloud-fill: #eef2f6;
+    --wx-cloud-stroke: #4a6a8a;
+    --wx-rain-cloud: #dcebfa;
+    --wx-rain: #2f7fd0;
+    --wx-snow: #7fb6e8;
     --wx-bolt: #f59e0b;
+    --meal-breakfast-bg: #fff4dc;
+    --meal-breakfast-fg: #9a5b0b;
+    --meal-lunch-bg: #e1eefb;
+    --meal-lunch-fg: #1f64ad;
+    --meal-dinner-bg: #ece9fb;
+    --meal-dinner-fg: #5b4bc4;
+    --rota-head: #dcebfa;
   }
 }
 
@@ -880,11 +909,11 @@ body:has(.brand-navy) {
     color: color-mix(in srgb, var(--dept, var(--dept-slate)) 55%, var(--foreground));
   }
   .dept-band {
-    background-color: color-mix(in srgb, var(--dept, var(--dept-slate)) 12%, var(--surface));
+    background-color: color-mix(in srgb, var(--dept, var(--dept-slate)) 14%, var(--surface));
   }
-  /* The rota's header row: pale blue, as the FINAL-rota board (owner, 12/12/2026). */
+  /* The rota's header row: pale blue (--rota-head), as the FINAL-rota board (owner, 12/12/2026). */
   .rota-head-row > th {
-    background-color: color-mix(in srgb, var(--primary) 9%, var(--surface));
+    background-color: var(--rota-head);
   }
 }
 

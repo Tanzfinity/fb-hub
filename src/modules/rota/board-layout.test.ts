@@ -139,21 +139,54 @@ describe("Met Office weather in the day headers (FINAL-rota board)", () => {
     const note = board.indexOf("props.weather?.note");
     expect(note).toBeGreaterThan(board.indexOf('aria-label={tb("toolsBar")}'));
   });
-  it("draws coloured weather pictures from the weather tokens, light and dark", () => {
+  it("draws the board's weather pictures from the weather tokens, light and dark", () => {
     const icon = read("src/components/weather/weather-icon.tsx");
     const day = read("src/components/weather/day-weather.tsx");
     expect(day).toContain("<WeatherIcon");
     for (const token of [
-      "--wx-sun",
-      "--wx-moon",
-      "--wx-cloud",
+      "--wx-sun-fill",
+      "--wx-sun-stroke",
+      "--wx-cloud-fill",
+      "--wx-cloud-stroke",
+      "--wx-rain-cloud",
       "--wx-rain",
       "--wx-snow",
       "--wx-bolt",
     ]) {
       expect(icon).toContain(`var(${token})`);
-      expect(css.match(new RegExp(`${token}:`, "g"))?.length).toBeGreaterThanOrEqual(2);
+      expect(css.match(new RegExp(`${token}:`, "g"))?.length).toBeGreaterThanOrEqual(3);
     }
     expect(icon + day).not.toContain("lucide-react");
+  });
+  it("shows the high and low first, then the picture in a small rounded box (FINAL-rota)", () => {
+    const day = read("src/components/weather/day-weather.tsx");
+    expect(day.indexOf("<WeatherIcon")).toBeGreaterThan(day.indexOf("temp(weather.max)"));
+    expect(day).toMatch(/size-\[30px\][^"]*rounded-\[9px\]|rounded-\[9px\][^"]*size-\[30px\]/);
+  });
+});
+
+describe("FINAL-rota colours (owner, 12/12/2026)", () => {
+  it("paints the header row cells pale blue (#dcebfa) through --rota-head", () => {
+    expect(css).toContain("--rota-head: #dcebfa;");
+    expect(css.match(/--rota-head:/g)?.length ?? 0).toBeGreaterThanOrEqual(4);
+    const head = board.slice(board.indexOf('<tr className="rota-head-row">'));
+    expect(head.slice(0, 6000)).not.toMatch(/border-border bg-surface sticky top-0/);
+    expect(head.slice(0, 6000)).toContain("bg-(--rota-head)");
+  });
+  it("has no 'On during' row on the grid", () => {
+    expect(board).not.toContain('tb("bands.title")');
+  });
+  it("uses the board's department colours in light mode", () => {
+    const light = /(?:^|\n):root\s*\{([^}]*)\}/.exec(css)![1];
+    expect(light).toContain("--dept-blue: #2f7fd0;");
+    expect(light).toContain("--dept-orange: #d4621f;");
+    expect(light).toContain("--dept-violet: #7a52d1;");
+    expect(light).toContain("--dept-teal: #0e8f9c;");
+  });
+  it("tints department bands like the shifts", () => {
+    expect(css).toMatch(/\.dept-band\s*\{[^}]*14%/);
+  });
+  it("draws the meal letters in the board's colours", () => {
+    for (const m of ["breakfast", "lunch", "dinner"]) expect(board).toContain(`--meal-${m}-bg`);
   });
 });

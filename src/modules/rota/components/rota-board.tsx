@@ -36,7 +36,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/feedback";
 import { useNotice } from "@/components/forms/notices";
 import { deptClass } from "@/core/department-colours";
-import { addDays, isoToLondonLocal, londonLocalToIso } from "@/core/time";
+import { isoToLondonLocal } from "@/core/time";
 import { variance } from "../forecast";
 import { cn } from "@/lib/utils";
 import {
@@ -67,11 +67,11 @@ import { revertRotaWeek } from "../board-actions";
 import { setWeekLock } from "../calendar-actions";
 
 const MEALS = ["breakfast", "lunch", "dinner"] as const;
-/** Meal letter badges in the board's tint pairs (contrast measured in contrast.test.ts). */
+/** Meal letter badges in the FINAL-rota board's colours (--meal-* tokens, light and dark). */
 const MEAL_BADGE: Record<(typeof MEALS)[number], string> = {
-  breakfast: "border-warning/30 bg-warning-tint text-warning",
-  lunch: "border-info/28 bg-info/8 text-info",
-  dinner: "border-border bg-neutral-tint text-neutral-foreground",
+  breakfast: "border-transparent bg-(--meal-breakfast-bg) text-(--meal-breakfast-fg)",
+  lunch: "border-transparent bg-(--meal-lunch-bg) text-(--meal-lunch-fg)",
+  dinner: "border-transparent bg-(--meal-dinner-bg) text-(--meal-dinner-fg)",
 };
 
 /**
@@ -763,7 +763,7 @@ export function RotaBoard(props: RotaBoardProps) {
       >
         <div className="flex flex-col gap-1">
           {off ? (
-            <span className="bg-surface-muted text-muted-foreground block rounded-md px-2 py-1.5 text-xs font-medium">
+            <span className="bg-surface-muted text-muted-foreground block rounded-[8px] px-[9px] py-[7px] text-xs font-semibold">
               {t("quick.dayOff")}
             </span>
           ) : null}
@@ -1073,24 +1073,6 @@ export function RotaBoard(props: RotaBoardProps) {
   ];
 
   // ---- Day header extras: opening hours, events, forecast, comments ----
-  // People on during a time band (London clock times; bands may cross midnight).
-  const onDuring = (date: string, start: string, end: string) => {
-    const from = londonLocalToIso(`${date}T${start}`);
-    const to = londonLocalToIso(`${end > start ? date : addDays(date, 1)}T${end}`);
-    if (!from || !to) return 0;
-    return new Set(
-      draft.shifts
-        .filter(
-          (s) =>
-            s.membershipId &&
-            visibleIds.has(s.membershipId) &&
-            new Date(s.startsAt) < new Date(to) &&
-            new Date(s.endsAt) > new Date(from),
-        )
-        .map((s) => s.membershipId),
-    ).size;
-  };
-
   // ---- Stats view: one row per person, from the draft ----
   const statsTable = () => {
     const rows = visiblePeople.map((p) => {
@@ -1465,7 +1447,7 @@ export function RotaBoard(props: RotaBoardProps) {
                 <tr className="rota-head-row">
                   <th
                     scope="col"
-                    className="border-border bg-surface sticky top-0 left-0 z-30 w-56 border-b px-3 py-3 text-left align-middle text-sm font-bold"
+                    className="border-border sticky top-0 left-0 z-30 w-56 border-b bg-(--rota-head) px-3 py-3 text-left align-middle text-sm font-bold"
                   >
                     {tb("team")}
                     <span className="sr-only">
@@ -1496,7 +1478,7 @@ export function RotaBoard(props: RotaBoardProps) {
                         scope="col"
                         title={hint}
                         className={cn(
-                          "border-border bg-surface sticky top-0 z-20 border-b px-3 py-3 text-left align-middle text-sm font-bold",
+                          "border-border sticky top-0 z-20 border-b bg-(--rota-head) px-3 py-3 text-left align-middle text-sm font-bold",
                           d.date === props.today && "text-accent-text",
                         )}
                       >
@@ -1544,7 +1526,7 @@ export function RotaBoard(props: RotaBoardProps) {
                   })}
                   <th
                     scope="col"
-                    className="border-border bg-surface sticky top-0 z-20 w-24 border-b px-3 py-3 text-left align-middle text-sm font-bold"
+                    className="border-border sticky top-0 z-20 w-24 border-b bg-(--rota-head) px-3 py-3 text-left align-middle text-sm font-bold"
                   >
                     {tb("hoursColumn")}
                   </th>
@@ -1572,7 +1554,7 @@ export function RotaBoard(props: RotaBoardProps) {
                                 <span
                                   aria-hidden="true"
                                   className={cn(
-                                    "grid size-4 shrink-0 place-items-center rounded border text-[10px] font-bold",
+                                    "grid size-[18px] shrink-0 place-items-center rounded-[5px] border text-[10px] font-extrabold",
                                     MEAL_BADGE[m],
                                   )}
                                 >
@@ -1633,31 +1615,6 @@ export function RotaBoard(props: RotaBoardProps) {
                     {days.map((d) => (
                       <td key={d.date} className="border-border border-r border-b p-1 align-top">
                         {props.coverCells?.[d.date]}
-                      </td>
-                    ))}
-                    <td className="border-border border-b" />
-                  </tr>
-                ) : null}
-                {props.bands.length && statsOpen ? (
-                  <tr>
-                    <th
-                      scope="row"
-                      className="border-border bg-surface sticky left-0 z-10 border-r border-b p-2 text-left align-top text-xs font-semibold"
-                    >
-                      {tb("bands.title")}
-                    </th>
-                    {days.map((d) => (
-                      <td key={d.date} className="border-border border-r border-b p-1 align-top">
-                        <ul className="flex flex-col gap-0.5 text-[11px]">
-                          {props.bands.map((b) => (
-                            <li key={b.name} className="flex justify-between gap-1">
-                              <span className="text-muted-foreground truncate">{b.name}</span>
-                              <span className="font-semibold tabular-nums">
-                                {onDuring(d.date, b.start, b.end)}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
                       </td>
                     ))}
                     <td className="border-border border-b" />

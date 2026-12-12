@@ -3,192 +3,176 @@ import type { WeatherKind } from "@/core/weather";
 import { cn } from "@/lib/utils";
 
 /*
- * Coloured Met Office weather pictures (owner, 12/12/2026): a yellow sun, a soft moon, grey
- * clouds, blue rain, pale-blue snow and an amber bolt. Colours come from the --wx-* tokens in
- * globals.css (light and dark). Drawn on a 24 × 24 grid; always decorative (the label is text).
+ * Met Office weather pictures drawn as on the FINAL-rota board (owner, 12/12/2026): outlined
+ * shapes with soft fills: a yellow sun, grey-blue clouds, blue rain. Colours come from the
+ * --wx-* tokens in globals.css (light, dark and print paper). 24 × 24 grid; decorative only
+ * (the forecast is also given as text).
  */
 
-const CLOUD = "M7 19h10.5a4 4 0 0 0 .7-7.94A5.6 5.6 0 0 0 7.3 9.6 4.7 4.7 0 0 0 7 19z";
+const CLOUD = "M7 18a4.5 4.5 0 0 1 .5-9A5.5 5.5 0 0 1 18 10a4 4 0 0 1 0 8z";
+const RAIN_CLOUD = "M7 15a4 4 0 0 1 .5-8A5 5 0 0 1 17 8a3.5 3.5 0 0 1 0 7z";
 
-function Sun({ x = 12, y = 12, r = 4.2 }: { x?: number; y?: number; r?: number }) {
-  const rays = [0, 45, 90, 135, 180, 225, 270, 315].map((a) => {
-    const rad = (a * Math.PI) / 180;
-    const p = (d: number) => [x + Math.cos(rad) * d, y + Math.sin(rad) * d];
-    const [x1, y1] = p(r + 1.6);
-    const [x2, y2] = p(r + 3.4);
-    return <line key={a} x1={x1} y1={y1} x2={x2} y2={y2} />;
-  });
-  return (
-    <g>
-      <g stroke="var(--wx-sun)" strokeWidth={1.7} strokeLinecap="round">
-        {rays}
-      </g>
-      <circle cx={x} cy={y} r={r} fill="var(--wx-sun)" />
-    </g>
-  );
-}
-
-function Moon({ x = 12, y = 12, r = 6.5 }: { x?: number; y?: number; r?: number }) {
-  // A crescent: the outer circle less an offset circle.
-  return (
+const Sun = () => (
+  <>
+    <circle cx="12" cy="12" r="4.5" fill="var(--wx-sun-fill)" stroke="var(--wx-sun-stroke)" />
     <path
-      d={`M${x + r * 0.35} ${y - r} A${r} ${r} 0 1 0 ${x + r} ${y + r * 0.35} A${r * 0.8} ${r * 0.8} 0 0 1 ${x + r * 0.35} ${y - r} z`}
-      fill="var(--wx-moon)"
+      d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"
+      stroke="var(--wx-sun-stroke)"
     />
-  );
-}
+  </>
+);
 
-function Cloud({ dark = false, lift = 0 }: { dark?: boolean; lift?: number }) {
-  return (
-    <path
-      d={CLOUD}
-      transform={lift ? `translate(0 ${-lift})` : undefined}
-      fill={dark ? "var(--wx-cloud-dark)" : "var(--wx-cloud)"}
-      stroke="var(--wx-cloud-edge)"
-      strokeWidth={1}
-    />
-  );
-}
+const SmallSun = () => (
+  <>
+    <circle cx="8" cy="7" r="3" fill="var(--wx-sun-fill)" stroke="var(--wx-sun-stroke)" />
+    <path d="M8 1.5v1.2M2.5 7h1.2M4.1 3.1l.9.9M11.9 3.1l-.9.9" stroke="var(--wx-sun-stroke)" />
+  </>
+);
 
-function Drops({ count }: { count: 2 | 3 | 4 }) {
-  const xs = { 2: [9.5, 14.5], 3: [8, 12, 16], 4: [7, 10.5, 14, 17.5] }[count];
-  return (
-    <g stroke="var(--wx-rain)" strokeWidth={1.8} strokeLinecap="round">
-      {xs.map((x) => (
-        <line key={x} x1={x} y1={18} x2={x - 1.2} y2={21.5} />
-      ))}
-    </g>
-  );
-}
+const Moon = ({ small = false }: { small?: boolean }) => (
+  <path
+    d={
+      small
+        ? "M10 2.5a4.5 4.5 0 1 0 4.5 6 3.6 3.6 0 0 1-4.5-6z"
+        : "M14 3a9 9 0 1 0 7 13A7 7 0 0 1 14 3z"
+    }
+    fill="var(--wx-moon)"
+    stroke="var(--wx-cloud-stroke)"
+  />
+);
 
-function Flakes({ count }: { count: 2 | 3 }) {
-  const xs = count === 2 ? [9.5, 14.5] : [8, 12, 16];
-  return (
-    <g fill="var(--wx-snow)" stroke="var(--wx-snow-edge)" strokeWidth={0.5}>
-      {xs.map((x, i) => (
-        <circle key={x} cx={x} cy={i % 2 ? 21 : 19.5} r={1.5} />
-      ))}
-    </g>
-  );
-}
+const Cloud = ({ fill = "var(--wx-cloud-fill)" }: { fill?: string }) => (
+  <path d={CLOUD} fill={fill} stroke="var(--wx-cloud-stroke)" />
+);
 
-function Fog() {
-  return (
-    <g stroke="var(--wx-cloud-dark)" strokeWidth={1.8} strokeLinecap="round">
-      <line x1={5} y1={17.5} x2={19} y2={17.5} />
-      <line x1={7} y1={21} x2={17} y2={21} />
-    </g>
-  );
-}
+const RainCloud = () => (
+  <path d={RAIN_CLOUD} fill="var(--wx-rain-cloud)" stroke="var(--wx-cloud-stroke)" />
+);
 
-function behind(back: ReactNode) {
-  return (
-    <>
-      {back}
-      <g transform="translate(3.5 2) scale(0.85)">
-        <Cloud />
-      </g>
-    </>
-  );
-}
+const Drops = ({ d }: { d: string }) => <path d={d} stroke="var(--wx-rain)" />;
+const Flakes = ({ cs }: { cs: number[][] }) => (
+  <>
+    {cs.map(([x, y]) => (
+      <circle
+        key={`${x}-${y}`}
+        cx={x}
+        cy={y}
+        r="1.1"
+        fill="var(--wx-snow)"
+        stroke="var(--wx-snow)"
+      />
+    ))}
+  </>
+);
+const Fog = () => <path d="M5 21h14M7 18h10" stroke="var(--wx-cloud-stroke)" />;
 
 const PICTURES: Record<WeatherKind, () => ReactNode> = {
   sunny: () => <Sun />,
   clearNight: () => <Moon />,
-  partlyCloudy: () => behind(<Sun x={8.5} y={8} r={3.4} />),
-  partlyCloudyNight: () => behind(<Moon x={9} y={8.5} r={5} />),
-  cloudy: () => <Cloud lift={2} />,
-  overcast: () => (
+  partlyCloudy: () => (
     <>
-      <g transform="translate(-3 -4) scale(0.8)">
-        <Cloud />
-      </g>
-      <Cloud dark lift={1} />
+      <SmallSun />
+      <Cloud />
     </>
   ),
+  partlyCloudyNight: () => (
+    <>
+      <Moon small />
+      <Cloud />
+    </>
+  ),
+  cloudy: () => <Cloud />,
+  overcast: () => <Cloud fill="var(--wx-rain-cloud)" />,
   mist: () => (
     <>
-      <Cloud lift={5} />
+      <RainCloud />
       <Fog />
     </>
   ),
   fog: () => (
     <>
-      <Cloud dark lift={5} />
+      <RainCloud />
       <Fog />
     </>
   ),
   drizzle: () => (
     <>
-      <Cloud lift={4} />
-      <Drops count={2} />
+      <RainCloud />
+      <Drops d="M10 18l-.6 2M14 18l-.6 2" />
     </>
   ),
   lightShower: () => (
     <>
-      <Sun x={7} y={6} r={2.8} />
-      <Cloud lift={4} />
-      <Drops count={2} />
+      <SmallSun />
+      <RainCloud />
+      <Drops d="M10 18l-1 3M14 18l-1 3" />
     </>
   ),
   lightRain: () => (
     <>
-      <Cloud lift={4} />
-      <Drops count={3} />
+      <RainCloud />
+      <Drops d="M10 18l-1 3M14 18l-1 3" />
     </>
   ),
   heavyShower: () => (
     <>
-      <Sun x={7} y={6} r={2.8} />
-      <Cloud dark lift={4} />
-      <Drops count={4} />
+      <SmallSun />
+      <RainCloud />
+      <Drops d="M9 18l-1 3M13 18l-1 3M17 18l-1 3" />
     </>
   ),
   heavyRain: () => (
     <>
-      <Cloud dark lift={4} />
-      <Drops count={4} />
+      <RainCloud />
+      <Drops d="M9 18l-1 3M13 18l-1 3M17 18l-1 3" />
     </>
   ),
   sleet: () => (
     <>
-      <Cloud lift={4} />
-      <g stroke="var(--wx-rain)" strokeWidth={1.8} strokeLinecap="round">
-        <line x1={8.5} y1={18} x2={7.3} y2={21.5} />
-        <line x1={15.5} y1={18} x2={14.3} y2={21.5} />
-      </g>
-      <circle
-        cx={12}
-        cy={20}
-        r={1.5}
-        fill="var(--wx-snow)"
-        stroke="var(--wx-snow-edge)"
-        strokeWidth={0.5}
-      />
+      <RainCloud />
+      <Drops d="M9 18l-1 3M17 18l-1 3" />
+      <Flakes cs={[[13, 19.5]]} />
     </>
   ),
   hail: () => (
     <>
-      <Cloud dark lift={4} />
-      <Flakes count={3} />
+      <RainCloud />
+      <Flakes
+        cs={[
+          [9, 19],
+          [13, 20.5],
+          [17, 19],
+        ]}
+      />
     </>
   ),
   lightSnow: () => (
     <>
-      <Cloud lift={4} />
-      <Flakes count={2} />
+      <RainCloud />
+      <Flakes
+        cs={[
+          [10, 19.5],
+          [14, 19.5],
+        ]}
+      />
     </>
   ),
   heavySnow: () => (
     <>
-      <Cloud dark lift={4} />
-      <Flakes count={3} />
+      <RainCloud />
+      <Flakes
+        cs={[
+          [9, 19],
+          [13, 20.5],
+          [17, 19],
+        ]}
+      />
     </>
   ),
   thunder: () => (
     <>
-      <Cloud dark lift={4} />
-      <path d="M12.8 14.5 9.8 19h2.6l-1.2 4 4.2-5.6h-2.7l1.3-2.9z" fill="var(--wx-bolt)" />
+      <RainCloud />
+      <path d="M13 15l-3 4h3l-1.5 4" stroke="var(--wx-bolt)" />
     </>
   ),
 };
@@ -197,7 +181,11 @@ export function WeatherIcon({ kind, className }: { kind: WeatherKind; className?
   return (
     <svg
       viewBox="0 0 24 24"
-      className={cn("size-6 shrink-0 overflow-visible", className)}
+      fill="none"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={cn("size-5 shrink-0", className)}
       aria-hidden
       focusable="false"
     >
