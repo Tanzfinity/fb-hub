@@ -2,6 +2,9 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Top bar: a search box (12/12/2026, owner approved)
+- On wide screens the search button is now a "Search…" box showing Ctrl K (⌘ K on Apple); the shortcut opens it from any page, as before. Narrower screens and the phone keep the icon.
+
 ## Rota: "Busy days this week" note (12/12/2026, owner approved)
 - Shown to rota managers only. Names at most the 3 busiest days (events, or dinners at least 25% above the week's average), in date order, and the department with the fewest people on the busiest evening.
 - "Add a shift" opens the shift form with the busiest day chosen.

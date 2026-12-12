@@ -273,6 +273,7 @@ export async function AppShell({
                 <div className="ml-auto flex shrink-0 items-center gap-2 lg:gap-3">
                   <SearchPopover
                     buttonLabel={t("search.label")}
+                    boxText={t("search.box")}
                     items={jumpItems}
                     searchAction={`${base}/search`}
                     labels={jumpLabels}

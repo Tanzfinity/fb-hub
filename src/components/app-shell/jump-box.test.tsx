@@ -45,11 +45,12 @@ describe("JumpBox", () => {
 });
 
 describe("SearchPopover", () => {
-  it("is a 44px button that discloses the same jump box", async () => {
+  it("is a 44px-tall Search… box with the shortcut that discloses the same jump box", async () => {
     const { SearchPopover } = await import("./jump-box");
     const markup = renderToStaticMarkup(
       <SearchPopover
         buttonLabel="Search"
+        boxText="Search…"
         items={[{ label: "Timesheets", href: "/app/x/rota/timesheets", group: "People" }]}
         searchAction="/app/x/search"
         labels={labels}
@@ -59,7 +60,10 @@ describe("SearchPopover", () => {
     expect(button).toContain('aria-expanded="false"');
     expect(button).toContain('aria-label="Search"');
     expect(button).toContain("glass-button");
-    expect(button).toContain("size-11");
+    expect(button).toContain("h-11");
+    const whole = markup.slice(markup.indexOf("<button"), markup.indexOf("</button>"));
+    expect(whole).toContain("Search…");
+    expect(whole).toMatch(/<kbd[^>]*>Ctrl K<\/kbd>/);
     const id = button.match(/aria-controls="([^"]+)"/)?.[1] ?? "missing";
     const panel = markup.slice(markup.indexOf(`id="${id}"`) - 60);
     expect(panel).toMatch(/^.*<div[^>]*hidden=""/);

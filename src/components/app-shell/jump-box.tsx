@@ -225,16 +225,20 @@ export function JumpBox({
  */
 export function SearchPopover({
   buttonLabel,
+  boxText,
   className,
   ...box
 }: {
   buttonLabel: string;
+  /** The words shown in the closed box ("Search…"), from lg up; below that it is an icon. */
+  boxText: string;
   className?: string;
   items: JumpItem[];
   searchAction: string;
   labels: JumpBoxLabels;
 }) {
   const [open, setOpen] = useState(false);
+  const apple = useSyncExternalStore(noSubscribe, isApple, () => false);
   const panelId = useId();
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -289,9 +293,18 @@ export function SearchPopover({
         aria-label={buttonLabel}
         title={buttonLabel}
         onClick={() => setOpen((o) => !o)}
-        className="glass-button text-foreground flex size-11 shrink-0 items-center justify-center rounded-full"
+        className="glass-button text-foreground flex h-11 w-11 shrink-0 items-center justify-center gap-2 rounded-full lg:w-60 lg:justify-start lg:px-4"
       >
-        <Search className="size-4.5" aria-hidden />
+        <Search className="size-4.5 shrink-0" aria-hidden />
+        <span className="text-muted-foreground hidden min-w-0 flex-1 truncate text-left text-sm lg:inline">
+          {boxText}
+        </span>
+        <kbd
+          aria-hidden
+          className="border-border text-muted-foreground hidden rounded-md border px-1.5 font-sans text-xs leading-5 font-bold lg:inline"
+        >
+          {apple ? box.labels.shortcutApple : box.labels.shortcut}
+        </kbd>
       </button>
       <div
         id={panelId}

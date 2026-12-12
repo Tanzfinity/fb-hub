@@ -822,6 +822,7 @@
     },
     "search": {
       "label": "Search",
+      "box": "Search…",
       "title": "Search",
       "placeholder": "Search tasks, procedures, people…",
       "hint": "Type at least 2 characters. Results only include what you have access to.",
