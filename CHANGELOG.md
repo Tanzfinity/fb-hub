@@ -2,7 +2,9 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
-## Rota Stage D: Met Office weather in the day headers (12/12/2026, owner asked; live steps wait for approval)
+## Rota Stage D: Met Office weather in the day headers (12/12/2026, owner asked)
+
+- Live, with owner approval: migrations `rota_forecast_meals` and `weather_forecasts` applied (live suites 5/5, 9/9, catalogue 8/8, table grants 3/3); `weather-sync` Edge Function deployed (v1). The owner saved the `MET_OFFICE_API_KEY` secret. The schedule (`weather_cron`) is not applied yet.
 - New `weather_forecasts` cache with sync jobs and service-role-only functions (`20261213004300_weather_forecasts`), and a separate cron migration (`20261213004400_weather_cron`, every 3 hours at :17). Both are on the local harness only; `weather_forecasts_test` 9/9.
 - New `weather-sync` Edge Function (job-ID pattern as `pms-sync`): fetches the Global Spot daily forecast for up to 40 sites with a Clock-in position, stores 8 days each, stops for the day on a 429, never logs the key. Reply reader `supabase/functions/_shared/weather/parse.ts` with tests.
 - Rota day headers show the weather symbol and "high° low°" next to the day (grid and phone list); "Data supplied by the Met Office" shows under the grid. With no forecast: "No weather data", or for managers a link to set the site position in Clock-in settings. `src/core/weather.ts` and `src/components/weather/day-weather.tsx`, with tests.
