@@ -15,6 +15,7 @@ export function OverviewGrid({
   wide = [],
   phoneCards = null,
   phoneOnly = [],
+  areas = null,
 }: {
   cards: DashCard[];
   render: (card: DashCard) => React.ReactNode;
@@ -37,6 +38,8 @@ export function OverviewGrid({
   phoneCards?: readonly string[] | null;
   /** Cards on the phone list that the desktop layout hides: drawn on phones only. */
   phoneOnly?: DashCard[];
+  /** "Your areas" (from 768 px), under the greeting and the Manager Assistant card. */
+  areas?: React.ReactNode;
 }) {
   const phoneOrderOf = phoneCards ?? phoneOrder;
   /** Below 768 px: hidden when the person left it off their phone list (the header always shows). */
@@ -63,6 +66,7 @@ export function OverviewGrid({
               {render(c)}
             </div>
           ))}
+        {areas}
         <div data-custom-grid className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6">
           {ordered.map((c) => (
             <div
@@ -122,8 +126,14 @@ export function OverviewGrid({
     // 768-1279: the health card full width over the figures 2 x 2, the pairs side by side from
     // 1024. Then the cards that are not on the board.
     <div className="relative isolate flex flex-col gap-5 md:gap-6">
-      {slot("head").map((c) => place(c))}
-      {slot("assistant").map((c) => place(c))}
+      {/* FINAL-dashboard board: the greeting card beside the Manager Assistant from 1280 px. */}
+      {pair(
+        slot("head"),
+        slot("assistant"),
+        "xl:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)]",
+        "md:gap-6",
+      )}
+      {areas}
       {pair(
         slot("kpi-main"),
         slot("kpi-side"),

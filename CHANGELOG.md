@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Design rollout, Task 2: the desktop Overview (12/12/2026, waiting for the owner's review)
+
+- Plan: `docs/superpowers/plans/2026-12-12-design-rollout.md` (owner approved). Design only: no behaviour, route or permission changed.
+- From 768 px the greeting is a pale blue card (deep blue in dark mode) with "Saturday 12/12 · {property}", the greeting and its line, and the Change background and Dashboard settings buttons. The chosen scene stays as a faint picture behind it. From 1280 px it sits beside the Manager Assistant card, as on the FINAL-dashboard board.
+- New "Your areas" row (from 768 px): one card per header area the person can see, opening that area's dashboard, with up to two figures from the area key figures. Only figures the Overview already reads are used, so it adds no query; an area without figures says "No data". The area colour is only the small disc by the icon.
+- Charts are calm blue: `--chart-line` #3a86d6, `--chart-highlight` #12355c (today's bar; #eaf4fd in dark mode), `--chart-track` #e4edf7 (light and print). The Operational Health bars use the chart blue when on track; amber and red stay for attention and at risk; the ring stays green.
+- Key Priorities rows have the board's blue left edge.
+- Phones are unchanged (they have the area tiles).
+
 ## Phone Overview for managers, parts 1–3 (12/12/2026, waiting for the owner's review)
 
 - Spec: `docs/superpowers/specs/2026-12-12-phone-overview-design.md` (owner approved; the avatar stays in the phone header).

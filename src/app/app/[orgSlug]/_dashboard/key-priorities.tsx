@@ -56,7 +56,11 @@ export async function KeyPrioritiesCard({ ctx }: { ctx: DashCtx }) {
             const severity = ([1, 2, 3].includes(i.severity) ? i.severity : 3) as 1 | 2 | 3;
             const detail = actionDetail(i, ta);
             return (
-              <li key={`${i.kind}-${i.ref_id}`} data-priority>
+              <li
+                key={`${i.kind}-${i.ref_id}`}
+                data-priority
+                className="before:bg-primary relative pl-3 before:absolute before:top-3 before:bottom-3 before:left-0 before:w-[3px] before:rounded-full"
+              >
                 <ListRow
                   href={`${base}${i.link}`}
                   icon={actionIcon(i.kind)}

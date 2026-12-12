@@ -754,7 +754,15 @@
         "title": "More for today",
         "atProperty": "At {property}"
       },
-      "allProperties": "All properties"
+      "allProperties": "All properties",
+      "areas": {
+        "title": "Your areas",
+        "hint": "Open an area to see its own dashboard",
+        "line": "{label}: {value}",
+        "noData": "No data",
+        "unavailable": "Unavailable",
+        "chooseProperty": "Choose one property"
+      }
     },
     "notFound": "We couldn't find that organisation, or you don't have access to it.",
     "newOrganisation": "New organisation",

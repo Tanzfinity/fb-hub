@@ -116,7 +116,7 @@ describe("HealthByArea", () => {
     expect(names).toEqual(["foodSafety", "cleaning", "staffing", "maintenance"]);
     expect(html).toContain("95%");
     expect(html).toContain("width:95%");
-    expect(html).toContain("bg-success"); // 95 on track
+    expect(html).toContain("bg-chart-line"); // 95 on track: calm blue bar (FINAL-dashboard board)
     expect(html).toContain("bg-warning"); // 80 needs attention
     expect(html).toContain("bg-danger"); // 60 at risk
     expect(html.match(/data-fill/g)).toHaveLength(3);

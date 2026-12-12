@@ -23,6 +23,7 @@ import {
   SKELETON,
 } from "./_dashboard/layout";
 import { OverviewGrid } from "./_dashboard/grid";
+import { YourAreas } from "./_dashboard/your-areas";
 import { PhoneCustomise, type PhoneCustomiseLabels } from "./_dashboard/phone-customise";
 
 function dayPeriod(date: Date): "morning" | "afternoon" | "evening" {
@@ -149,6 +150,11 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
         phoneOnly={phoneOnly}
         desktopOrder={ownOrder ? shown.map((c) => c.key) : null}
         wide={wide}
+        areas={
+          <Suspense fallback={null}>
+            <YourAreas ctx={ctx} />
+          </Suspense>
+        }
         render={(card) => {
           const body = (
             <Suspense

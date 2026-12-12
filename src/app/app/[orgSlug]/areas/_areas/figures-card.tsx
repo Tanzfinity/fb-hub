@@ -77,7 +77,10 @@ export function hasFigures(ws: Workspace, area: NavGroupKey): boolean {
 }
 
 /** Reads only the loaders the area's figures use (each request-cached and gated). */
-async function load(ctx: DashCtx, sources: readonly FigureSource[]): Promise<FigureInputs> {
+export async function loadAreaInputs(
+  ctx: DashCtx,
+  sources: readonly FigureSource[],
+): Promise<FigureInputs> {
   const { ws, scope, today } = ctx;
   const read: Record<FigureSource, () => Promise<unknown>> = {
     checks: () => loadChecksToday(ws, scope),
@@ -99,7 +102,7 @@ async function load(ctx: DashCtx, sources: readonly FigureSource[]): Promise<Fig
  */
 export async function FiguresCard({ ctx, area }: { ctx: DashCtx; area: NavGroupKey }) {
   const t = await getTranslations("areaDashboard.figures");
-  const inputs = await load(ctx, AREA_FIGURE_SOURCES[area] ?? []);
+  const inputs = await loadAreaInputs(ctx, AREA_FIGURE_SOURCES[area] ?? []);
   const figures = areaFigures(area, inputs, {
     base: `/app/${ctx.ws.organisation.slug}`,
     today: ctx.today,

@@ -7,7 +7,6 @@ import {
   HEADER_BACKGROUND_COOKIE,
   headerBackgroundImage,
 } from "@/components/brand/header-backgrounds";
-import { NAVY_ICON_BUTTON } from "@/components/app-shell/phone-header";
 import { headerAreas } from "@/components/app-shell/header-areas";
 import { headerLabels } from "@/components/app-shell/header-labels";
 import { initialsOf } from "@/components/app-shell/initials";
@@ -17,7 +16,6 @@ import { PhoneAreaTiles } from "@/components/app-shell/phone-areas";
 import { PropertyName, PropertySelect } from "@/components/app-shell/shell-controls";
 import { nowMs } from "@/core/time";
 import { timeZone } from "@/i18n/request";
-import { cn } from "@/lib/utils";
 import type { DashCtx } from "./registry";
 import { gates } from "./gates";
 import { BackgroundPicker, type BackgroundPickerLabels } from "./background-picker";
@@ -52,9 +50,9 @@ function phoneDate(date: Date): string {
  * saved to their account; only they see it. `loadHeaderBackground` falls back to the part 1
  * device cookie until they first save).
  *
- * From 768 px: the greeting in white on a 300 px band. The band is positioned against the
- * overview grid (`relative isolate` in page.tsx) and the first cards overlap its foot; the
- * date is in the shell's top bar there, so it is not repeated.
+ * From 768 px (FINAL-dashboard board, 12/12/2026): a pale blue greeting card (deep blue in dark
+ * mode) with the day, date and property, beside the Manager Assistant card from 1280 px; the
+ * chosen scene shows faintly behind it.
  *
  * The dashboard settings link stays for people who could see it. The Ask Manager Assistant
  * entry moved to the Manager Assistant card (same gate).
@@ -153,10 +151,13 @@ export async function DashboardHeader({ ctx }: { ctx: DashCtx }) {
         />
       </div>
 
-      {/* A rounded crystal card: the chosen scene behind a glass sheen, rim and drop shadow. */}
+      {/* FINAL-dashboard board (12/12/2026): a pale blue greeting card (deep blue in dark mode)
+          with the day, date and property, the greeting and its line, and the Change background
+          and dashboard settings buttons. The chosen scene stays as a faint picture behind it.
+          The picker's frosted button reads the sidebar colour; here that is the text colour. */}
       <div
         data-overview-hero
-        className="text-sidebar-foreground bg-sidebar crystal-panel relative isolate hidden min-h-[190px] min-w-0 flex-col items-start gap-4 overflow-hidden rounded-[26px] px-9 py-8 [--ring:var(--accent)] md:flex lg:flex-row lg:justify-between"
+        className="overview-greeting text-foreground relative isolate hidden h-full min-h-[190px] min-w-0 flex-col items-start justify-between gap-5 overflow-hidden rounded-[24px] px-8 py-7 [--sidebar-foreground:var(--foreground)] md:flex"
       >
         <div
           aria-hidden="true"
@@ -170,22 +171,22 @@ export async function DashboardHeader({ ctx }: { ctx: DashCtx }) {
             ),
           }}
         />
-        <div aria-hidden className="crystal-glass pointer-events-none absolute inset-0 -z-10" />
-        <div className="flex min-w-0 flex-col gap-1.5 pt-2">
-          <h1 className="text-[30px] leading-tight font-semibold tracking-[-0.025em] xl:text-[38px]">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <p data-overview-date className="text-primary text-sm font-semibold">
+            {phoneDate(now)}
+            {current ? ` · ${current.name}` : ""}
+          </p>
+          <h1 className="text-[30px] leading-tight font-bold tracking-[-0.025em] xl:text-[36px]">
             {greeting}
           </h1>
-          <p className="text-lg">{t("greetingSub")}</p>
+          <p className="text-muted-foreground text-base">{t("greetingSub")}</p>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2.5">
           <BackgroundPicker {...picker} />
           {settingsHref ? (
             <Link
               href={settingsHref}
-              className={cn(
-                NAVY_ICON_BUTTON,
-                "bg-sidebar-foreground/10 flex h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold backdrop-blur-md",
-              )}
+              className="glass-button text-foreground flex h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold"
             >
               <LayoutGrid aria-hidden className="size-[18px]" />
               {t("settingsLink")}

@@ -326,6 +326,12 @@ describe("KeyPrioritiesCard", () => {
     expect(html).not.toContain("/app/x/tasks/d");
   });
 
+  it("marks each row with the board's blue left edge", async () => {
+    vi.mocked(actionList.getActionItems).mockResolvedValueOnce([item("a", 1)]);
+    const html = renderToStaticMarkup(await KeyPrioritiesCard({ ctx: ctx(ws([], [])) }));
+    expect(html).toMatch(/<li[^>]*data-priority[^>]*class="[^"]*before:bg-primary/);
+  });
+
   it("links the count to every property's items in All properties", async () => {
     const html = renderToStaticMarkup(await KeyPrioritiesCard({ ctx: ctx(ws([], []), "all") }));
     expect(html).toContain('href="/app/x/actions?scope=all"');
@@ -759,9 +765,9 @@ describe("DashboardHeader", () => {
     expect(html).not.toContain("open in the Action Centre");
   });
 
-  it("shows the date once: only on the phone, as the top bar has it from 768 px", async () => {
+  it("shows the date on the phone greeting and on the desktop greeting card (FINAL-dashboard board)", async () => {
     const html = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
-    expect(html.match(/data-overview-date/g)).toHaveLength(1);
+    expect(html.match(/data-overview-date/g)).toHaveLength(2);
     expect(html).not.toContain("<time");
   });
 });

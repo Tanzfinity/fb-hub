@@ -56,7 +56,7 @@ export async function ManagerAssistantCard({ ctx }: { ctx: DashCtx }) {
     <section
       aria-labelledby="overview-assistant-title"
       className={cn(
-        "shadow-card relative isolate flex flex-col gap-4 overflow-hidden p-4 sm:p-5 lg:flex-row lg:items-center lg:gap-6 lg:px-6",
+        "shadow-card relative isolate flex h-full flex-col gap-4 overflow-hidden p-4 sm:p-5 lg:flex-row lg:items-center lg:gap-6 lg:px-6",
         AI_SURFACE,
         "md:rounded-[24px]",
       )}

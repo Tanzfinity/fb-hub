@@ -87,9 +87,9 @@
   --logo-leaf-deep: #19bfa2; /* logo arm and stem leaves */
 
   --ring: #102c40;
-  --chart-line: #0b8f7d; /* chart bars and lines */
-  --chart-highlight: #102c40; /* today's bar and the second series */
-  --chart-track: #e3eeec; /* pale ghost track behind bars and gauge segments */
+  --chart-line: #3a86d6; /* chart bars and lines: calm blue (FINAL-dashboard board, 12/12/2026) */
+  --chart-highlight: #12355c; /* today's bar and the second series */
+  --chart-track: #e4edf7; /* pale ghost track behind bars and gauge segments */
   --chart-covers: #2e6fa3; /* the covers line and its area (blue; was yellow) */
   --sea-glass: #8fe3d3; /* third chart series, always with a legend and table */
 
@@ -168,8 +168,8 @@
     --info: #8cc4f0;
     --leave: #c4aaf5;
     --ring: #20d6be;
-    --chart-line: #16997f;
-    --chart-highlight: #eaf4f2;
+    --chart-line: #3a86d6;
+    --chart-highlight: #eaf4fd;
     --chart-track: #173b53;
     --chart-covers: #7fc7e6;
     --sea-glass: #3fe3cc;
@@ -247,8 +247,8 @@
     --info: #8cc4f0;
     --leave: #c4aaf5;
     --ring: #20d6be;
-    --chart-line: #16997f;
-    --chart-highlight: #eaf4f2;
+    --chart-line: #3a86d6;
+    --chart-highlight: #eaf4fd;
     --chart-track: #173b53;
     --chart-covers: #7fc7e6;
     --sea-glass: #3fe3cc;
@@ -775,9 +775,9 @@ body:has(.brand-navy) {
     --info: #1f5f99;
     --leave: #6b3fa8;
     --ring: #102c40;
-    --chart-line: #0b8f7d;
-    --chart-highlight: #102c40;
-    --chart-track: #e3eeec;
+    --chart-line: #3a86d6;
+    --chart-highlight: #12355c;
+    --chart-track: #e4edf7;
     --chart-covers: #2e6fa3;
     --sea-glass: #8fe3d3;
     --dept-teal: #1c9b91;
@@ -1147,6 +1147,24 @@ body:has(.brand-navy) {
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }
+  }
+}
+
+/* Overview greeting card (FINAL-dashboard board, 12/12/2026): a pale blue card in light mode and
+   a deep blue one in dark mode, from the primary and surface tokens. The person's chosen scene
+   stays as a faint picture behind it; the text sits on the wash, so contrast holds. */
+@layer components {
+  .overview-greeting {
+    background-image: linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--primary) 16%, var(--surface)),
+      color-mix(in srgb, var(--primary) 7%, var(--surface))
+    );
+    border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--border));
+    box-shadow: var(--shadow-card, 0 1px 2px rgb(11 26 46 / 0.05));
+  }
+  .overview-greeting [data-header-background] {
+    opacity: 0.1;
   }
 }
 

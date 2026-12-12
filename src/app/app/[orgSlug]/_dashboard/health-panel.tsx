@@ -23,7 +23,12 @@ import {
 
 /** Colours per status: text and ring/bar fills use the status tokens (contrast checked). */
 const TONE: Record<HealthStatus, { stroke: string; fill: string; pill: string }> = {
-  onTrack: { stroke: "stroke-success", fill: "bg-success", pill: "bg-success-tint text-success" },
+  // Bars in the calm chart blue (FINAL-dashboard board); the ring and pill keep the green.
+  onTrack: {
+    stroke: "stroke-success",
+    fill: "bg-chart-line",
+    pill: "bg-success-tint text-success",
+  },
   attention: {
     stroke: "stroke-warning",
     fill: "bg-warning",
