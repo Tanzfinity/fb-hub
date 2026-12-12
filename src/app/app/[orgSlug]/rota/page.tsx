@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { LabourCost } from "@/modules/hr/components/labour-cost";
 import Link from "@/components/ui/link";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 import {
   CalendarOff,
   ClipboardList,
@@ -31,6 +31,7 @@ import { claimShift } from "@/modules/rota/actions";
 import { loadRotaWeek, type RotaShift } from "@/modules/rota/data";
 import { loadForecastMeals, loadWeekCalendar } from "@/modules/rota/calendar";
 import { eventsByDay, mealGuests, weekDinners } from "@/modules/rota/guests";
+import { busyDays } from "@/modules/rota/busy-days";
 import { AddShiftPanel } from "@/modules/rota/components/add-shift-panel";
 import { ShiftForm } from "@/modules/rota/components/shift-form";
 import { TemplatesPanel } from "@/modules/rota/components/templates-panel";
@@ -579,6 +580,55 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
   // ---- The page head (FINAL-rota board): title, week line, buttons, More menu, pills ----
   const tv = await getTranslations("rota.view");
   const tbs = await getTranslations("rota.board");
+  // "Busy days this week" note (FINAL-rota board), from the week's real figures only.
+  const fmt = await getFormatter();
+  const busy = guestsRow
+    ? busyDays({
+        days,
+        guests: guestDays,
+        events: guestEvents,
+        shifts: allWeekShifts.map((x) => ({
+          membershipId: x.membership_id,
+          departmentId: x.department_id,
+          startsAt: x.starts_at,
+          endsAt: x.ends_at,
+        })),
+        departments: data.departments,
+      })
+    : null;
+  const weekday = (d: string) =>
+    fmt.dateTime(new Date(`${d}T12:00:00Z`), { weekday: "long", timeZone: "UTC" });
+  const busyText = busy
+    ? [
+        `${fmt.list(
+          busy.days.map((b) => {
+            const day = weekday(b.date);
+            if (b.dinners !== null && b.events.length)
+              return tbs("busy.dayBoth", {
+                day,
+                n: b.dinners,
+                events: fmt.list(b.events.map((e) => tbs("busy.eventShort", { name: e.name }))),
+              });
+            if (b.dinners !== null) return tbs("busy.dayDinners", { day, n: b.dinners });
+            return tbs("busy.dayEvents", {
+              day,
+              events: fmt.list(
+                b.events.map((e) => tbs("busy.event", { name: e.name, guests: e.guests })),
+              ),
+            });
+          }),
+        )}.`,
+        busy.staffing
+          ? tbs("busy.staffing", {
+              department: busy.staffing.department,
+              people: busy.staffing.people,
+              day: weekday(busy.staffing.date),
+            })
+          : null,
+      ]
+        .filter(Boolean)
+        .join(" ")
+    : null;
   const state = manager
     ? weekState({
         drafts: data.drafts,
@@ -599,7 +649,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
       {statusText ? (
         <>
           {" · "}
-          <span className="text-foreground font-medium">{statusText}</span>
+          <span>{statusText}</span>
         </>
       ) : null}
     </>
@@ -795,6 +845,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
               more,
               moreLabel: tv("more"),
               departments: pills,
+              busy: busyText,
               badges: warningBadge,
               notes: pmsRows.some((r) => r.source === "practice") ? <PmsPracticeNote /> : null,
             }}

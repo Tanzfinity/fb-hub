@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Rota: page copied from the FINAL-rota board (12/12/2026, owner asked; waiting for review)
+- Head: "‹ Previous" and "Next ›" as plain white buttons, Build week in light blue with no icon, "Publish rota" in solid navy (the number of changes moved to its tooltip). The status line is plain text.
+- Department pills: white with a small colour bar and dark text; the "No department" pill is removed.
+- New orange "Busy days this week" note under the head (`src/modules/rota/busy-days.ts`, with tests): days with a confirmed event or dinners at least 25% above the week's average, and the department with the fewest people on that evening. It shows only when there is data; "Add a shift →" opens the add-shift panel for managers.
+- Grid: day headers show only the day; forecast and planned hours moved to the header tooltip and the PMS line is no longer in the header. The Hours column shows only the hours (contract in the tooltip). Shift chips are plain tinted boxes with a coloured edge and a small radius; the "…" menu shows on hover and focus. Square swatch on group rows; wider Team column.
+- The "On during" rows show only with Totals and filters open, and the open-shifts row only when there are open shifts.
+- Kept and waiting for the owner's decision: Print and More buttons, warning and locked badges when they apply. Weather waits for Stage D.
+
 ## Rota: "Guests expected" row like the FINAL-rota board (12/12/2026, owner asked; live migration waits for approval)
 
 - A new first row under the day headings, as circled on the board: "Guests expected", with the hint "From bookings and your covers forecast. Events are marked ★."

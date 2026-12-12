@@ -287,7 +287,7 @@ export function CellMenu({
       className={
         variant === "add"
           ? "rota-reveal h-6 w-full"
-          : "opacity-60 group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100"
+          : "size-6 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 pointer-coarse:opacity-60"
       }
     >
       <p className="text-muted-foreground text-xs font-semibold">

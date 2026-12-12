@@ -1,14 +1,6 @@
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import {
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
-  Clock,
-  Download,
-  Printer,
-  UserRound,
-} from "lucide-react";
+import { CalendarDays, Clock, Download, Printer, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/form-controls";
 import { AutoSubmitSelect } from "@/components/forms/auto-submit-select";
@@ -16,6 +8,7 @@ import { deptClass } from "@/core/department-colours";
 import { cn } from "@/lib/utils";
 import { pillParam } from "../head";
 import { MoreSection, moreItem } from "./more-menu";
+import { headButton } from "./head-button";
 
 /**
  * The rota page head's server pieces (FINAL-rota board, owner 12/12/2026): the week buttons,
@@ -23,26 +16,20 @@ import { MoreSection, moreItem } from "./more-menu";
  * the URL, so a view can be bookmarked, shared or printed as seen.
  */
 
-const headButton = "h-11 sm:h-9";
-
 /** Previous and Next week. */
 export async function RotaNav({ prevHref, nextHref }: { prevHref: string; nextHref: string }) {
   const t = await getTranslations("rota");
   const tv = await getTranslations("rota.view");
   return (
     <>
-      <Button asChild variant="secondary" size="sm" className={headButton}>
-        <Link href={prevHref} aria-label={t("previousWeek")}>
-          <ChevronLeft aria-hidden />
-          {tv("previous")}
-        </Link>
-      </Button>
-      <Button asChild variant="secondary" size="sm" className={headButton}>
-        <Link href={nextHref} aria-label={t("nextWeek")}>
-          {tv("next")}
-          <ChevronRight aria-hidden />
-        </Link>
-      </Button>
+      <Link href={prevHref} aria-label={t("previousWeek")} className={headButton}>
+        <span aria-hidden>‹</span>
+        {tv("previous")}
+      </Link>
+      <Link href={nextHref} aria-label={t("nextWeek")} className={headButton}>
+        {tv("next")}
+        <span aria-hidden>›</span>
+      </Link>
     </>
   );
 }
@@ -51,12 +38,10 @@ export async function RotaNav({ prevHref, nextHref }: { prevHref: string; nextHr
 export async function PrintButton({ href }: { href: string }) {
   const tv = await getTranslations("rota.view");
   return (
-    <Button asChild variant="secondary" size="sm" className={headButton}>
-      <Link href={href} aria-label={tv("print")}>
-        <Printer aria-hidden />
-        {tv("printShort")}
-      </Link>
-    </Button>
+    <Link href={href} aria-label={tv("print")} className={headButton}>
+      <Printer aria-hidden />
+      {tv("printShort")}
+    </Link>
   );
 }
 
@@ -213,10 +198,7 @@ export async function DeptPills({
   href: (dept: string) => string;
 }) {
   const tv = await getTranslations("rota.view");
-  const pills = [
-    ...departments,
-    { id: "none", name: tv("noDepartment"), colour: "slate" as string },
-  ];
+  const pills = departments;
   return (
     <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between print:hidden">
       <div role="group" aria-labelledby="rota-depts" className="flex flex-wrap items-center gap-2">
@@ -235,13 +217,12 @@ export async function DeptPills({
               aria-current={on ? "true" : undefined}
               className={cn(
                 deptClass(d.colour),
-                "bg-surface hover:bg-surface-muted flex h-11 items-center gap-2 rounded-full border border-(--card-edge) pr-3.5 pl-2.5 text-sm shadow-xs sm:h-8",
+                "bg-surface border-border text-foreground hover:bg-surface-muted flex h-11 items-center gap-2 rounded-full border pr-3.5 pl-3 text-sm font-medium sm:h-8",
                 on && "dept-tint border-(--dept) ring-1 ring-(--dept)",
-                d.id === "none" && !on && "text-muted-foreground",
               )}
             >
-              <span className="dept-swatch h-3.5 w-1 rounded-full" aria-hidden />
-              <span className={cn(d.id !== "none" && "dept-ink", "font-semibold")}>{d.name}</span>
+              <span className="dept-swatch h-3.5 w-1.5 rounded-[3px]" aria-hidden />
+              {d.name}
             </Link>
           );
         })}

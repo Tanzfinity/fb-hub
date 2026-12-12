@@ -66,7 +66,7 @@ describe("grid", () => {
 describe("every tool from today's page is still reachable", () => {
   const keys = [
     'tb("build")',
-    'tb("publishButton"',
+    'tb("publishRota")',
     'tb("recordLeave")',
     'tb("revert")',
     'tb("lock.lock")',
@@ -102,7 +102,7 @@ describe("Guests expected row (FINAL-rota board)", () => {
     const body = board.slice(board.indexOf("<tbody>"));
     const g = body.indexOf('tb("guests.title")');
     expect(g).toBeGreaterThan(0);
-    expect(g).toBeLessThan(body.indexOf("props.coverCells ?"));
+    expect(g).toBeLessThan(body.indexOf("props.coverCells && statsOpen"));
   });
   it("shows B/L/D per meal, events marked ★ with guests and time, and the week's dinners", () => {
     expect(board).toContain("MEALS.map");

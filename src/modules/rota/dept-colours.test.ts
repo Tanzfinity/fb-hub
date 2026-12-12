@@ -129,7 +129,7 @@ describe("the rota shows department names in their darker shade, on screen only"
     expect(inside).toMatch(/\.dept-band\s*\{/);
   });
 
-  it("group rows use the band and the darker name; the key and filter legend use the darker name", () => {
+  it("group rows use the band and the darker name; the key uses the darker name; the filter pills use plain text and a colour bar (FINAL-rota)", () => {
     const board = readFileSync(join(root, "src/modules/rota/components/rota-board.tsx"), "utf8");
     expect(board).toMatch(/dept-band/);
     expect(board.match(/dept-ink/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
@@ -137,6 +137,7 @@ describe("the rota shows department names in their darker shade, on screen only"
       join(root, "src/modules/rota/components/view-toolbar.tsx"),
       "utf8",
     );
-    expect(toolbar).toMatch(/dept-ink/);
+    expect(toolbar).not.toMatch(/dept-ink/);
+    expect(toolbar).toMatch(/dept-swatch/);
   });
 });

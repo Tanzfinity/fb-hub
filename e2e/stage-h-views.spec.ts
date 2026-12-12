@@ -152,7 +152,7 @@ test("Rota views: colours, department filter, day view and printing", async ({ b
       dept: "Bar",
     });
     await addShift(page, { who: "Sam Staff", day: 2, start: "18:00", end: "23:30", dept: "Bar" });
-    await page.getByRole("button", { name: /^Publish 3 changes/ }).click();
+    await page.getByRole("button", { name: "Publish rota" }).click();
     const publish = page.getByRole("dialog", { name: "Publish this week" });
     await publish.getByRole("checkbox").check();
     await publish.getByRole("button", { name: "Publish" }).click();

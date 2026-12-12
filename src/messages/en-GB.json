@@ -3954,6 +3954,7 @@
       "leaveConfirm": "You have unsaved changes on the rota. Leave without saving them?",
       "saveFirst": "Save or discard your changes first.",
       "publishButton": "Publish {n, plural, one {# change} other {# changes}}",
+      "publishRota": "Publish rota",
       "publishSummary": "{drafts} new, {changed} changed and {removed} removed since the last publication.",
       "revert": "Revert unpublished edits",
       "revertConfirm": "Revert this week to its last published version? {changed} changed shifts go back, {drafts} unpublished new shifts are removed and {removed} removed shifts come back. Nobody is notified.",
@@ -4114,6 +4115,16 @@
       "hoursColumn": "Hours",
       "groupLine": "{name} · {people, plural, one {# person} other {# people}} · {hours} h",
       "hoursCell": "{n}h",
+      "busy": {
+        "title": "Busy days this week:",
+        "event": "the {name} ({guests, plural, one {# guest} other {# guests}})",
+        "eventShort": "the {name}",
+        "dayEvents": "{day} has {events}",
+        "dayDinners": "{day} has {n, plural, one {# dinner} other {# dinners}}",
+        "dayBoth": "{day} has {n, plural, one {# dinner} other {# dinners}} plus {events}",
+        "staffing": "{department} has {people, plural, one {# person} other {# people}} on {day} evening.",
+        "addShift": "Add a shift"
+      },
       "guests": {
         "title": "Guests expected",
         "hint": "From bookings and your covers forecast. Events are marked ★.",

@@ -697,7 +697,7 @@ body:has(.brand-navy) {
     @apply group-hover:border-border border border-dashed border-transparent opacity-0 group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 pointer-coarse:opacity-60;
   }
   .rota-cell {
-    @apply border-border h-14 border-r border-b p-1 align-top;
+    @apply border-border h-14 border-r border-b px-1.5 py-1.5 align-middle;
   }
   /* The cell under a dragged shift (set directly on the cell while dragging). */
   .rota-cell[data-drop],

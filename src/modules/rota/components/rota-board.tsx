@@ -17,7 +17,6 @@ import {
   BarChart3,
   Crosshair,
   GraduationCap,
-  Hammer,
   LayoutGrid,
   LayoutTemplate,
   Lock,
@@ -28,7 +27,6 @@ import {
   Minimize2,
   MessageSquare,
   RotateCcw,
-  Send,
   Save,
   TriangleAlert,
   Undo2,
@@ -59,6 +57,7 @@ import { ReviewDialog } from "./review-dialog";
 import { AddPersonMenu, PersonMenu } from "./person-menu";
 import { BuildDialog } from "./build-dialog";
 import { MoreMenu, MoreSection, moreItem } from "./more-menu";
+import { headButton } from "./head-button";
 import { RotaHead } from "./rota-head";
 import { groupLine, shiftName } from "../head";
 import type { MealGuests, RotaEventLine } from "../guests";
@@ -195,6 +194,8 @@ export type RotaBoardProps = {
     departments: React.ReactNode;
     badges?: React.ReactNode;
     notes?: React.ReactNode;
+    /** "Busy days this week" text, from real figures; null hides the note. */
+    busy?: string | null;
   };
 };
 
@@ -655,9 +656,8 @@ export function RotaBoard(props: RotaBoardProps) {
       </span>
     );
     const cls = cn(
-      "dept-tint dept-edge border-border block rounded-md border px-2 py-1.5 text-xs",
+      "dept-tint dept-edge block rounded-[6px] border border-transparent px-2.5 py-1.5 text-[13px]",
       deptClass(s.departmentId ? colourOf.get(s.departmentId) : null),
-      s.status === "draft" && "border-dashed",
       s.changed && "ring-warning ring-1",
       unsaved && "ring-accent ring-2",
       spotKind && (shiftLit(s) ? "ring-primary ring-2" : "opacity-30"),
@@ -747,7 +747,7 @@ export function RotaBoard(props: RotaBoardProps) {
         data-member={p.membershipId}
         data-date={d.date}
         className={cn(
-          "rota-cell group",
+          "rota-cell group relative",
           d.date === props.today && "bg-accent/5",
           leave?.approved && "bg-leave/8",
           busy && !leave && "bg-surface-muted/70",
@@ -788,11 +788,13 @@ export function RotaBoard(props: RotaBoardProps) {
             <Fragment key={s.id}>{chip(s)}</Fragment>
           ))}
           {editable ? (
+            // The cell's controls float over it (shown on hover or focus), so rows keep the
+            // board's height (FINAL-rota).
             mine.length || off || leave ? (
-              <div className="flex justify-end">{menu("dots")}</div>
+              <div className="absolute right-0.5 bottom-0.5">{menu("dots")}</div>
             ) : (
               // An empty cell: add a shift, mark a day off in one click, or more.
-              <div className="flex flex-col gap-0.5">
+              <div className="absolute inset-0.5 flex flex-col justify-center gap-0.5">
                 {menu("add")}
                 <div className="flex gap-0.5">
                   <button
@@ -898,7 +900,7 @@ export function RotaBoard(props: RotaBoardProps) {
         title={extra}
         className={cn(
           deptClass(colourOf.get(p.group) ?? null),
-          "border-border bg-surface dept-edge sticky left-0 z-10 w-48 min-w-48 border-r border-b p-2 pl-3 text-left align-middle font-normal",
+          "border-border bg-surface dept-edge sticky left-0 z-10 w-56 min-w-56 border-r border-b p-2 pl-3 text-left align-middle font-normal",
           p.isSelf && "bg-accent/5",
           spotKind && !personLit(p) && "text-muted-foreground",
         )}
@@ -934,7 +936,10 @@ export function RotaBoard(props: RotaBoardProps) {
     const hours = round(hoursByPerson.get(p.membershipId) ?? 0);
     const of = Number(p.contracted ?? 0);
     return (
-      <td className="rota-hours border-border border-b p-2 align-middle">
+      <td
+        className="rota-hours border-border border-b px-3 py-2 align-middle"
+        title={of ? tb("hoursOfShort", { of }) : undefined}
+      >
         <span
           className={cn(
             "block text-sm font-bold tabular-nums",
@@ -943,11 +948,7 @@ export function RotaBoard(props: RotaBoardProps) {
         >
           {tb("hoursCell", { n: hours })}
         </span>
-        {of ? (
-          <span className="text-muted-foreground block text-[11px] tabular-nums">
-            {tb("hoursOfShort", { of })}
-          </span>
-        ) : null}
+        {of ? <span className="sr-only">{tb("hoursOfShort", { of })}</span> : null}
       </td>
     );
   };
@@ -1064,43 +1065,6 @@ export function RotaBoard(props: RotaBoardProps) {
   ];
 
   // ---- Day header extras: opening hours, events, forecast, comments ----
-  const dayExtras = (date: string) => {
-    const info = props.dayInfo[date];
-    if (!info) return null;
-    return (
-      <span className="flex flex-col gap-0.5 font-normal">
-        {info.hours ? (
-          <span className="text-muted-foreground block text-[11px]">{info.hours}</span>
-        ) : null}
-        {info.events.map((e, i) => (
-          <Badge
-            key={i}
-            tone={e.kind === "blackout" ? "danger" : "info"}
-            className="block max-w-full truncate text-[10px]"
-            title={e.name}
-          >
-            {e.kind === "blackout" ? tb("blackoutShort", { name: e.name }) : e.name}
-          </Badge>
-        ))}
-        {manager && info.covers !== null ? (
-          <span className="text-muted-foreground block text-[11px] tabular-nums">
-            {info.suggested !== null
-              ? tb("forecastWithHours", { covers: info.covers, hours: info.suggested })
-              : tb("forecast", { covers: info.covers })}
-          </span>
-        ) : null}
-        {manager && info.comments && props.weekPlanHref ? (
-          <a
-            href={`${props.weekPlanHref}#comments`}
-            className="text-primary flex items-center gap-1 text-[11px] hover:underline"
-          >
-            <MessageSquare className="size-3" aria-hidden />
-            {tb("comments", { n: info.comments })}
-          </a>
-        ) : null}
-      </span>
-    );
-  };
   // People on during a time band (London clock times; bands may cross midnight).
   const onDuring = (date: string, start: string, end: string) => {
     const from = londonLocalToIso(`${date}T${start}`);
@@ -1279,27 +1243,31 @@ export function RotaBoard(props: RotaBoardProps) {
     manager && pub ? (
       <>
         {editable ? (
-          <Button
-            size="sm"
-            variant="accent"
-            className="h-11 [--tint:var(--primary)] sm:h-9"
+          <button
+            type="button"
+            className={cn(
+              headButton,
+              "bg-primary/15 hover:bg-primary/20 border-transparent shadow-none",
+            )}
             onClick={() => setBuilding(true)}
           >
-            <Hammer aria-hidden />
             {tb("build")}
-          </Button>
+          </button>
         ) : null}
-        <Button
-          size="sm"
-          variant="ink"
-          className="h-11 sm:h-9"
+        <button
+          type="button"
+          className={cn(
+            headButton,
+            "bg-foreground text-background hover:bg-foreground/90 border-transparent font-semibold disabled:opacity-60",
+          )}
           disabled={dirty || toPublish === 0 || props.locked}
-          title={dirty ? tb("saveFirst") : undefined}
+          title={
+            dirty ? tb("saveFirst") : toPublish ? tb("changesBadge", { n: toPublish }) : undefined
+          }
           onClick={() => setPublishing(true)}
         >
-          <Send aria-hidden />
-          {toPublish ? tb("publishButton", { n: toPublish }) : t("allPublished")}
-        </Button>
+          {toPublish ? tb("publishRota") : t("allPublished")}
+        </button>
       </>
     ) : null;
   // The rest of this week's actions, in the More menu.
@@ -1386,7 +1354,10 @@ export function RotaBoard(props: RotaBoardProps) {
               {props.head.nav}
               {planActions}
               {props.head.print}
-              <MoreMenu label={props.head.moreLabel}>
+              <MoreMenu
+                label={props.head.moreLabel}
+                summaryClassName={cn(headButton, "w-full list-none sm:w-auto")}
+              >
                 {weekItems}
                 {props.head.more}
               </MoreMenu>
@@ -1395,19 +1366,35 @@ export function RotaBoard(props: RotaBoardProps) {
           departments={props.head.departments}
         />
       ) : null}
-      {props.head?.badges || (manager && pub && (toPublish > 0 || props.locked)) ? (
-        <div className="flex flex-wrap items-center gap-2 print:hidden">
-          {props.head?.badges}
-          {manager && pub && toPublish > 0 ? (
+      {props.head?.busy ? (
+        <div
+          role="note"
+          className="border-warning/40 bg-warning-tint flex flex-col gap-3 rounded-xl border px-4 py-3 sm:flex-row sm:items-center print:hidden"
+        >
+          <span
+            aria-hidden
+            className="bg-warning text-background grid size-7 shrink-0 place-items-center rounded-md text-base font-bold"
+          >
+            !
+          </span>
+          <p className="text-foreground min-w-0 flex-1 text-sm">
+            <strong className="font-bold">{tb("busy.title")}</strong> {props.head.busy}
+          </p>
+          {editable ? (
             <button
               type="button"
-              className="flex min-h-6 items-center rounded-full disabled:cursor-default"
-              disabled={dirty || props.locked}
-              onClick={() => setPublishing(true)}
+              onClick={() => openPanel("add-shift")}
+              className="text-warning flex min-h-11 shrink-0 items-center gap-1 text-sm font-bold hover:underline sm:min-h-0"
             >
-              <Badge tone="warning">{tb("changesBadge", { n: toPublish })}</Badge>
+              {tb("busy.addShift")}
+              <span aria-hidden>→</span>
             </button>
           ) : null}
+        </div>
+      ) : null}
+      {props.head?.badges || (manager && props.locked) ? (
+        <div className="flex flex-wrap items-center gap-2 print:hidden">
+          {props.head?.badges}
           {manager && props.locked ? (
             <Badge tone="danger">
               <Lock className="size-3" aria-hidden />
@@ -1470,7 +1457,7 @@ export function RotaBoard(props: RotaBoardProps) {
                 <tr className="rota-head-row">
                   <th
                     scope="col"
-                    className="border-border bg-surface sticky top-0 left-0 z-30 w-48 border-r border-b p-2 pl-3 text-left text-sm font-bold"
+                    className="border-border bg-surface sticky top-0 left-0 z-30 w-56 border-b px-3 py-3 text-left align-middle text-sm font-bold"
                   >
                     {tb("team")}
                     <span className="sr-only">
@@ -1481,16 +1468,31 @@ export function RotaBoard(props: RotaBoardProps) {
                   {days.map((d) => {
                     const planned = round(plannedByDay(d.date));
                     const target = round(props.targetHours[d.date] ?? 0);
+                    const info = props.dayInfo[d.date];
+                    // The heading shows the day only (FINAL-rota board); opening hours, the
+                    // forecast and planned hours are in its title.
+                    const hint = [
+                      info?.hours,
+                      manager && info?.covers !== null && info?.covers !== undefined
+                        ? tb("forecast", { covers: info.covers })
+                        : null,
+                      target
+                        ? tb("dayHours", { planned, target })
+                        : tb("dayHoursNoTarget", { planned }),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ");
                     return (
                       <th
                         key={d.date}
                         scope="col"
+                        title={hint}
                         className={cn(
-                          "border-border bg-surface sticky top-0 z-20 border-r border-b p-2 text-left align-top text-xs font-semibold",
+                          "border-border bg-surface sticky top-0 z-20 border-b px-3 py-3 text-left align-middle text-sm font-bold",
                           d.date === props.today && "text-accent-text",
                         )}
                       >
-                        <span className="block text-sm font-bold">{d.short ?? d.label}</span>
+                        <span className="block whitespace-nowrap">{d.short ?? d.label}</span>
                         {props.bankHolidays[d.date] ? (
                           <Badge
                             tone="accent"
@@ -1499,25 +1501,37 @@ export function RotaBoard(props: RotaBoardProps) {
                             {props.bankHolidays[d.date]}
                           </Badge>
                         ) : null}
-                        {dayExtras(d.date)}
-                        {props.dayHeaderExtras?.[d.date]}
-                        <span
-                          className={cn(
-                            "block font-normal tabular-nums",
-                            target && planned < target ? "text-warning" : "text-muted-foreground",
-                          )}
-                          title={tb("dayHoursHint")}
-                        >
-                          {target
-                            ? tb("dayHours", { planned, target })
-                            : tb("dayHoursNoTarget", { planned })}
-                        </span>
+                        {info?.events.length || (manager && info?.comments) ? (
+                          <span className="mt-0.5 flex flex-col gap-0.5 font-normal">
+                            {info.events.map((e, i) => (
+                              <Badge
+                                key={i}
+                                tone={e.kind === "blackout" ? "danger" : "info"}
+                                className="block max-w-full truncate text-[10px]"
+                                title={e.name}
+                              >
+                                {e.kind === "blackout"
+                                  ? tb("blackoutShort", { name: e.name })
+                                  : e.name}
+                              </Badge>
+                            ))}
+                            {manager && info.comments && props.weekPlanHref ? (
+                              <a
+                                href={`${props.weekPlanHref}#comments`}
+                                className="text-primary flex items-center gap-1 text-[11px] hover:underline"
+                              >
+                                <MessageSquare className="size-3" aria-hidden />
+                                {tb("comments", { n: info.comments })}
+                              </a>
+                            ) : null}
+                          </span>
+                        ) : null}
                       </th>
                     );
                   })}
                   <th
                     scope="col"
-                    className="border-border bg-surface sticky top-0 z-20 w-24 border-b p-2 text-left align-top text-sm font-bold"
+                    className="border-border bg-surface sticky top-0 z-20 w-24 border-b px-3 py-3 text-left align-middle text-sm font-bold"
                   >
                     {tb("hoursColumn")}
                   </th>
@@ -1594,7 +1608,8 @@ export function RotaBoard(props: RotaBoardProps) {
                     </td>
                   </tr>
                 ) : null}
-                {props.coverCells ? (
+                {/* Cover and "on during" counts: shown with Totals and filters (FINAL-rota). */}
+                {props.coverCells && statsOpen ? (
                   <tr>
                     <th
                       scope="row"
@@ -1610,7 +1625,7 @@ export function RotaBoard(props: RotaBoardProps) {
                     <td className="border-border border-b" />
                   </tr>
                 ) : null}
-                {props.bands.length ? (
+                {props.bands.length && statsOpen ? (
                   <tr>
                     <th
                       scope="row"
@@ -1635,8 +1650,8 @@ export function RotaBoard(props: RotaBoardProps) {
                     <td className="border-border border-b" />
                   </tr>
                 ) : null}
-                {/* Shown when there are open shifts, and to planners (a shift dropped here is unassigned). */}
-                {editable || totals.open ? openRow : null}
+                {/* Shown when there are open shifts (FINAL-rota board). */}
+                {totals.open ? openRow : null}
                 {props.group === "stacked" ? (
                   <tr>
                     <th
@@ -1683,7 +1698,7 @@ export function RotaBoard(props: RotaBoardProps) {
                             )}
                           >
                             <span className="flex items-center gap-2 text-xs font-semibold">
-                              <span className="dept-swatch size-2.5 rounded-sm" aria-hidden />
+                              <span className="dept-swatch size-3 rounded-[3px]" aria-hidden />
                               <span className="dept-ink font-bold tracking-wide uppercase print:font-semibold print:tracking-normal print:normal-case">
                                 {tb(
                                   "groupLine",

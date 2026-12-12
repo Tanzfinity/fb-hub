@@ -187,7 +187,7 @@ test("Rota board: drafts, drag to move or copy, save, publish and revert", async
   });
 
   await test.step("publish, then a change to a published shift needs confirmation and stays unannounced", async () => {
-    await page.getByRole("button", { name: /^Publish 2 changes/ }).click();
+    await page.getByRole("button", { name: "Publish rota" }).click();
     const dialog = page.getByRole("dialog", { name: "Publish this week" });
     await dialog.getByRole("checkbox").check();
     await dialog.getByRole("button", { name: "Publish" }).click();
@@ -341,7 +341,7 @@ test("Rota board: drafts, drag to move or copy, save, publish and revert", async
       .fill(from + 14 >= 24 ? "23:55" : `${pad(from + 14)}:55`);
     await page.getByRole("dialog").getByRole("button", { name: "Add shift" }).click();
     await reviewAndSave();
-    await page.getByRole("button", { name: /^Publish 1 change/ }).click();
+    await page.getByRole("button", { name: "Publish rota" }).click();
     const dialog = page.getByRole("dialog", { name: "Publish this week" });
     await dialog.getByRole("checkbox").check();
     await dialog.getByRole("button", { name: "Publish" }).click();
