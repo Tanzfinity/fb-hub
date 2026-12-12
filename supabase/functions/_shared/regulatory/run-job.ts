@@ -11,7 +11,12 @@ import { parseFeed } from "./parse-feed.ts";
 import { govukContentFacts, govukContentSections, parseGovukSearch } from "./parse-govuk.ts";
 import { legislationExtent, legislationSections } from "./parse-legislation.ts";
 import { pageWatchEntries } from "./parse-page.ts";
-import type { FetchError, FetchOk, safeFetch } from "./safe-fetch.ts";
+import {
+  LEGISLATION_MAX_BYTES,
+  type FetchError,
+  type FetchOk,
+  type safeFetch,
+} from "./safe-fetch.ts";
 import { hashSections, htmlToText, type Entry, type Section } from "./sections.ts";
 
 export type ClaimedSource = {
@@ -153,7 +158,10 @@ async function readDocument(
   deps: Deps,
 ): Promise<Doc | FetchError | null> {
   const req = documentRequest(url);
-  const res = await deps.fetch(req.fetchUrl, allow);
+  const res =
+    req.kind === "legislation"
+      ? await deps.fetch(req.fetchUrl, allow, { maxBytes: LEGISLATION_MAX_BYTES })
+      : await deps.fetch(req.fetchUrl, allow);
   if (isError(res)) return res;
   if (req.kind === "govuk") {
     const facts = govukContentFacts(res.body);

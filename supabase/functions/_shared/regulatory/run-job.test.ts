@@ -30,13 +30,15 @@ function deps(
 ) {
   const calls: Call[] = [];
   const fetched: string[] = [];
+  const opts: { url: string; maxBytes?: number }[] = [];
   const rpc: Rpc = async (fn, args) => {
     calls.push({ fn, args });
     const a = answers[fn];
     return { data: a ? a(args) : null, error: null };
   };
-  const fetch = async (url: string, allow: Set<string>) => {
+  const fetch = async (url: string, allow: Set<string>, o?: { maxBytes?: number }) => {
     fetched.push(url);
+    opts.push({ url, maxBytes: o?.maxBytes });
     if (!allow.has(new URL(url).hostname)) return { error: "blocked_host" } as FetchError;
     return pages[url] ?? ({ error: "http", status: 404 } as FetchError);
   };
@@ -48,6 +50,7 @@ function deps(
     deps: { fetch, rpc, now: () => new Date("2026-12-11T12:00:00Z"), sleep },
     calls,
     fetched,
+    opts,
     slept,
   };
 }
@@ -382,6 +385,46 @@ describe("runJob", () => {
       },
     });
     expect(d.calls.at(-1)).toMatchObject({ fn: "reg_finish_job", args: { p_outcome: "ok" } });
+  });
+
+  it("allows legislation.gov.uk documents up to 8 MB (whole Acts run to 2–7 MB, live 12/12/2026)", async () => {
+    const url = "https://www.legislation.gov.uk/ukpga/2003/17";
+    const job: ClaimedJob = {
+      kind: "document_fetch",
+      job_id: "00000000-0000-4000-8000-000000000004",
+      item: {
+        id: "i-act",
+        canonical_url: url,
+        legislation_uri: null,
+        content_hash: null,
+        source_updated_at: null,
+      },
+      allow_hosts: ["www.legislation.gov.uk"],
+    };
+    const d = deps({});
+    await runJob(job, d.deps);
+    expect(d.opts).toEqual([{ url: url + "/data.xml", maxBytes: 8 * 1024 * 1024 }]);
+  });
+
+  it("keeps the 2 MB default for GOV.UK documents", async () => {
+    const url = "https://www.gov.uk/guidance/big";
+    const job: ClaimedJob = {
+      kind: "document_fetch",
+      job_id: "00000000-0000-4000-8000-000000000005",
+      item: {
+        id: "i-g",
+        canonical_url: url,
+        legislation_uri: null,
+        content_hash: null,
+        source_updated_at: null,
+      },
+      allow_hosts: ["www.gov.uk"],
+    };
+    const d = deps({});
+    await runJob(job, d.deps);
+    expect(d.opts).toEqual([
+      { url: "https://www.gov.uk/api/content/guidance/big", maxBytes: undefined },
+    ]);
   });
 
   it("does not record a version for a document that yields no text", async () => {

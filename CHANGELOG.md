@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Regulatory Library check and large Acts (12/12/2026)
+
+- The 39 Library documents waiting for a check were verified on the owner's instruction against legislation.gov.uk and the GOV.UK pages. Four were corrected: Health Act 2006 and the Smoke-free (Premises and Enforcement) Regulations 2006 to England only, RIDDOR 2013 to England, Wales and Scotland, and the Terrorism (Protection of Premises) Act 2025 from licensing to other.
+- `reg-monitor` (not yet deployed): legislation.gov.uk documents may now be up to 8 MB (was 2 MB for every document). Ten whole Acts in the Library (Licensing Act 2003, Health and Safety at Work etc. Act 1974, Food Safety Act 1990, Equality Act 2010 and six more) are 2.2–6.6 MB and were never read ("too large"). Parsed locally in under 60 ms each, with 123–1,170 sections (the database accepts 2,000). GOV.UK and other pages keep the 2 MB cap.
+
 ## Calmer colours across the app: Option A (12/12/2026, owner approved)
 
 - Main buttons are one solid blue with the iPhone-style rim and shadow. Other buttons stay clear glass.

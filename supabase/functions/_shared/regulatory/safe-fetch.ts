@@ -10,6 +10,8 @@ export type FetchError = {
 
 /** The spec's caps: 2 MB and 20 seconds. */
 export const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
+/** Whole Acts as data XML run to 2–7 MB (live 12/12/2026); only legislation.gov.uk documents get this. */
+export const LEGISLATION_MAX_BYTES = 8 * 1024 * 1024;
 export const DEFAULT_TIMEOUT_MS = 20_000;
 const MAX_REDIRECTS = 5;
 /** Generic and identifying (spec §7): names the monitor, carries no account or person. */
