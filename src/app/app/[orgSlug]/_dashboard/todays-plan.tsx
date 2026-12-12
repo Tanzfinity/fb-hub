@@ -12,6 +12,8 @@ import { CALENDAR_ANCHOR } from "./format";
 
 /** At most this many rows; the rest are counted. */
 const MAX_ROWS = 6;
+/** Rows on phones, where the Overview stays short (approved 12/12/2026). */
+const PHONE_ROWS = 3;
 
 const ICON = { check: ClipboardCheck, event: UtensilsCrossed, shifts: UsersRound } as const;
 
@@ -64,7 +66,9 @@ export async function TodaysPlanCard({ ctx }: { ctx: DashCtx }) {
         {calendar ? (
           <a
             href={`#${CALENDAR_ANCHOR}`}
-            className="text-accent-text inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold hover:underline"
+            data-calendar-link
+            // Hidden on phones when the person left the calendar card off their phone list.
+            className="text-accent-text inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold hover:underline max-md:[body:has([data-phone-off]_#overview-calendar)_&]:hidden"
           >
             {t("viewCalendar")}
             <ArrowRight aria-hidden className="size-4" />
@@ -80,10 +84,14 @@ export async function TodaysPlanCard({ ctx }: { ctx: DashCtx }) {
         <p className="text-muted-foreground py-6 text-sm">{t("empty")}</p>
       ) : (
         <ul aria-label={t("label")} className="mt-1 flex flex-col">
-          {shown.map((i) => {
+          {shown.map((i, index) => {
             const Icon = ICON[i.kind];
             return (
-              <li key={i.key} data-plan={i.kind} className="min-w-0">
+              <li
+                key={i.key}
+                data-plan={i.kind}
+                className={cn("min-w-0", index >= PHONE_ROWS && "max-md:hidden")}
+              >
                 <Link
                   href={i.href}
                   className={cn(
@@ -119,8 +127,13 @@ export async function TodaysPlanCard({ ctx }: { ctx: DashCtx }) {
           })}
         </ul>
       )}
+      {items.length > PHONE_ROWS ? (
+        <p className="text-muted-foreground pt-1 text-sm md:hidden">
+          {t("more", { count: items.length - PHONE_ROWS })}
+        </p>
+      ) : null}
       {items.length > MAX_ROWS ? (
-        <p className="text-muted-foreground pt-1 text-sm">
+        <p className="text-muted-foreground pt-1 text-sm max-md:hidden">
           {t("more", { count: items.length - MAX_ROWS })}
         </p>
       ) : null}

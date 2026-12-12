@@ -3,8 +3,15 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}) }));
 
-const { PHONE_ORDER, SKELETON, ORDER_AT, phoneOrderClass, phoneOrderFor } =
-  await import("./layout");
+const {
+  PHONE_ORDER,
+  SKELETON,
+  ORDER_AT,
+  PHONE_MAX_CARDS,
+  phoneCardsFor,
+  phoneOrderClass,
+  phoneOrderFor,
+} = await import("./layout");
 
 describe("a person's own phone order (customise mode)", () => {
   it("keeps the board's order when they have none", () => {
@@ -90,5 +97,47 @@ describe("loading placeholders", () => {
     expect(phone).toBeDefined();
     expect(Number(phone!.match(/\d+/)![0])).toBeGreaterThanOrEqual(230);
     expect(header.some((c) => c.startsWith("md:h-"))).toBe(true);
+  });
+});
+
+describe("phoneCardsFor: the person's short phone list (approved 12/12/2026)", () => {
+  const allowed = ["assistant", "health", "priorities", "plan", "calendar", "food_safety", "more"];
+
+  it("defaults to Manager Assistant, Key priorities and Today's plan", () => {
+    expect(phoneCardsFor(allowed, null)).toEqual(["assistant", "priorities", "plan"]);
+  });
+
+  it("leaves out default cards the person may not see", () => {
+    expect(phoneCardsFor(["health", "plan"], null)).toEqual(["plan"]);
+  });
+
+  it("follows the person's saved list, in their order", () => {
+    expect(phoneCardsFor(allowed, { order: ["calendar", "assistant"] })).toEqual([
+      "calendar",
+      "assistant",
+    ]);
+  });
+
+  it("keeps an empty saved list empty (they switched every card off)", () => {
+    expect(phoneCardsFor(allowed, { order: [] })).toEqual([]);
+  });
+
+  it("drops cards they may no longer see, the header, repeats and unknown keys", () => {
+    expect(
+      phoneCardsFor(allowed, { order: ["header", "rota_secret", "plan", "plan", "health"] }),
+    ).toEqual(["plan", "health"]);
+  });
+
+  it(`never shows more than ${PHONE_MAX_CARDS} cards`, () => {
+    expect(PHONE_MAX_CARDS).toBe(5);
+    expect(phoneCardsFor(allowed, { order: allowed })).toEqual(allowed.slice(0, 5));
+  });
+
+  it("ignores a saved document that is not a list", () => {
+    expect(phoneCardsFor(allowed, { order: "plan" as unknown as string[] })).toEqual([
+      "assistant",
+      "priorities",
+      "plan",
+    ]);
   });
 });

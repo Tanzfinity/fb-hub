@@ -80,6 +80,7 @@ export function CustomiseBoard({
   names,
   labels,
   placement = "top",
+  openClassName,
   sizes,
   children,
 }: {
@@ -90,6 +91,8 @@ export function CustomiseBoard({
   names: Record<string, string>;
   labels: CustomiseLabels;
   placement?: "top" | "bottom";
+  /** Extra classes for the Customise button's row (the Overview hides it on phones). */
+  openClassName?: string;
   /** Turns on drag and drop, full/half width and the Add widgets list. */
   sizes?: CardSizes;
   children: React.ReactNode;
@@ -128,7 +131,7 @@ export function CustomiseBoard({
   const reset = () => run(() => resetPreference({ orgSlug, surface }));
 
   const openButton = (
-    <div className={cn("flex justify-end", placement === "bottom" && "pt-2")}>
+    <div className={cn("flex justify-end", placement === "bottom" && "pt-2", openClassName)}>
       <Button
         id={openId}
         type="button"

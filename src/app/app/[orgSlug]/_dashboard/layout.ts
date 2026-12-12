@@ -107,3 +107,33 @@ export const SKELETON: Record<DashCard["key"], string> = {
 export function showsPropertyWideNote(level: "management" | "department" | "staff"): boolean {
   return level === "department";
 }
+
+/** The most cards a person can have on the phone Overview, so it never becomes a long scroll. */
+export const PHONE_MAX_CARDS = 5;
+
+/** The phone Overview's cards when the person has not chosen (approved spec, 12/12/2026). */
+export const PHONE_DEFAULT_CARDS = ["assistant", "priorities", "plan"] as const;
+
+/** Where the person's own phone list is saved (member_preferences; no database change). */
+export const PHONE_SURFACE = "page:dashboard/phone";
+
+/**
+ * The cards a person sees on the phone Overview, in order: their saved list (`order` under
+ * PHONE_SURFACE) when they have one, otherwise the default three. Only cards in `allowed` (their
+ * modules and permissions), never the header, no repeats, at most PHONE_MAX_CARDS. Presentation
+ * only: it can never show a card the person is not allowed.
+ */
+export function phoneCardsFor(
+  allowed: readonly string[],
+  pref: { order?: unknown } | null | undefined,
+): string[] {
+  const chosen: readonly unknown[] = Array.isArray(pref?.order) ? pref.order : PHONE_DEFAULT_CARDS;
+  const out: string[] = [];
+  for (const key of chosen) {
+    if (typeof key !== "string" || key === "header") continue;
+    if (!allowed.includes(key) || out.includes(key)) continue;
+    out.push(key);
+    if (out.length === PHONE_MAX_CARDS) break;
+  }
+  return out;
+}

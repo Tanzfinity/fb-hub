@@ -26,7 +26,7 @@ const labels = {
 };
 
 describe("CustomiseBoard (closed)", () => {
-  const html = (placement?: "top" | "bottom") =>
+  const html = (placement?: "top" | "bottom", openClassName?: string) =>
     renderToStaticMarkup(
       <CustomiseBoard
         orgSlug="x"
@@ -35,6 +35,7 @@ describe("CustomiseBoard (closed)", () => {
         names={{ a: "Card A" }}
         labels={labels}
         placement={placement}
+        openClassName={openClassName}
       >
         <p>THE CARDS</p>
       </CustomiseBoard>,
@@ -53,6 +54,11 @@ describe("CustomiseBoard (closed)", () => {
     const out = html("bottom");
     expect(out.indexOf("THE CARDS")).toBeLessThan(out.indexOf("Customise"));
     expect(html("top").indexOf("Customise")).toBeLessThan(html("top").indexOf("THE CARDS"));
+  });
+
+  it("can hide its button on phones (the Overview has its own phone Customise)", () => {
+    expect(html("bottom", "max-md:hidden")).toMatch(/<div class="[^"]*max-md:hidden[^"]*"><button/);
+    expect(html("bottom")).not.toContain("max-md:hidden");
   });
 
   it("has a polite status region for the saved message", () => {

@@ -562,6 +562,20 @@
         }
       },
       "pageTitle": "Operations Dashboard",
+      "phoneCards": {
+        "open": "Customise",
+        "title": "Your phone cards",
+        "hint": "Choose up to {max} cards for your phone. Your desktop layout does not change.",
+        "full": "You have {max} cards. Switch one off to add another.",
+        "show": "Show {card}",
+        "moveUp": "Move {card} up",
+        "moveDown": "Move {card} down",
+        "save": "Save",
+        "saving": "Saving…",
+        "reset": "Use the default",
+        "close": "Close",
+        "failed": "This didn't save. Try again."
+      },
       "assistantCard": {
         "title": "Manager Assistant",
         "summaryNeeds": "{count, plural, =0 {Nothing needs you right now.} one {# item needs you now.} other {# items need you now.}}",

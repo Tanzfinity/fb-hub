@@ -15,11 +15,15 @@ import { DASHBOARD_CARDS, type DashCtx } from "./_dashboard/registry";
 import { parseMonth } from "./_dashboard/format";
 import {
   DASHBOARD_DEFAULT_WIDE,
+  PHONE_MAX_CARDS,
+  PHONE_SURFACE,
+  phoneCardsFor,
   phoneOrderFor,
   showsPropertyWideNote,
   SKELETON,
 } from "./_dashboard/layout";
 import { OverviewGrid } from "./_dashboard/grid";
+import { PhoneCustomise, type PhoneCustomiseLabels } from "./_dashboard/phone-customise";
 
 function dayPeriod(date: Date): "morning" | "afternoon" | "evening" {
   const hour = Number(
@@ -53,11 +57,12 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
     return <StaffHome ws={workspace} greeting={greeting} />;
   }
 
-  const [scope, sp, template, pref] = await Promise.all([
+  const [scope, sp, template, pref, phonePref] = await Promise.all([
     getPropertyScope(workspace),
     searchParams,
     getTemplate(workspace, "dashboard"),
     getPreference(workspace, "dashboard"),
+    getPreference(workspace, PHONE_SURFACE),
   ]);
   const today = londonToday();
   const query: Record<string, string> = {};
@@ -74,18 +79,57 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
     template,
     pref,
   );
+  // The phone keeps its own short list (approved 12/12/2026): at most 5 of the allowed cards,
+  // saved separately from the desktop layout. A chosen card the desktop layout hides is drawn on
+  // phones only.
+  const phoneCards = phoneCardsFor(
+    custom.map((c) => c.key),
+    phonePref,
+  );
+  const phoneOnly = custom.filter(
+    (c) => phoneCards.includes(c.key) && !shown.some((s) => s.key === c.key),
+  );
   // The person's own arrangement (they saved an order) applies on every screen, with sizes.
   const ownOrder = !!pref?.order?.length;
   const wide = pref?.wide ?? [...DASHBOARD_DEFAULT_WIDE];
   const propertyNote = showsPropertyWideNote(workspace.workspaceLevel);
   const tc = await getTranslations("workspaceCustomise");
-  const [labels, names] = await Promise.all([
+  const [labels, names, tp] = await Promise.all([
     customiseLabels(tc("boardNote"), { sizes: true }),
     cardNames(
       "dashboardCards",
       custom.map((c) => c.key),
     ),
+    getTranslations("app.dashboard.phoneCards"),
   ]);
+  const phoneLabels = Object.fromEntries(
+    (
+      [
+        "open",
+        "title",
+        "hint",
+        "full",
+        "show",
+        "moveUp",
+        "moveDown",
+        "save",
+        "saving",
+        "reset",
+        "close",
+        "failed",
+      ] as const
+    ).map((k) => [k, tp.raw(k) as string]),
+  ) as PhoneCustomiseLabels;
+  const customisePhone = (
+    <PhoneCustomise
+      orgSlug={workspace.organisation.slug}
+      surface={PHONE_SURFACE}
+      cards={custom.map((c) => ({ key: c.key, name: names[c.key] ?? c.key }))}
+      selected={phoneCards}
+      max={PHONE_MAX_CARDS}
+      labels={phoneLabels}
+    />
+  );
 
   return (
     <CustomiseBoard
@@ -95,11 +139,14 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
       names={names}
       labels={labels}
       placement="bottom"
+      openClassName="max-md:hidden"
       sizes={{ fixed: ["header"] }}
     >
       <OverviewGrid
         cards={[...header, ...shown]}
         phoneOrder={phoneOrder}
+        phoneCards={phoneCards}
+        phoneOnly={phoneOnly}
         desktopOrder={ownOrder ? shown.map((c) => c.key) : null}
         wide={wide}
         render={(card) => {
@@ -112,17 +159,20 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
           );
           // Review M3: under the greeting, a department-level person is told the figures
           // below are property-wide.
-          if (card.key !== "header" || !propertyNote) return body;
+          if (card.key !== "header") return body;
           return (
             <div className="flex flex-col gap-5 md:gap-6">
               {body}
+              {customisePhone}
               {/* On larger screens the header's landscape scene runs behind this note, so it
                   sits on a solid card: the info tint alone is see-through. */}
-              <div data-property-note className="bg-surface rounded-md">
-                <Alert tone="info" live={false} title={t("propertyWide.title")}>
-                  {t("propertyWide.body")}
-                </Alert>
-              </div>
+              {propertyNote ? (
+                <div data-property-note className="bg-surface rounded-md">
+                  <Alert tone="info" live={false} title={t("propertyWide.title")}>
+                    {t("propertyWide.body")}
+                  </Alert>
+                </div>
+              ) : null}
             </div>
           );
         }}

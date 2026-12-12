@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
-## Phone Overview for managers, parts 1–2 (12/12/2026, waiting for the owner's review)
+## Phone Overview for managers, parts 1–3 (12/12/2026, waiting for the owner's review)
 
 - Spec: `docs/superpowers/specs/2026-12-12-phone-overview-design.md` (owner approved; the avatar stays in the phone header).
 - Bottom tabs for managers: Overview, Today, Approvals (count), Rota (else Tasks), More. Staff tabs are unchanged. Every page keeps its address.
@@ -11,6 +11,9 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - 8 business-area tiles (4 × 2) in the area colours with their counts. A tile opens a sheet with "Open {area} dashboard", the area's pages and the top "Needs you" item (loaded when the sheet opens, from the same Action Centre read as the desktop dropdowns).
 - The "Change background" picker is now on the desktop band only, as phones no longer show the scene. The dashboard settings button stays on phones beside the greeting.
 - Code: shared `BottomSheet`, `PanelPageRows`, `NeedsList` and `headerLabels()`; the old four phone tiles (`area-tiles*.ts(x)`) are removed.
+- Part 3, a short phone Overview: under the tiles only Manager Assistant, Key priorities and Today's plan by default. A **Customise** button opens "Your phone cards": switch cards on or off and move them up or down, at most 5 (the list says so when full), "Use the default" puts it back. Saved for that person only, under the existing `member_preferences` surface `page:dashboard/phone` (no database change); the desktop layout does not change.
+- Today's plan shows the next 3 items on phones with "N more items today" (6 on desktop, as before); its "View calendar" link is hidden on phones when the calendar card is not on the phone.
+- The desktop "Customise" (desktop layout) button is hidden on phones on the Overview only, so there is one Customise there; the desktop layout is still edited from a computer.
 
 ## Crystal-clear buttons (12/12/2026, waiting for the owner's review)
 

@@ -13,6 +13,8 @@ export function OverviewGrid({
   phoneOrder = null,
   desktopOrder = null,
   wide = [],
+  phoneCards = null,
+  phoneOnly = [],
 }: {
   cards: DashCard[];
   render: (card: DashCard) => React.ReactNode;
@@ -28,7 +30,26 @@ export function OverviewGrid({
   desktopOrder?: readonly string[] | null;
   /** Cards shown full width in the person's own arrangement. */
   wide?: readonly string[];
+  /**
+   * The person's short phone list (approved 12/12/2026; `phoneCardsFor`): below 768 px only these
+   * cards show, in this order, under the header. Null: every card, in the phone board's order.
+   */
+  phoneCards?: readonly string[] | null;
+  /** Cards on the phone list that the desktop layout hides: drawn on phones only. */
+  phoneOnly?: DashCard[];
 }) {
+  const phoneOrderOf = phoneCards ?? phoneOrder;
+  /** Below 768 px: hidden when the person left it off their phone list (the header always shows). */
+  const offPhone = (key: string) => !!phoneCards && key !== "header" && !phoneCards.includes(key);
+  const phoneProps = (key: string) => (offPhone(key) ? { "data-phone-off": "true" } : {});
+  const phoneOnlyCards = phoneOnly.map((c) => (
+    <div
+      key={c.key}
+      className={cn("min-w-0 empty:hidden md:hidden", phoneOrderClass(c.key, phoneOrderOf))}
+    >
+      {render(c)}
+    </div>
+  ));
   if (desktopOrder) {
     const byKey = new Map<string, DashCard>(cards.map((c) => [c.key, c]));
     const ordered = desktopOrder.flatMap((k) => (k === "header" ? [] : (byKey.get(k) ?? [])));
@@ -46,11 +67,18 @@ export function OverviewGrid({
           {ordered.map((c) => (
             <div
               key={c.key}
-              className={cn("min-w-0 empty:hidden", full.has(c.key) && "md:col-span-2")}
+              className={cn(
+                "min-w-0 empty:hidden",
+                full.has(c.key) && "md:col-span-2",
+                phoneCards && cn(phoneOrderClass(c.key, phoneCards), "md:order-none"),
+                offPhone(c.key) && "max-md:hidden",
+              )}
+              {...phoneProps(c.key)}
             >
               {render(c)}
             </div>
           ))}
+          {phoneOnlyCards}
         </div>
       </div>
     );
@@ -62,9 +90,11 @@ export function OverviewGrid({
       key={card.key}
       className={cn(
         "min-w-0 empty:hidden md:order-none",
-        phoneOrderClass(card.key, phoneOrder),
+        phoneOrderClass(card.key, phoneOrderOf),
+        offPhone(card.key) && "max-md:hidden",
         className,
       )}
+      {...phoneProps(card.key)}
     >
       {render(card)}
     </div>
@@ -127,6 +157,7 @@ export function OverviewGrid({
         "md:gap-6",
       )}
       {slot("more").map((c) => place(c))}
+      {phoneOnlyCards}
     </div>
   );
 }

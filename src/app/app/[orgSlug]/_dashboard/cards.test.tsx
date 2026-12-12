@@ -387,6 +387,35 @@ describe("TodaysPlanCard", () => {
     expect(html).toContain('href="#overview-calendar"');
   });
 
+  it("shows the next 3 on phones and says how many more there are", async () => {
+    const check = (i: number) => ({
+      template_id: `t${i}`,
+      template_name: `Check ${i}`,
+      category: "opening",
+      location_id: pmsRow.location_id,
+      location_name: "Kitchen",
+      due_time: `1${i}:00:00`,
+      run_id: null,
+      run_status: null,
+      is_overdue: false,
+      version_id: "v",
+    });
+    vi.mocked(data.loadChecksToday).mockResolvedValueOnce({
+      data: [1, 2, 3, 4, 5].map(check),
+      error: null,
+    });
+    const html = renderToStaticMarkup(
+      await TodaysPlanCard({ ctx: ctx(ws(["daily_operations", "rota"], ["rota.view"])) }),
+    );
+    const rows = [...html.matchAll(/<li[^>]*data-plan="check"[^>]*>/g)].map((m) => m[0]);
+    expect(rows).toHaveLength(5);
+    expect(rows.slice(0, 3).every((r) => !r.includes("max-md:hidden"))).toBe(true);
+    expect(rows.slice(3).every((r) => r.includes("max-md:hidden"))).toBe(true);
+    expect(html).toMatch(/<p class="[^"]*md:hidden[^"]*">[^<]*2 more/);
+    // The calendar link is marked so phones hide it when the calendar card is off there.
+    expect(html).toMatch(/<a[^>]*data-calendar-link/);
+  });
+
   it("leaves View calendar out when the calendar is not on the Overview", async () => {
     const html = renderToStaticMarkup(
       await TodaysPlanCard({ ctx: ctx(ws(["daily_operations"], [])) }),
