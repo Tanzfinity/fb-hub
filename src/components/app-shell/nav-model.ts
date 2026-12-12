@@ -30,7 +30,14 @@ export type PlacedItem = NavItem & { placement: NavPlacement; external?: boolean
  * otherwise its one page.
  */
 export type NavEntry =
-  | { kind: "link"; key: NavGroupKey; item: NavItem; home: NavItem }
+  | {
+      kind: "link";
+      key: NavGroupKey;
+      item: NavItem;
+      home: NavItem;
+      /** The page under its own name, where `item` carries the domain's name (Rooms, Finance, …). */
+      page?: NavItem;
+    }
   | {
       kind: "group";
       key: NavGroupKey;
@@ -372,7 +379,13 @@ export function shapeNav(
         NAMED_LINKS.has(key) && !always
           ? { ...inGroup[0], label: groupLabels[key], icon: GROUP_ICONS[key] }
           : inGroup[0];
-      entries.push({ kind: "link", key, item, home: always ? dashboard(key) : item });
+      entries.push({
+        kind: "link",
+        key,
+        item,
+        home: always ? dashboard(key) : item,
+        ...(item === inGroup[0] ? {} : { page: inGroup[0] }),
+      });
     } else if (inGroup.length > 1) {
       const today = inGroup.find((i) => i.href === `${base}/today`);
       entries.push({

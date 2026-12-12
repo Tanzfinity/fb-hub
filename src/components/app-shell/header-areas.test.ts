@@ -1,0 +1,94 @@
+import { describe, expect, it } from "vitest";
+import { flattenNav } from "./nav-model";
+import { HEADER_AREA_COLOURS, headerAreas, type HeaderAreaKey } from "./header-areas";
+import { NAV_FIXTURES, buildNavFixture } from "./test-nav-model";
+
+const LABELS: Record<HeaderAreaKey, string> = {
+  briefing: "Briefing",
+  operations: "Operations",
+  fnb: "Food & Bev",
+  people: "People",
+  safety: "Safety",
+  rooms: "Rooms",
+  finance: "Finance",
+  reports: "Reports",
+};
+
+describe("headerAreas", () => {
+  it.each(Object.entries(NAV_FIXTURES))(
+    "every page in the menu appears in exactly one header area or in pinned/footer: %s",
+    (_name, fixture) => {
+      const model = buildNavFixture(fixture, undefined, { soon: true });
+      const areas = headerAreas(model, LABELS);
+      const placed = [
+        ...model.pinned.map((i) => i.href),
+        ...model.footer.map((i) => i.href),
+        ...areas.flatMap((a) => a.pages.map((p) => p.href)),
+      ];
+      for (const item of flattenNav(model, { includeExternal: true }))
+        expect(placed.filter((h) => h === item.href)).toHaveLength(1);
+      expect(placed).toHaveLength(new Set(placed).size);
+    },
+  );
+
+  it("an area with no visible pages is omitted", () => {
+    const model = buildNavFixture({
+      modules: ["tasks"],
+      perms: [],
+      frontline: true,
+      approver: false,
+      seeSettings: false,
+    });
+    const keys = headerAreas(model, LABELS).map((a) => a.key);
+    expect(keys).toEqual(["operations"]);
+    for (const a of headerAreas(model, LABELS)) expect(a.pages.length).toBeGreaterThan(0);
+  });
+
+  it("Maintenance sits in safety and keeps its label", () => {
+    const model = buildNavFixture(NAV_FIXTURES["(a) everything on, owner"]);
+    const safety = headerAreas(model, LABELS).find((a) => a.key === "safety")!;
+    const maintenance = safety.pages.find((p) => p.href === "/app/x/maintenance");
+    expect(maintenance?.label).toBe("maintenance");
+    expect(headerAreas(model, LABELS).some((a) => (a.key as string) === "maintenance")).toBe(false);
+  });
+
+  it("reports holds Reports and Intelligence", () => {
+    const model = buildNavFixture({ ...NAV_FIXTURES["(a) everything on, owner"], reports: true });
+    const reports = headerAreas(model, LABELS).find((a) => a.key === "reports")!;
+    expect(reports.pages.map((p) => p.href)).toContain("/app/x/reports");
+    expect(reports.home.href).toBe("/app/x/areas/intelligence");
+    expect(reports.label).toBe("Reports");
+  });
+
+  it("area order is briefing, operations, fnb, people, safety, rooms, finance, reports", () => {
+    const model = buildNavFixture(
+      {
+        ...NAV_FIXTURES["(a) everything on, owner"],
+        modules: [...NAV_FIXTURES["(a) everything on, owner"].modules, "housekeeping", "hr_pay"],
+        perms: [
+          ...NAV_FIXTURES["(a) everything on, owner"].perms,
+          "housekeeping.view",
+          "pay.manage",
+        ],
+        reports: true,
+      },
+      undefined,
+      { soon: true },
+    );
+    expect(headerAreas(model, LABELS).map((a) => a.key)).toEqual([
+      "briefing",
+      "operations",
+      "fnb",
+      "people",
+      "safety",
+      "rooms",
+      "finance",
+      "reports",
+    ]);
+  });
+
+  it("has a disc, dark shade and tint for every area", () => {
+    expect(Object.keys(HEADER_AREA_COLOURS)).toHaveLength(8);
+    expect(HEADER_AREA_COLOURS.fnb).toEqual({ disc: "#EE6A2C", dark: "#A6400C", tint: "#FFE7DA" });
+  });
+});
