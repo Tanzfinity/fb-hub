@@ -120,7 +120,7 @@ export function Alert({
   return (
     <div
       role={live ? (tone === "danger" ? "alert" : "status") : undefined}
-      className={cn("flex gap-3 rounded-md border p-4 text-sm", toneClass, className)}
+      className={cn("flex gap-3 rounded-[14px] border p-4 text-sm", toneClass, className)}
     >
       <Icon className={cn("mt-0.5 size-5 shrink-0", iconClass)} aria-hidden />
       <div className="flex flex-col gap-1">

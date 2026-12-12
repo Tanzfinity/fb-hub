@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Design rollout, Task 3: shared components (12/12/2026, waiting for the owner's review)
+
+- Plan: `docs/superpowers/plans/2026-12-12-design-rollout.md`. Design only: no behaviour, route, data or permission changed.
+- Tokens move from turquoise to the FINAL boards' blues (light, dark and print): pale blue tint and table head, blue accent text and hero card, grey card edge, white Manager Assistant surface with a blue edge. The public site (`.brand-navy`) is unchanged.
+- Page header (every page using `PageHeader`): a white card with a blue left edge and a bold title; the back link stays above it.
+- Tabs and link tabs are pills: the current one is solid blue, the others plain text.
+- Tables: pale blue header row with dark header words.
+- Icon holders (rows, section headings, stat tiles, empty states) are 10px rounded squares; section headings are bold; alerts have 14px corners.
+
 ## Design rollout, Task 2: the desktop Overview (12/12/2026, waiting for the owner's review)
 
 - Plan: `docs/superpowers/plans/2026-12-12-design-rollout.md` (owner approved). Design only: no behaviour, route or permission changed.

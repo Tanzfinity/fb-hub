@@ -93,15 +93,15 @@ describe("Alert", () => {
     ).not.toContain("role=");
   });
 
-  it("has a rounded-md root", () => {
-    expect(renderToStaticMarkup(<Alert>x</Alert>)).toContain("rounded-md");
+  it("has the boards' 14px corners", () => {
+    expect(renderToStaticMarkup(<Alert>x</Alert>)).toContain("rounded-[14px]");
   });
 });
 
 describe("EmptyState", () => {
-  it("renders the icon in a round tinted circle, hidden from assistive tech", () => {
+  it("renders the icon in a tinted rounded square, hidden from assistive tech", () => {
     const html = renderToStaticMarkup(<EmptyState icon={Bell} title="Nothing" body="Later" />);
-    expect(html).toContain("rounded-full");
+    expect(html).toContain("rounded-[10px]");
     expect(html).toContain("bg-tint");
     expect(html).toMatch(/<svg[^>]*aria-hidden="true"/);
     expect(html).toContain("Nothing");
