@@ -18,6 +18,22 @@ export type AreaTabsLabels = {
 const COUNTS_FRESH_MS = 60_000;
 const cache = new Map<string, { at: number; counts: Record<string, number> }>();
 
+/** The counts for one area's tabs: from the cache while fresh, else read (null on failure). */
+async function readCounts(
+  key: string,
+  load: (hrefs: string[]) => Promise<Record<string, number> | null>,
+): Promise<Record<string, number> | null> {
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < COUNTS_FRESH_MS) return hit.counts;
+  try {
+    const counts = await load(key.split("|").filter((h) => !h.includes("/areas/")));
+    if (counts) cache.set(key, { at: Date.now(), counts });
+    return counts;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * The sections of the area holding the current page, as one tab row above the page (owner,
  * 11/12/2026): the sidebar lists areas only, so this is how a person moves between an area's
@@ -45,19 +61,10 @@ export function AreaTabs({
   const [counts, setCounts] = useState<Record<string, number>>({});
   useEffect(() => {
     if (!key || !load) return;
-    const hit = cache.get(key);
-    if (hit && Date.now() - hit.at < COUNTS_FRESH_MS) {
-      setCounts(hit.counts);
-      return;
-    }
     let live = true;
-    load(key.split("|").filter((h) => !h.includes("/areas/")))
-      .then((c) => {
-        if (!c) return;
-        cache.set(key, { at: Date.now(), counts: c });
-        if (live) setCounts(c);
-      })
-      .catch(() => undefined);
+    readCounts(key, load).then((c) => {
+      if (live && c) setCounts(c);
+    });
     return () => {
       live = false;
     };
