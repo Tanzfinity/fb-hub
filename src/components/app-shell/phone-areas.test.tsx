@@ -68,6 +68,14 @@ describe("AreaSheetBody", () => {
     );
   });
 
+  it("draws the dashboard link as glass tinted in the area colour, with dark text", () => {
+    const link =
+      sheet({ status: "ready", items: [] }).match(/<a[^>]*>[^<]*Open People dashboard/)?.[0] ?? "";
+    expect(link).toContain("glass-tint");
+    expect(link).toContain("[--tint:var(--area)]");
+    expect(link).not.toContain("text-white");
+  });
+
   it("lists every page of the area", () => {
     const markup = sheet({ status: "ready", items: [] });
     for (const p of people.pages) expect(markup).toContain(`href="${p.href}"`);

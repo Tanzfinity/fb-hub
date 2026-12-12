@@ -67,9 +67,7 @@ export function PhoneHeader({
       >
         <Search className="size-5" aria-hidden />
       </Link>
-      {regulatory ? (
-        <RegulatoryLink {...regulatory} className="gloss-regulatory glass-rim" />
-      ) : null}
+      {regulatory ? <RegulatoryLink {...regulatory} className="glass-tint tint-ink" /> : null}
       <NotificationsLink {...notifications} className={PHONE_ICON_BUTTON} />
       {account}
     </header>

@@ -149,7 +149,7 @@ export function AreaSheetBody({
       <Link
         href={area.home.href}
         onClick={onClose}
-        className="glass-rim flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-(--area-dark) px-4 text-[15px] font-bold text-white"
+        className="glass-tint flex min-h-12 items-center justify-center gap-2 rounded-2xl px-4 text-[15px] font-bold [--tint-text:var(--area-ink)] [--tint:var(--area)]"
       >
         {fill(labels.openDashboard, name)} <span aria-hidden>→</span>
       </Link>

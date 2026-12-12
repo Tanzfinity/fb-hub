@@ -34,7 +34,7 @@ describe("PhoneHeader (approved phone board, 12/12/2026)", () => {
   it("phone top bar has a Regulatory button of at least 44 px with a count label", () => {
     const link = header(true).match(/<a [^>]*href="\/app\/x\/regulatory"[^>]*>/)?.[0] ?? "";
     expect(link).toContain("size-11");
-    expect(link).toContain("gloss-regulatory");
+    expect(link).toContain("glass-tint");
     expect(header(true)).toContain("Regulatory Intelligence");
   });
 
@@ -49,9 +49,10 @@ describe("PhoneHeader (approved phone board, 12/12/2026)", () => {
     expect(bell).toContain("glass-button");
   });
 
-  it("gives the navy Regulatory button the glass rim and shadow", () => {
+  it("gives the Regulatory button pale navy tinted glass", () => {
     const reg = header(true).match(/<a [^>]*href="\/app\/x\/regulatory"[^>]*>/)?.[0] ?? "";
-    expect(reg).toContain("glass-rim");
+    expect(reg).toContain("glass-tint tint-ink");
+    expect(reg).not.toContain("gloss-regulatory");
   });
 });
 

@@ -75,6 +75,7 @@
   --danger-tint: #fdecec; /* rows and badges outside a limit */
   --danger-solid: #c42b23; /* Critical badge */
   --danger-solid-foreground: #ffffff;
+  --danger-text: #b42318; /* red text on pale red glass (4.5:1+) */
   --neutral-tint: #eef2f4; /* neutral chips */
   --neutral-foreground: #102c40;
   --info: #1f5f99;
@@ -161,6 +162,7 @@
     --danger-tint: #4a1f24;
     --danger-solid: #c2414d;
     --danger-solid-foreground: #ffffff;
+    --danger-text: #ffb3b6;
     --neutral-tint: #1a3e58;
     --neutral-foreground: #cfe3ea;
     --info: #8cc4f0;
@@ -239,6 +241,7 @@
     --danger-tint: #4a1f24;
     --danger-solid: #c2414d;
     --danger-solid-foreground: #ffffff;
+    --danger-text: #ffb3b6;
     --neutral-tint: #1a3e58;
     --neutral-foreground: #cfe3ea;
     --info: #8cc4f0;
@@ -766,6 +769,7 @@ body:has(.brand-navy) {
     --danger-tint: #fdecec;
     --danger-solid: #c42b23;
     --danger-solid-foreground: #ffffff;
+    --danger-text: #b42318;
     --neutral-tint: #eef2f4;
     --neutral-foreground: #102c40;
     --info: #1f5f99;
@@ -1075,6 +1079,74 @@ body:has(.brand-navy) {
   .gloss-danger {
     background-image: none;
     box-shadow: none;
+  }
+}
+
+/*
+ * Tinted glass (owner, 12/12/2026): the coloured buttons (main actions, ink, delete, Regulatory,
+ * Manager Assistant) are see-through glass with a light tint of their colour and dark text. In
+ * the components layer, so a page's own utilities (the public site's navy primary) still win.
+ * --tint is the colour; --tint-text the text (navy by default, dark red for delete).
+ */
+@layer components {
+  .glass-tint {
+    --tint: var(--accent);
+    --tint-mix-top: 18%;
+    --tint-mix-bottom: 30%;
+    color: var(--tint-text, var(--foreground));
+    background-color: transparent;
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--tint) var(--tint-mix-top), var(--glass-fill-top)),
+      color-mix(in srgb, var(--tint) var(--tint-mix-bottom), var(--glass-fill-bottom))
+    );
+    border: 1px solid color-mix(in srgb, var(--tint) 35%, var(--glass-edge));
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+    box-shadow:
+      0 0 0 0.5px var(--glass-hairline),
+      inset 0 1px 0 var(--glass-highlight),
+      0 1px 2px var(--glass-shadow-near),
+      0 6px 16px -4px color-mix(in srgb, var(--tint) 30%, var(--glass-shadow-far));
+    transition:
+      background-image 150ms,
+      box-shadow 150ms,
+      transform 100ms;
+  }
+  .glass-tint:hover,
+  .glass-tint[aria-expanded="true"] {
+    --tint-mix-top: 26%;
+    --tint-mix-bottom: 40%;
+    box-shadow:
+      0 0 0 0.5px var(--glass-hairline),
+      inset 0 1px 0 var(--glass-highlight),
+      0 2px 4px var(--glass-shadow-near),
+      0 10px 22px -6px color-mix(in srgb, var(--tint) 36%, var(--glass-shadow-far));
+  }
+  .glass-tint:active {
+    transform: scale(0.97);
+  }
+  .tint-ink {
+    --tint: #2c4c7a;
+  }
+  .tint-danger {
+    --tint: var(--danger);
+    --tint-text: var(--danger-text, var(--danger));
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .glass-tint:active {
+      transform: none;
+    }
+  }
+  @media (prefers-contrast: more), (forced-colors: active) {
+    .glass-tint {
+      background-image: none;
+      background-color: var(--surface);
+      border-color: currentColor;
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
   }
 }
 

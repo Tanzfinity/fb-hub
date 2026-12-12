@@ -10,12 +10,13 @@ describe("Button", () => {
     expect(html).toContain("sm:h-10");
   });
 
-  it("has a turquoise primary with navy text, never white text on turquoise", () => {
+  it("has a tinted-glass primary (pale turquoise, dark text), never white text", () => {
     const primary = renderToStaticMarkup(<Button>a</Button>);
-    expect(primary).toMatch(/class="[^"]*bg-accent text-accent-foreground/);
+    const cls = primary.match(/class="([^"]*)"/)?.[1].split(" ") ?? [];
+    expect(cls).toContain("glass-tint");
+    expect(cls).not.toContain("bg-accent");
     expect(primary).not.toContain("text-white");
     // White (primary-foreground) text only inside .brand-navy, where primary is navy.
-    const cls = primary.match(/class="([^"]*)"/)?.[1].split(" ") ?? [];
     expect(cls).not.toContain("text-primary-foreground");
   });
 
@@ -25,10 +26,20 @@ describe("Button", () => {
     expect(primary).toContain("[.brand-navy_&amp;]:text-primary-foreground");
   });
 
-  it("has a turquoise accent with dark text", () => {
-    const accent = renderToStaticMarkup(<Button variant="accent">a</Button>);
-    expect(accent).toContain("bg-accent");
-    expect(accent).toContain("text-accent-foreground");
+  it("has a tinted-glass accent with dark text", () => {
+    const cls = renderToStaticMarkup(<Button variant="accent">a</Button>)
+      .match(/class="([^"]*)"/)?.[1]
+      .split(" ");
+    expect(cls).toContain("glass-tint");
+    expect(cls).not.toContain("bg-accent");
+  });
+
+  it("has a tinted-glass ink button (pale navy)", () => {
+    const cls = renderToStaticMarkup(<Button variant="ink">a</Button>)
+      .match(/class="([^"]*)"/)?.[1]
+      .split(" ");
+    expect(cls).toEqual(expect.arrayContaining(["glass-tint", "tint-ink"]));
+    expect(cls).not.toContain("bg-ink");
   });
 
   it("has a clear-glass secondary pill with navy text", () => {
@@ -37,10 +48,13 @@ describe("Button", () => {
     expect(html).toContain("text-foreground");
   });
 
-  it("keeps the destructive button on the danger tokens", () => {
-    const html = renderToStaticMarkup(<Button variant="destructive">Delete</Button>);
-    expect(html).toContain("bg-danger");
-    expect(html).toContain("text-danger-foreground");
+  it("has a tinted-glass destructive button (pale red, dark red text)", () => {
+    const cls = renderToStaticMarkup(<Button variant="destructive">Delete</Button>)
+      .match(/class="([^"]*)"/)?.[1]
+      .split(" ");
+    expect(cls).toEqual(expect.arrayContaining(["glass-tint", "tint-danger"]));
+    expect(cls).not.toContain("bg-danger");
+    expect(cls).not.toContain("text-danger-foreground");
   });
 
   it("has an outline variant: clear glass with teal text", () => {
@@ -110,10 +124,11 @@ describe("Button", () => {
     );
 
     it.each(["primary", "accent", "ink", "destructive"] as const)(
-      "%s keeps its colour and gets the glass rim and shadow",
+      "%s is tinted glass (owner, 12/12/2026), not clear glass or a solid fill",
       (variant) => {
-        expect(cls(variant)).toContain("glass-rim");
+        expect(cls(variant)).toContain("glass-tint");
         expect(cls(variant)).not.toContain("glass-button");
+        expect(cls(variant)).not.toContain("glass-rim");
       },
     );
 
@@ -122,8 +137,8 @@ describe("Button", () => {
       expect(cls("link")).not.toContain("glass-button");
     });
 
-    it("gives the destructive button the glossy danger fill", () => {
-      expect(cls("destructive")).toContain("gloss-danger");
+    it("gives the destructive button the red tint", () => {
+      expect(cls("destructive")).toContain("tint-danger");
     });
   });
 });
