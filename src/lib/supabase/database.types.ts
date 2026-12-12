@@ -904,6 +904,10 @@ export type Database = {
         breakfast_covers: number | null; lunch_covers: number | null; dinner_covers: number | null;
         sales_pence: number | null; note: string | null; updated_by: string | null; updated_at: string;
       }>;
+      weather_forecasts: Tbl<{
+        organisation_id: string; location_id: string; day: string; symbol_code: number | null;
+        max_c: number | null; min_c: number | null; fetched_at: string;
+      }>;
       rota_events: Tbl<{
         id: string; organisation_id: string; location_id: string; kind: string; name: string;
         starts_on: string; ends_on: string; note: string | null; created_by: string | null; created_at: string;

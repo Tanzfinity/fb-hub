@@ -59,6 +59,8 @@ import { BuildDialog } from "./build-dialog";
 import { MoreMenu, MoreSection, moreItem } from "./more-menu";
 import { headButton } from "./head-button";
 import { RotaHead } from "./rota-head";
+import { DayWeather } from "@/components/weather/day-weather";
+import type { DayWeather as DayWeatherData } from "@/core/weather";
 import { groupLine, shiftName } from "../head";
 import type { MealGuests, RotaEventLine } from "../guests";
 import { revertRotaWeek } from "../board-actions";
@@ -176,6 +178,12 @@ export type RotaBoardProps = {
     events: Record<string, RotaEventLine[]>;
     weekDinners: number | null;
   };
+  /**
+   * Met Office forecast by day (symbol, high and low), and the line under the grid: the credit
+   * when any day has weather, otherwise "No weather data" (with a manager link to set the site
+   * position). Absent days show nothing.
+   */
+  weather?: { days: Record<string, DayWeatherData>; note?: React.ReactNode };
   statsExtra?: React.ReactNode;
   tools?: React.ReactNode;
   /** What publishing would announce: new drafts, changed shifts and removals. */
@@ -1492,7 +1500,12 @@ export function RotaBoard(props: RotaBoardProps) {
                           d.date === props.today && "text-accent-text",
                         )}
                       >
-                        <span className="block whitespace-nowrap">{d.short ?? d.label}</span>
+                        <span className="flex items-center justify-between gap-2 whitespace-nowrap">
+                          <span>{d.short ?? d.label}</span>
+                          {props.weather?.days[d.date] ? (
+                            <DayWeather weather={props.weather.days[d.date]} />
+                          ) : null}
+                        </span>
                         {props.bankHolidays[d.date] ? (
                           <Badge
                             tone="accent"
@@ -1753,6 +1766,9 @@ export function RotaBoard(props: RotaBoardProps) {
             </table>
           </div>
         </div>
+        {props.weather?.note ? (
+          <p className="text-muted-foreground -mt-1 text-xs print:hidden">{props.weather.note}</p>
+        ) : null}
 
         {/* Phones: one day at a time, with the same draft and menus */}
         {narrow ? (
@@ -1776,6 +1792,12 @@ export function RotaBoard(props: RotaBoardProps) {
                     )}
                   >
                     {d.long}
+                    {props.weather?.days[d.date] ? (
+                      <DayWeather
+                        weather={props.weather.days[d.date]}
+                        className="ml-2 align-middle"
+                      />
+                    ) : null}
                     <span className="text-muted-foreground ml-2 text-xs font-normal tabular-nums">
                       {props.targetHours[d.date]
                         ? tb("dayHours", {

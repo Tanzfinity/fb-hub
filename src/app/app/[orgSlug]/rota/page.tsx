@@ -62,6 +62,7 @@ import { matchesDept, memberInDept, parseDeptFilter } from "@/modules/rota/dept-
 import { workedHours } from "@/modules/rota/working-time";
 import type { RotaWarning } from "@/modules/rota/young-workers";
 import { fetchAll } from "@/lib/supabase/fetch-all";
+import { dayWeather } from "@/core/weather";
 import { PmsDayLine, PmsPracticeNote } from "@/modules/pms/components/pms-day-line";
 import { getFigures, type PmsDailyFigures } from "@/modules/pms/queries";
 
@@ -102,7 +103,17 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
   const pmsOn = ws.enabledModules.has("pms") && can(ws, "pms.view");
   // Planning tags are for rota managers only (RLS returns nothing to others).
   const eventsOn = ws.enabledModules.has("events");
-  const [data, tagRows, tagMemberRows, calendar, pmsRows, meals, eventRows] = await Promise.all([
+  const [
+    data,
+    tagRows,
+    tagMemberRows,
+    calendar,
+    pmsRows,
+    meals,
+    eventRows,
+    weatherRows,
+    sitePosition,
+  ] = await Promise.all([
     loadRotaWeek(ws, current.id, monday),
     planner
       ? supabaseTags
@@ -145,6 +156,24 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
           .order("id")
           .then((r) => r.data ?? [])
       : Promise.resolve([]),
+    // Met Office forecast for the week (weather-sync fills it). A failed read shows "No data".
+    supabaseTags
+      .from("weather_forecasts")
+      .select("day, symbol_code, max_c, min_c")
+      .eq("location_id", current.id)
+      .gte("day", monday)
+      .lte("day", addDays(monday, 6))
+      .order("day")
+      .then((r) => r.data ?? []),
+    // Whether the site has a Clock-in position (managers only: the hint links to Clock-in).
+    planner
+      ? supabaseTags
+          .from("clock_settings")
+          .select("latitude")
+          .eq("location_id", current.id)
+          .maybeSingle()
+          .then((r) => r.data?.latitude != null)
+      : Promise.resolve(true),
   ]);
   const now = nowMs();
   const tagsOf = new Map<string, string[]>();
@@ -170,6 +199,27 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
           weekDinners: weekDinners(Object.values(guestDays)),
         }
       : undefined;
+  // Met Office weather by day; the credit shows whenever any day has weather.
+  const weatherDays = Object.fromEntries(
+    days.flatMap((d) => {
+      const w = dayWeather(weatherRows, d);
+      return w ? [[d, w]] : [];
+    }),
+  );
+  const twx = await getTranslations("weather");
+  const weatherProp = {
+    days: weatherDays,
+    note:
+      Object.keys(weatherDays).length > 0 ? (
+        twx("credit")
+      ) : !sitePosition ? (
+        <Link href={`${base}/clocking`} className="text-primary hover:underline">
+          {twx("setPosition")}
+        </Link>
+      ) : (
+        twx("noData")
+      ),
+  };
   // View options (all in the URL so they can be shared and printed).
   const view = sp.view === "day" ? "day" : "week";
   const group =
@@ -516,6 +566,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
     coverCells,
     openShiftExtras,
     guests: guestsRow,
+    weather: weatherProp,
     dayHeaderExtras: pmsRows.some((r) => days.includes(r.day))
       ? Object.fromEntries(
           pmsRows

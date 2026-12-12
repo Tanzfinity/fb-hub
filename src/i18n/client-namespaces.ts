@@ -38,6 +38,7 @@ export const CLIENT_NAMESPACES = [
   "settings",
   "stock",
   "time",
+  "weather",
   "validation",
 ] as const;
 

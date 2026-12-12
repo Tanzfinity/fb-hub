@@ -11633,5 +11633,34 @@
         "nextDateKind": "Say whether the next date is a fee or a renewal."
       }
     }
+  },
+  "weather": {
+    "kinds": {
+      "clearNight": "Clear night",
+      "sunny": "Sunny",
+      "partlyCloudyNight": "Partly cloudy",
+      "partlyCloudy": "Partly cloudy",
+      "mist": "Mist",
+      "fog": "Fog",
+      "cloudy": "Cloudy",
+      "overcast": "Overcast",
+      "lightShower": "Light showers",
+      "drizzle": "Drizzle",
+      "lightRain": "Light rain",
+      "heavyShower": "Heavy showers",
+      "heavyRain": "Heavy rain",
+      "sleet": "Sleet",
+      "hail": "Hail",
+      "lightSnow": "Light snow",
+      "heavySnow": "Heavy snow",
+      "thunder": "Thunder"
+    },
+    "temp": "{value}°",
+    "label": "{kind}. High {max}°, low {min}°.",
+    "noTemp": "–",
+    "unknownKind": "Weather",
+    "noData": "No weather data",
+    "credit": "Data supplied by the Met Office",
+    "setPosition": "Set the site's position in Clock-in settings to see the weather"
   }
 }

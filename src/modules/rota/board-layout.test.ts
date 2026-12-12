@@ -120,3 +120,19 @@ describe("Guests expected row (FINAL-rota board)", () => {
     expect(page).toMatch(/guests: guestsRow/);
   });
 });
+
+describe("Met Office weather in the day headers (FINAL-rota board)", () => {
+  it("reads the week's forecast for the site and passes it to the board", () => {
+    expect(page).toContain('.from("weather_forecasts")');
+    expect(page).toContain("weather: weatherProp");
+  });
+  it("shows the symbol and high/low next to the day, on the grid and the phone day list", () => {
+    expect(board.match(/<DayWeather\s+weather=\{props\.weather\.days\[d\.date\]\}/g)?.length).toBe(
+      2,
+    );
+  });
+  it("credits the Met Office whenever weather is shown, else No data or the position hint", () => {
+    expect(page).toMatch(/twx\("credit"\)[\s\S]*twx\("setPosition"\)[\s\S]*twx\("noData"\)/);
+    expect(messages.weather.credit).toBe("Data supplied by the Met Office");
+  });
+});

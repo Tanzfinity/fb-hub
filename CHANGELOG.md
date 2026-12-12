@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Rota Stage D: Met Office weather in the day headers (12/12/2026, owner asked; live steps wait for approval)
+- New `weather_forecasts` cache with sync jobs and service-role-only functions (`20261213004300_weather_forecasts`), and a separate cron migration (`20261213004400_weather_cron`, every 3 hours at :17). Both are on the local harness only; `weather_forecasts_test` 9/9.
+- New `weather-sync` Edge Function (job-ID pattern as `pms-sync`): fetches the Global Spot daily forecast for up to 40 sites with a Clock-in position, stores 8 days each, stops for the day on a 429, never logs the key. Reply reader `supabase/functions/_shared/weather/parse.ts` with tests.
+- Rota day headers show the weather symbol and "high° low°" next to the day (grid and phone list); "Data supplied by the Met Office" shows under the grid. With no forecast: "No weather data", or for managers a link to set the site position in Clock-in settings. `src/core/weather.ts` and `src/components/weather/day-weather.tsx`, with tests.
+- Docs: ARCHITECTURE decision, DATABASE_SCHEMA migration log, COMPLIANCE_CHECKLIST §22 (Met Office terms items marked [A] until checked), CLAUDE.md suite list.
+
 ## Rota: page copied from the FINAL-rota board (12/12/2026, owner asked; waiting for review)
 - Head: "‹ Previous" and "Next ›" as plain white buttons, Build week in light blue with no icon, "Publish rota" in solid navy (the number of changes moved to its tooltip). The status line is plain text.
 - Department pills: white with a small colour bar and dark text; the "No department" pill is removed.
