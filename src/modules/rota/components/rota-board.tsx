@@ -65,6 +65,7 @@ import { groupLine, shiftName } from "../head";
 import type { MealGuests, RotaEventLine } from "../guests";
 import { revertRotaWeek } from "../board-actions";
 import { setWeekLock } from "../calendar-actions";
+import { ADD_SHIFT_DAY } from "./person-day-picker";
 
 const MEALS = ["breakfast", "lunch", "dinner"] as const;
 /** Meal letter badges in the FINAL-rota board's colours (--meal-* tokens, light and dark). */
@@ -204,6 +205,8 @@ export type RotaBoardProps = {
     notes?: React.ReactNode;
     /** "Busy days this week" text, from real figures; null hides the note. */
     busy?: string | null;
+    /** The busiest day: "Add a shift" in the note chooses it in the shift form. */
+    busyDay?: string | null;
   };
 };
 
@@ -1373,7 +1376,14 @@ export function RotaBoard(props: RotaBoardProps) {
           {editable ? (
             <button
               type="button"
-              onClick={() => openPanel("add-shift")}
+              onClick={() => {
+                if (props.head?.busyDay)
+                  window.dispatchEvent(
+                    new CustomEvent(ADD_SHIFT_DAY, { detail: props.head.busyDay }),
+                  );
+                openPanel("add-shift");
+                document.getElementById("add-shift")?.scrollIntoView({ block: "start" });
+              }}
               className="text-warning flex min-h-11 shrink-0 items-center gap-1 text-sm font-bold hover:underline sm:min-h-0"
             >
               {tb("busy.addShift")}

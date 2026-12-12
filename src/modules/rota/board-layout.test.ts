@@ -215,3 +215,15 @@ describe("Windy days (owner, 12/12/2026)", () => {
     expect(page).toContain("wind_mph, gust_mph");
   });
 });
+
+describe("Busy days this week (owner, 12/12/2026)", () => {
+  const picker = read("src/modules/rota/components/person-day-picker.tsx");
+  it("is worked out for rota managers only", () => {
+    expect(page).toMatch(/const busy =\s*manager && guestsRow/);
+  });
+  it("Add a shift picks the busiest day in the shift form", () => {
+    expect(page).toContain("busyDay: busy?.busiest");
+    expect(board).toMatch(/new CustomEvent\(ADD_SHIFT_DAY, \{ detail: props\.head\.busyDay \}\)/);
+    expect(picker).toMatch(/addEventListener\(ADD_SHIFT_DAY/);
+  });
+});

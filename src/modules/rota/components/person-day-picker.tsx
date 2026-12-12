@@ -1,7 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Label, Select } from "@/components/ui/form-controls";
+
+/** Sent on window with a day ("YYYY-MM-DD") to choose it in the shift form (Busy days note). */
+export const ADD_SHIFT_DAY = "rota:add-shift-day";
 
 /**
  * The "Who" and "Day" fields of the shift form. Each person's option says if
@@ -24,6 +27,14 @@ export function PersonDayPicker({
   labels: { person: string; day: string; openShift: string };
 }) {
   const [date, setDate] = useState(defaultDate);
+  useEffect(() => {
+    const pick = (e: Event) => {
+      const day = (e as CustomEvent<unknown>).detail;
+      if (typeof day === "string" && days.some((d) => d.value === day)) setDate(day);
+    };
+    window.addEventListener(ADD_SHIFT_DAY, pick);
+    return () => window.removeEventListener(ADD_SHIFT_DAY, pick);
+  }, [days]);
   const notes = status[date] ?? {};
   return (
     <>

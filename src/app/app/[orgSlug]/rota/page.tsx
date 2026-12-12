@@ -633,20 +633,21 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
   const tbs = await getTranslations("rota.board");
   // "Busy days this week" note (FINAL-rota board), from the week's real figures only.
   const fmt = await getFormatter();
-  const busy = guestsRow
-    ? busyDays({
-        days,
-        guests: guestDays,
-        events: guestEvents,
-        shifts: allWeekShifts.map((x) => ({
-          membershipId: x.membership_id,
-          departmentId: x.department_id,
-          startsAt: x.starts_at,
-          endsAt: x.ends_at,
-        })),
-        departments: data.departments,
-      })
-    : null;
+  const busy =
+    manager && guestsRow
+      ? busyDays({
+          days,
+          guests: guestDays,
+          events: guestEvents,
+          shifts: allWeekShifts.map((x) => ({
+            membershipId: x.membership_id,
+            departmentId: x.department_id,
+            startsAt: x.starts_at,
+            endsAt: x.ends_at,
+          })),
+          departments: data.departments,
+        })
+      : null;
   const weekday = (d: string) =>
     fmt.dateTime(new Date(`${d}T12:00:00Z`), { weekday: "long", timeZone: "UTC" });
   const busyText = busy
@@ -897,6 +898,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
               moreLabel: tv("more"),
               departments: pills,
               busy: busyText,
+              busyDay: busy?.busiest,
               badges: warningBadge,
               notes: pmsRows.some((r) => r.source === "practice") ? <PmsPracticeNote /> : null,
             }}

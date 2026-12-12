@@ -109,4 +109,22 @@ describe("busyDays", () => {
     });
     expect(out?.staffing).toBeNull();
   });
+
+  it("keeps at most the 3 busiest days, in date order, and names the busiest", () => {
+    const out = busyDays({
+      days,
+      guests: meals([80, 80, 80, 80, 80, 80, 80]),
+      events: {
+        "2026-12-14": [{ name: "A", guests: 10, time: "19:00" }],
+        "2026-12-15": [{ name: "B", guests: 50, time: "19:00" }],
+        "2026-12-16": [{ name: "C", guests: 20, time: "19:00" }],
+        "2026-12-17": [{ name: "D", guests: 5, time: "19:00" }],
+        "2026-12-18": [{ name: "E", guests: 40, time: "19:00" }],
+      },
+      shifts: [],
+      departments: depts,
+    });
+    expect(out?.days.map((d) => d.date)).toEqual(["2026-12-15", "2026-12-16", "2026-12-18"]);
+    expect(out?.busiest).toBe("2026-12-15");
+  });
 });

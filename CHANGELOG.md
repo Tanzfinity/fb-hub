@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Rota: "Busy days this week" note (12/12/2026, owner approved)
+- Shown to rota managers only. Names at most the 3 busiest days (events, or dinners at least 25% above the week's average), in date order, and the department with the fewest people on the busiest evening.
+- "Add a shift" opens the shift form with the busiest day chosen.
+
 ## Rota: wind in the weather (12/12/2026, owner approved)
 - Migration `20261213004700_weather_wind`, applied to live: forecasts now keep wind speed and gust in mph. The `weather-sync` function (v2) saves them; a live run stored wind for all 8 days.
 - A day shows a wind picture and "Windy, gusts N mph" when gusts reach 40 mph or wind 25 mph (`src/core/weather.ts`); otherwise the weather picture stays as before.

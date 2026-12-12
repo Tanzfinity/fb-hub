@@ -4,6 +4,8 @@ import type { MealGuests, RotaEventLine } from "./guests";
 export type BusyDay = { date: string; dinners: number | null; events: RotaEventLine[] };
 export type BusyWeek = {
   days: BusyDay[];
+  /** The busiest day (most dinners and event guests): "Add a shift" opens on it. */
+  busiest: string;
   /** The department with the fewest people on the busiest evening, or null. */
   staffing: { date: string; department: string; people: number } | null;
 };
@@ -17,6 +19,8 @@ type Shift = {
 
 /** Days at least this much above the week's average dinners are busy. */
 const BUSY_FACTOR = 1.25;
+/** The note names at most this many days: the busiest, listed in date order. */
+const MAX_DAYS = 3;
 /** "The evening" for staffing: London 18:00 to 22:00. */
 const EVENING = ["18:00", "22:00"] as const;
 
@@ -47,6 +51,10 @@ export function busyDays(input: {
 
   const score = (d: BusyDay) => (d.dinners ?? 0) + d.events.reduce((a, e) => a + e.guests, 0);
   const top = busy.reduce((a, b) => (score(b) > score(a) ? b : a));
+  const shown = [...busy]
+    .sort((a, b) => score(b) - score(a) || a.date.localeCompare(b.date))
+    .slice(0, MAX_DAYS)
+    .sort((a, b) => a.date.localeCompare(b.date));
   const from = Date.parse(londonLocalToIso(`${top.date}T${EVENING[0]}`) ?? "");
   const to = Date.parse(londonLocalToIso(`${top.date}T${EVENING[1]}`) ?? "");
   const people = new Map<string, Set<string>>();
@@ -61,5 +69,5 @@ export function busyDays(input: {
     if (n > 0 && (!staffing || n < staffing.people))
       staffing = { date: top.date, department: d.name, people: n };
   }
-  return { days: busy, staffing };
+  return { days: shown, busiest: top.date, staffing };
 }
