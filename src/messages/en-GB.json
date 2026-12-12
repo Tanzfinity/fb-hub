@@ -434,6 +434,7 @@
       "assistantCardCta": "Open Assistant",
       "areaOverview": "Overview",
       "areaSections": "{area} sections",
+      "areaTabCount": "{count} to do",
       "areaOverviewOf": "{area} overview",
       "lines": {
         "overview": "Your day at a glance",

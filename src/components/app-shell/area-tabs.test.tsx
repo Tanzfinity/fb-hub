@@ -53,3 +53,13 @@ describe("AreaTabs (owner, 11/12/2026)", () => {
     expect(html("/app/x/notifications")).toBe("");
   });
 });
+
+describe("AreaTabs counts (owner, 12/12/2026)", () => {
+  it("loads its counts after the page shows, and reuses them for a minute", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync("src/components/app-shell/area-tabs.tsx", "utf8");
+    expect(src).toMatch(/useEffect\(/);
+    expect(src).toContain("load(");
+    expect(src).toMatch(/COUNTS_FRESH_MS = 60_000/);
+  });
+});

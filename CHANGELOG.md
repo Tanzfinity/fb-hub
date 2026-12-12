@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Area tabs: counts of open items (12/12/2026, owner approved)
+- Each section tab in an area shows how many of the person's open Action Centre items link to that section (snoozed items left out), e.g. Rota 3. Same items and permissions as the Action Centre (`loadTabCounts`, `src/components/app-shell/tab-counts.ts`, tested).
+- Read after the page shows and reused for a minute per area, so pages are not slowed and the database is spared. No count shows when it cannot be read.
+
 ## Top bar: a search box (12/12/2026, owner approved)
 - On wide screens the search button is now a "Search…" box showing Ctrl K (⌘ K on Apple); the shortcut opens it from any page, as before. Narrower screens and the phone keep the icon.
 

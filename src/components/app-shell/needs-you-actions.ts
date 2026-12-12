@@ -8,6 +8,7 @@ import { actionDetail, getActionItems } from "@/components/action-centre/action-
 import { HEADER_AREA_ORDER } from "./header-areas";
 import type { NeedsYouItem } from "./header-menu-state";
 import { itemsForArea, type NeedsYouKey } from "./needs-you";
+import { tabCounts } from "./tab-counts";
 
 const KEYS: ReadonlySet<string> = new Set<string>([...HEADER_AREA_ORDER, "regulatory"]);
 const Input = z.object({
@@ -37,4 +38,37 @@ export async function loadNeedsYou(
     detail: actionDetail(r, t) ?? "",
   }));
   return { ok: true, items: itemsForArea(worded, parsed.data.area, nowMs()) };
+}
+
+const TabsInput = z.object({
+  orgSlug: z.string().min(1).max(100),
+  hrefs: z
+    .array(
+      z
+        .string()
+        .regex(/^\/app\/[^?#\s]+$/)
+        .max(200),
+    )
+    .max(20),
+});
+
+/**
+ * Counts for the area tabs: the signed-in person's own open Action Centre items (RLS as the
+ * user) per tab address. Null when they cannot be read, so no tab shows a wrong 0.
+ */
+export async function loadTabCounts(
+  orgSlug: string,
+  hrefs: string[],
+): Promise<Record<string, number> | null> {
+  const parsed = TabsInput.safeParse({ orgSlug, hrefs });
+  if (!parsed.success) return null;
+  const ws = await getWorkspace(parsed.data.orgSlug);
+  const rows = await getActionItems(ws);
+  if (!rows) return null;
+  const base = `/app/${ws.organisation.slug}`;
+  return tabCounts(
+    rows.map((r) => ({ link: `${base}${r.link}`, snoozed_until: r.snoozed_until })),
+    parsed.data.hrefs,
+    nowMs(),
+  );
 }

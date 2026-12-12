@@ -40,3 +40,23 @@ describe("SectionTabList", () => {
     expect(link("Order")).toContain("h-11");
   });
 });
+
+describe("SectionTabList counts (owner, 12/12/2026)", () => {
+  it("shows a count pill beside a tab, said in words to screen readers", () => {
+    const markup = renderToStaticMarkup(
+      <SectionTabList
+        tabs={[
+          { href: "/app/x/stock", label: "Items", exact: true, count: 3, countLabel: "3 to do" },
+          { href: "/app/x/stock/waste", label: "Waste", count: 0 },
+        ]}
+        label="Stock pages"
+      />,
+    );
+    const items = markup.match(/<a[^>]*href="\/app\/x\/stock"[^>]*>[\s\S]*?<\/a>/)?.[0] ?? "";
+    expect(items).toMatch(/<span aria-hidden="true"[^>]*>3<\/span>/);
+    expect(items).toContain('<span class="sr-only">, 3 to do</span>');
+    const waste =
+      markup.match(/<a[^>]*href="\/app\/x\/stock\/waste"[^>]*>[\s\S]*?<\/a>/)?.[0] ?? "";
+    expect(waste).not.toContain("aria-hidden");
+  });
+});

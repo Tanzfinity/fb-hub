@@ -3,6 +3,7 @@
 import Link from "@/components/ui/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { CountPill } from "./count-pill";
 
 export type SectionTab = {
   href: string;
@@ -10,6 +11,10 @@ export type SectionTab = {
   exact?: boolean;
   /** Set by callers with their own rule for the current tab (the area tabs). */
   active?: boolean;
+  /** Open items for this section (area tabs); 0 or none shows nothing. */
+  count?: number;
+  /** The count in words for screen readers ("3 to do"). */
+  countLabel?: string;
 };
 
 /**
@@ -44,13 +49,19 @@ export function SectionTabList({
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex h-11 items-center rounded-full px-4 text-sm whitespace-nowrap transition-colors sm:h-10",
+                  "flex h-11 items-center gap-2 rounded-full px-4 text-sm whitespace-nowrap transition-colors sm:h-10",
                   active
                     ? "bg-hero text-hero-foreground font-bold"
                     : "text-foreground hover:bg-surface-muted font-medium",
                 )}
               >
                 {tab.label}
+                {tab.count ? (
+                  <>
+                    <CountPill count={tab.count} />
+                    {tab.countLabel ? <span className="sr-only">, {tab.countLabel}</span> : null}
+                  </>
+                ) : null}
               </Link>
             </li>
           );

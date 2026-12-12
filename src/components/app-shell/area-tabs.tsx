@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { areaTabs, isNavItemActive, type NavModel } from "./nav-model";
 import { SectionTabList } from "./section-tab-list";
@@ -9,16 +10,52 @@ export type AreaTabsLabels = {
   overview: string;
   /** The tab row's name, with `{area}` for the area ("{area} sections"). */
   sections: string;
+  /** A tab's count in words, with `{count}` ("{count} to do"). */
+  count?: string;
 };
+
+/** Counts are read at most once a minute per area, to spare the database. */
+const COUNTS_FRESH_MS = 60_000;
+const cache = new Map<string, { at: number; counts: Record<string, number> }>();
 
 /**
  * The sections of the area holding the current page, as one tab row above the page (owner,
  * 11/12/2026): the sidebar lists areas only, so this is how a person moves between an area's
  * sections. Nothing shows outside the areas or for an area with one section.
  */
-export function AreaTabs({ model, labels }: { model: NavModel; labels: AreaTabsLabels }) {
+export function AreaTabs({
+  model,
+  labels,
+  load,
+}: {
+  model: NavModel;
+  labels: AreaTabsLabels;
+  /** Open Action Centre items per tab address, read after the page shows; null on failure. */
+  load?: (hrefs: string[]) => Promise<Record<string, number> | null>;
+}) {
   const pathname = usePathname();
   const area = areaTabs(model, pathname);
+  const key = area ? area.tabs.map((i) => i.href).join("|") : "";
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  useEffect(() => {
+    if (!key || !load) return;
+    const hit = cache.get(key);
+    if (hit && Date.now() - hit.at < COUNTS_FRESH_MS) {
+      setCounts(hit.counts);
+      return;
+    }
+    let live = true;
+    load(key.split("|").filter((h) => !h.includes("/areas/")))
+      .then((c) => {
+        if (!c) return;
+        cache.set(key, { at: Date.now(), counts: c });
+        if (live) setCounts(c);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [key, load]);
   if (!area) return null;
   const tabs = area.tabs.map((item) => {
     const dashboard = item.href.includes("/areas/");
@@ -26,6 +63,11 @@ export function AreaTabs({ model, labels }: { model: NavModel; labels: AreaTabsL
       href: item.href,
       label: dashboard ? labels.overview : item.label,
       active: dashboard ? pathname === item.href : isNavItemActive(item, pathname),
+      count: dashboard ? undefined : counts[item.href],
+      countLabel:
+        !dashboard && counts[item.href] && labels.count
+          ? labels.count.replace("{count}", String(counts[item.href]))
+          : undefined,
     };
   });
   return (
