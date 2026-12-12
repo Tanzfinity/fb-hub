@@ -10,9 +10,11 @@ describe("IconCircle", () => {
     expect(renderToStaticMarkup(<IconCircle icon={Bell} size="lg" />)).toContain("size-[52px]");
   });
 
-  it("is round, tinted and hides the icon", () => {
+  it("is a rounded square, tinted and hides the icon", () => {
     const html = renderToStaticMarkup(<IconCircle icon={Bell} />);
-    expect(html).toContain("rounded-full");
+    // FINAL boards: a rounded square, not a circle.
+    expect(html).toContain("rounded-[10px]");
+    expect(html).not.toContain("rounded-full");
     expect(html).toContain("bg-tint");
     expect(html).toContain("text-accent-text");
     expect(html).toMatch(/<svg[^>]*aria-hidden="true"/);

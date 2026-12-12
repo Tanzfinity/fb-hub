@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * The heading of a section on a page (navy boards): an `h2` at the card-title size (18px
- * semibold), with an optional tinted icon, a neutral count pill, a muted description and an
+ * bold), with an optional tinted icon, a neutral count pill, a muted description and an
  * action on the right that wraps below on phones. Pass `id` so the section can use
  * `aria-labelledby`.
  */
@@ -35,12 +35,12 @@ export function SectionHeading({
       <div className="flex min-w-0 flex-1 basis-56 flex-col gap-1">
         <h2
           id={id}
-          className="text-foreground flex min-w-0 items-center gap-2 text-lg leading-6 font-semibold tracking-tight"
+          className="text-foreground flex min-w-0 items-center gap-2 text-lg leading-6 font-bold tracking-tight"
         >
           {Icon ? (
             <span
               className={cn(
-                "inline-flex size-9 shrink-0 items-center justify-center rounded-full [&_svg]:size-4",
+                "inline-flex size-9 shrink-0 items-center justify-center rounded-[10px] [&_svg]:size-4",
                 LIST_ICON_TONE[iconTone],
               )}
             >

@@ -2,7 +2,8 @@ import Link from "@/components/ui/link";
 import { ArrowLeft } from "lucide-react";
 
 /**
- * Consistent page heading: title, optional context line, description, actions and back link.
+ * Consistent page heading: title, optional context line, description, actions and back link,
+ * in a white card with a blue left edge (FINAL boards). The back link sits above the card.
  * `eyebrow` is shown as a quiet line under the title (place, date, version); the business
  * name is already in the top bar, so pages should not pass it.
  */
@@ -31,9 +32,12 @@ export function PageHeader({
           {back.label}
         </Link>
       ) : null}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      <div
+        data-page-header-card
+        className="bg-surface shadow-card before:bg-primary relative flex flex-col gap-4 overflow-hidden rounded-[20px] border border-(--card-edge) py-5 pr-5 pl-6 before:absolute before:inset-y-0 before:left-0 before:w-1 sm:py-6 sm:pr-6 sm:pl-7 lg:flex-row lg:items-center lg:justify-between"
+      >
         <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.025em] sm:text-[30px]">
+          <h1 className="text-[26px] leading-tight font-bold tracking-[-0.025em] sm:text-[30px]">
             {title}
           </h1>
           {eyebrow ? (

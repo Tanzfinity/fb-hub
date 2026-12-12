@@ -17,7 +17,7 @@ const sizes = {
   lg: "size-[52px] [&_svg]:size-6",
 } as const;
 
-/** Round, tinted icon holder. The icon is decorative: pair it with visible text. */
+/** Tinted icon holder: a rounded square, as on the FINAL boards (the name is historical). The icon is decorative: pair it with visible text. */
 export function IconCircle({
   icon: Icon,
   tone = "accent",
@@ -32,7 +32,7 @@ export function IconCircle({
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-full",
+        "inline-flex shrink-0 items-center justify-center rounded-[10px]",
         tones[tone],
         sizes[size],
         className,

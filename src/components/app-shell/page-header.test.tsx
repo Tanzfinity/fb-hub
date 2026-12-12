@@ -8,8 +8,21 @@ describe("PageHeader", () => {
     expect(html.match(/<h1/g)).toHaveLength(1);
     expect(html).not.toContain("text-4xl");
     expect(html).not.toContain("font-extrabold");
-    expect(html).toContain("font-semibold");
     expect(html).toContain("sm:text-[30px]");
+  });
+
+  it("sits in a white card with a blue left edge (FINAL boards)", () => {
+    const html = renderToStaticMarkup(<PageHeader title="Today" />);
+    expect(html).toMatch(/data-page-header-card[^>]*class="[^"]*bg-surface[^"]*shadow-card/);
+    expect(html).toContain("before:bg-primary");
+    expect(html).toMatch(/<h1[^>]*font-bold/);
+  });
+
+  it("keeps the back link outside the card", () => {
+    const html = renderToStaticMarkup(
+      <PageHeader title="Today" back={{ href: "/a", label: "Back" }} />,
+    );
+    expect(html.indexOf("<a ")).toBeLessThan(html.indexOf("data-page-header-card"));
   });
 
   it("lays out in one row from lg with wrapping actions", () => {

@@ -137,3 +137,11 @@ describe("ListRows", () => {
     expect(html.match(/<li/g)).toHaveLength(2);
   });
 });
+
+describe("ListRow icon shape (FINAL boards)", () => {
+  it("puts the icon in a rounded square, not a circle", () => {
+    const html = renderToStaticMarkup(<ListRow icon={Wrench} title="T" />);
+    expect(html).toMatch(/<span class="[^"]*size-9[^"]*rounded-\[10px\]/);
+    expect(html).not.toMatch(/size-9[^"]*rounded-full/);
+  });
+});

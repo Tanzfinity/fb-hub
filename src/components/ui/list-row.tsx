@@ -68,7 +68,7 @@ export function ListRow({
     <>
       <span
         className={cn(
-          "inline-flex size-9 shrink-0 items-center justify-center rounded-full [&_svg]:size-4",
+          "inline-flex size-9 shrink-0 items-center justify-center rounded-[10px] [&_svg]:size-4",
           LIST_ICON_TONE[tone],
         )}
       >

@@ -4,10 +4,10 @@ import { describe, expect, it } from "vitest";
 import { SectionHeading } from "./section-heading";
 
 describe("SectionHeading", () => {
-  it("is an h2 at the card-title size, semibold (not the old extra-bold)", () => {
+  it("is an h2 at the card-title size, bold (FINAL boards)", () => {
     const html = renderToStaticMarkup(<SectionHeading id="s-title" title="Open items" />);
     expect(html).toMatch(/<h2[^>]*id="s-title"/);
-    expect(html).toMatch(/<h2[^>]*class="[^"]*text-lg[^"]*font-semibold/);
+    expect(html).toMatch(/<h2[^>]*class="[^"]*text-lg[^"]*font-bold/);
     expect(html).not.toContain("font-extrabold");
   });
 

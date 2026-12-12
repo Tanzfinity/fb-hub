@@ -20,15 +20,15 @@
   --background: #f1f5f8; /* cool light page ground (no yellow cast; owner 09/12/2026) */
   --ground: #f1f5f8; /* flat: no gradient */
   --frame: #f7f9fb; /* unused by the app shell since N2.2 (the floating panel was removed) */
-  --card-edge: transparent; /* cards are borderless in light: the shadow carries them */
+  --card-edge: #e3eaf2; /* the boards' thin cool-grey card edge, with the soft shadow */
   --shadow-card: 0 1px 2px rgb(16 44 64 / 0.05), 0 10px 28px rgb(16 44 64 / 0.08);
   --shadow-frame: 0 30px 80px rgb(16 44 64 / 0.12);
   --surface: #ffffff;
-  --surface-muted: #eef5f4; /* soft surface: fields, table headers */
-  --table-head: #eef5f4;
-  --tint: #d7f6ec; /* selected and highlighted states, Done badges */
-  --tint-foreground: #0b5f54;
-  --border: #e6efed;
+  --surface-muted: #f0f4fa; /* soft surface: fields, table headers */
+  --table-head: #e3edf8;
+  --tint: #e1edfa; /* selected and highlighted states, Done badges */
+  --tint-foreground: #154e88;
+  --border: #e3eaf2;
   --input: #70878a; /* field borders, 3.5:1 against white (WCAG 1.4.11) */
 
   /* Text */
@@ -42,21 +42,21 @@
   --primary-foreground: #ffffff;
   --accent: #20d6be; /* bright turquoise: highlights only, never text on white */
   --accent-foreground: #102c40;
-  --accent-text: #0a7266; /* teal for text and small icons */
+  --accent-text: #1c64ad; /* blue for text links and small icons (FINAL boards, 12/12/2026) */
   --highlight: #14a893;
-  --hero: #20d6be; /* the one hero card on a page, the active navigation pill */
-  --hero-foreground: #102c40;
+  --hero: #1c64ad; /* the one hero card on a page: calm blue (FINAL boards, 12/12/2026) */
+  --hero-foreground: #ffffff;
   --ink: #102c40; /* dark chips (selected pill switch) */
   --ink-foreground: #ffffff;
   --ink-muted: #9db4c2;
   --panel: #102c40; /* sign-in brand panel, dark in both themes */
   --panel-foreground: #eaf4f2;
-  --ai-surface: #f3fbf9; /* Manager assistant panel */
-  --ai-edge: #b6d5d1; /* Manager Assistant button edge */
-  --ai-chip: #cdf4ee; /* AI label tint */
-  --ai-border: linear-gradient(135deg, #20d6be, #bdefe4 55%, #e6efed);
-  --ai-wave-1: #bdefe4; /* Manager Assistant card waves (board aiBg) */
-  --ai-wave-2: #8fe3d3;
+  --ai-surface: #ffffff; /* Manager assistant panel */
+  --ai-edge: #a9c9ea; /* Manager Assistant button edge */
+  --ai-chip: #dcebfa; /* AI label tint */
+  --ai-border: linear-gradient(135deg, #20d6be, #3a86d6 55%, #e3eaf2);
+  --ai-wave-1: #e3eefa; /* Manager Assistant card waves (board aiBg) */
+  --ai-wave-2: #cfe2f6;
 
   /* Sidebar (used from Stage N2) */
   --sidebar: #102c40;
@@ -122,8 +122,8 @@
     --surface: #112c40;
     --surface-muted: #173b53;
     --table-head: #173b53;
-    --tint: #124449;
-    --tint-foreground: #9af3e3;
+    --tint: #163d5e;
+    --tint-foreground: #a9d0f5;
     --border: #21425a;
     --input: #6f8da1;
     --foreground: #eaf4f2;
@@ -133,21 +133,21 @@
     --primary-foreground: #102c40;
     --accent: #20d6be;
     --accent-foreground: #102c40;
-    --accent-text: #3fe3cc;
+    --accent-text: #8cc4f0;
     --highlight: #20d6be;
-    --hero: #20d6be;
-    --hero-foreground: #102c40;
+    --hero: #1c64ad;
+    --hero-foreground: #ffffff;
     --ink: #eaf4f2; /* selected chips invert in dark mode */
     --ink-foreground: #0a1c2a;
     --ink-muted: #4a6a80;
     --panel: #102c40;
     --panel-foreground: #eaf4f2;
-    --ai-surface: #12354a;
-    --ai-edge: #198684; /* turquoise at 50% over the navy surface */
-    --ai-chip: #15525f;
-    --ai-border: linear-gradient(135deg, #20d6be, #1d4a55 55%, #21425a);
-    --ai-wave-1: #145250;
-    --ai-wave-2: #18665f;
+    --ai-surface: #12304a;
+    --ai-edge: #3f86c8; /* turquoise at 50% over the navy surface */
+    --ai-chip: #1c4a72;
+    --ai-border: linear-gradient(135deg, #20d6be, #2f6da3 55%, #21425a);
+    --ai-wave-1: #163d5e;
+    --ai-wave-2: #1d4f7a;
     --sidebar: #06141f;
     --sidebar-foreground: #eaf4f2;
     --sidebar-muted: #8fa9b8;
@@ -201,8 +201,8 @@
     --surface: #112c40;
     --surface-muted: #173b53;
     --table-head: #173b53;
-    --tint: #124449;
-    --tint-foreground: #9af3e3;
+    --tint: #163d5e;
+    --tint-foreground: #a9d0f5;
     --border: #21425a;
     --input: #6f8da1;
     --foreground: #eaf4f2;
@@ -212,21 +212,21 @@
     --primary-foreground: #102c40;
     --accent: #20d6be;
     --accent-foreground: #102c40;
-    --accent-text: #3fe3cc;
+    --accent-text: #8cc4f0;
     --highlight: #20d6be;
-    --hero: #20d6be;
-    --hero-foreground: #102c40;
+    --hero: #1c64ad;
+    --hero-foreground: #ffffff;
     --ink: #eaf4f2; /* selected chips invert in dark mode */
     --ink-foreground: #0a1c2a;
     --ink-muted: #4a6a80;
     --panel: #102c40;
     --panel-foreground: #eaf4f2;
-    --ai-surface: #12354a;
-    --ai-edge: #198684; /* turquoise at 50% over the navy surface */
-    --ai-chip: #15525f;
-    --ai-border: linear-gradient(135deg, #20d6be, #1d4a55 55%, #21425a);
-    --ai-wave-1: #145250;
-    --ai-wave-2: #18665f;
+    --ai-surface: #12304a;
+    --ai-edge: #3f86c8; /* turquoise at 50% over the navy surface */
+    --ai-chip: #1c4a72;
+    --ai-border: linear-gradient(135deg, #20d6be, #2f6da3 55%, #21425a);
+    --ai-wave-1: #163d5e;
+    --ai-wave-2: #1d4f7a;
     --sidebar: #06141f;
     --sidebar-foreground: #eaf4f2;
     --sidebar-muted: #8fa9b8;
@@ -723,15 +723,15 @@ body:has(.brand-navy) {
     --background: #f1f5f8;
     --ground: #f1f5f8;
     --frame: #f7f9fb;
-    --card-edge: transparent;
+    --card-edge: #e3eaf2;
     --shadow-card: 0 1px 2px rgb(16 44 64 / 0.05), 0 10px 28px rgb(16 44 64 / 0.08);
     --shadow-frame: 0 30px 80px rgb(16 44 64 / 0.12);
     --surface: #ffffff;
-    --surface-muted: #eef5f4;
-    --table-head: #eef5f4;
-    --tint: #d7f6ec;
-    --tint-foreground: #0b5f54;
-    --border: #e6efed;
+    --surface-muted: #f0f4fa;
+    --table-head: #e3edf8;
+    --tint: #e1edfa;
+    --tint-foreground: #154e88;
+    --border: #e3eaf2;
     --input: #70878a;
     --foreground: #102c40;
     --muted-foreground: #4f6676;
@@ -740,21 +740,21 @@ body:has(.brand-navy) {
     --primary-foreground: #ffffff;
     --accent: #20d6be;
     --accent-foreground: #102c40;
-    --accent-text: #0a7266;
+    --accent-text: #1c64ad;
     --highlight: #14a893;
-    --hero: #20d6be;
-    --hero-foreground: #102c40;
+    --hero: #1c64ad;
+    --hero-foreground: #ffffff;
     --ink: #102c40;
     --ink-foreground: #ffffff;
     --ink-muted: #9db4c2;
     --panel: #102c40;
     --panel-foreground: #eaf4f2;
-    --ai-surface: #f3fbf9;
-    --ai-edge: #b6d5d1;
-    --ai-chip: #cdf4ee;
-    --ai-border: linear-gradient(135deg, #20d6be, #bdefe4 55%, #e6efed);
-    --ai-wave-1: #bdefe4;
-    --ai-wave-2: #8fe3d3;
+    --ai-surface: #ffffff;
+    --ai-edge: #a9c9ea;
+    --ai-chip: #dcebfa;
+    --ai-border: linear-gradient(135deg, #20d6be, #3a86d6 55%, #e3eaf2);
+    --ai-wave-1: #e3eefa;
+    --ai-wave-2: #cfe2f6;
     --sidebar: #102c40;
     --sidebar-foreground: #ffffff;
     --sidebar-muted: #9db4c2;
