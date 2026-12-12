@@ -1,21 +1,25 @@
-import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
-import { CalendarDays, LayoutGrid } from "lucide-react";
+import { LayoutGrid } from "lucide-react";
 import Link from "@/components/ui/link";
-import { Skeleton } from "@/components/ui/feedback";
 import {
   HEADER_BACKGROUNDS,
   HEADER_BACKGROUND_COOKIE,
   headerBackgroundImage,
 } from "@/components/brand/header-backgrounds";
 import { NAVY_ICON_BUTTON } from "@/components/app-shell/phone-header";
-import { formatLongDate, nowMs } from "@/core/time";
+import { headerAreas } from "@/components/app-shell/header-areas";
+import { headerLabels } from "@/components/app-shell/header-labels";
+import { initialsOf } from "@/components/app-shell/initials";
+import { buildNav } from "@/components/app-shell/nav-items";
+import { loadNeedsYou } from "@/components/app-shell/needs-you-actions";
+import { PhoneAreaTiles } from "@/components/app-shell/phone-areas";
+import { PropertyName, PropertySelect } from "@/components/app-shell/shell-controls";
+import { nowMs } from "@/core/time";
 import { timeZone } from "@/i18n/request";
 import { cn } from "@/lib/utils";
 import type { DashCtx } from "./registry";
 import { gates } from "./gates";
-import { AreaTilesNav } from "./area-tiles-nav";
 import { BackgroundPicker, type BackgroundPickerLabels } from "./background-picker";
 import { loadHeaderBackground } from "./header-background";
 
@@ -28,18 +32,25 @@ function dayPeriod(date: Date): "morning" | "afternoon" | "evening" {
   return "evening";
 }
 
+/** "Friday 11/12": the weekday and the date without the year, in London time. */
+function phoneDate(date: Date): string {
+  const part = (o: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat("en-GB", { ...o, timeZone }).format(date);
+  return `${part({ weekday: "long" })} ${part({ day: "2-digit", month: "2-digit" })}`;
+}
+
 /**
  * The Overview's top, from the approved boards (08/12/2026).
  *
- * Both shapes draw the person's chosen header background (owner-approved boards,
+ * Below 768 px (approved phone Overview, owner 12/12/2026): a light greeting, "Friday 11/12 ·
+ * {property}" (the property opens the existing picker when there are several, so the shell's
+ * property strip is hidden on this page) and "Good evening, Alex.", then the 8 business-area
+ * tiles, each opening its sheet. The navy hero and its scene are gone on phones.
+ *
+ * From 768 px the band draws the person's chosen header background (owner-approved boards,
  * 09/12/2026: nine drawn designs or their own photo, chosen with "Change background" and
  * saved to their account; only they see it. `loadHeaderBackground` falls back to the part 1
  * device cookie until they first save).
- *
- * Below 768 px: the hero. It continues the shell's navy header and property strip
- * (`PhoneContext`, which already shows the property picker, so the hero does not repeat it)
- * with today's date, the page title, the greeting and the glass area tiles (Rooms, F&B,
- * People, Safety: the first page of each group in the person's menu).
  *
  * From 768 px: the greeting in white on a 300 px band. The band is positioned against the
  * overview grid (`relative isolate` in page.tsx) and the first cards overlap its foot; the
@@ -82,6 +93,8 @@ export async function DashboardHeader({ ctx }: { ctx: DashCtx }) {
     ws,
     (await cookies()).get(HEADER_BACKGROUND_COOKIE)?.value,
   );
+  const [ta, labels] = await Promise.all([getTranslations("app"), headerLabels()]);
+  const { current, properties } = ctx.scope;
   const picker = {
     current: background.selected,
     photoUrl: background.photoUrl,
@@ -94,56 +107,50 @@ export async function DashboardHeader({ ctx }: { ctx: DashCtx }) {
 
   return (
     <>
-      <div
-        data-phone-hero
-        className="text-sidebar-foreground bg-sidebar relative -mx-4 -mt-6 overflow-hidden px-4 pt-1 pb-6 [--ring:var(--accent)] sm:-mx-8 sm:px-8 md:hidden print:hidden"
-      >
-        <div
-          aria-hidden="true"
-          data-header-background="phone"
-          className="pointer-events-none absolute inset-0 bg-cover bg-center"
-          style={{
-            backgroundImage: headerBackgroundImage(
-              background.selected,
-              background.photoUrl,
-              "phone",
-            ),
-          }}
-        />
-        <p data-overview-date className="relative flex items-center gap-2 text-sm font-medium">
-          <CalendarDays aria-hidden className="size-[18px] shrink-0" />
-          {formatLongDate(now)}
-        </p>
-        <div className="relative mt-3 flex items-start justify-between gap-3">
+      {/* Phones (approved spec 2026-12-12-phone-overview-design.md): a light greeting with the
+          day, date and property (its picker when there are several), then the 8 area tiles. */}
+      <div data-phone-overview className="flex flex-col gap-4 md:hidden print:hidden">
+        <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="text-[27px] leading-tight font-semibold tracking-[-0.02em]">
-              {t("pageTitle")}
+            <div className="text-muted-foreground flex min-w-0 items-center gap-2 text-sm font-semibold">
+              <span data-overview-date className="shrink-0">
+                {phoneDate(now)}
+              </span>
+              <span aria-hidden>·</span>
+              {properties.length > 1 && current ? (
+                <PropertySelect
+                  orgSlug={ws.organisation.slug}
+                  current={current.id}
+                  properties={properties}
+                  label={ta("propertySelect")}
+                  allLabel={ta("allProperties")}
+                  allInitials={initialsOf(ws.organisation.name)}
+                  scopeAll={ctx.scope.mode === "all"}
+                  overviewHref={base}
+                />
+              ) : (
+                <PropertyName name={current?.name ?? ta("noProperties")} />
+              )}
+            </div>
+            <h1 className="mt-1 text-[26px] leading-tight font-extrabold tracking-[-0.02em]">
+              {greeting}
             </h1>
-            <p className="mt-1 text-sm">{greeting}</p>
           </div>
-          <div className="flex shrink-0 gap-2">
-            <BackgroundPicker {...picker} compact />
-            {settingsHref ? (
-              <Link
-                href={settingsHref}
-                aria-label={t("settingsLink")}
-                className={cn(
-                  NAVY_ICON_BUTTON,
-                  "bg-sidebar-foreground/10 flex size-11 shrink-0 items-center justify-center rounded-full backdrop-blur-md",
-                )}
-              >
-                <LayoutGrid aria-hidden className="size-5" />
-              </Link>
-            ) : null}
-          </div>
+          {settingsHref ? (
+            <Link
+              href={settingsHref}
+              aria-label={t("settingsLink")}
+              className="glass-button text-foreground flex size-11 shrink-0 items-center justify-center rounded-full"
+            >
+              <LayoutGrid aria-hidden className="size-5" />
+            </Link>
+          ) : null}
         </div>
-        <div className="relative mt-4">
-          <Suspense
-            fallback={<Skeleton className="bg-sidebar-foreground/10 h-[84px] w-full rounded-2xl" />}
-          >
-            <AreaTilesNav ctx={ctx} />
-          </Suspense>
-        </div>
+        <PhoneAreaTiles
+          areas={headerAreas(await buildNav(ws), labels.names)}
+          labels={labels}
+          load={loadNeedsYou.bind(null, ws.organisation.slug)}
+        />
       </div>
 
       {/* A rounded crystal card: the chosen scene behind a glass sheen, rim and drop shadow. */}

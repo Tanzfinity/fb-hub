@@ -29,6 +29,7 @@ export const HEADER_LABELS: HeaderLabels = {
   loading: "Loading…",
   loadError: "This didn't load.",
   retry: "Try again",
+  close: "Close",
   openDashboard: "Open {area} dashboard",
   allPages: "All pages",
   allPagesTitle: "All pages",

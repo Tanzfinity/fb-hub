@@ -1077,3 +1077,9 @@ body:has(.brand-navy) {
     box-shadow: none;
   }
 }
+
+/* Phone Overview (owner, 12/12/2026): the property picker sits in the greeting there, so the
+   shell's property strip under the phone header is not shown on that page. */
+body:has([data-phone-overview]) [data-phone-context] {
+  display: none;
+}

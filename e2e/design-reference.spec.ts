@@ -169,7 +169,7 @@ test("long property name truncates with a title at 360 px", async ({ page }) => 
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto(base);
     const shown = page
-      .locator("[data-phone-context] [title]")
+      .locator("[data-phone-overview] [title]")
       .filter({ hasText: long.slice(0, 10) })
       .first();
     await expect(shown).toHaveAttribute("title", long);

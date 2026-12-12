@@ -132,6 +132,9 @@ function ws(modules: ModuleKey[], permissions: PermissionKey[], aal = "aal1"): W
     organisations: [],
     unreadCount: 0,
     assignedLocationIds: new Set(),
+    departmentIds: new Set(),
+    managedDepartmentIds: new Set(),
+    wholePropertyLocationIds: new Set(),
   } as unknown as Workspace;
 }
 
@@ -623,15 +626,49 @@ describe("NeedsYouNowList rows", () => {
 });
 
 describe("DashboardHeader", () => {
-  it("greets the person by first name on the desktop band and in the phone hero", async () => {
+  it("greets the person by first name on the desktop band and on the phone", async () => {
     const html = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
     expect(html.match(/Good (morning|afternoon|evening), Priya\./g)).toHaveLength(2);
   });
 
-  it("draws the default background (Aurora) in both shapes when none was chosen", async () => {
+  it("on phones: a light greeting (no navy hero) with the day, date and property", async () => {
+    const html = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
+    expect(html).not.toContain("data-phone-hero");
+    const phone = html.match(/<div[^>]*data-phone-overview[^>]*>/)?.[0] ?? "";
+    expect(phone).toContain("md:hidden");
+    expect(phone).not.toContain("bg-sidebar");
+    expect(html).toMatch(
+      /data-overview-date[^>]*>(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) \d{2}\/\d{2}</,
+    );
+    expect(html).toMatch(/<h1[^>]*>Good (morning|afternoon|evening), Priya\.<\/h1>/);
+  });
+
+  it("on phones, the property name opens the property picker when there are several", async () => {
+    const html = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
+    const phone = html.slice(
+      html.indexOf("data-phone-overview"),
+      html.indexOf("data-overview-hero"),
+    );
+    expect(phone).toMatch(/<select[^>]*name="propertyId"/);
+    expect(phone).toContain("Brasserie");
+  });
+
+  it("on phones, the business areas are tiles that open their sheets", async () => {
+    const html = renderToStaticMarkup(
+      await DashboardHeader({ ctx: ctx(ws(["rota", "tasks"], ["rota.view"])) }),
+    );
+    const phone = html.slice(
+      html.indexOf("data-phone-overview"),
+      html.indexOf("data-overview-hero"),
+    );
+    expect(phone).toContain('aria-label="Business areas"');
+    expect(phone).toMatch(/data-area-tile="people"[^>]*aria-haspopup="dialog"/);
+  });
+
+  it("draws the default background (Aurora) on the desktop band when none was chosen", async () => {
     cookieJar.value = undefined;
     const html = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
-    expect(html).toContain("/backgrounds/aurora-phone.svg");
+    expect(html).not.toContain("-phone.svg");
     expect(html).toMatch(
       /<div[^>]*aria-hidden="true"[^>]*class="[^"]*hidden[^"]*md:block[^"]*"[^>]*style="[^"]*aurora-wide\.svg/,
     );
@@ -640,7 +677,6 @@ describe("DashboardHeader", () => {
   it("draws the background the person chose, and ignores an unknown value", async () => {
     cookieJar.value = "skyline";
     const chosen = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
-    expect(chosen).toContain("/backgrounds/skyline-phone.svg");
     expect(chosen).toContain("/backgrounds/skyline-wide.svg");
     expect(chosen).not.toContain("aurora");
     cookieJar.value = "../secret";
@@ -650,16 +686,16 @@ describe("DashboardHeader", () => {
     cookieJar.value = undefined;
   });
 
-  it("offers everyone the background picker: round on the phone, a pill on desktop", async () => {
+  it("offers everyone the background picker on the desktop band (phones show no scene)", async () => {
     cookieJar.value = "tide";
     const html = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
-    expect(html).toContain('data-background-picker="tide" data-compact="yes"');
+    expect(html).not.toContain('data-compact="yes"');
     expect(html).toContain('data-background-picker="tide" data-compact="no"');
-    expect(html.match(/data-can-upload="yes"/g)).toHaveLength(2);
+    expect(html.match(/data-can-upload="yes"/g)).toHaveLength(1);
     cookieJar.value = undefined;
   });
 
-  it("draws the person's saved photo under the navy shade, in both shapes", async () => {
+  it("draws the person's saved photo under the navy shade on the desktop band", async () => {
     cookieJar.value = "tide";
     savedView.value = { selected: "photo", photoUrl: "https://signed.test/p.jpg?token=t" };
     const html = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
@@ -667,7 +703,7 @@ describe("DashboardHeader", () => {
     cookieJar.value = undefined;
     expect(
       html.match(/linear-gradient[^"]*url\(&quot;https:\/\/signed\.test\/p\.jpg\?token=t&quot;\)/g),
-    ).toHaveLength(2);
+    ).toHaveLength(1);
     expect(html).not.toContain("/backgrounds/");
     expect(html).toContain('data-background-picker="photo"');
   });
@@ -694,10 +730,9 @@ describe("DashboardHeader", () => {
     expect(html).not.toContain("open in the Action Centre");
   });
 
-  it("shows the date once: only in the phone hero, as the top bar has it from 768 px", async () => {
+  it("shows the date once: only on the phone, as the top bar has it from 768 px", async () => {
     const html = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
     expect(html.match(/data-overview-date/g)).toHaveLength(1);
-    expect(html).toMatch(/<div[^>]*data-phone-hero[^>]*class="[^"]*md:hidden/);
     expect(html).not.toContain("<time");
   });
 });

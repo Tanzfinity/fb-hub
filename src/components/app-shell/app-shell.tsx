@@ -21,8 +21,8 @@ import { AllPagesMenu } from "./all-pages-panel";
 import { AreaBar } from "./area-bar";
 import { HeaderMenuProvider } from "./header-menu";
 import { HeaderPins } from "./header-pins";
-import { headerAreas, HEADER_AREA_ORDER, type HeaderAreaKey } from "./header-areas";
-import type { HeaderLabels } from "./header-menu-state";
+import { headerAreas } from "./header-areas";
+import { headerLabels as getHeaderLabels } from "./header-labels";
 import { flattenNav } from "./nav-model";
 import { RegulatoryButton } from "./regulatory-button";
 import { loadNeedsYou } from "./needs-you-actions";
@@ -100,34 +100,7 @@ export async function AppShell({
   const jumpItems = jumpPages(nav, await navGroupLabels(), t.raw("nav.areaOverviewOf") as string);
 
   const th = await getTranslations("app.header");
-  const byKey = (group: string) =>
-    Object.fromEntries(HEADER_AREA_ORDER.map((k) => [k, th(`${group}.${k}`)])) as Record<
-      HeaderAreaKey,
-      string
-    >;
-  const headerLabels: HeaderLabels = {
-    areasLabel: th("areasLabel"),
-    short: byKey("areas"),
-    names: byKey("areaNames"),
-    pagesOf: th.raw("pagesOf") as string,
-    needsYou: th("needsYou"),
-    nothingNeedsYou: th("nothingNeedsYou"),
-    loading: th("loading"),
-    loadError: th("loadError"),
-    retry: th("retry"),
-    openDashboard: th.raw("openDashboard") as string,
-    allPages: th("allPages"),
-    allPagesTitle: th("allPagesTitle"),
-    soon: th("soon"),
-    businessLinks: th("businessLinks"),
-    findPage: th("findPage"),
-    findPagePlaceholder: th("findPagePlaceholder"),
-    noMatches: th("noMatches"),
-    dashboard: th("dashboard"),
-    newTab: t("nav.opensInNewTab"),
-    lines: t.raw("nav.lines") as Record<string, string>,
-    regulatory: th.raw("regulatory") as HeaderLabels["regulatory"],
-  };
+  const headerLabels = await getHeaderLabels();
   const areas = headerAreas(nav, headerLabels.names);
   // The pinned pages beside the logo (approved board): Overview, Today, Approvals and Rota.
   const pages = flattenNav(nav);

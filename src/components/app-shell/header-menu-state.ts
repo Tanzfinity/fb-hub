@@ -40,6 +40,8 @@ export type HeaderLabels = {
   loading: string;
   loadError: string;
   retry: string;
+  /** The close button of a phone area sheet. */
+  close: string;
   /** "Open {area} dashboard" */
   openDashboard: string;
   allPages: string;

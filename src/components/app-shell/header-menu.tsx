@@ -106,6 +106,15 @@ export function menuButtonProps(id: string, open: boolean) {
   };
 }
 
+/** The "Needs you" side of a dropdown: its state, words, retry and the dashboard button. */
+export type PanelNeeds = {
+  title: string;
+  state: NeedsYouState;
+  labels: { loading: string; empty: string; error: string; retry: string };
+  onRetry: () => void;
+  action: { href: string; label: string };
+};
+
 export type PanelPage = {
   href: string;
   label: string;
@@ -139,13 +148,7 @@ export function MenuPanel({
   heading: string;
   pages: PanelPage[];
   footer?: ReactNode;
-  needs?: {
-    title: string;
-    state: NeedsYouState;
-    labels: { loading: string; empty: string; error: string; retry: string };
-    onRetry: () => void;
-    action: { href: string; label: string };
-  };
+  needs?: PanelNeeds;
   align?: "left" | "right";
   newTab?: string;
   onNavigate?: () => void;
@@ -165,50 +168,7 @@ export function MenuPanel({
         <p className="px-2 text-xs font-bold tracking-wide text-(--area-ink) uppercase">
           {heading}
         </p>
-        <ul className="mt-2 grid gap-0.5">
-          {pages.map((p) => (
-            <li key={p.href}>
-              <Link
-                href={p.href}
-                onClick={onNavigate}
-                {...externalProps({
-                  href: p.href,
-                  label: p.label,
-                  icon: p.icon,
-                  external: p.external,
-                })}
-                className="flex min-h-11 items-center gap-3 rounded-xl px-2 py-2 hover:bg-(--area-soft)"
-              >
-                <span
-                  aria-hidden
-                  className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-(--area-soft) text-(--area-ink)"
-                >
-                  <NavIcon name={p.icon} className="size-4.5" />
-                </span>
-                <span className="min-w-0 flex-1 leading-tight">
-                  <span className="text-foreground block font-bold">
-                    {p.label}
-                    {p.count ? (
-                      <ItemCount item={p.count}>
-                        {(n) => (n ? <span className="sr-only"> ({n})</span> : null)}
-                      </ItemCount>
-                    ) : null}
-                    <ExternalNote
-                      item={{ href: p.href, label: p.label, icon: p.icon, external: p.external }}
-                      newTab={newTab}
-                    />
-                  </span>
-                  {p.line ? (
-                    <span className="text-muted-foreground mt-0.5 block text-sm">{p.line}</span>
-                  ) : null}
-                </span>
-                {p.count ? (
-                  <ItemCount item={p.count}>{(n) => <CountPill count={n} />}</ItemCount>
-                ) : null}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <PanelPageRows pages={pages} newTab={newTab} onNavigate={onNavigate} />
         {footer}
       </div>
       {needs ? (
@@ -230,11 +190,69 @@ export function MenuPanel({
   );
 }
 
-function NeedsList({
+/** An area's pages as rows: icon tile, bold name, grey line and live count (dropdowns, sheets). */
+export function PanelPageRows({
+  pages,
+  newTab,
+  onNavigate,
+}: {
+  pages: PanelPage[];
+  newTab?: string;
+  onNavigate?: () => void;
+}) {
+  return (
+    <ul className="mt-2 grid gap-0.5">
+      {pages.map((p) => (
+        <li key={p.href}>
+          <Link
+            href={p.href}
+            onClick={onNavigate}
+            {...externalProps({
+              href: p.href,
+              label: p.label,
+              icon: p.icon,
+              external: p.external,
+            })}
+            className="flex min-h-11 items-center gap-3 rounded-xl px-2 py-2 hover:bg-(--area-soft)"
+          >
+            <span
+              aria-hidden
+              className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-(--area-soft) text-(--area-ink)"
+            >
+              <NavIcon name={p.icon} className="size-4.5" />
+            </span>
+            <span className="min-w-0 flex-1 leading-tight">
+              <span className="text-foreground block font-bold">
+                {p.label}
+                {p.count ? (
+                  <ItemCount item={p.count}>
+                    {(n) => (n ? <span className="sr-only"> ({n})</span> : null)}
+                  </ItemCount>
+                ) : null}
+                <ExternalNote
+                  item={{ href: p.href, label: p.label, icon: p.icon, external: p.external }}
+                  newTab={newTab}
+                />
+              </span>
+              {p.line ? (
+                <span className="text-muted-foreground mt-0.5 block text-sm">{p.line}</span>
+              ) : null}
+            </span>
+            {p.count ? (
+              <ItemCount item={p.count}>{(n) => <CountPill count={n} />}</ItemCount>
+            ) : null}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function NeedsList({
   needs,
   onNavigate,
 }: {
-  needs: NonNullable<Parameters<typeof MenuPanel>[0]["needs"]>;
+  needs: Pick<PanelNeeds, "state" | "labels" | "onRetry">;
   onNavigate?: () => void;
 }) {
   const { state, labels } = needs;

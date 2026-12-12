@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Phone Overview for managers, parts 1–2 (12/12/2026, waiting for the owner's review)
+
+- Spec: `docs/superpowers/specs/2026-12-12-phone-overview-design.md` (owner approved; the avatar stays in the phone header).
+- Bottom tabs for managers: Overview, Today, Approvals (count), Rota (else Tasks), More. Staff tabs are unchanged. Every page keeps its address.
+- More opens a bottom sheet: name and role with Profile, All pages (the full list at `/more`), Properties & departments, Settings & permissions, Help, Security, Legal, switch business, theme and Sign out. Without JavaScript the tab still goes to `/more`.
+- The phone greeting is light: "Saturday 12/12 · {property}" (the property is the existing picker when there are several, so the property strip under the header is hidden on this page) and "Good morning, Alex.". The navy phone hero and its scene are gone on phones; the desktop band is unchanged.
+- 8 business-area tiles (4 × 2) in the area colours with their counts. A tile opens a sheet with "Open {area} dashboard", the area's pages and the top "Needs you" item (loaded when the sheet opens, from the same Action Centre read as the desktop dropdowns).
+- The "Change background" picker is now on the desktop band only, as phones no longer show the scene. The dashboard settings button stays on phones beside the greeting.
+- Code: shared `BottomSheet`, `PanelPageRows`, `NeedsList` and `headerLabels()`; the old four phone tiles (`area-tiles*.ts(x)`) are removed.
+
 ## Crystal-clear buttons (12/12/2026, waiting for the owner's review)
 
 - Owner: "All the buttons I want them crystal clear with a shadow as the Iphone buttons". Design only; no behaviour changed.
