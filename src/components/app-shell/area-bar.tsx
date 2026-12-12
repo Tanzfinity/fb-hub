@@ -82,7 +82,7 @@ export function AreaBar({
   return (
     <nav
       aria-label={labels.areasLabel}
-      className="border-border flex items-center gap-2 border-t px-4 py-2 sm:px-8"
+      className="border-border relative flex items-center gap-2 border-t px-4 py-2 sm:px-8"
     >
       {areas.map((area, index) => (
         <AreaButton

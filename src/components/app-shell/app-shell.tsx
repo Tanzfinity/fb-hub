@@ -25,7 +25,7 @@ import { headerAreas, HEADER_AREA_ORDER, type HeaderAreaKey } from "./header-are
 import type { HeaderLabels } from "./header-menu-state";
 import { flattenNav } from "./nav-model";
 import { RegulatoryButton } from "./regulatory-button";
-import { loadNeedsYou } from "./needs-you-actions";
+import { loadNeedsYou, loadNeedsYouAll } from "./needs-you-actions";
 import { regulatoryBadgeCount, showsRegulatory } from "@/core/regulatory-badge";
 import { NAVY_ICON_BUTTON, PHONE_MENU_PANEL, PhoneContext, PhoneHeader } from "./phone-header";
 import { PhoneTabBar } from "./phone-bar";
@@ -118,6 +118,13 @@ export async function AppShell({
     allPagesTitle: th("allPagesTitle"),
     soon: th("soon"),
     businessLinks: th("businessLinks"),
+    findPage: th("findPage"),
+    findPagePlaceholder: th("findPagePlaceholder"),
+    noMatches: th("noMatches"),
+    dashboard: th("dashboard"),
+    needsSummaryOne: th("needsSummaryOne"),
+    needsSummaryMany: th.raw("needsSummaryMany") as string,
+    urgentPart: th.raw("urgentPart") as string,
     newTab: t("nav.opensInNewTab"),
     lines: t.raw("nav.lines") as Record<string, string>,
     regulatory: th.raw("regulatory") as HeaderLabels["regulatory"],
@@ -292,7 +299,14 @@ export async function AppShell({
                 areas={areas}
                 labels={headerLabels}
                 allPagesHref={`${base}/more`}
-                allPages={<AllPagesMenu model={nav} areas={areas} labels={headerLabels} />}
+                allPages={
+                  <AllPagesMenu
+                    model={nav}
+                    areas={areas}
+                    labels={headerLabels}
+                    loadAll={loadNeedsYouAll.bind(null, workspace.organisation.slug)}
+                  />
+                }
                 load={loadNeeds}
               />
             </header>

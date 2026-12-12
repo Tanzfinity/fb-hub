@@ -73,3 +73,63 @@ describe("AllPagesMenu", () => {
       expect(panel(html(staff))).toContain(`href="${p.href}"`);
   });
 });
+
+describe("All pages, approved board (owner, 12/12/2026)", () => {
+  const ready = {
+    status: "ready" as const,
+    total: 9,
+    urgent: 8,
+    areas: {
+      people: [
+        {
+          title: "Ellie Collins annual leave",
+          detail: "Decide by today",
+          href: "/app/x/requests",
+          urgent: true,
+        },
+      ],
+    },
+  };
+  const open = () =>
+    panel(
+      renderToStaticMarkup(
+        <AllPagesMenu
+          model={owner}
+          areas={headerAreas(owner, HEADER_LABELS.names)}
+          labels={HEADER_LABELS}
+          initialOpen
+          initialNeeds={ready}
+        />,
+      ),
+    );
+
+  it("has a page search and the summary of what needs you", () => {
+    const markup = open();
+    expect(markup).toContain('type="search"');
+    expect(markup).toContain("Type to find a page…");
+    expect(markup).toContain("9 things need you · 8 urgent");
+  });
+
+  it("each area card has a Dashboard link and its own Needs you", () => {
+    const markup = open();
+    const people = markup.slice(markup.indexOf('data-area-card="people"'));
+    const card = people.slice(0, people.indexOf("</section>"));
+    expect(card).toContain("Dashboard");
+    expect(card).toContain("Needs you");
+    expect(card).toContain("Ellie Collins annual leave");
+    expect(card).toContain("text-danger");
+    const other = headerAreas(owner, HEADER_LABELS.names).find((a) => a.key !== "people")!;
+    const quiet = markup.slice(markup.indexOf(`data-area-card="${other.key}"`));
+    expect(quiet.slice(0, quiet.indexOf("</section>"))).toContain("Nothing needs you here");
+  });
+
+  it("filters pages by name or line", async () => {
+    const { filterAreas } = await import("./all-pages-panel");
+    const areas = headerAreas(owner, HEADER_LABELS.names);
+    const hit = filterAreas(areas, "rota", HEADER_LABELS.lines);
+    expect(hit.map((a) => a.key)).toContain("people");
+    expect(hit.find((a) => a.key === "people")?.pages.map((p) => p.icon)).toEqual(["rota"]);
+    expect(filterAreas(areas, "zzzz", HEADER_LABELS.lines)).toEqual([]);
+    expect(filterAreas(areas, "  ", HEADER_LABELS.lines)).toEqual(areas);
+  });
+});

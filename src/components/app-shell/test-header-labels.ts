@@ -34,6 +34,13 @@ export const HEADER_LABELS: HeaderLabels = {
   allPagesTitle: "All pages",
   soon: "Soon",
   businessLinks: "Your business",
+  findPage: "Find a page",
+  findPagePlaceholder: "Type to find a page…",
+  noMatches: "No pages match.",
+  dashboard: "Dashboard",
+  needsSummaryOne: "1 thing needs you",
+  needsSummaryMany: "{count} things need you",
+  urgentPart: " · {urgent} urgent",
   newTab: "(opens in a new tab)",
   lines: {
     rota: "Plan and publish shifts",
