@@ -218,14 +218,17 @@ export async function ViewToolbar({
         </nav>
       ) : null}
       {departments.length ? (
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs" aria-label={t("legend")}>
+        <ul className="flex flex-wrap gap-2 text-xs" aria-label={t("legend")}>
           {departments.map((d) => (
-            <li key={d.id} className="flex items-center gap-1.5">
-              <span
-                className={cn(deptClass(d.colour), "dept-swatch size-3 rounded-full")}
-                aria-hidden
-              />
-              {d.name}
+            <li
+              key={d.id}
+              className={cn(
+                deptClass(d.colour),
+                "bg-surface flex items-center gap-1.5 rounded-full border border-(--card-edge) py-1 pr-3 pl-2",
+              )}
+            >
+              <span className="dept-swatch h-3.5 w-1 rounded-full" aria-hidden />
+              <span className="dept-ink font-semibold">{d.name}</span>
             </li>
           ))}
         </ul>

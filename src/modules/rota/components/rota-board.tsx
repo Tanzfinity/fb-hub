@@ -1385,12 +1385,9 @@ export function RotaBoard(props: RotaBoardProps) {
           </span>
         ))}
         {props.departments.map((d) => (
-          <span key={d.id} className="flex items-center gap-1.5">
-            <span
-              className={cn(deptClass(d.colour), "dept-swatch inline-block size-3 rounded-full")}
-              aria-hidden
-            />
-            {d.name}
+          <span key={d.id} className={cn(deptClass(d.colour), "flex items-center gap-1.5")}>
+            <span className="dept-swatch inline-block size-3 rounded-full" aria-hidden />
+            <span className="dept-ink font-medium print:font-normal">{d.name}</span>
           </span>
         ))}
         {editable ? <span className="text-muted-foreground">{tb("dragHint")}</span> : null}
@@ -1675,17 +1672,16 @@ export function RotaBoard(props: RotaBoardProps) {
                           <th
                             colSpan={days.length + 1}
                             scope="rowgroup"
-                            className="border-border bg-surface-muted/60 sticky left-0 border-b p-1.5 text-left"
+                            className={cn(
+                              deptClass(g.colour),
+                              "border-border bg-surface-muted/60 dept-band sticky left-0 border-b p-1.5 text-left",
+                            )}
                           >
                             <span className="flex items-center gap-2 text-xs font-semibold">
-                              <span
-                                className={cn(
-                                  deptClass(g.colour),
-                                  "dept-swatch size-3 rounded-full",
-                                )}
-                                aria-hidden
-                              />
-                              {g.name}
+                              <span className="dept-swatch size-3 rounded-full" aria-hidden />
+                              <span className="dept-ink font-bold tracking-wide uppercase print:font-semibold print:tracking-normal print:normal-case">
+                                {g.name}
+                              </span>
                               <span className="text-muted-foreground font-normal">
                                 {t("view.peopleCount", { count: g.people.length })}
                               </span>

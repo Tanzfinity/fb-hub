@@ -78,3 +78,65 @@ describe("shift cells use the department colour only as edge and tint", () => {
     expect(src).not.toMatch(/bg-\(--dept/);
   });
 });
+
+/*
+ * Design rollout Task 5 (owner, 12/12/2026): department names on the rota use a darker shade of
+ * their own colour (`dept-ink`: the colour mixed into the text colour, so it is darker in light
+ * mode and lighter in dark mode), and department group rows get a soft band (`dept-band`). Both
+ * are screen only, so the printed rota is unchanged.
+ */
+function share(cls: string, into: string): number {
+  const m = new RegExp(
+    `\\.${cls}\\s*\\{[^}]*color-mix\\(in srgb, var\\(--dept[^%]*?\\)\\)\\s*(\\d+)%,\\s*var\\(--${into}\\)\\)`,
+  ).exec(css);
+  if (!m) throw new Error(`${cls} is not a colour-mix into --${into}`);
+  return Number(m[1]) / 100;
+}
+
+describe.each(["light", "dark"] as const)(
+  "department names in their darker shade (%s)",
+  (theme) => {
+    const t = themes[theme];
+    const get = (name: string) => t.get(name) as string;
+    const inkShare = share("dept-ink", "foreground");
+    const bandShare = share("dept-band", "surface");
+
+    it.each(DEPTS)(
+      "%s: name at least 4.5:1 on the card, the shift tint and the group band",
+      (d) => {
+        const ink = mixOver(get(`--dept-${d}`), get("--foreground"), inkShare);
+        for (const bg of [
+          get("--surface"),
+          mixOver(get(`--dept-${d}`), get("--surface"), tintShare),
+          mixOver(get(`--dept-${d}`), get("--surface"), bandShare),
+        ])
+          expect(contrastRatio(ink, bg)).toBeGreaterThanOrEqual(4.5);
+      },
+    );
+
+    it.each(DEPTS)("%s: people count (muted text) at least 4.5:1 on the group band", (d) => {
+      const band = mixOver(get(`--dept-${d}`), get("--surface"), bandShare);
+      expect(contrastRatio(get("--muted-foreground"), band)).toBeGreaterThanOrEqual(4.5);
+    });
+  },
+);
+
+describe("the rota shows department names in their darker shade, on screen only", () => {
+  it("dept-ink and dept-band live inside @media screen", () => {
+    const screen = /@media screen\s*\{([\s\S]*?)\n\}/g;
+    const inside = [...css.matchAll(screen)].map((m) => m[1]).join("\n");
+    expect(inside).toMatch(/\.dept-ink\s*\{/);
+    expect(inside).toMatch(/\.dept-band\s*\{/);
+  });
+
+  it("group rows use the band and the darker name; the key and filter legend use the darker name", () => {
+    const board = readFileSync(join(root, "src/modules/rota/components/rota-board.tsx"), "utf8");
+    expect(board).toMatch(/dept-band/);
+    expect(board.match(/dept-ink/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
+    const toolbar = readFileSync(
+      join(root, "src/modules/rota/components/view-toolbar.tsx"),
+      "utf8",
+    );
+    expect(toolbar).toMatch(/dept-ink/);
+  });
+});

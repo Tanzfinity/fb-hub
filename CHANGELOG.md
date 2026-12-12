@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Design rollout, Task 5: the rota look (12/12/2026, waiting for the owner's review)
+
+- Design only: no behaviour, data, link or permission changed. Each business keeps its own department colours; no default colour changed.
+- Grouped by department, each group row has a soft band in the department's colour with its name in capitals in a darker shade of that colour (lighter in dark mode).
+- The department list under the view buttons is now a row of pills, each with a small colour bar and the name in its darker shade; the Key names departments the same way.
+- New `dept-ink` and `dept-band` styles are screen only, so the printed rota is unchanged (checked with print emulation). Contrast tests cover all 9 department colours in light and dark (names at least 4.5:1 on the card, shift tint and band).
+- Shift cells keep their coloured left edge and 14% tint; the view buttons were already pills from Task 3.
+
 ## Reports area renamed "Reports & Insights" (12/12/2026, owner approved)
 
 - The Intelligence area's name (dashboard title, sidebar, menus, phone and Search) changes from "Intelligence & Reports" to "Reports & Insights", matching the header's Reports drop-down. Wording only: the address `/areas/intelligence`, its contents and permissions are unchanged. A test keeps the two names the same.

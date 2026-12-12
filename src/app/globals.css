@@ -835,6 +835,17 @@ body:has(.brand-navy) {
 .dept-swatch {
   background-color: var(--dept, var(--dept-slate));
 }
+/* Rota look (design rollout Task 5): department names in a darker shade of their own colour (mixed
+   into the text colour: darker in light mode, lighter in dark) and a soft band on department group
+   rows. Screen only, so the printed rota stays as it was. */
+@media screen {
+  .dept-ink {
+    color: color-mix(in srgb, var(--dept, var(--dept-slate)) 55%, var(--foreground));
+  }
+  .dept-band {
+    background-color: color-mix(in srgb, var(--dept, var(--dept-slate)) 12%, var(--surface));
+  }
+}
 
 @media print {
   .dept-tint {
