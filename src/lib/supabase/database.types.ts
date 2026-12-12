@@ -901,6 +901,7 @@ export type Database = {
       }>;
       rota_forecasts: Tbl<{
         organisation_id: string; location_id: string; day: string; covers: number | null;
+        breakfast_covers: number | null; lunch_covers: number | null; dinner_covers: number | null;
         sales_pence: number | null; note: string | null; updated_by: string | null; updated_at: string;
       }>;
       rota_events: Tbl<{

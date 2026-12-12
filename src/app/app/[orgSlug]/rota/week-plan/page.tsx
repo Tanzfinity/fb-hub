@@ -19,6 +19,7 @@ import { formatPence } from "@/core/money";
 import { parseWeek } from "@/modules/rota/week";
 import { addRotaComment, deleteRotaComment, saveWeekPlan } from "@/modules/rota/calendar-actions";
 import { suggestedHours } from "@/modules/rota/forecast";
+import { loadForecastMeals } from "@/modules/rota/calendar";
 import { TableScroll } from "@/components/ui/table-scroll";
 import {
   Table,
@@ -65,57 +66,60 @@ export default async function WeekPlanPage({
   const supabase = await createClient();
   const org = ws.organisation.id;
   const pmsOn = ws.enabledModules.has("pms") && can(ws, "pms.view");
-  const [budget, forecasts, comments, events, settings, lock, team, pms] = await Promise.all([
-    supabase
-      .from("rota_budgets")
-      .select("hours_budget, cost_budget_pence, updated_at")
-      .eq("organisation_id", org)
-      .eq("location_id", current.id)
-      .eq("week_start", monday)
-      .maybeSingle(),
-    supabase
-      .from("rota_forecasts")
-      .select("day, covers, sales_pence, note")
-      .eq("organisation_id", org)
-      .eq("location_id", current.id)
-      .gte("day", monday)
-      .lte("day", days[6]),
-    supabase
-      .from("rota_comments")
-      .select("id, day, membership_id, body, author_id, created_at")
-      .eq("organisation_id", org)
-      .eq("location_id", current.id)
-      .gte("day", monday)
-      .lte("day", days[6])
-      .order("created_at"),
-    supabase
-      .from("rota_events")
-      .select("kind, name, starts_on, ends_on")
-      .eq("organisation_id", org)
-      .eq("location_id", current.id)
-      .lte("starts_on", days[6])
-      .gte("ends_on", monday),
-    supabase
-      .from("rota_settings")
-      .select("covers_per_labour_hour")
-      .eq("organisation_id", org)
-      .maybeSingle(),
-    supabase
-      .from("rota_week_locks")
-      .select("locked_at")
-      .eq("organisation_id", org)
-      .eq("location_id", current.id)
-      .eq("week_start", monday)
-      .maybeSingle(),
-    listTeam(ws),
-    // Hotel figures for the week, read-only beside the forecast (same round trip).
-    pmsOn
-      ? getFigures(org, [current.id], monday, days[6]).then(
-          (rows) => ({ rows, failed: false }),
-          () => ({ rows: [] as PmsDailyFigures[], failed: true }),
-        )
-      : Promise.resolve(null),
-  ]);
+  const [budget, forecasts, comments, events, settings, lock, team, pms, meals] = await Promise.all(
+    [
+      supabase
+        .from("rota_budgets")
+        .select("hours_budget, cost_budget_pence, updated_at")
+        .eq("organisation_id", org)
+        .eq("location_id", current.id)
+        .eq("week_start", monday)
+        .maybeSingle(),
+      supabase
+        .from("rota_forecasts")
+        .select("day, covers, sales_pence, note")
+        .eq("organisation_id", org)
+        .eq("location_id", current.id)
+        .gte("day", monday)
+        .lte("day", days[6]),
+      supabase
+        .from("rota_comments")
+        .select("id, day, membership_id, body, author_id, created_at")
+        .eq("organisation_id", org)
+        .eq("location_id", current.id)
+        .gte("day", monday)
+        .lte("day", days[6])
+        .order("created_at"),
+      supabase
+        .from("rota_events")
+        .select("kind, name, starts_on, ends_on")
+        .eq("organisation_id", org)
+        .eq("location_id", current.id)
+        .lte("starts_on", days[6])
+        .gte("ends_on", monday),
+      supabase
+        .from("rota_settings")
+        .select("covers_per_labour_hour")
+        .eq("organisation_id", org)
+        .maybeSingle(),
+      supabase
+        .from("rota_week_locks")
+        .select("locked_at")
+        .eq("organisation_id", org)
+        .eq("location_id", current.id)
+        .eq("week_start", monday)
+        .maybeSingle(),
+      listTeam(ws),
+      // Hotel figures for the week, read-only beside the forecast (same round trip).
+      pmsOn
+        ? getFigures(org, [current.id], monday, days[6]).then(
+            (rows) => ({ rows, failed: false }),
+            () => ({ rows: [] as PmsDailyFigures[], failed: true }),
+          )
+        : Promise.resolve(null),
+      loadForecastMeals(org, current.id, monday, days[6]),
+    ],
+  );
   const fc = new Map((forecasts.data ?? []).map((f) => [f.day, f]));
   const names = new Map(team.map((p) => [p.membershipId, p.name]));
   const authors = new Map(team.map((p) => [p.userId, p.name]));
@@ -194,12 +198,15 @@ export default async function WeekPlanPage({
               </div>
             </div>
             <TableScroll>
-              <Table className="min-w-[560px]">
+              <Table className="min-w-[820px]">
                 <caption className="sr-only">{t("forecastTitle")}</caption>
                 <TableHeader>
                   <tr>
                     <TableHead>{t("day")}</TableHead>
                     <TableHead>{t("covers")}</TableHead>
+                    <TableHead>{t("meals.breakfast")}</TableHead>
+                    <TableHead>{t("meals.lunch")}</TableHead>
+                    <TableHead>{t("meals.dinner")}</TableHead>
                     <TableHead>{t("sales")}</TableHead>
                     <TableHead>{t("note")}</TableHead>
                     <TableHead className="text-right">{t("suggested")}</TableHead>
@@ -208,6 +215,7 @@ export default async function WeekPlanPage({
                 <TableBody>
                   {days.map((d) => {
                     const f = fc.get(d);
+                    const m = meals.get(d);
                     const suggest = suggestedHours(f?.covers ?? null, ratio);
                     return (
                       <TableRow key={d}>
@@ -224,6 +232,21 @@ export default async function WeekPlanPage({
                             className="w-24"
                           />
                         </TableCell>
+                        {(["breakfast", "lunch", "dinner"] as const).map((meal) => (
+                          <TableCell key={meal}>
+                            <Input
+                              name={`${meal}_${d}`}
+                              type="number"
+                              min="0"
+                              aria-label={t("mealFor", {
+                                meal: t(`meals.${meal}`),
+                                day: dayName(d),
+                              })}
+                              defaultValue={m?.[`${meal}_covers`] ?? ""}
+                              className="w-20"
+                            />
+                          </TableCell>
+                        ))}
                         <TableCell>
                           <Input
                             name={`sales_${d}`}

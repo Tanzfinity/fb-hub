@@ -61,8 +61,17 @@ import { BuildDialog } from "./build-dialog";
 import { MoreMenu, MoreSection, moreItem } from "./more-menu";
 import { RotaHead } from "./rota-head";
 import { groupLine, shiftName } from "../head";
+import type { MealGuests, RotaEventLine } from "../guests";
 import { revertRotaWeek } from "../board-actions";
 import { setWeekLock } from "../calendar-actions";
+
+const MEALS = ["breakfast", "lunch", "dinner"] as const;
+/** Meal letter badges in the board's tint pairs (contrast measured in contrast.test.ts). */
+const MEAL_BADGE: Record<(typeof MEALS)[number], string> = {
+  breakfast: "border-warning/30 bg-warning-tint text-warning",
+  lunch: "border-info/28 bg-info/8 text-info",
+  dinner: "border-border bg-neutral-tint text-neutral-foreground",
+};
 
 /**
  * The rota board: a dense, spreadsheet-style week with a sticky header row and
@@ -162,6 +171,12 @@ export type RotaBoardProps = {
    * Other modules (e.g. hotel figures) come in through here, so the rota never imports them.
    */
   dayHeaderExtras?: Record<string, React.ReactNode>;
+  /** "Guests expected" row: per meal by day, the week's events and the week's dinners. */
+  guests?: {
+    days: Record<string, MealGuests>;
+    events: Record<string, RotaEventLine[]>;
+    weekDinners: number | null;
+  };
   statsExtra?: React.ReactNode;
   tools?: React.ReactNode;
   /** What publishing would announce: new drafts, changed shifts and removals. */
@@ -1502,13 +1517,83 @@ export function RotaBoard(props: RotaBoardProps) {
                   })}
                   <th
                     scope="col"
-                    className="border-border bg-surface sticky top-0 z-20 w-20 border-b p-2 text-left align-top text-sm font-bold"
+                    className="border-border bg-surface sticky top-0 z-20 w-24 border-b p-2 text-left align-top text-sm font-bold"
                   >
                     {tb("hoursColumn")}
                   </th>
                 </tr>
               </thead>
               <tbody>
+                {props.guests ? (
+                  <tr>
+                    <th
+                      scope="row"
+                      className="border-border bg-surface sticky left-0 z-10 border-r border-b p-2 pl-3 text-left align-top"
+                    >
+                      <span className="block text-sm font-bold">{tb("guests.title")}</span>
+                      <span className="text-muted-foreground mt-0.5 block text-[11px] leading-snug font-normal">
+                        {tb("guests.hint")}
+                      </span>
+                    </th>
+                    {days.map((d) => {
+                      const g = props.guests?.days[d.date];
+                      return (
+                        <td key={d.date} className="border-border border-r border-b p-2 align-top">
+                          <ul className="flex flex-col gap-1 text-xs">
+                            {MEALS.map((m) => (
+                              <li key={m} className="flex items-center gap-1.5">
+                                <span
+                                  aria-hidden="true"
+                                  className={cn(
+                                    "grid size-4 shrink-0 place-items-center rounded border text-[10px] font-bold",
+                                    MEAL_BADGE[m],
+                                  )}
+                                >
+                                  {tb(`guests.letter.${m}`)}
+                                </span>
+                                <span className="text-muted-foreground min-w-0 flex-1 truncate">
+                                  {tb(`guests.${m}`)}
+                                </span>
+                                {g?.[m] === null || g?.[m] === undefined ? (
+                                  <span className="text-muted-foreground">
+                                    {tb("guests.noData")}
+                                  </span>
+                                ) : (
+                                  <span className="font-bold tabular-nums">{g[m]}</span>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
+                          {(props.guests?.events[d.date] ?? []).map((e, i) => (
+                            <div
+                              key={i}
+                              className="border-warning/40 bg-warning-tint text-warning mt-1.5 rounded-md border px-1.5 py-1 text-[11px] leading-tight"
+                            >
+                              <span className="block truncate font-bold" title={e.name}>
+                                <span aria-hidden="true">★ </span>
+                                <span className="sr-only">{tb("guests.event")} </span>
+                                {e.name}
+                              </span>
+                              <span className="block">
+                                {tb("guests.eventLine", { guests: e.guests, time: e.time })}
+                              </span>
+                            </div>
+                          ))}
+                        </td>
+                      );
+                    })}
+                    <td className="border-border border-b p-2 align-top">
+                      <span className="text-muted-foreground block text-xs">
+                        {tb("guests.week")}
+                      </span>
+                      <span className="block text-sm font-bold whitespace-nowrap">
+                        {props.guests.weekDinners === null
+                          ? tb("guests.noData")
+                          : tb("guests.dinners", { n: props.guests.weekDinners })}
+                      </span>
+                    </td>
+                  </tr>
+                ) : null}
                 {props.coverCells ? (
                   <tr>
                     <th

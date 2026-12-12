@@ -96,3 +96,27 @@ describe("every tool from today's page is still reachable", () => {
     expect(all).toContain(k);
   });
 });
+
+describe("Guests expected row (FINAL-rota board)", () => {
+  it("is the first row of the grid body, before the cover and open-shift rows", () => {
+    const body = board.slice(board.indexOf("<tbody>"));
+    const g = body.indexOf('tb("guests.title")');
+    expect(g).toBeGreaterThan(0);
+    expect(g).toBeLessThan(body.indexOf("props.coverCells ?"));
+  });
+  it("shows B/L/D per meal, events marked ★ with guests and time, and the week's dinners", () => {
+    expect(board).toContain("MEALS.map");
+    expect(board).toContain('tb("guests.eventLine"');
+    expect(board).toContain('tb("guests.dinners"');
+    const g = messages.rota.board.guests;
+    expect(g.title).toBe("Guests expected");
+    expect(g.hint).toBe("From bookings and your covers forecast. Events are marked ★.");
+    expect([g.letter.breakfast, g.letter.lunch, g.letter.dinner]).toEqual(["B", "L", "D"]);
+    expect(g.eventLine).toBe("{guests, plural, one {# guest} other {# guests}} · {time}");
+  });
+  it("loads events and meal covers in the page's one parallel batch", () => {
+    expect(page).toMatch(/loadForecastMeals\(/);
+    expect(page).toMatch(/\.from\("ev_events"\)/);
+    expect(page).toMatch(/guests: guestsRow/);
+  });
+});

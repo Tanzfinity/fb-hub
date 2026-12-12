@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Rota: "Guests expected" row like the FINAL-rota board (12/12/2026, owner asked; live migration waits for approval)
+
+- A new first row under the day headings, as circled on the board: "Guests expected", with the hint "From bookings and your covers forecast. Events are marked ★."
+- Each day shows Breakfast, Lunch and Dinner with B/L/D letter badges and the expected guests. Under them, that day's confirmed events appear as orange "★ Name" boxes with "N guests · HH:MM". The Hours column shows "Week" with the week's dinners.
+- Figures are real only, and "No data" shows where none is known.
+  - Breakfast is the hotel's in-house guests of the night before (when the hotel system is on), otherwise the manager's entry.
+  - Lunch and dinner come only from the manager's entries in Week plan, which has three new inputs: Breakfast, Lunch and Dinner.
+  - Events come from the Events module (confirmed or completed; final numbers when set; London time).
+- Migration `20261213004200_rota_forecast_meals` adds three optional columns to `rota_forecasts`. It has been run locally only; the live database waits for the owner's approval. Until it is applied, the row shows "No data" for meals and saving the week plan works as before.
+- Nothing else on the board changed. The existing "On during" and "Open shifts" rows stay below the new row.
+
 ## Rota Stage A: page head, grid and tools bar like the FINAL-rota board (12/12/2026, owner approved plan; waiting for review)
 
 - Page head: the title "Rota", then one line (week, site, status), with Previous, Next, Build week, Publish, Print and More along the top. On phones these are a two-column grid. Print is its own button, as the owner asked.

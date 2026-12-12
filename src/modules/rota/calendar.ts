@@ -133,3 +133,31 @@ export async function loadWeekCalendar(org: string, locationId: string, monday: 
         : Number(budget.data.cost_budget_pence),
   };
 }
+
+export type ForecastMeals = {
+  breakfast_covers: number | null;
+  lunch_covers: number | null;
+  dinner_covers: number | null;
+};
+
+/**
+ * Expected guests per meal by day (rota managers only, by RLS). A failed read (for example a
+ * database without the meal columns yet) returns nothing, so the rest of the page still loads.
+ */
+export async function loadForecastMeals(
+  org: string,
+  locationId: string,
+  from: string,
+  to: string,
+): Promise<Map<string, ForecastMeals>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("rota_forecasts")
+    .select("day, breakfast_covers, lunch_covers, dinner_covers")
+    .eq("organisation_id", org)
+    .eq("location_id", locationId)
+    .gte("day", from)
+    .lte("day", to);
+  if (error || !data) return new Map();
+  return new Map(data.map(({ day, ...meals }) => [day, meals]));
+}

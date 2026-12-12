@@ -18,11 +18,19 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProperty } from "@/core/properties";
-import { addDays, formatDate, isoToLondonLocal, londonToday, nowMs } from "@/core/time";
+import {
+  addDays,
+  formatDate,
+  isoToLondonLocal,
+  londonLocalToIso,
+  londonToday,
+  nowMs,
+} from "@/core/time";
 import { cn } from "@/lib/utils";
 import { claimShift } from "@/modules/rota/actions";
 import { loadRotaWeek, type RotaShift } from "@/modules/rota/data";
-import { loadWeekCalendar } from "@/modules/rota/calendar";
+import { loadForecastMeals, loadWeekCalendar } from "@/modules/rota/calendar";
+import { eventsByDay, mealGuests, weekDinners } from "@/modules/rota/guests";
 import { AddShiftPanel } from "@/modules/rota/components/add-shift-panel";
 import { ShiftForm } from "@/modules/rota/components/shift-form";
 import { TemplatesPanel } from "@/modules/rota/components/templates-panel";
@@ -92,7 +100,8 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
   const planner = can(ws, "rota.manage");
   const pmsOn = ws.enabledModules.has("pms") && can(ws, "pms.view");
   // Planning tags are for rota managers only (RLS returns nothing to others).
-  const [data, tagRows, tagMemberRows, calendar, pmsRows] = await Promise.all([
+  const eventsOn = ws.enabledModules.has("events");
+  const [data, tagRows, tagMemberRows, calendar, pmsRows, meals, eventRows] = await Promise.all([
     loadRotaWeek(ws, current.id, monday),
     planner
       ? supabaseTags
@@ -114,17 +123,52 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
       : Promise.resolve({ data: [] as { tag_id: string; membership_id: string }[] }),
     loadWeekCalendar(ws.organisation.id, current.id, monday),
     // Hotel figures for the week, in the same round trip. A failed read only hides the line.
+    // From the night before Monday: breakfast guests are the previous night's in-house guests.
     pmsOn
-      ? getFigures(ws.organisation.id, [current.id], monday, addDays(monday, 6)).catch(
+      ? getFigures(ws.organisation.id, [current.id], addDays(monday, -1), addDays(monday, 6)).catch(
           () => [] as PmsDailyFigures[],
         )
       : Promise.resolve([] as PmsDailyFigures[]),
+    // Guests per meal (rota managers, by RLS) and the week's events (Events module, by RLS).
+    loadForecastMeals(ws.organisation.id, current.id, monday, addDays(monday, 6)),
+    eventsOn
+      ? supabaseTags
+          .from("ev_events")
+          .select("title, status, starts_at, guests, final_guests")
+          .eq("organisation_id", ws.organisation.id)
+          .eq("location_id", current.id)
+          .in("status", ["confirmed", "completed"])
+          .gte("starts_at", londonLocalToIso(`${monday}T00:00`) ?? monday)
+          .lt("starts_at", londonLocalToIso(`${addDays(monday, 7)}T00:00`) ?? addDays(monday, 7))
+          .order("starts_at")
+          .order("id")
+          .then((r) => r.data ?? [])
+      : Promise.resolve([]),
   ]);
   const now = nowMs();
   const tagsOf = new Map<string, string[]>();
   for (const m of tagMemberRows.data ?? [])
     tagsOf.set(m.membership_id, [...(tagsOf.get(m.membership_id) ?? []), m.tag_id]);
   const { manager, days, people: allPeople, shifts: allWeekShifts, openShifts: allOpen } = data;
+  // "Guests expected" row: per meal and the week's events. Shown to planners, or when there is
+  // something to show; missing figures read "No data".
+  const inhouse = new Map(pmsRows.map((r) => [r.day, r.inhouse_guests]));
+  const guestDays = Object.fromEntries(
+    days.map((d) => [d, mealGuests(inhouse.get(addDays(d, -1)), meals.get(d))]),
+  );
+  const guestEvents = eventsByDay(eventRows, days);
+  const guestsRow =
+    manager ||
+    Object.keys(guestEvents).length > 0 ||
+    Object.values(guestDays).some(
+      (g) => g.breakfast !== null || g.lunch !== null || g.dinner !== null,
+    )
+      ? {
+          days: guestDays,
+          events: guestEvents,
+          weekDinners: weekDinners(Object.values(guestDays)),
+        }
+      : undefined;
   // View options (all in the URL so they can be shared and printed).
   const view = sp.view === "day" ? "day" : "week";
   const group =
@@ -470,12 +514,15 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
     },
     coverCells,
     openShiftExtras,
-    dayHeaderExtras: pmsRows.length
+    guests: guestsRow,
+    dayHeaderExtras: pmsRows.some((r) => days.includes(r.day))
       ? Object.fromEntries(
-          pmsRows.map((r) => [
-            r.day,
-            <PmsDayLine key={r.day} figures={r} practice={r.source === "practice"} now={now} />,
-          ]),
+          pmsRows
+            .filter((r) => days.includes(r.day))
+            .map((r) => [
+              r.day,
+              <PmsDayLine key={r.day} figures={r} practice={r.source === "practice"} now={now} />,
+            ]),
         )
       : undefined,
     publish: manager

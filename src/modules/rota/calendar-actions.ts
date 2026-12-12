@@ -210,7 +210,14 @@ export async function saveWeekPlan(_: ActionResult, fd: FormData) {
       if (salesRaw !== null && sales === null) throw new ActionError(t("calendar.errors.number"));
       const note = blank(fd.get(`note_${day}`));
       if (note && note.length > 200) throw new ActionError(t("calendar.errors.note"));
-      if (covers !== null || sales !== null || note)
+      // Guests per meal (optional). Sent only when typed in, so a database without the
+      // columns still saves the rest of the plan.
+      const meals: Record<string, number> = {};
+      for (const meal of ["breakfast", "lunch", "dinner"] as const) {
+        const v = num(blank(fd.get(`${meal}_${day}`)), 100000);
+        if (v !== null) meals[`${meal}_covers`] = Math.round(v);
+      }
+      if (covers !== null || sales !== null || note || Object.keys(meals).length)
         rows.push({
           organisation_id: org,
           location_id: locationId,
@@ -218,6 +225,7 @@ export async function saveWeekPlan(_: ActionResult, fd: FormData) {
           covers: covers === null ? null : Math.round(covers),
           sales_pence: sales,
           note,
+          ...meals,
         });
     }
     const { error: delForecast } = await supabase
