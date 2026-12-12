@@ -109,6 +109,16 @@
   --dept-amber: #8a5a3c;
   --dept-green: #2f8a4c;
   --dept-slate: #64748b;
+  /* Weather pictures on the rota (Met Office). Decorative: the forecast is also text. */
+  --wx-sun: #f5b301;
+  --wx-moon: #8f9bd6;
+  --wx-cloud: #d2dbe6;
+  --wx-cloud-dark: #8c9bae;
+  --wx-cloud-edge: #6b7d93;
+  --wx-rain: #2f80ed;
+  --wx-snow: #b9dcff;
+  --wx-snow-edge: #3d8fd6;
+  --wx-bolt: #f59e0b;
 }
 
 @media screen and (prefers-color-scheme: dark) {
@@ -187,6 +197,15 @@
     --shadow-md: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 12px 28px -14px rgb(0 0 0 / 0.7);
     --shadow-lg: 0 24px 48px -16px rgb(0 0 0 / 0.7);
     --shadow-glow: none;
+    --wx-sun: #ffc83d;
+    --wx-moon: #c3cbf2;
+    --wx-cloud: #c9d4e0;
+    --wx-cloud-dark: #7f8fa3;
+    --wx-cloud-edge: #dfe7f0;
+    --wx-rain: #6fb1ff;
+    --wx-snow: #f2f9ff;
+    --wx-snow-edge: #9ccfff;
+    --wx-bolt: #ffb020;
   }
 }
 
@@ -266,6 +285,15 @@
     --shadow-md: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 12px 28px -14px rgb(0 0 0 / 0.7);
     --shadow-lg: 0 24px 48px -16px rgb(0 0 0 / 0.7);
     --shadow-glow: none;
+    --wx-sun: #ffc83d;
+    --wx-moon: #c3cbf2;
+    --wx-cloud: #c9d4e0;
+    --wx-cloud-dark: #7f8fa3;
+    --wx-cloud-edge: #dfe7f0;
+    --wx-rain: #6fb1ff;
+    --wx-snow: #f2f9ff;
+    --wx-snow-edge: #9ccfff;
+    --wx-bolt: #ffb020;
   }
 }
 
@@ -795,6 +823,15 @@ body:has(.brand-navy) {
     --shadow-glow: none;
     background-color: var(--surface);
     color: var(--foreground);
+    --wx-sun: #f5b301;
+    --wx-moon: #8f9bd6;
+    --wx-cloud: #d2dbe6;
+    --wx-cloud-dark: #8c9bae;
+    --wx-cloud-edge: #6b7d93;
+    --wx-rain: #2f80ed;
+    --wx-snow: #b9dcff;
+    --wx-snow-edge: #3d8fd6;
+    --wx-bolt: #f59e0b;
   }
 }
 

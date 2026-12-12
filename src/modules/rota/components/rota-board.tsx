@@ -1766,9 +1766,6 @@ export function RotaBoard(props: RotaBoardProps) {
             </table>
           </div>
         </div>
-        {props.weather?.note ? (
-          <p className="text-muted-foreground -mt-1 text-xs print:hidden">{props.weather.note}</p>
-        ) : null}
 
         {/* Phones: one day at a time, with the same draft and menus */}
         {narrow ? (
@@ -1973,6 +1970,11 @@ export function RotaBoard(props: RotaBoardProps) {
         ) : null}
         {editable ? <span className="text-muted-foreground text-xs">{tb("dragHint")}</span> : null}
       </section>
+      {props.weather?.note ? (
+        <p className="text-muted-foreground -mt-2 px-1 text-right text-xs print:hidden">
+          {props.weather.note}
+        </p>
+      ) : null}
 
       {/* Totals and filters, opened from the tools bar. */}
       {manager && statsOpen ? (

@@ -4,6 +4,8 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## Rota Stage D: Met Office weather in the day headers (12/12/2026, owner asked)
 
+- Owner feedback 12/12/2026: the Met Office credit moved under the tools bar so the rota grid takes the full width; the weather pictures are now coloured (yellow sun, soft moon, grey clouds, blue rain, pale-blue snow, amber lightning) from new `--wx-*` tokens with light, dark and print-paper values (`src/components/weather/weather-icon.tsx`).
+
 - Live, with owner approval: migrations `rota_forecast_meals` and `weather_forecasts` applied (live suites 5/5, 9/9, catalogue 8/8, table grants 3/3); `weather-sync` Edge Function deployed (v1). The owner saved the `MET_OFFICE_API_KEY` secret.
 - Live, with owner approval: the Oakmere showcase now gets weather (`weather_showcase_site`; other demo businesses are still skipped), the 3-hourly schedule is on (`weather_cron`), and the first run stored 8 days of real Met Office forecasts for Oakmere Brasserie, shown in the rota day headers.
 - New `weather_forecasts` cache with sync jobs and service-role-only functions (`20261213004300_weather_forecasts`), and a separate cron migration (`20261213004400_weather_cron`, every 3 hours at :17). Both are on the local harness only; `weather_forecasts_test` 9/9.

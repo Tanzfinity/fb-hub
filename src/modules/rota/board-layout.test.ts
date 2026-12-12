@@ -135,4 +135,25 @@ describe("Met Office weather in the day headers (FINAL-rota board)", () => {
     expect(page).toMatch(/twx\("credit"\)[\s\S]*twx\("setPosition"\)[\s\S]*twx\("noData"\)/);
     expect(messages.weather.credit).toBe("Data supplied by the Met Office");
   });
+  it("puts the credit under the tools bar, so the grid keeps the full width", () => {
+    const note = board.indexOf("props.weather?.note");
+    expect(note).toBeGreaterThan(board.indexOf('aria-label={tb("toolsBar")}'));
+  });
+  it("draws coloured weather pictures from the weather tokens, light and dark", () => {
+    const icon = read("src/components/weather/weather-icon.tsx");
+    const day = read("src/components/weather/day-weather.tsx");
+    expect(day).toContain("<WeatherIcon");
+    for (const token of [
+      "--wx-sun",
+      "--wx-moon",
+      "--wx-cloud",
+      "--wx-rain",
+      "--wx-snow",
+      "--wx-bolt",
+    ]) {
+      expect(icon).toContain(`var(${token})`);
+      expect(css.match(new RegExp(`${token}:`, "g"))?.length).toBeGreaterThanOrEqual(2);
+    }
+    expect(icon + day).not.toContain("lucide-react");
+  });
 });
