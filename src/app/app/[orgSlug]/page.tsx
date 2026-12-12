@@ -163,7 +163,6 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
           return (
             <div className="flex flex-col gap-5 md:gap-6">
               {body}
-              {customisePhone}
               {/* On larger screens the header's landscape scene runs behind this note, so it
                   sits on a solid card: the info tint alone is see-through. */}
               {propertyNote ? (
@@ -177,6 +176,8 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
           );
         }}
       />
+      {/* After the last card (owner 12/12/2026: not under the tiles). */}
+      <div className="pt-5 md:hidden print:hidden">{customisePhone}</div>
     </CustomiseBoard>
   );
 }

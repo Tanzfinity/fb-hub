@@ -88,7 +88,7 @@ export function PhoneCustomise({
     });
 
   return (
-    <div className="flex justify-end md:hidden print:hidden">
+    <div className="flex justify-center md:hidden print:hidden">
       <button
         type="button"
         aria-haspopup="dialog"
