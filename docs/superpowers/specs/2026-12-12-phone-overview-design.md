@@ -19,8 +19,8 @@ for themselves what else appears. Part of the header-menu redesign (Stage 2/3,
 
 ## The layout (as the board)
 
-1. **Header:** logo, navy Regulatory button with count, search, notifications. The avatar leaves
-   the phone header; the account moves into More (point 6).
+1. **Header:** logo, navy Regulatory button with count, search, notifications and the avatar
+   (account menu), which stays (owner, 12/12/2026).
 2. **Greeting:** "Friday 11/12 · Oakmere Brasserie" and "Good evening, Alex." Tapping the property
    name opens the existing property picker (multi-property only), so the navy strip goes.
 3. **8 area tiles** (4 × 2) in their colours, each with its "Needs you" count; areas the person has
@@ -61,5 +61,6 @@ for themselves what else appears. Part of the header-menu redesign (Stage 2/3,
 
 ## Owner decisions in this document
 
-Points 1, 5 and 6 change how the phone app works (avatar out, new tabs, More as a sheet) and the
-5-card limit is a new rule: they need the owner's approval before building.
+Approved by the owner on 12/12/2026: new manager tabs, More as a sheet, area sheets, the
+Customise list with at most 5 cards. Not approved: removing the avatar; it stays in the phone
+header.
