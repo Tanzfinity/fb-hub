@@ -11658,6 +11658,8 @@
     },
     "temp": "{value}°",
     "label": "{kind}. High {max}°, low {min}°.",
+    "windGusts": "Windy, gusts {gust} mph.",
+    "windSpeed": "Windy, wind {wind} mph.",
     "noTemp": "–",
     "unknownKind": "Weather",
     "noData": "No weather data",

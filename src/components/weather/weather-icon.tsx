@@ -66,7 +66,12 @@ const Flakes = ({ cs }: { cs: number[][] }) => (
 );
 const Fog = () => <path d="M5 21h14M7 18h10" stroke="var(--wx-cloud-stroke)" />;
 
-const PICTURES: Record<WeatherKind, () => ReactNode> = {
+export type WeatherPicture = WeatherKind | "windy";
+
+const PICTURES: Record<WeatherPicture, () => ReactNode> = {
+  windy: () => (
+    <path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7" stroke="var(--wx-cloud-stroke)" />
+  ),
   sunny: () => <Sun />,
   clearNight: () => <Moon />,
   partlyCloudy: () => (
@@ -177,7 +182,7 @@ const PICTURES: Record<WeatherKind, () => ReactNode> = {
   ),
 };
 
-export function WeatherIcon({ kind, className }: { kind: WeatherKind; className?: string }) {
+export function WeatherIcon({ kind, className }: { kind: WeatherPicture; className?: string }) {
   return (
     <svg
       viewBox="0 0 24 24"

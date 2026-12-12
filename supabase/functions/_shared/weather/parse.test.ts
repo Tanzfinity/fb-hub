@@ -39,9 +39,9 @@ const sample = {
 describe("parseDaily (Met Office Global Spot daily reply)", () => {
   it("reads one entry per day: day symbol, day max and night min", () => {
     expect(parseDaily(sample)).toEqual([
-      { day: "2026-12-13", symbol: 2, max: null, min: 2.9 },
-      { day: "2026-12-14", symbol: 7, max: 9.4, min: 3.6 },
-      { day: "2026-12-15", symbol: 15, max: 7, min: -1.3 },
+      { day: "2026-12-13", symbol: 2, max: null, min: 2.9, wind: null, gust: null },
+      { day: "2026-12-14", symbol: 7, max: 9.4, min: 3.6, wind: null, gust: null },
+      { day: "2026-12-15", symbol: 15, max: 7, min: -1.3, wind: null, gust: null },
     ]);
   });
 
@@ -67,8 +67,8 @@ describe("parseDaily (Met Office Global Spot daily reply)", () => {
       ],
     };
     expect(parseDaily(bad)).toEqual([
-      { day: "2026-12-14", symbol: null, max: null, min: null },
-      { day: "2026-12-15", symbol: null, max: null, min: null },
+      { day: "2026-12-14", symbol: null, max: null, min: null, wind: null, gust: null },
+      { day: "2026-12-15", symbol: null, max: null, min: null, wind: null, gust: null },
     ]);
   });
 
@@ -97,5 +97,33 @@ describe("parseDaily (Met Office Global Spot daily reply)", () => {
     expect(parseDaily({})).toEqual([]);
     expect(parseDaily({ features: [{}] })).toEqual([]);
     expect(parseDaily("text")).toEqual([]);
+  });
+});
+
+describe("parseDaily wind (owner, 12/12/2026)", () => {
+  it("reads midday wind speed and the strongest gust in m/s and gives whole mph", () => {
+    const reply = {
+      features: [
+        {
+          properties: {
+            timeSeries: [
+              {
+                time: "2026-12-14T00:00Z",
+                daySignificantWeatherCode: 7,
+                midday10MWindSpeed: 8.05,
+                max10mWindGust: 18.3,
+              },
+              { time: "2026-12-15T00:00Z", midday10MWindSpeed: 4, midday10MWindGust: 9 },
+              { time: "2026-12-16T00:00Z", midday10MWindSpeed: -1, max10mWindGust: 500 },
+            ],
+          },
+        },
+      ],
+    };
+    expect(parseDaily(reply).map((d) => [d.wind, d.gust])).toEqual([
+      [18, 41],
+      [9, 20],
+      [null, null],
+    ]);
   });
 });

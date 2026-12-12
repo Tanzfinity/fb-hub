@@ -55,7 +55,20 @@ async function forecast(site: Site, apiKey: string, deadline: AbortSignal) {
   }
   const text = await res.text();
   if (text.length > MAX_REPLY_BYTES) return { status: 413, days: null };
-  return { status: res.status, days: parseDaily(JSON.parse(text)) };
+  const body = JSON.parse(text);
+  const days = parseDaily(body);
+  // Wind field names are not confirmed: when no day has wind, log the reply's field names
+  // (names only, never values or the key) so they can be checked.
+  if (days.length && days.every((d) => d.wind === null && d.gust === null)) {
+    const series = body?.features?.[0]?.properties?.timeSeries;
+    const names = new Set<string>();
+    if (Array.isArray(series)) {
+      for (const e of series)
+        if (e && typeof e === "object") Object.keys(e).forEach((k) => names.add(k));
+    }
+    log({ wind: "missing", fields: [...names].sort() });
+  }
+  return { status: res.status, days };
 }
 
 async function sync(db: SupabaseClient, jobId: string, sites: Site[]): Promise<void> {

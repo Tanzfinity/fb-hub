@@ -59,3 +59,24 @@ describe("dayWeather", () => {
     ).toEqual({ symbol: "lightRain", max: 9, min: 2 });
   });
 });
+
+describe("dayWeather wind (owner, 12/12/2026)", () => {
+  const row = (wind_mph: number | null, gust_mph: number | null) => [
+    { day: "2026-12-14", symbol_code: 7, max_c: 9, min_c: 4, wind_mph, gust_mph },
+  ];
+  it("is windy when gusts reach 40 mph or the wind reaches 25 mph", () => {
+    expect(dayWeather(row(18, 40), "2026-12-14")?.windy).toEqual({ wind: 18, gust: 40 });
+    expect(dayWeather(row(25, null), "2026-12-14")?.windy).toEqual({ wind: 25, gust: null });
+  });
+  it("is not windy below both limits or without wind data", () => {
+    expect(dayWeather(row(24, 39), "2026-12-14")?.windy).toBeUndefined();
+    expect(dayWeather(row(null, null), "2026-12-14")?.windy).toBeUndefined();
+    expect(
+      dayWeather([{ day: "2026-12-14", symbol_code: 7, max_c: 9, min_c: 4 }], "2026-12-14"),
+    ).toEqual({ symbol: "cloudy", max: 9, min: 4 });
+  });
+  it("has a label for windy days", () => {
+    expect(messages.weather.windGusts).toBe("Windy, gusts {gust} mph.");
+    expect(messages.weather.windSpeed).toBe("Windy, wind {wind} mph.");
+  });
+});

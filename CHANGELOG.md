@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Rota: wind in the weather (12/12/2026, owner approved)
+- Migration `20261213004700_weather_wind`, applied to live: forecasts now keep wind speed and gust in mph. The `weather-sync` function (v2) saves them; a live run stored wind for all 8 days.
+- A day shows a wind picture and "Windy, gusts N mph" when gusts reach 40 mph or wind 25 mph (`src/core/weather.ts`); otherwise the weather picture stays as before.
+
 ## Clock in setup: tablet link opens the right site (12/12/2026, owner reported)
 - The tablet link, the clock-in QR code and poster, and invite links were built from the `NEXT_PUBLIC_SITE_URL` setting, which can point at an old or local address. They now use the address the manager is on (`src/lib/site-origin.ts`, tested in `origin-from.test.ts`), with the setting only as a fallback. Email links are unchanged.
 

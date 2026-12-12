@@ -204,3 +204,14 @@ describe("Departments: all, several or one (owner, 12/12/2026)", () => {
     expect(msgs).toContain("Choose one or more departments to show");
   });
 });
+
+describe("Windy days (owner, 12/12/2026)", () => {
+  const icon = read("src/components/weather/weather-icon.tsx");
+  const dw = read("src/components/weather/day-weather.tsx");
+  it("has the board's wind picture and shows it on windy days with a wind label", () => {
+    expect(icon).toContain("M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7");
+    expect(dw).toMatch(/weather\.windy \? "windy" : weather\.symbol/);
+    expect(dw).toContain('t("windGusts"');
+    expect(page).toContain("wind_mph, gust_mph");
+  });
+});

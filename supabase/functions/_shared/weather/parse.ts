@@ -1,7 +1,10 @@
 // Taventra Hub · reads the Met Office Global Spot daily reply (GeoJSON) into the rows that
 // public.weather_store() takes. Shared by the weather-sync Edge Function and its Vitest tests.
 // Fields used per timeSeries entry: time (ISO, midnight UTC of the day), daySignificantWeatherCode
-// (else nightSignificantWeatherCode), dayMaxScreenTemperature and nightMinScreenTemperature.
+// (else nightSignificantWeatherCode), dayMaxScreenTemperature and nightMinScreenTemperature,
+// and for wind midday10MWindSpeed and max10mWindGust (else midday10MWindGust), in m/s, stored as
+// whole mph. The wind field names were confirmed by a live run on 12/12/2026 (all days had wind);
+// a missing field gives null, so the job never fails on them.
 // Anything outside the ranges the database accepts becomes null rather than failing the site.
 
 export type DailyRow = {
@@ -9,6 +12,8 @@ export type DailyRow = {
   symbol: number | null;
   max: number | null;
   min: number | null;
+  wind: number | null;
+  gust: number | null;
 };
 
 const MAX_DAYS = 8;
@@ -25,6 +30,15 @@ function symbol(v: unknown): number | null {
 function temperature(v: unknown): number | null {
   if (typeof v !== "number" || !Number.isFinite(v) || v < -60 || v > 60) return null;
   return (Math.sign(v) * Math.round(Math.abs(v) * 10)) / 10;
+}
+
+const MPH_PER_MS = 2.236936;
+
+/** Metres per second to whole miles per hour; null outside 0–200 mph. */
+function mph(v: unknown): number | null {
+  if (typeof v !== "number" || !Number.isFinite(v) || v < 0) return null;
+  const n = Math.round(v * MPH_PER_MS);
+  return n <= 200 ? n : null;
 }
 
 export function parseDaily(reply: unknown): DailyRow[] {
@@ -47,6 +61,8 @@ export function parseDaily(reply: unknown): DailyRow[] {
       symbol: symbol(entry.daySignificantWeatherCode) ?? symbol(entry.nightSignificantWeatherCode),
       max: temperature(entry.dayMaxScreenTemperature),
       min: temperature(entry.nightMinScreenTemperature),
+      wind: mph(entry.midday10MWindSpeed),
+      gust: mph(entry.max10mWindGust) ?? mph(entry.midday10MWindGust),
     });
   }
   return out;

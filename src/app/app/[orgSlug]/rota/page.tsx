@@ -159,7 +159,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
     // Met Office forecast for the week (weather-sync fills it). A failed read shows "No data".
     supabaseTags
       .from("weather_forecasts")
-      .select("day, symbol_code, max_c, min_c")
+      .select("day, symbol_code, max_c, min_c, wind_mph, gust_mph")
       .eq("location_id", current.id)
       .gte("day", monday)
       .lte("day", addDays(monday, 6))

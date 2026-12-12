@@ -906,7 +906,7 @@ export type Database = {
       }>;
       weather_forecasts: Tbl<{
         organisation_id: string; location_id: string; day: string; symbol_code: number | null;
-        max_c: number | null; min_c: number | null; fetched_at: string;
+        max_c: number | null; min_c: number | null; wind_mph: number | null; gust_mph: number | null; fetched_at: string;
       }>;
       rota_events: Tbl<{
         id: string; organisation_id: string; location_id: string; kind: string; name: string;

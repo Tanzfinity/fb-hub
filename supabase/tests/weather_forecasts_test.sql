@@ -178,6 +178,23 @@ begin
   if n <> 1 then raise exception 'WEATHER FORECASTS TEST FAILED: W10 the showcase was skipped (%)', n; end if;
   passed := passed + 1;
 
-  raise exception 'WEATHER FORECASTS TESTS PASSED (%/10)', passed;
+  -- W11 Wind: store keeps wind speed and gust (mph); days without wind keep nulls; out of range refused
+  insert into private.weather_jobs (claimed_at) values (now()) returning id into job;
+  set local role service_role;
+  n := public.weather_store(job, loc, jsonb_build_array(
+    jsonb_build_object('day', today, 'symbol', 3, 'max', 10.2, 'min', 4.1, 'wind', 18, 'gust', 41),
+    jsonb_build_object('day', today + 1, 'symbol', 15, 'max', 7, 'min', null)));
+  ok := false;
+  begin perform public.weather_store(job, loc, jsonb_build_array(jsonb_build_object('day', today + 2, 'symbol', 1, 'max', 5, 'min', 1, 'wind', 500)));
+  exception when others then ok := true; end;
+  reset role;
+  if (select (wind_mph, gust_mph)::text from public.weather_forecasts where location_id = loc and day = today) <> '(18,41)'
+     or (select (wind_mph, gust_mph)::text from public.weather_forecasts where location_id = loc and day = today + 1) <> '(,)'
+     or not ok then
+    raise exception 'WEATHER FORECASTS TEST FAILED: W11 wind not stored as expected';
+  end if;
+  passed := passed + 1;
+
+  raise exception 'WEATHER FORECASTS TESTS PASSED (%/11)', passed;
 end
 $t$;

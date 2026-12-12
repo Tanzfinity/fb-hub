@@ -71,8 +71,19 @@ export type ForecastRow = {
   symbol_code: number | null;
   max_c: number | string | null;
   min_c: number | string | null;
+  wind_mph?: number | null;
+  gust_mph?: number | null;
 };
-export type DayWeather = { symbol: WeatherKind | null; max: number | null; min: number | null };
+export type DayWeather = {
+  symbol: WeatherKind | null;
+  max: number | null;
+  min: number | null;
+  /** Only on windy days: gusts of 40 mph or more, or wind of 25 mph or more (owner, 12/12/2026). */
+  windy?: { wind: number | null; gust: number | null };
+};
+
+export const WINDY_GUST_MPH = 40;
+export const WINDY_WIND_MPH = 25;
 
 /** Whole degrees, halves away from zero, never -0. */
 function degrees(v: number | string | null): number | null {
@@ -86,10 +97,15 @@ function degrees(v: number | string | null): number | null {
 export function dayWeather(rows: readonly ForecastRow[], day: string): DayWeather | null {
   const row = rows.find((r) => r.day === day);
   if (!row) return null;
-  const out = {
+  const out: DayWeather = {
     symbol: weatherSymbol(row.symbol_code),
     max: degrees(row.max_c),
     min: degrees(row.min_c),
   };
-  return out.symbol === null && out.max === null && out.min === null ? null : out;
+  const wind = row.wind_mph ?? null;
+  const gust = row.gust_mph ?? null;
+  if ((gust !== null && gust >= WINDY_GUST_MPH) || (wind !== null && wind >= WINDY_WIND_MPH)) {
+    out.windy = { wind, gust };
+  }
+  return out.symbol === null && out.max === null && out.min === null && !out.windy ? null : out;
 }

@@ -12,27 +12,34 @@ export function DayWeather({ weather, className }: { weather: Day; className?: s
     max: weather.max ?? t("noTemp"),
     min: weather.min ?? t("noTemp"),
   });
+  const wind = weather.windy
+    ? weather.windy.gust !== null
+      ? t("windGusts", { gust: weather.windy.gust })
+      : t("windSpeed", { wind: weather.windy.wind ?? 0 })
+    : null;
+  const picture = weather.windy ? "windy" : weather.symbol;
+  const full = wind ? `${label} ${wind}` : label;
   return (
     <span
       className={cn(
         "text-muted-foreground inline-flex items-center gap-1.5 text-[11px] font-medium",
         className,
       )}
-      title={label}
+      title={full}
     >
       <span aria-hidden className="tabular-nums">
         <b className="text-foreground text-[13px] font-bold">{temp(weather.max)}</b>{" "}
         {temp(weather.min)}
       </span>
-      {weather.symbol ? (
+      {picture ? (
         <span
           aria-hidden
           className="bg-surface border-border grid size-[30px] shrink-0 place-items-center rounded-[9px] border"
         >
-          <WeatherIcon kind={weather.symbol} />
+          <WeatherIcon kind={picture} />
         </span>
       ) : null}
-      <span className="sr-only">{label}</span>
+      <span className="sr-only">{full}</span>
     </span>
   );
 }
