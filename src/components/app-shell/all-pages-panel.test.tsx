@@ -75,52 +75,15 @@ describe("AllPagesMenu", () => {
 });
 
 describe("All pages, approved board (owner, 12/12/2026)", () => {
-  const ready = {
-    status: "ready" as const,
-    total: 9,
-    urgent: 8,
-    areas: {
-      people: [
-        {
-          title: "Ellie Collins annual leave",
-          detail: "Decide by today",
-          href: "/app/x/requests",
-          urgent: true,
-        },
-      ],
-    },
-  };
-  const open = () =>
-    panel(
-      renderToStaticMarkup(
-        <AllPagesMenu
-          model={owner}
-          areas={headerAreas(owner, HEADER_LABELS.names)}
-          labels={HEADER_LABELS}
-          initialOpen
-          initialNeeds={ready}
-        />,
-      ),
-    );
-
-  it("has a page search and the summary of what needs you", () => {
-    const markup = open();
+  it("has a page search, cards with a Dashboard link and no Needs you (left to the Overview)", () => {
+    const markup = panel(html());
     expect(markup).toContain('type="search"');
     expect(markup).toContain("Type to find a page…");
-    expect(markup).toContain("9 things need you · 8 urgent");
-  });
-
-  it("each area card has a Dashboard link and its own Needs you", () => {
-    const markup = open();
     const people = markup.slice(markup.indexOf('data-area-card="people"'));
     const card = people.slice(0, people.indexOf("</section>"));
     expect(card).toContain("Dashboard");
-    expect(card).toContain("Needs you");
-    expect(card).toContain("Ellie Collins annual leave");
-    expect(card).toContain("text-danger");
-    const other = headerAreas(owner, HEADER_LABELS.names).find((a) => a.key !== "people")!;
-    const quiet = markup.slice(markup.indexOf(`data-area-card="${other.key}"`));
-    expect(quiet.slice(0, quiet.indexOf("</section>"))).toContain("Nothing needs you here");
+    expect(markup).not.toContain("Needs you");
+    expect(markup).not.toContain("things need you");
   });
 
   it("filters pages by name or line", async () => {

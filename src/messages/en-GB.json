@@ -1037,9 +1037,6 @@
       "findPagePlaceholder": "Type to find a page…",
       "noMatches": "No pages match.",
       "dashboard": "Dashboard",
-      "needsSummaryOne": "1 thing needs you",
-      "needsSummaryMany": "{count} things need you",
-      "urgentPart": " · {urgent} urgent",
       "assistant": "Manager Assistant",
       "regulatory": {
         "button": "Regulatory",

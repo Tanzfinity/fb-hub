@@ -85,23 +85,3 @@ describe("itemsForArea", () => {
     expect(itemsForArea([], "people", NOW)).toEqual([]);
   });
 });
-
-describe("needsYouByArea", () => {
-  it("groups every area's items in one pass and counts the open and urgent ones", async () => {
-    const { needsYouByArea } = await import("./needs-you");
-    const rows = [
-      row("leave_pending"),
-      row("checklist_overdue", { ref_id: "a", severity: 1 }),
-      row("checklist_overdue", { ref_id: "b" }),
-      row("allergen_unapproved", { snoozed_until: "2026-12-13T09:00:00Z" }),
-      row("unknown_kind"),
-    ];
-    const r = needsYouByArea(rows, NOW);
-    expect(r.areas.people).toHaveLength(1);
-    expect(r.areas.safety.map((i) => i.urgent)).toEqual([true, false]);
-    expect(r.areas.fnb).toEqual([]);
-    expect(r.areas.regulatory).toEqual([]);
-    expect(r.total).toBe(3);
-    expect(r.urgent).toBe(1);
-  });
-});

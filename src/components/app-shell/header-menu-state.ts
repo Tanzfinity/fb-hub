@@ -52,11 +52,6 @@ export type HeaderLabels = {
   findPagePlaceholder: string;
   noMatches: string;
   dashboard: string;
-  needsSummaryOne: string;
-  /** "{count} things need you" */
-  needsSummaryMany: string;
-  /** " · {urgent} urgent" */
-  urgentPart: string;
   newTab: string;
   /** A page's grey line, by its icon name. */
   lines: Record<string, string>;

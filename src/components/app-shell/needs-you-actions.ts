@@ -7,7 +7,7 @@ import { nowMs } from "@/core/time";
 import { actionDetail, getActionItems } from "@/components/action-centre/action-list";
 import { HEADER_AREA_ORDER } from "./header-areas";
 import type { NeedsYouItem } from "./header-menu-state";
-import { itemsForArea, needsYouByArea, type NeedsYouAll, type NeedsYouKey } from "./needs-you";
+import { itemsForArea, type NeedsYouKey } from "./needs-you";
 
 const KEYS: ReadonlySet<string> = new Set<string>([...HEADER_AREA_ORDER, "regulatory"]);
 const Input = z.object({
@@ -37,22 +37,4 @@ export async function loadNeedsYou(
     detail: actionDetail(r, t) ?? "",
   }));
   return { ok: true, items: itemsForArea(worded, parsed.data.area, nowMs()) };
-}
-
-/** Every area's "Needs you" and the totals for All pages, from one Action Centre read. */
-export async function loadNeedsYouAll(
-  orgSlug: string,
-): Promise<({ ok: true } & NeedsYouAll) | { ok: false }> {
-  const slug = z.string().min(1).max(100).safeParse(orgSlug);
-  if (!slug.success) return { ok: false };
-  const ws = await getWorkspace(slug.data);
-  const [rows, t] = await Promise.all([getActionItems(ws), getTranslations("actionCentre")]);
-  if (!rows) return { ok: false };
-  const base = `/app/${ws.organisation.slug}`;
-  const worded = rows.map((r) => ({
-    ...r,
-    link: `${base}${r.link}`,
-    detail: actionDetail(r, t) ?? "",
-  }));
-  return { ok: true, ...needsYouByArea(worded, nowMs()) };
 }
