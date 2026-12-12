@@ -4,6 +4,9 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## [Unreleased]
 
+### Saved the current design before the header-menu redesign (12/12/2026)
+- The owner asked to keep today's design (crystal-glass navy sidebar, mint and turquoise) so we can go back to it. The code is tagged `crystal-design-backup-2026-12-12` (commit `7496de3`). Six screenshots and notes on how to bring it back are in `docs/redesign/current-design-2026-12-12/`. No app code changed.
+
 ### Regulatory Intelligence: second batch of sources and Library (built and applied to the live database 11/12/2026; Oakmere demo rebuilt the same day)
 - **Library:** 41 new pending candidates (`20261213004100_reg_candidates_seed_batch2.sql`): environment 11 (waste duty of care, workplace recycling in England, Wales and Scotland, single-use plastics bans, packaging EPR), data protection 3, accessibility 3, consumer 5 (Price Marking (Food and Drink Services) Order, beer and wine measures, drip pricing and fake reviews), other 7 (smoke-free rules in each nation, Gambling Act 2005, Pubs Code), plus 12 food items: the Welsh, Scottish and Northern Ireland hygiene and food information rules, food hygiene rating display in Wales and Northern Ireland, Food Standards Scotland's CookSafe (new address; the old one returned 404) and calorie labelling in England. Every address fetched and checked on 11/12/2026; evidence and [A] notes in `docs/regulatory/library/`.
 - **Sources:** DEFRA's GOV.UK feed and the Welsh Government announcements RSS (`20261213004000_reg_sources_seed_batch2.sql`), both switched off until Test now passes. Left out, with measurements: Environment Agency (permit notices), OPSS (no matches); Food Standards Scotland, HSENI and the Scottish Government publish no feed, so their key documents are Library items.
