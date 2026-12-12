@@ -158,7 +158,6 @@ export default async function ActionCentrePage({
           zeroNote={t("hero.none")}
           href={heroTarget ? `/app/${orgSlug}${heroTarget.link}` : "#needs-attention"}
           linkLabel={heroTarget ? t("hero.linkFirst") : t("hero.linkList")}
-          className="max-w-xl"
         />
       )}
       <section

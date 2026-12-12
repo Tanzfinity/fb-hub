@@ -376,7 +376,6 @@ export default async function ReportsSummaryPage({
           note={t("hero.note", { done: r.checklists.completed, due: r.checklists.due })}
           href="#checklists"
           linkLabel={t("hero.link")}
-          className="max-w-xl"
         />
       ) : null}
 

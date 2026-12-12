@@ -13,6 +13,7 @@ import { fetchAll } from "@/lib/supabase/fetch-all";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { cn } from "@/lib/utils";
 import { addSkill } from "@/modules/staff/actions";
+import { SkillHeader } from "@/modules/staff/components/skill-header";
 import { WorkforceTabs } from "@/components/app-shell/section-tabs";
 import { listTeam } from "@/core/people";
 import { TableScroll } from "@/components/ui/table-scroll";
@@ -45,6 +46,7 @@ export default async function SkillsMatrixPage({
   requireModule(ws, "staff");
   const t = await getTranslations("staff");
   const slug = ws.organisation.slug;
+  const canManage = can(ws, "staff.manage");
 
   const supabase = await createClient();
   const [team, { data: skills }, { data: levels }] = await Promise.all([
@@ -94,7 +96,24 @@ export default async function SkillsMatrixPage({
                     </TableHead>
                     {skills.map((s) => (
                       <TableHead key={s.id} className="p-2 font-semibold">
-                        {s.name}
+                        {canManage ? (
+                          <SkillHeader
+                            orgSlug={slug}
+                            skillId={s.id}
+                            name={s.name}
+                            labels={{
+                              rename: t("skills.rename", { skill: s.name }),
+                              newName: t("skills.newName", { skill: s.name }),
+                              remove: t("skills.remove", { skill: s.name }),
+                              removeConfirm: t("skills.removeConfirm", { skill: s.name }),
+                              save: t("skills.save"),
+                              removeButton: t("skills.removeButton"),
+                              cancel: t("skills.cancel"),
+                            }}
+                          />
+                        ) : (
+                          s.name
+                        )}
                       </TableHead>
                     ))}
                   </tr>
@@ -132,7 +151,7 @@ export default async function SkillsMatrixPage({
           )}
         </CardContent>
       </Card>
-      {can(ws, "staff.manage") ? (
+      {canManage ? (
         <Card>
           <CardHeader>
             <CardTitle>{t("skills.addTitle")}</CardTitle>

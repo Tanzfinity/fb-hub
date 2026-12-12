@@ -93,7 +93,6 @@ export default async function BriefingsPage({ params }: PageProps<"/app/[orgSlug
           zeroNote={t("hero.none")}
           href={first ? `${base}/${first.id}` : "#briefings"}
           linkLabel={first ? t("hero.linkFirst") : t("hero.linkList")}
-          className="max-w-xl"
         />
       ) : null}
       {/* The hero's arrow goes to #briefings, so the anchor wraps the lists and the empty state alike. */}

@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { HeroCard } from "./hero-card";
+import { HeroCard, HeroRow } from "./hero-card";
 
 const html = (props: Partial<Parameters<typeof HeroCard>[0]> = {}) =>
   renderToStaticMarkup(
@@ -34,11 +34,20 @@ describe("HeroCard", () => {
     expect(html()).toMatch(/<h2[^>]*>Needs you now<\/h2>/);
   });
 
-  it("has a named arrow link to its page", () => {
-    const link = html().match(/<a [^>]*>/)?.[0] ?? "";
+  it("has a white button link to its page, named by its visible words", () => {
+    const markup = html();
+    const link = markup.match(/<a [^>]*>/)?.[0] ?? "";
     expect(link).toContain('href="/app/x/actions"');
-    expect(link).toContain('aria-label="Open the Action Centre"');
-    expect(link).toContain("size-11");
+    expect(link).toContain("bg-surface");
+    expect(link).toContain("min-h-11");
+    expect(markup).toMatch(/<a [^>]*>Open the Action Centre<svg/);
+  });
+
+  it("is one band across a wide space and stacks when narrow (container query)", () => {
+    const markup = html();
+    expect(markup).toMatch(/class="[^"]*@container/);
+    expect(markup).toMatch(/data-hero-card[^>]*class="[^"]*flex-col[^"]*@3xl:flex-row/);
+    expect(markup).not.toContain("max-w-xl");
   });
 
   it("has the 20px card radius of the navy boards", () => {
@@ -46,8 +55,8 @@ describe("HeroCard", () => {
     expect(html()).not.toContain("rounded-[22px]");
   });
 
-  it("cuts the top-right corner with a mask so any background shows through", () => {
-    expect(html()).toContain("hero-notch");
+  it("no longer cuts a notch (the link is a button inside the band)", () => {
+    expect(html()).not.toContain("hero-notch");
   });
 
   it("marks overdue pills in solid red with the word kept", () => {
@@ -63,5 +72,19 @@ describe("HeroCard", () => {
 
   it("shows the period as a pill", () => {
     expect(html({ period: "Today" })).toMatch(/<span [^>]*rounded-full[^>]*>Today<\/span>/);
+  });
+});
+
+describe("HeroRow", () => {
+  it("puts several cards side by side from md, one column on phones", () => {
+    const markup = renderToStaticMarkup(
+      <HeroRow>
+        <span>a</span>
+        <span>b</span>
+      </HeroRow>,
+    );
+    expect(markup).toMatch(
+      /class="[^"]*grid[^"]*md:grid-cols-\[repeat\(auto-fit,minmax\(18rem,1fr\)\)\]/,
+    );
   });
 });

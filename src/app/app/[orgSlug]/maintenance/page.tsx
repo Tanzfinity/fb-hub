@@ -138,7 +138,6 @@ export default async function MaintenancePage({
           zeroNote={t("hero.none")}
           href={late[0] ? `${base}/${late[0].id}` : "#jobs"}
           linkLabel={late[0] ? t("hero.linkFirst") : t("hero.linkList")}
-          className="max-w-xl"
         />
       ) : null}
 

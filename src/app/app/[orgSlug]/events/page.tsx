@@ -130,7 +130,6 @@ export default async function EventsPage({
           zeroNote={t("hero.none")}
           href={events[0] ? eventHref(base, events[0].id, reader) : "#views"}
           linkLabel={events[0] ? t("hero.link") : t("hero.linkViews")}
-          className="max-w-xl"
         />
       ) : null}
 

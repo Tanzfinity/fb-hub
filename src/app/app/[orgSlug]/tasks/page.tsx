@@ -125,7 +125,6 @@ export default async function TasksPage({
           zeroNote={t("hero.none")}
           href={heroTarget ? `${base}/${heroTarget.id}` : "#task-list"}
           linkLabel={heroTarget ? t("hero.linkOverdue") : t("hero.linkList")}
-          className="max-w-xl"
         />
       ) : null}
 

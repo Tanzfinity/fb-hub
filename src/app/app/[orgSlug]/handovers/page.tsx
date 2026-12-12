@@ -92,7 +92,6 @@ export default async function HandoversPage({ params }: PageProps<"/app/[orgSlug
           zeroNote={t("noOpenIssues")}
           href="#open-issues"
           linkLabel={t("hero.link")}
-          className="max-w-xl"
         />
       ) : null}
 

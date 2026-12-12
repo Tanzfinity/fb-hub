@@ -125,7 +125,6 @@ export default async function StockPage({
           zeroNote={t("hero.none")}
           href={href({ view: "low" })}
           linkLabel={t("hero.link")}
-          className="max-w-xl"
         />
       ) : null}
 

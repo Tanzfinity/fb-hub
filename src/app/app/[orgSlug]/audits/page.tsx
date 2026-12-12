@@ -108,7 +108,6 @@ export default async function AuditsPage({
         zeroNote={t("hero.none")}
         href="#due"
         linkLabel={t("hero.link")}
-        className="max-w-xl"
       />
 
       <div className="grid gap-6 lg:grid-cols-2">

@@ -139,7 +139,6 @@ export default async function TemperaturesPage({
           linkLabel={
             unchecked.firstId ? t("temperatures.hero.link") : t("temperatures.hero.linkRecent")
           }
-          className="max-w-xl"
         />
       ) : null}
 

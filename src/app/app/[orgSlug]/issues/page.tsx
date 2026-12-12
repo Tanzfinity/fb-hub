@@ -111,7 +111,6 @@ export default async function IssuesPage({
           zeroNote={t("hero.none")}
           href={hero.firstUrgent ? `${base}/${hero.firstUrgent.id}` : "#issue-list"}
           linkLabel={hero.firstUrgent ? t("hero.linkCritical") : t("hero.linkList")}
-          className="max-w-xl"
         />
       ) : null}
       {issuesError ? <Alert tone="warning">{t("loadFailed")}</Alert> : null}

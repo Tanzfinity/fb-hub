@@ -278,7 +278,6 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
           zeroNote={checkSum.total ? t("hero.allDone") : t("hero.noneDue")}
           href={`${base}/checklists`}
           linkLabel={t("hero.link")}
-          className="max-w-xl"
         />
       ) : null}
 

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Link from "@/components/ui/link";
 import { cn } from "@/lib/utils";
 
@@ -15,16 +15,17 @@ export type HeroCardProps = {
   /** The window the figure covers ("Today", "This week"), as a small pill. */
   period?: string;
   href: string;
-  /** Accessible name for the arrow link, e.g. "Open the Action Centre". */
+  /** The words on the button, e.g. "Open the Action Centre". */
   linkLabel: string;
   className?: string;
 };
 
 /**
- * The one turquoise card on a page: its single most important number, with a
- * round arrow link sitting in a notch cut from the top-right corner. The notch
- * is a mask (`.hero-notch`), so whatever is behind the card shows through.
- * Text on turquoise is always the dark ink.
+ * The one blue headline card on a page: its single most important number, the title,
+ * a note and a white button to the place that acts on it. It sizes itself to the space
+ * it is given (a container query, not the screen): across a wide space it is one compact
+ * band (figure and title, note, button), and when narrow, or one of several cards in a
+ * `HeroRow`, it stacks. Text on the blue is always `--hero-foreground`.
  */
 export function HeroCard({
   title,
@@ -39,51 +40,62 @@ export function HeroCard({
   className,
 }: HeroCardProps) {
   const zero = value === 0 || value === "0";
+  const shownNote = zero && zeroNote ? zeroNote : note;
   return (
-    <div className={cn("relative min-w-0", className)}>
-      <div className="hero-notch bg-hero text-hero-foreground flex h-full min-h-44 flex-col justify-between gap-5 rounded-[20px] p-5 sm:p-6">
-        <div className="flex items-center gap-2 pr-14">
-          <h2 className="text-[15px] leading-snug font-semibold">{title}</h2>
-          {period ? (
-            <span className="bg-hero-foreground/10 rounded-full px-2.5 py-0.5 text-xs font-semibold">
-              {period}
-            </span>
-          ) : null}
-        </div>
-        <div>
-          <p className="flex items-baseline gap-2 leading-none">
-            <span className="text-[40px] font-semibold tracking-[-0.03em] tabular-nums sm:text-[52px]">
+    <div className={cn("@container min-w-0", className)}>
+      <div
+        data-hero-card
+        className="bg-hero text-hero-foreground flex h-full flex-col gap-4 rounded-[20px] p-5 sm:px-6 @3xl:flex-row @3xl:items-center @3xl:gap-6 @3xl:py-4"
+      >
+        <div className="flex min-w-0 items-center gap-4">
+          <p className="flex shrink-0 items-baseline gap-1.5 leading-none">
+            <span className="text-[40px] font-bold tracking-[-0.03em] tabular-nums @3xl:text-[44px]">
               {value}
             </span>
             {unit ? <span className="text-base font-semibold opacity-80">{unit}</span> : null}
           </p>
-          {pill || note || (zero && zeroNote) ? (
-            <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] leading-snug">
-              {pill ? (
-                <span
-                  className={cn(
-                    "rounded-full px-2.5 py-0.5 font-semibold",
-                    pill.tone === "danger"
-                      ? "bg-danger-solid text-danger-solid-foreground"
-                      : "bg-ink text-ink-foreground",
-                  )}
-                >
-                  {pill.label}
-                </span>
-              ) : null}
-              {zero && zeroNote ? <span>{zeroNote}</span> : note ? <span>{note}</span> : null}
-            </p>
-          ) : null}
+          <div className="flex min-w-0 flex-col items-start gap-1">
+            <h2 className="text-[16px] leading-snug font-bold">{title}</h2>
+            {period ? (
+              <span className="bg-hero-foreground/15 rounded-full px-2.5 py-0.5 text-xs font-semibold">
+                {period}
+              </span>
+            ) : null}
+          </div>
         </div>
+        <span aria-hidden className="bg-hero-foreground/25 hidden w-px self-stretch @3xl:block" />
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-[14px] leading-snug">
+          {pill ? (
+            <span
+              className={cn(
+                "rounded-full px-2.5 py-0.5 text-[13px] font-semibold",
+                pill.tone === "danger"
+                  ? "bg-danger-solid text-danger-solid-foreground"
+                  : "bg-ink text-ink-foreground",
+              )}
+            >
+              {pill.label}
+            </span>
+          ) : null}
+          {shownNote ? <span>{shownNote}</span> : null}
+        </div>
+        <Link
+          href={href}
+          className="bg-surface text-accent-text hover:bg-surface-muted inline-flex min-h-11 shrink-0 items-center gap-1.5 self-start rounded-full px-5 text-sm font-bold shadow-sm @3xl:self-auto"
+        >
+          {linkLabel}
+          <ArrowRight className="size-4" aria-hidden />
+        </Link>
       </div>
-      <Link
-        href={href}
-        aria-label={linkLabel}
-        title={linkLabel}
-        className="bg-surface text-foreground hover:bg-surface-muted absolute top-0.5 right-0.5 flex size-11 items-center justify-center rounded-full shadow-sm"
-      >
-        <ArrowUpRight className="size-5" aria-hidden />
-      </Link>
+    </div>
+  );
+}
+
+/** Several headline cards side by side from 768 px (each stacks in its column); one column on phones. */
+export function HeroRow({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div className={cn("grid gap-4 md:grid-cols-[repeat(auto-fit,minmax(18rem,1fr))]", className)}>
+      {children}
     </div>
   );
 }
