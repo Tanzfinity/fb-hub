@@ -4,9 +4,9 @@ This is how Taventra Hub looked on 12/12/2026, before the header-menu redesign (
 
 ## How to get it back
 
-- The code is saved as git tag `crystal-design-backup-2026-12-12` (commit `7496de3`).
-- To look at it: `git checkout crystal-design-backup-2026-12-12`, then build and start as usual.
-- To return to it later, start a new branch from the tag. Database changes made after this date stay, so check the migration log in `docs/DATABASE_SCHEMA.md` first.
+- The code is commit `7496de3` (full id `7496de3dc9d2109660d49f93f4c2bb0e1ac77ab5` on `claude/fb-hub-product-spec-21oa66`), which stays in both branches' history. A tag `crystal-design-backup-2026-12-12` exists only in the session that made it: this environment cannot push tags.
+- To look at it: `git checkout 7496de3`, then build and start as usual.
+- To return to it later, start a new branch from that commit. Database changes made after this date stay, so check the migration log in `docs/DATABASE_SCHEMA.md` first.
 
 ## What it looks like
 
