@@ -127,12 +127,10 @@ export function OverviewGrid({
     // 1024. Then the cards that are not on the board.
     <div className="relative isolate flex flex-col gap-5 md:gap-6">
       {/* FINAL-dashboard board: the greeting card beside the Manager Assistant from 1280 px. */}
-      {pair(
-        slot("head"),
-        slot("assistant"),
-        "xl:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)]",
-        "md:gap-6",
-      )}
+      {/* Board APP1: the hero holds the greeting, the Manager Assistant's summary and buttons
+          and "Coming up today"; the Manager Assistant card shows on phones only. */}
+      {slot("head").map((c) => place(c))}
+      {slot("assistant").map((c) => place(c, "md:hidden"))}
       {areas}
       {pair(
         slot("kpi-main"),

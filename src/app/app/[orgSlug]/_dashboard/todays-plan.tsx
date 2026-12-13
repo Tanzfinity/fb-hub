@@ -3,6 +3,7 @@ import { ArrowRight, Check, ClipboardCheck, UsersRound, UtensilsCrossed } from "
 import Link from "@/components/ui/link";
 import { Card } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
+import { SeeMoreLink } from "@/components/ui/see-more-link";
 import { cn } from "@/lib/utils";
 import type { DashCtx } from "./registry";
 import { loadChecksToday, loadEventsToday, loadShiftsToday } from "./data";
@@ -10,10 +11,8 @@ import { gates } from "./gates";
 import { todaysPlan, type PlanItem } from "./plan";
 import { CALENDAR_ANCHOR } from "./format";
 
-/** At most this many rows; the rest are counted. */
-const MAX_ROWS = 6;
-/** Rows on phones, where the Overview stays short (approved 12/12/2026). */
-const PHONE_ROWS = 3;
+/** At most this many rows; "See more (n)" opens Today for the rest (landing style, 13/12/2026). */
+const MAX_ROWS = 3;
 
 const ICON = { check: ClipboardCheck, event: UtensilsCrossed, shifts: UsersRound } as const;
 
@@ -84,14 +83,10 @@ export async function TodaysPlanCard({ ctx }: { ctx: DashCtx }) {
         <p className="text-muted-foreground py-6 text-sm">{t("empty")}</p>
       ) : (
         <ul aria-label={t("label")} className="mt-1 flex flex-col">
-          {shown.map((i, index) => {
+          {shown.map((i) => {
             const Icon = ICON[i.kind];
             return (
-              <li
-                key={i.key}
-                data-plan={i.kind}
-                className={cn("min-w-0", index >= PHONE_ROWS && "max-md:hidden")}
-              >
+              <li key={i.key} data-plan={i.kind} className="min-w-0">
                 <Link
                   href={i.href}
                   className={cn(
@@ -127,16 +122,7 @@ export async function TodaysPlanCard({ ctx }: { ctx: DashCtx }) {
           })}
         </ul>
       )}
-      {items.length > PHONE_ROWS ? (
-        <p className="text-muted-foreground pt-1 text-sm md:hidden">
-          {t("more", { count: items.length - PHONE_ROWS })}
-        </p>
-      ) : null}
-      {items.length > MAX_ROWS ? (
-        <p className="text-muted-foreground pt-1 text-sm max-md:hidden">
-          {t("more", { count: items.length - MAX_ROWS })}
-        </p>
-      ) : null}
+      <SeeMoreLink href={`${base}/today`} total={items.length} shown={shown.length} />
     </Card>
   );
 }

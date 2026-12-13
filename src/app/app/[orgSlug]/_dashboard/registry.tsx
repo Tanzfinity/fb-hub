@@ -25,6 +25,11 @@ export type DashCtx = {
   month: string;
   /** Other query parameters to keep on the calendar's month links. */
   query: Record<string, string>;
+  /**
+   * The Manager Assistant card is on the person's layout, so from 768 px its summary and buttons
+   * are drawn in the hero (board APP1) and the card itself on phones only.
+   */
+  heroAssistant?: boolean;
 };
 
 export type DashCard = {

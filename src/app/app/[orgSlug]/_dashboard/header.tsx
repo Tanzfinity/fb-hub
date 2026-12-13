@@ -1,6 +1,8 @@
 import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
-import { LayoutGrid } from "lucide-react";
+import { ArrowRight, LayoutGrid, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { AiLabel } from "@/components/assistant/ai-label";
 import Link from "@/components/ui/link";
 import {
   HEADER_BACKGROUNDS,
@@ -20,6 +22,8 @@ import type { DashCtx } from "./registry";
 import { gates } from "./gates";
 import { BackgroundPicker, type BackgroundPickerLabels } from "./background-picker";
 import { loadHeaderBackground } from "./header-background";
+import { assistantSummary } from "./assistant-summary";
+import { ComingUpPanel } from "./coming-up";
 
 function dayPeriod(date: Date): "morning" | "afternoon" | "evening" {
   const hour = Number(
@@ -50,8 +54,8 @@ function phoneDate(date: Date): string {
  * saved to their account; only they see it. `loadHeaderBackground` falls back to the part 1
  * device cookie until they first save).
  *
- * From 768 px (FINAL-dashboard board, 12/12/2026): a pale blue greeting card (deep blue in dark
- * mode) with the day, date and property, beside the Manager Assistant card from 1280 px; the
+ * From 768 px (landing style, board APP1, owner 13/12/2026): one hero with the greeting, the
+ * Manager Assistant's summary and buttons and the clear-glass "Coming up today" panel; the
  * chosen scene shows faintly behind it.
  *
  * The dashboard settings link stays for people who could see it. The Ask Manager Assistant
@@ -91,7 +95,17 @@ export async function DashboardHeader({ ctx }: { ctx: DashCtx }) {
     ws,
     (await cookies()).get(HEADER_BACKGROUND_COOKIE)?.value,
   );
-  const [ta, labels] = await Promise.all([getTranslations("app"), headerLabels()]);
+  const [ta, labels, tac, tas, assistant] = await Promise.all([
+    getTranslations("app"),
+    headerLabels(),
+    getTranslations("app.dashboard.assistantCard"),
+    getTranslations("assistant"),
+    // The Manager Assistant's summary and buttons join the hero when its card is on the layout.
+    ctx.heroAssistant ? assistantSummary(ctx) : null,
+  ]);
+  // Awaited here (not a nested async component) so the hero draws in one pass; its loaders are
+  // request-cached and shared with the Today's Plan card.
+  const comingUp = await ComingUpPanel({ ctx });
   const { current, properties } = ctx.scope;
   const picker = {
     current: background.selected,
@@ -151,18 +165,19 @@ export async function DashboardHeader({ ctx }: { ctx: DashCtx }) {
         />
       </div>
 
-      {/* FINAL-dashboard board (12/12/2026): a pale blue greeting card (deep blue in dark mode)
-          with the day, date and property, the greeting and its line, and the Change background
-          and dashboard settings buttons. The chosen scene stays as a faint picture behind it.
-          The picker's frosted button reads the sidebar colour; here that is the text colour. */}
+      {/* Landing style hero (board APP1, owner 13/12/2026): the white-to-mist hero with the day
+          and property as a small capital kicker, the greeting with its name in the gradient, the
+          Manager Assistant's summary and buttons (when that card is on the person's layout) and
+          the Practice mode line; Change background and the dashboard settings stay. On the right,
+          the clear-glass "Coming up today" panel. The chosen scene stays faintly behind. */}
       <div
         data-overview-hero
-        className="overview-greeting text-foreground relative isolate hidden h-full min-h-[190px] min-w-0 flex-col items-start justify-between gap-5 overflow-hidden rounded-[24px] px-8 py-7 [--sidebar-foreground:var(--foreground)] md:flex"
+        className="overview-hero shadow-card relative isolate hidden min-w-0 flex-col gap-6 overflow-hidden rounded-[24px] border border-(--card-edge) bg-(image:--hero-wash) px-8 py-8 [--sidebar-foreground:var(--foreground)] md:flex xl:flex-row xl:items-center xl:justify-between"
       >
         <div
           aria-hidden="true"
           data-header-background="wide"
-          className="pointer-events-none absolute inset-0 -z-10 hidden bg-cover bg-center md:block print:hidden"
+          className="pointer-events-none absolute inset-0 -z-10 hidden bg-cover bg-center opacity-10 md:block print:hidden"
           style={{
             backgroundImage: headerBackgroundImage(
               background.selected,
@@ -171,28 +186,64 @@ export async function DashboardHeader({ ctx }: { ctx: DashCtx }) {
             ),
           }}
         />
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <p data-overview-date className="text-primary text-sm font-semibold">
-            {phoneDate(now)}
-            {current ? ` · ${current.name}` : ""}
-          </p>
-          <h1 className="text-[30px] leading-tight font-bold tracking-[-0.025em] xl:text-[36px]">
-            {greeting}
-          </h1>
-          <p className="text-muted-foreground text-base">{t("greetingSub")}</p>
-        </div>
-        <div className="flex shrink-0 flex-wrap gap-2.5">
-          <BackgroundPicker {...picker} />
-          {settingsHref ? (
-            <Link
-              href={settingsHref}
-              className="glass-button text-foreground flex h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold"
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className="flex min-w-0 flex-col gap-2">
+            <p
+              data-overview-date
+              className="text-accent-text text-xs font-bold tracking-[0.12em] uppercase"
             >
-              <LayoutGrid aria-hidden className="size-[18px]" />
-              {t("settingsLink")}
-            </Link>
+              {phoneDate(now)}
+              {current ? ` · ${current.name}` : ""}
+            </p>
+            <h1 className="text-[34px] leading-[1.08] font-extrabold tracking-[-0.03em] break-words xl:text-[46px]">
+              {greeting.slice(0, greeting.lastIndexOf(" ") + 1)}
+              <span
+                data-gradient-word="true"
+                className="bg-(image:--gradient-word) bg-clip-text text-transparent forced-colors:text-[CanvasText]"
+              >
+                {greeting.slice(greeting.lastIndexOf(" ") + 1)}
+              </span>
+            </h1>
+            <p className="text-muted-foreground max-w-[36rem] text-base sm:text-[17px]">
+              {assistant ? assistant.sentences.join(" ") : t("greetingSub")}
+            </p>
+          </div>
+          {assistant ? (
+            <div className="flex flex-col gap-2.5">
+              <div className="flex flex-wrap items-center gap-2.5">
+                {assistant.briefing ? (
+                  <Button size="lg" asChild className="min-h-11">
+                    <Link href={`${base}/briefings`}>
+                      {tac("openBriefing")}
+                      <ArrowRight aria-hidden />
+                    </Link>
+                  </Button>
+                ) : null}
+                <Button variant="assistant" size="lg" asChild className="min-h-11">
+                  <Link href={`${base}/assistant`}>
+                    <Sparkles aria-hidden className="size-4!" />
+                    {assistant.briefing ? t("askAssistant") : tac("openAssistant")}
+                    <AiLabel label={tas("aiLabel")} />
+                  </Link>
+                </Button>
+              </div>
+              <p className="text-muted-foreground text-sm">{tac("practiceLine")}</p>
+            </div>
           ) : null}
+          <div className="flex flex-wrap gap-2.5">
+            <BackgroundPicker {...picker} />
+            {settingsHref ? (
+              <Link
+                href={settingsHref}
+                className="glass-button text-foreground flex h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold"
+              >
+                <LayoutGrid aria-hidden className="size-[18px]" />
+                {t("settingsLink")}
+              </Link>
+            ) : null}
+          </div>
         </div>
+        <div className="min-w-0 xl:w-[440px] xl:shrink-0">{comingUp}</div>
       </div>
     </>
   );

@@ -44,9 +44,11 @@ if (!out || !pwFile) {
   process.exit(1);
 }
 const password = readFileSync(pwFile, "utf8").trim();
-const routes = JSON.parse(readFileSync("scripts/visual/routes.json", "utf8")).filter(
-  (r) => r.auth && r.url.startsWith("/app/"),
-);
+const routes = JSON.parse(readFileSync("scripts/visual/routes.json", "utf8"))
+  .filter((r) => r.auth && r.url.startsWith("/app/"))
+  .filter(
+    (r) => !process.env.SNAPSHOT_ONLY || process.env.SNAPSHOT_ONLY.split(",").includes(r.url),
+  );
 
 const browser = await chromium.launch();
 const context = await browser.newContext({

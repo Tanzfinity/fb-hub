@@ -3,6 +3,7 @@ import Link from "@/components/ui/link";
 import { Card } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
 import { ListRow } from "@/components/ui/list-row";
+import { SeeMoreLink } from "@/components/ui/see-more-link";
 import { actionDetail, getActionItems } from "@/components/action-centre/action-list";
 import { actionIcon } from "@/components/action-centre/action-icons";
 import { nowMs } from "@/core/time";
@@ -30,6 +31,7 @@ export async function KeyPrioritiesCard({ ctx }: { ctx: DashCtx }) {
   const items = await getActionItems(ws);
   const summary = items ? actionSummary(items, scope.locationIds, nowMs()) : null;
   const top = summary?.open.slice(0, TOP) ?? [];
+  const actionsHref = `${base}/actions${scope.mode === "all" ? "?scope=all" : ""}`;
 
   return (
     <Card className="flex h-full min-w-0 flex-col px-5 pt-5 pb-2 sm:px-6">
@@ -38,7 +40,7 @@ export async function KeyPrioritiesCard({ ctx }: { ctx: DashCtx }) {
         {/* The count is the way into the Action Centre (as the old Needs you now card was). */}
         {/* Shown when the list cannot be read too ("Open the Action Centre"), as the old card was. */}
         <Link
-          href={`${base}/actions${scope.mode === "all" ? "?scope=all" : ""}`}
+          href={actionsHref}
           className="text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center text-sm underline-offset-2 hover:underline"
         >
           {t("count", { count: summary?.open.length ?? 0 })}
@@ -75,6 +77,9 @@ export async function KeyPrioritiesCard({ ctx }: { ctx: DashCtx }) {
           })}
         </ul>
       )}
+      {summary ? (
+        <SeeMoreLink href={actionsHref} total={summary.open.length} shown={top.length} />
+      ) : null}
     </Card>
   );
 }

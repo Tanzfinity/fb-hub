@@ -1361,24 +1361,6 @@ body:has(.brand-navy) {
   }
 }
 
-/* Overview greeting card (FINAL-dashboard board, 12/12/2026): a pale blue card in light mode and
-   a deep blue one in dark mode, from the primary and surface tokens. The person's chosen scene
-   stays as a faint picture behind it; the text sits on the wash, so contrast holds. */
-@layer components {
-  .overview-greeting {
-    background-image: linear-gradient(
-      160deg,
-      color-mix(in srgb, var(--primary) 16%, var(--surface)),
-      color-mix(in srgb, var(--primary) 7%, var(--surface))
-    );
-    border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--border));
-    box-shadow: var(--shadow-card, 0 1px 2px rgb(11 26 46 / 0.05));
-  }
-  .overview-greeting [data-header-background] {
-    opacity: 0.1;
-  }
-}
-
 /* Phone Overview (owner, 12/12/2026): the property picker sits in the greeting there, so the
    shell's property strip under the phone header is not shown on that page. */
 body:has([data-phone-overview]) [data-phone-context] {

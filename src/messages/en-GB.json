@@ -376,6 +376,14 @@
         "close": "Close",
         "failed": "This didn't save. Try again."
       },
+      "comingUp": {
+        "kicker": "Coming up today",
+        "title": "Your next steps",
+        "label": "Today's next timed items",
+        "checksDone": "Checks done",
+        "checksOf": "{done} of {total}",
+        "empty": "Nothing else timed for today."
+      },
       "assistantCard": {
         "title": "Manager Assistant",
         "summaryNeeds": "{count, plural, =0 {Nothing needs you right now.} one {# item needs you now.} other {# items need you now.}}",
@@ -384,7 +392,8 @@
         "offerAsk": "Ask about your records, plans and checks.",
         "fallback": "Ask about your records, or get today's full briefing.",
         "openBriefing": "Open Briefing",
-        "openAssistant": "Open Manager Assistant"
+        "openAssistant": "Open Manager Assistant",
+        "practiceLine": "Practice mode · You decide. Nothing is sent or changed without you."
       },
       "keyFigures": {
         "label": "Today's figures",
@@ -435,7 +444,6 @@
         "label": "Today's timed items",
         "viewCalendar": "View calendar",
         "empty": "Nothing timed for today.",
-        "more": "{count, plural, one {# more item today} other {# more items today}}",
         "done": "Done",
         "eventGuests": "({count, plural, one {# cover} other {# covers}})",
         "shiftsStart": "{count, plural, one {# shift starts} other {# shifts start}}",
@@ -558,6 +566,7 @@
       "areas": {
         "title": "Your areas",
         "hint": "Open an area to see its own dashboard",
+        "open": "Open dashboard",
         "line": "{label}: {value}",
         "noData": "No data",
         "unavailable": "Unavailable",

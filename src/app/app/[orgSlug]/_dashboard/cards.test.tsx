@@ -324,6 +324,8 @@ describe("KeyPrioritiesCard", () => {
     expect(html.match(/data-priority/g)).toHaveLength(3);
     for (const r of ["a", "b", "c"]) expect(html).toContain(`href="/app/x/tasks/${r}"`);
     expect(html).not.toContain("/app/x/tasks/d");
+    // Landing style: the short list ends with "See more (n)" into the Action Centre.
+    expect(html).toMatch(/<a[^>]*href="\/app\/x\/actions"[^>]*>See more \(1\)/);
   });
 
   it("marks each row with the board's blue left edge", async () => {
@@ -393,7 +395,7 @@ describe("TodaysPlanCard", () => {
     expect(html).toContain('href="#overview-calendar"');
   });
 
-  it("shows the next 3 on phones and says how many more there are", async () => {
+  it("shows the next 3 and links See more to Today", async () => {
     const check = (i: number) => ({
       template_id: `t${i}`,
       template_name: `Check ${i}`,
@@ -414,10 +416,9 @@ describe("TodaysPlanCard", () => {
       await TodaysPlanCard({ ctx: ctx(ws(["daily_operations", "rota"], ["rota.view"])) }),
     );
     const rows = [...html.matchAll(/<li[^>]*data-plan="check"[^>]*>/g)].map((m) => m[0]);
-    expect(rows).toHaveLength(5);
-    expect(rows.slice(0, 3).every((r) => !r.includes("max-md:hidden"))).toBe(true);
-    expect(rows.slice(3).every((r) => r.includes("max-md:hidden"))).toBe(true);
-    expect(html).toMatch(/<p class="[^"]*md:hidden[^"]*">[^<]*2 more/);
+    expect(rows).toHaveLength(3);
+    expect(html).toMatch(/<a[^>]*href="\/app\/x\/today"[^>]*>See more \(2\)/);
+    expect(html).not.toMatch(/2 more/);
     // The calendar link is marked so phones hide it when the calendar card is off there.
     expect(html).toMatch(/<a[^>]*data-calendar-link/);
   });
@@ -663,7 +664,30 @@ describe("NeedsYouNowList rows", () => {
 describe("DashboardHeader", () => {
   it("greets the person by first name on the desktop band and on the phone", async () => {
     const html = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
-    expect(html.match(/Good (morning|afternoon|evening), Priya\./g)).toHaveLength(2);
+    expect(html.match(/Good (morning|afternoon|evening), Priya\./g)).toHaveLength(1);
+    // The desktop hero draws the name in the gradient (board APP1).
+    expect(html).toMatch(
+      /Good (morning|afternoon|evening), <span data-gradient-word="true"[^>]*>Priya\.<\/span>/,
+    );
+  });
+
+  it("puts the Manager Assistant's summary, buttons and Practice line in the hero when its card is on the layout", async () => {
+    const html = renderToStaticMarkup(
+      await DashboardHeader({
+        ctx: { ...ctx(ws(["assistant"], ["assistant.ask"])), heroAssistant: true },
+      }),
+    );
+    const hero = html.slice(html.indexOf("data-overview-hero"));
+    expect(hero).toContain("/assistant");
+    expect(hero).toContain("Practice mode · You decide. Nothing is sent or changed without you.");
+    expect(hero).toMatch(/items need you now/);
+  });
+
+  it("shows the clear-glass Coming up today panel in the hero", async () => {
+    const html = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
+    const hero = html.slice(html.indexOf("data-overview-hero"));
+    expect(hero).toContain("Coming up today");
+    expect(hero).toContain("Your next steps");
   });
 
   it("on phones: a light greeting (no navy hero) with the day, date and property", async () => {

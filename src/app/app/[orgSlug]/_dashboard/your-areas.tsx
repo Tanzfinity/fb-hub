@@ -75,20 +75,30 @@ export function areaLines(figures: AreaFigure[], l: AreaLineLabels): string[] {
   });
 }
 
+const STRIPS = {
+  1: "before:bg-(image:--strip-1)",
+  2: "before:bg-(image:--strip-2)",
+  3: "before:bg-(image:--strip-3)",
+  4: "before:bg-(image:--strip-4)",
+} as const;
+
 /**
- * "Your areas" (approved FINAL-dashboard board, 12/12/2026): one card per header area the person
- * can see, each opening that area's dashboard. One calm blue accent; the area's own colour is
- * only the small disc by its icon. From 768 px; phones have the area tiles.
+ * "Your areas" (approved APP1 board, 13/12/2026): one feature card per header area the person
+ * can see, each a whole-card link to that area's dashboard. Top strips take the four landing
+ * gradients in turn; the area's own colour is only the small disc by its icon. From 768 px;
+ * phones have the area tiles.
  */
 export function YourAreasList({
   title,
   hint,
   noData,
+  open,
   areas,
 }: {
   title: string;
   hint: string;
   noData: string;
+  open: string;
   areas: AreaCardData[];
 }) {
   if (areas.length === 0) return null;
@@ -101,45 +111,56 @@ export function YourAreasList({
         {hint ? <p className="text-muted-foreground text-sm">{hint}</p> : null}
       </div>
       <ul className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        {areas.map((a) => (
-          <li key={a.key} className="min-w-0">
-            <Link
-              href={a.href}
-              data-area-card={a.key}
-              className="bg-surface border-border shadow-card hover:bg-surface-muted flex h-full min-h-[76px] items-center gap-3.5 rounded-[18px] border px-4 py-3 transition-colors"
-            >
-              <span className="bg-surface-muted relative flex size-10 shrink-0 items-center justify-center rounded-xl">
-                <NavIcon name={a.icon} className="text-foreground size-5" />
-                <span
-                  data-area-disc
-                  aria-hidden
-                  className="ring-surface absolute -top-0.5 -right-0.5 size-2.5 rounded-full ring-2"
-                  style={{ backgroundColor: HEADER_AREA_COLOURS[a.key].disc }}
-                />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[15px] font-semibold">{a.label}</span>
-                {a.lines.length === 0 ? (
-                  <span className="text-muted-foreground block truncate text-sm">{noData}</span>
-                ) : (
-                  a.lines.map((line, i) => (
+        {areas.map((a, i) => {
+          const strip = ((i % 4) + 1) as keyof typeof STRIPS;
+          return (
+            <li key={a.key} className="min-w-0">
+              <Link
+                href={a.href}
+                data-area-card={a.key}
+                data-strip={strip}
+                className={`bg-surface shadow-card hover:bg-mist relative flex h-full flex-col gap-3 overflow-hidden rounded-[20px] border border-(--card-edge) px-5 pt-6 pb-4 transition-colors before:absolute before:inset-x-0 before:top-0 before:h-[5px] before:content-[''] ${STRIPS[strip]}`}
+              >
+                <span className="flex items-center gap-3">
+                  <span className="relative inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-(image:--icon-disc) text-white">
+                    <NavIcon name={a.icon} className="size-5" />
                     <span
-                      key={i}
-                      className={
-                        i === 0
-                          ? "text-primary block truncate text-sm font-semibold"
-                          : "text-muted-foreground block truncate text-[13px]"
-                      }
-                    >
-                      {line}
-                    </span>
-                  ))
-                )}
-              </span>
-              <ArrowRight aria-hidden className="text-muted-foreground size-[18px] shrink-0" />
-            </Link>
-          </li>
-        ))}
+                      data-area-disc
+                      aria-hidden
+                      className="ring-surface absolute -top-0.5 -right-0.5 size-2.5 rounded-full ring-2"
+                      style={{ backgroundColor: HEADER_AREA_COLOURS[a.key].disc }}
+                    />
+                  </span>
+                  <span className="min-w-0 truncate bg-(image:--gradient-word) bg-clip-text text-[17px] font-extrabold text-transparent">
+                    {a.label}
+                  </span>
+                </span>
+                <span className="min-w-0 flex-1">
+                  {a.lines.length === 0 ? (
+                    <span className="text-muted-foreground block truncate text-sm">{noData}</span>
+                  ) : (
+                    a.lines.map((line, n) => (
+                      <span
+                        key={n}
+                        className={
+                          n === 0
+                            ? "text-foreground block truncate text-sm font-semibold"
+                            : "text-muted-foreground block truncate text-[13px]"
+                        }
+                      >
+                        {line}
+                      </span>
+                    ))
+                  )}
+                </span>
+                <span className="text-cta inline-flex items-center gap-1.5 text-sm font-bold">
+                  {open}
+                  <ArrowRight aria-hidden className="size-4" />
+                </span>
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
@@ -183,5 +204,13 @@ export async function YourAreas({ ctx }: { ctx: DashCtx }) {
       lineLabels,
     ),
   }));
-  return <YourAreasList title={t("title")} hint={t("hint")} noData={t("noData")} areas={cards} />;
+  return (
+    <YourAreasList
+      title={t("title")}
+      hint={t("hint")}
+      noData={t("noData")}
+      open={t("open")}
+      areas={cards}
+    />
+  );
 }

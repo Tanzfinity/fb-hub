@@ -75,6 +75,7 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
   const header = allowed.filter((c) => c.key === "header");
   const custom = allowed.filter((c) => c.key !== "header");
   const shown = layoutFor(custom, template, pref);
+  ctx.heroAssistant = shown.some((c) => c.key === "assistant");
   const phoneOrder = phoneOrderFor(
     shown.map((c) => c.key),
     template,

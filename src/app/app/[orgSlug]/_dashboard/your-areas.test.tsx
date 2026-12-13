@@ -38,6 +38,7 @@ describe("YourAreasList", () => {
         title="Your areas"
         hint="Open an area to see its own dashboard"
         noData="No data"
+        open="Open dashboard"
         areas={[
           card({}),
           card({ key: "people", label: "People", href: "/app/x/areas/people", icon: "people" }),
@@ -52,12 +53,40 @@ describe("YourAreasList", () => {
 
   it("uses one calm blue accent; an area colour appears only as a disc", () => {
     const html = renderToStaticMarkup(
-      <YourAreasList title="Your areas" hint="" noData="No data" areas={[card({})]} />,
+      <YourAreasList
+        title="Your areas"
+        hint=""
+        noData="No data"
+        open="Open dashboard"
+        areas={[card({})]}
+      />,
     );
     const colour = HEADER_AREA_COLOURS.operations.disc;
     expect(html.split(colour)).toHaveLength(2);
     expect(html).toMatch(new RegExp(`data-area-disc[^>]*${colour}`));
-    expect(html).toContain("text-primary");
+  });
+
+  it("draws each area as a feature card: strips 1–4 in turn, gradient icon disc and title, Open dashboard", () => {
+    const keys = ["briefing", "operations", "fnb", "people", "safety"] as const;
+    const html = renderToStaticMarkup(
+      <YourAreasList
+        title="Your areas"
+        hint=""
+        noData="No data"
+        open="Open dashboard"
+        areas={keys.map((key) => card({ key, label: key, href: `/app/x/areas/${key}` }))}
+      />,
+    );
+    expect([...html.matchAll(/data-strip="(\d)"/g)].map((m) => m[1])).toEqual([
+      "1",
+      "2",
+      "3",
+      "4",
+      "1",
+    ]);
+    expect(html).toContain("bg-(image:--icon-disc)");
+    expect(html).toContain("bg-(image:--gradient-word)");
+    expect(html.match(/Open dashboard/g)).toHaveLength(5);
   });
 
   it("an area with no figures says No data", () => {
@@ -66,6 +95,7 @@ describe("YourAreasList", () => {
         title="Your areas"
         hint=""
         noData="No data"
+        open="Open dashboard"
         areas={[card({ key: "briefing", label: "Briefing", lines: [] })]}
       />,
     );
@@ -74,14 +104,22 @@ describe("YourAreasList", () => {
 
   it("is hidden on phones, which have the area tiles", () => {
     const html = renderToStaticMarkup(
-      <YourAreasList title="Your areas" hint="" noData="No data" areas={[card({})]} />,
+      <YourAreasList
+        title="Your areas"
+        hint=""
+        noData="No data"
+        open="Open dashboard"
+        areas={[card({})]}
+      />,
     );
     expect(html).toMatch(/^<section[^>]*max-md:hidden/);
   });
 
   it("draws nothing when the person can see no area", () => {
     expect(
-      renderToStaticMarkup(<YourAreasList title="t" hint="" noData="No data" areas={[]} />),
+      renderToStaticMarkup(
+        <YourAreasList title="t" hint="" noData="No data" open="Open dashboard" areas={[]} />,
+      ),
     ).toBe("");
   });
 });

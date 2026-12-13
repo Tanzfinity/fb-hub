@@ -4,17 +4,14 @@ import Link from "@/components/ui/link";
 import { Button } from "@/components/ui/button";
 import { AiLabel } from "@/components/assistant/ai-label";
 import { AI_SURFACE, AssistantMark, AssistantWaves } from "@/components/assistant/assistant-panel";
-import { getActionItems } from "@/components/action-centre/action-list";
-import { nowMs } from "@/core/time";
 import { cn } from "@/lib/utils";
 import type { DashCtx } from "./registry";
-import { loadApprovals } from "./data";
-import { gates } from "./gates";
-import { actionSummary } from "./shape";
+import { assistantSummary } from "./assistant-summary";
 
 /**
  * The Manager Assistant card (approved boards, 08/12/2026), shown when the Assistant is in the
- * person's menu. The assistant surface (soft mint, gradient edge) with the board's waves, the
+ * person's menu. From 768 px its summary and buttons sit in the Overview hero (board APP1), so
+ * this card is drawn on phones only. The assistant surface (soft mint, gradient edge) with the board's waves, the
  * spark, the AI chip and the Practice mode label. Its summary is built from real counts the
  * overview already loads (the Needs you now items, and approvals for people who approve; both
  * request-cached). "Open Briefing" goes to Briefings when the person has that page, beside the
@@ -22,25 +19,12 @@ import { actionSummary } from "./shape";
  * is a later stage (recorded deviation).
  */
 export async function ManagerAssistantCard({ ctx }: { ctx: DashCtx }) {
-  const { ws, scope } = ctx;
+  const { ws } = ctx;
   const t = await getTranslations("app.dashboard.assistantCard");
   const td = await getTranslations("app.dashboard");
   const ta = await getTranslations("assistant");
   const base = `/app/${ws.organisation.slug}`;
-  const [items, approvals] = await Promise.all([getActionItems(ws), loadApprovals(ws)]);
-  const briefing = gates.briefings(ws);
-
-  const sentences: string[] = [];
-  if (items) {
-    sentences.push(
-      t("summaryNeeds", { count: actionSummary(items, scope.locationIds, nowMs()).open.length }),
-    );
-    if (approvals.data !== null) sentences.push(t("summaryApprovals", { count: approvals.data }));
-    sentences.push(briefing ? t("offerBriefing") : t("offerAsk"));
-  } else {
-    // Only people with the Briefings page are offered a briefing.
-    sentences.push(briefing ? t("fallback") : t("offerAsk"));
-  }
+  const { sentences, briefing } = await assistantSummary(ctx);
 
   const ask = (
     <Button variant="assistant" asChild className="min-h-11">
