@@ -1,0 +1,89 @@
+.root {
+  position: relative;
+  margin-top: 40px;
+}
+.controls {
+  position: absolute;
+  top: -92px;
+  right: 0;
+  display: none;
+  gap: 12px;
+}
+.round,
+.pause {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--lp-line);
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: var(--lp-shadow-white);
+  color: var(--lp-blue);
+  cursor: pointer;
+}
+.round:focus-visible,
+.pause:focus-visible,
+.dot:focus-visible {
+  outline: 3px solid var(--lp-blue);
+  outline-offset: 2px;
+}
+.row {
+  display: grid;
+  grid-auto-columns: min(85%, 394px);
+  grid-auto-flow: column;
+  gap: 20px;
+  margin: 0;
+  padding: 4px 0 24px;
+  overflow-x: auto;
+  list-style: none;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 0;
+  scrollbar-width: none;
+}
+.row::-webkit-scrollbar {
+  display: none;
+}
+.slide {
+  scroll-snap-align: start;
+}
+.dotsBar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+.dots {
+  display: flex;
+  gap: 2px;
+}
+.dot {
+  position: relative;
+  width: 28px;
+  height: 44px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.dot::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: #b3d9f2;
+  content: "";
+  transform: translate(-50%, -50%);
+}
+.dot[aria-current="true"]::after {
+  width: 24px;
+  background: var(--lp-blue);
+}
+@media (min-width: 768px) {
+  .controls {
+    display: flex;
+  }
+}

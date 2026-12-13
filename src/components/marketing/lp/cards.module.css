@@ -1,0 +1,173 @@
+/* App cards (drawn like Taventra screens) and the slideshow feature cards. */
+.appCard {
+  width: 212px;
+  padding: 12px 14px;
+  border: 1px solid var(--lp-line);
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: var(--lp-shadow-card);
+  color: var(--lp-ink);
+  font-size: 0.75rem;
+}
+.appTitle {
+  margin: 0 0 6px;
+  color: var(--lp-navy);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.person,
+.row {
+  display: flex;
+  min-height: 28px;
+  align-items: center;
+  gap: 8px;
+}
+.row {
+  justify-content: space-between;
+  border-top: 1px solid #e3eef7;
+}
+.row:first-of-type {
+  border-top: 0;
+}
+.avatar {
+  display: inline-flex;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: #ffffff;
+  font-size: 0.5625rem;
+  font-weight: 700;
+}
+.personName {
+  flex: 1;
+}
+.value {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--lp-navy);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ok {
+  color: var(--success);
+  font-weight: 700;
+}
+.okIcon,
+.warnIcon {
+  display: inline-flex;
+  width: 15px;
+  height: 15px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: #ffffff;
+  font-size: 0.625rem;
+  font-weight: 800;
+}
+.okIcon {
+  background: #1a9a5a;
+}
+.warnIcon {
+  background: #e3a008;
+}
+.bar {
+  display: grid;
+  gap: 4px;
+  margin-top: 6px;
+}
+.barLabel {
+  color: var(--lp-muted);
+}
+.track {
+  display: block;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #d3e9f8;
+}
+.fillTeal,
+.fillBlue {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+.fillTeal {
+  background: var(--lp-teal);
+}
+.fillBlue {
+  background: var(--lp-blue);
+}
+
+.feature {
+  position: relative;
+  height: 520px;
+  overflow: hidden;
+  border: 1px solid var(--lp-line);
+  border-top: 0;
+  border-radius: 6px 6px 18px 18px;
+  background: linear-gradient(180deg, var(--lp-mist), #e2f0fa);
+}
+.feature::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 5px;
+  background: linear-gradient(90deg, #a78bdb, var(--lp-blue));
+  content: "";
+}
+.feature[data-accent="1"]::before {
+  background: linear-gradient(90deg, var(--lp-blue), var(--lp-teal));
+}
+.feature[data-accent="2"]::before {
+  background: linear-gradient(90deg, var(--lp-teal), #2fd3c0);
+}
+.feature[data-accent="3"]::before {
+  background: linear-gradient(90deg, #2fd3c0, var(--lp-blue));
+}
+.featureTitle {
+  position: relative;
+  margin: 0;
+  padding: 30px 24px 0;
+  color: var(--lp-blue);
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+.photo {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 78%;
+  max-height: 86%;
+  object-fit: contain;
+  object-position: bottom right;
+}
+.featureCards {
+  position: absolute;
+  inset: 86px 16px 24px 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.feature[data-photo="no"] .featureCards {
+  justify-content: flex-start;
+  gap: 24px;
+}
+.feature[data-photo="no"] .appCard {
+  width: min(100%, 300px);
+}
+.float {
+  position: relative;
+}
+.av0 {
+  background: var(--dept-violet);
+}
+.av1 {
+  background: var(--dept-blue);
+}
+.av2 {
+  background: var(--dept-red);
+}
