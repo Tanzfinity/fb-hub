@@ -30,4 +30,9 @@ describe("SeeMoreLink", () => {
     expect(html).toMatch(/<a [^>]*class="[^"]*\bmin-h-11\b/);
     expect(html).toMatch(/<a [^>]*class="[^"]*\btext-accent-text\b/);
   });
+
+  it("takes extra classes, so a list can show one count on phones and another from 768 px", () => {
+    const html = render(<SeeMoreLink href="/a" total={5} shown={2} className="md:hidden" />);
+    expect(html).toMatch(/<a [^>]*class="[^"]*\bmd:hidden\b/);
+  });
 });

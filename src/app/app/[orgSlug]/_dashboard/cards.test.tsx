@@ -319,13 +319,19 @@ describe("KeyPrioritiesCard", () => {
       ["a", "b", "c", "d"].map((r, i) => ({ ...item(r, i === 0 ? 1 : 3), link: `/tasks/${r}` })),
     );
     const html = renderToStaticMarkup(await KeyPrioritiesCard({ ctx: ctx(ws([], [])) }));
-    expect(html).toMatch(/<h2[^>]*>Key Priorities<\/h2>/);
+    expect(html).toMatch(/<span class="max-md:hidden">Key Priorities<\/span>/);
     expect(html).toMatch(/<a[^>]*href="\/app\/x\/actions"[^>]*>4 actions need your attention<\/a>/);
     expect(html.match(/data-priority/g)).toHaveLength(3);
     for (const r of ["a", "b", "c"]) expect(html).toContain(`href="/app/x/tasks/${r}"`);
     expect(html).not.toContain("/app/x/tasks/d");
     // Landing style: the short list ends with "See more (n)" into the Action Centre.
-    expect(html).toMatch(/<a[^>]*href="\/app\/x\/actions"[^>]*>See more \(1\)/);
+    expect(html).toMatch(/<a class="[^"]*\smax-md:hidden" href="\/app\/x\/actions">See more \(1\)/);
+    // Phones (board APP5): "Needs you", two rows, and See more counts the rest.
+    expect(html).toMatch(/<a class="[^"]*\smd:hidden" href="\/app\/x\/actions">See more \(2\)/);
+    const rows = [...html.matchAll(/<li[^>]*data-priority[^>]*>/g)].map((m) => m[0]);
+    expect(rows.slice(0, 2).every((r) => !r.includes("max-md:hidden"))).toBe(true);
+    expect(rows[2]).toContain("max-md:hidden");
+    expect(html).toMatch(/<span class="md:hidden">Needs you<\/span>/);
   });
 
   it("marks each row with the board's blue left edge", async () => {
@@ -417,7 +423,9 @@ describe("TodaysPlanCard", () => {
     );
     const rows = [...html.matchAll(/<li[^>]*data-plan="check"[^>]*>/g)].map((m) => m[0]);
     expect(rows).toHaveLength(3);
-    expect(html).toMatch(/<a[^>]*href="\/app\/x\/today"[^>]*>See more \(2\)/);
+    expect(rows[2]).toContain("max-md:hidden");
+    expect(html).toMatch(/<a class="[^"]*\smax-md:hidden" href="\/app\/x\/today">See more \(2\)/);
+    expect(html).toMatch(/<a class="[^"]*\smd:hidden" href="\/app\/x\/today">See more \(3\)/);
     expect(html).not.toMatch(/2 more/);
     // The calendar link is marked so phones hide it when the calendar card is off there.
     expect(html).toMatch(/<a[^>]*data-calendar-link/);

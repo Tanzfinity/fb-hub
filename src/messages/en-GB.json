@@ -435,6 +435,7 @@
       },
       "priorities": {
         "title": "Key Priorities",
+        "phoneTitle": "Needs you",
         "count": "{count, plural, =0 {Open the Action Centre} one {# action needs your attention} other {# actions need your attention}}",
         "empty": "Nothing needs your attention right now.",
         "label": "Top priorities"

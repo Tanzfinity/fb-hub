@@ -13,6 +13,8 @@ import { CALENDAR_ANCHOR } from "./format";
 
 /** At most this many rows; "See more (n)" opens Today for the rest (landing style, 13/12/2026). */
 const MAX_ROWS = 3;
+/** Rows on phones (board APP5). */
+const PHONE_ROWS = 2;
 
 const ICON = { check: ClipboardCheck, event: UtensilsCrossed, shifts: UsersRound } as const;
 
@@ -83,10 +85,14 @@ export async function TodaysPlanCard({ ctx }: { ctx: DashCtx }) {
         <p className="text-muted-foreground py-6 text-sm">{t("empty")}</p>
       ) : (
         <ul aria-label={t("label")} className="mt-1 flex flex-col">
-          {shown.map((i) => {
+          {shown.map((i, n) => {
             const Icon = ICON[i.kind];
             return (
-              <li key={i.key} data-plan={i.kind} className="min-w-0">
+              <li
+                key={i.key}
+                data-plan={i.kind}
+                className={cn("min-w-0", n >= PHONE_ROWS && "max-md:hidden")}
+              >
                 <Link
                   href={i.href}
                   className={cn(
@@ -122,7 +128,18 @@ export async function TodaysPlanCard({ ctx }: { ctx: DashCtx }) {
           })}
         </ul>
       )}
-      <SeeMoreLink href={`${base}/today`} total={items.length} shown={shown.length} />
+      <SeeMoreLink
+        href={`${base}/today`}
+        total={items.length}
+        shown={Math.min(shown.length, PHONE_ROWS)}
+        className="md:hidden"
+      />
+      <SeeMoreLink
+        href={`${base}/today`}
+        total={items.length}
+        shown={shown.length}
+        className="max-md:hidden"
+      />
     </Card>
   );
 }

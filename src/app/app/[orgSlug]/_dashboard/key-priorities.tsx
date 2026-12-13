@@ -10,8 +10,9 @@ import { nowMs } from "@/core/time";
 import type { DashCtx } from "./registry";
 import { actionSummary } from "./shape";
 
-/** How many items the card shows (the board's three). */
+/** How many items the card shows (the board's three; two on phones, board APP5). */
 const TOP = 3;
+const PHONE_TOP = 2;
 /** Critical red, important amber, the rest neutral (the board's three row tones). */
 const TONE = { 1: "danger", 2: "warning", 3: "neutral" } as const;
 /** The priority word as a pill, so the row tone is never the only signal (Critical is solid red). */
@@ -36,7 +37,10 @@ export async function KeyPrioritiesCard({ ctx }: { ctx: DashCtx }) {
   return (
     <Card className="flex h-full min-w-0 flex-col px-5 pt-5 pb-2 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-x-3">
-        <h2 className="text-lg leading-6 font-semibold tracking-tight sm:text-xl">{t("title")}</h2>
+        <h2 className="text-lg leading-6 font-semibold tracking-tight sm:text-xl">
+          <span className="md:hidden">{t("phoneTitle")}</span>
+          <span className="max-md:hidden">{t("title")}</span>
+        </h2>
         {/* The count is the way into the Action Centre (as the old Needs you now card was). */}
         {/* Shown when the list cannot be read too ("Open the Action Centre"), as the old card was. */}
         <Link
@@ -54,14 +58,14 @@ export async function KeyPrioritiesCard({ ctx }: { ctx: DashCtx }) {
         <p className="text-muted-foreground py-6 text-sm">{t("empty")}</p>
       ) : (
         <ul aria-label={t("label")} className="divide-border mt-1 flex flex-col divide-y">
-          {top.map((i) => {
+          {top.map((i, n) => {
             const severity = ([1, 2, 3].includes(i.severity) ? i.severity : 3) as 1 | 2 | 3;
             const detail = actionDetail(i, ta);
             return (
               <li
                 key={`${i.kind}-${i.ref_id}`}
                 data-priority
-                className="before:bg-primary relative pl-3 before:absolute before:top-3 before:bottom-3 before:left-0 before:w-[3px] before:rounded-full"
+                className={`${n >= PHONE_TOP ? "max-md:hidden" : ""}before:bg-primary relative pl-3 before:absolute before:top-3 before:bottom-3 before:left-0 before:w-[3px] before:rounded-full`}
               >
                 <ListRow
                   href={`${base}${i.link}`}
@@ -78,7 +82,20 @@ export async function KeyPrioritiesCard({ ctx }: { ctx: DashCtx }) {
         </ul>
       )}
       {summary ? (
-        <SeeMoreLink href={actionsHref} total={summary.open.length} shown={top.length} />
+        <>
+          <SeeMoreLink
+            href={actionsHref}
+            total={summary.open.length}
+            shown={Math.min(top.length, PHONE_TOP)}
+            className="md:hidden"
+          />
+          <SeeMoreLink
+            href={actionsHref}
+            total={summary.open.length}
+            shown={top.length}
+            className="max-md:hidden"
+          />
+        </>
       ) : null}
     </Card>
   );
