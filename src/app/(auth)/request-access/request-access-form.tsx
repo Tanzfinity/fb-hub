@@ -12,7 +12,14 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { solveChallenge, type AccessChallenge } from "@/lib/proof-of-work";
 import { requestAccess, type RequestAccessState } from "./actions";
 
-export function RequestAccessForm({ challenge: first }: { challenge: AccessChallenge | null }) {
+export function RequestAccessForm({
+  challenge: first,
+  idPrefix = "ra",
+}: {
+  challenge: AccessChallenge | null;
+  /** Prefix for every field id, so two forms can share a page. */
+  idPrefix?: string;
+}) {
   const t = useTranslations("access.request");
   const [state, action] = useActionState<RequestAccessState, FormData>(requestAccess, {});
   // The server sends a new challenge when the last one expired or was refused.
@@ -63,7 +70,7 @@ export function RequestAccessForm({ challenge: first }: { challenge: AccessChall
       <CardContent>
         <form action={action} className="flex flex-col gap-5">
           {state.error ? <Alert tone="danger">{t(`errors.${state.error}`)}</Alert> : null}
-          <Field id="ra-business" label={t("businessName")}>
+          <Field id={`${idPrefix}-business`} label={t("businessName")}>
             <Input
               name="businessName"
               required
@@ -73,7 +80,7 @@ export function RequestAccessForm({ challenge: first }: { challenge: AccessChall
               autoComplete="organization"
             />
           </Field>
-          <Field id="ra-contact" label={t("contactName")}>
+          <Field id={`${idPrefix}-contact`} label={t("contactName")}>
             <Input
               name="contactName"
               required
@@ -83,7 +90,7 @@ export function RequestAccessForm({ challenge: first }: { challenge: AccessChall
               autoComplete="name"
             />
           </Field>
-          <Field id="ra-email" label={t("email")}>
+          <Field id={`${idPrefix}-email`} label={t("email")}>
             <Input
               name="email"
               type="email"
@@ -93,7 +100,7 @@ export function RequestAccessForm({ challenge: first }: { challenge: AccessChall
               autoComplete="email"
             />
           </Field>
-          <Field id="ra-phone" label={t("phone")} optionalLabel={t("optional")}>
+          <Field id={`${idPrefix}-phone`} label={t("phone")} optionalLabel={t("optional")}>
             <Input
               name="phone"
               type="tel"
@@ -103,7 +110,7 @@ export function RequestAccessForm({ challenge: first }: { challenge: AccessChall
             />
           </Field>
           <Field
-            id="ra-message"
+            id={`${idPrefix}-message`}
             label={t("message")}
             optionalLabel={t("optional")}
             hint={t("messageHint")}
@@ -111,8 +118,8 @@ export function RequestAccessForm({ challenge: first }: { challenge: AccessChall
             <Textarea name="message" maxLength={1000} defaultValue={v.message} />
           </Field>
           <div aria-hidden className="hidden">
-            <label htmlFor="ra-website">Website</label>
-            <input id="ra-website" name="website" tabIndex={-1} autoComplete="off" />
+            <label htmlFor={`${idPrefix}-website`}>Website</label>
+            <input id={`${idPrefix}-website`} name="website" tabIndex={-1} autoComplete="off" />
           </div>
           {challenge ? (
             <>

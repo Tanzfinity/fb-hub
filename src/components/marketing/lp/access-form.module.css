@@ -1,0 +1,15 @@
+.box {
+  width: 100%;
+}
+.placeholder {
+  display: flex;
+  min-height: 640px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--lp-line);
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: var(--lp-shadow-card);
+  color: var(--lp-muted);
+  font-size: 0.9375rem;
+}
