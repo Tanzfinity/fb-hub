@@ -10,6 +10,7 @@
 // Signs in as the showcase demo owner and only browses: nothing is saved to the demo.
 // The password is never printed or stored.
 import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
 import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { chromium } from "@playwright/test";
@@ -19,7 +20,10 @@ const axeSource = await readFile(require.resolve("axe-core/axe.min.js"), "utf8")
 
 const base = process.env.HELP_BASE_URL ?? "http://localhost:3000";
 const email = process.env.HELP_DEMO_EMAIL ?? "demo@fbhub.test";
-const password = process.env.HELP_DEMO_PASSWORD;
+// The password comes from HELP_DEMO_PASSWORD_FILE (read here, never printed) or HELP_DEMO_PASSWORD.
+const password = process.env.HELP_DEMO_PASSWORD_FILE
+  ? readFileSync(process.env.HELP_DEMO_PASSWORD_FILE, "utf8").trim()
+  : process.env.HELP_DEMO_PASSWORD;
 const org = process.env.HELP_ORG ?? "oakmere-demo";
 const outDir = process.argv[2];
 if (!password) {
