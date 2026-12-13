@@ -119,7 +119,7 @@ export function Slideshow({
           <ChevronRight aria-hidden className="size-5" />
         </button>
       </div>
-      <ul ref={row} className={styles.row}>
+      <ul ref={row} className={styles.row} tabIndex={0}>
         {slides.map((slide, i) => (
           <li
             key={i}

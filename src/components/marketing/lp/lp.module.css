@@ -121,6 +121,9 @@
 .white {
   background: #ffffff;
 }
+.mistBand {
+  background: var(--lp-sky);
+}
 
 .wrap {
   width: 100%;

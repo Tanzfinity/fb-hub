@@ -4,22 +4,11 @@ import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * Landing page redesign (06/12/2026): layout at every supported width, no-JS rendering,
- * reduced motion, a saved dark theme, keyboard use of the module tabs and axe (WCAG 2.2 AA).
- * Needs no test accounts, only a running app.
+ * Landing page (LP9-C, 13/12/2026): links, slideshow pause, the two embedded request-access
+ * forms, no sideways scroll, a saved dark theme, no-JS rendering and axe (WCAG 2.2 AA).
+ * Needs no test accounts, only a running app. Submits no form.
  */
 const axeSource = readFileSync(join(process.cwd(), "node_modules/axe-core/axe.min.js"), "utf8");
-
-/** CSS-module class names are hashed (for example `KyKYYq_name`), so match the trailing name. */
-function byClass(name: string) {
-  return `[class$="_${name}"], [class*="_${name} "]`;
-}
-
-async function box(page: Page, selector: string) {
-  const handle = await page.locator(selector).first().boundingBox();
-  expect(handle, `${selector} should be on the page`).not.toBeNull();
-  return handle!;
-}
 
 /**
  * Scrolls through the page and stays at the bottom: reveals only fade in on entry, so everything
@@ -73,70 +62,69 @@ async function runAxe(page: Page, scope?: string) {
 
 test.describe("Landing page", () => {
   for (const width of [360, 390, 820, 1280, 1440, 1920]) {
-    test(`no sideways scroll and sound device layout at ${width}px`, async ({ page }) => {
+    test(`no sideways scroll at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
-      await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto("/");
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-
+      await scrollThrough(page);
       const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - window.innerWidth,
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );
       expect(overflow).toBeLessThanOrEqual(0);
-
-      const lid = await box(page, byClass("lid"));
-      if (width >= 1121) expect(lid.width).toBeGreaterThanOrEqual(572);
-      if (width === 360) expect(lid.width).toBeGreaterThanOrEqual(320);
-
-      const phone = await box(page, byClass("heroPhone"));
-      const card = await box(page, `li${byClass("fact")}`);
-      const overlaps =
-        phone.x < card.x + card.width &&
-        phone.x + phone.width > card.x &&
-        phone.y < card.y + card.height &&
-        phone.y + phone.height > card.y;
-      expect(overlaps, "hero phone must not cover the first facts card").toBe(false);
     });
   }
 
-  test("reduced motion shows final counter values and nothing hidden", async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
+  test("calls to action go to today's destinations", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const hero = page.locator("section").filter({ has: page.getByRole("heading", { level: 1 }) });
+    await expect(hero.getByRole("link", { name: "Request access" })).toHaveAttribute(
+      "href",
+      "/request-access",
+    );
+    await expect(hero.getByRole("link", { name: "Try the live demo" })).toHaveAttribute(
+      "href",
+      "/demo?start=1",
+    );
+    const header = page.locator("header").first();
+    await expect(header.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/sign-in");
+    await expect(header.getByRole("link", { name: "Integrations" })).toHaveAttribute(
+      "href",
+      "/integrations",
+    );
+    await header.getByRole("button", { name: "Who it's for" }).click();
+    await header.getByRole("link", { name: "Kitchen and food safety" }).click();
+    await expect(page).toHaveURL(/#kitchen$/);
+  });
 
-    const values = await page
-      .locator(byClass("count"))
-      .evaluateAll((els) => els.map((el) => getComputedStyle(el).getPropertyValue("--n").trim()));
-    expect(values).toEqual(["23", "140", "37", "86"]);
+  test("the slideshow pause button works", async ({ page }) => {
+    await page.goto("/");
+    const pause = page.getByRole("button", { name: "Pause slideshow" });
+    await expect(pause).toHaveAttribute("aria-pressed", "false");
+    await pause.click();
+    await expect(pause).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Show card 3" }).click();
+    await expect(page.getByRole("button", { name: "Show card 3" })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+  });
 
-    const { matched, hidden } = await page.evaluate(() => {
-      const out: string[] = [];
-      let matched = 0;
-      for (const el of document.querySelectorAll<HTMLElement>("[class]")) {
-        const tokens = String(el.className).split(/\s+/);
-        if (!tokens.some((t) => /_(reveal|enter\d*)$/.test(t))) continue;
-        matched += 1;
-        if (Number(getComputedStyle(el).opacity) < 1) out.push(el.className);
-      }
-      return { matched, hidden: out };
-    });
-    expect(matched).toBeGreaterThan(0);
-    expect(hidden).toEqual([]);
+  test("both request-access forms load when scrolled to", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("#lp1-business")).toHaveCount(0);
+    await page.locator("#request").scrollIntoViewIfNeeded();
+    await expect(page.locator("#lp1-business")).toBeVisible({ timeout: 15_000 });
+    await page.locator("#talk").scrollIntoViewIfNeeded();
+    await expect(page.locator("#lp2-business")).toBeVisible({ timeout: 15_000 });
   });
 
   test("readable with JavaScript off", async ({ browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();
     await page.goto("/");
-    for (const name of [
-      "Run the shift",
-      "Food safety",
-      "People and pay",
-      "Property",
-      "Know-how and reports",
-    ]) {
-      await expect(page.getByRole("heading", { name, exact: true }).first()).toBeVisible();
-    }
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Front desk and reception" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Try the live demo" }).first()).toBeVisible();
     await context.close();
   });
@@ -147,38 +135,14 @@ test.describe("Landing page", () => {
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     const body = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(body).toBe("rgb(244, 246, 248)");
-    const root = await page
-      .locator(byClass("page"))
-      .first()
-      .evaluate((el) => getComputedStyle(el).backgroundColor);
-    expect(root).toBe("rgb(244, 246, 248)");
-    const card = await page
-      .locator(`li${byClass("fact")}`)
-      .first()
-      .evaluate((el) => getComputedStyle(el).backgroundColor);
-    expect(card).toBe("rgb(255, 255, 255)");
+    expect(body).toBe("rgb(255, 255, 255)");
+    const heading = await page
+      .getByRole("heading", { level: 1 })
+      .evaluate((el) => getComputedStyle(el).color);
+    expect(heading).toBe("rgb(20, 38, 61)");
   });
 
-  test("module tabs work from the keyboard", async ({ page }) => {
-    await page.goto("/");
-    const tabs = page.getByRole("tab");
-    await expect(tabs).toHaveCount(5);
-    await tabs.first().focus();
-    await page.keyboard.press("ArrowRight");
-    const safety = page.getByRole("tab", { name: "Food safety" });
-    await expect(safety).toHaveAttribute("aria-selected", "true");
-    await expect(safety).toBeFocused();
-    await expect(
-      page.getByRole("tabpanel").getByRole("heading", { name: "Allergens" }),
-    ).toBeVisible();
-    await page.keyboard.press("End");
-    const last = page.getByRole("tab", { name: "Know-how and reports" });
-    await expect(last).toHaveAttribute("aria-selected", "true");
-    await expect(last).toBeFocused();
-  });
-
-  for (const width of [1440, 390]) {
+  for (const width of [360, 1440]) {
     for (const theme of ["light", "dark"] as const) {
       test(`axe finds no WCAG 2.2 AA violations at ${width}px (${theme} theme stored)`, async ({
         page,
@@ -187,46 +151,9 @@ test.describe("Landing page", () => {
         await page.goto("/");
         await page.evaluate((t) => localStorage.setItem("fbhub-theme", t), theme);
         await page.reload();
-        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         await scrollThrough(page);
         expect(await runAxe(page)).toEqual([]);
       });
     }
   }
-
-  for (const width of [1440, 390]) {
-    test(`axe finds no violations with reduced motion at the top at ${width}px`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width, height: 900 });
-      await page.emulateMedia({ reducedMotion: "reduce" });
-      await page.goto("/");
-      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      expect(await runAxe(page)).toEqual([]);
-    });
-  }
-
-  test("a heading centred in the viewport is fully revealed", async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/");
-    const heading = page.locator("#managers-title");
-    await heading.evaluate((el) => el.scrollIntoView({ block: "center" }));
-    await expect.poll(() => heading.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
-  });
-
-  test("axe finds no violations in any module panel at 1440px", async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/");
-    const tabs = page.getByRole("tab");
-    await expect(tabs).toHaveCount(5);
-    for (let i = 0; i < 5; i += 1) {
-      await tabs.nth(i).click();
-      const panel = page.getByRole("tabpanel");
-      await expect(panel).toBeVisible();
-      await panel.evaluate((el) => el.scrollIntoView({ block: "center" }));
-      await entranceDone(page);
-      const id = await panel.getAttribute("id");
-      expect(await runAxe(page, `#${id}`)).toEqual([]);
-    }
-  });
 });

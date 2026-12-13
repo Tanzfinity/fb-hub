@@ -1,23 +1,24 @@
-import Link from "@/components/ui/link";
+import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { Check } from "lucide-react";
-import { Button } from "@/components/ui/button";
+
 import { CompanyDetails } from "@/components/legal/company-details";
-import { PropertiesTablet, TeamPhones } from "@/components/marketing/feature-screens";
-import type { PhonesText, TabletText } from "@/components/marketing/feature-screens";
-import { HeroPreview, type PreviewText } from "@/components/marketing/hero-preview";
-import { MODULE_GROUPS } from "@/components/marketing/module-groups";
-import { ModuleTabs } from "@/components/marketing/module-tabs";
-import {
-  ClosingCta,
-  DemoButton,
-  FactsCards,
-  GettingStarted,
-  RequestButton,
-  SiteHeader,
-  StartSmallPanel,
-} from "@/components/marketing/sections";
-import styles from "@/components/marketing/landing.module.css";
+import { Ai } from "@/components/marketing/lp/ai";
+import { LandingAccessForm } from "@/components/marketing/lp/access-form";
+import type { AppCardData } from "@/components/marketing/lp/app-card";
+import { ChecksBand } from "@/components/marketing/lp/checks-band";
+import type { LandingCopy } from "@/components/marketing/lp/copy";
+import { DEPARTMENTS, DepartmentRow } from "@/components/marketing/lp/department-row";
+import { FeatureCard } from "@/components/marketing/lp/feature-card";
+import { Closing, Footer } from "@/components/marketing/lp/footer";
+import { Header } from "@/components/marketing/lp/header";
+import { Hero } from "@/components/marketing/lp/hero";
+import lp from "@/components/marketing/lp/lp.module.css";
+import { MarketingSection } from "@/components/marketing/lp/marketing";
+import { Platform } from "@/components/marketing/lp/platform";
+import { Reveal } from "@/components/marketing/lp/reveal";
+import { Slideshow } from "@/components/marketing/lp/slideshow";
+import { AccessSection, TalkBand } from "@/components/marketing/lp/talk-band";
+import { VenueBand } from "@/components/marketing/lp/venue-band";
 import { cn } from "@/lib/utils";
 
 /** Legal pages linked from the landing page footer (Phase 8E). */
@@ -35,200 +36,135 @@ const footerLinks: [string, string][] = [
   ["all", "/legal"],
 ];
 
-function Ticks({ items }: { items: string[] }) {
-  return (
-    <ul className={styles.ticks}>
-      {items.map((text) => (
-        <li key={text}>
-          <span className={styles.tick} aria-hidden="true">
-            <Check className="size-3.5" strokeWidth={2.4} />
-          </span>
-          <span>{text}</span>
-        </li>
-      ))}
-    </ul>
-  );
+type SlideKey = keyof LandingCopy["slides"]["items"];
+type CardKey = keyof LandingCopy["cards"];
+
+/** The six slideshow cards (LP9-C): photo cut-out and the two app cards over it. */
+const SLIDES: { key: SlideKey; photo?: string; cards: CardKey[] }[] = [
+  { key: "rota", photo: "/marketing/people/mgr.webp", cards: ["whoIn", "satRota"] },
+  { key: "safety", photo: "/marketing/people/chefx.webp", cards: ["temps", "delivery"] },
+  { key: "checks", photo: "/marketing/people/laptop.webp", cards: ["opening", "handover"] },
+  { key: "approvals", photo: "/marketing/people/woman.webp", cards: ["waiting"] },
+  { key: "allergens", cards: ["dish", "recipe"] },
+  { key: "reports", cards: ["labour", "records"] },
+];
+
+const COPY_KEYS: (keyof LandingCopy)[] = [
+  "header",
+  "hero",
+  "slides",
+  "cards",
+  "available",
+  "request",
+  "demo",
+  "departments",
+  "platform",
+  "more",
+  "ai",
+  "access",
+  "marketing",
+  "venue",
+  "checks",
+  "talk",
+  "closing",
+  "footer",
+];
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("landing");
+  return { title: { absolute: t("meta.title") } };
 }
 
 export default async function HomePage() {
-  const t = await getTranslations("marketing");
+  const t = await getTranslations("landing");
   const tl = await getTranslations("legal");
-  const tb = await getTranslations("brand");
-
-  const points = (section: "managers" | "team") =>
-    (["one", "two", "three"] as const).map((k) => t(`${section}.points.${k}`));
-  const moduleGroups = MODULE_GROUPS.map((group) => ({
-    id: group.id,
-    label: t(`modules.groups.${group.id}`),
-    items: group.modules.map((key) => ({
-      title: t(`modules.items.${key}.title`),
-      body: t(`modules.items.${key}.body`),
-    })),
-  }));
+  const copy = Object.fromEntries(COPY_KEYS.map((k) => [k, t.raw(k)])) as LandingCopy;
+  const legal = footerLinks.map(
+    ([key, href]) => [tl(`footerLinks.${key}`), href] as [string, string],
+  );
+  const [front, kitchen, bar, people, events] = DEPARTMENTS;
 
   return (
-    <div className={styles.page}>
-      <SiteHeader
-        t={{
-          label: t("nav.label"),
-          product: t("nav.product"),
-          modules: t("nav.modules"),
-          integrations: t("nav.integrations"),
-          gettingStarted: t("nav.gettingStarted"),
-          signIn: t("nav.signIn"),
-          demo: t("nav.demo"),
-        }}
-      />
-
+    <div className={lp.page}>
+      <Header copy={copy.header} />
       <main id="main" className="flex-1">
-        <section aria-labelledby="hero-title" className={cn(styles.navy, styles.hero)}>
-          <div className={styles.heroGlow} aria-hidden="true" />
-          <div className={cn(styles.wrap, styles.heroGrid)}>
-            <div className={styles.heroText}>
-              <div className={styles.rule} aria-hidden="true" />
-              <p className={cn(styles.heroEyebrow, styles.enter)}>{t("hero.eyebrow")}</p>
-              <h1 id="hero-title" className={cn(styles.heroTitle, styles.enter, styles.enter1)}>
-                {t("hero.title")}
-              </h1>
-              <p className={cn(styles.heroSubtitle, styles.enter, styles.enter2)}>
-                {t("hero.subtitle")}
-              </p>
-              <div className={cn(styles.buttons, styles.enter, styles.enter3)}>
-                <DemoButton label={t("hero.demoLive")} />
-                <RequestButton label={t("hero.request")} />
-              </div>
-              <p className={cn(styles.heroNote, styles.enter, styles.enter4)}>
-                {t("hero.noteDemo")}
-              </p>
-            </div>
-            <div className={styles.heroDevice}>
-              <HeroPreview t={t.raw("preview") as PreviewText} />
-            </div>
-          </div>
-        </section>
+        <Hero copy={copy.hero} />
 
-        <FactsCards
-          label={t("facts.label")}
-          items={[
-            { key: "devices", title: t("facts.devicesTitle"), body: t("facts.devicesBody") },
-            { key: "offline", title: t("facts.offlineTitle"), body: t("facts.offlineBody") },
-            { key: "private", title: t("facts.privateTitle"), body: t("facts.privateBody") },
-          ]}
-        />
-
-        <section
-          id="product"
-          aria-labelledby="managers-title"
-          className={cn(styles.wrap, styles.feature)}
-        >
-          <div className={styles.featureText}>
-            <p className={cn(styles.label, styles.reveal)}>{t("managers.eyebrow")}</p>
-            <h2 id="managers-title" className={cn(styles.h2, styles.reveal)}>
-              {t("managers.title")}
+        <section id="features" aria-labelledby="features-title" className={lp.skyBand}>
+          <div className={lp.wrap}>
+            <h2 id="features-title" className={lp.title}>
+              {copy.slides.title}
             </h2>
-            <p className={cn(styles.lead, styles.reveal)}>{t("managers.body")}</p>
-            <Ticks items={points("managers")} />
-          </div>
-          <div className={cn(styles.featureTabletSlot, styles.reveal)}>
-            <PropertiesTablet t={t.raw("tablet") as TabletText} />
-          </div>
-        </section>
-
-        <section
-          aria-labelledby="team-title"
-          className={cn(styles.wrap, styles.feature, styles.featureReverse)}
-        >
-          <div className={cn(styles.featurePhonesSlot, styles.reveal)}>
-            <TeamPhones t={t.raw("phones") as PhonesText} />
-          </div>
-          <div className={styles.featureText}>
-            <p className={cn(styles.label, styles.reveal)}>{t("team.eyebrow")}</p>
-            <h2 id="team-title" className={cn(styles.h2, styles.reveal)}>
-              {t("team.title")}
-            </h2>
-            <p className={cn(styles.lead, styles.reveal)}>{t("team.body")}</p>
-            <Ticks items={points("team")} />
-          </div>
-        </section>
-
-        <section
-          id="modules"
-          aria-labelledby="modules-title"
-          className={cn(styles.wrap, styles.modulesSection)}
-        >
-          <div className={styles.reveal}>
-            <p className={styles.label}>{t("modules.kicker")}</p>
-            <h2 id="modules-title" className={cn(styles.h2, styles.h2Narrow)}>
-              {t("modules.title")}
-            </h2>
-          </div>
-          <div className={styles.modulesBody}>
-            <ModuleTabs groups={moduleGroups} ariaLabel={t("modules.kicker")} />
-          </div>
-          <StartSmallPanel
-            title={t("startSmall.title")}
-            body={t("startSmall.body")}
-            switches={(["checklists", "rota", "foodSafety", "allergens", "stock"] as const).map(
-              (k) => t(`startSmall.switches.${k}`),
-            )}
-          />
-        </section>
-
-        <section aria-labelledby="integrations-title" className={cn(styles.wrap, styles.spaced)}>
-          <div className={cn(styles.card, styles.integrations)}>
-            <div className={styles.integrationsText}>
-              <h2 id="integrations-title">{t("integrations.title")}</h2>
-              <p>{t("integrations.body")}</p>
-            </div>
-            <Button
-              asChild
-              variant="ghost"
-              size="lg"
-              className={cn(styles.lift, styles.outlineButton, "rounded-[10px]")}
-            >
-              <Link href="/integrations">{t("integrations.buttonSee")}</Link>
-            </Button>
-          </div>
-        </section>
-
-        <GettingStarted
-          eyebrow={t("access.eyebrow")}
-          title={t("access.title")}
-          steps={(["demo", "request", "setup"] as const).map((k) => ({
-            title: t(`access.steps.${k}.title`),
-            body: t(`access.steps.${k}.body`),
-          }))}
-        />
-
-        <ClosingCta
-          title={t("cta.title")}
-          body={t("cta.body")}
-          demo={t("hero.demoLive")}
-          request={t("hero.request")}
-        />
-      </main>
-
-      <footer className={cn(styles.navy, styles.footer)}>
-        <div className={cn(styles.wrap, styles.footerInner)}>
-          <div className={styles.footerCompany}>
-            <strong className={styles.footerName}>{tb("name")}</strong>
-            <CompanyDetails className="flex flex-col gap-1" />
-          </div>
-          <nav aria-label={tl("footerNav")} className={styles.footerLinks}>
-            <ul>
-              {footerLinks.map(([key, href]) => (
-                <li key={key}>
-                  <Link href={href}>{tl(`footerLinks.${key}`)}</Link>
-                </li>
+            <p className={lp.lead}>{copy.slides.body}</p>
+            <Slideshow labels={copy.slides} titles={SLIDES.map((s) => copy.slides.items[s.key])}>
+              {SLIDES.map((s, i) => (
+                <FeatureCard
+                  key={s.key}
+                  title={copy.slides.items[s.key]}
+                  photo={s.photo}
+                  accent={i % 4}
+                  cards={s.cards.map((c) => copy.cards[c] as AppCardData)}
+                />
               ))}
-            </ul>
-          </nav>
-          <div className={styles.footerSmall}>
-            <p>{t("disclaimer")}</p>
-            <p>{t("footer", { year: new Date().getFullYear() })}</p>
+            </Slideshow>
           </div>
+        </section>
+
+        <div className={cn(lp.whiteBand, lp.section)}>
+          <div className={cn(lp.wrap, lp.centre)} data-reveal>
+            <h2 className={lp.title}>{copy.departments.title}</h2>
+            <p className={lp.lead}>{copy.departments.body}</p>
+          </div>
+          <DepartmentRow dept={front} reverse={false} copy={copy} />
+          <DepartmentRow dept={kitchen} reverse copy={copy} />
         </div>
-      </footer>
+
+        <div className={cn(lp.skyBand, lp.section)}>
+          <Platform copy={copy} />
+        </div>
+
+        <div className={cn(lp.whiteBand, lp.section)}>
+          <DepartmentRow dept={bar} reverse={false} copy={copy} />
+          <DepartmentRow dept={people} reverse copy={copy} />
+        </div>
+
+        <div className={cn(lp.skyBand, lp.section)}>
+          <Ai copy={copy.ai} />
+        </div>
+
+        <div className={cn(lp.skyToWhite, lp.section)}>
+          <DepartmentRow dept={events} reverse={false} copy={copy} />
+          <AccessSection
+            copy={copy.access}
+            form={<LandingAccessForm idPrefix="lp1" loading={copy.access.loading} />}
+          />
+        </div>
+
+        <div className={cn(lp.toWhite, lp.section)}>
+          <MarketingSection copy={copy} />
+        </div>
+
+        <VenueBand copy={copy} />
+
+        <div className={cn(lp.mistBand, lp.section)}>
+          <ChecksBand copy={copy.checks} />
+        </div>
+
+        <TalkBand
+          copy={copy.talk}
+          form={<LandingAccessForm idPrefix="lp2" loading={copy.access.loading} />}
+        />
+
+        <Closing copy={{ ...copy.closing, request: copy.request, demo: copy.demo }} />
+      </main>
+      <Footer
+        copy={copy.footer}
+        header={copy.header}
+        legal={legal}
+        year={new Date().getFullYear()}
+        company={<CompanyDetails className="flex flex-col gap-1" />}
+      />
+      <Reveal />
     </div>
   );
 }

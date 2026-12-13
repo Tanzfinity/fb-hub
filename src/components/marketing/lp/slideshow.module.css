@@ -25,6 +25,7 @@
 }
 .round:focus-visible,
 .pause:focus-visible,
+.row:focus-visible,
 .dot:focus-visible {
   outline: 3px solid var(--lp-blue);
   outline-offset: 2px;

@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Landing page redesign (13/12/2026, owner approved: mock-up LP9-C, design doc and plan)
+
+- `/` is rebuilt from the approved LP9-C mock-up: light blue and white bands with soft coloured shadows, a new header (Features and "Who it's for" menus, phone menu), a feature slideshow with a pause button, five department rows with photos and floating cards, the platform list with "More modules", the AI section ("Early access"), Marketing ("On our roadmap"), a venue band, the checks band with the "does not guarantee compliance" line, and a navy closing band.
+- The real request-access form is shown twice on the page, unchanged ("See Taventra in action" and "Talk to us"). Each copy loads its anti-spam challenge only when it scrolls into view. `RequestAccessForm` gains an `idPrefix` prop; `/request-access` itself is unchanged.
+- Motion: sections fade in as they scroll into view and two cards drift for five seconds; none of it runs when the device asks for reduced motion, and the page reads fully with JavaScript off.
+- 11 photos (Unsplash) in `public/marketing/people/`. The logo is unchanged.
+- Removed: the old landing parts (`hero-preview`, `feature-screens`, `device-frame`, `module-tabs`, `sections`, `module-groups`, `tab-keys`, `landing.module.css`), the unused `public/marketing/screens/` and the old `marketing` messages. Copy now lives under `landing` in `en-GB.json`.
+- Checks: axe 0 at 360 and 1440 px in light and dark, no sideways scrolling from 360 to 1920 px, `e2e/landing.spec.ts` 15/15.
+
 ## Regulatory Library check and large Acts (12/12/2026)
 
 - The 39 Library documents waiting for a check were verified on the owner's instruction against legislation.gov.uk and the GOV.UK pages. Four were corrected: Health Act 2006 and the Smoke-free (Premises and Enforcement) Regulations 2006 to England only, RIDDOR 2013 to England, Wales and Scotland, and the Terrorism (Protection of Premises) Act 2025 from licensing to other.

@@ -3,7 +3,7 @@
 }
 .title {
   margin: 0 auto;
-  max-width: 17ch;
+  max-width: 22ch;
   color: var(--lp-navy);
   font-size: clamp(2.25rem, 1.3rem + 4.6vw, 4.25rem);
   font-weight: 800;
@@ -86,5 +86,6 @@
     align-items: flex-start;
     max-width: 320px;
     margin-inline: auto;
+    text-align: left;
   }
 }
