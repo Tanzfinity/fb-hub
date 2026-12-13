@@ -81,3 +81,35 @@ describe("getActionItems", () => {
     expect(db.rpc).toHaveBeenCalledWith("action_centre", { p_org: expect.any(String) });
   });
 });
+
+describe("ActionList on a phone (L4, 13/12/2026)", () => {
+  it("puts the status badges on their own line under the text, so long titles keep their width", async () => {
+    const { getTranslations } = await import("next-intl/server");
+    vi.mocked(getTranslations).mockResolvedValue(((k: string) => k) as never);
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { ActionList } = await import("./action-list");
+    const row = {
+      kind: "task_overdue",
+      ref_id: "a",
+      severity: 1,
+      base_severity: 1,
+      escalated: true,
+      title: "Clean and sanitise the dessert display",
+      detail: "",
+      due_at: null,
+      link: "/tasks",
+      location_id: null,
+      owner_id: null,
+      owner_name: null,
+      snoozed_until: null,
+      snooze_note: null,
+    };
+    db.rpc.mockImplementation(() => builder({ data: [row], error: null }));
+    const w = ws();
+    (w as unknown as { organisation: { slug: string } }).organisation.slug = "x";
+    const html = renderToStaticMarkup(await ActionList({ ws: w }));
+    const trailing = html.match(/<span class="([^"]*justify-end[^"]*)"/)?.[1] ?? "";
+    expect(trailing).toContain("max-sm:basis-full");
+    expect(trailing).toContain("max-sm:order-last");
+  });
+});

@@ -99,6 +99,7 @@ function ItemLink({ item, base, t, tc }: { item: ActionItem; base: string; t: T;
       icon={actionIcon(item.kind)}
       tone={view.tone}
       fullTitle
+      className="max-sm:flex-wrap"
       title={`${t(`kinds.${item.kind}`)}: ${item.title}`}
       meta={[
         view.late ? overdueLabel(view.late, tc) : null,
@@ -109,7 +110,9 @@ function ItemLink({ item, base, t, tc }: { item: ActionItem; base: string; t: T;
         .filter(Boolean)
         .join(" · ")}
       trailing={
-        <span className="flex shrink-0 flex-wrap justify-end gap-1.5">
+        // On phones the badges go on their own line under the text (owner's narrow screens):
+        // beside it they never shrink and left the title one letter wide.
+        <span className="flex shrink-0 flex-wrap justify-end gap-1.5 max-sm:order-last max-sm:basis-full max-sm:justify-start max-sm:pl-12">
           {item.escalated ? <Badge tone="danger">{t("escalated", { hours })}</Badge> : null}
           <Badge tone={view.pill}>{t(`severity.${item.severity}`)}</Badge>
         </span>
