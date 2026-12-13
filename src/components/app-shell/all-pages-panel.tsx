@@ -60,7 +60,7 @@ export function AllPagesMenu({
         onClick={toggle}
         title={labels.allPages}
         className={cn(
-          "glass-button text-foreground flex h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold",
+          "border-border text-foreground hover:bg-mist flex h-11 items-center gap-2 rounded-xl border px-3 text-sm font-bold",
         )}
       >
         <LayoutGrid className="size-4" aria-hidden />
@@ -78,7 +78,7 @@ export function AllPagesMenu({
           id={panelId(ID)}
           role="dialog"
           aria-label={labels.allPagesTitle}
-          className="border-border bg-surface-muted text-foreground absolute inset-x-4 top-full z-40 mt-2 max-h-[calc(100dvh-var(--app-header-h)-1rem)] overflow-y-auto rounded-3xl border text-left shadow-2xl sm:inset-x-8"
+          className="shadow-card bg-surface text-foreground absolute inset-x-4 top-full z-40 mt-2 max-h-[calc(100dvh-var(--app-header-h)-1rem)] overflow-y-auto rounded-3xl border border-(--card-edge) text-left sm:inset-x-8"
         >
           <div className="flex flex-wrap items-center gap-3 p-4 pb-3">
             <h2 className="text-lg font-extrabold">{labels.allPagesTitle}</h2>

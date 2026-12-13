@@ -56,8 +56,9 @@ const isActive = (area: HeaderArea, pathname: string) =>
 
 /**
  * The second header row (owner, 12/12/2026): one button per business area, each opening its
- * pages and "Needs you" in one click, then All pages. Area colours appear here and in the
- * dropdowns only.
+ * pages and "Needs you" in one click, then All pages. A white row under the band (landing
+ * style, board APP0): the open area has a gradient icon disc and a gradient line underneath.
+ * Area colours appear here and in the dropdowns only.
  */
 export function AreaBar({
   areas,
@@ -82,7 +83,7 @@ export function AreaBar({
   return (
     <nav
       aria-label={labels.areasLabel}
-      className="border-border relative flex items-center gap-2 border-t px-4 py-2 sm:px-8"
+      className="border-border bg-surface relative flex items-center gap-2 border-b px-4 py-2 sm:px-8"
     >
       {areas.map((area, index) => (
         <AreaButton
@@ -98,7 +99,7 @@ export function AreaBar({
       {allPages ?? (
         <Link
           href={allPagesHref}
-          className="glass-button text-foreground ml-auto flex h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-bold"
+          className="border-border text-foreground hover:bg-mist ml-auto flex h-11 shrink-0 items-center gap-2 rounded-xl border px-3 text-sm font-bold"
         >
           <LayoutGrid className="size-4" aria-hidden />
           <span className="max-xl:sr-only">{labels.allPages}</span>
@@ -138,18 +139,17 @@ function AreaButton({
           toggle();
         }}
         className={cn(
-          "header-area flex h-11 w-full min-w-0 items-center gap-2 rounded-xl border py-1 pr-2 pl-1.5 text-sm transition-colors",
+          "header-area text-foreground hover:bg-mist relative flex h-11 w-full min-w-0 items-center gap-2 rounded-xl py-1 pr-2 pl-1.5 text-sm transition-colors",
           `area-${area.key}`,
-          active
-            ? "glass-rim border-(--area) bg-(--area-soft) font-extrabold text-(--area-ink)"
-            : "glass-button text-foreground font-semibold",
+          active ? "area-active-line font-extrabold" : "font-semibold",
         )}
       >
         <span
           aria-hidden
           className={cn(
-            "flex size-8 shrink-0 items-center justify-center rounded-lg text-(--area-ink)",
-            active ? "bg-surface" : "bg-(--area-soft)",
+            "flex size-8 shrink-0 items-center justify-center rounded-lg",
+            // The open area's icon sits on the landing gradient disc; the others keep their tint.
+            active ? "bg-(image:--icon-disc) text-white" : "bg-(--area-soft) text-(--area-ink)",
           )}
         >
           <NavIcon name={area.icon} className="size-4.5" />

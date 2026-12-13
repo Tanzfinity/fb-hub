@@ -1192,6 +1192,16 @@ body:has(.brand-navy) {
  * contrast.test.ts); the open pinned page, Manager Assistant and the initials are white pills.
  * Unlayered, so they win over a control's own utilities.
  */
+/* The open area in the white area row: a 3 px landing gradient line under the button. */
+.area-active-line::after {
+  content: "";
+  position: absolute;
+  inset-inline: 10px;
+  bottom: -9px;
+  height: 3px;
+  border-radius: 3px;
+  background-image: var(--strip-1);
+}
 .band-strip {
   background-color: rgb(6 24 44 / 0.16);
   border: 1px solid rgb(255 255 255 / 0.28);

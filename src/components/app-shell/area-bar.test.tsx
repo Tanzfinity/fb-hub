@@ -29,17 +29,29 @@ describe("AreaBar", () => {
     expect(ops).toContain(">13<");
   });
 
-  it("the active area is marked and drawn in its tint", () => {
+  it("the active area is marked with a gradient icon disc and a gradient line underneath", () => {
     pathname = "/app/x/rota";
-    const people = html().match(/<button[^>]*data-area-button="people"[^>]*>/)?.[0] ?? "";
+    const markup = html();
+    const people =
+      markup.match(/<button[^>]*data-area-button="people"[\s\S]*?<\/button>/)?.[0] ?? "";
     expect(people).toContain('data-active="true"');
-    expect(people).toContain("bg-(--area-soft)");
-    const ops = html().match(/<button[^>]*data-area-button="operations"[^>]*>/)?.[0] ?? "";
+    expect(people).toContain("area-active-line");
+    expect(people).toContain("bg-(image:--icon-disc)");
+    const ops =
+      markup.match(/<button[^>]*data-area-button="operations"[\s\S]*?<\/button>/)?.[0] ?? "";
     expect(ops).not.toContain('data-active="true"');
-    // Inactive areas are clear glass; the active one keeps its tint with the glass rim.
-    expect(ops).toContain("glass-button");
-    expect(people).toContain("glass-rim");
-    expect(people).not.toContain("glass-button");
+    expect(ops).not.toContain("area-active-line");
+    // Other areas sit flat on the white row (no glass) and take the mist colour on hover;
+    // their icons keep the area tint.
+    expect(ops).toContain("hover:bg-mist");
+    expect(ops).toContain("bg-(--area-soft)");
+    expect(ops).not.toContain("glass-button");
+  });
+
+  it("is a white row with a line under the band", () => {
+    const nav = html().match(/<nav[^>]*>/)?.[0] ?? "";
+    expect(nav).toContain("bg-surface");
+    expect(nav).toContain("border-b");
   });
 
   it("buttons say whether their dropdown is open and which panel they control", () => {
