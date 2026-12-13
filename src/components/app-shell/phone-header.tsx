@@ -17,7 +17,8 @@ export const NAVY_ICON_BUTTON =
   "glass-button glass-on-dark text-sidebar-foreground [--ring:var(--accent)]";
 
 /** Crystal-clear glass round buttons with an iPhone-style shadow (owner, 12/12/2026). */
-export const PHONE_ICON_BUTTON = "glass-button text-foreground";
+/** Round outlined buttons on the phone band (landing style, board APP5). */
+export const PHONE_ICON_BUTTON = "band-control";
 
 /**
  * The phone account menu's panel scrolls inside: `AccountMenu above="[data-bottom-bar]"` caps
@@ -28,8 +29,9 @@ export const PHONE_MENU_PANEL =
   "max-h-[calc(100dvh-10rem-env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain";
 
 /**
- * The light phone header (below 768 px), from the approved phone board (12/12/2026): the logo
- * and "Taventra Hub", search, the navy Regulatory button, notifications and the account menu. It stays at the top while the
+ * The phone header (below 768 px) on the blue-to-teal band (landing style, board APP5): the
+ * logo and "Taventra Hub", then round outlined search, Regulatory and notifications buttons and
+ * the account menu as a white pill. It stays at the top while the
  * page scrolls (64 px, `--app-header-h`, which sticky page parts such as a checklist's progress
  * use as their `top`).
  * The property picker sits on the light strip below it (`PhoneContext`), which scrolls away.
@@ -51,14 +53,15 @@ export function PhoneHeader({
   return (
     <header
       data-phone-header
+      data-band
       className={cn(
-        "bg-surface border-border text-foreground sticky top-0 z-30 flex h-(--app-header-h) items-center border-b px-4 md:hidden print:hidden",
+        "sticky top-0 z-30 flex h-(--app-header-h) items-center bg-(image:--band) px-4 text-white md:hidden print:hidden",
         // Four round buttons and the logo need the narrower gap to fit a 360 px phone.
         regulatory ? "gap-1" : "gap-2",
       )}
     >
       <Link href={home} className="mr-auto inline-flex min-h-11 shrink-0 items-center rounded-md">
-        <Logo compact />
+        <Logo compact tone="onDark" />
       </Link>
       <Link
         href={search.href}
@@ -67,7 +70,7 @@ export function PhoneHeader({
       >
         <Search className="size-5" aria-hidden />
       </Link>
-      {regulatory ? <RegulatoryLink {...regulatory} className="glass-tint tint-ink" /> : null}
+      {regulatory ? <RegulatoryLink {...regulatory} className={PHONE_ICON_BUTTON} /> : null}
       <NotificationsLink {...notifications} className={PHONE_ICON_BUTTON} />
       {account}
     </header>

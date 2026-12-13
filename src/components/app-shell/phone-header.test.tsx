@@ -22,11 +22,13 @@ const header = (regulatory: boolean) =>
     />,
   );
 
-describe("PhoneHeader (approved phone board, 12/12/2026)", () => {
-  it("is a light header, only below 768 px, never printed", () => {
-    const cls = header(true).match(/^<header [^>]*class="([^"]*)"/)?.[1] ?? "";
-    expect(cls).toContain("bg-surface");
-    expect(cls).not.toContain("bg-sidebar");
+describe("PhoneHeader (landing style band, board APP5)", () => {
+  it("is the blue-to-teal band, only below 768 px, never printed", () => {
+    const tag = header(true).match(/^<header [^>]*>/)?.[0] ?? "";
+    const cls = tag.match(/class="([^"]*)"/)?.[1] ?? "";
+    expect(tag).toContain("data-band");
+    expect(cls).toContain("bg-(image:--band)");
+    expect(cls).not.toContain("bg-surface");
     expect(cls).toMatch(/\bmd:hidden\b/);
     expect(cls).toMatch(/\bprint:hidden\b/);
   });
@@ -34,7 +36,6 @@ describe("PhoneHeader (approved phone board, 12/12/2026)", () => {
   it("phone top bar has a Regulatory button of at least 44 px with a count label", () => {
     const link = header(true).match(/<a [^>]*href="\/app\/x\/regulatory"[^>]*>/)?.[0] ?? "";
     expect(link).toContain("size-11");
-    expect(link).toContain("glass-tint");
     expect(header(true)).toContain("Regulatory Intelligence");
   });
 
@@ -42,17 +43,12 @@ describe("PhoneHeader (approved phone board, 12/12/2026)", () => {
     expect(header(false)).not.toContain("/app/x/regulatory");
   });
 
-  it("gives search and notifications crystal-clear glass round buttons", () => {
-    const search = header(true).match(/<a [^>]*href="\/app\/x\/search"[^>]*>/)?.[0] ?? "";
-    expect(search).toContain("glass-button");
-    const bell = header(true).match(/<a [^>]*href="\/app\/x\/notifications"[^>]*>/)?.[0] ?? "";
-    expect(bell).toContain("glass-button");
-  });
-
-  it("gives the Regulatory button pale navy tinted glass", () => {
-    const reg = header(true).match(/<a [^>]*href="\/app\/x\/regulatory"[^>]*>/)?.[0] ?? "";
-    expect(reg).toContain("glass-tint tint-ink");
-    expect(reg).not.toContain("gloss-regulatory");
+  it("gives search, Regulatory and notifications round outlined band buttons", () => {
+    for (const path of ["search", "regulatory", "notifications"]) {
+      const a = header(true).match(new RegExp(`<a [^>]*href="/app/x/${path}"[^>]*>`))?.[0] ?? "";
+      expect(a).toContain("band-control");
+      expect(a).not.toContain("glass-");
+    }
   });
 });
 

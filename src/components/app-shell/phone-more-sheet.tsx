@@ -45,10 +45,9 @@ export type MoreSheetProps = {
   labels: MoreSheetLabels;
 };
 
-const ROW =
-  "hover:bg-surface-muted flex min-h-11 w-full items-center gap-3 rounded-2xl px-2 py-2 text-left";
+const ROW = "hover:bg-mist flex min-h-11 w-full items-center gap-3 rounded-2xl px-2 py-2 text-left";
 const SMALL_ROW =
-  "text-foreground hover:bg-surface-muted flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm";
+  "text-foreground hover:bg-mist flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm";
 const TILE =
   "bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-xl";
 
@@ -112,7 +111,7 @@ export function MoreSheet({
       <div className="flex items-center gap-3 px-2 pb-3">
         <span
           aria-hidden
-          className="bg-ink text-ink-foreground glass-rim flex size-12 shrink-0 items-center justify-center rounded-xl text-base font-extrabold"
+          className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-(image:--band) text-base font-extrabold text-white"
         >
           {initials}
         </span>

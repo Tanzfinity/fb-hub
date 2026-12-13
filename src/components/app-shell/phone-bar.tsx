@@ -71,7 +71,8 @@ export function PhoneTabBar({
               className={cn(
                 "flex min-h-11 w-full min-w-11 flex-col items-center justify-center gap-1 rounded-2xl px-0.5 transition-colors",
                 i === lit
-                  ? "bg-primary/10 text-primary font-bold"
+                  ? // Filled with the band gradient (landing style, board APP5): white stays 4.5:1.
+                    "bg-(image:--band) font-bold text-white"
                   : "text-muted-foreground hover:text-foreground font-semibold",
               )}
             >

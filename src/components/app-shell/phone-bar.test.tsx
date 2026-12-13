@@ -51,8 +51,8 @@ describe("PhoneTabBar", () => {
     const current = links(bar).filter((a) => a.includes("aria-current"));
     expect(current).toHaveLength(1);
     expect(current[0]).toContain('href="/app/x/approvals"');
-    expect(current[0]).toContain("bg-primary/10");
-    expect(current[0]).toContain("text-primary");
+    expect(current[0]).toContain("bg-(image:--band)");
+    expect(current[0]).toContain("text-white");
   });
 
   it("marks More as the page itself on /more", () => {
@@ -67,7 +67,7 @@ describe("PhoneTabBar", () => {
     expect(current).toHaveLength(1);
     expect(current[0]).toContain('href="/app/x/more"');
     expect(current[0]).toContain('aria-current="true"');
-    expect(current[0]).toContain("bg-primary/10");
+    expect(current[0]).toContain("bg-(image:--band)");
   });
 
   it("lights nothing outside the workspace", () => {

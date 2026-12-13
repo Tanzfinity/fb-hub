@@ -151,8 +151,8 @@ export async function AppShell({
         phone ? { href: `${base}/me`, label: t("nav.me"), icon: "profile" } : undefined,
       )}
       panelClassName={phone ? PHONE_MENU_PANEL : undefined}
-      // On the header band the initials are a white pill with navy letters (board APP0).
-      buttonClassName={phone ? undefined : "band-pill"}
+      // On the header band (desktop and phone) the initials are a white pill with navy letters.
+      buttonClassName="band-pill"
       above={phone ? "[data-bottom-bar]" : undefined}
       labels={{
         account: t("account.label"),
