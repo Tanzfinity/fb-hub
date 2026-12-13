@@ -7,12 +7,16 @@ import { Button } from "@/components/ui/button";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { HeroCard } from "@/components/ui/hero-card";
+import { GlassPanel } from "@/components/ui/glass-panel";
+import { GlassRow, GlassRows } from "@/components/ui/glass-row";
+import { SeeMoreLink } from "@/components/ui/see-more-link";
 import { ListRow, ListRows } from "@/components/ui/list-row";
 import { cappedTotal, queueFigures } from "@/core/hero-figures";
 import { createClient } from "@/lib/supabase/server";
 import { displayName, listPeople } from "@/core/people";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { formatDateTime } from "@/core/time";
+import { formatDateTime, formatLongDate } from "@/core/time";
+import { newestOpen } from "@/core/next-up";
 import { getCurrentProperty } from "@/core/properties";
 import { issueRowView } from "@/modules/incidents/row-view";
 
@@ -80,11 +84,14 @@ export default async function IssuesPage({
   // The hero summarises the Active list exactly as shown: unresolved issues at this property.
   const hero = queueFigures(sorted, (i) => i.severity === "critical");
   const heroShown = manager && view === "active" && !issuesError;
+  // The header's clear-glass panel: the newest unresolved issues in this list (plan 2026-12-13, L5).
+  const newest = view === "resolved" || issuesError ? null : newestOpen(issues ?? []);
+  const newestShown = (newest ?? []).slice(0, 3);
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={ws.organisation.name}
+        kicker={[formatLongDate(new Date()), current?.name].filter(Boolean).join(" · ")}
         title={t("title")}
         description={manager ? t("descriptionManager") : t("descriptionStaff")}
         actions={
@@ -95,6 +102,40 @@ export default async function IssuesPage({
                 {t("report")}
               </Link>
             </Button>
+          ) : undefined
+        }
+        visual={
+          newest ? (
+            <GlassPanel
+              kicker={t("newestKicker")}
+              title={t("newestTitle")}
+              count={newest.length}
+              footer={
+                <SeeMoreLink href="#issue-list" total={newest.length} shown={newestShown.length} />
+              }
+            >
+              {newestShown.length === 0 ? (
+                <p className="text-muted-foreground text-sm">{t("newestNone")}</p>
+              ) : (
+                <GlassRows>
+                  {newestShown.map((issue) => (
+                    <GlassRow
+                      key={issue.id}
+                      href={`${base}/${issue.id}`}
+                      icon={TriangleAlert}
+                      title={issue.title}
+                      meta={[site.get(issue.location_id), formatDateTime(issue.reported_at)]
+                        .filter(Boolean)
+                        .join(" · ")}
+                      status={{
+                        label: t(`severities.${issue.severity}`),
+                        tone: issueRowView(issue).pill,
+                      }}
+                    />
+                  ))}
+                </GlassRows>
+              )}
+            </GlassPanel>
           ) : undefined
         }
       />

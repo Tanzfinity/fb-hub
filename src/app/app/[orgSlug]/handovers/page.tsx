@@ -12,7 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 import { displayName, listPeople } from "@/core/people";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { allLoaded, cappedTotal, urgentFigure } from "@/core/hero-figures";
-import { formatDateTime } from "@/core/time";
+import { formatDateTime, formatLongDate } from "@/core/time";
 import { getCurrentProperty } from "@/core/properties";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -70,6 +70,7 @@ export default async function HandoversPage({ params }: PageProps<"/app/[orgSlug
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
+        kicker={[formatLongDate(new Date()), current?.name].filter(Boolean).join(" · ")}
         title={t("title")}
         description={t("description")}
         actions={

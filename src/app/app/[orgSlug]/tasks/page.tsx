@@ -16,7 +16,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { displayName, listPeople } from "@/core/people";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { formatDateTime, nowMs } from "@/core/time";
+import { formatDateTime, formatLongDate, nowMs } from "@/core/time";
 import { createTask } from "@/modules/tasks/actions";
 import { getCurrentProperty } from "@/core/properties";
 
@@ -108,7 +108,7 @@ export default async function TasksPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={ws.organisation.name}
+        kicker={[formatLongDate(new Date()), current?.name].filter(Boolean).join(" · ")}
         title={t("title")}
         description={t("description")}
       />

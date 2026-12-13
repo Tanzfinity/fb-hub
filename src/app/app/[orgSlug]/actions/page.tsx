@@ -16,7 +16,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace } from "@/core/tenancy";
-import { formatDateTime } from "@/core/time";
+import { formatDateTime, formatLongDate } from "@/core/time";
 import { resolveCorrectiveAction } from "@/modules/daily-operations/actions";
 import { getCurrentProperty } from "@/core/properties";
 import {
@@ -141,7 +141,7 @@ export default async function ActionCentrePage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={ws.organisation.name}
+        kicker={[formatLongDate(new Date()), current?.name].filter(Boolean).join(" · ")}
         title={t("title")}
         description={t("description")}
       />

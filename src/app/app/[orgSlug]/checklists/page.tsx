@@ -1,16 +1,21 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { ClipboardCheck, History, ListPlus, MapPin } from "lucide-react";
+import { ClipboardCheck, History, ListPlus, MapPin, Zap } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
+import { FeatureCard } from "@/components/ui/feature-card";
+import { GlassPanel } from "@/components/ui/glass-panel";
+import { GlassRow, GlassRows } from "@/components/ui/glass-row";
+import { SeeMoreLink } from "@/components/ui/see-more-link";
 import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { formatDate, formatTime, londonToday } from "@/core/time";
+import { formatLongDate, formatTime } from "@/core/time";
+import { dueNext } from "@/core/next-up";
 import { startRun } from "@/modules/daily-operations/actions";
 import { getCurrentProperty } from "@/core/properties";
 
@@ -65,11 +70,16 @@ export default async function ChecklistsTodayPage({
     byLocation.set(row.location_name, [...(byLocation.get(row.location_name) ?? []), row]);
   }
   const done = (today ?? []).filter((r) => r.run_status === "completed").length;
+  // The header's clear-glass panel: the next three still to finish (plan 2026-12-13, L5).
+  const next = dueNext(today);
+  const nextShown = next.slice(0, 3);
+  const rowId = (r: { template_id: string; location_id: string }) =>
+    `checklist-${r.template_id}-${r.location_id}`;
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={formatDate(londonToday())}
+        kicker={[formatLongDate(new Date()), current?.name].filter(Boolean).join(" · ")}
         title={t("todayTitle")}
         description={
           today?.length ? t("todaySummary", { done, total: today.length }) : t("todayDescription")
@@ -92,6 +102,46 @@ export default async function ChecklistsTodayPage({
             ) : null}
           </>
         }
+        visual={
+          todayError ? undefined : (
+            <GlassPanel
+              kicker={t("dueNextKicker")}
+              title={t("dueNextTitle")}
+              count={next.length}
+              footer={
+                <SeeMoreLink href="#today-list" total={next.length} shown={nextShown.length} />
+              }
+            >
+              {nextShown.length === 0 ? (
+                <p className="text-muted-foreground text-sm">{t("dueNextNone")}</p>
+              ) : (
+                <GlassRows>
+                  {nextShown.map((row) => (
+                    <GlassRow
+                      key={rowId(row)}
+                      href={row.run_id ? `${base}/runs/${row.run_id}` : `#${rowId(row)}`}
+                      icon={ClipboardCheck}
+                      title={row.template_name}
+                      meta={[
+                        row.location_name,
+                        row.due_time ? t("dueBy", { time: formatTime(row.due_time) }) : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                      status={
+                        row.is_overdue
+                          ? { label: t("status.overdue"), tone: "danger" }
+                          : row.run_id
+                            ? { label: t("status.inProgress"), tone: "info" }
+                            : { label: t("status.due") }
+                      }
+                    />
+                  ))}
+                </GlassRows>
+              )}
+            </GlassPanel>
+          )
+        }
       />
       {todayError || onDemandError ? <Alert tone="warning">{t("loadFailed")}</Alert> : null}
 
@@ -111,20 +161,15 @@ export default async function ChecklistsTodayPage({
           />
         </Card>
       ) : (
-        [...byLocation.entries()].map(([locationName, rows]) => (
-          <Card key={locationName}>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <MapPin className="text-muted-foreground size-4" aria-hidden />
-                {locationName}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
+        <div id="today-list" className="flex scroll-mt-24 flex-col gap-6">
+          {[...byLocation.entries()].map(([locationName, rows]) => (
+            <FeatureCard key={locationName} strip={1} icon={<MapPin />} title={locationName}>
               <ul className="divide-border flex flex-col divide-y">
                 {rows.map((row) => (
                   <li
                     key={`${row.template_id}-${row.location_id}`}
-                    className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center"
+                    id={rowId(row)}
+                    className="flex scroll-mt-24 flex-col gap-3 py-3 sm:flex-row sm:items-center"
                   >
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
                       <span className="font-semibold">{row.template_name}</span>
@@ -155,44 +200,39 @@ export default async function ChecklistsTodayPage({
                   </li>
                 ))}
               </ul>
-            </CardContent>
-          </Card>
-        ))
+            </FeatureCard>
+          ))}
+        </div>
       )}
 
       {onDemand?.length && canRun ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("onDemandTitle")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="divide-border flex flex-col divide-y">
-              {onDemand.map((tpl) => {
-                const sites = (locations ?? []).filter(
-                  (l) => !tpl.location_id || l.id === tpl.location_id,
-                );
-                return (
-                  <li key={tpl.id} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center">
-                    <span className="flex-1 font-semibold">{tpl.name}</span>
-                    <div className="flex flex-wrap gap-2">
-                      {sites.map((site) => (
-                        <ActionForm key={site.id} action={startRun} hideSuccess>
-                          <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
-                          <input type="hidden" name="templateId" value={tpl.id} />
-                          <input type="hidden" name="locationId" value={site.id} />
-                          <input type="hidden" name="scheduled" value="false" />
-                          <SubmitButton size="md" variant="secondary">
-                            {sites.length > 1 ? t("startAt", { location: site.name }) : t("start")}
-                          </SubmitButton>
-                        </ActionForm>
-                      ))}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </CardContent>
-        </Card>
+        <FeatureCard strip={2} icon={<Zap />} title={t("onDemandTitle")}>
+          <ul className="divide-border flex flex-col divide-y">
+            {onDemand.map((tpl) => {
+              const sites = (locations ?? []).filter(
+                (l) => !tpl.location_id || l.id === tpl.location_id,
+              );
+              return (
+                <li key={tpl.id} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center">
+                  <span className="flex-1 font-semibold">{tpl.name}</span>
+                  <div className="flex flex-wrap gap-2">
+                    {sites.map((site) => (
+                      <ActionForm key={site.id} action={startRun} hideSuccess>
+                        <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
+                        <input type="hidden" name="templateId" value={tpl.id} />
+                        <input type="hidden" name="locationId" value={site.id} />
+                        <input type="hidden" name="scheduled" value="false" />
+                        <SubmitButton size="md" variant="secondary">
+                          {sites.length > 1 ? t("startAt", { location: site.name }) : t("start")}
+                        </SubmitButton>
+                      </ActionForm>
+                    ))}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </FeatureCard>
       ) : null}
     </div>
   );

@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { BookOpen, ChevronRight, Plus } from "lucide-react";
+import { BookOpen, ChevronRight, PenLine, Plus } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { getActionItems } from "@/components/action-centre/action-list";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
+import { FeatureCard } from "@/components/ui/feature-card";
 import { Badge, EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { formatDate } from "@/core/time";
+import { formatDate, formatLongDate } from "@/core/time";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("sops");
@@ -75,7 +76,7 @@ export default async function SopLibraryPage({ params }: PageProps<"/app/[orgSlu
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={ws.organisation.name}
+        kicker={formatLongDate(new Date())}
         title={t("title")}
         description={t("description")}
         actions={
@@ -91,32 +92,27 @@ export default async function SopLibraryPage({ params }: PageProps<"/app/[orgSlu
       />
 
       {editor && working.length > 0 ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("workingCopies")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="divide-border flex flex-col divide-y">
-              {working.map((v) => (
-                <li key={v.id}>
-                  <Link
-                    href={`${base}/${v.document_id}`}
-                    className="hover:bg-surface-muted -mx-3 flex items-center gap-3 rounded-md px-3 py-3"
-                  >
-                    <span className="flex-1 font-semibold">{docTitle.get(v.document_id)}</span>
-                    <span className="text-muted-foreground text-sm">
-                      {t("versionShort", { number: v.version_no })}
-                    </span>
-                    <Badge tone={STATUS_TONE[v.status as keyof typeof STATUS_TONE] ?? "neutral"}>
-                      {t(`statuses.${v.status}`)}
-                    </Badge>
-                    <ChevronRight className="text-muted-foreground size-4" aria-hidden />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
+        <FeatureCard strip={2} icon={<PenLine />} title={t("workingCopies")}>
+          <ul className="divide-border flex flex-col divide-y">
+            {working.map((v) => (
+              <li key={v.id}>
+                <Link
+                  href={`${base}/${v.document_id}`}
+                  className="hover:bg-surface-muted -mx-3 flex items-center gap-3 rounded-md px-3 py-3"
+                >
+                  <span className="flex-1 font-semibold">{docTitle.get(v.document_id)}</span>
+                  <span className="text-muted-foreground text-sm">
+                    {t("versionShort", { number: v.version_no })}
+                  </span>
+                  <Badge tone={STATUS_TONE[v.status as keyof typeof STATUS_TONE] ?? "neutral"}>
+                    {t(`statuses.${v.status}`)}
+                  </Badge>
+                  <ChevronRight className="text-muted-foreground size-4" aria-hidden />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </FeatureCard>
       ) : null}
 
       {groups.size === 0 ? (

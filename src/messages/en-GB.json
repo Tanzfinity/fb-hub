@@ -1494,6 +1494,9 @@
     "unread": "Unread"
   },
   "checklists": {
+    "dueNextKicker": "Today",
+    "dueNextTitle": "Due next",
+    "dueNextNone": "Every checklist for today is done.",
     "title": "Checklists",
     "todayTitle": "Today's checklists",
     "todayDescription": "Opening, closing, cleaning and food safety checks for today.",
@@ -2116,6 +2119,9 @@
     "requestAccess": "Request access"
   },
   "incidents": {
+    "newestKicker": "Latest reports",
+    "newestTitle": "Newest",
+    "newestNone": "No open issues right now.",
     "title": "Issues and incidents",
     "descriptionManager": "Everything reported at your properties. Assign an owner, then resolve it with a note of what was done.",
     "descriptionStaff": "Issues you've reported or been asked to sort out.",
@@ -7213,6 +7219,9 @@
     }
   },
   "maintenance": {
+    "openJobsKicker": "Most urgent first",
+    "openJobsTitle": "Open jobs",
+    "openJobsNone": "No open jobs right now.",
     "title": "Maintenance",
     "descriptionManager": "Faults reported at your properties and planned services. Assign each job, then close it with what was done.",
     "descriptionStaff": "Faults at your property. Check here before reporting, in case someone already has.",

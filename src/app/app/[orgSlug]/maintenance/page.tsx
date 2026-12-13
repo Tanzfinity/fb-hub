@@ -4,6 +4,9 @@ import { getTranslations } from "next-intl/server";
 import { CalendarCog, ChevronRight, Wrench } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { HeroCard } from "@/components/ui/hero-card";
+import { GlassPanel } from "@/components/ui/glass-panel";
+import { GlassRow, GlassRows } from "@/components/ui/glass-row";
+import { SeeMoreLink } from "@/components/ui/see-more-link";
 import { overdue } from "@/core/hero-figures";
 import { MaintenanceTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
@@ -13,7 +16,7 @@ import { LinkTabs } from "@/components/ui/link-tabs";
 import { createClient } from "@/lib/supabase/server";
 import { displayName, listPeople } from "@/core/people";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { formatDate, formatDateTime, londonToday } from "@/core/time";
+import { formatDate, formatDateTime, formatLongDate, londonToday } from "@/core/time";
 import { getCurrentProperty } from "@/core/properties";
 import {
   OPEN_STATUSES,
@@ -91,7 +94,7 @@ export default async function MaintenancePage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={ws.organisation.name}
+        kicker={[formatLongDate(new Date()), current?.name].filter(Boolean).join(" · ")}
         title={t("title")}
         description={manager ? t("descriptionManager") : t("descriptionStaff")}
         actions={
@@ -113,6 +116,49 @@ export default async function MaintenancePage({
               </Button>
             ) : null}
           </>
+        }
+        visual={
+          view === "open" ? (
+            // The header's clear-glass panel: the three most urgent open jobs (plan 2026-12-13, L5).
+            <GlassPanel
+              kicker={t("openJobsKicker")}
+              title={t("openJobsTitle")}
+              count={sorted.length}
+              footer={
+                <SeeMoreLink
+                  href="#jobs"
+                  total={sorted.length}
+                  shown={Math.min(3, sorted.length)}
+                />
+              }
+            >
+              {sorted.length === 0 ? (
+                <p className="text-muted-foreground text-sm">{t("openJobsNone")}</p>
+              ) : (
+                <GlassRows>
+                  {sorted.slice(0, 3).map((job) => (
+                    <GlassRow
+                      key={job.id}
+                      href={`${base}/${job.id}`}
+                      icon={Wrench}
+                      title={job.title}
+                      meta={[
+                        site.get(job.location_id),
+                        job.due_on ? t("dueOn", { date: formatDate(job.due_on) }) : null,
+                        job.due_on !== null && job.due_on < today ? t("overdue") : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                      status={{
+                        label: t(`priorities.${job.priority}`),
+                        tone: PRIORITY_TONE[job.priority],
+                      }}
+                    />
+                  ))}
+                </GlassRows>
+              )}
+            </GlassPanel>
+          ) : undefined
         }
       />
       <MaintenanceTabs ws={ws} />
