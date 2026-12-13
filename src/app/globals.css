@@ -70,7 +70,8 @@
   --strip-4: linear-gradient(90deg, #14263d, #1f6bb8);
   --icon-disc: linear-gradient(135deg, #1f6bb8, #0e9f8e);
   --hero-wash: linear-gradient(120deg, #ffffff 0%, #eaf5fc 45%, #ddeff9 100%);
-  --gradient-word: linear-gradient(100deg, #1f6bb8, #0e9f8e); /* large headings only */
+  /* Large headings only; ends on the CTA teal so it stays readable on the wash. */
+  --gradient-word: linear-gradient(100deg, #1c64ad, #0a7266);
   /* Clear glass panel (board G1): no coloured glows behind it */
   --panel-glass-fill: linear-gradient(135deg, #ffffff57, #ffffff14);
   --panel-glass-edge: rgb(255 255 255 / 0.75);
@@ -422,6 +423,10 @@
   --radius-button: 10px;
   --radius-card-phone: 16px;
   font-family: var(--font-sans);
+  /* The app's main-action colour follows the public site's navy primary here. */
+  --cta: var(--primary);
+  --cta-hover: var(--primary-hover);
+  --cta-foreground: var(--primary-foreground);
 }
 
 @media screen and (prefers-color-scheme: dark) {
@@ -932,7 +937,7 @@ body:has(.brand-navy) {
     --strip-4: linear-gradient(90deg, #14263d, #1f6bb8);
     --icon-disc: linear-gradient(135deg, #1f6bb8, #0e9f8e);
     --hero-wash: linear-gradient(120deg, #ffffff 0%, #eaf5fc 45%, #ddeff9 100%);
-    --gradient-word: linear-gradient(100deg, #1f6bb8, #0e9f8e);
+    --gradient-word: linear-gradient(100deg, #1c64ad, #0a7266);
     --panel-glass-fill: linear-gradient(135deg, #ffffff57, #ffffff14);
     --panel-glass-edge: rgb(255 255 255 / 0.75);
     --panel-glass-sheen: linear-gradient(120deg, #ffffff73 0%, #fff0 38%);

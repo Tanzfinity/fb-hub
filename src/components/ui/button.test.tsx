@@ -10,24 +10,23 @@ describe("Button", () => {
     expect(html).toContain("sm:h-10");
   });
 
-  it("has a solid blue primary with the glass rim and shadow (Option A, owner 12/12/2026)", () => {
+  it("has a solid deep-teal main action with the glass rim and shadow (landing style)", () => {
     const primary = renderToStaticMarkup(<Button>a</Button>);
     const cls = primary.match(/class="([^"]*)"/)?.[1].split(" ") ?? [];
     expect(cls).toEqual(
-      expect.arrayContaining(["bg-primary", "text-primary-foreground", "glass-rim"]),
+      expect.arrayContaining(["bg-cta", "text-cta-foreground", "hover:bg-cta-hover", "glass-rim"]),
     );
+    expect(cls).not.toContain("bg-primary");
     expect(cls).not.toContain("glass-tint");
     expect(cls).not.toContain("bg-accent");
     expect(primary).not.toContain("text-white");
   });
 
-  it("has the same solid blue accent, so every page's main button is one blue", () => {
+  it("has the same solid accent, so every page's main button is one colour", () => {
     const cls = renderToStaticMarkup(<Button variant="accent">a</Button>)
       .match(/class="([^"]*)"/)?.[1]
       .split(" ");
-    expect(cls).toEqual(
-      expect.arrayContaining(["bg-primary", "text-primary-foreground", "glass-rim"]),
-    );
+    expect(cls).toEqual(expect.arrayContaining(["bg-cta", "text-cta-foreground", "glass-rim"]));
     expect(cls).not.toContain("glass-tint");
     expect(cls).not.toContain("bg-accent");
   });

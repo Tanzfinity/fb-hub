@@ -287,3 +287,11 @@ describe("landing style tokens", () => {
         expect(themes[theme].get(`--${name}`)).not.toMatch(/radial-gradient/);
   });
 });
+
+describe("gradient title word", () => {
+  it("both stops of the light gradient are readable on the hero wash's sky end", () => {
+    const stops = themes.light.get("--gradient-word")!.match(/#[0-9a-f]{6}/gi)!;
+    expect(stops).toHaveLength(2);
+    for (const stop of stops) expect(contrastRatio(stop, "#ddeff9")).toBeGreaterThanOrEqual(4.5);
+  });
+});

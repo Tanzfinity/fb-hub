@@ -2,27 +2,39 @@ import Link from "@/components/ui/link";
 import { ArrowLeft } from "lucide-react";
 
 /**
- * Consistent page heading: title, optional context line, description, actions and back link,
- * in a plain white card (Option A, owner 12/12/2026: no coloured edge). The back link sits above the card.
- * `eyebrow` is shown as a quiet line under the title (place, date, version); the business
- * name is already in the top bar, so pages should not pass it.
+ * Consistent page heading in the landing-page style (plan 2026-12-13, boards APP1–APP5): a hero
+ * panel with a white-to-sky wash, an optional `kicker` above the title (date · property) in small
+ * blue capitals, a large title whose last word carries the blue-to-teal gradient, a description,
+ * actions and a back link above the panel.
+ * `eyebrow` is shown as a quiet line under the title (place, date, version); the business name is
+ * already in the top bar, so pages should not pass it.
+ * `visual` is a right-hand slot (the clear-glass "next up" panel); with it, the actions move under
+ * the description so the visual has the right-hand column.
  */
 export function PageHeader({
   eyebrow,
+  kicker,
   title,
   description,
   actions,
   back,
   icon,
+  visual,
 }: {
   eyebrow?: string;
+  kicker?: string;
   title: string;
   description?: string;
   actions?: React.ReactNode;
   back?: { href: string; label: string };
   /** A decorative icon in a grey square (area dashboards). */
   icon?: React.ReactNode;
+  visual?: React.ReactNode;
 }) {
+  const cut = title.lastIndexOf(" ") + 1;
+  const actionRow = actions ? (
+    <div className="flex flex-wrap gap-2 lg:shrink-0 lg:flex-nowrap">{actions}</div>
+  ) : null;
   return (
     <div className="flex flex-col gap-3">
       {back ? (
@@ -37,7 +49,7 @@ export function PageHeader({
       ) : null}
       <div
         data-page-header-card
-        className="bg-surface shadow-card relative flex flex-col gap-4 overflow-hidden rounded-[20px] border border-(--card-edge) p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between"
+        className="shadow-card relative flex flex-col gap-5 overflow-hidden rounded-[24px] border border-(--card-edge) bg-(image:--hero-wash) p-5 sm:px-[34px] sm:py-[30px] lg:flex-row lg:items-center lg:justify-between"
       >
         <div className="flex min-w-0 items-center gap-4">
           {icon ? (
@@ -49,19 +61,40 @@ export function PageHeader({
               {icon}
             </span>
           ) : null}
-          <div className="flex min-w-0 flex-col gap-1">
-            <h1 className="text-[26px] leading-tight font-bold tracking-[-0.025em] sm:text-[30px]">
-              {title}
+          <div className="flex min-w-0 flex-col gap-2">
+            {kicker ? (
+              <p
+                data-page-header-kicker
+                className="text-accent-text text-xs font-bold tracking-[0.12em] uppercase"
+              >
+                {kicker}
+              </p>
+            ) : null}
+            <h1 className="text-[30px] leading-[1.1] font-extrabold tracking-[-0.03em] break-words lg:text-[46px]">
+              {title.slice(0, cut)}
+              <span
+                data-gradient-word="true"
+                className="bg-(image:--gradient-word) bg-clip-text text-transparent forced-colors:text-[CanvasText]"
+              >
+                {title.slice(cut)}
+              </span>
             </h1>
             {eyebrow ? (
               <p className="text-muted-foreground text-[13px] font-semibold">{eyebrow}</p>
             ) : null}
-            {description ? <p className="text-muted-foreground max-w-2xl">{description}</p> : null}
+            {description ? (
+              <p className="text-muted-foreground max-w-2xl sm:text-[17px]">{description}</p>
+            ) : null}
+            {visual && actionRow ? <div className="pt-2">{actionRow}</div> : null}
           </div>
         </div>
-        {actions ? (
-          <div className="flex flex-wrap gap-2 lg:shrink-0 lg:flex-nowrap">{actions}</div>
-        ) : null}
+        {visual ? (
+          <div data-page-header-visual className="min-w-0 lg:w-[420px] lg:shrink-0">
+            {visual}
+          </div>
+        ) : (
+          actionRow
+        )}
       </div>
     </div>
   );

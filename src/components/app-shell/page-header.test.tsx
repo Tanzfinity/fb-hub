@@ -7,16 +7,18 @@ describe("PageHeader", () => {
     const html = renderToStaticMarkup(<PageHeader title="Today" />);
     expect(html.match(/<h1/g)).toHaveLength(1);
     expect(html).not.toContain("text-4xl");
-    expect(html).not.toContain("font-extrabold");
-    expect(html).toContain("sm:text-[30px]");
+    expect(html).toMatch(/<h1[^>]*font-extrabold/);
+    expect(html).toContain("text-[30px]");
+    expect(html).toContain("lg:text-[46px]");
   });
 
-  it("sits in a plain white card with no coloured left edge (Option A)", () => {
+  it("sits in the landing hero panel: white-to-sky wash, light-blue edge, soft shadow", () => {
     const html = renderToStaticMarkup(<PageHeader title="Today" />);
-    expect(html).toMatch(/data-page-header-card[^>]*class="[^"]*bg-surface[^"]*shadow-card/);
+    expect(html).toMatch(/data-page-header-card[^>]*class="[^"]*bg-\(image:--hero-wash\)/);
+    expect(html).toMatch(/data-page-header-card[^>]*class="[^"]*shadow-card/);
+    expect(html).toMatch(/data-page-header-card[^>]*class="[^"]*rounded-\[24px\]/);
     expect(html).not.toContain("before:");
     expect(html).not.toContain("page-accent");
-    expect(html).toMatch(/<h1[^>]*font-bold/);
   });
 
   it("shows an optional grey icon square (area dashboards, Option A)", () => {
@@ -54,5 +56,37 @@ describe("PageHeader", () => {
       <PageHeader title="Today" back={{ href: "/a", label: "Back" }} />,
     );
     expect(html).toMatch(/<a [^>]*class="[^"]*text-accent-text/);
+  });
+
+  it("shows the kicker above the title in small blue capitals", () => {
+    const html = renderToStaticMarkup(<PageHeader title="Rota" kicker="Sat 13 Dec · Oakmere" />);
+    expect(html.indexOf("Sat 13 Dec · Oakmere")).toBeLessThan(html.indexOf("<h1"));
+    expect(html).toMatch(/data-page-header-kicker[^>]*class="[^"]*text-accent-text[^"]*uppercase/);
+    expect(renderToStaticMarkup(<PageHeader title="Rota" />)).not.toContain(
+      "data-page-header-kicker",
+    );
+  });
+
+  it("puts the last word of the title in the gradient without changing the text", () => {
+    const html = renderToStaticMarkup(<PageHeader title="Good morning, Alex" />);
+    expect(html).toMatch(
+      /<h1[^>]*>Good morning, <span data-gradient-word="true"[^>]*>Alex<\/span><\/h1>/,
+    );
+    const one = renderToStaticMarkup(<PageHeader title="Approvals" />);
+    expect(one).toMatch(/<h1[^>]*><span data-gradient-word="true"[^>]*>Approvals<\/span><\/h1>/);
+  });
+
+  it("renders the visual on the right and moves the actions under the description", () => {
+    const html = renderToStaticMarkup(
+      <PageHeader
+        title="Overview"
+        description="Today at a glance"
+        actions={<button>Open Briefing</button>}
+        visual={<section data-visual />}
+      />,
+    );
+    expect(html).toContain("data-page-header-visual");
+    expect(html.indexOf("Today at a glance")).toBeLessThan(html.indexOf("Open Briefing"));
+    expect(html.indexOf("Open Briefing")).toBeLessThan(html.indexOf("data-visual"));
   });
 });

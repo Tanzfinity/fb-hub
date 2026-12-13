@@ -22,6 +22,9 @@
   --primary: #14263d; /* = light --primary */
   --primary-hover: #1e3653; /* = light --primary-hover */
   --primary-foreground: #ffffff; /* = light --primary-foreground */
+  --cta: var(--primary); /* = .brand-navy --cta: the navy primary */
+  --cta-hover: var(--primary-hover);
+  --cta-foreground: var(--primary-foreground);
   --accent: #21a397; /* = light --accent */
   --accent-foreground: #101a29; /* = light --accent-foreground */
   --accent-text: #137a71; /* = light --accent-text */
