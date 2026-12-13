@@ -98,7 +98,8 @@ test("Dashboard: menu groups, jump box, overview, small screen and accessibility
     await page.getByRole("link", { name: /^Open .*dashboard$/ }).click();
     await page.waitForURL(`**/app/${slug}/areas/people`);
     const tabs = page.getByRole("navigation", { name: "People & Workforce sections" });
-    await expect(tabs.getByRole("link", { name: "Overview" })).toHaveAttribute(
+    // The first tab is the area's dashboard ("People dashboard").
+    await expect(tabs.getByRole("link", { name: /dashboard$/ })).toHaveAttribute(
       "aria-current",
       "page",
     );

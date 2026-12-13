@@ -133,7 +133,10 @@ test("Stage D: overview, approvals and department-level access", async ({ browse
     await expect(page.getByRole("heading", { name: "Departments today" })).toBeVisible();
     await shot(page, "d1-overview");
     await page.goto(`/app/${slug}/approvals`);
-    await expect(page.getByRole("link", { name: "Lift out of order" })).toBeVisible();
+    // The "Oldest requests" panel (13/12/2026) also links the issue; check the Issues list.
+    await expect(
+      page.locator("#issues").getByRole("link", { name: "Lift out of order" }),
+    ).toBeVisible();
     await page.getByRole("button", { name: "I'll take it" }).click();
     await expect(page.getByText("You now own this issue.")).toBeVisible();
     await expect(page.getByText("Nothing waiting for you")).toBeVisible();
