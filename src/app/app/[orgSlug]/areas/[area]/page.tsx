@@ -19,6 +19,7 @@ import { parseMonth } from "../../_dashboard/format";
 import { DASHBOARD_CARDS, type DashCtx } from "../../_dashboard/registry";
 import { AttentionCard, ReportsCard, SectionsCard } from "../_areas/area-dashboard";
 import { FiguresCard, hasFigures } from "../_areas/figures-card";
+import { NeedsYouPanel } from "../_areas/needs-you-panel";
 import {
   ALWAYS_WIDE,
   AREA_DEFAULT_WIDE,
@@ -110,7 +111,12 @@ export default async function AreaPage({
       <PageHeader
         title={title}
         icon={<NavIcon name={link.icon} />}
-        eyebrow={[scope.current?.name, formatLongDate(new Date())].filter(Boolean).join(" · ")}
+        kicker={[formatLongDate(new Date()), scope.current?.name].filter(Boolean).join(" · ")}
+        visual={
+          <Suspense fallback={<Skeleton className="h-56 w-full rounded-[26px]" />}>
+            <NeedsYouPanel ws={ws} area={entry.key} locationId={scope.current?.id} />
+          </Suspense>
+        }
       />
       <CustomiseBoard
         orgSlug={ws.organisation.slug}

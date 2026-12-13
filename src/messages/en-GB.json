@@ -10841,6 +10841,9 @@
     }
   },
   "areaDashboard": {
+    "needsKicker": "In this area",
+    "needsTitle": "Needs you",
+    "needsNone": "Nothing needs you in this area right now.",
     "attentionTitle": "Needs attention",
     "attentionHint": "Items from the Action Centre for this area, most urgent first.",
     "sectionsTitle": "Sections",

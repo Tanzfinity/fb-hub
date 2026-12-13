@@ -22,4 +22,15 @@ describe("SectionsCard (FINAL-area boards)", () => {
     expect(icon).toContain("rounded-[10px]");
     expect(html).toContain(">Tasks<");
   });
+
+  it("is a feature card with a strip and its hint (landing style, L4)", async () => {
+    const html = renderToStaticMarkup(
+      await SectionsCard({
+        sections: [{ href: "/app/x/tasks", label: "Tasks", icon: "tasks" } as never],
+      }),
+    );
+    expect(html).toMatch(/<section data-strip="\d"/);
+    expect(html).toContain("sectionsTitle");
+    expect(html).toContain("sectionsHint");
+  });
 });
