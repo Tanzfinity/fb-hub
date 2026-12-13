@@ -88,52 +88,53 @@
   line-height: 1.5;
 }
 
-/* Photo with a blue disc and a thin ring (no glow). */
+/* Photo inside a blue circle with a thin ring (no glow). Cards sit below the face. */
 .visual {
   position: relative;
   width: min(100%, 440px);
-  aspect-ratio: 1 / 0.86;
+  aspect-ratio: 1 / 1.08;
   margin-inline: auto;
 }
-.ring {
+.ring,
+.circle {
   position: absolute;
-  inset: 6% 2% -8%;
-  border: 1.5px solid #cfe5f5;
+  left: 50%;
+  aspect-ratio: 1;
   border-radius: 999px;
+  transform: translateX(-50%);
 }
-.disc {
-  position: absolute;
-  inset: 22% 10% -4%;
-  border-radius: 999px;
+.ring {
+  top: -3%;
+  width: 82%;
+  border: 1.5px solid #cfe5f5;
+}
+.circle {
+  top: 0;
+  width: 74%;
+  overflow: hidden;
   background: linear-gradient(160deg, var(--lp-blue) 0%, #1689a6 60%, var(--lp-teal) 100%);
 }
-.visual,
-.venueVisual {
-  clip-path: inset(-40px -40px 0 -40px);
-}
-.photo {
+.circlePhoto {
   position: absolute;
   bottom: 0;
   left: 50%;
-  width: 72%;
-  max-height: 100%;
-  object-fit: contain;
-  object-position: bottom;
+  width: 82%;
+  height: auto;
   transform: translateX(-50%);
 }
 .cardA,
 .cardB {
   position: absolute;
   z-index: 1;
-  width: 186px;
+  width: min(47%, 212px);
 }
 .cardA {
-  top: 4%;
-  left: -2%;
+  top: 57%;
+  left: 0;
 }
 .cardB {
-  right: -2%;
-  bottom: 22%;
+  right: 0;
+  bottom: 0;
 }
 
 /* Platform */
@@ -455,12 +456,6 @@
   border-radius: 10px;
   color: var(--lp-muted);
 }
-.panelNote {
-  margin-top: 12px;
-  color: var(--lp-muted);
-  font-size: 0.8125rem;
-  text-align: center;
-}
 .aiCards {
   display: grid;
   gap: 18px;
@@ -519,30 +514,31 @@
 .venueVisual {
   position: relative;
   width: min(100%, 460px);
-  aspect-ratio: 1 / 0.9;
+  aspect-ratio: 1 / 1.3;
   margin-inline: auto;
 }
-.venueVisual .photo {
-  width: 78%;
+.venueCircle {
+  width: 70%;
+  box-shadow: 0 0 0 4px rgb(255 255 255 / 0.45);
 }
 .venueA,
 .venueB,
 .venueC {
   position: absolute;
   z-index: 1;
-  width: 176px;
+  width: min(47%, 212px);
 }
 .venueA {
-  top: 18%;
-  right: -2%;
+  top: 47%;
+  left: 0;
 }
 .venueB {
-  bottom: 18%;
-  left: -2%;
+  top: 56%;
+  right: 0;
 }
 .venueC {
-  right: 10%;
-  bottom: 4%;
+  bottom: 0;
+  left: 4%;
 }
 
 /* Checks band */
@@ -711,10 +707,6 @@
   .tiles {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .cardA,
-  .cardB {
-    width: 212px;
-  }
 }
 @media (min-width: 900px) {
   .split {
@@ -750,5 +742,37 @@
     grid-template-columns: 1.1fr 1fr;
     align-items: center;
     padding: 40px;
+  }
+}
+
+/* Phones: the cards sit side by side under the circle, so they never cover the face or each other. */
+@media (max-width: 520px) {
+  .split,
+  .venueGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .visual,
+  .venueVisual {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    min-width: 0;
+    align-items: start;
+    aspect-ratio: auto;
+    padding-top: calc(70% - 24px);
+  }
+  .visual .ring,
+  .venueVisual .ring {
+    top: -10px;
+  }
+  .visual .cardA,
+  .visual .cardB,
+  .venueVisual .venueA,
+  .venueVisual .venueB,
+  .venueVisual .venueC {
+    position: relative;
+    inset: auto;
+    width: auto;
+    min-width: 0;
   }
 }

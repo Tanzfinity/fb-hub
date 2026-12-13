@@ -26,14 +26,16 @@ export function VenueBand({ copy }: { copy: LandingCopy }) {
           </div>
         </div>
         <div className={styles.venueVisual}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- static cut-out, sized by CSS */}
-          <img
-            src="/marketing/people/woman2.webp"
-            alt=""
-            className={styles.photo}
-            loading="lazy"
-            decoding="async"
-          />
+          <span className={cn(styles.circle, styles.venueCircle)}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- static cut-out, sized by CSS */}
+            <img
+              src="/marketing/people/woman2.webp"
+              alt=""
+              className={styles.circlePhoto}
+              loading="lazy"
+              decoding="async"
+            />
+          </span>
           <AppCard card={copy.cards.waiting2 as AppCardData} className={styles.venueA} float={1} />
           <AppCard card={copy.cards.whoIn as AppCardData} className={styles.venueB} float={2} />
           <AppCard card={copy.cards.temps2 as AppCardData} className={styles.venueC} />

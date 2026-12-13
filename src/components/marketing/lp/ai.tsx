@@ -68,7 +68,6 @@ export function Ai({ copy }: { copy: LandingCopy["ai"] }) {
               <p className={styles.askBox}>{panel.ask}</p>
             </div>
           </div>
-          <figcaption className={styles.panelNote}>{panel.note}</figcaption>
         </figure>
       </div>
       <ul className={styles.aiCards}>

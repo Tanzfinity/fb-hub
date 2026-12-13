@@ -10,6 +10,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - 11 photos (Unsplash) in `public/marketing/people/`. The logo is unchanged.
 - Removed: the old landing parts (`hero-preview`, `feature-screens`, `device-frame`, `module-tabs`, `sections`, `module-groups`, `tab-keys`, `landing.module.css`), the unused `public/marketing/screens/` and the old `marketing` messages. Copy now lives under `landing` in `en-GB.json`.
 - Checks: axe 0 at 360 and 1440 px in light and dark, no sideways scrolling from 360 to 1920 px, `e2e/landing.spec.ts` 15/15.
+- Owner changes (13/12/2026): every photo now sits inside its blue circle, and the app cards sit below the face instead of over it (side by side under the circle on phones). The note under the Manager Assistant example was removed.
 
 ## Regulatory Library check and large Acts (12/12/2026)
 

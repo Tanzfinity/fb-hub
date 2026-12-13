@@ -1,7 +1,7 @@
 import { AppCard, type AppCardData } from "./app-card";
 import styles from "./cards.module.css";
 
-/** One slideshow card: a title, an optional cut-out photo and two app cards over it. */
+/** One slideshow card: a title, an optional cut-out photo and two app cards above it. */
 export function FeatureCard({
   title,
   photo,
@@ -17,8 +17,10 @@ export function FeatureCard({
     <article className={styles.feature} data-accent={accent} data-photo={photo ? "yes" : "no"}>
       <h3 className={styles.featureTitle}>{title}</h3>
       {photo ? (
-        // eslint-disable-next-line @next/next/no-img-element -- small static cut-outs, sized by CSS
-        <img src={photo} alt="" className={styles.photo} loading="lazy" decoding="async" />
+        <span className={styles.circle}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- small static cut-outs, sized by CSS */}
+          <img src={photo} alt="" className={styles.photo} loading="lazy" decoding="async" />
+        </span>
       ) : null}
       <div className={styles.featureCards}>
         {cards.map((card, i) => (

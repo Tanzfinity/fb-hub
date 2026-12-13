@@ -141,22 +141,32 @@
   font-size: 1.375rem;
   font-weight: 700;
 }
+.circle {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  width: min(54%, 180px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 999px;
+  background: linear-gradient(160deg, var(--lp-blue) 0%, #1689a6 60%, var(--lp-teal) 100%);
+}
 .photo {
   position: absolute;
-  right: 0;
   bottom: 0;
-  width: 78%;
-  max-height: 86%;
-  object-fit: contain;
-  object-position: bottom right;
+  left: 50%;
+  width: 84%;
+  height: auto;
+  transform: translateX(-50%);
 }
 .featureCards {
   position: absolute;
   inset: 86px 16px 24px 22px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-start;
   align-items: flex-start;
+  gap: 14px;
 }
 .feature[data-photo="no"] .featureCards {
   justify-content: flex-start;
@@ -176,4 +186,12 @@
 }
 .av2 {
   background: var(--dept-red);
+}
+
+/* Phones: cards sit two across, so long figures may wrap instead of spilling out. */
+@media (max-width: 520px) {
+  .value {
+    white-space: normal;
+    text-align: right;
+  }
 }
