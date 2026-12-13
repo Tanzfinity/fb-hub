@@ -1,0 +1,90 @@
+.hero {
+  padding-block: 64px 96px;
+}
+.title {
+  margin: 0 auto;
+  max-width: 17ch;
+  color: var(--lp-navy);
+  font-size: clamp(2.25rem, 1.3rem + 4.6vw, 4.25rem);
+  font-weight: 800;
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+}
+.blue,
+.teal {
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+.blue {
+  background-image: linear-gradient(90deg, var(--lp-blue), #137f9a);
+}
+.teal {
+  background-image: linear-gradient(90deg, #146fa9, var(--lp-cta));
+}
+.kicker {
+  display: inline-block;
+  margin: 24px 0 0;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--lp-mist);
+  color: var(--lp-blue);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.body {
+  font-size: 1.125rem;
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 32px;
+}
+.outline {
+  border: 1.5px solid var(--lp-cta);
+  background: #ffffff;
+  box-shadow: var(--lp-shadow-white);
+  color: var(--lp-cta);
+}
+.points {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 36px;
+  margin: 44px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--lp-ink);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.points li {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.pointIcon {
+  display: inline-flex;
+  width: 30px;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #e2f5f1;
+  color: var(--lp-cta);
+}
+@media (max-width: 479px) {
+  .buttons > * {
+    width: 100%;
+  }
+  .points {
+    flex-direction: column;
+    align-items: flex-start;
+    max-width: 320px;
+    margin-inline: auto;
+  }
+}

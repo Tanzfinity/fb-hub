@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -96,8 +96,11 @@ describe("landing page palette", () => {
     expect(contrast("#FFFFFF", LP["--lp-cta"])).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("has no radial glows", () => {
+  it("has no radial glows in any landing stylesheet", () => {
     expect(css.length).toBeGreaterThan(0);
-    expect(css).not.toMatch(/radial-gradient/);
+    const dir = join(root, "src/components/marketing/lp");
+    for (const file of readdirSync(dir).filter((f) => f.endsWith(".css"))) {
+      expect(readFileSync(join(dir, file), "utf8"), file).not.toMatch(/radial-gradient/);
+    }
   });
 });

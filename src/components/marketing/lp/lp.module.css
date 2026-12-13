@@ -82,6 +82,7 @@
   --lp-shadow-white: 0 10px 22px -12px rgb(31 107 184 / 0.45);
   --lp-shadow-chip: 0 6px 14px -8px rgb(31 107 184 / 0.35);
   --header-h: 72px;
+  font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 
   position: relative;
   display: flex;

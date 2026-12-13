@@ -1,0 +1,193 @@
+.header {
+  position: relative;
+  z-index: 30;
+  background: #ffffff;
+  border-bottom: 1px solid var(--lp-line);
+}
+.topBar {
+  background: var(--lp-mist);
+}
+.topInner {
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 20px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.topLink {
+  color: var(--lp-blue);
+  text-decoration: none;
+}
+.signIn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: var(--lp-shadow-chip);
+  color: var(--lp-blue);
+  text-decoration: none;
+}
+.topLink:hover,
+.signIn:hover,
+.navLink:hover,
+.demo:hover {
+  text-decoration: underline;
+}
+.bar {
+  display: flex;
+  min-height: var(--header-h);
+  align-items: center;
+  gap: 32px;
+}
+.logo {
+  display: inline-flex;
+  color: var(--lp-navy);
+  text-decoration: none;
+}
+.nav,
+.actions {
+  display: none;
+}
+.nav {
+  align-items: center;
+  gap: 8px;
+}
+.actions {
+  margin-left: auto;
+  align-items: center;
+  gap: 20px;
+}
+.navLink,
+.navButton {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--lp-navy);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.navButton:hover {
+  background: var(--lp-mist);
+}
+.navLink:focus-visible,
+.navButton:focus-visible,
+.phoneButton:focus-visible,
+.panelLink:focus-visible,
+.topLink:focus-visible,
+.signIn:focus-visible,
+.demo:focus-visible,
+.logo:focus-visible {
+  outline: 3px solid var(--lp-blue);
+  outline-offset: 2px;
+}
+.chevron {
+  width: 16px;
+  height: 16px;
+  color: var(--lp-blue);
+}
+.chevron[data-open="true"] {
+  transform: rotate(180deg);
+}
+.demo {
+  color: var(--lp-navy);
+  font-weight: 700;
+  text-decoration: none;
+}
+.request {
+  min-height: 44px;
+}
+.dropdown {
+  position: relative;
+}
+.panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  display: grid;
+  min-width: 260px;
+  padding: 8px;
+  border: 1px solid var(--lp-line);
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: var(--lp-shadow-card);
+}
+.panel[hidden],
+.phonePanel[hidden] {
+  display: none;
+}
+.panelLink {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: var(--lp-navy);
+  font-weight: 600;
+  text-decoration: none;
+}
+.panelLink:hover {
+  background: var(--lp-mist);
+}
+.phoneMenu {
+  margin-left: auto;
+}
+.phoneButton {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--lp-line);
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: var(--lp-shadow-white);
+  color: var(--lp-navy);
+  cursor: pointer;
+}
+.phonePanel {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  display: grid;
+  max-height: calc(100dvh - 110px);
+  overflow-y: auto;
+  padding: 8px 16px 20px;
+  border-bottom: 1px solid var(--lp-line);
+  background: #ffffff;
+  box-shadow: var(--lp-shadow-card);
+}
+.phoneHeading {
+  margin: 12px 12px 4px;
+  color: var(--lp-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.phoneActions {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+@media (min-width: 1024px) {
+  .nav,
+  .actions {
+    display: flex;
+  }
+  .phoneMenu {
+    display: none;
+  }
+}
