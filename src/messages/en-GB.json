@@ -31,7 +31,9 @@
       "hours": "{n} h late",
       "days": "{n, plural, one {# day} other {# days}} late",
       "overdue": "Overdue · {late}"
-    }
+    },
+    "seeMore": "See more",
+    "seeMoreCount": "See more ({count})"
   },
   "auth": {
     "email": "Email address",
