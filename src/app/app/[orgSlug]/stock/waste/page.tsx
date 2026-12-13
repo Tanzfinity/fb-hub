@@ -14,7 +14,7 @@ import { createClient } from "@/lib/supabase/server";
 import { displayName, listPeople } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, requireModule } from "@/core/tenancy";
-import { formatDateTime } from "@/core/time";
+import { formatDateTime, formatLongDate } from "@/core/time";
 import { recordWaste } from "@/modules/stock/actions";
 import { WASTE_REASONS, formatQuantity } from "@/modules/stock/constants";
 import { loadStock } from "@/modules/stock/data";
@@ -58,7 +58,7 @@ export default async function StockWastePage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={current?.name ?? ws.organisation.name}
+        kicker={[formatLongDate(new Date()), current?.name].filter(Boolean).join(" · ")}
         title={t("waste.title")}
         description={t("waste.description")}
       />

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { DoorOpen } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { formatLongDate } from "@/core/time";
 import { EventsTabs } from "@/components/app-shell/section-tabs";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -38,7 +39,7 @@ export default async function RoomsPage({ params }: PageProps<"/app/[orgSlug]/ev
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={current?.name ?? ws.organisation.name}
+        kicker={[formatLongDate(new Date()), current?.name].filter(Boolean).join(" · ")}
         title={t("title")}
         description={t("description")}
       />

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { getWorkspace, requireModule } from "@/core/tenancy";
-import { formatDate, formatDateTime } from "@/core/time";
+import { formatDate, formatDateTime, formatLongDate } from "@/core/time";
 import { ALLERGEN_KEYS } from "@/modules/allergens/constants";
 import { loadApprovedChart } from "@/modules/allergens/data";
 import { matrixCell } from "@/modules/allergens/format";
@@ -42,7 +42,7 @@ export default async function AllergenChartPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={ws.organisation.name}
+        kicker={formatLongDate(new Date())}
         title={t("chart.title")}
         description={t("chart.description")}
         actions={

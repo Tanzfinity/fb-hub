@@ -3,6 +3,7 @@ import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
 import { ChevronRight, ClipboardList, Package, Plus, Trash2, Truck } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { formatLongDate } from "@/core/time";
 import { HeroCard } from "@/components/ui/hero-card";
 import { stockHeroShown } from "@/core/hero-figures";
 import { StockTabs } from "@/components/app-shell/section-tabs";
@@ -83,7 +84,7 @@ export default async function StockPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={current?.name ?? ws.organisation.name}
+        kicker={[formatLongDate(new Date()), current?.name].filter(Boolean).join(" · ")}
         title={t("title")}
         description={manager ? t("descriptionManager") : t("descriptionStaff")}
         actions={

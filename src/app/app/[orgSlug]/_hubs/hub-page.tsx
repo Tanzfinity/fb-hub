@@ -22,17 +22,17 @@ import {
 import Link from "@/components/ui/link";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Alert, Badge } from "@/components/ui/feedback";
 import { StatTile, StatTileRow } from "@/components/ui/stat-tile";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace } from "@/core/tenancy";
-import { formatClock, formatDate, londonToday } from "@/core/time";
+import { formatClock, formatDate, formatLongDate, londonToday } from "@/core/time";
 import type { CountSummary } from "@/core/today";
 import { loadHub, type HubData } from "./load";
 import type { HubAction, HubCard, HubKind, HubKpi } from "./plan";
-
-const LIST_MAX = 6;
+import { HubRows } from "./rows";
+import { FeatureCard } from "@/components/ui/feature-card";
 
 /**
  * A Food & Beverage hub: one page for the restaurant, the kitchen or the bar that gathers
@@ -74,7 +74,7 @@ export async function HubPage({ orgSlug, kind }: { orgSlug: string; kind: HubKin
     <div className="flex flex-col gap-6">
       <PageHeader
         title={title}
-        eyebrow={`${current.name} · ${formatDate(today)}`}
+        kicker={`${formatLongDate(new Date())} · ${current.name}`}
         description={t(`${kind}.description`)}
         actions={
           plan.actions.length ? (
@@ -273,45 +273,16 @@ function Shell({
   children: React.ReactNode;
 }) {
   return (
-    <Card className="flex flex-col">
-      <CardHeader
-        action={
-          <Link
-            href={href}
-            className="text-accent-text inline-flex min-h-11 items-center text-sm font-semibold hover:underline"
-          >
-            {linkLabel}
-          </Link>
-        }
+    <FeatureCard strip={1} icon={<Icon />} title={title} className="h-full">
+      {description ? <p className="text-muted-foreground -mt-1 text-sm">{description}</p> : null}
+      <div className="flex flex-1 flex-col gap-3">{children}</div>
+      <Link
+        href={href}
+        className="text-accent-text inline-flex min-h-11 items-center self-start text-sm font-semibold hover:underline"
       >
-        <CardTitle className="flex items-center gap-2">
-          <Icon aria-hidden className="text-accent-text size-5 shrink-0" />
-          {title}
-        </CardTitle>
-        {description ? <CardDescription>{description}</CardDescription> : null}
-      </CardHeader>
-      <CardContent className="flex flex-1 flex-col gap-3">{children}</CardContent>
-    </Card>
-  );
-}
-
-function Rows({
-  items,
-  empty,
-}: {
-  items: { id: string; main: string; side?: React.ReactNode }[];
-  empty: string;
-}) {
-  if (!items.length) return <p className="text-muted-foreground text-sm">{empty}</p>;
-  return (
-    <ul className="divide-border divide-y">
-      {items.slice(0, LIST_MAX).map((i) => (
-        <li key={i.id} className="flex min-h-11 items-center justify-between gap-3 py-2 text-sm">
-          <span className="min-w-0 truncate">{i.main}</span>
-          {i.side ? <span className="shrink-0">{i.side}</span> : null}
-        </li>
-      ))}
-    </ul>
+        {linkLabel}
+      </Link>
+    </FeatureCard>
   );
 }
 
@@ -349,7 +320,7 @@ function HubCardView({
           {...card(kind === "bar" ? "barChecks" : "checks")}
           href={`${base}/checklists`}
         >
-          <Rows
+          <HubRows
             empty={t("noneDue")}
             items={(data.checks?.rows ?? []).map((r) => ({
               id: r.id,
@@ -379,7 +350,7 @@ function HubCardView({
     case "issues":
       return (
         <Shell icon={TriangleAlert} {...card("issues")} href={`${base}/issues`}>
-          <Rows
+          <HubRows
             empty={t("cards.issues.empty")}
             items={(data.issues ?? []).map((i) => ({
               id: i.id,
@@ -422,7 +393,7 @@ function HubCardView({
           {...card(kind === "bar" ? "eventsTonight" : "events")}
           href={`${base}/events`}
         >
-          <Rows
+          <HubRows
             empty={t("cards.events.empty")}
             items={(data.events ?? []).map((e) => ({
               id: e.id,
@@ -461,7 +432,7 @@ function HubCardView({
           {...card("deliveries")}
           href={kind === "bar" ? `${base}/stock/deliveries` : `${base}/food-safety/deliveries`}
         >
-          <Rows
+          <HubRows
             empty={t("cards.deliveries.empty")}
             items={(data.deliveries ?? []).map((d) => ({
               id: d.id,
@@ -499,7 +470,7 @@ function HubCardView({
           {...card(kind === "bar" ? "barStock" : "stock")}
           href={`${base}/stock`}
         >
-          <Rows
+          <HubRows
             empty={t("cards.stock.empty")}
             items={(data.stock ?? []).map((s) => ({
               id: s.id,
@@ -544,7 +515,7 @@ function HubCardView({
     case "eightySix":
       return (
         <Shell icon={Ban} {...card("eightySix")} href={`${base}/eighty-six`}>
-          <Rows
+          <HubRows
             empty={t("cards.eightySix.empty")}
             items={(data.eightySix ?? []).map((e) => ({
               id: e.id,

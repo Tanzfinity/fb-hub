@@ -4,6 +4,9 @@ import { getTranslations } from "next-intl/server";
 import { Thermometer } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { HeroCard } from "@/components/ui/hero-card";
+import { GlassPanel } from "@/components/ui/glass-panel";
+import { GlassRow, GlassRows } from "@/components/ui/glass-row";
+import { SeeMoreLink } from "@/components/ui/see-more-link";
 import { firstUnchecked, outOfRange } from "@/core/hero-figures";
 import { FoodSafetyTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
@@ -14,6 +17,7 @@ import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import {
   formatDateTime,
+  formatLongDate,
   isoDateDaysAgo,
   isoToLondonLocal,
   londonLocalToIso,
@@ -57,12 +61,14 @@ export default async function TemperaturesPage({
     above: t("limits.above"),
   };
 
-  const header = (
+  const header = (visual?: React.ReactNode) => (
     <>
       <PageHeader
+        kicker={[formatLongDate(new Date()), current?.name].filter(Boolean).join(" · ")}
         eyebrow={t("title")}
         title={t("temperatures.title")}
         description={t("temperatures.description")}
+        visual={visual}
       />
       <FoodSafetyTabs ws={ws} />
     </>
@@ -70,7 +76,7 @@ export default async function TemperaturesPage({
   if (!current) {
     return (
       <div className="flex flex-col gap-6">
-        {header}
+        {header()}
         <Alert tone="info">{t("noProperty")}</Alert>
       </div>
     );
@@ -115,10 +121,42 @@ export default async function TemperaturesPage({
   }
   const unchecked = firstUnchecked(equipment ?? [], new Set(lastToday.keys()));
   const outCount = outOfRange(logs ?? []);
+  // The header's clear-glass panel: the three latest readings (plan 2026-12-13, L6).
+  const latest = (logs ?? []).slice(0, 3);
+  const panel = (
+    <GlassPanel
+      kicker={t("latestKicker")}
+      title={t("latestTitle")}
+      count={(logs ?? []).length}
+      footer={<SeeMoreLink href="#recent" total={(logs ?? []).length} shown={latest.length} />}
+    >
+      {latest.length === 0 ? (
+        <p className="text-muted-foreground text-sm">{t("temperatures.noRecent")}</p>
+      ) : (
+        <GlassRows>
+          {latest.map((l) => (
+            <GlassRow
+              key={l.id}
+              href="#recent"
+              icon={Thermometer}
+              title={nameOf.get(l.equipment_id) ?? t("archivedEquipment")}
+              meta={[formatDateTime(l.recorded_at), names.get(l.recorded_by ?? "")]
+                .filter(Boolean)
+                .join(" · ")}
+              status={{
+                label: formatCelsius(l.reading_c),
+                tone: l.in_range ? "success" : "danger",
+              }}
+            />
+          ))}
+        </GlassRows>
+      )}
+    </GlassPanel>
+  );
 
   return (
     <div className="flex flex-col gap-6">
-      {header}
+      {header(panel)}
       {canRecord ? <OfflineSync userId={ws.user.id} /> : null}
       <p className="text-muted-foreground text-sm">{t("disclaimer")}</p>
 

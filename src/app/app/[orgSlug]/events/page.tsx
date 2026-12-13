@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { ChevronRight, PartyPopper, Plus } from "lucide-react";
+import { CalendarDays, ChevronRight, PartyPopper, Plus } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { HeroCard } from "@/components/ui/hero-card";
+import { GlassPanel } from "@/components/ui/glass-panel";
+import { GlassRow, GlassRows } from "@/components/ui/glass-row";
+import { SeeMoreLink } from "@/components/ui/see-more-link";
 import { EventsTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -13,7 +16,7 @@ import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { formatClock, formatDate, nowMs } from "@/core/time";
+import { formatClock, formatDate, formatLongDate, nowMs } from "@/core/time";
 import { eventHref, isReader, listAccess, type EventListView } from "@/modules/events/reader-view";
 import { STATUS_TONE, guestsToCater } from "@/modules/events/constants";
 import { EVENT_COLUMNS, loadSpaces, type EventRow, type Space } from "@/modules/events/data";
@@ -90,10 +93,42 @@ export default async function EventsPage({
     else groups.push({ date, events: [e] });
   }
 
+  // The "Next events" panel: the first three upcoming events, already sorted by start.
+  const next = events.slice(0, 3);
+  const panel =
+    view === "upcoming" && !reader && !error ? (
+      <GlassPanel
+        kicker={t("nextKicker")}
+        title={t("nextTitle")}
+        count={events.length}
+        footer={<SeeMoreLink href="#event-list" total={events.length} shown={next.length} />}
+      >
+        {next.length === 0 ? (
+          <p className="text-sm">{t("hero.none")}</p>
+        ) : (
+          <GlassRows>
+            {next.map((e) => (
+              <GlassRow
+                key={e.id}
+                href={eventHref(base, e.id, reader)}
+                icon={CalendarDays}
+                title={e.title}
+                meta={[
+                  `${formatDate(e.starts_at)} ${formatClock(e.starts_at)}`,
+                  t("guestsCount", { count: guestsToCater(e) }),
+                ].join(" · ")}
+              />
+            ))}
+          </GlassRows>
+        )}
+      </GlassPanel>
+    ) : undefined;
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={current?.name ?? ws.organisation.name}
+        kicker={[formatLongDate(new Date()), current?.name].filter(Boolean).join(" · ")}
+        visual={panel}
         title={reader ? t("sharedWithYou.title") : t("title")}
         description={
           reader
@@ -159,7 +194,7 @@ export default async function EventsPage({
           }
         />
       ) : (
-        <div className="flex flex-col gap-4">
+        <div id="event-list" className="flex scroll-mt-24 flex-col gap-4">
           {groups.map((g) => (
             <section key={g.date} aria-labelledby={`d-${g.date}`} className="flex flex-col gap-2">
               <h2 id={`d-${g.date}`} className="text-muted-foreground text-sm font-semibold">

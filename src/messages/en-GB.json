@@ -5650,6 +5650,8 @@
     }
   },
   "foodSafety": {
+    "latestKicker": "Last 7 days",
+    "latestTitle": "Latest readings",
     "title": "Food safety",
     "optional": "optional",
     "noProperty": "Add a property first, or ask to be assigned to one.",
@@ -7960,6 +7962,8 @@
     }
   },
   "events": {
+    "nextKicker": "Coming up",
+    "nextTitle": "Next events",
     "title": "Events",
     "description": "Confirmed events at your property and their function sheets.",
     "descriptionManager": "Enquiries, bookings and function sheets for weddings, parties, meetings and private dining.",
@@ -11382,6 +11386,8 @@
       "save": "Save preferences"
     },
     "licences": {
+      "dueSoonKicker": "Next dates",
+      "dueSoonTitle": "Due soon",
       "title": "Your licences",
       "description": "Your business's licences, permits and registrations, with their conditions, holders, dates and scanned copies. Taventra reminds you 60 and 14 days before a renewal or fee date.",
       "empty": "No licences recorded yet",

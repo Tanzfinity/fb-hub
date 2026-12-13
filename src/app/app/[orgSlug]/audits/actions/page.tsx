@@ -11,7 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 import { displayName, listPeople } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, requireModule } from "@/core/tenancy";
-import { formatDate, formatDateTime, londonToday } from "@/core/time";
+import { formatDate, formatDateTime, formatLongDate, londonToday } from "@/core/time";
 import { ACTION_STATUS_TONE } from "@/modules/audits/constants";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -62,7 +62,7 @@ export default async function AuditActionsPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={ws.organisation.name}
+        kicker={formatLongDate(new Date())}
         title={t("actionsTitle")}
         description={t("actionsDescription")}
       />

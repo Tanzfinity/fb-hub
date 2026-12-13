@@ -14,7 +14,7 @@ import { createClient } from "@/lib/supabase/server";
 import { displayName, listPeople } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, requireModule } from "@/core/tenancy";
-import { formatDateTime } from "@/core/time";
+import { formatDateTime, formatLongDate } from "@/core/time";
 import { startStocktake } from "@/modules/stock/actions";
 import { STOCK_CATEGORIES, STOCKTAKE_STATUS_TONE } from "@/modules/stock/constants";
 
@@ -53,7 +53,7 @@ export default async function StocktakesPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={current?.name ?? ws.organisation.name}
+        kicker={[formatLongDate(new Date()), current?.name].filter(Boolean).join(" · ")}
         title={t("stocktakes.title")}
         description={t("stocktakes.description")}
       />

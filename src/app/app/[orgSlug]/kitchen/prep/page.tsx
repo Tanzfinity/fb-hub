@@ -16,7 +16,7 @@ import { listTeam } from "@/core/people";
 import { ForbiddenError } from "@/core/permissions";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { formatDateTime, londonToday } from "@/core/time";
+import { formatDateTime, formatLongDate, londonToday } from "@/core/time";
 import {
   buildPrepList,
   closePrepList,
@@ -98,7 +98,7 @@ export default async function PrepPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={current.name}
+        kicker={`${formatLongDate(new Date())} · ${current.name}`}
         title={t("prep.title")}
         description={t("prep.description")}
         actions={

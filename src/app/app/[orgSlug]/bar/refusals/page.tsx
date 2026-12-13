@@ -14,7 +14,7 @@ import { displayName, listPeople, listTeam } from "@/core/people";
 import { ForbiddenError } from "@/core/permissions";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { formatDateTime, isoToLondonLocal, nowMs } from "@/core/time";
+import { formatDateTime, formatLongDate, isoToLondonLocal, nowMs } from "@/core/time";
 import { addRefusalNote, recordRefusal, reviewRefusal } from "@/modules/fnb/actions";
 import { loadRefusals } from "@/modules/fnb/data";
 import {
@@ -71,7 +71,7 @@ export default async function RefusalsPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={current.name}
+        kicker={`${formatLongDate(new Date())} · ${current.name}`}
         title={t("refusals.title")}
         description={t("refusals.description")}
         actions={

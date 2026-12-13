@@ -18,7 +18,7 @@ import { createClient } from "@/lib/supabase/server";
 import { displayName, listPeople } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { addDays, formatDate, formatDateTime, londonToday } from "@/core/time";
+import { addDays, formatDate, formatDateTime, formatLongDate, londonToday } from "@/core/time";
 import { startAudit } from "@/modules/audits/actions";
 import { RUN_STATUS_TONE } from "@/modules/audits/constants";
 import { ScoreBadge } from "@/modules/audits/components/score-badge";
@@ -90,7 +90,7 @@ export default async function AuditsPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={ws.organisation.name}
+        kicker={formatLongDate(new Date())}
         title={t("title")}
         description={manager ? t("descriptionManager") : t("descriptionStaff")}
       />
