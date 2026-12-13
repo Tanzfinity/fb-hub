@@ -19,6 +19,8 @@ type Props = {
   count: Promise<number | null>;
   labels: HeaderLabels;
   load?: LoadNeedsYou;
+  /** Replaces the clear glass on the button (the header band passes `band-control`). */
+  buttonClassName?: string;
   /** Tests only. */
   initialOpen?: boolean;
 };
@@ -42,7 +44,10 @@ export function RegulatoryButton(props: Props) {
           if (!open) needs.ensure(ID);
           toggle();
         }}
-        className="glass-tint tint-ink relative flex h-11 items-center gap-2 rounded-full py-1 pr-3 pl-1 text-sm font-bold"
+        className={cn(
+          "relative flex h-11 items-center gap-2 rounded-full py-1 pr-3 pl-1 text-sm font-bold",
+          props.buttonClassName ?? "glass-tint tint-ink",
+        )}
       >
         <span
           aria-hidden

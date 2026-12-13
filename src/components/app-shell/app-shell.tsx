@@ -151,6 +151,8 @@ export async function AppShell({
         phone ? { href: `${base}/me`, label: t("nav.me"), icon: "profile" } : undefined,
       )}
       panelClassName={phone ? PHONE_MENU_PANEL : undefined}
+      // On the header band the initials are a white pill with navy letters (board APP0).
+      buttonClassName={phone ? undefined : "band-pill"}
       above={phone ? "[data-bottom-bar]" : undefined}
       labels={{
         account: t("account.label"),
@@ -265,9 +267,12 @@ export async function AppShell({
               data-top-header
               className="border-border bg-surface sticky top-0 z-30 hidden border-b md:block print:hidden"
             >
-              <div className="flex h-16 items-center gap-3 px-4 sm:px-8 lg:gap-4">
+              <div
+                data-band
+                className="flex h-16 items-center gap-3 bg-(image:--band) px-4 text-white sm:px-8 lg:gap-4"
+              >
                 <Link href={base} className="shrink-0 rounded-md" aria-label={tb("name")}>
-                  <Logo />
+                  <Logo tone="onDark" />
                 </Link>
                 <HeaderPins pins={pins} label={th("pinnedLabel")} />
                 <div className="ml-auto flex shrink-0 items-center gap-2 lg:gap-3">
@@ -277,6 +282,7 @@ export async function AppShell({
                     items={jumpItems}
                     searchAction={`${base}/search`}
                     labels={jumpLabels}
+                    buttonClassName="band-control"
                   />
                   {regulatory ? (
                     <RegulatoryButton
@@ -286,18 +292,19 @@ export async function AppShell({
                       count={regulatory.count}
                       labels={headerLabels}
                       load={loadNeeds}
+                      buttonClassName="band-control"
                     />
                   ) : null}
                   {assistantPage ? (
                     <Link
                       href={assistantPage.href}
-                      className="glass-tint flex h-11 items-center gap-2 rounded-full px-4 text-sm font-bold whitespace-nowrap"
+                      className="band-pill band-pill-cta flex h-11 items-center gap-2 rounded-full px-4 text-sm font-bold whitespace-nowrap"
                     >
                       <Sparkles className="size-4" aria-hidden />
                       <span className="max-xl:sr-only">{th("assistant")}</span>
                     </Link>
                   ) : null}
-                  <NotificationsLink {...notifications} className="glass-button text-foreground" />
+                  <NotificationsLink {...notifications} className="band-control" />
                   {accountMenu()}
                 </div>
               </div>

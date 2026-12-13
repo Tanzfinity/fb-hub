@@ -27,6 +27,15 @@ describe("RegulatoryButton", () => {
     expect(markup).toContain('aria-expanded="false"');
   });
 
+  it("takes the band look in the header (buttonClassName replaces the tinted glass)", async () => {
+    const markup = await html(
+      <RegulatoryButton {...props} count={Promise.resolve(3)} buttonClassName="band-control" />,
+    );
+    const button = markup.match(/<button[^>]*>/)?.[0] ?? "";
+    expect(button).toContain("band-control");
+    expect(button).not.toContain("tint-ink");
+  });
+
   it("shows no badge for 0 or when the count could not be read", async () => {
     for (const n of [0, null]) {
       const markup = await html(<RegulatoryButton {...props} count={Promise.resolve(n)} />);

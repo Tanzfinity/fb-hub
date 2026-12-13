@@ -295,3 +295,17 @@ describe("gradient title word", () => {
     for (const stop of stops) expect(contrastRatio(stop, "#ddeff9")).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+describe("header band", () => {
+  // White labels sit on the band itself and on the band controls' darker see-through fill.
+  it.each(["light", "dark"] as const)("white text meets 4.5:1 on every %s band stop", (theme) => {
+    const stops = themes[theme].get("--band")!.match(/#[0-9a-f]{6}/gi)!;
+    expect(stops.length).toBeGreaterThanOrEqual(2);
+    for (const stop of stops) {
+      expect(contrastRatio("#ffffff", stop), stop).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio("#ffffff", mixOver("#06182c", stop, 0.22)), stop).toBeGreaterThanOrEqual(
+        4.5,
+      );
+    }
+  });
+});

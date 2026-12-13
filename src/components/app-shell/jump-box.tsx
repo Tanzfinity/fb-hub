@@ -227,12 +227,15 @@ export function SearchPopover({
   buttonLabel,
   boxText,
   className,
+  buttonClassName,
   ...box
 }: {
   buttonLabel: string;
   /** The words shown in the closed box ("Search…"), from lg up; below that it is an icon. */
   boxText: string;
   className?: string;
+  /** Replaces the clear glass on the button (the header band passes `band-control`). */
+  buttonClassName?: string;
   items: JumpItem[];
   searchAction: string;
   labels: JumpBoxLabels;
@@ -293,7 +296,10 @@ export function SearchPopover({
         aria-label={buttonLabel}
         title={buttonLabel}
         onClick={() => setOpen((o) => !o)}
-        className="glass-button text-foreground flex h-11 w-11 shrink-0 items-center justify-center gap-2 rounded-full lg:w-60 lg:justify-start lg:px-4"
+        className={cn(
+          "flex h-11 w-11 shrink-0 items-center justify-center gap-2 rounded-full lg:w-60 lg:justify-start lg:px-4",
+          buttonClassName ?? "glass-button text-foreground",
+        )}
       >
         <Search className="size-4.5 shrink-0" aria-hidden />
         <span className="text-muted-foreground hidden min-w-0 flex-1 truncate text-left text-sm lg:inline">

@@ -9,15 +9,15 @@ import { NavIcon, type NavItem } from "./nav-link";
 import { isNavItemActive } from "./nav-model";
 
 /**
- * The pinned pages beside the logo (Overview, Today, Approvals, Rota; approved board): a
- * segmented strip, the open page raised in white. Labels show from 1024 px; below, icons with
- * their names for screen readers.
+ * The pinned pages beside the logo (Overview, Today, Approvals, Rota) on the header band (board
+ * APP0): a see-through strip with white labels, the open page raised as a white pill with navy
+ * text. Labels show from 1024 px; below, icons with their names for screen readers.
  */
 export function HeaderPins({ pins, label }: { pins: NavItem[]; label: string }) {
   const pathname = usePathname();
   return (
     <nav aria-label={label} className="min-w-0">
-      <ul className="border-border bg-surface-muted flex items-center gap-0.5 rounded-2xl border p-1">
+      <ul className="band-strip flex items-center gap-0.5 rounded-2xl p-1">
         {pins.map((pin) => {
           const active = isNavItemActive(pin, pathname);
           return (
@@ -29,8 +29,8 @@ export function HeaderPins({ pins, label }: { pins: NavItem[]; label: string }) 
                 className={cn(
                   "flex h-10 items-center gap-2 rounded-xl px-3 text-sm whitespace-nowrap",
                   active
-                    ? "bg-surface text-foreground font-extrabold shadow-sm"
-                    : "text-foreground hover:bg-surface/70 font-semibold",
+                    ? "band-pill font-extrabold"
+                    : "font-semibold text-white hover:bg-white/15",
                 )}
               >
                 <NavIcon name={pin.icon} className="size-4 shrink-0" />

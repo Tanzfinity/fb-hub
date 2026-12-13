@@ -63,7 +63,8 @@
   --cta: #0a7266; /* main action: deep teal, white text 5.9:1 */
   --cta-hover: #085d54;
   --cta-foreground: #ffffff;
-  --band: linear-gradient(100deg, #1f6bb8, #1689a6 55%, #0e9f8e); /* header top row */
+  /* Header top row; stops deepened so white labels stay 4.5:1 (contrast.test.ts). */
+  --band: linear-gradient(100deg, #1c64ad, #15728c 55%, #0a7266);
   --strip-1: linear-gradient(90deg, #1f6bb8, #0e9f8e); /* feature card top strips */
   --strip-2: linear-gradient(90deg, #0e9f8e, #1f6bb8);
   --strip-3: linear-gradient(90deg, #3a86d6, #1f6bb8);
@@ -192,7 +193,7 @@
     --cta: #4fdcc8; /* light teal with navy text in dark (board D1) */
     --cta-hover: #7ae6d6;
     --cta-foreground: #0d1d30;
-    --band: linear-gradient(100deg, #1f6bb8, #1689a6 55%, #0e9f8e);
+    --band: linear-gradient(100deg, #1c64ad, #15728c 55%, #0a7266);
     --strip-1: linear-gradient(90deg, #7cbcf5, #4fdcc8);
     --strip-2: linear-gradient(90deg, #4fdcc8, #7cbcf5);
     --strip-3: linear-gradient(90deg, #3a86d6, #7cbcf5);
@@ -304,7 +305,7 @@
     --cta: #4fdcc8; /* light teal with navy text in dark (board D1) */
     --cta-hover: #7ae6d6;
     --cta-foreground: #0d1d30;
-    --band: linear-gradient(100deg, #1f6bb8, #1689a6 55%, #0e9f8e);
+    --band: linear-gradient(100deg, #1c64ad, #15728c 55%, #0a7266);
     --strip-1: linear-gradient(90deg, #7cbcf5, #4fdcc8);
     --strip-2: linear-gradient(90deg, #4fdcc8, #7cbcf5);
     --strip-3: linear-gradient(90deg, #3a86d6, #7cbcf5);
@@ -930,7 +931,7 @@ body:has(.brand-navy) {
     --cta: #0a7266;
     --cta-hover: #085d54;
     --cta-foreground: #ffffff;
-    --band: linear-gradient(100deg, #1f6bb8, #1689a6 55%, #0e9f8e);
+    --band: linear-gradient(100deg, #1c64ad, #15728c 55%, #0a7266);
     --strip-1: linear-gradient(90deg, #1f6bb8, #0e9f8e);
     --strip-2: linear-gradient(90deg, #0e9f8e, #1f6bb8);
     --strip-3: linear-gradient(90deg, #3a86d6, #1f6bb8);
@@ -1185,6 +1186,49 @@ body:has(.brand-navy) {
 .glass-button.glass-on-dark:hover {
   background-image: linear-gradient(180deg, rgb(255 255 255 / 0.28), rgb(255 255 255 / 0.14));
 }
+/*
+ * The header's blue-to-teal band (landing style, board APP0): white labels on it. Controls are
+ * outlined in white over a slightly darker see-through fill (white on that fill stays 4.5:1,
+ * contrast.test.ts); the open pinned page, Manager Assistant and the initials are white pills.
+ * Unlayered, so they win over a control's own utilities.
+ */
+.band-strip {
+  background-color: rgb(6 24 44 / 0.16);
+  border: 1px solid rgb(255 255 255 / 0.28);
+}
+.band-control {
+  color: #ffffff;
+  background-color: rgb(6 24 44 / 0.22);
+  background-image: none;
+  border: 1px solid rgb(255 255 255 / 0.6);
+  box-shadow: none;
+}
+.band-control:hover,
+.band-control[aria-expanded="true"] {
+  background-color: rgb(6 24 44 / 0.34);
+}
+.band-control .text-muted-foreground {
+  color: rgb(255 255 255 / 0.92);
+}
+.band-control kbd {
+  border-color: rgb(255 255 255 / 0.55);
+  color: rgb(255 255 255 / 0.92);
+}
+.band-pill {
+  color: #14263d;
+  background-color: #ffffff;
+  background-image: none;
+  border: 1px solid #ffffff;
+  box-shadow: 0 6px 16px -6px rgb(6 24 44 / 0.45);
+}
+.band-pill-cta {
+  color: #0a7266;
+}
+.band-pill:hover,
+.band-pill[aria-expanded="true"] {
+  background-color: #eaf5fc;
+}
+
 .glass-rim {
   box-shadow:
     inset 0 0 0 1px rgb(255 255 255 / 0.22),

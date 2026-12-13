@@ -69,4 +69,21 @@ describe("SearchPopover", () => {
     expect(panel).toMatch(/^.*<div[^>]*hidden=""/);
     expect(panel).toContain('role="combobox"');
   });
+
+  it("takes the band look in the header (buttonClassName replaces the clear glass)", async () => {
+    const { SearchPopover } = await import("./jump-box");
+    const markup = renderToStaticMarkup(
+      <SearchPopover
+        buttonLabel="Search"
+        boxText="Search…"
+        items={[]}
+        searchAction="/app/x/search"
+        labels={labels}
+        buttonClassName="band-control"
+      />,
+    );
+    const button = markup.match(/<button[^>]*>/)?.[0] ?? "";
+    expect(button).toContain("band-control");
+    expect(button).not.toContain("glass-button");
+  });
 });
