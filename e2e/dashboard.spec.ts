@@ -142,7 +142,10 @@ test("Dashboard: menu groups, jump box, overview, small screen and accessibility
         await page.setViewportSize({ width, height: width < 600 ? 800 : 900 });
         await page.goto(`/app/${slug}`);
         await setTheme(page, theme);
-        await expect(page.getByRole("heading", { name: "Key Priorities" })).toBeVisible();
+        // The phone Overview (owner, 12/12/2026) leads with "Needs you"; the desktop with Key Priorities.
+        await expect(
+          page.getByRole("heading", { name: width < 600 ? "Needs you" : "Key Priorities" }),
+        ).toBeVisible();
         const dims = await page.evaluate(() => ({
           sw: document.documentElement.scrollWidth,
           iw: window.innerWidth,
