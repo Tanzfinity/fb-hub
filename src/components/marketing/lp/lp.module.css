@@ -1,0 +1,226 @@
+/* Landing page (LP9-C). The light navy palette is pinned on .page so a saved dark theme never
+   darkens it: every token of the light .brand-navy scope in globals.css is re-declared here with its
+   exact value (lp/palette.test.ts checks it). The --lp-* tokens are the approved light-blue
+   landing colours. No radial glows behind photos (owner, 13/12/2026). */
+:global(html):has(.page),
+:global(body):has(.page) {
+  background: #ffffff;
+  background-image: none;
+  color-scheme: light;
+}
+.page {
+  --background: #f4f6f8; /* = light --background */
+  --surface: #ffffff; /* = light --surface */
+  --surface-muted: #edf1f5; /* = light --surface-muted */
+  --table-head: #f4f7fa; /* = light --table-head */
+  --tint: #e7f5f3; /* = light --tint */
+  --tint-foreground: #0f5f58; /* = light --tint-foreground */
+  --border: #e2e8f0; /* = light --border */
+  --input: #7d8ca3; /* = light --input */
+  --foreground: #172435; /* = light --foreground */
+  --muted-foreground: #5a6a7e; /* = light --muted-foreground */
+  --primary: #14263d; /* = light --primary */
+  --primary-hover: #1e3653; /* = light --primary-hover */
+  --primary-foreground: #ffffff; /* = light --primary-foreground */
+  --accent: #21a397; /* = light --accent */
+  --accent-foreground: #101a29; /* = light --accent-foreground */
+  --accent-text: #137a71; /* = light --accent-text */
+  --highlight: #1c9b91; /* = light --highlight */
+  --ink: #14263d; /* = light --ink */
+  --ink-foreground: #e6ecf3; /* = light --ink-foreground */
+  --ink-muted: #a8b6c7; /* = light --ink-muted */
+  --success: #127250; /* = light --success */
+  --warning: #a5410c; /* = light --warning */
+  --danger: #b23b3b; /* = light --danger */
+  --danger-foreground: #ffffff; /* = light --danger-foreground */
+  --info: #2b6399; /* = light --info */
+  --leave: #6b3fa8; /* = light --leave */
+  --logo-plate: #ffffff; /* = light --logo-plate */
+  --ring: #1c9b91; /* = light --ring */
+  --dept-teal: #1c9b91; /* = light --dept-teal */
+  --dept-blue: #2e69a3; /* = light --dept-blue */
+  --dept-violet: #7c4dbd; /* = light --dept-violet */
+  --dept-pink: #c2417f; /* = light --dept-pink */
+  --dept-red: #c0392b; /* = light --dept-red */
+  --dept-orange: #c2611a; /* = light --dept-orange */
+  --dept-amber: #8a5a3c; /* = light --dept-amber */
+  --dept-green: #2f8a4c; /* = light --dept-green */
+  --dept-slate: #64748b; /* = light --dept-slate */
+  --shadow-sm: none; /* = light --shadow-sm */
+  --shadow-md: 0 1px 2px rgb(11 26 46 / 0.05); /* = light --shadow-md */
+  --shadow-card: 0 1px 2px rgb(11 26 46 / 0.05); /* = light --shadow-card (--shadow-md) */
+  --frame: #f4f6f8; /* = light --frame (--background) */
+  --card-edge: #e2e8f0; /* = light --card-edge (--border) */
+  --shadow-lg:
+    0 12px 32px rgb(20 38 61 / 0.12), 0 2px 6px rgb(20 38 61 / 0.06); /* = light --shadow-lg */
+  --shadow-glow: none; /* = light --shadow-glow */
+  --sea-glass: #8fd3cb; /* = .brand-navy --sea-glass */
+  --navy-deep: #0e1b2c; /* = .brand-navy --navy-deep */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --radius-sm: 10px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-button: 10px;
+  --radius-card-phone: 16px;
+
+  /* Landing colours (LP9-C) */
+  --lp-sky: #ddeff9;
+  --lp-mist: #eaf5fc;
+  --lp-navy: #14263d;
+  --lp-ink: #22364f;
+  --lp-muted: #52657c;
+  --lp-blue: #1f6bb8;
+  --lp-teal: #0e9f8e;
+  --lp-cta: #0a7266;
+  --lp-line: #cfe5f5;
+  --lp-shadow-card: 0 18px 40px -22px rgb(31 107 184 / 0.38), 0 2px 6px -2px rgb(31 107 184 / 0.1);
+  --lp-shadow-blue: 0 16px 34px -14px rgb(31 107 184 / 0.55);
+  --lp-shadow-teal: 0 12px 26px -12px rgb(14 159 142 / 0.6);
+  --lp-shadow-white: 0 10px 22px -12px rgb(31 107 184 / 0.45);
+  --lp-shadow-chip: 0 6px 14px -8px rgb(31 107 184 / 0.35);
+  --header-h: 72px;
+
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 100%;
+  overflow-x: clip;
+  color-scheme: light;
+  background: #ffffff;
+  color: var(--lp-ink);
+}
+
+/* Sections: each top colour matches the previous bottom, so there is no hard line. */
+.section {
+  position: relative;
+  padding-block: 72px;
+}
+.toWhite {
+  background: linear-gradient(180deg, #ffffff 0%, #ffffff 45%, var(--lp-sky) 100%);
+}
+.skyBand {
+  background: linear-gradient(180deg, var(--lp-sky) 0%, #e8f4fc 50%, var(--lp-sky) 100%);
+}
+.whiteBand {
+  background: linear-gradient(
+    180deg,
+    var(--lp-sky) 0%,
+    #ffffff 24%,
+    #ffffff 76%,
+    var(--lp-sky) 100%
+  );
+}
+.skyToWhite {
+  background: linear-gradient(180deg, var(--lp-sky) 0%, #ffffff 40%, #ffffff 100%);
+}
+.white {
+  background: #ffffff;
+}
+
+.wrap {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+@media (min-width: 768px) {
+  .wrap {
+    padding-inline: 32px;
+  }
+  .section {
+    padding-block: 96px;
+  }
+}
+
+.title {
+  margin: 0;
+  color: var(--lp-navy);
+  font-size: clamp(1.75rem, 1.2rem + 2.2vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+.lead {
+  margin: 16px 0 0;
+  max-width: 62ch;
+  color: var(--lp-muted);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+.centre {
+  text-align: center;
+}
+.centre .lead {
+  margin-inline: auto;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--lp-mist);
+  box-shadow: var(--lp-shadow-chip);
+  color: var(--lp-blue);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.card {
+  border: 1px solid var(--lp-line);
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: var(--lp-shadow-card);
+}
+
+/* Buttons (links styled as buttons) */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 12px;
+  font-size: 1rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease;
+}
+.btn:focus-visible {
+  outline: 3px solid var(--lp-blue);
+  outline-offset: 2px;
+}
+.btnPrimary {
+  background: var(--lp-cta);
+  box-shadow: var(--lp-shadow-teal);
+  color: #ffffff;
+}
+.btnSecondary {
+  border: 1px solid var(--lp-line);
+  background: #ffffff;
+  box-shadow: var(--lp-shadow-white);
+  color: var(--lp-navy);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .btn:hover {
+    transform: translateY(-1px);
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

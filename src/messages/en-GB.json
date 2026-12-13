@@ -3654,7 +3654,6 @@
       "moreOpen": "Open and share",
       "moreWeek": "This week",
       "departmentsLabel": "Departments",
-      "allDepartments": "All departments",
       "pillsHint": "Choose one or more departments to show · tap again to remove · colours are set in Settings",
       "weekLine": "Week of {date}"
     },
@@ -4135,7 +4134,11 @@
         "breakfast": "Breakfast",
         "lunch": "Lunch",
         "dinner": "Dinner",
-        "letter": { "breakfast": "B", "lunch": "L", "dinner": "D" },
+        "letter": {
+          "breakfast": "B",
+          "lunch": "L",
+          "dinner": "D"
+        },
         "noData": "No data",
         "event": "Event:",
         "eventLine": "{guests, plural, one {# guest} other {# guests}} · {time}",
@@ -4286,7 +4289,11 @@
       "note": "Note",
       "suggested": "Suggested hours",
       "coversFor": "Expected covers on {day}",
-      "meals": { "breakfast": "Breakfast", "lunch": "Lunch", "dinner": "Dinner" },
+      "meals": {
+        "breakfast": "Breakfast",
+        "lunch": "Lunch",
+        "dinner": "Dinner"
+      },
       "mealFor": "Expected {meal} guests on {day}",
       "salesFor": "Expected sales on {day}",
       "noteFor": "Note for {day}",
@@ -11668,5 +11675,853 @@
     "noData": "No weather data",
     "credit": "Data supplied by the Met Office",
     "setPosition": "Set the site's position in Clock-in settings to see the weather"
+  },
+  "landing": {
+    "meta": {
+      "title": "Taventra Hub: rotas, food safety and daily checks in one workspace"
+    },
+    "header": {
+      "label": "Main",
+      "helpCentre": "Help Centre",
+      "signIn": "Sign in",
+      "features": "Features",
+      "whoFor": "Who it's for",
+      "integrations": "Integrations",
+      "help": "Help",
+      "demo": "Try the live demo",
+      "request": "Request access",
+      "menu": "Menu",
+      "close": "Close menu",
+      "featureLinks": {
+        "features": "Everything in one place",
+        "platform": "The whole platform",
+        "ai": "AI for managers"
+      },
+      "whoLinks": {
+        "front-desk": "Front desk and reception",
+        "kitchen": "Kitchen and food safety",
+        "bar": "Tills, bar and stock",
+        "people": "People, rota and pay",
+        "events": "Events and functions"
+      }
+    },
+    "hero": {
+      "a": "Rotas",
+      "sep1": ", ",
+      "b": "food safety",
+      "sep2": " and ",
+      "c": "daily checks",
+      "end": " in one workspace",
+      "kicker": "For UK restaurants, pubs, cafés and hotels",
+      "body": "Taventra brings your rota, food safety records, checklists and approvals together, so managers and staff work from the same page every shift.",
+      "request": "Request access",
+      "demo": "Try the live demo",
+      "points": {
+        "devices": "Works on phones, tablets and computers",
+        "roles": "Each person sees what their role needs",
+        "hardware": "No hardware to buy"
+      }
+    },
+    "slides": {
+      "title": "Everything your shift runs on, in one place",
+      "body": "Each part works on its own and shares what it knows with the rest.",
+      "label": "Features",
+      "previous": "Previous card",
+      "next": "Next card",
+      "pause": "Pause slideshow",
+      "play": "Play slideshow",
+      "show": "Show card {n}",
+      "items": {
+        "rota": "Rota and time",
+        "safety": "Food safety",
+        "checks": "Daily checks",
+        "approvals": "Approvals",
+        "allergens": "Allergens",
+        "reports": "Reports"
+      }
+    },
+    "cards": {
+      "whoIn": {
+        "title": "Who's in today",
+        "people": [
+          {
+            "initials": "AR",
+            "name": "Amelia R.",
+            "status": "Clocked in",
+            "tone": "ok"
+          },
+          {
+            "initials": "JT",
+            "name": "James T.",
+            "status": "Clocked in",
+            "tone": "ok"
+          },
+          {
+            "initials": "PS",
+            "name": "Priya S.",
+            "status": "Due 17:00",
+            "tone": "due"
+          }
+        ]
+      },
+      "satRota": {
+        "title": "Saturday rota",
+        "bars": [
+          {
+            "label": "Hours booked · 142 of 150",
+            "pct": 94,
+            "tone": "teal"
+          },
+          {
+            "label": "Cost · £1,840 of £2,000 budget",
+            "pct": 92,
+            "tone": "blue"
+          }
+        ]
+      },
+      "satCost": {
+        "title": "Saturday rota",
+        "bars": [
+          {
+            "label": "Cost · £1,840 of £2,000 budget",
+            "pct": 92,
+            "tone": "blue"
+          }
+        ]
+      },
+      "temps": {
+        "title": "Temperature checks",
+        "rows": [
+          {
+            "label": "Walk-in fridge",
+            "value": "3.1°C",
+            "tone": "ok"
+          },
+          {
+            "label": "Hot hold",
+            "value": "68°C",
+            "tone": "ok"
+          },
+          {
+            "label": "Freezer 2",
+            "value": "−14°C",
+            "tone": "warn"
+          }
+        ]
+      },
+      "temps2": {
+        "title": "Temperature checks",
+        "rows": [
+          {
+            "label": "Walk-in fridge",
+            "value": "3.1°C",
+            "tone": "ok"
+          },
+          {
+            "label": "Hot hold",
+            "value": "68°C",
+            "tone": "ok"
+          }
+        ]
+      },
+      "delivery": {
+        "title": "Delivery check",
+        "rows": [
+          {
+            "label": "Fresh fish · 2.4°C",
+            "value": "Accepted",
+            "tone": "ok"
+          },
+          {
+            "label": "Signed by",
+            "value": "Tom H."
+          }
+        ]
+      },
+      "delivery2": {
+        "title": "Delivery check",
+        "rows": [
+          {
+            "label": "Fresh fish · 2.4°C",
+            "value": "Accepted",
+            "tone": "ok"
+          }
+        ]
+      },
+      "opening": {
+        "title": "Opening checklist",
+        "bars": [
+          {
+            "label": "14 of 16 done",
+            "pct": 88,
+            "tone": "teal"
+          }
+        ],
+        "rows": [
+          {
+            "label": "Allergen folder on the pass",
+            "value": "Done",
+            "tone": "ok"
+          },
+          {
+            "label": "Till float counted",
+            "value": "Due",
+            "tone": "warn"
+          }
+        ]
+      },
+      "handover": {
+        "title": "Handover from last night",
+        "rows": [
+          {
+            "label": "Ice machine reported",
+            "value": "Issue"
+          },
+          {
+            "label": "Note from",
+            "value": "Amelia R."
+          }
+        ]
+      },
+      "waiting": {
+        "title": "Waiting for you",
+        "rows": [
+          {
+            "label": "Holiday · Priya S.",
+            "value": "3 days"
+          },
+          {
+            "label": "Shift swap · James T.",
+            "value": "Sat"
+          },
+          {
+            "label": "Timesheet · 2 late",
+            "value": "Check"
+          }
+        ]
+      },
+      "waiting2": {
+        "title": "Waiting for you",
+        "rows": [
+          {
+            "label": "Holiday · Priya S.",
+            "value": "3 days"
+          },
+          {
+            "label": "Shift swap · James T.",
+            "value": "Sat"
+          }
+        ]
+      },
+      "dish": {
+        "title": "Chicken Caesar salad",
+        "rows": [
+          {
+            "label": "Milk",
+            "value": "Contains"
+          },
+          {
+            "label": "Egg",
+            "value": "Contains"
+          },
+          {
+            "label": "Fish",
+            "value": "Contains"
+          },
+          {
+            "label": "Cereals with gluten",
+            "value": "Contains"
+          }
+        ]
+      },
+      "recipe": {
+        "title": "Recipe change",
+        "rows": [
+          {
+            "label": "New dressing supplier",
+            "value": "Review"
+          },
+          {
+            "label": "Approved by",
+            "value": "Amelia R."
+          },
+          {
+            "label": "Menu updated",
+            "value": "Done",
+            "tone": "ok"
+          }
+        ]
+      },
+      "labour": {
+        "title": "Labour this week",
+        "bars": [
+          {
+            "label": "Cost · £9,420 of £10,200 budget",
+            "pct": 92,
+            "tone": "blue"
+          },
+          {
+            "label": "Hours · 612 of 640",
+            "pct": 96,
+            "tone": "teal"
+          }
+        ]
+      },
+      "records": {
+        "title": "Food safety records",
+        "rows": [
+          {
+            "label": "Temperature checks",
+            "value": "On time",
+            "tone": "ok"
+          },
+          {
+            "label": "Cleaning",
+            "value": "2 late",
+            "tone": "warn"
+          },
+          {
+            "label": "Deliveries",
+            "value": "Checked",
+            "tone": "ok"
+          }
+        ]
+      },
+      "arrivals": {
+        "title": "Arrivals today",
+        "bars": [
+          {
+            "label": "Rooms occupied tonight · 41 of 48",
+            "pct": 85,
+            "tone": "blue"
+          }
+        ],
+        "rows": [
+          {
+            "label": "Arrivals",
+            "value": "23"
+          },
+          {
+            "label": "Departures",
+            "value": "17"
+          }
+        ]
+      },
+      "deskCheck": {
+        "title": "Desk opening check",
+        "rows": [
+          {
+            "label": "Float counted",
+            "value": "Done",
+            "tone": "ok"
+          },
+          {
+            "label": "Key cards",
+            "value": "Done",
+            "tone": "ok"
+          }
+        ]
+      },
+      "stockCount": {
+        "title": "Stock count",
+        "rows": [
+          {
+            "label": "Lines counted",
+            "value": "112"
+          },
+          {
+            "label": "Below par",
+            "value": "6",
+            "tone": "warn"
+          },
+          {
+            "label": "Last count",
+            "value": "Mon"
+          }
+        ]
+      },
+      "closing": {
+        "title": "Closing checklist",
+        "bars": [
+          {
+            "label": "9 of 12 done",
+            "pct": 75,
+            "tone": "teal"
+          }
+        ]
+      },
+      "wedding": {
+        "title": "Saturday · Wedding",
+        "rows": [
+          {
+            "label": "Guests",
+            "value": "86"
+          },
+          {
+            "label": "Function sheet",
+            "value": "Signed",
+            "tone": "ok"
+          },
+          {
+            "label": "Dietary notes",
+            "value": "7"
+          }
+        ]
+      },
+      "kitchenNotes": {
+        "title": "Kitchen notes",
+        "rows": [
+          {
+            "label": "Gluten free",
+            "value": "4"
+          },
+          {
+            "label": "Nut allergy",
+            "value": "2",
+            "tone": "warn"
+          }
+        ]
+      },
+      "quietDays": {
+        "title": "Quiet days ahead",
+        "bars": [
+          {
+            "label": "Tue dinner · 18 of 60 booked",
+            "pct": 30,
+            "tone": "amber"
+          },
+          {
+            "label": "Wed lunch · 22 of 50 booked",
+            "pct": 44,
+            "tone": "amber"
+          }
+        ]
+      },
+      "campaign": {
+        "title": "Campaign draft · for approval",
+        "rows": [
+          {
+            "label": "Two courses for £22, Tue–Wed",
+            "value": "Draft"
+          },
+          {
+            "label": "Sent to",
+            "value": "Guests who opted in"
+          },
+          {
+            "label": "Prepared by",
+            "value": "Manager Assistant"
+          }
+        ]
+      }
+    },
+    "available": "Available now",
+    "request": "Request access",
+    "demo": "Try the live demo",
+    "departments": {
+      "title": "Built for the way each department works",
+      "body": "Every team gets the tools for its own job, and the whole venue shares one picture of the day.",
+      "front-desk": {
+        "title": "Front desk and reception",
+        "lead": "Know how busy tonight is before you plan the shift.",
+        "body": "Occupancy and arrivals come in from your hotel system, so the rota follows the house, and nothing gets lost between shifts.",
+        "points": [
+          "Occupancy and arrivals from your hotel system",
+          "Desk opening and closing checks",
+          "Guest notes handed to the next shift"
+        ]
+      },
+      "kitchen": {
+        "title": "Kitchen and food safety",
+        "lead": "The records an environmental health officer asks for, kept as you work.",
+        "body": "Chefs log what they already do on a phone. Anything out of range becomes a task with a named owner.",
+        "points": [
+          "Temperatures, cleaning and deliveries on a phone",
+          "Recipes with the 14 allergens, changes approved by a named person",
+          "HACCP plans and an inspection pack"
+        ]
+      },
+      "bar": {
+        "title": "Tills, bar and stock",
+        "lead": "Counts, par levels and closing checks that line up with the rota.",
+        "body": "Count the bar on a phone, see what is below par and close the tills with the same checklist every night.",
+        "points": [
+          "Stock counts and below-par lines",
+          "Closing checks for tills and the bar",
+          "Waste and line cleaning records"
+        ]
+      },
+      "people": {
+        "title": "People, rota and pay",
+        "lead": "From the job offer to the payroll export, in one record per person.",
+        "body": "Build the rota against your budget, let staff clock in on a shared tablet, and send clean timesheets to payroll.",
+        "points": [
+          "Staff records, contracts and documents",
+          "Rotas costed against budget, with working-time checks",
+          "Clock-in on a shared tablet and timesheets for payroll"
+        ]
+      },
+      "events": {
+        "title": "Events and functions",
+        "lead": "One function sheet for sales, the kitchen and the floor.",
+        "body": "Menus, timings and dietary notes live on one sheet, and the staffing for the event lands on the rota.",
+        "points": [
+          "Function sheets and menus",
+          "Dietary notes passed to the kitchen",
+          "Staffing for the event on the rota"
+        ]
+      }
+    },
+    "platform": {
+      "title": "The whole platform at a glance",
+      "body": "Switch on the parts your venue uses. Roadmap items are plans, not promises of a date.",
+      "status": {
+        "live": "Available now",
+        "early": "Early access",
+        "road": "On our roadmap"
+      },
+      "groups": [
+        {
+          "title": "Guests and rooms",
+          "items": [
+            {
+              "icon": "desk",
+              "name": "Front desk and reception",
+              "status": "live",
+              "body": "Occupancy and arrivals from your hotel system, so the rota follows how busy you are."
+            },
+            {
+              "icon": "rooms",
+              "name": "Rooms and housekeeping",
+              "status": "live",
+              "body": "Room status, cleaning lists and out-of-order rooms, updated from a phone."
+            },
+            {
+              "icon": "events",
+              "name": "Events and functions",
+              "status": "live",
+              "body": "Function sheets, menus and dietary notes shared with the kitchen."
+            },
+            {
+              "icon": "marketing",
+              "name": "Marketing and guest feedback",
+              "status": "road",
+              "body": "Campaigns, offers and reviews beside the rest of your operation."
+            },
+            {
+              "icon": "spa",
+              "name": "Spa and leisure",
+              "status": "road",
+              "body": "Treatment rooms, therapists and leisure bookings."
+            }
+          ]
+        },
+        {
+          "title": "Kitchen and compliance",
+          "items": [
+            {
+              "icon": "food",
+              "name": "Restaurant, kitchen and bar",
+              "status": "live",
+              "body": "Service checks, recipes with the 14 allergens, stock counts and bar par levels."
+            },
+            {
+              "icon": "safety",
+              "name": "Food safety and compliance",
+              "status": "live",
+              "body": "Temperatures, cleaning, deliveries, HACCP plans and an inspection pack."
+            },
+            {
+              "icon": "maintenance",
+              "name": "Maintenance and facilities",
+              "status": "live",
+              "body": "Report a fault with a photo, give it an owner and follow it to done."
+            },
+            {
+              "icon": "regulatory",
+              "name": "Regulatory updates",
+              "status": "live",
+              "body": "UK hospitality rule changes, summarised with a link to the official source."
+            },
+            {
+              "icon": "group",
+              "name": "Groups and several venues",
+              "status": "live",
+              "body": "One workspace for a group, with each venue and department kept apart."
+            }
+          ]
+        },
+        {
+          "title": "People and the business",
+          "items": [
+            {
+              "icon": "people",
+              "name": "People and HR",
+              "status": "live",
+              "body": "Staff records, contracts, documents, leave and skills, kept private and secure."
+            },
+            {
+              "icon": "rota",
+              "name": "Rota, time and pay",
+              "status": "live",
+              "body": "Rotas costed against budget, clock-in on a shared tablet, timesheets and payroll checks."
+            },
+            {
+              "icon": "reports",
+              "name": "Reports and insight",
+              "status": "live",
+              "body": "Labour, food safety and trends for every venue, ready to download."
+            },
+            {
+              "icon": "assistant",
+              "name": "Manager Assistant",
+              "status": "early",
+              "body": "Answers questions about today and prepares drafts for a person to check and approve."
+            },
+            {
+              "icon": "finance",
+              "name": "Finance and commercial",
+              "status": "road",
+              "body": "Sales, costs and margins next to your labour figures."
+            }
+          ]
+        }
+      ]
+    },
+    "more": {
+      "kicker": "And there is more",
+      "title": "More modules, ready when your venue is",
+      "body": "Start with what you need today and switch on the rest as you grow. Every module shares what it knows with the others.",
+      "items": [
+        "Daily checklists",
+        "Shift handovers",
+        "Tasks and issues",
+        "Staff briefings",
+        "Audits",
+        "Stock counts",
+        "Allergens",
+        "HACCP and suppliers",
+        "Staff documents",
+        "Clock-in tablet",
+        "Hotel system link"
+      ]
+    },
+    "ai": {
+      "chip": "Early access",
+      "titleA": "AI that works alongside your ",
+      "titleB": "managers",
+      "body": "Taventra has AI built into the workspace, not added on top. It reads your own rotas, checks and records, tells each manager what needs them, and prepares the work for a person to approve.",
+      "steps": [
+        {
+          "title": "It recommends",
+          "body": "what needs you"
+        },
+        {
+          "title": "It prepares",
+          "body": "the draft or the list"
+        },
+        {
+          "title": "You decide",
+          "body": "nothing goes out without you"
+        }
+      ],
+      "inCharge": "People stay in charge. The assistant never makes employment, money, legal or safety decisions on its own, and it only sees what the person's role allows.",
+      "panel": {
+        "title": "Manager Assistant",
+        "where": "Oakmere · Tuesday 15 December",
+        "question": "What needs me before lunch?",
+        "answerTitle": "Three things before 12:00",
+        "answers": [
+          "Two fridge checks in the kitchen are overdue. Tom H. was asked at 09:00.",
+          "Priya S. asked for 3 days' holiday. The rota still has cover.",
+          "Saturday's rota is £160 under budget, with 86 wedding guests booked."
+        ],
+        "openChecks": "Open checks",
+        "reviewHoliday": "Review holiday",
+        "ask": "Ask about today…",
+        "note": "An example of what the assistant shows."
+      },
+      "features": [
+        {
+          "icon": "briefing",
+          "title": "A briefing before you open",
+          "body": "Who is in, what is due and what is overdue, summarised from your own records before service."
+        },
+        {
+          "icon": "ask",
+          "title": "Ask about today",
+          "body": "“Which fridge checks are late?” or “Who is on the bar tonight?” Answers come from your rotas, checks and records."
+        },
+        {
+          "icon": "alert",
+          "title": "Problems spotted early",
+          "body": "Missed checks, a rota over budget or a certificate about to expire, flagged with a named owner."
+        },
+        {
+          "icon": "draft",
+          "title": "Drafts ready to approve",
+          "body": "Handover notes, staff messages and rota suggestions, prepared for a manager to check and send."
+        },
+        {
+          "icon": "rules",
+          "title": "Rule changes explained",
+          "body": "UK hospitality rule changes in plain English, with what they mean for your venues and a link to the official source."
+        },
+        {
+          "icon": "busy",
+          "title": "Busy days seen coming",
+          "body": "Weather, bookings and events side by side, so you staff the shifts that need it."
+        }
+      ]
+    },
+    "access": {
+      "title": "See Taventra in action",
+      "body": "Ask for access and we will show you how your venue would:",
+      "tiles": [
+        "Build next week's rota and see the cost as you go",
+        "Log fridge and hot-hold temperatures from a phone",
+        "Approve holiday and shift swaps in a tap",
+        "Clock in on a shared tablet with a PIN",
+        "Keep the 14 allergens on every recipe",
+        "Download reports for every venue"
+      ],
+      "loading": "Loading the request form…"
+    },
+    "marketing": {
+      "chip": "On our roadmap",
+      "title": "Marketing that fills your quiet days",
+      "body": "Your rota, bookings and events already know when the venue will be quiet. Marketing turns that into guests.",
+      "points": [
+        "Quiet days spotted early from bookings, events and the weather",
+        "Offers and campaigns drafted by AI, approved by you before anything is sent",
+        "Email and social posts planned from one place",
+        "Sent only to guests who agreed to hear from you",
+        "Guest feedback and reviews gathered beside the rest of your operation",
+        "See which campaigns brought guests through the door"
+      ],
+      "join": "Join early access",
+      "tell": "Tell us what you need",
+      "note": "We are building Marketing with the first venues on Taventra. Roadmap items are plans, not promises of a date."
+    },
+    "venue": {
+      "title": "Your whole venue, one sign-in away",
+      "points": [
+        "See today's rota and who's in",
+        "Log temperatures and checks from your phone",
+        "Approve holiday and swaps in a tap",
+        "Hand over to the next shift"
+      ]
+    },
+    "checks": {
+      "titleA": "Checks built from",
+      "titleB": "published UK guidance.",
+      "lead": "So the right question comes up at the right time.",
+      "link": "See how the checks work",
+      "disclaimer": "Taventra helps you keep records. It does not guarantee compliance; you stay responsible for your venue.",
+      "items": [
+        {
+          "title": "Working hours",
+          "body": "Rest breaks, daily rest and young workers flagged while you build the rota."
+        },
+        {
+          "title": "Allergens",
+          "body": "The 14 allergens on every recipe, with changes approved by a named person."
+        },
+        {
+          "title": "Food hygiene records",
+          "body": "Temperatures, cleaning and deliveries, with who did what and when."
+        }
+      ]
+    },
+    "talk": {
+      "chip": "Request access",
+      "title": "Talk to us about your venue",
+      "body": "Tell us a little about your business and we will:",
+      "points": [
+        "Set up a workspace for your venues",
+        "Switch on only the parts you need",
+        "Bring your team in with their own sign-ins",
+        "Choose which departments go first"
+      ],
+      "howTitle": "How it works",
+      "steps": [
+        {
+          "title": "We read your request",
+          "body": "A person checks every business before a workspace opens."
+        },
+        {
+          "title": "We set up your workspace",
+          "body": "Your venues, departments and opening hours, ready to use."
+        },
+        {
+          "title": "Your team signs in",
+          "body": "Each person gets their own sign-in and sees only what they need."
+        }
+      ]
+    },
+    "closing": {
+      "a": "Calmer",
+      "b": " shifts start here",
+      "body": "Tell us about your venue and we will set up a workspace for you, or look around our demo first."
+    },
+    "footer": {
+      "label": "Footer",
+      "tagline": "One operational workspace for hospitality teams.",
+      "phoneTitle": "On your phone",
+      "phoneBody": "Open Taventra in your phone's browser and add it to your home screen. No app store needed.",
+      "departments": "Departments",
+      "deptLinks": [
+        {
+          "label": "Front desk",
+          "href": "#front-desk"
+        },
+        {
+          "label": "Restaurant and bar",
+          "href": "#bar"
+        },
+        {
+          "label": "Kitchen and food safety",
+          "href": "#kitchen"
+        },
+        {
+          "label": "Rooms and housekeeping",
+          "href": "#platform"
+        },
+        {
+          "label": "Events and functions",
+          "href": "#events"
+        },
+        {
+          "label": "Maintenance",
+          "href": "#platform"
+        }
+      ],
+      "team": "Your team",
+      "teamLinks": [
+        {
+          "label": "People and HR",
+          "href": "#people"
+        },
+        {
+          "label": "Rota, time and pay",
+          "href": "#people"
+        },
+        {
+          "label": "Approvals",
+          "href": "#features"
+        },
+        {
+          "label": "Manager Assistant",
+          "href": "#ai"
+        },
+        {
+          "label": "Reports",
+          "href": "#features"
+        }
+      ],
+      "helpTitle": "Help",
+      "legalTitle": "Legal",
+      "copyright": "© {year} Taventra Hub"
+    }
   }
 }
