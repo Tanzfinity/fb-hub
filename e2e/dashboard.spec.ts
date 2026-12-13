@@ -59,7 +59,6 @@ test("Dashboard: menu groups, jump box, overview, small screen and accessibility
   const page = await context.newPage();
   const consoleErrors: string[] = [];
   page.on("console", (m) => m.type() === "error" && consoleErrors.push(m.text()));
-  const menu = page.getByRole("navigation", { name: "Main" });
 
   await test.step("owner creates a workspace with every module", async () => {
     await signIn(page, "/sign-in?next=/onboarding");
@@ -94,7 +93,9 @@ test("Dashboard: menu groups, jump box, overview, small screen and accessibility
   });
 
   await test.step("the People area opens its dashboard, with its sections as tabs", async () => {
-    await menu.getByRole("link", { name: "People & Workforce" }).click();
+    // The header's area row (12/12/2026): the area is a menu button; its menu links to the dashboard.
+    await page.locator('[data-area-button="people"]').click();
+    await page.getByRole("link", { name: /^Open .*dashboard$/ }).click();
     await page.waitForURL(`**/app/${slug}/areas/people`);
     const tabs = page.getByRole("navigation", { name: "People & Workforce sections" });
     await expect(tabs.getByRole("link", { name: "Overview" })).toHaveAttribute(
