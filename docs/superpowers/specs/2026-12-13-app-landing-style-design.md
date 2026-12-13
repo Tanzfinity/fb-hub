@@ -1,7 +1,7 @@
 # App in the landing-page style: design
 
-Date: 13/12/2026. Status: mock-ups approved by the owner on 13/12/2026. This document is for the owner
-to approve before a build plan is written.
+Date: 13/12/2026. Status: mock-ups and this document approved by the owner on 13/12/2026, with the
+answers recorded at the end. Next: the build plan.
 
 **Source of truth:** these boards on design canvas claude.ai artifact 8hzKd9empeVmLyvWn9vv8T
 (version 75):
@@ -192,18 +192,16 @@ Each stage is checked for:
   existing figure.
 - Message keys for the few new labels.
 
-## Questions for the owner
+## Owner's answers (13/12/2026)
 
-1. **Long lists on full pages.** "See more" applies to summaries and dashboards. Full list pages
-   (staff directory, all readings, reports, audit log) keep their full lists in the new table style
-   with the paging they have today. Is that right?
-2. **Hero visual on other pages.**
-   - Recommendation: use the clear-glass panel with a short list from that page's own data, where the
-     page has a natural "next up" list (for example, Food safety's latest readings or Approvals' oldest
-     requests).
-   - Otherwise, show no visual.
-   - The approved Food safety and Approvals boards still show the blue-to-teal circle. Should those
-     two also become glass panels, or keep the circle?
-3. **Dark theme.** The boards are light only. Should dark follow from the same tokens (navy ground,
-   the same band, glass with a darker tint), shown on two boards for approval before stage L9? Or
-   should the app go light only for now?
+1. **Full list pages:** yes. Full list pages keep their full lists, in the new table style and with
+   their current paging. "See more" is used only on summaries and dashboards.
+2. **Hero visual:** yes. Pages with a natural "next up" list get the clear-glass panel, filled from that
+   page's own data. Food safety and Approvals switch from the circle to glass panels. Pages without
+   such a list show no visual.
+3. **Dark theme:** two dark boards were drawn for approval before stage L9:
+   - `D1-dark-overview`;
+   - `D2-dark-phone`.
+
+   They are on canvas version 76. They show a navy ground, the same band, clear glass with a darker
+   tint, and lighter blue and teal for text.
