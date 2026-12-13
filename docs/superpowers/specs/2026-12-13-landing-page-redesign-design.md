@@ -1,7 +1,7 @@
 # Landing page redesign: design
 
 Date: 13/12/2026
-Status: awaiting owner approval
+Status: approved by the owner on 13/12/2026 (form option (a); no slideshow note)
 Approved mock-up: design canvas (claude.ai artifact 8hzKd9empeVmLyvWn9vv8T), board **LP9-C**, version 48, approved by the owner on 13/12/2026.
 
 ## 1. Intent
@@ -112,8 +112,8 @@ The page runs top to bottom as on LP9-C.
 - Empty `alt`, because they are decorative and the text beside them carries the meaning.
 
 **Copy notes**
-- The slideshow note on the mock-up says "Names and figures shown are from our Oakmere demo workspace".
-- Not all of those figures can be checked against the demo, so the built page will say **"Example names and figures."** (my call).
+
+- No note under the slideshow (owner, 13/12/2026). The mock-up's "Names and figures shown…" line is dropped.
 
 ## 6. What is left to the builder
 
@@ -121,16 +121,13 @@ The page runs top to bottom as on LP9-C.
 - Image sizes and `priority` loading for the first two slideshow photos.
 - The exact breakpoints for the phone layout, within these rules: one column at 360 px, no sideways scroll, and tap targets of at least 44 px.
 
-## 7. Questions for the owner
+## 7. Owner decisions (13/12/2026)
 
-**Q1. Request-access form on the page.** The mock-up shows the form inside the page twice, with first name, last name, business, work email and phone. Today's real form, at `/request-access`, has business name, your name, email, phone and a message, and is protected by a hidden anti-spam field and a proof-of-work challenge. Putting a form on the landing page is a change of behaviour, so it needs your yes.
-
-Options:
-- **(a) Recommended: embed the real form**, unchanged, in both places. It uses the same fields as today (so "Your name", not first and last name) and the same anti-spam protection. Nothing changes on the server.
-- **(b) Keep the card look but swap the fields for a single button** to `/request-access`. This adds nothing new.
-- **(c) Add first and last name fields.** This changes the server action and the database, so it needs a separate plan.
-
-**Q2. Phone layout.** The approved boards are desktop only. Do you want me to draw phone boards (360 px) on the canvas before building, or build the phone layout from §5 and show you screenshots?
+- **Request-access form: option (a).** The real form from `/request-access` is embedded unchanged in both places ("See Taventra in action" and "Talk to us"), with the same fields (business name, your name, email, phone, message), the same honeypot, proof-of-work challenge and server action. Two builder notes:
+  - Each copy needs its own element ids. The form gains an `idPrefix` prop; the default keeps `/request-access` exactly as it is.
+  - Each copy fetches its challenge only when it scrolls into view. This keeps `/` a static page and adds no database call for visitors who never reach a form.
+- **No slideshow note.**
+- **Phone layout:** not answered. My call: build the phone layout from §5 and show 360 px screenshots for approval before anything is merged.
 
 ## 8. Compliance notes
 
