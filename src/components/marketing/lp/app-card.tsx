@@ -30,7 +30,13 @@ export function AppCard({ card, className }: { card: AppCardData; className?: st
           <span className={styles.barLabel}>{b.label}</span>
           <span className={styles.track}>
             <span
-              className={b.tone === "blue" ? styles.fillBlue : styles.fillTeal}
+              className={
+                b.tone === "blue"
+                  ? styles.fillBlue
+                  : b.tone === "amber"
+                    ? styles.fillAmber
+                    : styles.fillTeal
+              }
               style={{ width: `${b.pct}%` }}
             />
           </span>

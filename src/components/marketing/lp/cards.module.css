@@ -101,6 +101,12 @@
 .fillBlue {
   background: var(--lp-blue);
 }
+.fillAmber {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #e3a008;
+}
 
 .feature {
   position: relative;
