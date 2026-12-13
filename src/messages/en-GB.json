@@ -2430,7 +2430,6 @@
     "approveSelected": "Approve selected",
     "declineSelected": "Decline selected",
     "hero": {
-      "title": "Waiting for you",
       "none": "Nothing is waiting for you",
       "link": "Go to the first request",
       "kinds": {
@@ -2443,6 +2442,16 @@
         "availability": "{count, plural, one {# availability change} other {# availability changes}}"
       },
       "linkActions": "Open the Action Centre"
+    },
+    "oldest": {
+      "kicker": "Waiting on you",
+      "title": "Oldest requests",
+      "since": "Waiting since {time}",
+      "starts": "For {date}"
+    },
+    "cards": {
+      "label": "Waiting by kind",
+      "open": "Go to the list"
     }
   },
   "overview": {

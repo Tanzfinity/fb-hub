@@ -10,12 +10,17 @@ import {
   Thermometer,
   TriangleAlert,
   Users,
+  ArrowRight,
+  ClipboardCheck,
+  SprayCan as CleaningIcon,
+  TrendingUp,
   type LucideIcon,
 } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, Badge, Skeleton } from "@/components/ui/feedback";
-import { HeroCard } from "@/components/ui/hero-card";
+import { FeatureCard } from "@/components/ui/feature-card";
+import { GlassPanel } from "@/components/ui/glass-panel";
+import { ProgressTrack } from "@/components/ui/progress-track";
 import { checksLeft } from "@/core/hero-figures";
 import { ActionList, getActionItems } from "@/components/action-centre/action-list";
 import { WorkingToday } from "@/modules/rota/components/working-today";
@@ -246,9 +251,88 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
         : null
     : null;
 
+  // The hero's clear-glass panel (owner 13/12/2026): the next checks still to do, from the
+  // checks this page already reads, with the old figure card's button to the checklists.
+  const nextChecks = [...checks]
+    .filter((c) => c.run_status !== "completed")
+    .sort((a, b) => (a.due_time ?? "99").localeCompare(b.due_time ?? "99"))
+    .slice(0, 3);
+  const heroHeader = (
+    <PageHeader
+      eyebrow={ws.organisation.name}
+      title={t("titleAt", { property: current.name })}
+      description={t("description", { date: formatDate(today) })}
+      visual={
+        m.has("daily_operations") ? (
+          <GlassPanel
+            kicker={t("hero.period")}
+            title={t("hero.title")}
+            count={checksLeft(checkSum)}
+            footer={
+              <div className="flex flex-col gap-2">
+                {checkSum.total ? (
+                  <div>
+                    <div className="text-muted-foreground mb-1.5 flex justify-between gap-3 text-sm">
+                      <span>{t("checksTitle")}</span>
+                      <span className="text-foreground font-bold tabular-nums">
+                        {checkSum.done} {t("hero.of", { total: checkSum.total })}
+                      </span>
+                    </div>
+                    <ProgressTrack
+                      value={checkSum.done}
+                      max={checkSum.total}
+                      label={t("checksTitle")}
+                    />
+                  </div>
+                ) : null}
+                {checkSum.problem ? (
+                  <span className="bg-danger-tint text-danger self-start rounded-full px-2.5 py-0.5 text-[13px] font-semibold">
+                    {t("hero.overdue", { count: checkSum.problem })}
+                  </span>
+                ) : null}
+                <Link
+                  href={`${base}/checklists`}
+                  className="text-cta inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-bold hover:underline"
+                >
+                  {t("hero.link")}
+                  <ArrowRight aria-hidden className="size-4" />
+                </Link>
+              </div>
+            }
+          >
+            {nextChecks.length === 0 ? (
+              <p className="text-muted-foreground text-sm">
+                {checkSum.total ? t("hero.allDone") : t("hero.noneDue")}
+              </p>
+            ) : (
+              <ol className="flex flex-col gap-1">
+                {nextChecks.map((c) => (
+                  <li key={`${c.template_id}-${c.run_id ?? ""}`} data-next-check>
+                    <Link
+                      href={c.run_id ? `${base}/checklists/runs/${c.run_id}` : `${base}/checklists`}
+                      className="hover:bg-surface/50 -mx-2 flex min-h-12 items-center gap-3 rounded-xl px-2 py-1.5"
+                    >
+                      <span className="w-[58px] shrink-0 rounded-full bg-(image:--band) py-1.5 text-center text-sm font-bold text-white tabular-nums">
+                        {c.due_time ? c.due_time.slice(0, 5) : t("anyTime")}
+                      </span>
+                      <span className="min-w-0 flex-1 font-bold break-words">
+                        {c.template_name}
+                      </span>
+                      {c.is_overdue ? <Badge tone="danger">{t("status.overdue")}</Badge> : null}
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </GlassPanel>
+        ) : undefined
+      }
+    />
+  );
+
   return (
     <div className="flex flex-col gap-6">
-      {header}
+      {heroHeader}
       {loadFailed ? <Alert tone="warning">{t("loadFailed")}</Alert> : null}
 
       {openingLine || events?.length ? (
@@ -262,23 +346,6 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
             </Badge>
           ))}
         </div>
-      ) : null}
-
-      {m.has("daily_operations") ? (
-        <HeroCard
-          title={t("hero.title")}
-          period={t("hero.period")}
-          value={checksLeft(checkSum)}
-          unit={t("hero.of", { total: checkSum.total })}
-          pill={
-            checkSum.problem
-              ? { label: t("hero.overdue", { count: checkSum.problem }), tone: "danger" }
-              : undefined
-          }
-          zeroNote={checkSum.total ? t("hero.allDone") : t("hero.noneDue")}
-          href={`${base}/checklists`}
-          linkLabel={t("hero.link")}
-        />
       ) : null}
 
       <ul
@@ -338,17 +405,12 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
       </ul>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 [&>*]:min-w-0">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>{t("doNow")}</CardTitle>
-            <CardDescription>{t("doNowHint")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Suspense fallback={<ListSkeleton />}>
-              <ActionList ws={ws} limit={8} locationId={loc} />
-            </Suspense>
-          </CardContent>
-        </Card>
+        <FeatureCard strip={1} icon={<ListChecks />} title={t("doNow")} className="lg:col-span-2">
+          <p className="text-muted-foreground -mt-1 text-sm">{t("doNowHint")}</p>
+          <Suspense fallback={<ListSkeleton />}>
+            <ActionList ws={ws} limit={8} locationId={loc} />
+          </Suspense>
+        </FeatureCard>
 
         {m.has("rota") && can(ws, "rota.view") ? (
           <Suspense fallback={<CardSkeleton />}>
@@ -368,11 +430,8 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
         ) : null}
 
         {m.has("daily_operations") ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>{t("checksTitle")}</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-2">
+          <FeatureCard strip={2} icon={<ClipboardCheck />} title={t("checksTitle")}>
+            <div className="flex flex-col gap-2">
               {checks.length === 0 ? (
                 <p className="text-muted-foreground text-sm">{t("noChecks")}</p>
               ) : (
@@ -415,16 +474,13 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
                     ))}
                 </ul>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </FeatureCard>
         ) : null}
 
         {fsOn && cleanRows.length ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>{t("cleaningTitle")}</CardTitle>
-            </CardHeader>
-            <CardContent>
+          <FeatureCard strip={3} icon={<CleaningIcon />} title={t("cleaningTitle")}>
+            <div>
               <ul className="flex flex-col gap-1">
                 {cleanRows.map((c) => (
                   <li
@@ -453,12 +509,13 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
               </ul>
               <Link
                 href={`${base}/food-safety/cleaning`}
-                className="text-primary mt-2 inline-block text-sm font-semibold hover:underline"
+                className="text-cta mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold hover:underline"
               >
                 {t("openCleaning")}
+                <ArrowRight aria-hidden className="size-4" />
               </Link>
-            </CardContent>
-          </Card>
+            </div>
+          </FeatureCard>
         ) : null}
 
         {m.has("time_attendance") && can(ws, "time.manage") ? (
@@ -468,11 +525,8 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
         ) : null}
 
         {rotaManager && (forecast || staffHours !== null) ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>{t("forecastTitle")}</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-2 text-sm">
+          <FeatureCard strip={4} icon={<TrendingUp />} title={t("forecastTitle")}>
+            <div className="flex flex-col gap-2 text-sm">
               {forecast?.covers != null ? (
                 <p>{t("forecastCovers", { covers: forecast.covers })}</p>
               ) : (
@@ -488,17 +542,19 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
               {forecast?.note ? <p className="text-muted-foreground">{forecast.note}</p> : null}
               <Link
                 href={`${base}/rota/planning`}
-                className="text-primary text-sm font-semibold hover:underline"
+                className="text-cta inline-flex min-h-11 items-center gap-1.5 text-sm font-bold hover:underline"
               >
                 {t("openPlanning")}
+                <ArrowRight aria-hidden className="size-4" />
               </Link>
-            </CardContent>
-          </Card>
+            </div>
+          </FeatureCard>
         ) : null}
 
         {m.has("incidents") ? (
           <ListCard
             icon={TriangleAlert}
+            strip={1}
             title={t("issuesTitle")}
             empty={t("noIssues")}
             more={{ href: `${base}/issues`, label: t("openIssues") }}
@@ -515,6 +571,7 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
         {m.has("tasks") ? (
           <ListCard
             icon={SquareCheckBig}
+            strip={2}
             title={t("tasksTitle")}
             empty={t("noTasks")}
             more={{ href: `${base}/tasks`, label: t("openTasks") }}
@@ -534,12 +591,8 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
         ) : null}
 
         {m.has("handovers") ? (
-          <Card>
-            <CardHeader className="flex-row items-center gap-3">
-              <MessagesSquare className="text-primary size-5" aria-hidden />
-              <CardTitle>{t("handoverTitle")}</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-2 text-sm">
+          <FeatureCard strip={3} icon={<MessagesSquare />} title={t("handoverTitle")}>
+            <div className="flex flex-col gap-2 text-sm">
               {handover ? (
                 <Link
                   href={`${base}/handovers/${handover.id}`}
@@ -560,12 +613,13 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
               )}
               <Link
                 href={`${base}/handovers/new`}
-                className="text-primary font-semibold hover:underline"
+                className="text-cta inline-flex min-h-11 items-center gap-1.5 self-start font-bold hover:underline"
               >
                 {t("writeHandover")}
+                <ArrowRight aria-hidden className="size-4" />
               </Link>
-            </CardContent>
-          </Card>
+            </div>
+          </FeatureCard>
         ) : null}
       </div>
     </div>
@@ -674,7 +728,9 @@ function ListCard({
   empty,
   rows,
   more,
+  strip,
 }: {
+  strip: 1 | 2 | 3 | 4;
   icon: LucideIcon;
   title: string;
   empty: string;
@@ -682,12 +738,8 @@ function ListCard({
   more: { href: string; label: string };
 }) {
   return (
-    <Card>
-      <CardHeader className="flex-row items-center gap-3">
-        <Icon className="text-primary size-5" aria-hidden />
-        <CardTitle>{title}</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-2">
+    <FeatureCard strip={strip} icon={<Icon />} title={title}>
+      <div className="flex flex-col gap-2">
         {rows.length === 0 ? (
           <p className="text-muted-foreground text-sm">{empty}</p>
         ) : (
@@ -710,10 +762,14 @@ function ListCard({
             ))}
           </ul>
         )}
-        <Link href={more.href} className="text-primary text-sm font-semibold hover:underline">
+        <Link
+          href={more.href}
+          className="text-cta inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-bold hover:underline"
+        >
           {more.label}
+          <ArrowRight aria-hidden className="size-4" />
         </Link>
-      </CardContent>
-    </Card>
+      </div>
+    </FeatureCard>
   );
 }

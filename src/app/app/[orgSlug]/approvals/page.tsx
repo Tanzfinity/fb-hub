@@ -13,17 +13,20 @@ import {
   MessagesSquare,
   TriangleAlert,
   UserCheck,
+  ArrowRight,
 } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { HeroCard } from "@/components/ui/hero-card";
-import { cappedTotal, largestKind } from "@/core/hero-figures";
+import { buttonVariants } from "@/components/ui/button";
+import { FeatureCard } from "@/components/ui/feature-card";
+import { GlassPanel } from "@/components/ui/glass-panel";
+import { SeeMoreLink } from "@/components/ui/see-more-link";
 import { ListRows } from "@/components/ui/list-row";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Badge, EmptyState } from "@/components/ui/feedback";
 import { Input, Label, Textarea } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { APPROVAL_LIMITS, canApprove, getApprovals } from "@/components/approvals/approvals";
+import { canApprove, getApprovals } from "@/components/approvals/approvals";
 import { createClient } from "@/lib/supabase/server";
 import { displayName, listPeople, listTeam } from "@/core/people";
 import { getWorkspace } from "@/core/tenancy";
@@ -36,6 +39,7 @@ import { transitionSop } from "@/modules/sops/actions";
 import { acknowledgeHandover } from "@/modules/handovers/actions";
 import { takeIssue } from "@/modules/incidents/actions";
 import { issueRowView } from "@/modules/incidents/row-view";
+import { oldestRequests, type ApprovalKind } from "./_parts/oldest";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("approvals");
@@ -73,7 +77,6 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
     availability: a.availability.length,
   };
   const total = Object.values(counts).reduce((n, c) => n + c, 0);
-  const largest = largestKind(counts);
   // The sections are listed in this order, so the first non-empty one is the first on the page.
   const first = (Object.keys(counts) as (keyof typeof counts)[]).find((k) => counts[k] > 0);
   const member = new Map(team.map((m) => [m.membershipId, m.name]));
@@ -87,30 +90,134 @@ export default async function ApprovalsPage({ params }: PageProps<"/app/[orgSlug
     </Link>
   );
 
+  const kindIcon: Record<ApprovalKind, typeof Inbox> = {
+    sops: BookOpenCheck,
+    handovers: MessagesSquare,
+    issues: TriangleAlert,
+    leave: CalendarDays,
+    claims: CalendarPlus,
+    swaps: Repeat,
+    availability: CalendarClock,
+  };
+  const rowTitle = (kind: ApprovalKind, id: string): string => {
+    if (kind === "sops") {
+      const s = a.sops.find((x) => x.versionId === id)!;
+      return `${s.title} · v${s.versionNo}`;
+    }
+    if (kind === "handovers") {
+      const h = a.handovers.find((x) => x.id === id)!;
+      return `${h.shiftLabel} · ${site.get(h.locationId) ?? ""}`;
+    }
+    if (kind === "issues") return a.issues.find((x) => x.id === id)!.title;
+    if (kind === "leave") {
+      const l = a.leave.find((x) => x.id === id)!;
+      return `${member.get(l.membershipId) ?? t("someone")} · ${l.typeName ?? tr(`leaveKinds.${l.kind}`)}`;
+    }
+    if (kind === "claims")
+      return member.get(a.claims.find((x) => x.id === id)!.membershipId) ?? t("someone");
+    const w = a.swaps.find((x) => x.id === id)!;
+    return t("swapLine", {
+      from: member.get(w.fromMembershipId) ?? t("someone"),
+      to: member.get(w.takerMembershipId) ?? t("someone"),
+    });
+  };
+  const oldest = oldestRequests(a);
+  const kinds = (Object.keys(counts) as ApprovalKind[]).filter((k) => counts[k] > 0);
+  const strips = [1, 2, 3, 4] as const;
+
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <PageHeader
         eyebrow={ws.organisation.name}
         title={t("title")}
         description={total ? t("waiting", { count: total }) : t("description")}
+        actions={
+          // The old figure card's button, now the hero's main action (same words, same place).
+          <Link
+            href={first ? `#${first}` : `${base}/actions`}
+            className={buttonVariants({ variant: "primary", size: "lg" })}
+          >
+            {first ? t("hero.link") : t("hero.linkActions")}
+            <ArrowRight aria-hidden />
+          </Link>
+        }
+        visual={
+          <GlassPanel
+            kicker={t("oldest.kicker")}
+            title={t("oldest.title")}
+            count={total}
+            footer={
+              first ? <SeeMoreLink href={`#${first}`} total={total} shown={oldest.length} /> : null
+            }
+          >
+            {oldest.length === 0 ? (
+              <p className="text-muted-foreground text-sm">{t("hero.none")}</p>
+            ) : (
+              <ul className="flex flex-col gap-3">
+                {oldest.map((r) => {
+                  const Icon = kindIcon[r.kind];
+                  return (
+                    <li key={`${r.kind}-${r.id}`} data-oldest={r.kind}>
+                      <a
+                        href={`#${r.kind}`}
+                        className="hover:bg-surface/60 -mx-2 flex min-h-11 items-center gap-3 rounded-xl px-2 py-1"
+                      >
+                        <span
+                          aria-hidden
+                          className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-(image:--band) text-white [&_svg]:size-4"
+                        >
+                          <Icon />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[15px] font-bold">
+                            {rowTitle(r.kind, r.id)}
+                          </span>
+                          <span className="text-muted-foreground block truncate text-xs">
+                            {t(r.kind)} ·{" "}
+                            {r.since
+                              ? t("oldest.since", { time: formatDateTime(r.since) })
+                              : t("oldest.starts", {
+                                  date: formatDate(
+                                    r.starts!.length > 10
+                                      ? local(r.starts!).slice(0, 10)
+                                      : r.starts!,
+                                  ),
+                                })}
+                          </span>
+                        </span>
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </GlassPanel>
+        }
       />
 
-      <HeroCard
-        title={t("hero.title")}
-        value={cappedTotal(counts, {
-          sops: APPROVAL_LIMITS.each,
-          handovers: APPROVAL_LIMITS.each,
-          issues: APPROVAL_LIMITS.each,
-          leave: APPROVAL_LIMITS.each,
-          claims: APPROVAL_LIMITS.each,
-          swaps: APPROVAL_LIMITS.each,
-          availability: APPROVAL_LIMITS.availability,
-        })}
-        note={largest ? t(`hero.kinds.${largest.kind}`, { count: largest.count }) : undefined}
-        zeroNote={t("hero.none")}
-        href={first ? `#${first}` : `${base}/actions`}
-        linkLabel={first ? t("hero.link") : t("hero.linkActions")}
-      />
+      {kinds.length ? (
+        <ul aria-label={t("cards.label")} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {kinds.map((k, i) => {
+            const Icon = kindIcon[k];
+            return (
+              <li key={k} className="min-w-0" data-approval-card={k}>
+                <FeatureCard strip={strips[i % 4]} icon={<Icon />} title={t(k)} className="h-full">
+                  <p className="text-muted-foreground text-sm">
+                    {t(`hero.kinds.${k}`, { count: counts[k] })}
+                  </p>
+                  <a
+                    href={`#${k}`}
+                    className="text-cta mt-auto inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-bold hover:underline"
+                  >
+                    {t("cards.open")}
+                    <ArrowRight aria-hidden className="size-4" />
+                  </a>
+                </FeatureCard>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
 
       {total === 0 ? <EmptyState icon={Inbox} title={t("empty")} body={t("emptyBody")} /> : null}
 
