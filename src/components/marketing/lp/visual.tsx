@@ -11,8 +11,8 @@ export function PhotoVisual({ photo, cards }: { photo: string; cards: AppCardDat
       <span className={styles.disc} aria-hidden="true" />
       {/* eslint-disable-next-line @next/next/no-img-element -- static cut-out, sized by CSS */}
       <img src={photo} alt="" className={styles.photo} loading="lazy" decoding="async" />
-      {cards[0] ? <AppCard card={cards[0]} className={styles.cardA} /> : null}
-      {cards[1] ? <AppCard card={cards[1]} className={styles.cardB} /> : null}
+      {cards[0] ? <AppCard card={cards[0]} className={styles.cardA} float={1} /> : null}
+      {cards[1] ? <AppCard card={cards[1]} className={styles.cardB} float={2} /> : null}
     </div>
   );
 }

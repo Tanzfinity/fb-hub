@@ -225,3 +225,27 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* Motion: only for people who have not asked for less (lp/reveal.tsx adds data-hidden). */
+@media (prefers-reduced-motion: no-preference) {
+  .page [data-reveal] {
+    transition:
+      opacity 0.8s ease,
+      transform 0.8s ease;
+  }
+  .page [data-reveal][data-hidden="true"] {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  .page [data-float] {
+    animation: lp-drift 2.5s ease-in-out 2 alternate;
+  }
+  .page [data-float="2"] {
+    animation-delay: 0.4s;
+  }
+  @keyframes lp-drift {
+    to {
+      transform: translateY(-8px);
+    }
+  }
+}

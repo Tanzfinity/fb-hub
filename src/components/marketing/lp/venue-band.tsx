@@ -34,8 +34,8 @@ export function VenueBand({ copy }: { copy: LandingCopy }) {
             loading="lazy"
             decoding="async"
           />
-          <AppCard card={copy.cards.waiting2 as AppCardData} className={styles.venueA} />
-          <AppCard card={copy.cards.whoIn as AppCardData} className={styles.venueB} />
+          <AppCard card={copy.cards.waiting2 as AppCardData} className={styles.venueA} float={1} />
+          <AppCard card={copy.cards.whoIn as AppCardData} className={styles.venueB} float={2} />
           <AppCard card={copy.cards.temps2 as AppCardData} className={styles.venueC} />
         </div>
       </div>

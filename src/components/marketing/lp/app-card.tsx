@@ -14,9 +14,18 @@ export type AppCardData = {
 
 const AVATARS = [styles.av0, styles.av1, styles.av2];
 
-export function AppCard({ card, className }: { card: AppCardData; className?: string }) {
+export function AppCard({
+  card,
+  className,
+  float,
+}: {
+  card: AppCardData;
+  className?: string;
+  /** Drift gently for a few seconds (1 or 2 staggers the start). */
+  float?: 1 | 2;
+}) {
   return (
-    <div className={cn(styles.appCard, className)}>
+    <div className={cn(styles.appCard, className)} data-float={float}>
       <p className={styles.appTitle}>{card.title}</p>
       {card.people?.map((p, i) => (
         <div key={p.initials} className={styles.person}>
