@@ -228,3 +228,62 @@ describe("dark blocks", () => {
     ]);
   });
 });
+
+// App pages in the landing-page style (plan 2026-12-13, task L1.1; boards APP1–APP5, D1/D2).
+describe("landing style tokens", () => {
+  it.each([
+    ["background", "#eaf5fc"],
+    ["ground", "#eaf5fc"],
+    ["foreground", "#14263d"],
+    ["ink", "#14263d"],
+    ["muted-foreground", "#52657c"],
+    ["border", "#cfe5f5"],
+    ["card-edge", "#cfe5f5"],
+    ["tint", "#ddeff9"],
+    ["cta", "#0a7266"],
+    ["cta-foreground", "#ffffff"],
+  ])("light --%s is %s", (name, value) => {
+    expect(colour("light", name).toLowerCase()).toBe(value);
+  });
+
+  it.each([
+    ["background", "#0d1d30"],
+    ["surface", "#132a42"],
+    ["foreground", "#eaf3fb"],
+    ["muted-foreground", "#a3b8cc"],
+    ["border", "#25425f"],
+    ["accent-text", "#7cbcf5"],
+  ])("dark --%s is %s (board D1)", (name, value) => {
+    expect(colour("dark", name).toLowerCase()).toBe(value);
+  });
+
+  it.each([
+    "band",
+    "strip-1",
+    "strip-2",
+    "strip-3",
+    "strip-4",
+    "panel-glass-fill",
+    "panel-glass-edge",
+    "panel-glass-sheen",
+    "panel-glass-shadow",
+    "hero-wash",
+    "gradient-word",
+    "icon-disc",
+  ])("--%s is defined in both themes", (name) => {
+    expect(themes.light.get(`--${name}`)).toBeTruthy();
+    expect(themes.dark.get(`--${name}`)).toBeTruthy();
+  });
+
+  it.each(["light", "dark"] as const)("%s --cta-foreground is readable on --cta", (theme) => {
+    expect(
+      contrastRatio(colour(theme, "cta-foreground"), colour(theme, "cta")),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("no coloured glow behind the glass panel (radial gradients) in either theme", () => {
+    for (const theme of ["light", "dark"] as const)
+      for (const name of ["panel-glass-fill", "panel-glass-shadow", "hero-wash"])
+        expect(themes[theme].get(`--${name}`)).not.toMatch(/radial-gradient/);
+  });
+});

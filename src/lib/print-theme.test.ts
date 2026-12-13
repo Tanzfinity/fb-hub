@@ -99,7 +99,7 @@ const darkOverrides = [
 describe("print views keep light colours in dark mode", () => {
   it("the test's cascade model sees the dark theme on screen", () => {
     const screen = rootTokens({ media: "screen", prefersDark: true, theme: "dark" });
-    expect(screen.get("--surface")).toBe("#112c40");
+    expect(screen.get("--surface")).toBe("#132a42");
     expect(screen.get("--surface")).not.toBe(lightRoot.get("--surface"));
     expect(darkOverrides.length).toBeGreaterThan(40);
   });
@@ -111,7 +111,7 @@ describe("print views keep light colours in dark mode", () => {
   ] as const)("in print with %s, every theme token resets to its light value", (_name, env) => {
     const print = rootTokens(env);
     expect(print.get("--surface")).toBe("#ffffff");
-    expect(print.get("--foreground")).toBe("#102c40");
+    expect(print.get("--foreground")).toBe("#14263d");
     for (const name of darkOverrides) expect(print.get(name), name).toBe(lightRoot.get(name));
   });
 

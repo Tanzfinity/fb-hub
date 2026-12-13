@@ -17,23 +17,23 @@
 
 :root {
   /* Surfaces */
-  --background: #f1f5f8; /* cool light page ground (no yellow cast; owner 09/12/2026) */
-  --ground: #f1f5f8; /* flat: no gradient */
-  --frame: #f7f9fb; /* unused by the app shell since N2.2 (the floating panel was removed) */
-  --card-edge: #e3eaf2; /* the boards' thin cool-grey card edge, with the soft shadow */
-  --shadow-card: 0 1px 2px rgb(16 44 64 / 0.05), 0 10px 28px rgb(16 44 64 / 0.08);
+  --background: #eaf5fc; /* cool light page ground (no yellow cast; owner 09/12/2026) */
+  --ground: #eaf5fc; /* flat: no gradient */
+  --frame: #f7fbfe; /* unused by the app shell since N2.2 (the floating panel was removed) */
+  --card-edge: #cfe5f5; /* the boards' thin cool-grey card edge, with the soft shadow */
+  --shadow-card: 0 18px 40px -22px rgb(31 107 184 / 0.38), 0 2px 6px -2px rgb(31 107 184 / 0.1);
   --shadow-frame: 0 30px 80px rgb(16 44 64 / 0.12);
   --surface: #ffffff;
-  --surface-muted: #f0f4fa; /* soft surface: fields, table headers */
-  --table-head: #e3edf8;
-  --tint: #e1edfa; /* selected and highlighted states, Done badges */
+  --surface-muted: #f3f9fd; /* soft surface: fields, table headers */
+  --table-head: #e2f0fa;
+  --tint: #ddeff9; /* selected and highlighted states, Done badges */
   --tint-foreground: #154e88;
-  --border: #e3eaf2;
+  --border: #cfe5f5;
   --input: #70878a; /* field borders, 3.5:1 against white (WCAG 1.4.11) */
 
   /* Text */
-  --foreground: #102c40;
-  --muted-foreground: #4f6676;
+  --foreground: #14263d;
+  --muted-foreground: #52657c;
 
   /* Brand */
   --primary: #1c64ad; /* calm blue: primary buttons (header redesign, owner 12/12/2026; #1f6bb8
@@ -46,7 +46,7 @@
   --highlight: #14a893;
   --hero: #1c64ad; /* the one hero card on a page: calm blue (FINAL boards, 12/12/2026) */
   --hero-foreground: #ffffff;
-  --ink: #102c40; /* dark chips (selected pill switch) */
+  --ink: #14263d; /* dark chips (selected pill switch) */
   --ink-foreground: #ffffff;
   --ink-muted: #9db4c2;
   --panel: #102c40; /* sign-in brand panel, dark in both themes */
@@ -57,6 +57,26 @@
   --ai-border: linear-gradient(135deg, #20d6be, #3a86d6 55%, #e3eaf2);
   --ai-wave-1: #e3eefa; /* Manager Assistant card waves (board aiBg) */
   --ai-wave-2: #cfe2f6;
+  /* Landing-page style (plan 2026-12-13, boards APP0–APP5 and G1) */
+  --sky: #ddeff9;
+  --mist: #eaf5fc;
+  --cta: #0a7266; /* main action: deep teal, white text 5.9:1 */
+  --cta-hover: #085d54;
+  --cta-foreground: #ffffff;
+  --band: linear-gradient(100deg, #1f6bb8, #1689a6 55%, #0e9f8e); /* header top row */
+  --strip-1: linear-gradient(90deg, #1f6bb8, #0e9f8e); /* feature card top strips */
+  --strip-2: linear-gradient(90deg, #0e9f8e, #1f6bb8);
+  --strip-3: linear-gradient(90deg, #3a86d6, #1f6bb8);
+  --strip-4: linear-gradient(90deg, #14263d, #1f6bb8);
+  --icon-disc: linear-gradient(135deg, #1f6bb8, #0e9f8e);
+  --hero-wash: linear-gradient(120deg, #ffffff 0%, #eaf5fc 45%, #ddeff9 100%);
+  --gradient-word: linear-gradient(100deg, #1f6bb8, #0e9f8e); /* large headings only */
+  /* Clear glass panel (board G1): no coloured glows behind it */
+  --panel-glass-fill: linear-gradient(135deg, #ffffff57, #ffffff14);
+  --panel-glass-edge: rgb(255 255 255 / 0.75);
+  --panel-glass-sheen: linear-gradient(120deg, #ffffff73 0%, #fff0 38%);
+  --panel-glass-shadow:
+    inset 0 1px 0 #ffffffe6, inset 0 -1px 0 #ffffff40, 0 30px 60px -36px #1f6bb88c;
 
   /* Sidebar (used from Stage N2) */
   --sidebar: #102c40;
@@ -86,7 +106,7 @@
   --logo-leaf: #2ee6c8; /* logo crown leaf (owner's leaf logo, 09/12/2026); same in both themes */
   --logo-leaf-deep: #19bfa2; /* logo arm and stem leaves */
 
-  --ring: #102c40;
+  --ring: #14263d;
   --chart-line: #3a86d6; /* chart bars and lines: calm blue (FINAL-dashboard board, 12/12/2026) */
   --chart-highlight: #12355c; /* today's bar and the second series */
   --chart-track: #e4edf7; /* pale ghost track behind bars and gauge segments */
@@ -131,32 +151,32 @@
 
 @media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --background: #0a1c2a;
-    --ground: #0a1c2a; /* flat: no gradient */
-    --frame: #0e2333;
-    --card-edge: #1d3d55; /* a 1px edge carries dark cards in place of a shadow */
+    --background: #0d1d30;
+    --ground: #0d1d30; /* flat: no gradient */
+    --frame: #0f2135;
+    --card-edge: #25425f; /* a 1px edge carries dark cards in place of a shadow */
     --shadow-card: none;
     --shadow-frame: 0 30px 80px rgb(0 0 0 / 0.5);
-    --surface: #112c40;
-    --surface-muted: #173b53;
-    --table-head: #173b53;
+    --surface: #132a42;
+    --surface-muted: #163352;
+    --table-head: #163352;
     --tint: #163d5e;
     --tint-foreground: #a9d0f5;
-    --border: #21425a;
+    --border: #25425f;
     --input: #6f8da1;
-    --foreground: #eaf4f2;
-    --muted-foreground: #a9c0cb;
+    --foreground: #eaf3fb;
+    --muted-foreground: #a3b8cc;
     --primary: #7db8f2; /* light blue buttons with navy text in dark mode */
     --primary-hover: #a3cdf6;
     --primary-foreground: #102c40;
     --accent: #20d6be;
     --accent-foreground: #102c40;
-    --accent-text: #8cc4f0;
+    --accent-text: #7cbcf5;
     --highlight: #20d6be;
     --hero: #1c64ad;
     --hero-foreground: #ffffff;
-    --ink: #eaf4f2; /* selected chips invert in dark mode */
-    --ink-foreground: #0a1c2a;
+    --ink: #eaf3fb; /* selected chips invert in dark mode */
+    --ink-foreground: #0d1d30;
     --ink-muted: #4a6a80;
     --panel: #102c40;
     --panel-foreground: #eaf4f2;
@@ -166,6 +186,23 @@
     --ai-border: linear-gradient(135deg, #20d6be, #2f6da3 55%, #21425a);
     --ai-wave-1: #163d5e;
     --ai-wave-2: #1d4f7a;
+    --sky: #163352;
+    --mist: #112a44;
+    --cta: #4fdcc8; /* light teal with navy text in dark (board D1) */
+    --cta-hover: #7ae6d6;
+    --cta-foreground: #0d1d30;
+    --band: linear-gradient(100deg, #1f6bb8, #1689a6 55%, #0e9f8e);
+    --strip-1: linear-gradient(90deg, #7cbcf5, #4fdcc8);
+    --strip-2: linear-gradient(90deg, #4fdcc8, #7cbcf5);
+    --strip-3: linear-gradient(90deg, #3a86d6, #7cbcf5);
+    --strip-4: linear-gradient(90deg, #7cbcf5, #3a86d6);
+    --icon-disc: linear-gradient(135deg, #1f6bb8, #0e9f8e);
+    --hero-wash: linear-gradient(120deg, #163352 0%, #112a44 50%, #0f2338 100%);
+    --gradient-word: linear-gradient(100deg, #7cbcf5, #4fdcc8);
+    --panel-glass-fill: linear-gradient(135deg, #ffffff12, #ffffff05);
+    --panel-glass-edge: rgb(255 255 255 / 0.2);
+    --panel-glass-sheen: linear-gradient(120deg, #ffffff1a 0%, #fff0 38%);
+    --panel-glass-shadow: inset 0 1px 0 #ffffff1f, 0 30px 60px -36px #000000b3;
     --sidebar: #06141f;
     --sidebar-foreground: #eaf4f2;
     --sidebar-muted: #8fa9b8;
@@ -226,32 +263,32 @@
 
 @media screen {
   :root[data-theme="dark"] {
-    --background: #0a1c2a;
-    --ground: #0a1c2a; /* flat: no gradient */
-    --frame: #0e2333;
-    --card-edge: #1d3d55; /* a 1px edge carries dark cards in place of a shadow */
+    --background: #0d1d30;
+    --ground: #0d1d30; /* flat: no gradient */
+    --frame: #0f2135;
+    --card-edge: #25425f; /* a 1px edge carries dark cards in place of a shadow */
     --shadow-card: none;
     --shadow-frame: 0 30px 80px rgb(0 0 0 / 0.5);
-    --surface: #112c40;
-    --surface-muted: #173b53;
-    --table-head: #173b53;
+    --surface: #132a42;
+    --surface-muted: #163352;
+    --table-head: #163352;
     --tint: #163d5e;
     --tint-foreground: #a9d0f5;
-    --border: #21425a;
+    --border: #25425f;
     --input: #6f8da1;
-    --foreground: #eaf4f2;
-    --muted-foreground: #a9c0cb;
+    --foreground: #eaf3fb;
+    --muted-foreground: #a3b8cc;
     --primary: #7db8f2; /* light blue buttons with navy text in dark mode */
     --primary-hover: #a3cdf6;
     --primary-foreground: #102c40;
     --accent: #20d6be;
     --accent-foreground: #102c40;
-    --accent-text: #8cc4f0;
+    --accent-text: #7cbcf5;
     --highlight: #20d6be;
     --hero: #1c64ad;
     --hero-foreground: #ffffff;
-    --ink: #eaf4f2; /* selected chips invert in dark mode */
-    --ink-foreground: #0a1c2a;
+    --ink: #eaf3fb; /* selected chips invert in dark mode */
+    --ink-foreground: #0d1d30;
     --ink-muted: #4a6a80;
     --panel: #102c40;
     --panel-foreground: #eaf4f2;
@@ -261,6 +298,23 @@
     --ai-border: linear-gradient(135deg, #20d6be, #2f6da3 55%, #21425a);
     --ai-wave-1: #163d5e;
     --ai-wave-2: #1d4f7a;
+    --sky: #163352;
+    --mist: #112a44;
+    --cta: #4fdcc8; /* light teal with navy text in dark (board D1) */
+    --cta-hover: #7ae6d6;
+    --cta-foreground: #0d1d30;
+    --band: linear-gradient(100deg, #1f6bb8, #1689a6 55%, #0e9f8e);
+    --strip-1: linear-gradient(90deg, #7cbcf5, #4fdcc8);
+    --strip-2: linear-gradient(90deg, #4fdcc8, #7cbcf5);
+    --strip-3: linear-gradient(90deg, #3a86d6, #7cbcf5);
+    --strip-4: linear-gradient(90deg, #7cbcf5, #3a86d6);
+    --icon-disc: linear-gradient(135deg, #1f6bb8, #0e9f8e);
+    --hero-wash: linear-gradient(120deg, #163352 0%, #112a44 50%, #0f2338 100%);
+    --gradient-word: linear-gradient(100deg, #7cbcf5, #4fdcc8);
+    --panel-glass-fill: linear-gradient(135deg, #ffffff12, #ffffff05);
+    --panel-glass-edge: rgb(255 255 255 / 0.2);
+    --panel-glass-sheen: linear-gradient(120deg, #ffffff1a 0%, #fff0 38%);
+    --panel-glass-shadow: inset 0 1px 0 #ffffff1f, 0 30px 60px -36px #000000b3;
     --sidebar: #06141f;
     --sidebar-foreground: #eaf4f2;
     --sidebar-muted: #8fa9b8;
@@ -463,6 +517,11 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-accent-text: var(--accent-text);
   --color-highlight: var(--highlight);
+  --color-cta: var(--cta);
+  --color-cta-hover: var(--cta-hover);
+  --color-cta-foreground: var(--cta-foreground);
+  --color-sky: var(--sky);
+  --color-mist: var(--mist);
   --color-hero: var(--hero);
   --color-hero-foreground: var(--hero-foreground);
   --color-ink: var(--ink);
@@ -770,21 +829,21 @@ body:has(.brand-navy) {
    */
   .paper {
     color-scheme: light;
-    --background: #f1f5f8;
-    --ground: #f1f5f8;
-    --frame: #f7f9fb;
-    --card-edge: #e3eaf2;
-    --shadow-card: 0 1px 2px rgb(16 44 64 / 0.05), 0 10px 28px rgb(16 44 64 / 0.08);
+    --background: #eaf5fc;
+    --ground: #eaf5fc;
+    --frame: #f7fbfe;
+    --card-edge: #cfe5f5;
+    --shadow-card: 0 18px 40px -22px rgb(31 107 184 / 0.38), 0 2px 6px -2px rgb(31 107 184 / 0.1);
     --shadow-frame: 0 30px 80px rgb(16 44 64 / 0.12);
     --surface: #ffffff;
-    --surface-muted: #f0f4fa;
-    --table-head: #e3edf8;
-    --tint: #e1edfa;
+    --surface-muted: #f3f9fd;
+    --table-head: #e2f0fa;
+    --tint: #ddeff9;
     --tint-foreground: #154e88;
-    --border: #e3eaf2;
+    --border: #cfe5f5;
     --input: #70878a;
-    --foreground: #102c40;
-    --muted-foreground: #4f6676;
+    --foreground: #14263d;
+    --muted-foreground: #52657c;
     --primary: #1c64ad;
     --primary-hover: #17548f;
     --primary-foreground: #ffffff;
@@ -794,7 +853,7 @@ body:has(.brand-navy) {
     --highlight: #14a893;
     --hero: #1c64ad;
     --hero-foreground: #ffffff;
-    --ink: #102c40;
+    --ink: #14263d;
     --ink-foreground: #ffffff;
     --ink-muted: #9db4c2;
     --panel: #102c40;
@@ -824,7 +883,7 @@ body:has(.brand-navy) {
     --neutral-foreground: #102c40;
     --info: #1f5f99;
     --leave: #6b3fa8;
-    --ring: #102c40;
+    --ring: #14263d;
     --chart-line: #3a86d6;
     --chart-highlight: #12355c;
     --chart-track: #e4edf7;
@@ -861,6 +920,24 @@ body:has(.brand-navy) {
     --meal-dinner-bg: #ece9fb;
     --meal-dinner-fg: #5b4bc4;
     --rota-head: #dcebfa;
+    --sky: #ddeff9;
+    --mist: #eaf5fc;
+    --cta: #0a7266;
+    --cta-hover: #085d54;
+    --cta-foreground: #ffffff;
+    --band: linear-gradient(100deg, #1f6bb8, #1689a6 55%, #0e9f8e);
+    --strip-1: linear-gradient(90deg, #1f6bb8, #0e9f8e);
+    --strip-2: linear-gradient(90deg, #0e9f8e, #1f6bb8);
+    --strip-3: linear-gradient(90deg, #3a86d6, #1f6bb8);
+    --strip-4: linear-gradient(90deg, #14263d, #1f6bb8);
+    --icon-disc: linear-gradient(135deg, #1f6bb8, #0e9f8e);
+    --hero-wash: linear-gradient(120deg, #ffffff 0%, #eaf5fc 45%, #ddeff9 100%);
+    --gradient-word: linear-gradient(100deg, #1f6bb8, #0e9f8e);
+    --panel-glass-fill: linear-gradient(135deg, #ffffff57, #ffffff14);
+    --panel-glass-edge: rgb(255 255 255 / 0.75);
+    --panel-glass-sheen: linear-gradient(120deg, #ffffff73 0%, #fff0 38%);
+    --panel-glass-shadow:
+      inset 0 1px 0 #ffffffe6, inset 0 -1px 0 #ffffff40, 0 30px 60px -36px #1f6bb88c;
   }
 }
 
