@@ -19,7 +19,14 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
-import { addDays, formatDate, isoToLondonLocal, londonToday, nowMs } from "@/core/time";
+import {
+  addDays,
+  formatDate,
+  formatLongDate,
+  isoToLondonLocal,
+  londonToday,
+  nowMs,
+} from "@/core/time";
 import { formatPence } from "@/core/money";
 import { createClient } from "@/lib/supabase/server";
 import { parseWeek, weekBounds } from "@/modules/rota/week";
@@ -76,7 +83,7 @@ export default async function TimesheetsPage({
   if (!current) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader eyebrow={ws.organisation.name} title={t("title")} />
+        <PageHeader kicker={formatLongDate(new Date())} title={t("title")} />
         <Alert tone="info">{tr("noProperty")}</Alert>
       </div>
     );
@@ -153,7 +160,7 @@ export default async function TimesheetsPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={`${ws.organisation.name} · ${current.name}`}
+        kicker={`${formatLongDate(new Date())} · ${current.name}`}
         title={t("title")}
         description={t("description")}
         actions={

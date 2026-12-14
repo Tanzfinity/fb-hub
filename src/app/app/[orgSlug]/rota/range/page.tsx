@@ -12,7 +12,14 @@ import { getCurrentProperty } from "@/core/properties";
 import { listTeam } from "@/core/people";
 import { deptClass } from "@/core/department-colours";
 import { matchesDept, parseDeptFilter } from "@/modules/rota/dept-filter";
-import { addDays, formatDate, isoToLondonLocal, londonLocalToIso, londonToday } from "@/core/time";
+import {
+  addDays,
+  formatDate,
+  formatLongDate,
+  isoToLondonLocal,
+  londonLocalToIso,
+  londonToday,
+} from "@/core/time";
 import { cn } from "@/lib/utils";
 import { mondayOf, rangeDays } from "@/modules/rota/week";
 import { workedHours } from "@/modules/rota/working-time";
@@ -62,7 +69,7 @@ export default async function RotaRangePage({
   if (!current) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader eyebrow={ws.organisation.name} title={t("title")} />
+        <PageHeader kicker={formatLongDate(new Date())} title={t("title")} />
         <Alert tone="info">{t("noProperty")}</Alert>
       </div>
     );
@@ -127,7 +134,7 @@ export default async function RotaRangePage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={current.name}
+        kicker={`${formatLongDate(new Date())} · ${current.name}`}
         title={t(span === "month" ? "monthTitle" : "fortnightTitle", {
           from: formatDate(days[0]),
           to: formatDate(days[days.length - 1]),

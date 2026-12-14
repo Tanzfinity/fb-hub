@@ -14,7 +14,7 @@ import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
 import { saveRotaPerson } from "@/modules/rota/actions";
 import { addRegularShift, deleteRegularShift } from "@/modules/rota/regular-actions";
-import { formatDate, londonToday } from "@/core/time";
+import { formatDate, formatLongDate, londonToday } from "@/core/time";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("rota.people");
@@ -80,7 +80,7 @@ export default async function RotaPeoplePage({ params }: PageProps<"/app/[orgSlu
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <PageHeader
-        eyebrow={current ? `${ws.organisation.name} · ${current.name}` : ws.organisation.name}
+        kicker={[formatLongDate(new Date()), current?.name].filter(Boolean).join(" · ")}
         title={t("title")}
         description={t("description")}
         back={{ href: `/app/${slug}/rota`, label: tr("backToRota") }}

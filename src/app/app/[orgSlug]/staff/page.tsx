@@ -9,7 +9,7 @@ import { Badge, EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { londonToday } from "@/core/time";
+import { formatLongDate, londonToday } from "@/core/time";
 import { WorkforceTabs } from "@/components/app-shell/section-tabs";
 import { CertificateBadge } from "@/modules/staff/components/certificate-badge";
 import { listTeam } from "@/core/people";
@@ -84,7 +84,7 @@ export default async function StaffPage({ params }: PageProps<"/app/[orgSlug]/st
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={ws.organisation.name}
+        kicker={formatLongDate(new Date())}
         title={t("title")}
         description={t("description")}
       />

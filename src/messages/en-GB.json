@@ -2778,6 +2778,9 @@
     }
   },
   "requests": {
+    "oldestKicker": "Still open",
+    "oldestTitle": "Oldest",
+    "oldestNone": "Nothing waiting. New requests show here.",
     "title": "My requests",
     "description": "Holiday, other leave and times you cannot work.",
     "backToMyShifts": "My shifts",

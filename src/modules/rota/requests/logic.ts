@@ -96,6 +96,16 @@ export function requestWindow(r: MyRequest, today: string): { from: string; to: 
   return { from, to };
 }
 
+/** The person's open requests (needing their answer or waiting for a manager), oldest first. */
+export function oldestOpen<T extends MyRequest & { createdAt: string }>(groups: {
+  answer: T[];
+  waiting: T[];
+}): T[] {
+  return [...groups.answer, ...groups.waiting].sort((a, b) =>
+    a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0,
+  );
+}
+
 export type ShiftLite = {
   id: string;
   membershipId: string | null;

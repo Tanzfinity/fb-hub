@@ -11,7 +11,14 @@ import { createClient } from "@/lib/supabase/server";
 import { listTeam } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { addDays, formatDate, formatDateTime, isoToLondonLocal, londonToday } from "@/core/time";
+import {
+  addDays,
+  formatDate,
+  formatDateTime,
+  formatLongDate,
+  isoToLondonLocal,
+  londonToday,
+} from "@/core/time";
 import { parseWeek, weekBounds } from "@/modules/rota/week";
 import { TableScroll } from "@/components/ui/table-scroll";
 import {
@@ -104,7 +111,7 @@ export default async function RotaHistoryPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={`${ws.organisation.name} · ${current.name}`}
+        kicker={`${formatLongDate(new Date())} · ${current.name}`}
         title={t("title")}
         description={t("description")}
       />

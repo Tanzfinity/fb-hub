@@ -11,7 +11,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { formatDate, isoToLondonLocal, londonToday, nowMs } from "@/core/time";
+import { formatDate, formatLongDate, isoToLondonLocal, londonToday, nowMs } from "@/core/time";
 import { weekBounds } from "@/modules/rota/week";
 import { loadHolidayBalances } from "@/modules/rota/entitlement-data";
 import { HolidayBalanceView } from "@/modules/rota/components/holiday-balance";
@@ -163,7 +163,7 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <PageHeader
-        eyebrow={ws.organisation.name}
+        kicker={formatLongDate(new Date())}
         title={t("myShifts")}
         back={{ href: `/app/${slug}/rota`, label: t("backToRota") }}
       />

@@ -14,7 +14,14 @@ import { createClient } from "@/lib/supabase/server";
 import { listTeam } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { addDays, formatDate, formatDateTime, londonToday, nowMs } from "@/core/time";
+import {
+  addDays,
+  formatDate,
+  formatDateTime,
+  formatLongDate,
+  londonToday,
+  nowMs,
+} from "@/core/time";
 import { formatPence } from "@/core/money";
 import { parseWeek } from "@/modules/rota/week";
 import { addRotaComment, deleteRotaComment, saveWeekPlan } from "@/modules/rota/calendar-actions";
@@ -131,7 +138,7 @@ export default async function WeekPlanPage({
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <PageHeader
-        eyebrow={`${ws.organisation.name} · ${current.name}`}
+        kicker={`${formatLongDate(new Date())} · ${current.name}`}
         title={t("title")}
         description={t("description")}
         back={{ href: `${base}?week=${monday}`, label: tr("backToRota") }}

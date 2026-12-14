@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Archive } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { formatLongDate } from "@/core/time";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
@@ -42,7 +43,7 @@ export default async function OnboardingStepsPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={ws.organisation.name}
+        kicker={formatLongDate(new Date())}
         title={t("onboarding.stepsTitle")}
         description={t("onboarding.stepsDescription")}
       />

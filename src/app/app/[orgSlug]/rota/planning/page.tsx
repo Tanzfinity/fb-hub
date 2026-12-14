@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { formatLongDate } from "@/core/time";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/form-controls";
 import { CheckboxTile } from "@/components/ui/checkbox-tile";
@@ -128,7 +129,7 @@ export default async function RotaPlanningPage({
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <PageHeader
-        eyebrow={current ? `${ws.organisation.name} · ${current.name}` : ws.organisation.name}
+        kicker={[formatLongDate(new Date()), current?.name].filter(Boolean).join(" · ")}
         title={t("title")}
         description={t("description")}
         back={{ href: `/app/${slug}/rota`, label: tr("backToRota") }}

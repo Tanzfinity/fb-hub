@@ -16,7 +16,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
-import { formatDateTime } from "@/core/time";
+import { formatDateTime, formatLongDate } from "@/core/time";
 import { rotateQr, saveClockSettings } from "@/modules/time/actions";
 import { KioskLinkForm } from "@/modules/time/components/kiosk-link-form";
 import { UseMyLocation } from "@/modules/time/components/use-my-location";
@@ -41,7 +41,7 @@ export default async function ClockingSetupPage({
   if (!current) {
     return (
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-        <PageHeader eyebrow={ws.organisation.name} title={t("title")} />
+        <PageHeader kicker={formatLongDate(new Date())} title={t("title")} />
         <Alert tone="info">{tr("noProperty")}</Alert>
       </div>
     );
@@ -64,7 +64,7 @@ export default async function ClockingSetupPage({
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <PageHeader
-        eyebrow={`${ws.organisation.name} · ${current.name}`}
+        kicker={`${formatLongDate(new Date())} · ${current.name}`}
         title={t("title")}
         description={t("description")}
         back={{ href: `/app/${slug}/rota/timesheets`, label: t("backToTimesheets") }}

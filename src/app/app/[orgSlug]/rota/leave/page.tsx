@@ -14,7 +14,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { listTeam } from "@/core/people";
-import { addDays, formatDate, londonToday } from "@/core/time";
+import { addDays, formatDate, formatLongDate, londonToday } from "@/core/time";
 import { BANK_HOLIDAY_REGIONS } from "@/modules/rota/bank-holidays";
 import {
   addBankHoliday,
@@ -205,7 +205,7 @@ export default async function RotaLeavePage({ params }: PageProps<"/app/[orgSlug
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <PageHeader
-        eyebrow={ws.organisation.name}
+        kicker={formatLongDate(new Date())}
         title={t("title")}
         description={t("description")}
         back={{ href: `/app/${slug}/rota`, label: tr("backToRota") }}

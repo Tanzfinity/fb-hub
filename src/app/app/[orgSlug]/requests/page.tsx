@@ -10,13 +10,16 @@ import {
 } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Card, CardContent } from "@/components/ui/card";
+import { GlassPanel } from "@/components/ui/glass-panel";
+import { GlassRow, GlassRows } from "@/components/ui/glass-row";
+import { SeeMoreLink } from "@/components/ui/see-more-link";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { ListRows } from "@/components/ui/list-row";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { getWorkspace, requireModule } from "@/core/tenancy";
-import { formatDate } from "@/core/time";
+import { formatDate, formatLongDate } from "@/core/time";
 import { loadMyRequests } from "@/modules/rota/requests/data";
-import { groupMyRequests } from "@/modules/rota/requests/logic";
+import { STATUS_TONE, groupMyRequests, oldestOpen } from "@/modules/rota/requests/logic";
 import { LeaveRequestForm } from "@/modules/rota/requests/components/leave-request-form";
 import { UnavailabilityForm } from "@/modules/rota/requests/components/unavailability-form";
 import { MyRequestRow } from "@/modules/rota/requests/components/my-request-row";
@@ -52,14 +55,55 @@ export default async function MyRequestsPage({
   const open = typeof sp.new === "string" ? sp.new : null;
   const defaultTypeId =
     (data.requestable.find((k) => k.system_key === "holiday") ?? data.requestable[0])?.id ?? "";
+  // "Oldest": the person's open requests, oldest first; the panel shows three.
+  const open3 = oldestOpen(groups);
+  const shown = open3.slice(0, 3);
+  const panel = (
+    <GlassPanel
+      kicker={t("oldestKicker")}
+      title={t("oldestTitle")}
+      count={open3.length}
+      footer={
+        <SeeMoreLink
+          href={groups.answer.length ? "#answer-title" : "#waiting-title"}
+          total={open3.length}
+          shown={shown.length}
+        />
+      }
+    >
+      {shown.length === 0 ? (
+        <p className="text-sm">{t("oldestNone")}</p>
+      ) : (
+        <GlassRows>
+          {shown.map((r) => (
+            <GlassRow
+              key={r.id}
+              href={r.status === "clarification_requested" ? "#answer-title" : "#waiting-title"}
+              icon={r.kind === "leave" ? CalendarDays : CalendarClock}
+              title={r.typeName ?? t(`kinds.${r.kind}`)}
+              meta={
+                r.startsOn
+                  ? r.endsOn && r.endsOn !== r.startsOn
+                    ? `${formatDate(r.startsOn)} – ${formatDate(r.endsOn)}`
+                    : formatDate(r.startsOn)
+                  : undefined
+              }
+              status={{ label: t(`status.${r.status}`), tone: STATUS_TONE[r.status] }}
+            />
+          ))}
+        </GlassRows>
+      )}
+    </GlassPanel>
+  );
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <PageHeader
-        eyebrow={ws.organisation.name}
+        kicker={formatLongDate(new Date())}
         title={t("title")}
         description={t("description")}
         back={{ href: `/app/${slug}/rota/me`, label: t("backToMyShifts") }}
+        visual={panel}
       />
 
       <section aria-labelledby="balance-title" className="flex flex-col gap-2">

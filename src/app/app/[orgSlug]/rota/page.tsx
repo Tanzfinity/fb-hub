@@ -21,6 +21,7 @@ import { getCurrentProperty } from "@/core/properties";
 import {
   addDays,
   formatDate,
+  formatLongDate,
   isoToLondonLocal,
   londonLocalToIso,
   londonToday,
@@ -92,7 +93,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
   if (!current) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader eyebrow={ws.organisation.name} title={t("title")} />
+        <PageHeader kicker={formatLongDate(new Date())} title={t("title")} />
         <Alert tone="info">{t("noProperty")}</Alert>
       </div>
     );

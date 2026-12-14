@@ -8,7 +8,7 @@ import { Alert } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
-import { formatDate, isoToLondonLocal, londonToday } from "@/core/time";
+import { formatDate, formatLongDate, isoToLondonLocal, londonToday } from "@/core/time";
 import { ClockPanel } from "@/modules/time/components/clock-panel";
 import { ClockPinCard } from "@/modules/time/components/clock-pin-card";
 
@@ -46,7 +46,7 @@ export default async function ClockPage({
   if (!place || !can(ws, "time.clock")) {
     return (
       <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
-        <PageHeader eyebrow={ws.organisation.name} title={t("title")} />
+        <PageHeader kicker={formatLongDate(new Date())} title={t("title")} />
         <Alert tone="info">{t("notForYou")}</Alert>
       </div>
     );
@@ -69,7 +69,7 @@ export default async function ClockPage({
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
-      <PageHeader eyebrow={`${ws.organisation.name} · ${place.name}`} title={t("title")} />
+      <PageHeader kicker={`${formatLongDate(new Date())} · ${place.name}`} title={t("title")} />
 
       {!status?.configured ? (
         <Alert tone="info">{t("notSetUp")}</Alert>
