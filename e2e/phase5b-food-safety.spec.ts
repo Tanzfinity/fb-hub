@@ -92,6 +92,10 @@ test("Phase 5b: temperatures, deliveries, cleaning, issues and inspection record
   await test.step("record a rejected delivery", async () => {
     await page.goto(`${base}/deliveries`);
     await page.getByLabel("Supplier").fill("Fresh Foods Ltd");
+    // A supplier not on the list yet needs a reason before the delivery is taken.
+    await page
+      .getByLabel("Why are you taking this delivery?")
+      .fill("Usual supplier, not set up yet");
     await page.getByLabel(/^Chilled food temperature/).fill("11");
     const issue = page.getByLabel(/^What was wrong/);
     await expect(issue).not.toHaveAttribute("required");

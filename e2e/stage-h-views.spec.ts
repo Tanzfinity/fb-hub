@@ -170,8 +170,9 @@ test("Rota views: colours, department filter, day view and printing", async ({ b
     await expect(grid.getByText("07:00–15:00")).toHaveCount(0);
     await pills.getByRole("link", { name: "Bar" }).click();
     await page.waitForURL(/dept=all/);
-    // Grouped by department as standard; the More menu changes it.
-    await expect(page.getByRole("table").getByText(/^Kitchen ·/)).toBeVisible();
+    // Grouped by department as standard (Sam has more Bar shifts, so sits under Bar); the More
+    // menu changes it.
+    await expect(page.getByRole("table").getByText(/^Bar ·/)).toBeVisible();
     await openMore(page);
     await page.getByLabel("Group by").selectOption({ label: "Person" });
     await page.waitForURL(/group=staff/);
@@ -187,8 +188,8 @@ test("Rota views: colours, department filter, day view and printing", async ({ b
     await page.waitForURL(/view=day/);
     await page.getByRole("link", { name: /^Mon \d/ }).click();
     const list = page.getByRole("list", { name: "Who's working" });
-    await expect(list.getByText("Sam Staff")).toBeVisible();
-    await expect(list.getByText(/07:00–15:00/)).toBeVisible();
+    await expect(list.getByText("Sam Staff", { exact: true })).toBeVisible();
+    await expect(list.getByText("07:00–15:00", { exact: true })).toBeVisible();
     await expect(page.getByText(/1 person · 1 shift/)).toBeVisible();
     await shot(page, "hv2-day");
   });
@@ -196,13 +197,13 @@ test("Rota views: colours, department filter, day view and printing", async ({ b
   await test.step("print the Bar rota for the week", async () => {
     await page.goto(`/app/${slug}/rota/print?week=${week}&dept=all`);
     await page.getByLabel("Department", { exact: true }).selectOption({ label: "Bar" });
-    await page.getByLabel("Page").selectOption({ label: "A4 landscape" });
+    await page.getByLabel("Page", { exact: true }).selectOption({ label: "A4 landscape" });
     await page.getByRole("button", { name: "Update preview" }).click();
     await expect(page.getByRole("heading", { name: "Rota · Bar" })).toBeVisible();
     await expect(page.getByText("18:00–23:30")).toBeVisible();
     await expect(page.getByText("07:00–15:00")).toHaveCount(0);
     await shot(page, "hv3-print");
-    await page.getByLabel("Layout").selectOption({ label: "One page per day" });
+    await page.getByLabel("Layout", { exact: true }).selectOption({ label: "One page per day" });
     await page.getByRole("button", { name: "Update preview" }).click();
     await expect(page.getByRole("heading", { name: "Rota · Bar" })).toHaveCount(7);
   });

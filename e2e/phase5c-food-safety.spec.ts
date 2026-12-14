@@ -116,6 +116,10 @@ test("Phase 5c: offline records, photo evidence and record keeping", async ({ pa
   await test.step("record a delivery with a photo", async () => {
     await page.goto(`${base}/deliveries`);
     await page.getByLabel("Supplier").fill("Fresh Foods Ltd");
+    // A supplier not on the list yet needs a reason before the delivery is taken.
+    await page
+      .getByLabel("Why are you taking this delivery?")
+      .fill("Usual supplier, not set up yet");
     await page
       .locator('input[type="file"]')
       .setInputFiles({ name: "note.png", mimeType: "image/png", buffer: PNG });

@@ -87,10 +87,8 @@ test("Rota board: drafts, drag to move or copy, save, publish and revert", async
 
   const samRow = () =>
     page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: /Sam Staff/ }) });
-  const openRow = () =>
-    page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: /Open shifts/ }) });
   const cellOf = (row: Locator, date: string) => row.locator("td[data-cell]").nth(dayIndex(date));
-  const chips = (loc: Locator) => loc.getByRole("link", { name: /10:00–18:00/ });
+  const chips = (loc: Locator) => loc.getByRole("button", { name: /^10:00–18:00/ });
   const saveBar = () => page.getByRole("region", { name: "Unsaved rota changes" });
   const reviewAndSave = async () => {
     await saveBar().getByRole("button", { name: "Review and save" }).click();
@@ -145,7 +143,8 @@ test("Rota board: drafts, drag to move or copy, save, publish and revert", async
     await menu.getByLabel("End").fill("18:00");
     await menu.getByRole("button", { name: "Add shift" }).click();
     await expect(saveBar()).toContainText("1 unsaved change");
-    await expect(cellOf(samRow(), next).getByText("Unsaved")).toBeVisible();
+    // The box shows the time only; its state is in its name (FINAL-rota board).
+    await expect(cellOf(samRow(), next).getByRole("button", { name: /Unsaved/ })).toBeVisible();
     // Discard restores the saved (empty) rota.
     await saveBar().getByRole("button", { name: "Discard" }).click();
     await expect(cellOf(samRow(), next).getByText(/10:00–18:00/)).toHaveCount(0);
@@ -174,16 +173,18 @@ test("Rota board: drafts, drag to move or copy, save, publish and revert", async
 
   await test.step("Shift-drag copies and keeps the source; saving applies only that change", async () => {
     const tue = plusDays(next, 1);
-    await drag(page, chips(cellOf(samRow(), next)), cellOf(openRow(), tue), true);
+    // The Open shifts row shows only when there are open shifts (FINAL-rota board), so copy
+    // to Sam's own Tuesday.
+    await drag(page, chips(cellOf(samRow(), next)), cellOf(samRow(), tue), true);
     await expect(chips(cellOf(samRow(), next))).toHaveCount(1);
-    await expect(cellOf(openRow(), tue).getByText(/10:00–18:00/)).toHaveCount(1);
+    await expect(cellOf(samRow(), tue).getByText(/10:00–18:00/)).toHaveCount(1);
     await expect(saveBar()).toContainText("1 unsaved change");
     await expect(saveBar()).toContainText("1 new, 0 changed, 0 removed");
     await reviewAndSave();
     await page.reload();
     await expect(chips(cellOf(samRow(), next))).toHaveCount(1);
-    await expect(chips(cellOf(openRow(), tue))).toHaveCount(1);
-    await expect(page.getByRole("link", { name: /10:00–18:00/ })).toHaveCount(2);
+    await expect(chips(cellOf(samRow(), tue))).toHaveCount(1);
+    await expect(page.getByRole("button", { name: /^10:00–18:00/ })).toHaveCount(2);
   });
 
   await test.step("publish, then a change to a published shift needs confirmation and stays unannounced", async () => {
@@ -208,7 +209,7 @@ test("Rota board: drafts, drag to move or copy, save, publish and revert", async
     await review.getByRole("checkbox").check();
     await review.getByRole("button", { name: "Save changes" }).click();
     await expect(saveBar()).toBeHidden();
-    await expect(cellOf(samRow(), thu).getByText("Changed")).toBeVisible();
+    await expect(cellOf(samRow(), thu).getByRole("button", { name: /Changed/ })).toBeVisible();
     await expect(page.getByText("Changed since published").first()).toBeVisible();
 
     // Sam still sees Monday until the change is published.
@@ -221,7 +222,9 @@ test("Rota board: drafts, drag to move or copy, save, publish and revert", async
     await openMore(page);
     await page.getByRole("button", { name: "Revert unpublished edits" }).click();
     await expect(chips(cellOf(samRow(), next))).toHaveCount(1);
-    await expect(page.getByText("Changed", { exact: true })).toHaveCount(0);
+    await expect(
+      cellOf(samRow(), plusDays(next, 3)).getByRole("button", { name: /Changed/ }),
+    ).toHaveCount(0);
     await page.goto(`/app/${slug}/rota/history?week=${next}`);
     await expect(page.getByText("Reverted").or(page.getByText("Changed")).first()).toBeVisible();
     await expect(page.getByText(/2 new, 0 changed, 0 removed/)).toBeVisible();
@@ -250,7 +253,8 @@ test("Rota board: drafts, drag to move or copy, save, publish and revert", async
     await page.getByRole("button", { name: "Save week plan" }).click();
     await expect(page.getByText("Week plan saved.")).toBeVisible();
     await page.goto(`/app/${slug}/rota?week=${next}`);
-    await expect(page.getByText(/Forecast 80 covers/).first()).toBeVisible();
+    // The day heading shows the day only; the forecast is in its title (FINAL-rota board).
+    await expect(page.locator('thead th[title*="Forecast 80 covers"]')).toHaveCount(1);
     await openMore(page);
     await page.getByRole("button", { name: "Lock week" }).click();
     await expect(
