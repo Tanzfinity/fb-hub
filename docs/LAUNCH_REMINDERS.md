@@ -56,8 +56,8 @@ Must be done before real customer or staff data:
 - [ ] Leavers' access and record deletion (5.11).
 
 Employment records:
-- [ ] Young-worker checks (3.3).
-- [ ] Irregular-hours holiday at 12.07% (3.5).
+- [x] Young-worker checks (3.3). Built 09/12/2026; confirmed 15/12/2026.
+- [ ] Irregular-hours holiday at 12.07% (3.5). Built 10/12/2026; left: a payroll professional checks the assumptions in 17.3 (rounding, the cap, pricing per hour rather than per week).
 - [ ] Record retention periods confirmed against legislation (3.6–3.10).
 
 Food:

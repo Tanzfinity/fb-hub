@@ -2,6 +2,9 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Docs: young-worker checks and irregular-hours holiday confirmed (15/12/2026, owner asked)
+- Both were already built (young-worker rota checks 09/12/2026; 12.07% accrual and holiday pay 10/12/2026). ROADMAP, COMPLIANCE_CHECKLIST 3.3 (☑) and 3.5 (◐) and LAUNCH_REMINDERS now say so. Left: a payroll professional to check the assumptions in COMPLIANCE_CHECKLIST 17.3.
+
 ## Housekeeping: faults, lost property and Action Centre items (15/12/2026, owner approved plan)
 
 - Report a fault from a room page: it becomes a Maintenance repair job, and can take the room out of order. The room links to the job, and the history shows the report. Needs Maintenance switched on.

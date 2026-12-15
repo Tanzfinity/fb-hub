@@ -100,7 +100,7 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [ ] Retention schedule with automatic deletion (Both): Needs a scheduled job and your permission.
 - [ ] Data subject request procedure (Both)
 - [ ] Breach runbook, tested (Both)
-- [ ] Young-worker checks and irregular-hours holiday (12.07%) (Claude)
+- [x] Young-worker checks and irregular-hours holiday (12.07%) (Claude) — built 09–10/12/2026 (young-worker rota checks; 12.07% accrual and holiday pay by average pay per hour); confirmed 15/12/2026. Left for the owner: a payroll professional to check the assumptions in COMPLIANCE_CHECKLIST 17.3.
 - [ ] Add the April 2027 minimum wage rates by migration once the government confirms them, before 01/04/2027 (Claude)
 - [x] Record the Met Office terms in the compliance checklist (Claude): done 12/12/2026; credit line and no-redistribution rules checked against the terms (Version 13, 15/08/2024).
 - [ ] Send the Met Office free plan's call limits (You): the plan page is blocked from here; a screenshot of your plan page or order confirmation lets me tick the last Met Office item.
