@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Spa & Wellness v0: mock-up and design (15/12/2026, owner asked)
+- Owner answers: protected consultation store now (after a DPIA), own diary plus outside booking systems, staff-only booking, simple consent record, Spa as its own header area (D-P4 decided).
+- Mock-up boards Spa 1–3 on the design canvas; design doc `docs/superpowers/specs/2026-12-15-spa-wellness-design.md` and an ARCHITECTURE decision row. No code yet.
+
 ## Docs: young-worker checks and irregular-hours holiday confirmed (15/12/2026, owner asked)
 - Both were already built (young-worker rota checks 09/12/2026; 12.07% accrual and holiday pay 10/12/2026). ROADMAP, COMPLIANCE_CHECKLIST 3.3 (☑) and 3.5 (◐) and LAUNCH_REMINDERS now say so. Left: a payroll professional to check the assumptions in COMPLIANCE_CHECKLIST 17.3.
 

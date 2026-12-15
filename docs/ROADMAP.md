@@ -6,7 +6,7 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 
 - [x] Approve how the Operational Health score is worked out (You): approved as proposed 09/12/2026.
 - [x] Answer the five housekeeping design questions (You): From the Housekeeping & Rooms design draft. (15/12/2026)
-- [ ] Decide how Spa & Wellness consultation data is stored (D-P4) (You): Wellness data is sensitive: consent and privacy controls first.
+- [x] Decide how Spa & Wellness consultation data is stored (D-P4) (You): decided 15/12/2026, protected store on the HR & Pay pattern after a DPIA (see the Spa design doc). Wellness data is sensitive: consent and privacy controls first.
 - [ ] Decide what to do with the training leftovers (D-P6) (You): A "training" certificate source and the rota's training-shift flag.
 - [ ] Send your workplace's function sheet (You): So the Events function sheet can match it exactly.
 - [x] Approve role workspaces and leave by contract (You): Approved by the owner 09/12/2026.
@@ -19,7 +19,7 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 
 - [x] Glass area tiles, choosable header backgrounds and new sign-in page, part 1 (Claude): Done 09/12/2026.
 - [x] Header background part 2: save the choice to the person's account and upload your own photo (Claude): done 09/12/2026.
-- [ ] Spa & Wellness v0 (Claude): After the storage decision (D-P4).
+- [ ] Spa & Wellness v0 (Claude): After the storage decision (D-P4). Design written 15/12/2026 (`docs/superpowers/specs/2026-12-15-spa-wellness-design.md`), awaiting approval.
 - [ ] Housekeeping: finish and switch on (Claude): v0 is built and switched off; finish after your answers. Finish built and applied to the live database 15/12/2026; switch it on per business when wanted.
 - [x] Operational Health score (Claude): built, tested and added to the live database 09/12/2026.
 - [x] Operational Health speed (Claude): fixed by Action Centre speed part 2 (09/12/2026); on live the score now takes 70–300 ms on a new connection and about 25 ms after, down from about 0.5 s. No further change needed.
