@@ -1283,6 +1283,7 @@
     "assistant": "Assistant",
     "pms": "Hotel PMS",
     "housekeeping": "Housekeeping & Rooms",
+    "spa": "Spa & Wellness",
     "regulatory_intelligence": "Regulatory Intelligence"
   },
   "departmentKinds": {
@@ -1328,6 +1329,7 @@
     "pms": "Hotel system (rooms and guests)",
     "integrations": "Integrations with other systems",
     "housekeeping": "Housekeeping and rooms",
+    "spa": "Spa & Wellness (diary, consent and health consultations: reading consultations needs two-step sign-in)",
     "fnb": "Food & Beverage service (prep, 86 board, refusals)",
     "regulatory": "Regulatory Intelligence (regulations, changes and licences)"
   },

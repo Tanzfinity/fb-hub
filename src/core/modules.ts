@@ -26,6 +26,7 @@ export const MODULE_KEYS = [
   "assistant",
   "pms",
   "housekeeping",
+  "spa",
   "regulatory_intelligence",
 ] as const;
 
