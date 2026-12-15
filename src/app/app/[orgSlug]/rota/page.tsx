@@ -646,7 +646,8 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
             startsAt: x.starts_at,
             endsAt: x.ends_at,
           })),
-          departments: data.departments,
+          // Only departments this manager plans, so the staffing line never names another one.
+          departments: data.plannable,
         })
       : null;
   const weekday = (d: string) =>

@@ -221,6 +221,11 @@ describe("Busy days this week (owner, 12/12/2026)", () => {
   it("is worked out for rota managers only", () => {
     expect(page).toMatch(/const busy =\s*manager && guestsRow/);
   });
+  it("names only a department the manager plans in the staffing line (owner, 15/12/2026)", () => {
+    const start = page.indexOf("busyDays({");
+    const call = page.slice(start, page.indexOf(": null;", start));
+    expect(call).toContain("departments: data.plannable");
+  });
   it("Add a shift picks the busiest day in the shift form", () => {
     expect(page).toContain("busyDay: busy?.busiest");
     expect(board).toMatch(/new CustomEvent\(ADD_SHIFT_DAY, \{ detail: props\.head\.busyDay \}\)/);

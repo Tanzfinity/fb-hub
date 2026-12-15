@@ -6,8 +6,8 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 - DESIGN_SYSTEM.md gets a "Rota board (FINAL-rota)" section: page head and More menu, department pills, grid, Guests expected row, weather pictures and credit, and the busy-days note.
 - ARCHITECTURE.md records the decision that the week rota follows the FINAL-rota board with nothing taken away.
-- Review of the whole rota board work against the plan's five review points: staff without manage rights get no Build week, Publish or busy-days note; managers' department pills show only the departments they plan; missing figures show "No data" and the busy-days note hides itself; 2 weeks, month, day and every grouping are still in More; shift boxes are real buttons (Enter and Space open the menu). One small point left for the owner: the busy-days staffing line can name a department that a department manager does not plan.
-- Docs only: no code, data or database change.
+- Review of the whole rota board work against the plan's five review points: staff without manage rights get no Build week, Publish or busy-days note; managers' department pills show only the departments they plan; missing figures show "No data" and the busy-days note hides itself; 2 weeks, month, day and every grouping are still in More; shift boxes are real buttons (Enter and Space open the menu). Fixed with the owner's approval: the busy-days staffing line now names only a department the manager plans (`busyDays` gets `data.plannable`; a test in `board-layout.test.ts`).
+- No data or database change.
 
 ## App pages in the landing style (13–15/12/2026, owner approved stage by stage L1–L9)
 
