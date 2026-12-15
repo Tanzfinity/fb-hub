@@ -246,8 +246,8 @@ begin
   end if;
   passed := passed + 1;
 
-  -- I3 The sweep is scheduled every 10 minutes
-  select count(*) into n from cron.job where jobname = 'shift-notices' and schedule = '*/10 * * * *';
+  -- I3 The sweep is scheduled every 10 minutes (from :06)
+  select count(*) into n from cron.job where jobname = 'shift-notices' and schedule = '6,16,26,36,46,56 * * * *';
   if n <> 1 then raise exception 'SHIFT REMINDERS TEST FAILED: I3 cron job missing'; end if;
   passed := passed + 1;
 

@@ -581,8 +581,8 @@ begin
   if cred_id is not null then raise exception 'INTEGRATIONS TEST FAILED: T16 retried past 5 attempts'; end if;
   npass := npass + 1;
 
-  -- T17 Housekeeping is scheduled: the sweep every 10 minutes and the purge daily
-  if not exists (select 1 from cron.job where jobname = 'integrations-sweep' and schedule = '*/10 * * * *'
+  -- T17 Housekeeping is scheduled: the sweep every 10 minutes (from :08) and the purge daily
+  if not exists (select 1 from cron.job where jobname = 'integrations-sweep' and schedule = '8,18,28,38,48,58 * * * *'
                    and command = 'select private.integration_sweep_runs()')
      or not exists (select 1 from cron.job where jobname = 'integrations-purge'
                       and command = 'select private.integration_purge()') then

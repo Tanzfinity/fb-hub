@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Scheduled jobs on minutes of their own (15/12/2026, owner approved)
+
+- Six background jobs that all started on :00 and :30 now start on different minutes (same intervals, same work). When they started together the free database stalled for a minute and pages could time out. Profiling showed the Action Centre itself is fast (22–56 ms), so it was not changed.
+- New SQL suite `cron_spread_test` checks that no two jobs running hourly or more often share a start minute.
+
 ## Rota: clean head, view picker and Day drag (15/12/2026, owner approved plan)
 
 - Busy days, check warnings, Practice and Locked are small buttons beside the week line instead of full-width notes; each opens its full text.
