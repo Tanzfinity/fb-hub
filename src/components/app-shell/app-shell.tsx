@@ -24,7 +24,7 @@ import { headerAreas } from "./header-areas";
 import { headerLabels as getHeaderLabels } from "./header-labels";
 import { flattenNav } from "./nav-model";
 import { RegulatoryButton } from "./regulatory-button";
-import { loadNeedsYou, loadTabCounts } from "./needs-you-actions";
+import { loadNeedsYou } from "./needs-you-actions";
 import { regulatoryBadgeCount, showsRegulatory } from "@/core/regulatory-badge";
 import { PHONE_MENU_PANEL, PhoneContext, PhoneHeader } from "./phone-header";
 import { PhoneTabBar } from "./phone-bar";
@@ -63,7 +63,6 @@ export async function AppShell({
   const base = `/app/${workspace.organisation.slug}`;
   // Bound server action: the dropdowns read "Needs you" items only when they open.
   const loadNeeds = loadNeedsYou.bind(null, workspace.organisation.slug);
-  const loadCounts = loadTabCounts.bind(null, workspace.organisation.slug);
 
   // Started, not awaited: the badge fills in when the count arrives (live-badge.tsx). The
   // count is null on any failure, so the badge is left off rather than showing a wrong 0.
@@ -326,8 +325,8 @@ export async function AppShell({
                 sections: t.raw("nav.areaSections") as string,
                 count: t.raw("nav.areaTabCount") as string,
               }}
-              load={loadCounts}
               lead={propertyPicker()}
+              countsUrl={`/app/${workspace.organisation.slug}/tab-counts`}
               names={headerLabels.names}
             />
             {children}

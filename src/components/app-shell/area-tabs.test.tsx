@@ -67,8 +67,38 @@ describe("AreaTabs counts (owner, 12/12/2026)", () => {
     const { readFileSync } = await import("node:fs");
     const src = readFileSync("src/components/app-shell/area-tabs.tsx", "utf8");
     expect(src).toMatch(/late: !dashboard && late\.includes\(item\.href\)/);
-    const loader = readFileSync("src/components/app-shell/needs-you-actions.ts", "utf8");
+    const loader = readFileSync("src/components/app-shell/tab-counts-server.ts", "utf8");
     expect(loader).toContain("lateTabs(");
+  });
+});
+
+describe("AreaTabs counts never hold up saves (owner, 15/12/2026)", () => {
+  it("reads the counts with a plain GET, not a server action (actions run one at a time)", async () => {
+    const { readFileSync, existsSync } = await import("node:fs");
+    const shell = readFileSync("src/components/app-shell/app-shell.tsx", "utf8");
+    expect(shell).not.toContain("loadTabCounts");
+    expect(shell).toMatch(/countsUrl=\{`\/app\/\$\{workspace\.organisation\.slug\}\/tab-counts`\}/);
+    const actions = readFileSync("src/components/app-shell/needs-you-actions.ts", "utf8");
+    expect(actions).not.toContain("loadTabCounts");
+    expect(existsSync("src/app/app/[orgSlug]/tab-counts/route.ts")).toBe(true);
+  });
+
+  it("fetchTabCounts asks for each tab address and gives null when the answer is not ok", async () => {
+    const { fetchTabCounts } = await import("./area-tabs");
+    const calls: string[] = [];
+    const ok = (async (u: string) => {
+      calls.push(u);
+      return new Response(JSON.stringify({ counts: { "/app/x/rota": 2 }, late: [] }));
+    }) as unknown as typeof fetch;
+    expect(
+      await fetchTabCounts("/app/x/tab-counts", ["/app/x/rota", "/app/x/requests"], ok),
+    ).toEqual({
+      counts: { "/app/x/rota": 2 },
+      late: [],
+    });
+    expect(calls[0]).toBe("/app/x/tab-counts?h=%2Fapp%2Fx%2Frota&h=%2Fapp%2Fx%2Frequests");
+    const bad = (async () => new Response("null", { status: 404 })) as unknown as typeof fetch;
+    expect(await fetchTabCounts("/app/x/tab-counts", ["/app/x/rota"], bad)).toBeNull();
   });
 });
 

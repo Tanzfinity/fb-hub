@@ -19,6 +19,22 @@ export type AreaTabsLabels = {
 const COUNTS_FRESH_MS = 60_000;
 const cache = new Map<string, { at: number; counts: TabCountsResult }>();
 
+/**
+ * Reads the counts from the GET route (`?h=` per tab). A plain request, not a server action, so a
+ * slow count never queues in front of a save (Next.js runs a page's actions one at a time).
+ */
+export async function fetchTabCounts(
+  url: string,
+  hrefs: string[],
+  get: typeof fetch = fetch,
+): Promise<TabCountsResult | null> {
+  const q = new URLSearchParams();
+  for (const h of hrefs) q.append("h", h);
+  const res = await get(`${url}?${q.toString()}`, { cache: "no-store" });
+  if (!res.ok) return null;
+  return (await res.json()) as TabCountsResult | null;
+}
+
 /** The counts for one area's tabs: from the cache while fresh, else read (null on failure). */
 async function readCounts(
   key: string,
@@ -43,7 +59,7 @@ async function readCounts(
 export function AreaTabs({
   model,
   labels,
-  load,
+  countsUrl,
   lead,
   names,
 }: {
@@ -53,23 +69,23 @@ export function AreaTabs({
   /** Short area names by key (the header's: "People"); else the area's full name. */
   names?: Partial<Record<string, string>>;
   labels: AreaTabsLabels;
-  /** Open Action Centre items per tab address (and the late tabs), read after the page shows; null on failure. */
-  load?: (hrefs: string[]) => Promise<TabCountsResult | null>;
+  /** The GET address for open Action Centre items per tab (and the late tabs), read after the page shows. */
+  countsUrl?: string;
 }) {
   const pathname = usePathname();
   const area = areaTabs(model, pathname);
   const key = area ? area.tabs.map((i) => i.href).join("|") : "";
   const [{ counts, late }, setCounts] = useState<TabCountsResult>({ counts: {}, late: [] });
   useEffect(() => {
-    if (!key || !load) return;
+    if (!key || !countsUrl) return;
     let live = true;
-    readCounts(key, load).then((c) => {
+    readCounts(key, (hrefs) => fetchTabCounts(countsUrl, hrefs)).then((c) => {
       if (live && c) setCounts(c);
     });
     return () => {
       live = false;
     };
-  }, [key, load]);
+  }, [key, countsUrl]);
   const leadBox = lead ? <div className="hidden shrink-0 md:block print:hidden">{lead}</div> : null;
   if (!area) return leadBox ? <div className="-mt-2 mb-4 hidden md:flex">{leadBox}</div> : null;
   const short = names?.[area.key === "intelligence" ? "reports" : area.key] ?? area.label;

@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Area tab counts no longer hold up saves (15/12/2026, owner approved)
+
+- The counts on the area tabs were read by a server action as each page opened. Next.js runs a page's server actions one at a time, so a Save clicked while the counts were loading waited behind them (16 s to over 30 s when the database was slow; about 1.5 s on its own). The counts now come from a plain GET, `/app/[orgSlug]/tab-counts?h=<tab>` (signed-in, RLS as the person, `private, no-store`), read by `fetchTabCounts()` in `area-tabs.tsx`; the logic moved unchanged to `tab-counts-server.ts`. What the tabs show is unchanged.
+
 ## Landing page redesign (13/12/2026, owner approved: mock-up LP9-C, design doc and plan)
 
 - `/` is rebuilt from the approved LP9-C mock-up: light blue and white bands with soft coloured shadows, a new header (Features and "Who it's for" menus, phone menu), a feature slideshow with a pause button, five department rows with photos and floating cards, the platform list with "More modules", the AI section ("Early access"), Marketing ("On our roadmap"), a venue band, the checks band with the "does not guarantee compliance" line, and a navy closing band.
