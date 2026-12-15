@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { contrastRatio } from "@/lib/contrast";
 import { flattenNav } from "./nav-model";
 import { HEADER_AREA_COLOURS, headerAreas, type HeaderAreaKey } from "./header-areas";
 import { NAV_FIXTURES, buildNavFixture } from "./test-nav-model";
@@ -10,6 +11,7 @@ const LABELS: Record<HeaderAreaKey, string> = {
   people: "People",
   safety: "Safety",
   rooms: "Rooms",
+  spa: "Spa",
   finance: "Finance",
   reports: "Reports",
 };
@@ -87,8 +89,26 @@ describe("headerAreas", () => {
     ]);
   });
 
+  it("Spa comes after Rooms when the module is on (owner, 15/12/2026)", () => {
+    const owner = NAV_FIXTURES["(a) everything on, owner"];
+    const model = buildNavFixture({
+      ...owner,
+      modules: [...owner.modules, "housekeeping", "spa"],
+      perms: [...owner.perms, "housekeeping.view", "spa.view"],
+    });
+    const keys = headerAreas(model, LABELS).map((a) => a.key);
+    expect(keys.indexOf("spa")).toBe(keys.indexOf("rooms") + 1);
+    const spa = headerAreas(model, LABELS).find((a) => a.key === "spa")!;
+    expect(spa.home.href).toBe("/app/x/spa");
+  });
+
+  it("every area's dark shade reads on its tint (4.5:1 or more)", () => {
+    for (const { dark, tint } of Object.values(HEADER_AREA_COLOURS))
+      expect(contrastRatio(dark, tint)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("has a disc, dark shade and tint for every area", () => {
-    expect(Object.keys(HEADER_AREA_COLOURS)).toHaveLength(8);
+    expect(Object.keys(HEADER_AREA_COLOURS)).toHaveLength(9);
     expect(HEADER_AREA_COLOURS.fnb).toEqual({ disc: "#EE6A2C", dark: "#A6400C", tint: "#FFE7DA" });
   });
 });

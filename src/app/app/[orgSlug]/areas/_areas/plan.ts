@@ -104,6 +104,10 @@ const NAV_AREA_OF: Record<string, NavGroupKey> = {
   room_not_ready: "rooms",
   room_out_of_order: "rooms",
   lost_item_due: "rooms",
+  spa_consent_missing: "spa",
+  spa_consult_undecided: "spa",
+  spa_clash: "spa",
+  spa_unmapped_code: "spa",
 };
 
 /** The area an Action Centre item belongs to; kinds added later show under Operations. */
@@ -154,6 +158,7 @@ const AREA_COLOUR: Partial<Record<NavGroupKey, string>> = {
   operations: "operations",
   fnb: "fnb",
   rooms: "rooms",
+  spa: "spa",
   people: "people",
   finance: "finance",
   safety: "safety",

@@ -1082,6 +1082,48 @@ export type Database = {
         status: string; dispose_after: string; closed_at: string | null; closed_by: string | null;
         close_note: string | null; client_id: string | null; created_at: string;
       }>;
+      spa_settings: Tbl<{
+        location_id: string; organisation_id: string; department_id: string | null; consult_enabled: boolean;
+        consult_retention_months: number | null; dpia_signed_off_at: string | null; dpia_signed_off_by: string | null;
+        consult_idle_minutes: number; updated_by: string | null; updated_at: string;
+      }>;
+      spa_rooms: Tbl<{
+        id: string; organisation_id: string; location_id: string; name: string;
+        kind: "treatment" | "nail_bar" | "thermal" | "other"; archived_at: string | null; created_by: string | null;
+        created_at: string; updated_at: string;
+      }>;
+      spa_treatments: Tbl<{
+        id: string; organisation_id: string; location_id: string; name: string; minutes: number;
+        needs_consultation: boolean; external_code: string | null; archived_at: string | null;
+        created_by: string | null; created_at: string; updated_at: string;
+      }>;
+      spa_therapist_treatments: Tbl<{
+        organisation_id: string; membership_id: string; treatment_id: string; created_at: string;
+      }>;
+      spa_consent_form_versions: Tbl<{
+        id: string; organisation_id: string; location_id: string; version: number; title: string; body: string;
+        published_at: string; published_by: string | null;
+      }>;
+      spa_consult_form_versions: Tbl<{
+        id: string; organisation_id: string; location_id: string; version: number; questions: Json;
+        published_at: string; published_by: string | null;
+      }>;
+      spa_appointments: Tbl<{
+        id: string; organisation_id: string; location_id: string; department_id: string | null;
+        treatment_id: string | null; therapist_id: string | null; room_id: string | null; starts_at: string;
+        ends_at: string; status: "booked" | "checked_in" | "completed" | "cancelled" | "no_show";
+        guest_name: string | null; guest_stay_ref: string | null; source: "manual" | "integration";
+        connection_id: string | null; clash: boolean; unmapped_code: string | null; created_by: string | null;
+        created_at: string; updated_at: string;
+      }>;
+      spa_appointment_events: Tbl<{
+        id: string; organisation_id: string; appointment_id: string; kind: string; from_value: string | null;
+        to_value: string | null; actor_id: string | null; at: string;
+      }>;
+      spa_consents: Tbl<{
+        id: string; organisation_id: string; appointment_id: string; form_version_id: string; given: boolean;
+        recorded_by: string | null; recorded_at: string;
+      }>;
       /** The business's supplier list, shared by Stock and Food safety (was st_suppliers). */
       suppliers: Tbl<{
         id: string; organisation_id: string; name: string; address: string | null; contact_name: string | null; phone: string | null;
@@ -2066,6 +2108,73 @@ export type Database = {
           current_run_id: string | null; current_run_kind: "clean" | "inspect" | null;
           last_cleaned_at: string | null; last_inspected_at: string | null; updated_at: string;
         }[];
+      };
+      spa_save_settings: {
+        Args: { p_org: string; p_location: string; p_department: string | null; p_idle_minutes: number };
+        Returns: undefined;
+      };
+      spa_save_room: {
+        Args: {
+          p_org: string; p_id: string | null; p_location: string; p_name: string; p_kind: string; p_archived: boolean;
+        };
+        Returns: string;
+      };
+      spa_save_treatment: {
+        Args: {
+          p_org: string; p_id: string | null; p_location: string; p_name: string; p_minutes: number;
+          p_needs_consultation: boolean; p_external_code: string | null; p_archived: boolean;
+        };
+        Returns: string;
+      };
+      spa_set_therapist_treatments: {
+        Args: { p_org: string; p_membership: string; p_treatments: string[] };
+        Returns: undefined;
+      };
+      spa_publish_consent_form: {
+        Args: { p_org: string; p_location: string; p_title: string; p_body: string };
+        Returns: string;
+      };
+      spa_publish_consult_form: { Args: { p_org: string; p_location: string; p_questions: Json }; Returns: string };
+      spa_book: {
+        Args: {
+          p_org: string; p_location: string; p_treatment: string; p_therapist: string; p_room: string;
+          p_starts_at: string; p_guest_name: string; p_guest_stay_ref: string | null;
+        };
+        Returns: string;
+      };
+      spa_move: {
+        Args: { p_org: string; p_appointment: string; p_therapist: string; p_room: string; p_starts_at: string };
+        Returns: undefined;
+      };
+      spa_set_status: { Args: { p_org: string; p_appointment: string; p_status: string }; Returns: undefined };
+      spa_record_consent: { Args: { p_org: string; p_appointment: string; p_given: boolean }; Returns: string };
+      spa_consult_status: { Args: { p_org: string; p_appointment: string }; Returns: string };
+      spa_set_consultations: {
+        Args: {
+          p_org: string; p_location: string; p_enabled: boolean; p_retention_months: number;
+          p_dpia_signed_off: boolean;
+        };
+        Returns: undefined;
+      };
+      spa_consult_enter: { Args: { p_org: string; p_appointment: string; p_answers: Json }; Returns: undefined };
+      spa_consult_open: { Args: { p_org: string; p_appointment: string }; Returns: Json };
+      spa_consult_decide: {
+        Args: { p_org: string; p_appointment: string; p_decision: string; p_note: string | null };
+        Returns: undefined;
+      };
+      spa_consult_export: { Args: { p_org: string; p_appointment: string }; Returns: Json };
+      spa_consult_erase: { Args: { p_org: string; p_appointment: string }; Returns: undefined };
+      spa_consult_log: {
+        Args: { p_org: string; p_from: string; p_to: string };
+        Returns: { at: string; action: string; appointment_id: string; actor_name: string | null }[];
+      };
+      spa_import: {
+        Args: { p_org: string; p_connection: string; p_location: string; p_rows: Json };
+        Returns: Json;
+      };
+      spa_assign_import: {
+        Args: { p_org: string; p_appointment: string; p_therapist: string | null; p_room: string | null };
+        Returns: undefined;
       };
       st_save_supplier: {
         Args: {

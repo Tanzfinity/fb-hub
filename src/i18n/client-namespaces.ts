@@ -36,6 +36,7 @@ export const CLIENT_NAMESPACES = [
   "requests",
   "rota",
   "settings",
+  "spa",
   "stock",
   "time",
   "weather",

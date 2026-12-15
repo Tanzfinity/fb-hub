@@ -140,6 +140,7 @@ describe("moreAreaSections: More grouped like the header (owner, 12/12/2026)", (
     people: "People",
     safety: "Safety & Compliance",
     rooms: "Rooms & Housekeeping",
+    spa: "Spa & Wellness",
     finance: "Finance & Commercial",
     reports: "Reports & Insights",
   };

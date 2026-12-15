@@ -100,6 +100,7 @@ const ICONS: Record<string, LucideIcon> = {
   safety: ShieldCheck,
   guests: ConciergeBell,
   spa: Flower2,
+  treatments: Sparkles,
   finance: PoundSterling,
   marketing: Target,
   intelligence: TrendingUp,

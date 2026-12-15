@@ -1047,6 +1047,11 @@ body:has(.brand-navy) {
   --area-dark: #0b6a74;
   --area-tint: #d9f3f5;
 }
+.area-spa {
+  --area: #4e9a78;
+  --area-dark: #24644a;
+  --area-tint: #dff1e7;
+}
 .area-finance {
   --area: #d14d8a;
   --area-dark: #9c2b62;

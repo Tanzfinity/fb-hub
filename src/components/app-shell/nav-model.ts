@@ -95,7 +95,8 @@ export const AREA_SLUGS: Partial<Record<NavGroupKey, string>> = {
 /** Areas with a dashboard even with one section (more is coming there; owner, 11/12/2026). */
 const ALWAYS_DASHBOARD: ReadonlySet<NavGroupKey> = new Set(["intelligence"]);
 
-/** Domains with no module yet: listed as "Soon" for people who manage the business. */
+/** Domains with no module yet: listed as "Soon" for people who manage the business (Spa only
+ * while its module is off: a domain with pages is never "Soon"). */
 export const SOON_GROUPS: ReadonlySet<NavGroupKey> = new Set(["guests", "spa", "marketing"]);
 
 const GROUP_ICONS: Record<NavGroupKey, string> = {
@@ -260,6 +261,25 @@ export function navItemsFor(input: {
     });
   }
 
+  // Spa & Wellness: its own dashboard at /spa (the area has no /areas page)
+  if (
+    m.has("spa") &&
+    (can("spa.view") || can("spa.book") || can("spa.manage") || can("spa.consult"))
+  ) {
+    add("spa", { href: `${base}/spa`, label: t("spaDashboard"), icon: "spa", exact: true });
+    add("spa", {
+      href: `${base}/spa/diary`,
+      label: t("spaDiary"),
+      icon: "rota",
+      match: [`${base}/spa/appointments`],
+    });
+    add("spa", { href: `${base}/spa/my-day`, label: t("spaMyDay"), icon: "profile" });
+    if (can("spa.manage")) {
+      add("spa", { href: `${base}/spa/treatments`, label: t("spaTreatments"), icon: "treatments" });
+      add("spa", { href: `${base}/spa/setup`, label: t("spaSetup"), icon: "settings" });
+    }
+  }
+
   // People & Workforce
   const planning = m.has("rota") && can("rota.manage");
   const pay = m.has("staff") && m.has("hr_pay") && can("pay.manage");
@@ -401,7 +421,8 @@ export function shapeNav(
         label: groupLabels[key],
         icon: GROUP_ICONS[key],
         items: inGroup,
-        home: dashboard(key),
+        // An area without an /areas page (Spa) opens its first page, its own dashboard.
+        home: AREA_SLUGS[key] ? dashboard(key) : inGroup[0],
       });
     } else if (opts?.soon && SOON_GROUPS.has(key))
       entries.push({ kind: "soon", key, label: groupLabels[key], icon: GROUP_ICONS[key] });
