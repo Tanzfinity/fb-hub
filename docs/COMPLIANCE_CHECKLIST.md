@@ -309,6 +309,18 @@ The refusals log records age-restricted sales that staff refused (Daily Operatio
 - [ ] **Privacy notice.** The business's own guest privacy notice should mention lost property contact details. Taventra's processor terms cover holding them for the business [A]; check the DPA wording before launch.
 - [x] **Disposal recorded.** Disposing of an item needs `housekeeping.lost_dispose` and a written reason, kept with the item. Taventra does not advise on how long a business must keep found items; the keep period is the business's own setting (default 90 days) [A].
 
+## 24. Spa & Wellness health information (16/12/2026)
+Built on the local harness only; the migrations are not yet on the live database, so the [V] evidence below is the local suites.
+- [x] **Special category data kept apart.** Consultation answers and the therapist's decision note are health data (UK GDPR Art. 9). They are encrypted with a separate Vault key (`spa_field_key`) in `private.spa_consultations`, reached only through `spa_consult_*` functions that need `spa.consult` where the booking is and a two-step (aal2) session. Nobody holds `spa.consult` by default. [V] `supabase/migrations/20261216100500_spa_consult_store.sql`; `spa_consult_test.sql` C1–C5.
+- [x] **Kept out of everything else.** Answers and decision notes never appear in reports, the event log, notifications, the Manager Assistant, integration payloads or refs, or Action Centre text (which shows the treatment and time only). [V] `spa_test.sql` A2 (no leak of a planted answer or guest name), `spa_consult_test.sql`; report built from `SPA_REPORT_SELECT` (no guest or consultation columns).
+- [x] **Access log.** Every open, entry, decision, export and erase is written to the append-only `private.spa_access_log`, read through `spa_consult_log` with `audit.view` and a two-step session. [V] `spa_consult_test.sql` C1, C9.
+- [x] **Retention.** The business sets a retention period (months); `spa-consult-purge` deletes consultations past it daily. [V] `20261216100600_spa_consult_purge_cron.sql`; `spa_consult_test.sql` C8, C10. How long to keep them is the business's decision [A].
+- [x] **Subject access and erasure.** `spa_consult_export` and `spa_consult_erase` answer a guest's request for one booking. [V] `spa_consult_test.sql` C7.
+- [x] **DPIA gate.** Consultations cannot be switched on until the business records its own DPIA sign-off date. A template is provided: `docs/legal/spa-dpia-template.md`. [V] `spa_consult_test.sql` C4. The DPIA itself is the business's (controller's) duty [S] ICO guidance on DPIAs for special category data.
+- [x] **No safety claim.** The product never says a treatment is safe; the screen says "Taventra keeps the answers; the therapist decides". [V] `src/messages/en-GB.json` (`spa`).
+- [ ] **Processor terms and privacy notice.** Taventra's processor terms must cover special category health data held for the business, and the business's guest privacy notice must mention consultations. See LAUNCH_REMINDERS §7. [A]
+- [ ] **Live checks.** Apply the 11 migrations to the live database (owner approval), then run `spa_test.sql`, `spa_consult_test.sql`, `catalogue_test.sql` and `table_grants_test.sql` there and read the security advisors.
+
 - **ICO:**
   - [Data protection fee](https://ico.org.uk/for-organisations/data-protection-fee/data-protection-fee)
   - [Keeping employment records](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/employment/keeping-employment-records/collecting-and-keeping-employment-records)

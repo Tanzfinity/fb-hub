@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Spa & Wellness v0: built (16/12/2026, plan approved 15/12/2026)
+- New optional module "Spa & Wellness" (`spa`) with its own header area: dashboard, diary (day and week, by therapist or room, clashes in red), appointment page, My spa day, Treatments and Set-up. Permissions `spa.view`, `spa.book`, `spa.manage`, and `spa.consult` (given to nobody by default).
+- Booking with clash, shift and leave checks; status history; consent record against the published form version (withdrawal is a new record).
+- Protected consultation store on the HR & Pay pattern: answers and the decision note encrypted with a separate Vault key (`spa_field_key`), reached only through `spa_consult_*` functions with `spa.consult` and two-step sign-in, an append-only access log, export and erase for guests' requests, daily purge at the business's retention date, and a gate that keeps consultations off until the business records its own DPIA sign-off. The screen says "Taventra keeps the answers; the therapist decides".
+- Bookings from an outside spa booking system (practice connector only): allow-listed fields, never refused, clashes marked, unknown treatment codes flagged.
+- Action Centre: consent not recorded and consultation not decided from 15 minutes before the start, clashes, and unmatched imported codes (`spa_consent_missing`, `spa_consult_undecided`, `spa_clash`, `spa_unmapped_code`); item text is the treatment and time, never the guest or an answer.
+- Spa report (counts and hours booked by therapist and room; no guest names, nothing from consultations); downloads logged as `spa`.
+- Showcase demo step 35 (`private.demo_spa`): two therapists, rooms, treatments, today's diary with a clash and imported bookings; consultations off, no health answers. Not rebuilt.
+- DPIA template for businesses: `docs/legal/spa-dpia-template.md`. Suites `spa_test.sql` (20/20) and `spa_consult_test.sql` (10/10) on the local harness; migrations 20261216100000–100900 are **not applied to the live database** yet.
+
 ## Spa & Wellness v0: mock-up and design (15/12/2026, owner asked)
 - Owner answers: protected consultation store now (after a DPIA), own diary plus outside booking systems, staff-only booking, simple consent record, Spa as its own header area (D-P4 decided).
 - Mock-up boards Spa 1–3 on the design canvas; design doc `docs/superpowers/specs/2026-12-15-spa-wellness-design.md` and an ARCHITECTURE decision row. No code yet.

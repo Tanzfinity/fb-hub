@@ -27,6 +27,7 @@ import {
   Users,
   Wheat,
   Wrench,
+  Flower2,
 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Button } from "@/components/ui/button";
@@ -56,6 +57,7 @@ const ICONS: Record<string, LucideIcon> = {
   maintenance: Wrench,
   audits: ClipboardList,
   housekeeping: BedDouble,
+  spa: Flower2,
   events: PartyPopper,
   stock: Package,
   "temperature-log": Thermometer,

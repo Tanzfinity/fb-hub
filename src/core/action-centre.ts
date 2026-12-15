@@ -72,6 +72,10 @@ const AREA_OF: Record<string, ActionArea> = {
   room_not_ready: "work",
   room_out_of_order: "work",
   lost_item_due: "work",
+  spa_consent_missing: "work",
+  spa_consult_undecided: "work",
+  spa_clash: "work",
+  spa_unmapped_code: "work",
   stocktake_approval: "work",
   stocktake_open: "work",
   event_numbers_due: "work",
@@ -137,6 +141,8 @@ export function hoursOpen(dueAt: string | null, now = Date.now()): number {
  * (submitted, published, reported or created), so it is never shown as "late".
  */
 export const DEADLINE_KINDS: ReadonlySet<string> = new Set([
+  "spa_consent_missing",
+  "spa_consult_undecided",
   "checklist_overdue",
   "corrective_action",
   "task_overdue",

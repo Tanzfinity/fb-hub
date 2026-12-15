@@ -3,6 +3,7 @@ import {
   actionRowView,
   areaOf,
   countByArea,
+  DEADLINE_KINDS,
   filterActionItems,
   hoursOpen,
   type ActionItem,
@@ -34,6 +35,20 @@ describe("Action Centre filters", () => {
     expect(areaOf("incident_open")).toBe("work");
     expect(areaOf("sop_review")).toBe("people");
     expect(areaOf("something_new")).toBe("work");
+  });
+
+  it("puts spa items with work and treats the start time as their deadline", () => {
+    for (const kind of [
+      "spa_consent_missing",
+      "spa_consult_undecided",
+      "spa_clash",
+      "spa_unmapped_code",
+    ]) {
+      expect(areaOf(kind)).toBe("work");
+    }
+    expect(DEADLINE_KINDS.has("spa_consent_missing")).toBe(true);
+    expect(DEADLINE_KINDS.has("spa_consult_undecided")).toBe(true);
+    expect(DEADLINE_KINDS.has("spa_clash")).toBe(false);
   });
 
   it("keeps items without a property when filtering by property", () => {

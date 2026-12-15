@@ -8,6 +8,13 @@ import type { Finding, ReportFile } from "@/lib/report-file/model";
 import type { BuildContext } from "./context";
 import { HOUSEKEEPING_REPORT_KINDS, housekeepingWhat } from "./housekeeping-rows";
 import {
+  SPA_REPORT_SELECT,
+  spaTallies,
+  spaTotals,
+  type SpaReportAppt,
+  type SpaTally,
+} from "./spa-rows";
+import {
   check,
   day,
   listReport,
@@ -847,5 +854,134 @@ export async function buildStock(ctx: BuildContext): Promise<ReportFile> {
       },
     ],
     problemCount: waste.length + diffs.length + notCounted,
+  });
+}
+
+/**
+ * Spa appointments starting in the period: counts by status and hours booked, by therapist and
+ * by treatment room. Counts only: the report never reads a guest name, stay reference or
+ * anything from a consultation. No-shows are in red.
+ */
+export async function buildSpa(ctx: BuildContext): Promise<ReportFile> {
+  const t = await getTranslations("reportScreens.spa");
+  const supabase = await createClient();
+  const org = ctx.ws.organisation.id;
+  const { start, end } = periodIso(ctx);
+  const ids = locationIds(ctx);
+  const none = { data: [], error: null };
+  const [appts, rooms, members, names] = await Promise.all([
+    ids.length
+      ? fetchAll<SpaReportAppt>((a, b) =>
+          supabase
+            .from("spa_appointments")
+            .select(SPA_REPORT_SELECT)
+            .eq("organisation_id", org)
+            .in("location_id", ids)
+            .gte("starts_at", start)
+            .lt("starts_at", end)
+            .order("starts_at")
+            .order("id")
+            .range(a, b),
+        )
+      : Promise.resolve(none),
+    ids.length
+      ? supabase
+          .from("spa_rooms")
+          .select("id, location_id, name")
+          .eq("organisation_id", org)
+          .in("location_id", ids)
+      : Promise.resolve(none),
+    supabase.from("memberships").select("id, user_id").eq("organisation_id", org),
+    nameLookup(ctx),
+  ]);
+  check("spa", appts, rooms, members);
+  const rows = (appts.data ?? []) as SpaReportAppt[];
+  const roomOf = new Map(
+    ((rooms.data ?? []) as { id: string; location_id: string; name: string }[]).map((r) => [
+      r.id,
+      r,
+    ]),
+  );
+  const userOf = new Map(
+    ((members.data ?? []) as { id: string; user_id: string }[]).map((m) => [m.id, m.user_id]),
+  );
+  const hours = (minutes: number) => (minutes / 60).toFixed(1);
+  const tallyRows = (
+    list: SpaTally[],
+    label: (k: string | null) => string,
+    loc: (k: string | null) => string | null,
+  ): ListRow[] =>
+    list.map((x) => ({
+      locationId: loc(x.key),
+      cells: [
+        label(x.key),
+        String(x.booked),
+        String(x.completed),
+        String(x.cancelled),
+        String(x.noShow),
+        hours(x.minutes),
+      ],
+      bad: x.noShow ? [4] : undefined,
+    }));
+  const columns = (first: string) => [
+    { label: first, width: 2.4 },
+    { label: t("col.booked") },
+    { label: t("col.completed") },
+    { label: t("col.cancelled") },
+    { label: t("col.noShow") },
+    { label: t("col.hours") },
+  ];
+  const totals = spaTotals(rows);
+  const findings: Finding[] = [
+    {
+      text: t("findTotals", {
+        booked: totals.booked,
+        completed: totals.completed,
+        hours: hours(totals.minutes),
+      }),
+    },
+  ];
+  if (totals.noShow)
+    findings.push({ text: t("findNoShow", { count: totals.noShow }), problem: true });
+  if (totals.cancelled) findings.push({ text: t("findCancelled", { count: totals.cancelled }) });
+  return listReport(ctx, {
+    title: t("title"),
+    about: t("about"),
+    glossary: [
+      [t("col.hours"), t("g.hours")],
+      [t("col.noShow"), t("g.noShow")],
+      [t("unassigned"), t("g.unassigned")],
+    ],
+    findings,
+    figures: [
+      { label: t("fig.booked"), value: String(totals.booked) },
+      { label: t("fig.completed"), value: String(totals.completed) },
+      { label: t("fig.cancelled"), value: String(totals.cancelled) },
+      { label: t("fig.noShow"), value: String(totals.noShow), problem: totals.noShow > 0 },
+      { label: t("fig.hours"), value: hours(totals.minutes) },
+    ],
+    tables: [
+      {
+        heading: t("byTherapist"),
+        columns: columns(t("col.therapist")),
+        rows: tallyRows(
+          spaTallies(rows, "therapist_id"),
+          (k) => (k ? names(userOf.get(k) ?? null) || t("former") : t("unassigned")),
+          () => null,
+        ),
+        empty: t("empty"),
+      },
+      {
+        heading: t("byRoom"),
+        columns: columns(t("col.room")),
+        rows: tallyRows(
+          spaTallies(rows, "room_id"),
+          (k) => (k ? (roomOf.get(k)?.name ?? "") : t("unassigned")),
+          (k) => (k ? (roomOf.get(k)?.location_id ?? null) : null),
+        ),
+        empty: t("empty"),
+      },
+    ],
+    problemCount: totals.noShow,
   });
 }

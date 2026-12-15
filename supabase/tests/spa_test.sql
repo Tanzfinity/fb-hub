@@ -5,8 +5,10 @@
 -- Task 2 (S5–S12): booking, clash, shift and leave checks, status history, imported
 -- overlaps, a removed therapist, the consent record and department scope.
 -- Task 4 (I1–I4): the booking-system import, its allow-list, unknown codes and local assignment.
+-- Task 6 (A1–A4): Action Centre kinds, the 15-minute alert window, the module switch and
+-- report downloads.
 -- Plan: docs/superpowers/plans/2026-12-15-spa-wellness-v0.md.
--- Self-rolling-back. success → "SPA TESTS PASSED (16/16)". Development database only.
+-- Self-rolling-back. success → "SPA TESTS PASSED (20/20)". Development database only.
 do $t$
 declare
   -- uo: owner; um: manager; ut: team member in Spa (therapist); uk: team member in Kitchen;
@@ -480,6 +482,119 @@ begin
   end if;
   npass := npass + 1;
 
-  raise exception 'SPA TESTS PASSED (%/16)', npass;
+  -- A1 Alert window: consent missing is raised 15 minutes before the start, summer and winter
+  insert into public.spa_appointments (organisation_id, location_id, department_id, treatment_id, therapist_id,
+                                       room_id, starts_at, ends_at, guest_name, guest_stay_ref)
+  values (org_a, loc, dep_spa, tr1, mt, room1, '2026-06-01 14:00+01', '2026-06-01 15:00+01', 'Alert Guest', '101')
+  returning id into a1;
+  insert into public.spa_appointments (organisation_id, location_id, department_id, treatment_id, therapist_id,
+                                       room_id, starts_at, ends_at, guest_name, guest_stay_ref)
+  values (org_a, loc, dep_spa, tr1, mt, room1, '2026-12-01 14:00+00', '2026-12-01 15:00+00', 'Alert Guest', '101')
+  returning id into a2;
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  if exists (select 1 from private.spa_attention(org_a, '2026-06-01 13:44+01') x
+             where x.appointment_id = a1 and x.kind = 'spa_consent_missing')
+     or not exists (select 1 from private.spa_attention(org_a, '2026-06-01 13:45+01') x
+                    where x.appointment_id = a1 and x.kind = 'spa_consent_missing'
+                      and x.location_id = loc and x.department_id = dep_spa)
+     or exists (select 1 from private.spa_attention(org_a, '2026-12-01 13:44+00') x
+                where x.appointment_id = a2 and x.kind = 'spa_consent_missing')
+     or not exists (select 1 from private.spa_attention(org_a, '2026-12-01 13:45+00') x
+                    where x.appointment_id = a2 and x.kind = 'spa_consent_missing') then
+    raise exception 'SPA TEST FAILED: A1 alert window';
+  end if;
+  perform public.spa_record_consent(org_a, a1, true);
+  if exists (select 1 from private.spa_attention(org_a, '2026-06-01 13:50+01') x
+             where x.appointment_id = a1 and x.kind = 'spa_consent_missing') then
+    raise exception 'SPA TEST FAILED: A1 consent given still listed';
+  end if;
+  perform public.spa_record_consent(org_a, a1, false);
+  if not exists (select 1 from private.spa_attention(org_a, '2026-06-01 13:50+01') x
+                 where x.appointment_id = a1 and x.kind = 'spa_consent_missing') then
+    raise exception 'SPA TEST FAILED: A1 withdrawn consent not listed';
+  end if;
+  reset role;
+  npass := npass + 1;
+
+  -- A2 Undecided consultation, clash and unmapped code; completed and cancelled never listed;
+  -- the item text holds no answer and no guest name
+  update public.spa_settings set consult_enabled = true, consult_retention_months = 12, dpia_signed_off_at = now()
+  where location_id = loc;
+  insert into public.spa_appointments (organisation_id, location_id, department_id, treatment_id, therapist_id,
+                                       room_id, starts_at, ends_at, guest_name, guest_stay_ref, clash)
+  values (org_a, loc, dep_spa, tr1, mt, room1, '2026-07-01 10:00+01', '2026-07-01 11:00+01', 'Alert Guest', '101', true)
+  returning id into a3;
+  insert into public.spa_appointments (organisation_id, location_id, department_id, treatment_id, therapist_id,
+                                       room_id, starts_at, ends_at, guest_name, guest_stay_ref, clash, status)
+  values (org_a, loc, dep_spa, tr1, mt, room1, '2026-07-01 10:00+01', '2026-07-01 11:00+01', 'Alert Guest', '101', true, 'completed'),
+         (org_a, loc, dep_spa, tr1, mt, room1, '2026-07-01 10:00+01', '2026-07-01 11:00+01', 'Alert Guest', '101', true, 'cancelled');
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  select string_agg(x.kind, ',' order by x.kind) into s
+  from private.spa_attention(org_a, '2026-07-01 09:50+01') x where x.appointment_id = a3;
+  if s is distinct from 'spa_clash,spa_consent_missing,spa_consult_undecided' then
+    raise exception 'SPA TEST FAILED: A2 kinds %', s;
+  end if;
+  if not exists (select 1 from private.spa_attention(org_a, '2026-07-01 09:50+01') x
+                 where x.appointment_id = i4 and x.kind = 'spa_unmapped_code') then
+    raise exception 'SPA TEST FAILED: A2 unmapped code not listed';
+  end if;
+  if exists (select 1 from private.spa_attention(org_a, '2026-07-01 09:50+01') x
+             join public.spa_appointments a on a.id = x.appointment_id
+             where a.status in ('completed', 'cancelled', 'no_show')) then
+    raise exception 'SPA TEST FAILED: A2 closed appointment listed';
+  end if;
+  reset role;
+  insert into public.spa_appointments (organisation_id, location_id, department_id, treatment_id, therapist_id,
+                                       room_id, starts_at, ends_at, guest_name, guest_stay_ref)
+  values (org_a, loc, dep_spa, tr1, mt, room1, now() + interval '5 minutes', now() + interval '65 minutes',
+          'XX-GUEST-XX', '101')
+  returning id into fut;
+  insert into private.spa_consultations (appointment_id, organisation_id, form_version_id, answers_enc, purge_after)
+  select fut, org_a, f.id, convert_to('XX-ANSWER-XX', 'utf8'), current_date + 30
+  from public.spa_consult_form_versions f where f.location_id = loc order by f.version desc limit 1;
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  select count(*), bool_or(i::text like '%XX-ANSWER-XX%' or i::text like '%XX-GUEST-XX%') into n, ok
+  from private.action_items_for(org_a, array['spa_consult_undecided', 'spa_consent_missing']) i
+  where i.ref_id = fut;
+  reset role;
+  if n <> 2 or ok then raise exception 'SPA TEST FAILED: A2 items % leak %', n, ok; end if;
+  npass := npass + 1;
+
+  -- A3 With the module off, no spa kinds are listed
+  update public.organisation_modules set disabled_at = now() where organisation_id = org_a and module_key = 'spa';
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  if exists (select 1 from private.action_items_for(org_a, null) i where i.kind like 'spa\_%')
+     or exists (select 1 from private.spa_attention(org_a, '2026-07-01 09:50+01')) then
+    raise exception 'SPA TEST FAILED: A3 spa kinds with the module off';
+  end if;
+  reset role;
+  update public.organisation_modules set disabled_at = null where organisation_id = org_a and module_key = 'spa';
+  npass := npass + 1;
+
+  -- A4 Report downloads are logged as "spa" for spa.manage only, with no detail beyond the period
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  perform public.log_export(org_a, 'spa', jsonb_build_object('format', 'csv', 'rows', 3, 'guest', 'XX-GUEST-XX'));
+  reset role;
+  if not exists (select 1 from public.audit_logs where organisation_id = org_a and entity_type = 'export'
+                 and changes ->> 'kind' = 'spa' and not (changes::text like '%XX-GUEST-XX%')) then
+    raise exception 'SPA TEST FAILED: A4 spa download not logged';
+  end if;
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  ok := false;
+  begin
+    perform public.log_export(org_a, 'spa', '{}'::jsonb);
+  exception when insufficient_privilege then ok := true;
+  end;
+  reset role;
+  if not ok then raise exception 'SPA TEST FAILED: A4 download logged without spa.manage'; end if;
+  npass := npass + 1;
+
+  raise exception 'SPA TESTS PASSED (%/20)', npass;
 end
 $t$;

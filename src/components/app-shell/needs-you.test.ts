@@ -34,6 +34,16 @@ describe("itemsForArea", () => {
     ]);
   });
 
+  it("puts spa items under Spa", () => {
+    const rows = [
+      row("spa_consent_missing"),
+      row("spa_consult_undecided"),
+      row("spa_clash"),
+      row("spa_unmapped_code"),
+    ];
+    expect(itemsForArea(rows, "spa", NOW)).toHaveLength(4);
+  });
+
   it("maps each source to its area", () => {
     const rows = [
       row("maintenance_urgent"),

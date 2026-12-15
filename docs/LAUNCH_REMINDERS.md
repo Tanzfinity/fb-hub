@@ -175,3 +175,9 @@ From PROGRESS.md §7:
 - [ ] The showcase demo (Oakmere) is rebuilt only when the owner asks (last rebuilt 06/12/2026). Rebuild it before demos to customers, then upload the wedding menu again and re-issue that sheet (docs/PROGRESS.md §4).
 - [ ] **Hotel PMS in the Oakmere demo needs a rebuild the owner asks for.** The builder's step 24 (`private.demo_pms`, 06/12/2026) adds practice hotel figures for Oakmere House, but the current demo was built before it, so it shows no hotel figures until the next rebuild. New /demo sandboxes already get them.
 - [ ] Delete leftover `e2e-` test businesses before handing over.
+
+## 7. Spa & Wellness
+
+- [ ] **Processor terms for health data.** Before any business switches spa consultations on, Taventra's data processing terms must say that it holds special category health data (consultation answers and decision notes) for the business, encrypted and reached only by people the business gives `spa.consult`. Get the DPA wording checked (owner; legal advice may cost money, so BUDGET.md first).
+- [ ] **Guest privacy notice.** Each business's own guest privacy notice must mention spa consultations, why they are kept and for how long. Point businesses to `docs/legal/spa-dpia-template.md`, which they complete and sign off before switching consultations on.
+- [ ] **Spa in the Oakmere demo needs a rebuild the owner asks for.** Builder step 35 (`private.demo_spa`) adds therapists, rooms, treatments and today's diary (consultations stay off, no health answers). The current demo was built before it.

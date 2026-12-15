@@ -19,7 +19,8 @@ export type ExportKind =
   | "leave"
   | "labour_budget"
   | "haccp"
-  | "refusals";
+  | "refusals"
+  | "spa";
 
 /**
  * Records a download in the audit log: who, what, which week or period and

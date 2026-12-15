@@ -1,6 +1,6 @@
 # Spa & Wellness v0 (design)
 
-_Date: 15/12/2026 · Status: **design for owner approval** (no code yet) · Mock-up: design canvas boards Spa 1–3 (claude.ai artifact 8hzKd9empeVmLyvWn9vv8T, version 84) · Evidence tags: [V] verified in this repository, [S] stated by a source, [A] assumption or Claude's call._
+_Date: 15/12/2026 · Status: **approved 15/12/2026; built 16/12/2026** (not yet applied to the live database) · Mock-up: design canvas boards Spa 1–3 (claude.ai artifact 8hzKd9empeVmLyvWn9vv8T, version 84) · Evidence tags: [V] verified in this repository, [S] stated by a source, [A] assumption or Claude's call._
 
 ## 1. Intent
 

@@ -1422,6 +1422,10 @@
       "room_not_ready": "Room not ready for check-in",
       "room_out_of_order": "Room out of order for over a day",
       "lost_item_due": "Lost property past its keeping date",
+      "spa_consent_missing": "Spa consent not recorded",
+      "spa_consult_undecided": "Spa consultation not decided",
+      "spa_clash": "Spa booking clash",
+      "spa_unmapped_code": "Imported spa treatment code not matched",
       "qualification_missing": "Required qualification missing",
       "qualification_expired": "Required qualification expired"
     },
@@ -2540,6 +2544,7 @@
       "maintenance": "Jobs raised, fixed and overdue.",
       "audits": "Scores, failed items and actions.",
       "housekeeping": "Rooms cleaned, checked and late.",
+      "spa": "Treatments booked, completed and missed, and hours booked.",
       "events": "Events held, covers and open tasks.",
       "stock": "Stocktakes, waste and deliveries.",
       "temperature-log": "Every reading, with out-of-range ones marked.",
@@ -9978,6 +9983,7 @@
       "maintenance": "Maintenance jobs",
       "audits": "Audits",
       "housekeeping": "Housekeeping",
+      "spa": "Spa",
       "events": "Events",
       "stock": "Stock",
       "temperature-log": "Temperature log",
@@ -10774,6 +10780,39 @@
         "outOfOrder": "The room could not be sold until it was fixed; with a Maintenance job, it comes back (to be cleaned) when the job is fixed."
       },
       "findOutOfOrder": "{count, plural, one {# room was taken out of order.} other {# rooms were taken out of order.}}"
+    },
+    "spa": {
+      "title": "Spa report",
+      "about": "Spa appointments starting in the period, by therapist and by treatment room: how many were booked, completed, cancelled or missed, and the hours booked. Counts only: no guest names and nothing from consultations. No-shows are in red.",
+      "byTherapist": "By therapist",
+      "byRoom": "By treatment room",
+      "empty": "No spa appointments in this period.",
+      "unassigned": "Not assigned yet",
+      "former": "Former team member",
+      "findTotals": "{booked, plural, one {# appointment was} other {# appointments were}} booked and {completed} completed, {hours} hours in all.",
+      "findNoShow": "{count, plural, one {# guest did not arrive.} other {# guests did not arrive.}}",
+      "findCancelled": "{count, plural, one {# appointment was cancelled.} other {# appointments were cancelled.}}",
+      "fig": {
+        "booked": "Booked",
+        "completed": "Completed",
+        "cancelled": "Cancelled",
+        "noShow": "No-shows",
+        "hours": "Hours booked"
+      },
+      "col": {
+        "therapist": "Therapist",
+        "room": "Room",
+        "booked": "Booked",
+        "completed": "Completed",
+        "cancelled": "Cancelled",
+        "noShow": "No-shows",
+        "hours": "Hours booked"
+      },
+      "g": {
+        "hours": "The length of every appointment in the period except cancelled ones. A no-show still held the therapist and the room.",
+        "noShow": "The guest did not arrive and the appointment was marked as a no-show.",
+        "unassigned": "Bookings from the booking system that have no therapist or room in Taventra yet."
+      }
     },
     "events": {
       "title": "Events report",

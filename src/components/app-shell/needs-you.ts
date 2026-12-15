@@ -61,6 +61,10 @@ const AREA_OF_KIND: Record<string, NeedsYouKey> = {
   room_not_ready: "rooms",
   room_out_of_order: "rooms",
   lost_item_due: "rooms",
+  spa_consent_missing: "spa",
+  spa_consult_undecided: "spa",
+  spa_clash: "spa",
+  spa_unmapped_code: "spa",
 };
 
 const MAX_ITEMS = 4;
