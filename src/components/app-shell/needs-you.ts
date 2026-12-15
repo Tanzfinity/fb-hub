@@ -58,6 +58,9 @@ const AREA_OF_KIND: Record<string, NeedsYouKey> = {
   audit_due: "safety",
   reg_assessment: "regulatory",
   reg_licence_due: "regulatory",
+  room_not_ready: "rooms",
+  room_out_of_order: "rooms",
+  lost_item_due: "rooms",
 };
 
 const MAX_ITEMS = 4;

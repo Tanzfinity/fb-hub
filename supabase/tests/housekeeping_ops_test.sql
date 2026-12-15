@@ -1,8 +1,10 @@
 -- Taventra Hub · Housekeeping v0 finish tests (15/12/2026): the occupancy and lost-property
 -- disposal permissions (O1–O3); faults reported to Maintenance, out of order until the repair is
--- done (O4–O9); the lost property log, its keeping period, disposal and owner details (O10–O14).
+-- done (O4–O9); the lost property log, its keeping period, disposal and owner details (O10–O14);
+-- Action Centre items for rooms not ready by check-in, rooms out of order for over a day and lost
+-- property past its keeping date (O15–O18).
 -- Plan: docs/superpowers/plans/2026-12-15-housekeeping-v0-finish.md.
--- Self-rolling-back. success → "HOUSEKEEPING OPS TESTS PASSED (14/14)". Development database only.
+-- Self-rolling-back. success → "HOUSEKEEPING OPS TESTS PASSED (18/18)". Development database only.
 do $t$
 declare
   -- uo: owner; ur: front desk with a custom role (view + occupancy only); uv: custom role with
@@ -10,6 +12,7 @@ declare
   uo uuid := gen_random_uuid(); ur uuid := gen_random_uuid(); uv uuid := gen_random_uuid();
   ub uuid := gen_random_uuid(); ua uuid := gen_random_uuid(); ma uuid;
   loc2 uuid; i1 uuid; i2 uuid; i3 uuid; cid2 uuid := gen_random_uuid();
+  r104 uuid; r105 uuid; ids uuid[];
   r102 uuid; r103 uuid; j1 uuid; j2 uuid; j3 uuid; j4 uuid; j5 uuid; st record;
   sfx text := substr(md5(random()::text), 1, 8);
   org_a uuid; org_b uuid; loc uuid; loc_b uuid; hk uuid; rt uuid; r101 uuid; r_b uuid;
@@ -68,6 +71,8 @@ begin
   r101 := public.hk_save_room(org_a, null, loc, rt, '101', 'First', 'East', hk);
   r102 := public.hk_save_room(org_a, null, loc, rt, '102', 'First', 'East', hk);
   r103 := public.hk_save_room(org_a, null, loc, rt, '103', 'First', 'East', hk);
+  r104 := public.hk_save_room(org_a, null, loc, rt, '104', 'First', 'East', hk);
+  r105 := public.hk_save_room(org_a, null, loc, rt, '105', 'First', 'East', hk);
   reset role;
 
   -- O1 The two keys exist in the Housekeeping module and the templates hold them as agreed
@@ -432,6 +437,95 @@ begin
   end if;
   npass := npass + 1;
 
-  raise exception 'HOUSEKEEPING OPS TESTS PASSED (%/14)', npass;
+  -- O15 Not ready by check-in (15:00 London, summer): arriving rooms that are not ready, only once
+  -- check-in time has passed; clean counts as ready only when inspection is not required
+  update public.hk_room_status set occupancy = 'vacant', service = 'in_service', service_job_id = null
+  where room_id in (r101, r102, r103);
+  update public.hk_room_status set occupancy = 'arriving', cleanliness = 'dirty' where room_id = r104;
+  update public.hk_room_status set occupancy = 'arriving', cleanliness = 'clean' where room_id = r105;
+  update public.hk_room_status set occupancy = 'arriving', cleanliness = 'inspected' where room_id = r101;
+  update public.hk_room_status set occupancy = 'arriving', cleanliness = 'dirty', service = 'out_of_order'
+  where room_id = r102;
+  update public.hk_settings set inspection_required = true, check_in_time = '15:00' where location_id = loc;
+  select coalesce(array_agg(x), '{}') into ids from private.hk_not_ready_rooms(org_a, '2026-06-01 14:30+01') x;
+  if cardinality(ids) <> 0 then raise exception 'HOUSEKEEPING OPS TEST FAILED: O15 listed before check-in'; end if;
+  select coalesce(array_agg(x), '{}') into ids from private.hk_not_ready_rooms(org_a, '2026-06-01 15:01+01') x;
+  if not (ids @> array[r104, r105] and ids <@ array[r104, r105]) then
+    raise exception 'HOUSEKEEPING OPS TEST FAILED: O15 wrong rooms after check-in (inspection on)';
+  end if;
+  update public.hk_settings set inspection_required = false where location_id = loc;
+  select coalesce(array_agg(x), '{}') into ids from private.hk_not_ready_rooms(org_a, '2026-06-01 15:01+01') x;
+  if ids <> array[r104] then
+    raise exception 'HOUSEKEEPING OPS TEST FAILED: O15 wrong rooms after check-in (inspection off)';
+  end if;
+  npass := npass + 1;
+
+  -- O16 The same rule in winter: 15:01 UTC on 01/12 is 15:01 in London; 14:59 is not yet
+  select coalesce(array_agg(x), '{}') into ids from private.hk_not_ready_rooms(org_a, '2026-12-01 14:59+00') x;
+  if cardinality(ids) <> 0 then raise exception 'HOUSEKEEPING OPS TEST FAILED: O16 listed before check-in'; end if;
+  select coalesce(array_agg(x), '{}') into ids from private.hk_not_ready_rooms(org_a, '2026-12-01 15:01+00') x;
+  if ids <> array[r104] then raise exception 'HOUSEKEEPING OPS TEST FAILED: O16 winter rooms wrong'; end if;
+  -- 15:30 UTC in summer is 16:30 in London: listed; 13:30 UTC (14:30 London) is not
+  select coalesce(array_agg(x), '{}') into ids from private.hk_not_ready_rooms(org_a, '2026-06-01 13:30+00') x;
+  if cardinality(ids) <> 0 then raise exception 'HOUSEKEEPING OPS TEST FAILED: O16 summer time not used'; end if;
+  npass := npass + 1;
+
+  -- O17 Out of order for over a day (not under); lost property past its date for managers and
+  -- disposal holders only
+  update public.hk_room_status set service = 'out_of_order', service_since = now() - interval '25 hours'
+  where room_id = r103;
+  update public.hk_room_status set service = 'out_of_order', service_since = now() - interval '23 hours'
+  where room_id = r102;
+  update public.hk_lost_items set status = 'held', closed_at = null, closed_by = null, close_note = null,
+    dispose_after = private.org_today(org_a) - 1 where id = i3;
+  update public.hk_lost_items set dispose_after = private.org_today(org_a) + 5 where id = i2;
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  select coalesce(array_agg(a.ref_id), '{}') into ids
+  from private.action_items_for(org_a, array['room_out_of_order']) a;
+  reset role;
+  if ids <> array[r103] then raise exception 'HOUSEKEEPING OPS TEST FAILED: O17 out-of-order rooms wrong'; end if;
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  select coalesce(array_agg(a.ref_id), '{}') into ids
+  from private.action_items_for(org_a, array['lost_item_due']) a
+  where a.link = '/housekeeping/lost/' || a.ref_id and a.severity = 3;
+  reset role;
+  if ids <> array[i3] then raise exception 'HOUSEKEEPING OPS TEST FAILED: O17 lost items wrong for a manager'; end if;
+  perform set_config('request.jwt.claims', c_v, true);
+  set local role authenticated;
+  select count(*) into n from private.action_items_for(org_a, array['lost_item_due', 'room_out_of_order']) a;
+  reset role;
+  if n <> 0 then raise exception 'HOUSEKEEPING OPS TEST FAILED: O17 view-only sees % manager items', n; end if;
+  insert into public.role_permissions (organisation_id, role_id, permission_key)
+  values (org_a, role_v, 'housekeeping.lost_dispose');
+  perform set_config('request.jwt.claims', c_v, true);
+  set local role authenticated;
+  select count(*) into n from private.action_items_for(org_a, array['lost_item_due']) a;
+  reset role;
+  if n <> 1 then raise exception 'HOUSEKEEPING OPS TEST FAILED: O17 disposal holder sees % lost items', n; end if;
+  -- Not ready by check-in reaches inspectors and managers through the Action Centre (check-in at
+  -- midnight, so it holds at any hour the suite runs)
+  update public.hk_settings set check_in_time = '00:00' where location_id = loc;
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  select count(*) into n from private.action_items_for(org_a, array['room_not_ready']) a
+  where a.link = '/housekeeping/rooms/' || a.ref_id and a.severity = 2;
+  reset role;
+  if n <> 1 then
+    raise exception 'HOUSEKEEPING OPS TEST FAILED: O17 room_not_ready does not follow the rule';
+  end if;
+  npass := npass + 1;
+
+  -- O18 With Housekeeping switched off none of the three appear
+  delete from public.organisation_modules where organisation_id = org_a and module_key = 'housekeeping';
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  select count(*) into n from private.action_items_for(org_a, array['room_not_ready', 'room_out_of_order', 'lost_item_due']) a;
+  reset role;
+  if n <> 0 then raise exception 'HOUSEKEEPING OPS TEST FAILED: O18 % items with the module off', n; end if;
+  npass := npass + 1;
+
+  raise exception 'HOUSEKEEPING OPS TESTS PASSED (%/18)', npass;
 end;
 $t$;

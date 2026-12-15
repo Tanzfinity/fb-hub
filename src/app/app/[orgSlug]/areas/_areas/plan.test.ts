@@ -40,6 +40,9 @@ describe("navAreaOf: Action Centre kinds on area dashboards (owner, 11/12/2026)"
     ["reg_licence_due", "safety"],
     ["maintenance_overdue", "maintenance"],
     ["briefing_unread", "briefing"],
+    ["room_not_ready", "rooms"],
+    ["room_out_of_order", "rooms"],
+    ["lost_item_due", "rooms"],
   ])("%s belongs to %s", (kind, key) => {
     expect(navAreaOf(kind)).toBe(key);
   });

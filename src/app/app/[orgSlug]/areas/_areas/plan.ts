@@ -101,6 +101,9 @@ const NAV_AREA_OF: Record<string, NavGroupKey> = {
   service_due: "maintenance",
   warranty_expiring: "maintenance",
   briefing_unread: "briefing",
+  room_not_ready: "rooms",
+  room_out_of_order: "rooms",
+  lost_item_due: "rooms",
 };
 
 /** The area an Action Centre item belongs to; kinds added later show under Operations. */

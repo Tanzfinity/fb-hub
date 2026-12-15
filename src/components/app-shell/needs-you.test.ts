@@ -25,6 +25,15 @@ function row(kind: string, over: Partial<ActionItem> = {}): ActionItem {
 }
 
 describe("itemsForArea", () => {
+  it("puts housekeeping items under Rooms", () => {
+    const rows = [row("room_not_ready"), row("room_out_of_order"), row("lost_item_due")];
+    expect(itemsForArea(rows, "rooms", NOW).map((i) => i.title)).toEqual([
+      "room_not_ready title",
+      "room_out_of_order title",
+      "lost_item_due title",
+    ]);
+  });
+
   it("maps each source to its area", () => {
     const rows = [
       row("maintenance_urgent"),

@@ -34,6 +34,8 @@ import {
   ShieldX,
   Truck,
   FileWarning,
+  BedDouble,
+  Luggage,
   type LucideIcon,
   type LucideProps,
 } from "lucide-react";
@@ -80,6 +82,9 @@ const ICONS: Record<string, LucideIcon> = {
   refusal_review: ShieldX,
   reg_assessment: Scale,
   reg_licence_due: FileBadge,
+  room_not_ready: BedDouble,
+  room_out_of_order: Wrench,
+  lost_item_due: Luggage,
   stocktake_approval: ClipboardCheck,
   stocktake_open: ClipboardList,
   event_numbers_due: PartyPopper,
