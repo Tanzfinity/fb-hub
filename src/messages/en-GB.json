@@ -9473,7 +9473,7 @@
       "occupancyManagers": "Housekeeping managers only",
       "occupancyEveryone": "Everyone who can see the room",
       "checkIn": "Check-in time",
-      "checkInHint": "Kept for room-readiness alerts, which come in a later update.",
+      "checkInHint": "A room with an arrival that is not ready by this time shows in the Action Centre.",
       "timeInvalid": "Enter a time as HH:MM (24-hour).",
       "saveSettings": "Save settings",
       "typesTitle": "Room types",
@@ -10714,24 +10714,30 @@
     },
     "housekeeping": {
       "title": "Housekeeping report",
-      "about": "Rooms cleaned and inspected in the period. Rooms sent back after inspection, and cleans finished after the property’s check-in time, are in red.",
+      "about": "Rooms cleaned and inspected in the period, rooms taken out of use and back, and faults sent to Maintenance. Rooms sent back after inspection, cleans finished after the property’s check-in time, rooms out of order and faults are in red.",
       "heading": "Room activity",
       "empty": "No housekeeping activity in this period.",
       "event": {
         "clean_finished": "Cleaned",
         "inspected": "Inspected and passed",
         "sent_back": "Sent back after inspection",
-        "cleanedLate": "Cleaned after check-in time ({time})"
+        "cleanedLate": "Cleaned after check-in time ({time})",
+        "outOfOrder": "Out of order",
+        "outOfOrderJob": "Out of order until a Maintenance job is fixed",
+        "outOfService": "Out of service",
+        "backInService": "Back in service",
+        "fault_reported": "Fault sent to Maintenance"
       },
       "findTotals": "{cleaned, plural, one {# room clean was} other {# room cleans were}} finished and {inspected} passed inspection.",
       "findSentBack": "{count, plural, one {# room was sent back after inspection.} other {# rooms were sent back after inspection.}}",
       "findLate": "{count, plural, one {# clean finished after check-in time.} other {# cleans finished after check-in time.}}",
-      "findNone": "No problems: no room was sent back and every clean finished before check-in time.",
+      "findNone": "No problems: no room was sent back or taken out of order, and every clean finished before check-in time.",
       "fig": {
         "cleaned": "Cleans finished",
         "inspected": "Inspections passed",
         "sentBack": "Sent back",
-        "late": "After check-in"
+        "late": "After check-in",
+        "outOfOrder": "Out of order"
       },
       "col": {
         "when": "When",
@@ -10744,8 +10750,10 @@
         "inspected": "A supervisor checked the room and passed it.",
         "sentBack": "A supervisor checked the room and sent it back to be cleaned again.",
         "lateTerm": "Cleaned after check-in time",
-        "late": "The clean finished after the check-in time set for the property."
-      }
+        "late": "The clean finished after the check-in time set for the property.",
+        "outOfOrder": "The room could not be sold until it was fixed; with a Maintenance job, it comes back (to be cleaned) when the job is fixed."
+      },
+      "findOutOfOrder": "{count, plural, one {# room was taken out of order.} other {# rooms were taken out of order.}}"
     },
     "events": {
       "title": "Events report",

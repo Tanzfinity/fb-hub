@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import type { Finding, ReportFile } from "@/lib/report-file/model";
 import type { BuildContext } from "./context";
+import { HOUSEKEEPING_REPORT_KINDS, housekeepingWhat } from "./housekeeping-rows";
 import {
   check,
   day,
@@ -356,6 +357,8 @@ type RoomEvent = {
   id: string;
   room_id: string;
   kind: string;
+  to_value: string | null;
+  mt_job_id: string | null;
   note: string | null;
   actor_id: string | null;
   at: string;
@@ -397,10 +400,10 @@ export async function buildHousekeeping(ctx: BuildContext): Promise<ReportFile> 
     ? await fetchAll<RoomEvent>((a, b) =>
         supabase
           .from("hk_room_events")
-          .select("id, room_id, kind, note, actor_id, at")
+          .select("id, room_id, kind, to_value, mt_job_id, note, actor_id, at")
           .eq("organisation_id", org)
           .in("room_id", roomIds)
-          .in("kind", ["clean_finished", "inspected", "sent_back"])
+          .in("kind", [...HOUSEKEEPING_REPORT_KINDS])
           .gte("at", start)
           .lt("at", end)
           .order("at")
@@ -412,7 +415,7 @@ export async function buildHousekeeping(ctx: BuildContext): Promise<ReportFile> 
   const checkIn = new Map(
     (settings.data ?? []).map((s) => [s.location_id, s.check_in_time as string | null]),
   );
-  const counts = { cleaned: 0, inspected: 0, sentBack: 0, late: 0 };
+  const counts = { cleaned: 0, inspected: 0, sentBack: 0, late: 0, outOfOrder: 0 };
   const rows: ListRow[] = (events.data ?? []).map((e) => {
     const r = room.get(e.room_id);
     const local = isoToLondonLocal(e.at);
@@ -422,16 +425,18 @@ export async function buildHousekeeping(ctx: BuildContext): Promise<ReportFile> 
     if (e.kind === "inspected") counts.inspected++;
     if (e.kind === "sent_back") counts.sentBack++;
     if (late) counts.late++;
+    if (e.kind === "service" && e.to_value === "out_of_order") counts.outOfOrder++;
+    const what = housekeepingWhat(e, late ? limit!.slice(0, 5) : null);
     return {
       locationId: r?.location_id ?? null,
       cells: [
         stamp(e.at),
         r?.number ?? "",
-        late ? t("event.cleanedLate", { time: limit!.slice(0, 5) }) : t(`event.${e.kind}`),
+        t(what.key, { time: late ? limit!.slice(0, 5) : "" }),
         names(e.actor_id),
         e.note ?? "",
       ],
-      bad: late || e.kind === "sent_back" ? [2] : undefined,
+      bad: what.bad ? [2] : undefined,
     };
   });
   const findings: Finding[] = [
@@ -440,7 +445,10 @@ export async function buildHousekeeping(ctx: BuildContext): Promise<ReportFile> 
   if (counts.sentBack)
     findings.push({ text: t("findSentBack", { count: counts.sentBack }), problem: true });
   if (counts.late) findings.push({ text: t("findLate", { count: counts.late }), problem: true });
-  if (rows.length && !counts.sentBack && !counts.late) findings.push({ text: t("findNone") });
+  if (counts.outOfOrder)
+    findings.push({ text: t("findOutOfOrder", { count: counts.outOfOrder }), problem: true });
+  if (rows.length && !counts.sentBack && !counts.late && !counts.outOfOrder)
+    findings.push({ text: t("findNone") });
   return listReport(ctx, {
     title: t("title"),
     about: t("about"),
@@ -448,6 +456,7 @@ export async function buildHousekeeping(ctx: BuildContext): Promise<ReportFile> 
       [t("event.inspected"), t("g.inspected")],
       [t("event.sent_back"), t("g.sentBack")],
       [t("g.lateTerm"), t("g.late")],
+      [t("event.outOfOrder"), t("g.outOfOrder")],
     ],
     findings,
     figures: [
@@ -455,6 +464,11 @@ export async function buildHousekeeping(ctx: BuildContext): Promise<ReportFile> 
       { label: t("fig.inspected"), value: String(counts.inspected) },
       { label: t("fig.sentBack"), value: String(counts.sentBack), problem: counts.sentBack > 0 },
       { label: t("fig.late"), value: String(counts.late), problem: counts.late > 0 },
+      {
+        label: t("fig.outOfOrder"),
+        value: String(counts.outOfOrder),
+        problem: counts.outOfOrder > 0,
+      },
     ],
     tables: [
       {
@@ -470,7 +484,7 @@ export async function buildHousekeeping(ctx: BuildContext): Promise<ReportFile> 
         empty: t("empty"),
       },
     ],
-    problemCount: counts.sentBack + counts.late,
+    problemCount: counts.sentBack + counts.late + counts.outOfOrder,
   });
 }
 

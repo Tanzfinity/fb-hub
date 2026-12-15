@@ -1003,7 +1003,7 @@ export type Database = {
         priority: "low" | "normal" | "high" | "urgent";
         status: "reported" | "assigned" | "waiting" | "fixed" | "cancelled";
         assigned_to: string | null; contractor: string | null; due_on: string | null;
-        source_type: "manual" | "handover" | "incident"; source_id: string | null;
+        source_type: "manual" | "handover" | "incident" | "housekeeping"; source_id: string | null;
         photo_path: string | null; client_id: string | null; reported_by: string | null;
         reported_at: string; resolution: string | null; cost_pence: number | null;
         fixed_by: string | null; fixed_at: string | null; updated_at: string;

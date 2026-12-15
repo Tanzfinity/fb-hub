@@ -2,7 +2,16 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
-## Scheduled jobs on minutes of their own (15/12/2026, owner approved)
+## Housekeeping: faults, lost property and Action Centre items (15/12/2026, owner approved plan)
+
+- Report a fault from a room page: it becomes a Maintenance repair job, and can take the room out of order. The room links to the job, and the history shows the report. Needs Maintenance switched on.
+- Lost property (new menu entry and tab): log a found item with its room, where it is kept and when it was found; filter by status, room, dates and words; mark it claimed, returned or handed to the police; dispose of it with a reason (new permission `housekeeping.lost_dispose`). Owner name and contact are optional, seen only by housekeeping managers, and deleted 90 days after the item is closed.
+- Settings: how many days to keep found items (default 90).
+- Action Centre: rooms not ready by check-in time, rooms out of use for over a day, and items held past their keep date.
+- Housekeeping report: rows for rooms taken out of order, out of service, back in service and faults reported, and a finding for rooms out of order.
+- Oakmere demo step: a fault in room 205 with its repair job and three lost items.
+- Migrations 20261215200000–200400 and SQL suite `housekeeping_ops_test` (18/18); not applied to the live database yet.
+ of their own (15/12/2026, owner approved)
 
 - Six background jobs that all started on :00 and :30 now start on different minutes (same intervals, same work); applied to the live database 15/12/2026. When they started together the free database stalled for a minute and pages could time out. Profiling showed the Action Centre itself is fast (22–56 ms), so it was not changed.
 - New SQL suite `cron_spread_test` checks that no two jobs running hourly or more often share a start minute.

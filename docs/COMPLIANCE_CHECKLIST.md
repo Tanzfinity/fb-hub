@@ -303,7 +303,12 @@ The refusals log records age-restricted sales that staff refused (Daily Operatio
 - [x] **Key kept secret.** The API key is the Supabase secret `MET_OFFICE_API_KEY`, saved by the owner; it is sent only in the `apikey` header to the Met Office and never logged or stored in the database. [V] `supabase/functions/weather-sync/index.ts`.
 - [x] **No personal data sent.** Only a site's latitude and longitude (from Clock-in settings, to 4 decimal places) go to the Met Office. [V] same file.
 
-### Sources checked on 02/12/2026
+## 23. Housekeeping lost property (15/12/2026)
+- [x] **Owner details kept apart and minimal.** A guest's name and contact for a lost item are optional, stored only in `private.hk_lost_owners`, readable only by people with `housekeeping.manage`, and never in reports, AI tools or the room event log. [V] `supabase/migrations/20261215200200_hk_lost_property.sql`; `housekeeping_ops_test.sql`.
+- [x] **Owner details deleted.** Cron `hk-lost-owner-purge` deletes owner details 90 days after the item is returned, handed to police or disposed of. [A] 90 days is Claude's call for UK GDPR storage limitation (Art. 5(1)(e)); the owner may change it. [V] same migration.
+- [ ] **Privacy notice.** The business's own guest privacy notice should mention lost property contact details. Taventra's processor terms cover holding them for the business [A]; check the DPA wording before launch.
+- [x] **Disposal recorded.** Disposing of an item needs `housekeeping.lost_dispose` and a written reason, kept with the item. Taventra does not advise on how long a business must keep found items; the keep period is the business's own setting (default 90 days) [A].
+
 - **ICO:**
   - [Data protection fee](https://ico.org.uk/for-organisations/data-protection-fee/data-protection-fee)
   - [Keeping employment records](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/employment/keeping-employment-records/collecting-and-keeping-employment-records)
