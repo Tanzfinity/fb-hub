@@ -207,7 +207,12 @@ export async function SettingsForm({
 }: {
   orgSlug: string;
   locationId: string;
-  values: { inspectionRequired: boolean; occupancyByView: boolean; checkInTime: string };
+  values: {
+    inspectionRequired: boolean;
+    occupancyByView: boolean;
+    checkInTime: string;
+    lostKeepDays: number;
+  };
 }) {
   const t = await getTranslations("housekeeping.setup");
   return (
@@ -233,6 +238,17 @@ export async function SettingsForm({
         </Field>
         <Field id="hk-set-checkin" label={t("checkIn")} hint={t("checkInHint")}>
           <Input name="checkInTime" type="time" required defaultValue={values.checkInTime} />
+        </Field>
+        <Field id="hk-set-keep" label={t("keepDays")} hint={t("keepDaysHint")}>
+          <Input
+            name="lostKeepDays"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={3650}
+            required
+            defaultValue={values.lostKeepDays}
+          />
         </Field>
       </div>
       <SubmitButton size="md" className="self-start">

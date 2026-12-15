@@ -1065,6 +1065,7 @@ export type Database = {
         priority: number; assigned_to: string | null; note: string | null; current_run_id: string | null;
         current_run_kind: "clean" | "inspect" | null; last_cleaned_at: string | null;
         last_inspected_at: string | null; updated_by: string | null; updated_at: string;
+        service_job_id: string | null; service_since: string | null;
       }>;
       hk_room_events: Tbl<{
         id: string; organisation_id: string; room_id: string; kind: string; from_value: string | null;
@@ -1073,7 +1074,13 @@ export type Database = {
       }>;
       hk_settings: Tbl<{
         location_id: string; organisation_id: string; inspection_required: boolean; occupancy_by_view: boolean;
-        check_in_time: string; updated_by: string | null; updated_at: string;
+        check_in_time: string; updated_by: string | null; updated_at: string; lost_keep_days: number;
+      }>;
+      hk_lost_items: Tbl<{
+        id: string; organisation_id: string; location_id: string; room_id: string | null; found_at: string;
+        found_by: string | null; description: string; category: string; storage_location: string | null;
+        status: string; dispose_after: string; closed_at: string | null; closed_by: string | null;
+        close_note: string | null; client_id: string | null; created_at: string;
       }>;
       /** The business's supplier list, shared by Stock and Food safety (was st_suppliers). */
       suppliers: Tbl<{
@@ -1984,12 +1991,46 @@ export type Database = {
         Returns: number;
       };
       hk_set_room_archived: { Args: { p_org: string; p_room_id: string; p_archived: boolean }; Returns: undefined };
-      hk_save_settings: {
+      hk_save_settings:
+        | {
+            Args: {
+              p_org: string; p_location_id: string; p_inspection_required: boolean; p_occupancy_by_view: boolean;
+              p_check_in_time: string;
+            };
+            Returns: undefined;
+          }
+        | {
+            Args: {
+              p_org: string; p_location_id: string; p_inspection_required: boolean; p_occupancy_by_view: boolean;
+              p_check_in_time: string; p_lost_keep_days: number;
+            };
+            Returns: undefined;
+          };
+      hk_report_fault: {
         Args: {
-          p_org: string; p_location_id: string; p_inspection_required: boolean; p_occupancy_by_view: boolean;
-          p_check_in_time: string;
+          p_org: string; p_room_id: string; p_title: string; p_details: string | null; p_priority: string;
+          p_out_of_order: boolean; p_client_id: string | null;
         };
+        Returns: string;
+      };
+      hk_log_lost_item: {
+        Args: {
+          p_org: string; p_location_id: string; p_room_id: string | null; p_description: string; p_category: string;
+          p_storage_location: string | null; p_found_at: string | null; p_client_id: string | null;
+        };
+        Returns: string;
+      };
+      hk_set_lost_status: {
+        Args: { p_org: string; p_item_id: string; p_status: string; p_note: string | null };
         Returns: undefined;
+      };
+      hk_set_lost_owner: {
+        Args: { p_org: string; p_item_id: string; p_owner_name: string | null; p_owner_contact: string | null };
+        Returns: undefined;
+      };
+      hk_lost_owner: {
+        Args: { p_org: string; p_item_id: string };
+        Returns: { owner_name: string | null; owner_contact: string | null }[];
       };
       hk_settings_for: {
         Args: { p_org: string; p_location_id: string };

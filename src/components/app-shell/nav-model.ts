@@ -246,12 +246,19 @@ export function navItemsFor(input: {
       can("housekeeping.clean") ||
       can("housekeeping.inspect") ||
       can("housekeeping.manage"))
-  )
+  ) {
     add("rooms", {
       href: `${base}/housekeeping`,
       label: t("housekeeping"),
       icon: "housekeeping",
+      exclude: [`${base}/housekeeping/lost`],
     });
+    add("rooms", {
+      href: `${base}/housekeeping/lost`,
+      label: t("lostProperty"),
+      icon: "lostProperty",
+    });
+  }
 
   // People & Workforce
   const planning = m.has("rota") && can("rota.manage");

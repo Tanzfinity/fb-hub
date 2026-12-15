@@ -18,7 +18,7 @@ import {
   RoomTypeForm,
   SettingsForm,
 } from "@/modules/housekeeping/components/setup-forms";
-import { loadSettings, loadSetupOptions } from "@/modules/housekeeping/data";
+import { loadLostKeepDays, loadSettings, loadSetupOptions } from "@/modules/housekeeping/data";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("housekeeping.setup");
@@ -58,9 +58,10 @@ export default async function HousekeepingSetupPage({
     );
   }
   const supabase = await createClient();
-  const [options, { settings }, rooms] = await Promise.all([
+  const [options, { settings }, lostKeepDays, rooms] = await Promise.all([
     loadSetupOptions(ws, supabase, current.id),
     loadSettings(ws, supabase, current.id),
+    loadLostKeepDays(ws, supabase, current.id),
     fetchAll<RoomRow>((from, to) =>
       supabase
         .from("hk_rooms")
@@ -96,7 +97,11 @@ export default async function HousekeepingSetupPage({
           <CardDescription>{t("settingsBody")}</CardDescription>
         </CardHeader>
         <CardContent>
-          <SettingsForm orgSlug={slug} locationId={current.id} values={settings} />
+          <SettingsForm
+            orgSlug={slug}
+            locationId={current.id}
+            values={{ ...settings, lostKeepDays }}
+          />
         </CardContent>
       </Card>
 

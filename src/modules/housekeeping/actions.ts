@@ -6,6 +6,7 @@ import type { ActionResult } from "@/core/action-result";
 import { ForbiddenError, type PermissionKey } from "@/core/permissions";
 import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
 import { OCCUPANCIES, SERVICES, parseRoomNumbers, parseTime } from "./constants";
+import { faultSchema, keepDaysSchema, lostItemSchema, lostStatusSchema } from "./lost";
 
 const NS = "housekeeping";
 const MODULE = "housekeeping" as const;
@@ -193,19 +194,29 @@ export async function saveSettings(_: ActionResult, fd: FormData) {
           inspectionRequired: z.enum(["0", "1"]),
           occupancyByView: z.enum(["0", "1"]),
           checkInTime: z.string().max(8),
+          lostKeepDays: z.string().max(6),
         })
         .safeParse(
-          fields(fd, ["locationId", "inspectionRequired", "occupancyByView", "checkInTime"]),
+          fields(fd, [
+            "locationId",
+            "inspectionRequired",
+            "occupancyByView",
+            "checkInTime",
+            "lostKeepDays",
+          ]),
         );
       if (!parsed.success) return invalidInput();
       const time = parseTime(parsed.data.checkInTime);
       if (!time) throw new ActionError(t("setup.timeInvalid"));
+      const keepDays = keepDaysSchema.safeParse(parsed.data.lostKeepDays);
+      if (!keepDays.success) throw new ActionError(t("setup.keepDaysInvalid"));
       const { error } = await supabase.rpc("hk_save_settings", {
         p_org: ws.organisation.id,
         p_location_id: parsed.data.locationId,
         p_inspection_required: parsed.data.inspectionRequired === "1",
         p_occupancy_by_view: parsed.data.occupancyByView === "1",
         p_check_in_time: time,
+        p_lost_keep_days: keepDays.data,
       });
       if (error) await throwDbError(error);
     },
@@ -373,6 +384,121 @@ export async function setService(_: ActionResult, fd: FormData) {
         p_room_id: parsed.data.roomId,
         p_service: parsed.data.service,
         p_note: parsed.data.note,
+      });
+      if (error) await throwDbError(error);
+    },
+  );
+}
+
+// Faults to Maintenance -------------------------------------------------------------------------
+
+export async function reportFault(_: ActionResult, fd: FormData) {
+  return runAction(fd, { namespace: NS, module: MODULE }, async ({ ws, supabase, t }) => {
+    requireAny(ws.permissions, [
+      "housekeeping.clean",
+      "housekeeping.inspect",
+      "housekeeping.manage",
+    ]);
+    if (!ws.enabledModules.has("maintenance")) throw new ActionError(t("fault.maintenanceOff"));
+    const parsed = faultSchema.safeParse(
+      fields(fd, ["roomId", "clientId", "title", "details", "priority", "outOfOrder"]),
+    );
+    if (!parsed.success) throw new ActionError(t("fault.titleInvalid"));
+    const d = parsed.data;
+    const { error } = await supabase.rpc("hk_report_fault", {
+      p_org: ws.organisation.id,
+      p_room_id: d.roomId,
+      p_title: d.title,
+      p_details: d.details,
+      p_priority: d.priority,
+      p_out_of_order: d.outOfOrder,
+      p_client_id: d.clientId,
+    });
+    if (error) await throwDbError(error);
+    return { message: t("fault.sent") };
+  });
+}
+
+// Lost property -----------------------------------------------------------------------------
+
+export async function logLostItem(_: ActionResult, fd: FormData) {
+  let destination: string | null = null;
+  const result = await runAction(
+    fd,
+    { namespace: NS, module: MODULE },
+    async ({ ws, supabase, t, base }) => {
+      requireAny(ws.permissions, [
+        "housekeeping.clean",
+        "housekeeping.inspect",
+        "housekeeping.manage",
+      ]);
+      const parsed = lostItemSchema.safeParse(
+        fields(fd, [
+          "locationId",
+          "roomId",
+          "description",
+          "category",
+          "storage",
+          "foundAt",
+          "clientId",
+        ]),
+      );
+      if (!parsed.success) throw new ActionError(t("lost.itemInvalid"));
+      const d = parsed.data;
+      const { data, error } = await supabase.rpc("hk_log_lost_item", {
+        p_org: ws.organisation.id,
+        p_location_id: d.locationId,
+        p_room_id: d.roomId,
+        p_description: d.description,
+        p_category: d.category,
+        p_storage_location: d.storage,
+        p_found_at: d.foundAt,
+        p_client_id: d.clientId,
+      });
+      if (error) await throwDbError(error);
+      destination = `${base}/housekeeping/lost/${data}`;
+    },
+  );
+  if (destination && result.status === "success") redirect(destination);
+  return result;
+}
+
+export async function setLostStatus(_: ActionResult, fd: FormData) {
+  return runAction(fd, { namespace: NS, module: MODULE }, async ({ ws, supabase, t }) => {
+    const parsed = lostStatusSchema.safeParse(fields(fd, ["itemId", "status", "note"]));
+    if (!parsed.success) {
+      if (fd.get("status") === "disposed") throw new ActionError(t("lost.reasonRequired"));
+      return invalidInput();
+    }
+    const d = parsed.data;
+    requireAny(
+      ws.permissions,
+      d.status === "disposed" ? ["housekeeping.lost_dispose"] : ["housekeeping.manage"],
+    );
+    const { error } = await supabase.rpc("hk_set_lost_status", {
+      p_org: ws.organisation.id,
+      p_item_id: d.itemId,
+      p_status: d.status,
+      p_note: d.note,
+    });
+    if (error) await throwDbError(error);
+  });
+}
+
+export async function setLostOwner(_: ActionResult, fd: FormData) {
+  return runAction(
+    fd,
+    { namespace: NS, module: MODULE, permissions: ["housekeeping.manage"] },
+    async ({ ws, supabase }) => {
+      const parsed = z
+        .object({ itemId: z.uuid(), name: optionalText(120), contact: optionalText(200) })
+        .safeParse(fields(fd, ["itemId", "name", "contact"]));
+      if (!parsed.success) return invalidInput();
+      const { error } = await supabase.rpc("hk_set_lost_owner", {
+        p_org: ws.organisation.id,
+        p_item_id: parsed.data.itemId,
+        p_owner_name: parsed.data.name,
+        p_owner_contact: parsed.data.contact,
       });
       if (error) await throwDbError(error);
     },

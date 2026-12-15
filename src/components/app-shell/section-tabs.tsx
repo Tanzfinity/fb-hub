@@ -79,6 +79,7 @@ export async function HousekeepingTabs({ ws }: { ws: Workspace }) {
   const tabs: SectionTab[] = [{ href: base, label: t("hkBoard"), exact: true }];
   if (can(ws, "housekeeping.inspect") || can(ws, "housekeeping.manage"))
     tabs.push({ href: `${base}/assign`, label: t("hkAssign") });
+  tabs.push({ href: `${base}/lost`, label: t("hkLost") });
   if (can(ws, "housekeeping.manage")) tabs.push({ href: `${base}/setup`, label: t("hkSetup") });
   return <SectionTabList tabs={tabs} label={t("housekeepingLabel")} />;
 }

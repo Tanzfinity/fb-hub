@@ -271,8 +271,10 @@
         "intelligence": "Trends across your areas",
         "properties": "Sites and departments",
         "settings": "Roles, permissions and modules",
-        "help": "Guides and answers"
-      }
+        "help": "Guides and answers",
+        "lostProperty": "Items found and kept"
+      },
+      "lostProperty": "Lost property"
     },
     "allLocations": "All properties",
     "noLocations": "No properties yet",
@@ -628,7 +630,8 @@
       "hkSetup": "Set-up",
       "housekeepingLabel": "Housekeeping sections",
       "fsSuppliers": "Suppliers",
-      "fsHaccp": "HACCP"
+      "fsHaccp": "HACCP",
+      "hkLost": "Lost property"
     },
     "search": {
       "label": "Search",
@@ -9399,7 +9402,8 @@
       "service": "Set to {to}",
       "assigned": "Assigned to {name}",
       "unassigned": "Assignment removed",
-      "priority": "Priority set to {to}"
+      "priority": "Priority set to {to}",
+      "fault_reported": "Fault reported"
     },
     "room": {
       "back": "Room board",
@@ -9517,7 +9521,110 @@
       "archiveRoomBody": "It leaves the board; its history is kept.",
       "restoreRoom": "Use this room again",
       "restoreRoomBody": "It goes back on the board as it was.",
-      "retiredTitle": "No longer in use"
+      "retiredTitle": "No longer in use",
+      "keepDays": "Keep lost property for (days)",
+      "keepDaysHint": "Items not claimed by then show in the Action Centre for a manager to deal with. 1 to 3,650 days.",
+      "keepDaysInvalid": "Keep lost property for 1 to 3,650 days."
+    },
+    "fault": {
+      "title": "Report a fault",
+      "body": "Sends a repair job to Maintenance with the room number in its title.",
+      "what": "What's wrong?",
+      "whatHint": "3 to 80 characters, for example \"Shower leaking\".",
+      "details": "Details",
+      "priority": "Priority",
+      "priorities": {
+        "low": "Low",
+        "normal": "Normal",
+        "high": "High",
+        "urgent": "Urgent"
+      },
+      "outOfOrder": "Take the room out of order until it's fixed",
+      "send": "Send to Maintenance",
+      "cancel": "Cancel",
+      "sent": "Sent to Maintenance.",
+      "maintenanceOff": "Maintenance is not switched on for this business.",
+      "titleInvalid": "Describe the fault in 3 to 80 characters.",
+      "openRepair": "Open the repair job",
+      "openJob": "Open the job"
+    },
+    "lost": {
+      "title": "Lost property",
+      "intro": "Items found at this property, where they are kept and what happened to them.",
+      "logItem": "Log an item",
+      "logBody": "Record what was found, where, and where it is kept now.",
+      "back": "Lost property",
+      "filtersLabel": "Filter lost property",
+      "status": "Status",
+      "statuses": {
+        "held": "Held",
+        "claimed": "Claimed",
+        "returned": "Returned",
+        "handed_to_police": "Handed to police",
+        "disposed": "Disposed of"
+      },
+      "allStatuses": "All statuses",
+      "room": "Room",
+      "anyRoom": "Any room or area",
+      "from": "Found from",
+      "to": "Found to",
+      "search": "Search",
+      "applyFilters": "Show items",
+      "clearFilters": "Clear filters",
+      "loadFailed": "Lost property could not be loaded. Refresh to try again.",
+      "none": "No items held",
+      "noneFiltered": "No items match these filters",
+      "noneBody": "Items logged by the housekeeping team appear here.",
+      "pastDate": "Past date",
+      "categories": {
+        "clothing": "Clothing",
+        "electronics": "Electronics",
+        "jewellery": "Jewellery",
+        "documents": "Documents",
+        "money": "Money",
+        "keys": "Keys",
+        "bag": "Bag",
+        "other": "Other"
+      },
+      "aRoom": "A room",
+      "publicArea": "Lobby or public area",
+      "foundOn": "Found {when}",
+      "keptInValue": "Kept in {place}",
+      "keepUntil": "Keep until {date}",
+      "more": "Showing the newest 200 items. Use the filters to find older ones.",
+      "disclaimer": "Taventra keeps a record of lost property; it does not replace your own procedures for valuables, money or documents.",
+      "description": "What was found?",
+      "descriptionHint": "3 to 300 characters, for example \"Black umbrella with wooden handle\".",
+      "category": "Category",
+      "where": "Where it was found",
+      "foundAt": "Found at",
+      "keptIn": "Kept in",
+      "keptInHint": "For example \"Reception safe\" or \"Housekeeping office, shelf 2\".",
+      "save": "Log item",
+      "outcomeNote": "Note",
+      "mark": {
+        "claimed": "Claimed",
+        "returned": "Returned",
+        "handed_to_police": "Handed to police"
+      },
+      "disposeTitle": "Dispose of this item",
+      "disposeReason": "Reason",
+      "disposeHint": "Required. For example \"Kept past the keeping date, not claimed\".",
+      "dispose": "Dispose of…",
+      "ownerTitle": "Owner (managers only)",
+      "ownerBody": "Deleted automatically 90 days after the item closes.",
+      "ownerName": "Name",
+      "ownerContact": "Contact",
+      "saveOwner": "Save owner details",
+      "ownerFailed": "Owner details could not be loaded. Refresh to try again.",
+      "foundWhen": "Found",
+      "notRecorded": "Not recorded",
+      "keepUntilLabel": "Keep until",
+      "closed": "Closed",
+      "outcomeTitle": "Outcome",
+      "outcomeBody": "Claimed keeps the item open until it is returned.",
+      "itemInvalid": "Check the item: describe it in 3 to 300 characters and give a time it was found.",
+      "reasonRequired": "Give a reason for disposing of this item."
     }
   },
   "workspaceCustomise": {

@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { CheckCircle2, ClipboardCheck, Play, Undo2 } from "lucide-react";
+import { CheckCircle2, ClipboardCheck, Play, Undo2, Wrench } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { ActionForm } from "@/components/forms/action-form";
 import { ClientIdField } from "@/components/forms/client-id-field";
 import { SubmitButton } from "@/components/forms/submit-button";
+import { Button } from "@/components/ui/button";
+import Link from "@/components/ui/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, Badge } from "@/components/ui/feedback";
-import { Field, Select, Textarea } from "@/components/ui/form-controls";
+import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { listTeam } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
@@ -24,6 +26,7 @@ import {
   finishClean,
   inspectRoom,
   planRooms,
+  reportFault,
   setOccupancy,
   setService,
   startClean,
@@ -37,6 +40,7 @@ import {
   roomState,
 } from "@/modules/housekeeping/constants";
 import { DEFAULT_SETTINGS } from "@/modules/housekeeping/data";
+import { FAULT_PRIORITIES } from "@/modules/housekeeping/lost";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("housekeeping");
@@ -67,7 +71,7 @@ export default async function RoomPage({
     supabase.from("hk_room_status").select("*").eq("room_id", roomId).maybeSingle(),
     supabase
       .from("hk_room_events")
-      .select("id, kind, from_value, to_value, note, actor_id, at")
+      .select("id, kind, from_value, to_value, note, mt_job_id, actor_id, at")
       .eq("room_id", roomId)
       .order("at", { ascending: false })
       .order("id")
@@ -113,6 +117,11 @@ export default async function RoomPage({
   const inService = status.service === "in_service";
   const archived = room.archived_at !== null;
   const runOpen = run?.status === "in_progress";
+  // Faults go to Maintenance as jobs, so the card needs that module too (the database checks
+  // both again).
+  const maintenanceOn = ws.enabledModules.has("maintenance");
+  const canReportFault = cleaner && maintenanceOn;
+  const jobHref = (id: string) => `/app/${slug}/maintenance/${id}`;
   const canOccupancy = manager || can(ws, "housekeeping.occupancy") || settings.occupancyByView;
   const describe = (kind: string, from: string | null, to: string | null) => {
     switch (kind) {
@@ -181,6 +190,14 @@ export default async function RoomPage({
           </dl>
           {status.note ? (
             <Alert tone={state === "out_of_order" ? "warning" : "info"}>{status.note}</Alert>
+          ) : null}
+          {status.service_job_id && maintenanceOn ? (
+            <Link
+              href={jobHref(status.service_job_id)}
+              className="self-start text-sm font-semibold"
+            >
+              {t("fault.openRepair")}
+            </Link>
           ) : null}
         </CardContent>
       </Card>
@@ -372,6 +389,57 @@ export default async function RoomPage({
             </Card>
           ) : null}
 
+          {/* Fault to Maintenance */}
+          {canReportFault ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>{t("fault.title")}</CardTitle>
+                <CardDescription>{t("fault.body")}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ActionForm action={reportFault}>
+                  <input type="hidden" name="orgSlug" value={slug} />
+                  <input type="hidden" name="roomId" value={room.id} />
+                  <ClientIdField />
+                  <Field id="hk-fault-title" label={t("fault.what")} hint={t("fault.whatHint")}>
+                    <Input name="title" required minLength={3} maxLength={80} />
+                  </Field>
+                  <Field
+                    id="hk-fault-details"
+                    label={t("fault.details")}
+                    optionalLabel={t("setup.optional")}
+                  >
+                    <Textarea name="details" rows={3} maxLength={2000} />
+                  </Field>
+                  <Field id="hk-fault-priority" label={t("fault.priority")}>
+                    <Select name="priority" defaultValue="normal">
+                      {FAULT_PRIORITIES.map((p) => (
+                        <option key={p} value={p}>
+                          {t(`fault.priorities.${p}`)}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                  {inService ? (
+                    <label className="inline-flex min-h-11 items-center gap-2 text-sm">
+                      <input type="checkbox" name="outOfOrder" value="1" className="size-4" />
+                      {t("fault.outOfOrder")}
+                    </label>
+                  ) : null}
+                  <div className="flex flex-wrap gap-2">
+                    <SubmitButton size="md">
+                      <Wrench aria-hidden />
+                      {t("fault.send")}
+                    </SubmitButton>
+                    <Button type="reset" variant="secondary" size="md">
+                      {t("fault.cancel")}
+                    </Button>
+                  </div>
+                </ActionForm>
+              </CardContent>
+            </Card>
+          ) : null}
+
           {/* Service */}
           {manager ? (
             <Card>
@@ -428,6 +496,11 @@ export default async function RoomPage({
                         .join(" · ")}
                     </span>
                     {e.note ? <span className="text-sm">{e.note}</span> : null}
+                    {e.mt_job_id && maintenanceOn ? (
+                      <Link href={jobHref(e.mt_job_id)} className="self-start text-sm">
+                        {t("fault.openJob")}
+                      </Link>
+                    ) : null}
                   </li>
                 ))}
               </ol>
