@@ -4,8 +4,9 @@
 -- directly, isolation between organisations.
 -- Task 2 (S5–S12): booking, clash, shift and leave checks, status history, imported
 -- overlaps, a removed therapist, the consent record and department scope.
+-- Task 4 (I1–I4): the booking-system import, its allow-list, unknown codes and local assignment.
 -- Plan: docs/superpowers/plans/2026-12-15-spa-wellness-v0.md.
--- Self-rolling-back. success → "SPA TESTS PASSED (12/12)". Development database only.
+-- Self-rolling-back. success → "SPA TESTS PASSED (16/16)". Development database only.
 do $t$
 declare
   -- uo: owner; um: manager; ut: team member in Spa (therapist); uk: team member in Kitchen;
@@ -17,7 +18,7 @@ declare
   mm uuid; mt uuid; mk uuid;
   room1 uuid; room2 uuid; tr1 uuid; tr2 uuid; tr3 uuid; f1 uuid; f2 uuid;
   ux uuid := gen_random_uuid(); mx uuid; a1 uuid; a2 uuid; a3 uuid; i1 uuid; i2 uuid; fut uuid; past uuid;
-  c_t text; c_k text;
+  c_t text; c_k text; conn uuid; j jsonb; r1 jsonb; r2 jsonb; i4 uuid;
   n int; ok boolean; npass int := 0; s text; v_state text;
   c_o text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_m text := json_build_object('sub', um, 'role', 'authenticated', 'aal', 'aal1')::text;
@@ -374,6 +375,111 @@ begin
   end loop;
   npass := npass + 1;
 
-  raise exception 'SPA TESTS PASSED (%/12)', npass;
+  -- I1 Import two bookings: stored as integration bookings with refs; a second run changes nothing
+  insert into public.integration_connections (organisation_id, location_id, provider, kind, status)
+  values (org_a, loc, 'mock_spa_booking', 'spa_booking', 'active') returning id into conn;
+  r1 := '{"externalId": "EXT-1", "date": "2030-06-10", "start": "10:00", "minutes": 60,
+          "treatmentCode": "mass60", "status": "booked", "roomRef": "treatment room 1"}';
+  r2 := '{"externalId": "EXT-2", "date": "2030-06-10", "start": "12:00", "minutes": 60,
+          "treatmentCode": "MASS60", "status": "booked"}';
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  ok := false;
+  begin
+    perform public.spa_import(org_a, conn, loc, jsonb_build_array(r1, r2));
+  exception when insufficient_privilege then ok := true;
+  end;
+  reset role;
+  if not ok then raise exception 'SPA TEST FAILED: I1 import without spa.manage'; end if;
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  j := public.spa_import(org_a, conn, loc, jsonb_build_array(r1, r2));
+  if (j ->> 'created')::int <> 2 then raise exception 'SPA TEST FAILED: I1 first run %', j; end if;
+  j := public.spa_import(org_a, conn, loc, jsonb_build_array(r1, r2));
+  if (j ->> 'created')::int <> 0 or (j ->> 'updated')::int <> 0 then
+    raise exception 'SPA TEST FAILED: I1 second run %', j;
+  end if;
+  reset role;
+  select count(*) into n from public.integration_external_refs x
+  join public.spa_appointments a on a.id = x.entity_id
+  where x.connection_id = conn and x.entity_type = 'spa_appointment' and x.external_type = 'spa_booking'
+    and a.source = 'integration' and a.connection_id = conn and a.treatment_id = tr1
+    and a.starts_at in ('2030-06-10 10:00+01', '2030-06-10 12:00+01');
+  if n <> 2 then raise exception 'SPA TEST FAILED: I1 stored rows %', n; end if;
+  if not exists (select 1 from public.integration_external_refs x join public.spa_appointments a on a.id = x.entity_id
+                 where x.connection_id = conn and x.external_id = 'EXT-1' and a.room_id = room1 and a.therapist_id is null) then
+    raise exception 'SPA TEST FAILED: I1 room reference not mapped';
+  end if;
+  npass := npass + 1;
+
+  -- I2 A status change from the booking system updates the booking and logs it
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  j := public.spa_import(org_a, conn, loc, jsonb_build_array(r2 || '{"status": "cancelled"}'));
+  reset role;
+  if (j ->> 'updated')::int <> 1 or not exists (
+       select 1 from public.integration_external_refs x join public.spa_appointments a on a.id = x.entity_id
+       join public.spa_appointment_events e on e.appointment_id = a.id and e.kind = 'status' and e.to_value = 'cancelled'
+       where x.connection_id = conn and x.external_id = 'EXT-2' and a.status = 'cancelled') then
+    raise exception 'SPA TEST FAILED: I2 status change %', j;
+  end if;
+  npass := npass + 1;
+
+  -- I3 The allow-list: extra fields from the provider are never stored anywhere
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  j := public.spa_import(org_a, conn, loc, jsonb_build_array(
+    '{"externalId": "EXT-3", "date": "2030-06-10", "start": "15:00", "minutes": 30, "treatmentCode": "MASS60",
+      "status": "booked", "notes": "XX-HEALTH-XX pregnant", "health": "XX-HEALTH-XX", "email": "XX-HEALTH-XX@example.test"}'::jsonb));
+  reset role;
+  if (j ->> 'created')::int <> 1 then raise exception 'SPA TEST FAILED: I3 row with extra fields refused %', j; end if;
+  if exists (select 1 from public.spa_appointments a where a.organisation_id = org_a and a::text like '%XX-HEALTH-XX%')
+     or exists (select 1 from public.spa_appointment_events e where e.organisation_id = org_a and e::text like '%XX-HEALTH-XX%')
+     or exists (select 1 from public.integration_external_refs x where x.organisation_id = org_a and x::text like '%XX-HEALTH-XX%')
+     or exists (select 1 from public.business_events e where e.organisation_id = org_a and e::text like '%XX-HEALTH-XX%') then
+    raise exception 'SPA TEST FAILED: I3 extra field stored';
+  end if;
+  npass := npass + 1;
+
+  -- I4 An unknown code imports flagged; imported bookings are not moved here; a missing room is filled once
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  j := public.spa_import(org_a, conn, loc, jsonb_build_array(
+    '{"externalId": "EXT-4", "date": "2030-06-11", "start": "09:00", "minutes": 45, "treatmentCode": "ZZZ", "status": "booked"}'::jsonb));
+  reset role;
+  select x.entity_id into i4 from public.integration_external_refs x where x.connection_id = conn and x.external_id = 'EXT-4';
+  if (j ->> 'unmapped')::int <> 1 or not exists (select 1 from public.spa_appointments
+       where id = i4 and unmapped_code = 'ZZZ' and treatment_id is null and room_id is null) then
+    raise exception 'SPA TEST FAILED: I4 unknown code %', j;
+  end if;
+  perform set_config('request.jwt.claims', c_t, true);
+  set local role authenticated;
+  ok := false;
+  begin
+    perform public.spa_move(org_a, i4, mt, room1, '2030-06-11 10:00+01');
+  exception when object_not_in_prerequisite_state then ok := true;
+  end;
+  if not ok then raise exception 'SPA TEST FAILED: I4 imported booking moved'; end if;
+  perform public.spa_assign_import(org_a, i4, null, room1);
+  ok := false;
+  begin
+    perform public.spa_assign_import(org_a, i4, null, room2);
+  exception when object_not_in_prerequisite_state then ok := true;
+  end;
+  if not ok then raise exception 'SPA TEST FAILED: I4 assigned room overwritten'; end if;
+  ok := false;
+  begin
+    perform public.spa_assign_import(org_a, a3, null, room2);
+  exception when object_not_in_prerequisite_state then ok := true;
+  end;
+  if not ok then raise exception 'SPA TEST FAILED: I4 manual booking assigned through the import path'; end if;
+  reset role;
+  if not exists (select 1 from public.spa_appointments where id = i4 and room_id = room1)
+     or not exists (select 1 from public.spa_appointment_events where appointment_id = i4 and kind = 'assigned') then
+    raise exception 'SPA TEST FAILED: I4 room not assigned';
+  end if;
+  npass := npass + 1;
+
+  raise exception 'SPA TESTS PASSED (%/16)', npass;
 end
 $t$;

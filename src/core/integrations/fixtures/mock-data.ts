@@ -65,22 +65,59 @@ export const tableReservations = (today: string): ExternalRecord[] =>
     },
   }));
 
-/** Spa appointments: slot, length, treatment code and status. Never health or consultation data. */
+/**
+ * Spa appointments: slot, length, treatment code, status and, for two, therapist and room
+ * references. Never health or consultation data. MOCK-SPA-504 carries an extra free-text
+ * field, as some systems send one: the import must drop it. MOCK-SPA-505 has a code no
+ * treatment uses, so it imports as "needs mapping".
+ */
 export const spaAppointments = (today: string): ExternalRecord[] =>
-  [
-    ["MOCK-SPA-501", "10:00", 60, "MASSAGE_60", "booked"],
-    ["MOCK-SPA-502", "11:30", 30, "FACIAL_30", "booked"],
-    ["MOCK-SPA-503", "15:00", 90, "RITUAL_90", "cancelled"],
-  ].map(([id, start, minutes, code, status]) => ({
+  (
+    [
+      [
+        "MOCK-SPA-501",
+        "10:00",
+        60,
+        "MASSAGE_60",
+        "booked",
+        "Practice Therapist",
+        "Treatment room 1",
+      ],
+      [
+        "MOCK-SPA-502",
+        "11:30",
+        30,
+        "FACIAL_30",
+        "booked",
+        "Practice Therapist",
+        "Treatment room 2",
+      ],
+      ["MOCK-SPA-503", "15:00", 90, "RITUAL_90", "cancelled", null, null],
+      [
+        "MOCK-SPA-504",
+        "16:00",
+        60,
+        "MASSAGE_60",
+        "booked",
+        null,
+        null,
+        "Invented note the import must drop",
+      ],
+      ["MOCK-SPA-505", "17:00", 45, "UNKNOWN_99", "booked", null, null],
+    ] as const
+  ).map(([id, start, minutes, code, status, therapist, room, notes]) => ({
     externalType: "spa_booking",
-    externalId: String(id),
+    externalId: id,
     entityType: "spa_appointment",
     data: {
       date: today,
-      start: String(start),
-      duration_minutes: Number(minutes),
-      treatment_code: String(code),
-      status: String(status),
+      start,
+      duration_minutes: minutes,
+      treatment_code: code,
+      status,
+      ...(therapist ? { therapist_ref: therapist } : {}),
+      ...(room ? { room_ref: room } : {}),
+      ...(notes ? { notes } : {}),
     },
   }));
 
