@@ -72,26 +72,31 @@ export async function CalendarSettings({
           <ActionForm action={saveOpeningHours}>
             <input type="hidden" name="orgSlug" value={slug} />
             <input type="hidden" name="locationId" value={locationId} />
-            <fieldset className="flex flex-col gap-2">
+            <fieldset className="flex min-w-0 flex-col gap-2">
               <legend className="sr-only">{t("hoursTitle")}</legend>
               {[1, 2, 3, 4, 5, 6, 7].map((d) => {
                 const h = byDay.get(d);
                 return (
-                  <div key={d} className="grid grid-cols-[6rem_1fr_1fr_auto] items-center gap-2">
+                  <div
+                    key={d}
+                    className="grid grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[6rem_1fr_1fr_auto]"
+                  >
                     <span className="text-sm font-semibold">{tw(String(d))}</span>
                     <Input
                       type="time"
+                      className="min-w-0"
                       name={`opens_${d}`}
                       aria-label={t("opens", { day: tw(String(d)) })}
                       defaultValue={hhmm(h?.opens_at)}
                     />
                     <Input
                       type="time"
+                      className="min-w-0"
                       name={`closes_${d}`}
                       aria-label={t("closes", { day: tw(String(d)) })}
                       defaultValue={hhmm(h?.closes_at)}
                     />
-                    <label className="flex items-center gap-1.5 text-sm">
+                    <label className="flex min-h-11 items-center gap-1.5 text-sm">
                       <input
                         type="checkbox"
                         name={`closed_${d}`}
@@ -126,7 +131,7 @@ export async function CalendarSettings({
                       <SubmitButton
                         size="sm"
                         variant="ghost"
-                        className="h-6 px-1.5"
+                        className="h-6 px-1.5 sm:h-6"
                         aria-label={t("deleteBand", { name: b.name })}
                       >
                         ×

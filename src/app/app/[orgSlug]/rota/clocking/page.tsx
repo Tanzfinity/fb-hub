@@ -76,10 +76,10 @@ export default async function ClockingSetupPage({
           <CardDescription>{t("howHint")}</CardDescription>
         </CardHeader>
         <CardContent>
-          <ActionForm action={saveClockSettings} className="grid gap-5 sm:grid-cols-2">
+          <ActionForm action={saveClockSettings} className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <input type="hidden" name="orgSlug" value={slug} />
             <input type="hidden" name="locationId" value={current.id} />
-            <fieldset className="grid gap-3 sm:col-span-2 sm:grid-cols-2">
+            <fieldset className="grid min-w-0 gap-3 sm:col-span-2 sm:grid-cols-2">
               <legend className="mb-2 text-sm font-medium">{t("method")}</legend>
               {(
                 [
@@ -98,7 +98,7 @@ export default async function ClockingSetupPage({
                     defaultChecked={method === m}
                     className="mt-1"
                   />
-                  <span>
+                  <span className="min-w-0">
                     <span className="flex items-center gap-2 font-semibold">
                       <Icon className="size-4" aria-hidden />
                       {t(`methods.${m}`)}

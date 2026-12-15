@@ -1,8 +1,29 @@
 # Design System — navy, turquoise and mint
 
-_Last updated: 09/12/2026 (owner's leaf logo: three turquoise leaves forming a "T"; real app screenshots in the landing device frames). Earlier 09/12/2026 (owner: no yellow anywhere — cool light ground #F1F5F8, orange warnings, Brown department colour, turquoise logo dot). Earlier: 08/12/2026 (Stage N1 tokens: navy redesign). Earlier: 07/12/2026 · Status: **adopted** (owner approved the mint identity on 07/12/2026; tokens and shared components landed in Stage 1 of the mint redesign, `docs/superpowers/plans/2026-12-07-mint-redesign.md`). The visual reference is the approved design canvas (Rules board). The earlier "Modern Enterprise" navy palette now lives only in the public-site scope (see "Public site" below)._
+_Last updated: 15/12/2026 (landing style in the app, section A00). Earlier 09/12/2026 (owner's leaf logo: three turquoise leaves forming a "T"; real app screenshots in the landing device frames). Earlier 09/12/2026 (owner: no yellow anywhere — cool light ground #F1F5F8, orange warnings, Brown department colour, turquoise logo dot). Earlier: 08/12/2026 (Stage N1 tokens: navy redesign). Earlier: 07/12/2026 · Status: **adopted** (owner approved the mint identity on 07/12/2026; tokens and shared components landed in Stage 1 of the mint redesign, `docs/superpowers/plans/2026-12-07-mint-redesign.md`). The visual reference is the approved design canvas (Rules board). The earlier "Modern Enterprise" navy palette now lives only in the public-site scope (see "Public site" below)._
 
 **Logo (owner's design, 09/12/2026).** `LogoMark` in `src/components/brand/logo.tsx`: three leaves forming a "T" — a bright crown leaf (`--logo-leaf` #2EE6C8) over two deeper ones (`--logo-leaf-deep` #19BFA2), transparent background, decorative (`aria-hidden`; the wordmark or a label names the product). Wordmark: bold display "Taventra" and a turquoise "Hub". Tones: `default` (light pages, "Hub" in `accent-text`), `sidebar` (app sidebar and phone header, larger, "Hub" in `accent`), `onDark` (navy panels outside the app — landing header, sign-in panel — standard size, "Hub" in `accent`). App and install icons: the leaves on a navy #102C40 rounded tile.
+
+## A00. Landing style in the app (plan 2026-12-13, owner approved stage by stage L1–L9, 13–15/12/2026)
+
+The app pages follow the landing page: boards APP0–APP5 and G1 on canvas version 76. Spec: `docs/superpowers/specs/2026-12-13-app-landing-style-design.md`. Plan: `docs/superpowers/plans/2026-12-13-app-landing-style.md`. These rules win over older sections below.
+
+- **Tokens** (`src/app/globals.css`):
+  - `--sky` and `--mist` are the light blue grounds;
+  - `--cta`, `--cta-hover` and `--cta-foreground` are the main action: deep teal with white text (5.9:1); in dark, light teal with navy text (board D1);
+  - `--band` is the header top row. Its stops are deepened so white labels stay at 4.5:1 (`src/lib/contrast.test.ts`);
+  - `--strip-1` to `--strip-4` are the feature card top strips, and `--icon-disc` is the blue-to-teal icon disc.
+- **`PageHeader`** (`src/components/app-shell/page-header.tsx`): a white-to-sky hero panel.
+  - `kicker` sits above the title: the date from `formatLongDate(new Date())`, then `· property` where the page has one.
+  - `eyebrow` is a quiet line under the title, for a date range, a version or a place. The business name is already in the top bar, so pages do not pass it.
+  - `visual` is the right-hand slot for a clear-glass panel.
+- **`GlassPanel`, `GlassRows` and `GlassRow`** (`src/components/ui/`): the clear-glass "next up" panel. Each row is a 44 px link with an icon disc, a title, a meta line and an optional status badge.
+  - The panel is filled only from data the page already loads, at most 3 rows, with a `SeeMoreLink` to the full list.
+  - Pages without a natural "next up" list show no visual.
+- **`FeatureCard`** (`src/components/ui/feature-card.tsx`): a white card with a gradient top strip and an optional icon disc. A summary shows at most 3 rows (2 on phones) and a `SeeMoreLink`.
+- **`SeeMoreLink`**: "See more (n)", where n is total − shown from the same data. It renders nothing when every row is shown.
+- **Full list pages** keep their full lists and paging. "See more" is only for summaries.
+- **Unchanged:** the logo, the rota grid and its department colours, and every link and button. Each stage compares a snapshot of the controls on each page (`scripts/redesign/controls-snapshot.mjs`, baseline `docs/redesign/landing-style/controls-before.json`).
 
 ## A0. Calm colour rules (Option A, owner 12/12/2026)
 

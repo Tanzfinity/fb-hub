@@ -75,6 +75,12 @@ describe("Button", () => {
 
   it("keeps every size", () => {
     expect(renderToStaticMarkup(<Button size="sm">a</Button>)).toContain("h-9");
+  });
+
+  it("gives a small button a 44px tap target on phones and 36px from 640px (L9 phone pass)", () => {
+    const html = renderToStaticMarkup(<Button size="sm">a</Button>);
+    expect(html).toMatch(/(^|[\s"])h-11(\s|")/);
+    expect(html).toContain("sm:h-9");
     expect(renderToStaticMarkup(<Button size="lg">a</Button>)).toContain("h-12");
     expect(renderToStaticMarkup(<Button size="icon">a</Button>)).toContain("sm:size-10");
   });

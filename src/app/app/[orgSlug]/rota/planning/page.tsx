@@ -426,7 +426,7 @@ export default async function RotaPlanningPage({
                       size="sm"
                       variant="ghost"
                       aria-label={t("tags.delete", { name: tag.name })}
-                      className="h-6 px-1.5"
+                      className="h-6 px-1.5 sm:h-6"
                     >
                       ×
                     </SubmitButton>

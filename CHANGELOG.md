@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## App pages in the landing style (13–15/12/2026, owner approved stage by stage L1–L9)
+
+- The app follows the landing page (boards APP0–APP5 and G1): a blue-to-teal header band, white-to-sky page headers with today's date (and the property) above the title, clear-glass "next up" panels, and feature cards with "See more (n)".
+- Glass panels: area "Needs you", checklists "Due next", issues "Newest", maintenance "Open jobs", food safety "Latest readings", events "Next events", regulatory "Due soon", rota "This week", requests "Oldest" and briefings "To read". Each is built from data the page already loads.
+- Full list pages keep their full lists and paging. The logo, the rota grid and its department colours are unchanged.
+- No link or button was lost: the controls on every page were compared with a snapshot taken before the work. No functionality changed.
+- Settings and account (L9): the settings header shows the date. The account pages already use the shared cards and buttons.
+- Checks: see `docs/redesign/landing-style/report.md`.
+
 ## Area tab counts no longer hold up saves (15/12/2026, owner approved)
 
 - The counts on the area tabs were read by a server action as each page opened. Next.js runs a page's server actions one at a time, so a Save clicked while the counts were loading waited behind them (16 s to over 30 s when the database was slow; about 1.5 s on its own). The counts now come from a plain GET, `/app/[orgSlug]/tab-counts?h=<tab>` (signed-in, RLS as the person, `private, no-store`), read by `fetchTabCounts()` in `area-tabs.tsx`; the logic moved unchanged to `tab-counts-server.ts`. What the tabs show is unchanged.
