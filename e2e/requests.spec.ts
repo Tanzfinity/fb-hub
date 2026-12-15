@@ -119,7 +119,7 @@ test("Requests: holiday, unavailability, question and answer, review", async ({ 
   await test.step("the team member answers; the request goes back to the manager", async () => {
     await phone.goto(`/app/${slug}/requests`);
     await expect(phone.getByRole("heading", { name: "Question for you" })).toBeVisible();
-    await expect(phone.getByText("Could you do the afternoon instead?")).toBeVisible();
+    await expect(phone.getByText("Question: Could you do the afternoon instead?")).toBeVisible();
     await phone.getByLabel("Your answer").fill("No, sorry: hospital appointment");
     await phone.getByRole("button", { name: "Send answer" }).click();
     await expect(phone.getByText("Answer sent.")).toBeVisible();
