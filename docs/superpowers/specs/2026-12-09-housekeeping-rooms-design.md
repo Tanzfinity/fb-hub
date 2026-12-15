@@ -1,6 +1,6 @@
 # Housekeeping & Rooms v0 (design)
 
-_Date: 09/12/2026 · Status: **v0 built; owner answered §10 on 15/12/2026; the finish (faults, lost property, Action Centre items) is built and waits to be applied to the live database** · Author: agent A4 (domains). Evidence tags: [V] verified in this repository, [S] stated by a source, [A] assumption or Claude's call._
+_Date: 09/12/2026 · Status: **v0 built; owner answered §10 on 15/12/2026; the finish (faults, lost property, Action Centre items) is built and applied to the live database (15/12/2026)** · Author: agent A4 (domains). Evidence tags: [V] verified in this repository, [S] stated by a source, [A] assumption or Claude's call._
 
 ## 1. Intent
 

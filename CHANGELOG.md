@@ -10,7 +10,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - Action Centre: rooms not ready by check-in time, rooms out of use for over a day, and items held past their keep date.
 - Housekeeping report: rows for rooms taken out of order, out of service, back in service and faults reported, and a finding for rooms out of order.
 - Oakmere demo step: a fault in room 205 with its repair job and three lost items.
-- Migrations 20261215200000–200400 and SQL suite `housekeeping_ops_test` (18/18); not applied to the live database yet.
+- Migrations 20261215200000–200400 and SQL suite `housekeeping_ops_test` (18/18); applied to the live database 15/12/2026 (owner approved), where the housekeeping, catalogue and table-grants suites also passed.
  of their own (15/12/2026, owner approved)
 
 - Six background jobs that all started on :00 and :30 now start on different minutes (same intervals, same work); applied to the live database 15/12/2026. When they started together the free database stalled for a minute and pages could time out. Profiling showed the Action Centre itself is fast (22–56 ms), so it was not changed.
