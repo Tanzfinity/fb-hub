@@ -22,6 +22,7 @@ import {
 } from "@/core/time";
 import { cn } from "@/lib/utils";
 import { mondayOf, rangeDays } from "@/modules/rota/week";
+import { ViewPicker } from "@/modules/rota/components/view-picker";
 import { workedHours } from "@/modules/rota/working-time";
 import { leaveLabel, leaveTypeNames } from "@/modules/rota/leave-label";
 import { fetchAll } from "@/lib/supabase/fetch-all";
@@ -61,10 +62,13 @@ export default async function RotaRangePage({
   const tw = await getTranslations("rota.weekdays");
   const base = `/app/${ws.organisation.slug}/rota`;
   const today = londonToday();
-  const span = sp.span === "month" ? "month" : "fortnight";
-  const start =
-    typeof sp.start === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.start) ? sp.start : today;
-  const { days, prev, next } = rangeDays(start, span);
+  const span = sp.span === "month" ? "month" : sp.span === "custom" ? "custom" : "fortnight";
+  const isDate = (v: unknown): v is string =>
+    typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+  const start = isDate(sp.start) ? sp.start : today;
+  // A free date range (owner, 15/12/2026): an invalid end falls back to a week from the start.
+  const end = isDate(sp.end) ? sp.end : addDays(start, 6);
+  const { days, prev, next, clipped } = rangeDays(start, span, end);
   const { current } = await getCurrentProperty(ws);
   if (!current) {
     return (
@@ -127,7 +131,11 @@ export default async function RotaRangePage({
   const round = (n: number) => Math.round(n * 10) / 10;
   const dow = (d: string) => ((new Date(`${d}T12:00:00Z`).getUTCDay() + 6) % 7) + 1;
   const href = (over: Record<string, string>) =>
-    `${base}/range?${new URLSearchParams({ start, span, dept, ...over }).toString()}`;
+    `${base}/range?${new URLSearchParams({ start, span, dept, ...(span === "custom" ? { end } : {}), ...over }).toString()}`;
+  // Earlier and Later move a free range by its own length.
+  const shift = (from: string): Record<string, string> =>
+    span === "custom" ? { start: from, end: addDays(from, days.length - 1) } : { start: from };
+  const tvs = await getTranslations("rota.views");
   const open = shifts.filter((s) => !s.membership_id);
   const total = shifts.reduce((n, s) => n + hours(s), 0);
 
@@ -135,13 +143,35 @@ export default async function RotaRangePage({
     <div className="flex flex-col gap-6">
       <PageHeader
         kicker={`${formatLongDate(new Date())} · ${current.name}`}
-        title={t(span === "month" ? "monthTitle" : "fortnightTitle", {
-          from: formatDate(days[0]),
-          to: formatDate(days[days.length - 1]),
-        })}
+        title={t(
+          span === "month" ? "monthTitle" : span === "custom" ? "customTitle" : "fortnightTitle",
+          {
+            from: formatDate(days[0]),
+            to: formatDate(days[days.length - 1]),
+          },
+        )}
         description={t("description")}
       />
       <div className="flex flex-wrap items-center gap-2 print:hidden">
+        <ViewPicker
+          current={span}
+          hrefs={{
+            day: `${base}?${new URLSearchParams({ week: mondayOf(days[0]), view: "day", day: days[0], dept }).toString()}`,
+            week: `${base}?${new URLSearchParams({ week: mondayOf(days[0]), dept }).toString()}`,
+            fortnight: `${base}/range?${new URLSearchParams({ start: days[0], span: "fortnight", dept }).toString()}`,
+          }}
+          dates={{ start: days[0], end: days[days.length - 1], action: `${base}/range`, dept }}
+          labels={{
+            label: tvs("label"),
+            day: tvs("day"),
+            week: tvs("week"),
+            fortnight: tvs("fortnight"),
+            dates: tvs("dates"),
+            from: tvs("from"),
+            to: tvs("to"),
+            show: tvs("show"),
+          }}
+        />
         <Button asChild variant="secondary" size="sm">
           <Link href={`${base}?week=${mondayOf(days[0])}&dept=${encodeURIComponent(dept)}`}>
             <ArrowLeft aria-hidden />
@@ -149,12 +179,12 @@ export default async function RotaRangePage({
           </Link>
         </Button>
         <Button asChild variant="ghost" size="sm">
-          <Link href={href({ start: prev })} aria-label={t("previous")}>
+          <Link href={href(shift(prev))} aria-label={t("previous")}>
             <ChevronLeft aria-hidden />
           </Link>
         </Button>
         <Button asChild variant="ghost" size="sm">
-          <Link href={href({ start: next })} aria-label={t("next")}>
+          <Link href={href(shift(next))} aria-label={t("next")}>
             <ChevronRight aria-hidden />
           </Link>
         </Button>
@@ -172,6 +202,7 @@ export default async function RotaRangePage({
           })}
         </span>
       </div>
+      {clipped ? <Alert tone="info">{t("clipped", { days: days.length })}</Alert> : null}
       {can(ws, "rota.manage") ? null : (
         <p className="text-muted-foreground text-sm">{t("publishedOnly")}</p>
       )}

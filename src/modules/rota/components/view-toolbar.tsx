@@ -75,8 +75,6 @@ export async function RotaMoreLinks({
 }) {
   const t = await getTranslations("rota");
   const tv = await getTranslations("rota.view");
-  const href = (over: Record<string, string>) =>
-    `${base}?${new URLSearchParams({ week, view, day, dept, group, sort, ...over }).toString()}`;
   const viewLink = (label: string, to: string, current: boolean) => (
     <Link
       key={label}
@@ -90,13 +88,6 @@ export async function RotaMoreLinks({
   return (
     <>
       <MoreSection title={tv("moreView")}>
-        {viewLink(tv("week"), href({ view: "week" }), view === "week")}
-        {viewLink(tv("day"), href({ view: "day" }), view === "day")}
-        {viewLink(
-          tv("fortnight"),
-          `${base}/range?${new URLSearchParams({ start: week, span: "fortnight", dept }).toString()}`,
-          false,
-        )}
         {viewLink(
           tv("month"),
           `${base}/range?${new URLSearchParams({ start: week, span: "month", dept }).toString()}`,

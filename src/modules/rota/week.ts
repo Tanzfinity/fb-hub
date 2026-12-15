@@ -39,13 +39,34 @@ export function shiftTimes(date: string, start: string, end: string) {
  * The days of a longer read-only view: two weeks from the Monday of `start`,
  * or the calendar month containing `start`. Also gives the previous and next start.
  */
-export function rangeDays(start: string, span: "fortnight" | "month") {
+/** The most days a free date range shows (owner, 15/12/2026): a month's worth. */
+export const MAX_RANGE_DAYS = 31;
+
+export function rangeDays(
+  start: string,
+  span: "fortnight" | "month" | "custom",
+  end?: string,
+): { days: string[]; prev: string; next: string; clipped: boolean } {
+  if (span === "custom") {
+    // A reversed range is swapped; a long one shows its first 31 days and says so.
+    const [from, to] = end && end < start ? [end, start] : [start, end ?? start];
+    const days: string[] = [];
+    for (let d = from; d <= to && days.length < MAX_RANGE_DAYS; d = addDays(d, 1)) days.push(d);
+    const clipped = days[days.length - 1] < to;
+    return {
+      days,
+      prev: addDays(from, -days.length),
+      next: addDays(from, days.length),
+      clipped,
+    };
+  }
   if (span === "fortnight") {
     const monday = mondayOf(start);
     return {
       days: Array.from({ length: 14 }, (_, i) => addDays(monday, i)),
       prev: addDays(monday, -14),
       next: addDays(monday, 14),
+      clipped: false,
     };
   }
   const first = `${start.slice(0, 7)}-01`;
@@ -54,5 +75,5 @@ export function rangeDays(start: string, span: "fortnight" | "month") {
   const prevFirst = m === 1 ? `${y - 1}-12-01` : `${y}-${String(m - 1).padStart(2, "0")}-01`;
   const days: string[] = [];
   for (let d = first; d < nextFirst; d = addDays(d, 1)) days.push(d);
-  return { days, prev: prevFirst, next: nextFirst };
+  return { days, prev: prevFirst, next: nextFirst, clipped: false };
 }

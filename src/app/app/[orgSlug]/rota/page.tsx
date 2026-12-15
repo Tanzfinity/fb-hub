@@ -57,6 +57,7 @@ import {
   RotaNav,
 } from "@/modules/rota/components/view-toolbar";
 import { RotaHead } from "@/modules/rota/components/rota-head";
+import { ViewPicker } from "@/modules/rota/components/view-picker";
 import { MoreMenu } from "@/modules/rota/components/more-menu";
 import { rotaHeadLine, weekState } from "@/modules/rota/head";
 import { parseWeek } from "@/modules/rota/week";
@@ -711,11 +712,39 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
     </>
   );
   const printHref = `${base}/print?${new URLSearchParams({ week: monday, dept: deptFilter, group: group === "department" ? "department" : "staff" }).toString()}`;
+  const tvs = await getTranslations("rota.views");
+  const viewLabels = {
+    label: tvs("label"),
+    day: tvs("day"),
+    week: tvs("week"),
+    fortnight: tvs("fortnight"),
+    dates: tvs("dates"),
+    from: tvs("from"),
+    to: tvs("to"),
+    show: tvs("show"),
+  };
   const nav = (
-    <RotaNav
-      prevHref={link({ week: addDays(monday, -7), day: addDays(selectedDay, -7) })}
-      nextHref={link({ week: addDays(monday, 7), day: addDays(selectedDay, 7) })}
-    />
+    <>
+      <ViewPicker
+        current={view}
+        hrefs={{
+          day: link({ view: "day" }),
+          week: link({ view: "week" }),
+          fortnight: `${base}/range?${new URLSearchParams({ start: monday, span: "fortnight", dept: deptFilter }).toString()}`,
+        }}
+        dates={{
+          start: monday,
+          end: addDays(monday, 6),
+          action: `${base}/range`,
+          dept: deptFilter,
+        }}
+        labels={viewLabels}
+      />
+      <RotaNav
+        prevHref={link({ week: addDays(monday, -7), day: addDays(selectedDay, -7) })}
+        nextHref={link({ week: addDays(monday, 7), day: addDays(selectedDay, 7) })}
+      />
+    </>
   );
   const more = (
     <RotaMoreLinks

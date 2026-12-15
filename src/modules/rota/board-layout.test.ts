@@ -86,7 +86,7 @@ describe("every tool from today's page is still reachable", () => {
     't("clockIn")',
     't("myShifts")',
     't("addShift")',
-    'tv("fortnight")',
+    'tvs("fortnight")',
     'tv("month")',
     'tv("group")',
     'tv("sort")',
@@ -259,5 +259,36 @@ describe("Busy days this week (owner, 12/12/2026)", () => {
     expect(page).toContain("busyDay: busy?.busiest");
     expect(board).toMatch(/new CustomEvent\(ADD_SHIFT_DAY, \{ detail: props\.head\.busyDay \}\)/);
     expect(picker).toMatch(/addEventListener\(ADD_SHIFT_DAY/);
+  });
+});
+
+describe("View picker and free date range (owner, 15/12/2026)", () => {
+  const range = read("src/app/app/[orgSlug]/rota/range/page.tsx");
+  it("the week and day views share a head with the picker", () => {
+    expect(page).toMatch(/const nav = \([\s\S]{0,200}<ViewPicker/);
+    expect(page).toMatch(/<ViewPicker[\s\S]{0,120}current=\{view\}/);
+  });
+  it("the range page shows the picker and reads a custom end date", () => {
+    expect(range).toContain("<ViewPicker");
+    expect(range).toMatch(/span === "custom"/);
+    expect(range).toMatch(/rangeDays\(start, span, end\)/);
+    expect(range).toContain('t("clipped"');
+  });
+  it("More keeps Month and This week but no longer repeats Day, Week and 2 weeks", () => {
+    expect(parts).toContain('tv("month")');
+    expect(parts).toContain('t("thisWeek")');
+    expect(parts).not.toContain('tv("fortnight")');
+    expect(parts).not.toMatch(/viewLink\(tv\("day"\)/);
+  });
+  it("has the picker and range messages", () => {
+    const r = messages.rota as unknown as Record<string, Record<string, string>>;
+    expect(r.views).toMatchObject({
+      day: "Day",
+      week: "Week",
+      fortnight: "2 weeks",
+      dates: "Dates…",
+    });
+    expect(r.range.clipped).toBe("Showing the first 31 days");
+    expect(r.range.customTitle).toBe("{from} – {to}");
   });
 });

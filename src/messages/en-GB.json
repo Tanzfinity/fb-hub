@@ -3663,11 +3663,23 @@
       "time": "Hour",
       "shortBy": "{n} short"
     },
+    "views": {
+      "label": "Show the rota as",
+      "day": "Day",
+      "week": "Week",
+      "fortnight": "2 weeks",
+      "dates": "Dates…",
+      "from": "From",
+      "to": "To",
+      "show": "Show"
+    },
     "range": {
       "title": "Rota overview",
       "noProperty": "Add a property first to plan a rota.",
       "fortnightTitle": "Two weeks: {from} – {to}",
       "monthTitle": "Month: {from} – {to}",
+      "customTitle": "{from} – {to}",
+      "clipped": "Showing the first 31 days",
       "description": "A read-only overview. Open a day to make changes in the week view.",
       "backToWeek": "Week view",
       "previous": "Earlier",
