@@ -2,8 +2,10 @@
 -- set-up tables (settings, rooms, treatments, who does which treatment, consent and
 -- consultation form versions), role limits, anon has nothing, nobody writes the tables
 -- directly, isolation between organisations.
--- Plan: docs/superpowers/plans/2026-12-15-spa-wellness-v0.md (Task 1: S1–S4).
--- Self-rolling-back. success → "SPA TESTS PASSED (4/4)". Development database only.
+-- Task 2 (S5–S12): booking, clash, shift and leave checks, status history, imported
+-- overlaps, a removed therapist, the consent record and department scope.
+-- Plan: docs/superpowers/plans/2026-12-15-spa-wellness-v0.md.
+-- Self-rolling-back. success → "SPA TESTS PASSED (12/12)". Development database only.
 do $t$
 declare
   -- uo: owner; um: manager; ut: team member in Spa (therapist); uk: team member in Kitchen;
@@ -13,16 +15,20 @@ declare
   sfx text := substr(md5(random()::text), 1, 8);
   org_a uuid; org_b uuid; loc uuid; loc2 uuid; loc_b uuid; dep_spa uuid; dep_kit uuid;
   mm uuid; mt uuid; mk uuid;
-  room1 uuid; tr1 uuid; tr2 uuid; f1 uuid; f2 uuid;
+  room1 uuid; room2 uuid; tr1 uuid; tr2 uuid; tr3 uuid; f1 uuid; f2 uuid;
+  ux uuid := gen_random_uuid(); mx uuid; a1 uuid; a2 uuid; a3 uuid; i1 uuid; i2 uuid; fut uuid; past uuid;
+  c_t text; c_k text;
   n int; ok boolean; npass int := 0; s text; v_state text;
   c_o text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_m text := json_build_object('sub', um, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_b text := json_build_object('sub', ub, 'role', 'authenticated', 'aal', 'aal1')::text;
 begin
+  c_t := json_build_object('sub', ut, 'role', 'authenticated', 'aal', 'aal1')::text;
+  c_k := json_build_object('sub', uk, 'role', 'authenticated', 'aal', 'aal1')::text;
   insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
   select x, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
          'spa-' || substr(x::text, 1, 8) || '-' || sfx || '@example.test', now(), now(), now()
-  from unnest(array[uo, um, ut, uk, ub]) as x;
+  from unnest(array[uo, um, ut, uk, ub, ux]) as x;
   insert into public.access_grants (email) select email from auth.users where email like '%' || sfx || '%' on conflict do nothing;
 
   perform set_config('request.jwt.claims', c_o, true);
@@ -47,13 +53,14 @@ begin
   insert into public.departments (organisation_id, location_id, name, kind)
   values (org_a, loc, 'Kitchen', 'kitchen') returning id into dep_kit;
   insert into public.memberships (organisation_id, user_id, role_id)
-  select org_a, x.u, r.id from (values (um, 'manager'), (ut, 'team_member'), (uk, 'team_member')) x(u, k)
+  select org_a, x.u, r.id from (values (um, 'manager'), (ut, 'team_member'), (uk, 'team_member'), (ux, 'team_member')) x(u, k)
   join public.roles r on r.organisation_id = org_a and r.key = x.k;
   select id into mm from public.memberships where organisation_id = org_a and user_id = um;
   select id into mt from public.memberships where organisation_id = org_a and user_id = ut;
   select id into mk from public.memberships where organisation_id = org_a and user_id = uk;
+  select id into mx from public.memberships where organisation_id = org_a and user_id = ux;
   insert into public.employee_assignments (organisation_id, membership_id, location_id, department_id)
-  values (org_a, mt, loc, dep_spa), (org_a, mk, loc, dep_kit);
+  values (org_a, mt, loc, dep_spa), (org_a, mk, loc, dep_kit), (org_a, mx, loc, dep_spa);
 
   -- S1 The module and its four keys; default grants; spa.consult goes to nobody
   if not exists (select 1 from public.modules where key = 'spa' and status = 'available' and department_scoped) then
@@ -182,6 +189,191 @@ begin
   if s is not null then raise exception 'SPA TEST FAILED: S4 anon can run %', s; end if;
   npass := npass + 1;
 
-  raise exception 'SPA TESTS PASSED (%/4)', npass;
+  -- Set-up for the diary: a second room, a treatment without consultation, the therapist's
+  -- published shift on Monday 03/06/2030 (09:00–17:00 London), approved leave on Tuesday,
+  -- a draft shift on Wednesday.
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  room2 := public.spa_save_room(org_a, null, loc, 'Treatment room 2', 'treatment', false);
+  tr3 := public.spa_save_treatment(org_a, null, loc, 'Manicure', 30, false, null, false);
+  perform public.spa_set_therapist_treatments(org_a, mt, array[tr1, tr3]);
+  perform public.spa_set_therapist_treatments(org_a, mx, array[tr1]);
+  reset role;
+  insert into public.shifts (organisation_id, location_id, department_id, membership_id, starts_at, ends_at, status)
+  values (org_a, loc, dep_spa, mt, '2030-06-03 09:00+01', '2030-06-03 17:00+01', 'published'),
+         (org_a, loc, dep_spa, mt, '2030-06-05 09:00+01', '2030-06-05 17:00+01', 'draft');
+  -- new shifts are always drafts; publish Monday's as the rota suites do
+  update public.shifts set status = 'published' where membership_id = mt and starts_at = '2030-06-03 09:00+01';
+  if not exists (select 1 from public.shifts where membership_id = mt and status = 'published') then
+    raise exception 'SPA TEST FAILED: fixture shift is not published';
+  end if;
+  insert into public.leave_types (organisation_id, name, needs_approval) values (org_a, 'Spa test leave', false)
+  returning id into tr2;
+  perform set_config('request.jwt.claims', c_t, true);  -- the therapist's own request
+  insert into public.leave_requests (organisation_id, membership_id, leave_type_id, starts_on, ends_on, status)
+  values (org_a, mt, tr2, '2030-06-04', '2030-06-04', 'approved');
+  if not exists (select 1 from public.leave_requests where membership_id = mt and status = 'approved') then
+    raise exception 'SPA TEST FAILED: fixture leave is not approved';
+  end if;
+
+  -- S5 A spa team member books; the end time comes from the treatment; one created event
+  perform set_config('request.jwt.claims', c_t, true);
+  set local role authenticated;
+  a1 := public.spa_book(org_a, loc, tr1, mt, room1, '2030-06-03 10:00+01', 'Jane Guest', '214');
+  reset role;
+  if (select ends_at from public.spa_appointments where id = a1) <> '2030-06-03 11:00+01'::timestamptz
+     or (select department_id from public.spa_appointments where id = a1) is distinct from dep_spa then
+    raise exception 'SPA TEST FAILED: S5 end time or department wrong';
+  end if;
+  select count(*) into n from public.spa_appointment_events where appointment_id = a1 and kind = 'created';
+  if n <> 1 then raise exception 'SPA TEST FAILED: S5 created events %', n; end if;
+  npass := npass + 1;
+
+  -- S6 Manual clashes are refused; back-to-back is fine
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  ok := false;
+  begin
+    perform public.spa_book(org_a, loc, tr1, mx, room1, '2030-06-03 10:30+01', 'Room clash', null);
+  exception when exclusion_violation then
+    get stacked diagnostics s = message_text; ok := s = 'That clashes with another booking.';
+  end;
+  if not ok then raise exception 'SPA TEST FAILED: S6 room clash accepted'; end if;
+  ok := false;
+  begin
+    perform public.spa_book(org_a, loc, tr3, mt, room2, '2030-06-03 10:30+01', 'Therapist clash', null);
+  exception when exclusion_violation then ok := true;
+  end;
+  if not ok then raise exception 'SPA TEST FAILED: S6 therapist clash accepted'; end if;
+  a2 := public.spa_book(org_a, loc, tr1, mt, room1, '2030-06-03 11:00+01', 'Back to back', null);
+  reset role;
+  npass := npass + 1;
+
+  -- S7 Outside a published shift, or on approved leave, is refused; a draft shift does not count
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  ok := false;
+  begin
+    perform public.spa_book(org_a, loc, tr1, mt, room2, '2030-06-03 18:00+01', 'Late', null);
+  exception when invalid_parameter_value then
+    get stacked diagnostics s = message_text; ok := s = 'Outside their shift.';
+  end;
+  if not ok then raise exception 'SPA TEST FAILED: S7 outside shift accepted'; end if;
+  ok := false;
+  begin
+    perform public.spa_book(org_a, loc, tr1, mt, room2, '2030-06-04 10:00+01', 'On leave', null);
+  exception when invalid_parameter_value then
+    get stacked diagnostics s = message_text; ok := s = 'They are on leave that day.';
+  end;
+  if not ok then raise exception 'SPA TEST FAILED: S7 leave day accepted'; end if;
+  a3 := public.spa_book(org_a, loc, tr1, mt, room2, '2030-06-05 18:00+01', 'Draft shift day', null);
+  reset role;
+  npass := npass + 1;
+
+  -- S8 Status changes are recorded; finished appointments stay finished; a cancelled slot frees up
+  perform set_config('request.jwt.claims', c_t, true);
+  set local role authenticated;
+  perform public.spa_set_status(org_a, a1, 'checked_in');
+  perform public.spa_set_status(org_a, a1, 'completed');
+  ok := false;
+  begin
+    perform public.spa_set_status(org_a, a1, 'booked');
+  exception when invalid_parameter_value then ok := true;
+  end;
+  if not ok then raise exception 'SPA TEST FAILED: S8 completed appointment reopened'; end if;
+  perform public.spa_set_status(org_a, a2, 'cancelled');
+  perform public.spa_book(org_a, loc, tr1, mt, room1, '2030-06-03 11:00+01', 'Into the freed slot', null);
+  reset role;
+  select count(*) into n from public.spa_appointment_events where appointment_id = a1 and kind = 'status';
+  if n <> 2 then raise exception 'SPA TEST FAILED: S8 status events %', n; end if;
+  npass := npass + 1;
+
+  -- S9 Imported overlaps are stored and marked; cancelling one clears the other
+  i1 := private.spa_store_appointment(org_a, loc, tr1, null, room1, '2030-06-03 14:00+01', '2030-06-03 15:00+01',
+                                      null, null, 'integration', null);
+  i2 := private.spa_store_appointment(org_a, loc, tr1, null, room1, '2030-06-03 14:30+01', '2030-06-03 15:30+01',
+                                      null, null, 'integration', null);
+  if not (select bool_and(clash) from public.spa_appointments where id in (i1, i2)) then
+    raise exception 'SPA TEST FAILED: S9 imported overlap not marked';
+  end if;
+  perform private.spa_apply_status(i1, 'cancelled', null);
+  if (select clash from public.spa_appointments where id = i2) then
+    raise exception 'SPA TEST FAILED: S9 clash not cleared';
+  end if;
+  npass := npass + 1;
+
+  -- S10 A removed therapist: future bookings lose the therapist and are marked; the past stays
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  fut := public.spa_book(org_a, loc, tr1, mx, room2, '2030-06-06 10:00+01', 'Future guest', null);
+  past := public.spa_book(org_a, loc, tr1, mx, room2, '2020-06-06 10:00+01', 'Past guest', null);
+  reset role;
+  delete from public.memberships where id = mx;
+  if (select therapist_id is not null or not clash from public.spa_appointments where id = fut) then
+    raise exception 'SPA TEST FAILED: S10 future booking not marked';
+  end if;
+  if (select clash from public.spa_appointments where id = past)
+     or not exists (select 1 from public.spa_appointment_events where appointment_id = past) then
+    raise exception 'SPA TEST FAILED: S10 past booking changed';
+  end if;
+  npass := npass + 1;
+
+  -- S11 Consent against the latest form version; append-only; consultation status only
+  perform set_config('request.jwt.claims', c_t, true);
+  set local role authenticated;
+  perform public.spa_record_consent(org_a, a3, true);
+  perform public.spa_record_consent(org_a, a3, false);
+  if (select string_agg(given::text || ':' || (form_version_id = f2)::text, ',' order by recorded_at, given desc)
+      from public.spa_consents where appointment_id = a3) is distinct from 'true:true,false:true' then
+    raise exception 'SPA TEST FAILED: S11 consent rows';
+  end if;
+  ok := false;
+  begin
+    update public.spa_consents set given = true where appointment_id = a3;
+  exception when insufficient_privilege then ok := true;
+  end;
+  if not ok then raise exception 'SPA TEST FAILED: S11 consent changed directly'; end if;
+  if public.spa_consult_status(org_a, a3) <> 'not_started' then
+    raise exception 'SPA TEST FAILED: S11 status for a consultation treatment';
+  end if;
+  a2 := public.spa_book(org_a, loc, tr3, mt, room1, '2030-06-03 16:00+01', 'Manicure guest', null);
+  if public.spa_consult_status(org_a, a2) <> 'not_needed' then
+    raise exception 'SPA TEST FAILED: S11 status for a treatment without consultation';
+  end if;
+  reset role;
+  npass := npass + 1;
+
+  -- S12 Department scope and isolation for the diary
+  perform set_config('request.jwt.claims', c_k, true);
+  set local role authenticated;
+  select count(*) into n from public.spa_appointments;
+  reset role;
+  if n <> 0 then raise exception 'SPA TEST FAILED: S12 kitchen member sees % appointments', n; end if;
+  perform set_config('request.jwt.claims', c_t, true);
+  set local role authenticated;
+  select count(*) into n from public.spa_appointments where organisation_id = org_a;
+  reset role;
+  if n = 0 then raise exception 'SPA TEST FAILED: S12 spa member sees nothing'; end if;
+  perform set_config('request.jwt.claims', c_b, true);
+  set local role authenticated;
+  select (select count(*) from public.spa_appointments where organisation_id = org_a)
+       + (select count(*) from public.spa_appointment_events where organisation_id = org_a)
+       + (select count(*) from public.spa_consents where organisation_id = org_a) into n;
+  ok := false;
+  begin
+    perform public.spa_set_status(org_a, a3, 'cancelled');
+  exception when insufficient_privilege then ok := true;
+  end;
+  reset role;
+  if n <> 0 or not ok then raise exception 'SPA TEST FAILED: S12 other business reaches the diary'; end if;
+  foreach s in array array['public.spa_appointments', 'public.spa_appointment_events', 'public.spa_consents'] loop
+    if has_table_privilege('anon', s, 'select') or has_table_privilege('authenticated', s, 'insert')
+       or has_table_privilege('authenticated', s, 'update') or has_table_privilege('authenticated', s, 'delete') then
+      raise exception 'SPA TEST FAILED: S12 grants on %', s;
+    end if;
+  end loop;
+  npass := npass + 1;
+
+  raise exception 'SPA TESTS PASSED (%/12)', npass;
 end
 $t$;
