@@ -65,6 +65,8 @@ export const PERMISSIONS = [
   "housekeeping.clean",
   "housekeeping.inspect",
   "housekeeping.manage",
+  "housekeeping.occupancy",
+  "housekeeping.lost_dispose",
   "fnb.prep",
   "fnb.prep_manage",
   "fnb.eighty_six",

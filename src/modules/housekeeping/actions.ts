@@ -335,13 +335,14 @@ export async function planRooms(_: ActionResult, fd: FormData) {
 
 export async function setOccupancy(_: ActionResult, fd: FormData) {
   return runAction(fd, { namespace: NS, module: MODULE }, async ({ ws, supabase }) => {
-    // housekeeping.manage, or anyone on the board when the property allows it: the
-    // database decides (hk_set_occupancy reads the property setting).
+    // housekeeping.manage or housekeeping.occupancy, or anyone on the board when the property
+    // allows it: the database decides (hk_set_occupancy reads the property setting).
     requireAny(ws.permissions, [
       "housekeeping.view",
       "housekeeping.clean",
       "housekeeping.inspect",
       "housekeeping.manage",
+      "housekeeping.occupancy",
     ]);
     const parsed = z
       .object({ roomId: z.uuid(), occupancy: z.enum(OCCUPANCIES) })

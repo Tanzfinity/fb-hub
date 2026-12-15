@@ -113,7 +113,7 @@ export default async function RoomPage({
   const inService = status.service === "in_service";
   const archived = room.archived_at !== null;
   const runOpen = run?.status === "in_progress";
-  const canOccupancy = manager || settings.occupancyByView;
+  const canOccupancy = manager || can(ws, "housekeeping.occupancy") || settings.occupancyByView;
   const describe = (kind: string, from: string | null, to: string | null) => {
     switch (kind) {
       case "occupancy":
