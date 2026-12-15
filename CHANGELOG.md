@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Rota Stage E: docs and review of the FINAL-rota work (15/12/2026, owner asked)
+
+- DESIGN_SYSTEM.md gets a "Rota board (FINAL-rota)" section: page head and More menu, department pills, grid, Guests expected row, weather pictures and credit, and the busy-days note.
+- ARCHITECTURE.md records the decision that the week rota follows the FINAL-rota board with nothing taken away.
+- Review of the whole rota board work against the plan's five review points: staff without manage rights get no Build week, Publish or busy-days note; managers' department pills show only the departments they plan; missing figures show "No data" and the busy-days note hides itself; 2 weeks, month, day and every grouping are still in More; shift boxes are real buttons (Enter and Space open the menu). One small point left for the owner: the busy-days staffing line can name a department that a department manager does not plan.
+- Docs only: no code, data or database change.
+
 ## App pages in the landing style (13–15/12/2026, owner approved stage by stage L1–L9)
 
 - The app follows the landing page (boards APP0–APP5 and G1): a blue-to-teal header band, white-to-sky page headers with today's date (and the property) above the title, clear-glass "next up" panels, and feature cards with "See more (n)".
