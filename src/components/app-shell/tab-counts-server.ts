@@ -24,14 +24,15 @@ const TabsInput = z.object({
 
 /**
  * Counts for the area tabs: the signed-in person's own open Action Centre items (RLS as the
- * user) per tab address. Null when they cannot be read, so no tab shows a wrong 0.
+ * user) per tab address. "invalid" for a bad request; null when they cannot be read, so no tab
+ * shows a wrong 0.
  */
 export async function computeTabCounts(
   orgSlug: string,
   hrefs: string[],
-): Promise<TabCountsResult | null> {
+): Promise<TabCountsResult | "invalid" | null> {
   const parsed = TabsInput.safeParse({ orgSlug, hrefs });
-  if (!parsed.success) return null;
+  if (!parsed.success) return "invalid";
   const ws = await getWorkspace(parsed.data.orgSlug);
   const base = `/app/${ws.organisation.slug}`;
   // "Requests": the person's own leave requests still open (a light count, RLS as the user).

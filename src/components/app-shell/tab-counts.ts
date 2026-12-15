@@ -4,6 +4,15 @@ import { DEADLINE_KINDS } from "@/core/action-centre";
 export type TabCountsResult = { counts: Record<string, number>; late: string[] };
 
 /**
+ * The tab-counts answer's HTTP status: 200 with counts, 400 for a bad request ("invalid"), 503 when
+ * the counts could not be read (for example a database timeout), so the logs show the real cause.
+ */
+export function tabCountsStatus(result: TabCountsResult | "invalid" | null): number {
+  if (result === "invalid") return 400;
+  return result ? 200 : 503;
+}
+
+/**
  * Counts for the area tabs (owner, 12/12/2026): the person's open Action Centre items, each
  * given to the tab whose page it links to (the longest matching address). Snoozed items and
  * items outside the tabs are left out. Tabs with nothing are not in the result.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lateTabs, tabCounts } from "./tab-counts";
+import { lateTabs, tabCounts, tabCountsStatus } from "./tab-counts";
 
 const now = Date.parse("2026-12-12T12:00:00Z");
 const item = (link: string, snoozed_until: string | null = null) => ({ link, snoozed_until });
@@ -70,5 +70,22 @@ describe("lateTabs (Option A, owner 12/12/2026)", () => {
         now,
       ),
     ).toEqual([]);
+  });
+});
+
+describe("tabCountsStatus (owner, 15/12/2026)", () => {
+  it("answers 200 with counts, 400 for a bad request and 503 when the database could not be read", () => {
+    expect(tabCountsStatus({ counts: {}, late: [] })).toBe(200);
+    expect(tabCountsStatus("invalid")).toBe(400);
+    expect(tabCountsStatus(null)).toBe(503);
+  });
+
+  it("the route uses it, and the loader tells a bad request apart from a failed read", async () => {
+    const { readFileSync } = await import("node:fs");
+    const route = readFileSync("src/app/app/[orgSlug]/tab-counts/route.ts", "utf8");
+    expect(route).toContain("status: tabCountsStatus(result)");
+    expect(route).toMatch(/result && result !== "invalid" \? result : null/);
+    const loader = readFileSync("src/components/app-shell/tab-counts-server.ts", "utf8");
+    expect(loader).toMatch(/if \(!parsed\.success\) return "invalid";/);
   });
 });
