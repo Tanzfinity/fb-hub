@@ -292,3 +292,31 @@ describe("View picker and free date range (owner, 15/12/2026)", () => {
     expect(r.range.customTitle).toBe("{from} – {to}");
   });
 });
+
+describe("Drag shifts on the Day view (owner, 15/12/2026)", () => {
+  const dayView = read("src/modules/rota/components/day-view.tsx");
+  const timeline = read("src/modules/rota/components/day-timeline.tsx");
+  it("only managers get the drag timeline, with the lock and their departments", () => {
+    expect(page).toMatch(/drag=\{\s*manager\s*\?/);
+    expect(page).toMatch(/drag=\{[\s\S]{0,400}locked: calendar\.locked/);
+    expect(page).toMatch(/drag=\{[\s\S]{0,400}allDepartments: data\.scope\.all/);
+    expect(dayView).toContain("<DayTimeline");
+    expect(dayView).toContain("canDrag(");
+  });
+  it("saves through the same review as the week grid, never directly", () => {
+    expect(timeline).toContain('"use client"');
+    expect(timeline).toContain("<ReviewDialog");
+    expect(timeline).toContain("toUpdateOp(");
+    expect(timeline).not.toMatch(/from "\.\.\/board-actions"/);
+  });
+  it("a bar is still a link to the shift page, and Escape cancels a drag", () => {
+    expect(timeline).toContain("<Link");
+    expect(timeline).toContain('"Escape"');
+  });
+  it("has the drag messages", () => {
+    const d = (messages.rota as unknown as Record<string, Record<string, string>>).dayDrag;
+    expect(Object.keys(d)).toEqual(
+      expect.arrayContaining(["unsaved", "review", "discard", "hint", "moveTo"]),
+    );
+  });
+});

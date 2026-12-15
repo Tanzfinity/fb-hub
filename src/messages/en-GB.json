@@ -3663,6 +3663,13 @@
       "time": "Hour",
       "shortBy": "{n} short"
     },
+    "dayDrag": {
+      "hint": "Drag a shift to change its times, or onto another person's row to give it to them. Select a shift to open it.",
+      "unsaved": "{count, plural, one {# unsaved change} other {# unsaved changes}}",
+      "review": "Review and save",
+      "discard": "Discard",
+      "moveTo": "to {name}"
+    },
     "views": {
       "label": "Show the rota as",
       "day": "Day",

@@ -884,6 +884,22 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
             sortHref={(x) => link({ dsort: x })}
             bands={manager ? data.bands : []}
             warnings={manager ? shiftWarnings : {}}
+            drag={
+              manager
+                ? {
+                    orgSlug: slug,
+                    locationId: current.id,
+                    week: monday,
+                    locked: calendar.locked,
+                    plannable: data.plannable.map((p) => p.id),
+                    allDepartments: data.scope.all,
+                    days: days.map((d) => ({
+                      date: d,
+                      label: `${tw(String(dow(d)))} ${formatDate(d).slice(0, 5)}`,
+                    })),
+                  }
+                : undefined
+            }
             agenda={
               <DayAgenda
                 day={selectedDay}

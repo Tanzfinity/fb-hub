@@ -9,6 +9,8 @@ import { cn } from "@/lib/utils";
 import type { RotaShift } from "../data";
 import { DAY_SORTS, dayRows, type DayRow, type DaySort } from "../day-rows";
 import type { YoungBand } from "../young-workers";
+import { canDrag } from "../day-drag";
+import { DayTimeline, DragBar } from "./day-timeline";
 
 const local = (iso: string) => isoToLondonLocal(iso);
 const hhmm = (iso: string) => local(iso).slice(11, 16);
@@ -49,6 +51,7 @@ export async function DayView({
   warnings = {},
   rowAction,
   agenda,
+  drag,
 }: {
   day: string;
   shifts: RotaShift[];
@@ -75,6 +78,16 @@ export async function DayView({
   rowAction?: (row: DayRow, track: { from: number; to: number }) => ReactNode;
   /** The phone layout (DayAgenda), shown below the md breakpoint instead of the timeline. */
   agenda?: ReactNode;
+  /** Managers: drag shifts to new times or people (owner, 15/12/2026). Needs shiftHref. */
+  drag?: {
+    orgSlug: string;
+    locationId: string;
+    week: string;
+    locked: boolean;
+    plannable: (string | null)[];
+    allDepartments: boolean;
+    days: { date: string; label: string }[];
+  };
 }) {
   const t = await getTranslations("rota.view");
   const dept = new Map(departments.map((d) => [d.id, d]));
@@ -128,6 +141,30 @@ export async function DayView({
       </>
     );
     const title = [time, label, ...warn].join("\n");
+    const scope = drag
+      ? {
+          locked: drag.locked,
+          plannable: new Set(drag.plannable),
+          allDepartments: drag.allDepartments,
+        }
+      : null;
+    if (shiftHref && scope && canDrag(s, scope)) {
+      const l = ((a - from * 60) / span) * 100;
+      return (
+        <DragBar
+          key={s.id}
+          shift={s}
+          left={l}
+          width={((b - from * 60) / span) * 100 - l}
+          span={span}
+          href={shiftHref(s.id)}
+          className={className}
+          title={title}
+        >
+          {content}
+        </DragBar>
+      );
+    }
     return shiftHref ? (
       <Link
         key={s.id}
@@ -207,93 +244,97 @@ export async function DayView({
             {t("nobody")}
           </p>
         ) : (
-          <div className={cn("overflow-x-auto", agenda && "max-md:hidden")}>
-            <div className="min-w-[900px]">
-              {/* Hour scale */}
-              <div className="relative ml-[290px] h-6 text-[11px]" aria-hidden>
-                {hours.slice(0, -1).map((h) => (
-                  <span
-                    key={h}
-                    className="text-muted-foreground absolute -translate-x-1/2 tabular-nums"
-                    style={{ left: pct(h * 60) }}
-                  >
-                    {String(h % 24).padStart(2, "0")}
-                  </span>
-                ))}
-              </div>
-              <ul className="flex flex-col gap-1.5" aria-label={t("dayTitle")}>
-                {rows.map((r) => {
-                  const first = r.shifts[0];
-                  const d = first.department_id ? dept.get(first.department_id) : undefined;
-                  const who = r.membershipId ? r.name || t("someone") : t("open");
-                  const picker = !r.membershipId && assign ? assign(first) : null;
-                  const action = r.membershipId && rowAction ? rowAction(r, { from, to }) : null;
-                  return (
-                    <li
-                      key={r.membershipId ?? first.id}
-                      className="border-border/60 flex items-stretch gap-2 border-b pb-1.5 last:border-b-0"
+          <TimelineWrap drag={drag} names={names} agenda={!!agenda}>
+            <div className={cn("overflow-x-auto", agenda && "max-md:hidden")}>
+              <div className="min-w-[900px]">
+                {/* Hour scale */}
+                <div className="relative ml-[290px] h-6 text-[11px]" aria-hidden>
+                  {hours.slice(0, -1).map((h) => (
+                    <span
+                      key={h}
+                      className="text-muted-foreground absolute -translate-x-1/2 tabular-nums"
+                      style={{ left: pct(h * 60) }}
                     >
-                      <div className="flex w-[282px] shrink-0 items-start gap-2">
-                        <span
-                          className={cn(
-                            deptClass(d?.colour),
-                            "dept-tint dept-edge border-border mt-1 w-16 shrink-0 truncate rounded border px-1 py-0.5 text-center text-[11px]",
-                          )}
-                          title={d?.name ?? t("noDepartment")}
-                        >
-                          {d?.name ?? "—"}
-                        </span>
-                        <span className="flex w-24 shrink-0 flex-col text-xs leading-5 tabular-nums">
-                          {r.shifts.map((s) => (
-                            <span key={s.id}>
-                              {hhmm(s.starts_at)}–{hhmm(s.ends_at)}
-                            </span>
-                          ))}
-                        </span>
-                        <span className="flex min-w-0 flex-1 flex-col gap-1">
+                      {String(h % 24).padStart(2, "0")}
+                    </span>
+                  ))}
+                </div>
+                <ul className="flex flex-col gap-1.5" aria-label={t("dayTitle")}>
+                  {rows.map((r) => {
+                    const first = r.shifts[0];
+                    const d = first.department_id ? dept.get(first.department_id) : undefined;
+                    const who = r.membershipId ? r.name || t("someone") : t("open");
+                    const picker = !r.membershipId && assign ? assign(first) : null;
+                    const action = r.membershipId && rowAction ? rowAction(r, { from, to }) : null;
+                    return (
+                      <li
+                        key={r.membershipId ?? first.id}
+                        className="border-border/60 flex items-stretch gap-2 border-b pb-1.5 last:border-b-0"
+                      >
+                        <div className="flex w-[282px] shrink-0 items-start gap-2">
                           <span
                             className={cn(
-                              "truncate text-sm leading-6",
-                              r.membershipId ? "font-medium" : "text-muted-foreground italic",
+                              deptClass(d?.colour),
+                              "dept-tint dept-edge border-border mt-1 w-16 shrink-0 truncate rounded border px-1 py-0.5 text-center text-[11px]",
                             )}
+                            title={d?.name ?? t("noDepartment")}
                           >
-                            {who}
+                            {d?.name ?? "—"}
                           </span>
-                          {r.split || r.young ? (
-                            <span className="flex flex-wrap gap-1">
-                              {r.split ? <Badge tone="accent">{t("split")}</Badge> : null}
-                              {r.young ? (
-                                <Badge tone="warning">
-                                  {r.young === "u16" ? t("under16") : t("under18")}
-                                </Badge>
-                              ) : null}
+                          <span className="flex w-24 shrink-0 flex-col text-xs leading-5 tabular-nums">
+                            {r.shifts.map((s) => (
+                              <span key={s.id}>
+                                {hhmm(s.starts_at)}–{hhmm(s.ends_at)}
+                              </span>
+                            ))}
+                          </span>
+                          <span className="flex min-w-0 flex-1 flex-col gap-1">
+                            <span
+                              className={cn(
+                                "truncate text-sm leading-6",
+                                r.membershipId ? "font-medium" : "text-muted-foreground italic",
+                              )}
+                            >
+                              {who}
                             </span>
-                          ) : null}
-                          {picker}
-                        </span>
-                      </div>
-                      <div
-                        className="bg-surface-muted/50 relative min-h-10 flex-1 rounded-md"
-                        aria-label={who}
-                        role="group"
-                      >
-                        {hours.map((h) => (
-                          <span
-                            key={h}
-                            className="bg-border absolute inset-y-0 w-px"
-                            style={{ left: pct(h * 60) }}
-                            aria-hidden
-                          />
-                        ))}
-                        {action}
-                        {r.shifts.map((s, i) => [i > 0 ? gap(r.shifts[i - 1], s) : null, bar(s)])}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
+                            {r.split || r.young ? (
+                              <span className="flex flex-wrap gap-1">
+                                {r.split ? <Badge tone="accent">{t("split")}</Badge> : null}
+                                {r.young ? (
+                                  <Badge tone="warning">
+                                    {r.young === "u16" ? t("under16") : t("under18")}
+                                  </Badge>
+                                ) : null}
+                              </span>
+                            ) : null}
+                            {picker}
+                          </span>
+                        </div>
+                        <div
+                          className="bg-surface-muted/50 relative min-h-10 flex-1 rounded-md"
+                          aria-label={who}
+                          role="group"
+                          data-day-track=""
+                          data-member={r.membershipId ?? ""}
+                        >
+                          {hours.map((h) => (
+                            <span
+                              key={h}
+                              className="bg-border absolute inset-y-0 w-px"
+                              style={{ left: pct(h * 60) }}
+                              aria-hidden
+                            />
+                          ))}
+                          {action}
+                          {r.shifts.map((s, i) => [i > 0 ? gap(r.shifts[i - 1], s) : null, bar(s)])}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
             </div>
-          </div>
+          </TimelineWrap>
         )}
         {onLeave.length ? (
           <p className="flex flex-wrap items-center gap-2 text-sm">
@@ -317,5 +358,38 @@ export async function DayView({
         ) : null}
       </CardContent>
     </Card>
+  );
+}
+
+/** The drag timeline for managers; everyone else sees the timeline as it was. */
+function TimelineWrap({
+  drag,
+  names,
+  agenda,
+  children,
+}: {
+  drag?: {
+    orgSlug: string;
+    locationId: string;
+    week: string;
+    days: { date: string; label: string }[];
+  };
+  names: Map<string, string>;
+  agenda: boolean;
+  children: ReactNode;
+}) {
+  if (!drag) return <>{children}</>;
+  return (
+    <div className={cn("flex flex-col gap-3", agenda && "max-md:hidden")}>
+      <DayTimeline
+        orgSlug={drag.orgSlug}
+        locationId={drag.locationId}
+        week={drag.week}
+        names={[...names]}
+        days={drag.days}
+      >
+        {children}
+      </DayTimeline>
+    </div>
   );
 }
