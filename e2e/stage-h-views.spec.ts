@@ -183,8 +183,11 @@ test("Rota views: colours, department filter, day view and printing", async ({ b
   });
 
   await test.step("the day view shows who is working that day", async () => {
-    await openMore(page);
-    await page.getByRole("link", { name: "Day", exact: true }).click();
+    // The view picker beside the week line (Day, Week, 2 weeks, Dates).
+    await page
+      .getByRole("group", { name: "Show the rota as" })
+      .getByRole("link", { name: "Day", exact: true })
+      .click();
     await page.waitForURL(/view=day/);
     await page.getByRole("link", { name: /^Mon \d/ }).click();
     const list = page.getByRole("list", { name: "Who's working" });

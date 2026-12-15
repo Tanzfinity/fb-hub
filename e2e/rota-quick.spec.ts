@@ -257,6 +257,11 @@ test("Rota board: drafts, drag to move or copy, save, publish and revert", async
     await expect(page.locator('thead th[title*="Forecast 80 covers"]')).toHaveCount(1);
     await openMore(page);
     await page.getByRole("button", { name: "Lock week" }).click();
+    // The lock shows as a small "Locked" button beside the week line; it opens the full notice.
+    await page
+      .locator("summary")
+      .filter({ hasText: /^Locked$/ })
+      .click();
     await expect(
       page.getByText("This week is locked, so it cannot be changed.", { exact: false }),
     ).toBeVisible();

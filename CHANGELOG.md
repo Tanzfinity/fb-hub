@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Rota: clean head, view picker and Day drag (15/12/2026, owner approved plan)
+
+- Busy days, check warnings, Practice and Locked are small buttons beside the week line instead of full-width notes; each opens its full text.
+- A view picker beside the week line: Day, Week, 2 weeks and Dates… (a From/To range of up to 31 days on the read-only range page). Month stays in More; Day, Week and 2 weeks moved out of More.
+- Day view (desktop, managers): drag a shift to change its times in 15-minute steps, or onto another person's row to give it to them. Changes wait in a save bar and are saved through the usual review dialog with its checks. Escape cancels a drag; Discard clears all moves.
+- e2e specs `rota-quick` and `stage-h-views` follow the new Locked button and view picker.
+- No database change.
+
 ## Rota Stage E: docs and review of the FINAL-rota work (15/12/2026, owner asked)
 
 - DESIGN_SYSTEM.md gets a "Rota board (FINAL-rota)" section: page head and More menu, department pills, grid, Guests expected row, weather pictures and credit, and the busy-days note.
