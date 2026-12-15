@@ -8,11 +8,12 @@ import {
   History,
   Settings2,
   Timer,
+  FlaskConical,
   TriangleAlert,
   Users,
 } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Alert, Badge } from "@/components/ui/feedback";
+import { Alert } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -64,7 +65,8 @@ import { workedHours } from "@/modules/rota/working-time";
 import type { RotaWarning } from "@/modules/rota/young-workers";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { dayWeather } from "@/core/weather";
-import { PmsDayLine, PmsPracticeNote } from "@/modules/pms/components/pms-day-line";
+import { PmsDayLine } from "@/modules/pms/components/pms-day-line";
+import { NoticeButton } from "@/modules/rota/components/notice-button";
 import { getFigures, type PmsDailyFigures } from "@/modules/pms/queries";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -747,13 +749,30 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
       href={(dept) => link({ dept })}
     />
   );
-  const warningBadge =
+  // Notices as small buttons beside the week line (owner, 15/12/2026).
+  const tpms = await getTranslations("pms.dayLine");
+  const practice = pmsRows.some((r) => r.source === "practice");
+  const warningNotice =
     manager && data.warnings.length ? (
-      <Badge tone="danger" title={t("warningsBody")}>
-        <TriangleAlert className="size-3.5" aria-hidden />
-        {t("warningsTitle", { count: data.warnings.length })}
-      </Badge>
+      <NoticeButton
+        icon={TriangleAlert}
+        label={tbs("notices.warnings", { count: data.warnings.length })}
+        tone="danger"
+      >
+        <p className="text-sm font-semibold">
+          {t("warningsTitle", { count: data.warnings.length })}
+        </p>
+        <p className="text-muted-foreground text-sm">{t("warningsBody")}</p>
+      </NoticeButton>
     ) : null;
+  const practiceNotice = practice ? (
+    <NoticeButton icon={FlaskConical} label={tbs("notices.practice")} tone="warning">
+      <p className="text-sm">{tpms("practiceNote")}</p>
+    </NoticeButton>
+  ) : null;
+  const busyLabel = busy
+    ? tbs("notices.busy", { days: busy.days.map((b) => tw(String(dow(b.date)))).join(", ") })
+    : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -770,8 +789,15 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
               </>
             }
             departments={pills}
+            notices={
+              warningNotice || practiceNotice ? (
+                <>
+                  {warningNotice}
+                  {practiceNotice}
+                </>
+              ) : undefined
+            }
           />
-          {warningBadge ? <div className="flex flex-wrap gap-2">{warningBadge}</div> : null}
           <DayStrip
             days={days}
             dayLabels={days.map((d) => `${tw(String(dow(d)))} ${formatDate(d).slice(0, 5)}`)}
@@ -900,9 +926,15 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
               moreLabel: tv("more"),
               departments: pills,
               busy: busyText,
+              busyLabel,
               busyDay: busy?.busiest,
-              badges: warningBadge,
-              notes: pmsRows.some((r) => r.source === "practice") ? <PmsPracticeNote /> : null,
+              notices:
+                warningNotice || practiceNotice ? (
+                  <>
+                    {warningNotice}
+                    {practiceNotice}
+                  </>
+                ) : null,
             }}
           />
         </>

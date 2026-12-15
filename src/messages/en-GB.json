@@ -3955,6 +3955,12 @@
         "staffing": "{department} has {people, plural, one {# person} other {# people}} on {day} evening.",
         "addShift": "Add a shift"
       },
+      "notices": {
+        "busy": "Busy: {days}",
+        "warnings": "{count, plural, one {# warning} other {# warnings}}",
+        "locked": "Locked",
+        "practice": "Practice"
+      },
       "guests": {
         "title": "Guests expected",
         "hint": "From bookings and your covers forecast. Events are marked ★.",

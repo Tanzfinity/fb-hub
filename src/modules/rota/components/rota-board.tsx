@@ -19,6 +19,7 @@ import {
   GraduationCap,
   LayoutGrid,
   LayoutTemplate,
+  CalendarClock,
   Lock,
   LockOpen,
   Maximize2,
@@ -57,6 +58,7 @@ import { ReviewDialog } from "./review-dialog";
 import { AddPersonMenu, PersonMenu } from "./person-menu";
 import { BuildDialog } from "./build-dialog";
 import { MoreMenu, MoreSection, moreItem } from "./more-menu";
+import { NoticeButton } from "./notice-button";
 import { headButton } from "./head-button";
 import { RotaHead } from "./rota-head";
 import { DayWeather } from "@/components/weather/day-weather";
@@ -201,10 +203,12 @@ export type RotaBoardProps = {
     more: React.ReactNode;
     moreLabel: string;
     departments: React.ReactNode;
-    badges?: React.ReactNode;
-    notes?: React.ReactNode;
-    /** "Busy days this week" text, from real figures; null hides the note. */
+    /** Small notice buttons from the page (Working Time warnings, practice figures). */
+    notices?: React.ReactNode;
+    /** "Busy days this week" text, from real figures; null hides the button. */
     busy?: string | null;
+    /** The busy button's short label, e.g. "Busy: Tue, Fri". */
+    busyLabel?: string | null;
     /** The busiest day: "Add a shift" in the note chooses it in the shift form. */
     busyDay?: string | null;
   };
@@ -1336,6 +1340,49 @@ export function RotaBoard(props: RotaBoardProps) {
   const barLink =
     "text-primary flex min-h-11 items-center gap-1.5 text-sm font-semibold hover:underline sm:min-h-9 [&_svg]:size-4";
 
+  // Notices as small buttons beside the week line (owner, 15/12/2026).
+  const busyNotice =
+    props.head?.busy && props.head.busyLabel ? (
+      <NoticeButton icon={CalendarClock} label={props.head.busyLabel} tone="warning">
+        <p className="text-sm">
+          <strong className="font-bold">{tb("busy.title")}</strong> {props.head.busy}
+        </p>
+        {editable ? (
+          <button
+            type="button"
+            onClick={() => {
+              if (props.head?.busyDay)
+                window.dispatchEvent(
+                  new CustomEvent(ADD_SHIFT_DAY, { detail: props.head.busyDay }),
+                );
+              openPanel("add-shift");
+              document.getElementById("add-shift")?.scrollIntoView({ block: "start" });
+            }}
+            className="text-warning flex min-h-11 items-center gap-1 self-start text-sm font-bold hover:underline sm:min-h-9"
+          >
+            {tb("busy.addShift")}
+            <span aria-hidden>→</span>
+          </button>
+        ) : null}
+      </NoticeButton>
+    ) : null;
+  const lockNotice =
+    manager && props.locked ? (
+      <NoticeButton icon={Lock} label={tb("notices.locked")} tone="danger">
+        <p role="status" className="text-sm">
+          {props.canLock ? tb("lock.noticeCanUnlock") : tb("lock.notice")}
+        </p>
+      </NoticeButton>
+    ) : null;
+  const headNotices =
+    busyNotice || lockNotice || props.head?.notices ? (
+      <>
+        {busyNotice}
+        {props.head?.notices}
+        {lockNotice}
+      </>
+    ) : null;
+
   return (
     <div className="flex flex-col gap-4">
       {props.head ? (
@@ -1357,57 +1404,8 @@ export function RotaBoard(props: RotaBoardProps) {
             </>
           }
           departments={props.head.departments}
+          notices={headNotices}
         />
-      ) : null}
-      {props.head?.busy ? (
-        <div
-          role="note"
-          className="border-warning/40 bg-warning-tint flex flex-col gap-3 rounded-xl border px-4 py-3 sm:flex-row sm:items-center print:hidden"
-        >
-          <span
-            aria-hidden
-            className="bg-warning text-background grid size-7 shrink-0 place-items-center rounded-md text-base font-bold"
-          >
-            !
-          </span>
-          <p className="text-foreground min-w-0 flex-1 text-sm">
-            <strong className="font-bold">{tb("busy.title")}</strong> {props.head.busy}
-          </p>
-          {editable ? (
-            <button
-              type="button"
-              onClick={() => {
-                if (props.head?.busyDay)
-                  window.dispatchEvent(
-                    new CustomEvent(ADD_SHIFT_DAY, { detail: props.head.busyDay }),
-                  );
-                openPanel("add-shift");
-                document.getElementById("add-shift")?.scrollIntoView({ block: "start" });
-              }}
-              className="text-warning flex min-h-11 shrink-0 items-center gap-1 text-sm font-bold hover:underline sm:min-h-0"
-            >
-              {tb("busy.addShift")}
-              <span aria-hidden>→</span>
-            </button>
-          ) : null}
-        </div>
-      ) : null}
-      {props.head?.badges || (manager && props.locked) ? (
-        <div className="flex flex-wrap items-center gap-2 print:hidden">
-          {props.head?.badges}
-          {manager && props.locked ? (
-            <Badge tone="danger">
-              <Lock className="size-3" aria-hidden />
-              {tb("lock.locked")}
-            </Badge>
-          ) : null}
-        </div>
-      ) : null}
-      {props.head?.notes}
-      {manager && props.locked ? (
-        <p role="status" className="text-muted-foreground text-sm">
-          {props.canLock ? tb("lock.noticeCanUnlock") : tb("lock.notice")}
-        </p>
       ) : null}
       {/* The key prints with the board; on screen it is in the tools bar. */}
       <div className="hidden flex-wrap items-center gap-x-4 gap-y-1 text-xs print:flex" aria-hidden>

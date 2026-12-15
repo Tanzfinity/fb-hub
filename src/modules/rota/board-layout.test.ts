@@ -216,6 +216,35 @@ describe("Windy days (owner, 12/12/2026)", () => {
   });
 });
 
+describe("Notices as small buttons (owner, 15/12/2026)", () => {
+  it("has no full-width busy-days note any more", () => {
+    expect(board).not.toContain("bg-warning-tint flex flex-col gap-3 rounded-xl");
+  });
+  it("puts the notices beside the week line in the head", () => {
+    expect(head).toMatch(/notices\?: React\.ReactNode/);
+    expect(board).toMatch(/notices=\{/);
+  });
+  it("shows busy days as a short button that keeps Add a shift inside it", () => {
+    expect(board).toMatch(/<NoticeButton[\s\S]{0,200}busyLabel/);
+    expect(page).toMatch(/busyLabel[,:]/);
+    expect(messages.rota.board.notices.busy).toBe("Busy: {days}");
+  });
+  it("makes the warnings, lock and practice notes buttons too", () => {
+    expect(page).toMatch(/<NoticeButton[\s\S]{0,200}notices\.warnings/);
+    expect(board).toMatch(/<NoticeButton[\s\S]{0,200}notices\.locked/);
+    expect(page).toMatch(/<NoticeButton[\s\S]{0,200}notices\.practice/);
+    expect(page).not.toContain("<PmsPracticeNote />");
+  });
+  it("always labels practice figures, for staff too", () => {
+    expect(page).toMatch(/const practice =\s*pmsRows\.some\(\(r\) => r\.source === "practice"\)/);
+  });
+  it("gives the day view the same notices", () => {
+    const dayHead = page.slice(page.indexOf('{view === "day" ? ('), page.indexOf("<DayStrip"));
+    expect(dayHead).toContain("notices={");
+    expect(dayHead).not.toContain("warningBadge ? <div");
+  });
+});
+
 describe("Busy days this week (owner, 12/12/2026)", () => {
   const picker = read("src/modules/rota/components/person-day-picker.tsx");
   it("is worked out for rota managers only", () => {
