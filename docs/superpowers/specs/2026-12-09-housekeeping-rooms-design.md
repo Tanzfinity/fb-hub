@@ -6,9 +6,9 @@ _Date: 09/12/2026 · Status: **draft for the owner's review; nothing is built** 
 
 Domain 03 of the Master Assessment (§4) is "Absent" today [V]: no rooms, room status, housekeeping workflow, linen or lost property exist in the schema or the app. The assessment's direction is to build room status on the existing engines (checklists, tasks, rota) and take the room list from the PMS later, with "room readiness and priority by arrival" as the first useful intelligence [V, assessment §4].
 
-v0 gives a housekeeping team one place to see every room's state for today, clean and inspect rooms with the checklists they already use, report faults to maintenance, track linen par levels and log lost property, without a PMS. It must work for a 12-room inn typed in by hand and leave a clean path to a PMS room list (RezLynx is already connected for daily figures, [V] `pms_daily_figures`).
+v0 gives a housekeeping team one place to see every room's state for today, clean and inspect rooms with the checklists they already use, report faults to maintenance and log lost property, without a PMS (linen tracking comes later, owner 15/12/2026). It must work for a 12-room inn typed in by hand and leave a clean path to a PMS room list (RezLynx is already connected for daily figures, [V] `pms_daily_figures`).
 
-**Not in v0:** guest-facing anything, room allocation or reservations (the PMS owns those), minibar or billing, laundry vendor integration, automatic assignment or AI scheduling, and training of any kind (permanent scope rule).
+**Not in v0:** linen tracking (a later step, owner 15/12/2026), guest-facing anything, room allocation or reservations (the PMS owns those), minibar or billing, laundry vendor integration, automatic assignment or AI scheduling, and training of any kind (permanent scope rule).
 
 ## 2. What exists to reuse [V]
 
@@ -33,8 +33,8 @@ All tables: `organisation_id`, RLS on with explicit grants, set-based `private.r
 | `hk_rooms` | One row per room | `location_id`, `room_type_id`, `number` (text, unique per property), `floor`, `zone` (text), `department_id` (housekeeping department, nullable), `external_ref` (PMS room id, nullable, unique per connection), `archived_at` |
 | `hk_room_status` | Current state, one row per room (updated only through functions) | `room_id` PK, `occupancy` (`vacant`, `occupied`, `due_out`, `departed`, `arriving`; manual in v0, PMS later), `cleanliness` (`dirty`, `in_progress`, `clean`, `inspected`), `service` (`in_service`, `out_of_order`, `out_of_service`), `priority` (0–3), `assigned_to` (membership), `note`, `updated_by`, `updated_at` |
 | `hk_room_events` | Append-only history of every change (who, what, from → to, when); feeds reports and the event spine | `room_id`, `kind`, `from_value`, `to_value`, `checklist_run_id`, `mt_job_id`, `actor_id`, `at` |
+| `hk_settings` | One row per property (owner 15/12/2026) | `location_id` PK, `inspect_every_clean` (boolean, default true), `checkin_time` (time, default 15:00, Europe/London), `lost_keep_days` (int, default 90) |
 | `hk_lost_items` | Lost property log | `location_id`, `room_id` (nullable), `found_at`, `found_by`, `description`, `category`, `storage_location`, `status` (`held`, `claimed`, `returned`, `disposed`, `handed_to_police`), `owner_name`, `owner_contact` (personal data, §6), `returned_at`, `disposed_at`, `dispose_after` (date) |
-| `hk_linen_counts` (optional) | Only if stock items cannot express "in rooms / in laundry / in store"; v0 prefers plain stock items and stocktakes | — |
 
 Why a separate status row and an event log, rather than updating `hk_rooms`: the board reads one small row per room; the history stays immutable (CLAUDE.md: records are append-only where they are evidence) and is what the event spine and reports consume [A].
 
@@ -58,8 +58,8 @@ departed / due out ──► dirty ──(start: checklist run opens)──► i
 - **Supervisor:** assigns rooms (drag or multi-select), sees progress against arrivals (`pms_daily_figures.arrivals_rooms` today, or the manual arrivals flag), inspects with the inspection checklist; a failed inspection item sends the room back to `dirty` with a note.
 - **Fault:** "Report a fault" from a room creates `mt_jobs` (`source_type = 'housekeeping'`, a new allowed value) with the room in the title and location detail; ticking "Room can't be sold" sets `out_of_order`. When the job is marked fixed the room returns to `dirty`.
 - **Action Centre (new kinds, `housekeeping` module):** `room_not_ready` (an arriving room not inspected or clean by the property's check-in time), `room_out_of_order` (longer than 24 h), `lost_item_due` (past `dispose_after`, still held). Added the same way as the qualification kinds (copy the latest `action_items_for`, add parts, keep `action_centre_test` and `action_sweep_test` passing; coordinate with A2's performance work first).
-- **Linen:** stock items in a "Linen" category at the property, counted in stocktakes; an optional "linen used" quick action on the board records a waste-style movement per clean (v0.1, not v0).
-- **Lost property:** log found items from a room or public area; a search by date, room and description; status changes recorded; disposal date defaults from a per-property setting (e.g. 90 days) [A: retention is the owner's choice].
+- **Linen:** not in v0 (owner 15/12/2026). Later: stock items in a "Linen" category at the property, counted in stocktakes, and a "linen used" quick action per clean.
+- **Lost property:** log found items from a room or public area; a search by date, room and description; status changes recorded; disposal date defaults to 90 days after the find, changeable per property in `hk_settings` (owner 15/12/2026). Only people with `housekeeping.lost_dispose` can mark an item disposed, and must give a reason.
 
 ## 5. Permissions (new keys; migration + `src/core/permissions.ts` + messages label)
 
@@ -68,7 +68,9 @@ departed / due out ──► dirty ──(start: checklist run opens)──► i
 | `housekeeping.view` | everyone in the Housekeeping department, front office, managers | See the board for their properties |
 | `housekeeping.clean` | room attendants | Start and finish cleans of rooms assigned to them or unassigned; report faults; log lost items |
 | `housekeeping.inspect` | supervisors, head housekeeper | Inspect, send back, assign rooms |
-| `housekeeping.manage` | head housekeeper, managers | Rooms, room types, templates, out-of-order, lost-property disposal and returns |
+| `housekeeping.manage` | head housekeeper, managers | Rooms, room types, templates, settings, out-of-order, lost-property returns |
+| `housekeeping.occupancy` | reception (front office), housekeeping managers, Owner, Admin, General Manager, Manager, Duty Manager | Set a room's occupancy by hand (owner 15/12/2026) |
+| `housekeeping.lost_dispose` | Owner, Admin, General Manager, `housekeeping.manage` holders | Mark lost property disposed, with a reason (owner 15/12/2026) |
 
 All status changes go through `SECURITY DEFINER` functions (`hk_start_clean`, `hk_finish_clean`, `hk_inspect`, `hk_set_service`, `hk_assign`) that check the caller with `has_permission()` and the department scope, write the status row and append the event in one transaction, and take a client id for safe retries (as `st_*` and `mt_*` do). No direct writes to `hk_room_status` or `hk_room_events`.
 
@@ -93,13 +95,15 @@ Room readiness by arrival (counts of ready vs arriving rooms per hour), average 
 2. Board (phone and desktop), start/finish clean via checklists, inspection, assignment.
 3. Fault → maintenance link and out-of-order; Action Centre kinds.
 4. Lost property log with retention.
-5. Linen via stock categories; reports (cleans per day, times, out-of-order nights).
+5. Reports (cleans per day, times, out-of-order nights). Linen comes in a later step.
 6. PMS room list mapping (needs Guestline answers).
 
-## 10. Open questions for the owner
+## 10. Owner answers (15/12/2026)
 
-1. Is inspection mandatory for every clean, or per property / per room type?
-2. Check-in time per property for `room_not_ready` (a setting, default 15:00?).
-3. Lost property retention default (90 days?) and who may dispose.
-4. Should front office (reception department) be able to set occupancy manually in v0, or only housekeeping managers?
-5. Is linen tracking wanted in v0, or later?
+1. **Inspection:** a per-property setting, "Inspect every clean", on by default. When it is off, a finished clean makes the room ready straight away; a supervisor can still inspect when they choose.
+2. **Check-in time:** a per-property setting, default 15:00. An arriving room that is not ready (clean, or inspected when inspection is on) by then becomes a `room_not_ready` Action Centre item.
+3. **Lost property:** kept 90 days by default (changeable per property). Disposal needs the new permission `housekeeping.lost_dispose` (with a reason), given by default to Owner, Admin, General Manager and anyone with `housekeeping.manage`. The owner also wants an Operations Manager to be able to dispose; there is no Operations Manager role template today, so either one is added or a business grants the permission on its own role (open, see below).
+4. **Occupancy:** set by hand in v0 by reception (front office) and housekeeping managers, through a new permission `housekeeping.occupancy` (default: Owner, Admin, General Manager, Manager, Duty Manager and `housekeeping.manage` holders). The owner also wants a linked PMS to set occupancy automatically. Hooks for that stay in v0 (`hk_rooms.external_ref`, a sync function that writes `occupancy`); whether RezLynx can give a per-room list and status is still unknown and needs Guestline (§7) [A]. Until then the PMS gives today's arrival and departure counts only.
+5. **Linen:** later, not in v0.
+
+Still open: add an "Operations Manager" role template to the built-in roles, or not.
