@@ -180,4 +180,5 @@ From PROGRESS.md §7:
 
 - [ ] **Processor terms for health data.** Before any business switches spa consultations on, Taventra's data processing terms must say that it holds special category health data (consultation answers and decision notes) for the business, encrypted and reached only by people the business gives `spa.consult`. Get the DPA wording checked (owner; legal advice may cost money, so BUDGET.md first).
 - [ ] **Guest privacy notice.** Each business's own guest privacy notice must mention spa consultations, why they are kept and for how long. Point businesses to `docs/legal/spa-dpia-template.md`, which they complete and sign off before switching consultations on.
+- [ ] **Spa export and erase buttons.** The functions exist and are tested; the appointment page needs buttons for `spa.consult` holders (download the answers, clear them) before any business switches consultations on.
 - [ ] **Spa in the Oakmere demo needs a rebuild the owner asks for.** Builder step 35 (`private.demo_spa`) adds therapists, rooms, treatments and today's diary (consultations stay off, no health answers). The current demo was built before it.
