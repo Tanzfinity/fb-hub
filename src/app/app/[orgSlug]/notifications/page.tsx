@@ -9,7 +9,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspace } from "@/core/tenancy";
-import { formatDateTime } from "@/core/time";
+import { formatDateTime, formatLongDate } from "@/core/time";
 import { markAllNotificationsRead } from "./actions";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -35,6 +35,7 @@ export default async function NotificationsPage({
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <PageHeader
+        kicker={formatLongDate(new Date())}
         title={t("title")}
         description={t("unreadCount", { count: unread })}
         actions={

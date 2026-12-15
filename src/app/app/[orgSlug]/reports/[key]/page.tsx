@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import Link from "@/components/ui/link";
 import { getMfaLevel } from "@/core/mfa";
 import { getWorkspace } from "@/core/tenancy";
-import { isoToLondonLocal, londonToday } from "@/core/time";
+import { isoToLondonLocal, londonToday, formatLongDate } from "@/core/time";
 import type { ReportFormat } from "@/lib/report-file/model";
 import { ReportPeriod } from "@/modules/reporting/components/report-period";
 import { PropertyPicker, scopeQuery } from "@/modules/reporting/components/property-picker";
@@ -57,7 +57,7 @@ export default async function ReportScreen({
         : `/account/security?next=${next}`;
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader title={name} />
+        <PageHeader kicker={formatLongDate(new Date())} title={name} />
         <div
           role="note"
           className="border-warning/30 bg-warning/9 flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3"
@@ -104,7 +104,7 @@ export default async function ReportScreen({
         <span aria-hidden> › </span>
         {th(`groups.${def.group}`)}
       </nav>
-      <PageHeader title={report.title} />
+      <PageHeader kicker={formatLongDate(new Date())} title={report.title} />
       <div className="bg-surface flex flex-wrap items-center gap-2 rounded-2xl p-3 shadow-(--shadow-card) print:hidden">
         {def.usesPeriod ? (
           <ReportPeriod

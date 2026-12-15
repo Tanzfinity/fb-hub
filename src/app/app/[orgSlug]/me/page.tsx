@@ -15,6 +15,7 @@ import { PushToggle } from "@/components/push/push-toggle";
 import { LegalLinksCard } from "@/components/legal/legal-links-card";
 import { getWorkspace } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
+import { formatLongDate } from "@/core/time";
 import { MyRecord } from "./my-record";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -99,6 +100,9 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
               {initials}
             </span>
             <div className="min-w-0">
+              <p className="text-accent-text text-xs font-bold tracking-[0.12em] uppercase">
+                {formatLongDate(new Date())}
+              </p>
               <h1
                 title={name}
                 className="truncate text-[26px] leading-tight font-semibold tracking-[-0.025em] sm:text-[30px]"

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { formatLongDate } from "@/core/time";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { BedDouble } from "lucide-react";
@@ -61,7 +62,7 @@ export default async function AssignRoomsPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={current.name}
+        kicker={`${formatLongDate(new Date())} · ${current.name}`}
         title={t("assign.title")}
         description={t("assign.description")}
       />

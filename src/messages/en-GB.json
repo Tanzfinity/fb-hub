@@ -2225,6 +2225,7 @@
     "loadFailed": "Some of this page couldn't be loaded just now, so it may be incomplete. Refresh the page to try again."
   },
   "briefings": {
+    "panelKicker": "To confirm",
     "title": "Daily briefings",
     "descriptionManager": "Tell your team what matters for today's shift. See who has read it.",
     "descriptionStaff": "What your managers want you to know before your shift.",

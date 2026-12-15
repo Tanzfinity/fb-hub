@@ -8,7 +8,7 @@ import { Alert, EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { displayName, listPeople } from "@/core/people";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
-import { formatDateTime } from "@/core/time";
+import { formatDateTime, formatLongDate } from "@/core/time";
 import { logRowTone } from "@/modules/assistant/log-row";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -51,7 +51,7 @@ export default async function AssistantLogPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("title")} description={t("hint")} />
+      <PageHeader kicker={formatLongDate(new Date())} title={t("title")} description={t("hint")} />
       <AssistantTabs ws={ws} />
       {error ? <Alert tone="danger">{t("loadError")}</Alert> : null}
       {error ? null : rows.length === 0 ? (

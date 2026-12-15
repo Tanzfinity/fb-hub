@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { getMfaLevel } from "@/core/mfa";
 import { getWorkspace } from "@/core/tenancy";
-import { formatDate, isoToLondonLocal, londonToday } from "@/core/time";
+import { formatDate, isoToLondonLocal, londonToday, formatLongDate } from "@/core/time";
 import { HubCard } from "@/modules/reporting/components/hub-card";
 import { PropertyPicker, scopeQuery } from "@/modules/reporting/components/property-picker";
 import { ReportPeriod } from "@/modules/reporting/components/report-period";
@@ -69,7 +69,8 @@ export default async function ReportsHubPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={`${ws.organisation.name} · ${scope.propertyLabel} · ${t("range", { from: formatDate(scope.from), to: formatDate(scope.to) })}`}
+        kicker={`${formatLongDate(new Date())} · ${scope.propertyLabel}`}
+        eyebrow={t("range", { from: formatDate(scope.from), to: formatDate(scope.to) })}
         title={t("title")}
         description={t("description")}
       />

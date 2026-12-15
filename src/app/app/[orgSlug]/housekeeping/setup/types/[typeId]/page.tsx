@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { formatLongDate } from "@/core/time";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
@@ -43,6 +44,7 @@ export default async function EditRoomTypePage({
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <PageHeader
+        kicker={formatLongDate(new Date())}
         back={{ href: `/app/${slug}/housekeeping/setup`, label: t("title") }}
         title={type.name}
         description={archived ? t("archived") : t("editType")}

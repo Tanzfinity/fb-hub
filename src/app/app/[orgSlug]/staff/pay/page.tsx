@@ -14,7 +14,7 @@ import { formatPence } from "@/core/money";
 import { listTeam } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { formatDate, londonToday } from "@/core/time";
+import { formatDate, londonToday, formatLongDate } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import { TableScroll } from "@/components/ui/table-scroll";
 import {
@@ -56,6 +56,7 @@ export default async function PayPage({
   const header = (
     <>
       <PageHeader
+        kicker={formatLongDate(new Date())}
         eyebrow={t("payPage.eyebrow")}
         title={t("payPage.title")}
         description={t("payPage.description")}

@@ -5,13 +5,16 @@ import { CheckCircle2, Megaphone, PenLine } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Button } from "@/components/ui/button";
 import { HeroCard } from "@/components/ui/hero-card";
+import { GlassPanel } from "@/components/ui/glass-panel";
+import { GlassRow, GlassRows } from "@/components/ui/glass-row";
+import { SeeMoreLink } from "@/components/ui/see-more-link";
 import { ListRow, ListRows } from "@/components/ui/list-row";
 import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { allLoaded, firstToRead, unreadBriefings } from "@/core/hero-figures";
-import { addDays, formatDate, londonToday } from "@/core/time";
+import { addDays, formatDate, londonToday, formatLongDate } from "@/core/time";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("briefings");
@@ -68,10 +71,45 @@ export default async function BriefingsPage({ params }: PageProps<"/app/[orgSlug
   const first = firstToRead(toRead, today);
   // Without my confirmations, "To read" and "Read" would be guesses: the rows show neither.
   const readKnown = !mineRes.error;
+  // "To read": the first three briefings waiting for the person's confirmation (the same rule as
+  // the hero). Shown only when both reads loaded, so it never claims "nothing to read" by mistake.
+  const shown = toRead.slice(0, 3);
+  const panel = heroShown ? (
+    <GlassPanel
+      kicker={t("panelKicker")}
+      title={t("hero.title")}
+      count={toRead.length}
+      footer={<SeeMoreLink href="#briefings" total={toRead.length} shown={shown.length} />}
+    >
+      {shown.length === 0 ? (
+        <p className="text-sm">{t("hero.none")}</p>
+      ) : (
+        <GlassRows>
+          {shown.map((b) => (
+            <GlassRow
+              key={b.id}
+              href={`${base}/${b.id}`}
+              icon={Megaphone}
+              title={b.title}
+              meta={[
+                formatDate(b.briefing_date),
+                b.location_id ? site.get(b.location_id) : t("everyProperty"),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              status={{ label: t("unread"), tone: "warning" }}
+            />
+          ))}
+        </GlassRows>
+      )}
+    </GlassPanel>
+  ) : undefined;
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
+        kicker={formatLongDate(new Date())}
+        visual={panel}
         title={t("title")}
         description={publisher ? t("descriptionManager") : t("descriptionStaff")}
         actions={

@@ -11,7 +11,7 @@ import { Alert } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
-import { addDays, formatDate, isoToLondonLocal, londonToday } from "@/core/time";
+import { addDays, formatDate, isoToLondonLocal, londonToday, formatLongDate } from "@/core/time";
 import { percent, resolvePeriod, type Period, type Report } from "@/modules/reporting/report";
 import { DailyChart } from "@/modules/reporting/components/daily-chart";
 import { ReportPeriod } from "@/modules/reporting/components/report-period";
@@ -318,7 +318,7 @@ export default async function ReportsSummaryPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={ws.organisation.name}
+        kicker={formatLongDate(new Date())}
         title={t("title")}
         description={t("description")}
         actions={

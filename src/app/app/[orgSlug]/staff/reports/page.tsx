@@ -23,6 +23,7 @@ import {
   isoToLondonLocal,
   londonLocalToIso,
   londonToday,
+  formatLongDate,
 } from "@/core/time";
 import { leaveYear } from "@/modules/rota/planning";
 import { loadHolidayBalances } from "@/modules/rota/entitlement-data";
@@ -245,7 +246,12 @@ export default async function WorkforceReportsPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow={t("eyebrow")} title={t("title")} description={t("description")} />
+      <PageHeader
+        kicker={formatLongDate(new Date())}
+        eyebrow={t("eyebrow")}
+        title={t("title")}
+        description={t("description")}
+      />
       <WorkforceTabs ws={ws} />
 
       <form

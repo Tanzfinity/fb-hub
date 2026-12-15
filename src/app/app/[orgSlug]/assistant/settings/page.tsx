@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { formatLongDate } from "@/core/time";
 import { getTranslations } from "next-intl/server";
 import { BookOpen, Sparkles } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
@@ -48,7 +49,7 @@ export default async function AssistantSettingsPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("title")} description={t("hint")} />
+      <PageHeader kicker={formatLongDate(new Date())} title={t("title")} description={t("hint")} />
       <AssistantTabs ws={ws} />
 
       <Card>

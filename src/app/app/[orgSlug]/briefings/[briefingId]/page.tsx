@@ -17,7 +17,7 @@ import { createClient } from "@/lib/supabase/server";
 import { displayName, listPeople } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { formatDate, formatDateTime } from "@/core/time";
+import { formatDate, formatDateTime, formatLongDate } from "@/core/time";
 import { gates } from "../../_dashboard/gates";
 import { archiveBriefing } from "@/modules/briefings/actions";
 import { BriefingAck } from "@/modules/briefings/components/briefing-ack";
@@ -71,6 +71,7 @@ export default async function BriefingPage({
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <PageHeader
+        kicker={formatLongDate(new Date())}
         back={{ href: `/app/${slug}/briefings`, label: t("title") }}
         eyebrow={[
           formatDate(b.briefing_date),

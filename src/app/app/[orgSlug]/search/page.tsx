@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { formatLongDate } from "@/core/time";
 import { getTranslations } from "next-intl/server";
 import { BookOpen, ClipboardCheck, Search, SquareCheckBig, UserRound } from "lucide-react";
 import { ListRow, ListRows } from "@/components/ui/list-row";
@@ -123,7 +124,7 @@ export default async function SearchPage({
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-      <PageHeader title={t("title")} />
+      <PageHeader kicker={formatLongDate(new Date())} title={t("title")} />
       <form role="search">
         <SearchField
           id="search-page-input"

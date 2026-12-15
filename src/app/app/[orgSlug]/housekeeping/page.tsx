@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { formatLongDate } from "@/core/time";
 import { getTranslations } from "next-intl/server";
 import { BedDouble, Settings2 } from "lucide-react";
 import Link from "@/components/ui/link";
@@ -59,7 +60,7 @@ export default async function HousekeepingBoardPage({
   if (!current) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader eyebrow={ws.organisation.name} title={t("title")} />
+        <PageHeader kicker={formatLongDate(new Date())} title={t("title")} />
         <EmptyState icon={BedDouble} title={t("noProperty")} />
       </div>
     );
@@ -86,7 +87,7 @@ export default async function HousekeepingBoardPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={current.name}
+        kicker={`${formatLongDate(new Date())} · ${current.name}`}
         title={t("title")}
         description={t("summary", { ready: counts.ready, total: rooms.length })}
         actions={
