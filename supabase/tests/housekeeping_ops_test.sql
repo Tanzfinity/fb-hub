@@ -1,14 +1,15 @@
 -- Taventra Hub · Housekeeping v0 finish tests (15/12/2026): the occupancy and lost-property
 -- disposal permissions (O1–O3); faults reported to Maintenance, out of order until the repair is
--- done (O4–O9).
+-- done (O4–O9); the lost property log, its keeping period, disposal and owner details (O10–O14).
 -- Plan: docs/superpowers/plans/2026-12-15-housekeeping-v0-finish.md.
--- Self-rolling-back. success → "HOUSEKEEPING OPS TESTS PASSED (9/9)". Development database only.
+-- Self-rolling-back. success → "HOUSEKEEPING OPS TESTS PASSED (14/14)". Development database only.
 do $t$
 declare
   -- uo: owner; ur: front desk with a custom role (view + occupancy only); uv: custom role with
   -- view only; ua: room attendant (team member in Housekeeping); ub: owner of another business
   uo uuid := gen_random_uuid(); ur uuid := gen_random_uuid(); uv uuid := gen_random_uuid();
   ub uuid := gen_random_uuid(); ua uuid := gen_random_uuid(); ma uuid;
+  loc2 uuid; i1 uuid; i2 uuid; i3 uuid; cid2 uuid := gen_random_uuid();
   r102 uuid; r103 uuid; j1 uuid; j2 uuid; j3 uuid; j4 uuid; j5 uuid; st record;
   sfx text := substr(md5(random()::text), 1, 8);
   org_a uuid; org_b uuid; loc uuid; loc_b uuid; hk uuid; rt uuid; r101 uuid; r_b uuid;
@@ -44,6 +45,7 @@ begin
 
   insert into public.departments (organisation_id, location_id, name, kind)
   values (org_a, loc, 'Housekeeping', 'housekeeping') returning id into hk;
+  insert into public.locations (organisation_id, name) values (org_a, 'Inn A Annexe') returning id into loc2;
   insert into public.roles (organisation_id, key, name) values (org_a, 'front_desk_' || sfx, 'Front desk')
   returning id into role_r;
   insert into public.roles (organisation_id, key, name) values (org_a, 'viewer_' || sfx, 'Room viewer')
@@ -275,6 +277,161 @@ begin
   end if;
   npass := npass + 1;
 
-  raise exception 'HOUSEKEEPING OPS TESTS PASSED (%/9)', npass;
+  -- O10 A room attendant logs a found item: held, kept until the London date found + the
+  -- property's keeping period; a retry returns the same item; not at a property they cannot reach
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  perform public.hk_save_settings(org_a, loc, true, false, '15:00'::time, 30);
+  reset role;
+  if (select lost_keep_days from public.hk_settings where location_id = loc) <> 30 then
+    raise exception 'HOUSEKEEPING OPS TEST FAILED: O10 keeping period not saved';
+  end if;
+  perform set_config('request.jwt.claims', c_a, true);
+  set local role authenticated;
+  -- 23:30 UTC on 30/06 is 00:30 on 01/07 in London (summer time)
+  i1 := public.hk_log_lost_item(org_a, loc, r101, ' Black umbrella ', 'other', 'Back office shelf 2',
+                                '2026-06-30 23:30:00+00', cid2);
+  i2 := public.hk_log_lost_item(org_a, loc, r101, 'Black umbrella', 'other', null, '2026-06-30 23:30:00+00', cid2);
+  reset role;
+  select * into st from public.hk_lost_items where id = i1;
+  if st.status <> 'held' or st.dispose_after <> date '2026-07-31' or st.description <> 'Black umbrella'
+     or st.room_id <> r101 or st.location_id <> loc or st.found_by <> ua or st.storage_location <> 'Back office shelf 2' then
+    raise exception 'HOUSEKEEPING OPS TEST FAILED: O10 item row wrong (%, %)', st.status, st.dispose_after;
+  end if;
+  if i2 is distinct from i1 or (select count(*) from public.hk_lost_items where organisation_id = org_a) <> 1 then
+    raise exception 'HOUSEKEEPING OPS TEST FAILED: O10 a retry logged another item';
+  end if;
+  perform set_config('request.jwt.claims', c_a, true);
+  set local role authenticated;
+  ok := false;
+  begin perform public.hk_log_lost_item(org_a, loc2, null, 'Phone charger', 'electronics', null, now(), null);
+  exception when insufficient_privilege then ok := true; end;
+  reset role;
+  if not ok then raise exception 'HOUSEKEEPING OPS TEST FAILED: O10 logged at a property out of reach'; end if;
+  npass := npass + 1;
+
+  -- O11 Disposal needs a reason and housekeeping.lost_dispose; closed is final; the other
+  -- outcomes need housekeeping.manage
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  ok := false;
+  begin perform public.hk_set_lost_status(org_a, i1, 'disposed', null);
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'Give a reason for disposing of this item.'; end;
+  reset role;
+  if not ok then raise exception 'HOUSEKEEPING OPS TEST FAILED: O11 disposed without a reason'; end if;
+  perform set_config('request.jwt.claims', c_a, true);
+  set local role authenticated;
+  ok := false;
+  begin perform public.hk_set_lost_status(org_a, i1, 'disposed', 'Kept past the date');
+  exception when insufficient_privilege then ok := true; end;
+  reset role;
+  if not ok then raise exception 'HOUSEKEEPING OPS TEST FAILED: O11 disposed without the permission'; end if;
+  perform set_config('request.jwt.claims', c_a, true);
+  set local role authenticated;
+  ok := false;
+  begin perform public.hk_set_lost_status(org_a, i1, 'returned', 'Guest collected');
+  exception when insufficient_privilege then ok := true; end;
+  reset role;
+  if not ok then raise exception 'HOUSEKEEPING OPS TEST FAILED: O11 returned without manage'; end if;
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  perform public.hk_set_lost_status(org_a, i1, 'disposed', 'Kept past the date');
+  reset role;
+  select * into st from public.hk_lost_items where id = i1;
+  if st.status <> 'disposed' or st.closed_at is null or st.closed_by <> uo or st.close_note <> 'Kept past the date' then
+    raise exception 'HOUSEKEEPING OPS TEST FAILED: O11 disposal not recorded';
+  end if;
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  ok := false;
+  begin perform public.hk_set_lost_status(org_a, i1, 'held', null);
+  exception when sqlstate 'P0001' then ok := sqlerrm = 'This item is closed.'; end;
+  reset role;
+  if not ok then raise exception 'HOUSEKEEPING OPS TEST FAILED: O11 a closed item reopened'; end if;
+  perform set_config('request.jwt.claims', c_a, true);
+  set local role authenticated;
+  i2 := public.hk_log_lost_item(org_a, loc, null, 'Gold ring', 'jewellery', 'Safe', now(), null);
+  reset role;
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  perform public.hk_set_lost_status(org_a, i2, 'claimed', null);
+  reset role;
+  if (select status from public.hk_lost_items where id = i2) <> 'claimed'
+     or (select closed_at from public.hk_lost_items where id = i2) is not null then
+    raise exception 'HOUSEKEEPING OPS TEST FAILED: O11 claimed is not open';
+  end if;
+  npass := npass + 1;
+
+  -- O12 Owner details: managers set and read them; view-only members cannot read them; no grant
+  -- on the private table
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  perform public.hk_set_lost_owner(org_a, i2, 'Jane Guest', '07700 900123');
+  select count(*) into n from public.hk_lost_owner(org_a, i2) o
+  where o.owner_name = 'Jane Guest' and o.owner_contact = '07700 900123';
+  reset role;
+  if n <> 1 then raise exception 'HOUSEKEEPING OPS TEST FAILED: O12 manager cannot read owner details'; end if;
+  perform set_config('request.jwt.claims', c_v, true);
+  set local role authenticated;
+  ok := false;
+  begin perform public.hk_lost_owner(org_a, i2);
+  exception when insufficient_privilege then ok := true; end;
+  reset role;
+  if not ok then raise exception 'HOUSEKEEPING OPS TEST FAILED: O12 view-only read owner details'; end if;
+  perform set_config('request.jwt.claims', c_a, true);
+  set local role authenticated;
+  ok := false;
+  begin perform public.hk_set_lost_owner(org_a, i2, 'Someone', null);
+  exception when insufficient_privilege then ok := true; end;
+  reset role;
+  if not ok then raise exception 'HOUSEKEEPING OPS TEST FAILED: O12 a cleaner set owner details'; end if;
+  if has_table_privilege('authenticated', 'private.hk_lost_owners', 'select')
+     or has_any_column_privilege('authenticated', 'private.hk_lost_owners', 'select') then
+    raise exception 'HOUSEKEEPING OPS TEST FAILED: O12 owner table readable';
+  end if;
+  npass := npass + 1;
+
+  -- O13 Owner details are deleted 90 days after the item closed; others are kept
+  perform set_config('request.jwt.claims', c_a, true);
+  set local role authenticated;
+  i3 := public.hk_log_lost_item(org_a, loc, null, 'Blue scarf', 'clothing', null, now(), null);
+  reset role;
+  insert into private.hk_lost_owners (item_id, organisation_id, owner_name) values (i1, org_a, 'Old owner'), (i3, org_a, 'Recent owner');
+  update public.hk_lost_items set closed_at = now() - interval '91 days', status = 'returned' where id = i1;
+  update public.hk_lost_items set closed_at = now() - interval '10 days', status = 'returned' where id = i3;
+  perform private.hk_lost_owner_purge();
+  if exists (select 1 from private.hk_lost_owners where item_id = i1)
+     or not exists (select 1 from private.hk_lost_owners where item_id = i3)
+     or not exists (select 1 from private.hk_lost_owners where item_id = i2) then
+    raise exception 'HOUSEKEEPING OPS TEST FAILED: O13 purge removed the wrong owner details';
+  end if;
+  if not exists (select 1 from cron.job where jobname = 'hk-lost-owner-purge' and schedule = '29 4 * * *') then
+    raise exception 'HOUSEKEEPING OPS TEST FAILED: O13 purge job not scheduled';
+  end if;
+  npass := npass + 1;
+
+  -- O14 Items are readable by housekeeping users at the property, not by other businesses or
+  -- anonymous visitors; nobody writes the table directly
+  perform set_config('request.jwt.claims', c_v, true);
+  set local role authenticated;
+  select count(*) into n from public.hk_lost_items where organisation_id = org_a;
+  reset role;
+  if n <> 3 then raise exception 'HOUSEKEEPING OPS TEST FAILED: O14 view-only sees % of 3 items', n; end if;
+  perform set_config('request.jwt.claims', c_b, true);
+  set local role authenticated;
+  select count(*) into n from public.hk_lost_items where organisation_id = org_a;
+  reset role;
+  if n <> 0 then raise exception 'HOUSEKEEPING OPS TEST FAILED: O14 another business sees items'; end if;
+  if has_table_privilege('anon', 'public.hk_lost_items', 'select,insert,update,delete')
+     or has_table_privilege('authenticated', 'public.hk_lost_items', 'insert')
+     or has_table_privilege('authenticated', 'public.hk_lost_items', 'update')
+     or has_table_privilege('authenticated', 'public.hk_lost_items', 'delete')
+     or has_any_column_privilege('authenticated', 'public.hk_lost_items', 'insert')
+     or has_any_column_privilege('authenticated', 'public.hk_lost_items', 'update') then
+    raise exception 'HOUSEKEEPING OPS TEST FAILED: O14 direct access to the items table';
+  end if;
+  npass := npass + 1;
+
+  raise exception 'HOUSEKEEPING OPS TESTS PASSED (%/14)', npass;
 end;
 $t$;
