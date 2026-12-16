@@ -82,6 +82,8 @@ test("spa booking, clash, consent and the DPIA notice", async ({ page }) => {
     await page.goto(`${base}/treatments`);
     await page.getByLabel("Name", { exact: true }).last().fill("Back massage");
     await page.getByLabel("Minutes", { exact: true }).last().fill("30");
+    // The consultation section (and its DPIA notice) shows only for treatments that need one.
+    await page.getByLabel("Needs a health consultation before treatment").last().check();
     await page.getByRole("button", { name: "Add treatment" }).click();
     await expect(page.getByText("Back massage").first()).toBeVisible();
     const links = page
