@@ -354,9 +354,10 @@ export async function reviewRotaChanges(input: z.input<typeof schema>): Promise<
   const parsed = schema.safeParse(input);
   if (!parsed.success) return { status: "error", message: "", at: Date.now() };
   const d = parsed.data;
-  // The first look only reads: refreshing the page would re-render the whole workspace in
-  // the same response and keep the dialog on "Checking the rota…".
-  return runAction({ orgSlug: d.orgSlug }, { ...MANAGE, revalidate: d.save }, async (ctx) => {
+  // No page refresh in the response: it would re-render the whole workspace before the
+  // dialog could answer ("Checking the rota…", then a slow save). The board refreshes
+  // itself in the background once the save has answered (rota-board.tsx).
+  return runAction({ orgSlug: d.orgSlug }, { ...MANAGE, revalidate: false }, async (ctx) => {
     const { ws, supabase, t } = ctx;
     const org = ws.organisation.id;
     const { issues, publishedTouched, before, canOverride } = await buildReview(ctx, d);
@@ -439,8 +440,8 @@ export async function publishRotaWeek(input: z.input<typeof weekSchema>): Promis
   const parsed = weekSchema.safeParse(input);
   if (!parsed.success) return { status: "error", message: "", at: Date.now() };
   const d = parsed.data;
-  // Only the confirmed publish writes; the first look only reads (see reviewRotaChanges).
-  return runAction({ orgSlug: d.orgSlug }, { ...MANAGE, revalidate: d.confirmed }, async (ctx) => {
+  // No page refresh in the response (see reviewRotaChanges); the board refreshes after.
+  return runAction({ orgSlug: d.orgSlug }, { ...MANAGE, revalidate: false }, async (ctx) => {
     const { ws, supabase, t } = ctx;
     const org = ws.organisation.id;
     const [{ issues: all, canOverride }, prior] = await Promise.all([

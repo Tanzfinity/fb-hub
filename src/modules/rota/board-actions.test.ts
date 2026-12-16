@@ -77,3 +77,19 @@ describe("rota checks that only read", () => {
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 });
+
+describe("rota saves", () => {
+  // The board refreshes itself in the background after a save (router.refresh), so the
+  // save's own response must not also carry a re-render of the whole workspace.
+  it("Save changes does not refresh the page in its own response", async () => {
+    const r = await reviewRotaChanges({ ...base, changes: [dayOff], save: true });
+    expect(r.status).toBe("success");
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("Publish does not refresh the page in its own response", async () => {
+    const r = await publishRotaWeek({ ...base, confirmed: true });
+    expect(r.status).toBe("success");
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+});

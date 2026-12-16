@@ -278,9 +278,15 @@ export function RotaBoard(props: RotaBoardProps) {
     () => people.map((p) => ({ membershipId: p.membershipId, name: p.name })),
     [people],
   );
-  // Managers edit the board unless the week is locked.
-  const editable = manager && !props.locked;
   const [ops, setOps] = useState<DraftOp[]>([]);
+  /**
+   * Set when a save has answered: how many draft changes it saved and the rota they were
+   * made on. The board keeps showing them, with editing paused, until the refreshed rota
+   * arrives, so nothing flickers back and nothing can be saved twice.
+   */
+  const [saved, setSaved] = useState<{ count: number; base: unknown } | null>(null);
+  // Managers edit the board unless the week is locked or a save is still refreshing.
+  const editable = manager && !props.locked && !saved;
   const [reviewing, setReviewing] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [building, setBuilding] = useState(false);
@@ -324,13 +330,19 @@ export function RotaBoard(props: RotaBoardProps) {
     baseRef.current = base;
   }, [base]);
 
+  // The refreshed rota has arrived: the saved changes are now part of it.
+  if (saved && saved.base !== base) {
+    setSaved(null);
+    setOps((o) => o.slice(saved.count));
+  }
+
   const draft = useMemo(() => applyDraft(base, ops), [base, ops]);
   const changes = useMemo(
     () => diffDraft(base, ops, props.locationId),
     [base, ops, props.locationId],
   );
   const summary = useMemo(() => summarise(base, changes), [base, changes]);
-  const dirty = changes.length > 0;
+  const dirty = changes.length > 0 && !saved;
   const push = useCallback((op: DraftOp) => setOps((o) => [...o, op]), []);
   // Deleting leave is saved at once (not a draft change), like recording it.
   const removeLeave = (leaveId: string) =>
@@ -339,7 +351,9 @@ export function RotaBoard(props: RotaBoardProps) {
       if (r.message) notice?.(r.message);
       if (r.status === "success") router.refresh();
     });
-  const undo = useCallback(() => setOps((o) => o.slice(0, -1)), []);
+  const undo = useCallback(() => {
+    if (!saved) setOps((o) => o.slice(0, -1));
+  }, [saved]);
 
   // Warn before leaving with unsaved changes; Ctrl/Cmd+Z undoes the last change.
   useEffect(() => {
@@ -2200,7 +2214,7 @@ export function RotaBoard(props: RotaBoardProps) {
           onClose={() => setReviewing(false)}
           onDone={(message) => {
             setReviewing(false);
-            setOps([]);
+            setSaved({ count: ops.length, base });
             if (message) notice?.(message);
             startRefresh(() => router.refresh());
           }}
