@@ -10,6 +10,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - Action Centre: consent not recorded and consultation not decided from 15 minutes before the start, clashes, and unmatched imported codes (`spa_consent_missing`, `spa_consult_undecided`, `spa_clash`, `spa_unmapped_code`); item text is the treatment and time, never the guest or an answer.
 - Spa report (counts and hours booked by therapist and room; no guest names, nothing from consultations); downloads logged as `spa`.
 - Showcase demo step 35 (`private.demo_spa`): two therapists, rooms, treatments, today's diary with a clash and imported bookings; consultations off, no health answers. Not rebuilt.
+- Applied to the live database 16/12/2026 with the owner's approval (migrations 20261216100000–100900, one at a time). Before `action_items_for` and `log_export` were replaced, their live definitions were checked line by line against the previous migration. Live suites: spa 20/20, spa consult 10/10, catalogue 8/8, table grants 3/3, cron spread 3/3; security advisors show only accepted kinds.
 - DPIA template for businesses: `docs/legal/spa-dpia-template.md`. Suites `spa_test.sql` (20/20) and `spa_consult_test.sql` (10/10) on the local harness; migrations 20261216100000–100900 are **not applied to the live database** yet.
 
 ## Spa & Wellness v0: mock-up and design (15/12/2026, owner asked)
