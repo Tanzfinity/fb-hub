@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+
+## Rota: the save check no longer stalls (16/12/2026, owner asked)
+- The first look in "Review and save" and "Publish" only reads, but it refreshed the whole workspace, so the server re-rendered the rota page and layout in the same reply and the dialog could stay on "Checking the rota…" for more than 10 seconds. These checks no longer refresh the page; saving and publishing still do. Test: `src/modules/rota/board-actions.test.ts`.
+- Reproduced with `e2e/rota-quick.spec.ts` against the live database (temporary platform admin for the e2e account, removed afterwards; test businesses deleted): before, the check never answered within 10 seconds; after, it answered in about 4 seconds. The same run then stopped at a later save, which still re-renders the whole rota page (over 10 seconds from this cloud session); not fixed here.
 ## Spa & Wellness v0: built (16/12/2026, plan approved 15/12/2026)
 - New optional module "Spa & Wellness" (`spa`) with its own header area: dashboard, diary (day and week, by therapist or room, clashes in red), appointment page, My spa day, Treatments and Set-up. Permissions `spa.view`, `spa.book`, `spa.manage`, and `spa.consult` (given to nobody by default).
 - Booking with clash, shift and leave checks; status history; consent record against the published form version (withdrawal is a new record).
