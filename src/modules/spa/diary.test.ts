@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { diaryColumns, isIdle, londonTime, slotTop, type DiaryAppointment } from "./diary";
+import {
+  chipIsCompact,
+  chipShowsTreatment,
+  diaryColumns,
+  isIdle,
+  londonTime,
+  slotTop,
+  type DiaryAppointment,
+} from "./diary";
 
 const appt = (over: Partial<DiaryAppointment>): DiaryAppointment => ({
   id: "a",
@@ -68,5 +76,27 @@ describe("diaryColumns", () => {
     );
     expect(cols.map((c) => c.id)).toEqual(["r1"]);
     expect(cols[0].appointments.map((a) => a.id)).toEqual(["early", "late"]);
+  });
+});
+
+describe("chipIsCompact", () => {
+  it("puts time and guest on one line when three lines would not fit", () => {
+    expect(chipIsCompact(15, 1.2)).toBe(true);
+    expect(chipIsCompact(30, 1.2)).toBe(true);
+    expect(chipIsCompact(45, 1.2)).toBe(true);
+  });
+  it("keeps the stacked layout for longer bookings", () => {
+    expect(chipIsCompact(50, 1.2)).toBe(false);
+    expect(chipIsCompact(60, 1.2)).toBe(false);
+  });
+});
+
+describe("chipShowsTreatment", () => {
+  it("hides the treatment line when only one line fits (15 minutes)", () => {
+    expect(chipShowsTreatment(15, 1.2)).toBe(false);
+  });
+  it("shows it from 30 minutes", () => {
+    expect(chipShowsTreatment(30, 1.2)).toBe(true);
+    expect(chipShowsTreatment(60, 1.2)).toBe(true);
   });
 });

@@ -47,6 +47,19 @@ export function londonTime(iso: string): string {
   return LONDON.format(new Date(iso));
 }
 
+/**
+ * True when a booking block is too short for time, guest and treatment on three lines
+ * (2 px borders, 4 px padding, 15 px lines: 57 px), so time and guest share the first line.
+ */
+export function chipIsCompact(minutes: number, pxPerMinute: number): boolean {
+  return minutes * pxPerMinute < 57;
+}
+
+/** True when a compact block has room for a second line (2 px borders, two 15 px lines: 34 px). */
+export function chipShowsTreatment(minutes: number, pxPerMinute: number): boolean {
+  return Math.max(28, minutes * pxPerMinute) >= 34;
+}
+
 /** Minutes between two instants. */
 export function lengthMinutes(a: DiaryAppointment): number {
   return Math.round((Date.parse(a.ends_at) - Date.parse(a.starts_at)) / 60_000);

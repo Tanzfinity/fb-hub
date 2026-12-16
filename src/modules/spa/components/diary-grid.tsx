@@ -1,7 +1,15 @@
 import { getTranslations } from "next-intl/server";
 import Link from "@/components/ui/link";
 import { cn } from "@/lib/utils";
-import { diaryColumns, lengthMinutes, londonTime, slotTop, type DiaryAppointment } from "../diary";
+import {
+  chipIsCompact,
+  chipShowsTreatment,
+  diaryColumns,
+  lengthMinutes,
+  londonTime,
+  slotTop,
+  type DiaryAppointment,
+} from "../diary";
 
 const PX_PER_MINUTE = 1.2;
 
@@ -75,6 +83,7 @@ export async function DiaryDay({
                 const top = slotTop(londonTime(a.starts_at), dayStart, PX_PER_MINUTE);
                 const h = Math.max(28, lengthMinutes(a) * PX_PER_MINUTE);
                 const faded = a.status === "cancelled" || a.status === "no_show";
+                const compact = chipIsCompact(lengthMinutes(a), PX_PER_MINUTE);
                 return (
                   <li
                     key={a.id}
@@ -84,17 +93,30 @@ export async function DiaryDay({
                     <Link
                       href={`${base}/appointments/${a.id}`}
                       className={cn(
-                        "text-foreground flex h-full flex-col overflow-hidden rounded-lg border-2 bg-[var(--area-soft)] px-2 py-1 text-xs leading-tight",
+                        "text-foreground flex h-full flex-col overflow-hidden rounded-lg border-2 bg-[var(--area-soft)] px-2 text-xs leading-tight",
+                        compact ? "py-0" : "py-1",
                         a.source === "integration" ? "border-dashed" : "border-solid",
                         a.clash ? "border-danger bg-danger-tint" : "border-[var(--area)]",
                         faded && "opacity-60",
                       )}
                     >
-                      <span className="font-semibold tabular-nums">
-                        {londonTime(a.starts_at)}–{londonTime(a.ends_at)}
+                      <span className={cn(compact && "flex min-w-0 gap-1.5")}>
+                        <span className="shrink-0 font-semibold tabular-nums">
+                          {londonTime(a.starts_at)}–{londonTime(a.ends_at)}
+                        </span>
+                        {compact ? (
+                          <span className="truncate">{a.guest_name ?? t("importedGuest")}</span>
+                        ) : null}
                       </span>
-                      <span className="truncate">{a.guest_name ?? t("importedGuest")}</span>
-                      <span className="text-muted-foreground truncate">
+                      {compact ? null : (
+                        <span className="truncate">{a.guest_name ?? t("importedGuest")}</span>
+                      )}
+                      <span
+                        className={cn(
+                          "text-muted-foreground truncate",
+                          !chipShowsTreatment(lengthMinutes(a), PX_PER_MINUTE) && "sr-only",
+                        )}
+                      >
                         {a.treatment_id
                           ? (treatmentName.get(a.treatment_id) ?? "")
                           : t("needsMapping", { code: a.unmapped_code ?? "" })}
