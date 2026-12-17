@@ -33,7 +33,7 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [x] Easier to use, Phase A2: one search for records, settings and help (Claude) — done 17/12/2026
 - [x] Easier to use, Phase A3: "+ New" button and breadcrumbs (Claude) — done 17/12/2026
 - [x] Easier to use, Phase A4: My work, one inbox (Claude) — done 17/12/2026
-- [x] Easier to use, Phase A5: help on every page, setup steps, clearer empty pages, notification settings (Claude) — done 17/12/2026 (2 migrations awaiting live approval)
+- [x] Easier to use, Phase A5: help on every page, setup steps, clearer empty pages, notification settings (Claude) — done 17/12/2026 (migrations applied live 17/12/2026)
 - [ ] Approve the redesign branch for production (You): Review `claude/mint-redesign`, then say whether to merge and deploy.
 - [ ] Staff phone app: its own layout, different from the manager's (Claude): added 12/12/2026 at your request; after the manager phone layout. Staff already have their own bottom tabs (Home, My shifts, Tasks, Requests, More); the new layout is designed and approved first.
 - [ ] Move the phone Overview "Customise" button to a better place (Claude): added 12/12/2026; you accepted it under the last card for now and want it moved later. One option: a small icon beside the settings icon next to the property picker.
