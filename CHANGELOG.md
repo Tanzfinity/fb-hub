@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Easier to use, Phase A5: help on every page, setup steps, clearer empty pages, notification settings (17/12/2026, owner approved)
+
+- **"?" in page headers** opens the Help Centre guide for that page in a side panel (title, summary, steps, link to the full guide). Guides now list the pages they explain (`routes` in `src/help/guides.ts`); `guideForPath()` picks the most specific match. Pages without a guide show no button.
+- **Seven new guides** (text steps, no screenshots yet): spa treatments and bookings; housekeeping and lost property; HACCP plans and approved suppliers; setting up clocking in; Restaurant, Kitchen and Bar & drinks; making the workspace your own; My work, notifications and search.
+- **Getting started** now has one step per switched-on module (first checklist, first published rota, first temperature, first dish, first task, first handover, first procedure, first stock item, first event, first equipment, first audit template), with a link when the person may do it. It reads one call (`public.setup_progress`) instead of three counts.
+- **Empty lists** on Stock, Stock suppliers, Procedures, Maintenance, Equipment, Handovers, Events and Checklist templates now offer the page's own create button.
+- **Me → Notifications**: choose which areas reach your phone and set quiet hours (UK time). Everything still appears in the app, and urgent safety alerts (temperature out of range or a failed check, urgent incidents, urgent faults) always push. Saved with `set_my_notification_settings`; the push trigger checks `private.push_wanted()`.
+- Migrations `20261217140000_notification_settings` and `20261217140100_setup_progress` (local harness only until the owner approves live).
+- Checks: format, lint (0 errors), typecheck, unit tests, production build. SQL suites on the local harness: notification_settings 10/10, setup_progress 5/5, push_test 5/5, shift_reminders 13/13, catalogue 8/8, table_grants 3/3; full harness 94/94. Browser check as the demo owner at 1440 px and 360 px, light and dark: the "?" panel opens and closes with Escape, 0 axe violations, no sideways scrolling (against the live database, which does not have the new migrations yet).
+
 ## Easier to use, Phase A4: My work, one inbox (17/12/2026, owner approved)
 
 - **My work** (`/inbox`), a new page with three tabs: **Needs me** (approvals waiting for you, as one line linking to Approvals, plus your top 10 Action Centre items), **Waiting on others** (your own open leave and availability requests, shift swaps you offered, and issues and faults you reported, with their status) and **Updates** (your latest 30 notifications, linking to the full Notifications page). It gathers only what each person can already open: each list keeps its own RLS and module checks, and it never shows request notes, reasons, HR, pay or spa consultation details.

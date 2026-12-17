@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge, Skeleton } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { can, type Workspace } from "@/core/tenancy";
-import { modulesSetupStep } from "@/core/setup-steps";
+import { modulesSetupStep, setupSteps } from "@/core/setup-steps";
 import { getCurrentProperty } from "@/core/properties";
 import { formatDateTime } from "@/core/time";
 import { isWidgetKey } from "@/core/widgets";
@@ -152,26 +152,12 @@ async function HandoversWidget({ workspace }: { workspace: Workspace }) {
 async function GettingStartedWidget({ workspace }: { workspace: Workspace }) {
   const t = await getTranslations("app.dashboard");
   const supabase = await createClient();
-  const orgId = workspace.organisation.id;
-  const base = `/app/${workspace.organisation.slug}/settings`;
-  const [{ count: locationCount }, { count: memberCount }, { count: inviteCount }] =
-    await Promise.all([
-      supabase
-        .from("locations")
-        .select("id", { count: "exact", head: true })
-        .eq("organisation_id", orgId),
-      supabase
-        .from("memberships")
-        .select("id", { count: "exact", head: true })
-        .eq("organisation_id", orgId)
-        .is("deleted_at", null),
-      can(workspace, "people.manage")
-        ? supabase
-            .from("invitations")
-            .select("id", { count: "exact", head: true })
-            .eq("organisation_id", orgId)
-        : Promise.resolve({ count: 0 }),
-    ]);
+  const orgSlug = workspace.organisation.slug;
+  // One call for every step (Phase A5). RLS applies, so each flag only reflects what this
+  // person can see; a failed call shows every step as not done yet.
+  const { data: progress } = await supabase.rpc("setup_progress", {
+    p_org: workspace.organisation.id,
+  });
 
   // Only module managers see the granted list; for anyone else, the switched-on modules stand in.
   const modulesStep = modulesSetupStep({
@@ -180,30 +166,35 @@ async function GettingStartedWidget({ workspace }: { workspace: Workspace }) {
       : workspace.enabledModules.size,
     enabled: workspace.enabledModules.size,
   });
-  const steps = [
-    { label: t("setupOrg"), done: true },
-    {
-      label: t("setupLocation"),
-      done: (locationCount ?? 0) > 0,
-      href: can(workspace, "locations.manage") ? `${base}/locations` : undefined,
-    },
-    {
-      label: t("setupTeam"),
-      done: (memberCount ?? 0) > 1 || (inviteCount ?? 0) > 0,
-      href: can(workspace, "people.manage") ? `${base}/people` : undefined,
-    },
-    {
-      label: t(modulesStep.label),
-      done: modulesStep.done,
-      href: can(workspace, "modules.manage") ? `${base}/modules` : undefined,
-    },
-  ];
+  const labels: Record<string, string> = {
+    org: t("setupOrg"),
+    locations: t("setupLocation"),
+    team: t("setupTeam"),
+    setupPlan: t("setupPlan"),
+    setupModules: t("setupModules"),
+  };
+  const steps = setupSteps({
+    progress:
+      progress && typeof progress === "object" && !Array.isArray(progress)
+        ? (progress as Record<string, boolean>)
+        : null,
+    enabled: workspace.enabledModules,
+    can: (permission) => can(workspace, permission),
+    modules: modulesStep,
+  }).map((s) => ({
+    label: labels[s.key] ?? t(`setupFirst.${s.key}`),
+    done: s.done,
+    href: s.path ? `/app/${orgSlug}/${s.path}` : undefined,
+  }));
+  const doneCount = steps.filter((s) => s.done).length;
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>{t("setupTitle")}</CardTitle>
-        <CardDescription>{workspace.organisation.name}</CardDescription>
+        <CardDescription>
+          {t("setupCount", { done: doneCount, total: steps.length })}
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <ul className="flex flex-col gap-1">

@@ -6,11 +6,17 @@ import { buildNavItems } from "@/components/app-shell/nav-items";
 import { NavRow } from "@/components/app-shell/more-menu";
 import { PreferencesCard } from "@/components/app-shell/preferences-card";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Label, Select } from "@/components/ui/form-controls";
+import { Input, Label, Select } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
-import { removeBirthday, setShiftReminders, shareBirthday } from "./actions";
+import {
+  removeBirthday,
+  saveNotificationSettings,
+  setShiftReminders,
+  shareBirthday,
+} from "./actions";
+import { NOTIFICATION_AREAS } from "@/core/notification-settings";
 import { PushToggle } from "@/components/push/push-toggle";
 import { LegalLinksCard } from "@/components/legal/legal-links-card";
 import { getWorkspace } from "@/core/tenancy";
@@ -41,14 +47,14 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
       .select("birth_day, birth_month")
       .eq("membership_id", ws.membershipId)
       .maybeSingle(),
-    rota
-      ? supabase
-          .from("member_notification_settings")
-          .select("shift_reminders")
-          .eq("membership_id", ws.membershipId)
-          .maybeSingle()
-      : Promise.resolve({ data: null }),
+    supabase
+      .from("member_notification_settings")
+      .select("shift_reminders, push_off, quiet_from, quiet_to")
+      .eq("membership_id", ws.membershipId)
+      .maybeSingle(),
   ]);
+  const tns = await getTranslations("me.notifications");
+  const pushOff = new Set(notices?.push_off ?? []);
   const remindersOn = notices?.shift_reminders ?? true;
   const months = Array.from({ length: 12 }, (_, i) =>
     new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" }).format(
@@ -200,6 +206,64 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
       ) : null}
 
       {ws.user.isAnonymous ? null : <PushToggle />}
+
+      <Card id="notifications">
+        <CardHeader>
+          <CardTitle>{tns("title")}</CardTitle>
+          <CardDescription>{tns("hint")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ActionForm action={saveNotificationSettings} className="flex flex-col gap-5 text-sm">
+            <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
+            <fieldset className="flex flex-col gap-1">
+              <legend className="mb-2 font-semibold">{tns("areasTitle")}</legend>
+              <div className="grid gap-x-6 sm:grid-cols-2">
+                {NOTIFICATION_AREAS.map((area) => (
+                  <label key={area} className="flex min-h-11 items-center gap-3">
+                    <input
+                      type="checkbox"
+                      name={`push_${area}`}
+                      defaultChecked={!pushOff.has(area)}
+                      className="accent-primary size-5 shrink-0"
+                    />
+                    {tns(`areas.${area}`)}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset className="flex flex-col gap-2">
+              <legend className="mb-1 font-semibold">{tns("quietTitle")}</legend>
+              <p className="text-muted-foreground">{tns("quietHint")}</p>
+              <div className="flex flex-wrap items-end gap-3">
+                <div className="flex flex-col gap-1">
+                  <Label htmlFor="quiet-from">{tns("quietFrom")}</Label>
+                  <Input
+                    id="quiet-from"
+                    type="time"
+                    name="quiet_from"
+                    defaultValue={notices?.quiet_from?.slice(0, 5) ?? ""}
+                    className="w-36"
+                  />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <Label htmlFor="quiet-to">{tns("quietTo")}</Label>
+                  <Input
+                    id="quiet-to"
+                    type="time"
+                    name="quiet_to"
+                    defaultValue={notices?.quiet_to?.slice(0, 5) ?? ""}
+                    className="w-36"
+                  />
+                </div>
+              </div>
+            </fieldset>
+            <p className="text-muted-foreground">{tns("alwaysNote")}</p>
+            <div>
+              <SubmitButton size="md">{tns("save")}</SubmitButton>
+            </div>
+          </ActionForm>
+        </CardContent>
+      </Card>
 
       <nav aria-labelledby="me-everything" className="flex flex-col gap-2">
         <h2 id="me-everything" className="eyebrow px-1">

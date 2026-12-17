@@ -166,6 +166,16 @@ export default async function StockPage({
           icon={Package}
           title={items.length === 0 ? t("items.noneTitle") : t("items.noneFiltered")}
           body={items.length === 0 ? (manager ? t("items.noneManager") : t("items.noneStaff")) : ""}
+          action={
+            items.length === 0 && manager ? (
+              <Button asChild>
+                <Link href={`${base}/items/new`}>
+                  <Plus aria-hidden />
+                  {t("items.new")}
+                </Link>
+              </Button>
+            ) : null
+          }
         />
       ) : (
         <Card>

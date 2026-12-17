@@ -1,5 +1,6 @@
 import Link from "@/components/ui/link";
 import { ArrowLeft } from "lucide-react";
+import { PageHelp } from "@/components/help/page-help";
 
 /**
  * Consistent page heading in the landing-page style (plan 2026-12-13, boards APP1–APP5): a hero
@@ -32,9 +33,13 @@ export function PageHeader({
   visual?: React.ReactNode;
 }) {
   const cut = title.lastIndexOf(" ") + 1;
-  const actionRow = actions ? (
-    <div className="flex flex-wrap gap-2 lg:shrink-0 lg:flex-nowrap">{actions}</div>
-  ) : null;
+  // The "?" (Phase A5) sits with the actions; it renders nothing on pages without a guide.
+  const actionRow = (
+    <div className="flex flex-wrap gap-2 empty:hidden lg:shrink-0 lg:flex-nowrap">
+      {actions}
+      <PageHelp />
+    </div>
+  );
   return (
     <div className="flex flex-col gap-3">
       {back ? (
@@ -85,7 +90,7 @@ export function PageHeader({
             {description ? (
               <p className="text-muted-foreground max-w-2xl sm:text-[17px]">{description}</p>
             ) : null}
-            {visual && actionRow ? <div className="pt-2">{actionRow}</div> : null}
+            {visual ? <div className="pt-2 empty:hidden">{actionRow}</div> : null}
           </div>
         </div>
         {visual ? (

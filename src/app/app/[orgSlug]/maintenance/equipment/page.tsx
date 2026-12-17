@@ -90,7 +90,21 @@ export default async function EquipmentPage({
       ) : null}
 
       {!assets?.length ? (
-        <EmptyState icon={Wrench} title={t("register.none")} body={t("register.noneBody")} />
+        <EmptyState
+          icon={Wrench}
+          title={t("register.none")}
+          body={t("register.noneBody")}
+          action={
+            manager ? (
+              <Button asChild variant="accent">
+                <Link href={`${base}/equipment/new`}>
+                  <Plus aria-hidden />
+                  {t("register.add")}
+                </Link>
+              </Button>
+            ) : null
+          }
+        />
       ) : (
         <Card>
           <CardContent className="p-0">

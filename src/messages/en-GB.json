@@ -310,6 +310,20 @@
       "setupPlan": "Agree your plan with Taventra Hub",
       "stepDone": "(done)",
       "stepToDo": "(to do)",
+      "setupCount": "{done} of {total} done",
+      "setupFirst": {
+        "daily_operations": "Make your first checklist",
+        "rota": "Publish your first rota",
+        "food_safety": "Record your first temperature",
+        "allergens": "Add your first dish and its allergens",
+        "tasks": "Set your first task",
+        "handovers": "Write your first handover",
+        "sop_library": "Write your first procedure",
+        "stock": "Add your first stock item",
+        "events": "Add your first event",
+        "maintenance": "Add your first piece of equipment",
+        "audits": "Make your first audit template"
+      },
       "greetingLead": "Good {period},",
       "noDepartments": "No departments yet. Add them under Properties & Departments.",
       "openIssues": "{count, plural, one {# open issue} other {# open issues}}",
@@ -2435,6 +2449,29 @@
       "share": "Share",
       "saved": "Birthday shared.",
       "removed": "Birthday removed."
+    },
+    "notifications": {
+      "title": "Notifications",
+      "hint": "Choose which notifications reach your phone, and when. Everything still appears in the app under the bell.",
+      "areasTitle": "Send to my phone",
+      "areas": {
+        "rota": "Rota, shifts, time and leave",
+        "operations": "Tasks, checklists, handovers and procedures",
+        "safety": "Food safety, allergens, incidents, audits and regulations",
+        "maintenance": "Maintenance and faults",
+        "events": "Events",
+        "stock": "Stock",
+        "people": "People and HR",
+        "general": "Everything else"
+      },
+      "quietTitle": "Quiet hours",
+      "quietHint": "No phone notifications between these times (UK time). Leave both empty for none.",
+      "quietFrom": "From",
+      "quietTo": "To",
+      "alwaysNote": "Urgent safety alerts (a temperature out of range or a failed check, an urgent incident or an urgent fault) always reach your phone, even in quiet hours.",
+      "save": "Save notification settings",
+      "saved": "Notification settings saved.",
+      "badQuietHours": "Set both quiet hours times, or leave both empty. They cannot be the same."
     },
     "shiftReminders": {
       "title": "Shift reminders",
@@ -6751,6 +6788,12 @@
     },
     "disclaimer": "Taventra Hub helps your team keep records. It does not guarantee food safety, allergen accuracy or legal compliance, and its checks are not legal advice.",
     "appLink": "Help",
+    "panel": {
+      "open": "Help for this page",
+      "kicker": "Help for this page",
+      "close": "Close help",
+      "fullGuide": "Open the full guide"
+    },
     "guides": {
       "find-your-way-around": {
         "title": "Find your way around",
@@ -7338,6 +7381,156 @@
           "reminders": {
             "title": "Get reminded in time",
             "body": "When a licence expires, or a fee or renewal is due, within 60 days it shows in the Action Centre, and the people who manage licences get a notification 60 days and 14 days before. Items waiting for your decision also show in the Action Centre."
+          }
+        }
+      },
+      "spa-treatments-and-bookings": {
+        "title": "Spa treatments and bookings",
+        "summary": "Set up rooms and treatments, book guests into the diary, see your own day and record health consultations safely.",
+        "steps": {
+          "setup": {
+            "title": "Set up the spa (managers)",
+            "body": "Open Spa, then <b>Spa set-up</b> to add rooms and choose the spa department. Under <b>Treatments</b>, add what you offer with its length and, if you use one, the booking-system code, then tick who can do each treatment."
+          },
+          "book": {
+            "title": "Book a treatment",
+            "body": "Open the <b>Diary</b> and choose a treatment, therapist, room, date and start time, then press <b>Book</b>. Clash, shift and leave checks run when you book. Bookings from your booking system show as read-only; change those in that system."
+          },
+          "myDay": {
+            "title": "See your own day",
+            "body": "Therapists open <b>My spa day</b> to see their bookings today, the next start time, and a link to each booking and consultation."
+          },
+          "consult": {
+            "title": "Health consultations",
+            "body": "When a treatment needs one, open the consultation from the booking. Only people with the consultation permission can open the answers, after two-step sign-in, and the panel closes itself when left idle. Taventra keeps the answers; the therapist decides whether to go ahead. Taventra never says a treatment is safe."
+          }
+        }
+      },
+      "housekeeping-and-lost-property": {
+        "title": "Housekeeping and lost property",
+        "summary": "Set up rooms, assign them, clean and inspect them from the room board, and log what guests leave behind.",
+        "steps": {
+          "setup": {
+            "title": "Set up rooms (managers)",
+            "body": "Open Housekeeping, then <b>Rooms set-up</b>. Add room types such as Double or Suite, then add rooms by number (101-112 adds a range). Choose whether a clean room must be inspected before it is ready."
+          },
+          "assign": {
+            "title": "Assign rooms",
+            "body": "On the room board, use <b>Assign rooms</b>: tick rooms, choose who cleans them and how urgent they are. Each room shows its state: Dirty, Cleaning, To inspect, Ready or Out of order."
+          },
+          "clean": {
+            "title": "Clean a room",
+            "body": "Open your room and press <b>Start cleaning</b>. If the room has a cleaning checklist, tick each check as you go; completing it marks the room clean. Otherwise press <b>Finish cleaning</b>. Use <b>Report a fault</b> for anything broken."
+          },
+          "inspect": {
+            "title": "Inspect a room (supervisors)",
+            "body": "Open a room marked To inspect. Pass it when it is ready for a guest, or send it back with what needs doing."
+          },
+          "lost": {
+            "title": "Log lost property",
+            "body": "Open <b>Lost property</b> and press <b>Log an item</b>. Record what was found, where, and where it is kept now. Owner details are seen by managers only. Items not claimed by the keeping date show in the Action Centre."
+          }
+        }
+      },
+      "haccp-and-suppliers": {
+        "title": "HACCP plans and approved suppliers",
+        "summary": "Write and review your food safety plan, and keep a list of approved suppliers with their checks and documents.",
+        "steps": {
+          "plan": {
+            "title": "Start a HACCP plan",
+            "body": "Open Food safety, then <b>HACCP plans</b>, and press <b>Start a plan</b> for a property. Choose its nation: the plan starts from that nation's guidance. It is only a starting point; adapt every step, hazard and limit to your own kitchen."
+          },
+          "review": {
+            "title": "Publish and review it",
+            "body": "Edit the draft, then publish it. Published versions are kept as a record; to change the plan, start a new draft. Each plan has a review date and shows when a review is overdue. The plan helps you record your procedures; it does not make your business compliant on its own."
+          },
+          "suppliers": {
+            "title": "Add your suppliers",
+            "body": "Open <b>Suppliers</b> and press <b>Add supplier</b>. New suppliers start as Not assessed. The list is shared with Stock, and each supplier shows its documents and how its deliveries have gone."
+          },
+          "approve": {
+            "title": "Record approval checks",
+            "body": "Open a supplier to record the checks behind your decision: Approved, Conditional or Suspended, with a review date. Deliveries from a supplier that is not approved, or whose document has expired, can still be recorded, but staff are asked for a reason."
+          }
+        }
+      },
+      "use-the-clock-in-tablet": {
+        "title": "Set up clocking in",
+        "summary": "Choose how staff clock in at each property: a QR poster for their own phones, or a shared tablet with PINs and photos.",
+        "steps": {
+          "method": {
+            "title": "Choose how staff clock in",
+            "body": "Open Rota, then <b>Clocking set-up</b>. Each property chooses one way: <b>QR code on their phone</b> or <b>Tablet at the property</b>. Stand at the property and use this device's location, set the allowed distance, then save."
+          },
+          "link": {
+            "title": "Set up the tablet",
+            "body": "Press <b>Make tablet link</b>, open the link on the tablet and add it to the home screen. The link is shown once; making a new one stops the old link working. For QR, print the poster and put it where staff arrive."
+          },
+          "pins": {
+            "title": "Give out PINs",
+            "body": "Each person has a 4-digit clock-in PIN on their profile. Showing a PIN is recorded in the audit log. Issue a new PIN if someone else may know it; the old one stops working at once."
+          },
+          "clockIn": {
+            "title": "Clocking in on the tablet",
+            "body": "Staff enter their PIN, then press Clock in, Start break, End break or Clock out. The tablet takes a photo at each clock event; photos are kept for 60 days. If the camera is not available, the time is still recorded and the manager sees No photo."
+          }
+        }
+      },
+      "restaurant-kitchen-and-bar": {
+        "title": "Restaurant, Kitchen and Bar & drinks",
+        "summary": "One page per part of the business, showing today's checks, records and team in one place.",
+        "steps": {
+          "pages": {
+            "title": "What each page shows",
+            "body": "<b>Restaurant</b> shows today's service at a glance: checks, team, issues, allergens and events. Each page only shows the modules your business has switched on and what you have access to."
+          },
+          "kitchen": {
+            "title": "Kitchen",
+            "body": "<b>Kitchen</b> brings together temperatures, deliveries, cleaning, recipes, stock and HACCP records for today, with links to the prep list and the 86 board."
+          },
+          "bar": {
+            "title": "Bar & drinks",
+            "body": "<b>Bar & drinks</b> shows bar stock, deliveries, set-up checks, drinks allergens and tonight's events. Record a refused sale of alcohol from here."
+          }
+        }
+      },
+      "personalise-your-workspace": {
+        "title": "Make the workspace your own",
+        "summary": "Pin the pages you use most, arrange your dashboard, and choose which phone notifications you get.",
+        "steps": {
+          "pins": {
+            "title": "Pin your pages",
+            "body": "Use <b>Customise pins</b> in the top bar to choose the pages pinned beside the logo, and their order. Only you see your pins. <b>Use the default</b> puts the standard pins back."
+          },
+          "dashboard": {
+            "title": "Arrange your dashboard",
+            "body": "On the Overview, press <b>Customise</b>. Drag widgets or use the arrows to move them, hide the ones you don't need, and make them full or half width. Only you see these changes."
+          },
+          "notifications": {
+            "title": "Choose your phone notifications",
+            "body": "Open <b>Me</b>, then <b>Notifications</b>. Turn phone notifications on or off for each area, and set quiet hours. Everything still appears in the app, and urgent safety alerts always reach your phone."
+          }
+        }
+      },
+      "my-work-and-search": {
+        "title": "My work, notifications and search",
+        "summary": "See what needs you, what you are waiting on and what has changed, and find anything you can access.",
+        "steps": {
+          "needs": {
+            "title": "Needs me",
+            "body": "Open <b>My work</b>. <b>Needs me</b> lists approvals waiting for you (leave, swaps, availability, procedures and handovers) and your own actions."
+          },
+          "waiting": {
+            "title": "Waiting on others",
+            "body": "<b>Waiting on others</b> shows requests you made and issues or faults you reported until they are dealt with."
+          },
+          "updates": {
+            "title": "Updates",
+            "body": "<b>Updates</b> shows your latest notifications. The number on My work counts approvals waiting for you and notifications you have not read."
+          },
+          "search": {
+            "title": "Search",
+            "body": "Use <b>Search</b> to find tasks, events, stock, people and more. Type at least 2 characters. Results only include what you have access to."
           }
         }
       }

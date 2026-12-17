@@ -2,7 +2,8 @@
 
 import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
-import { invalidInput, runAction, throwDbError } from "@/core/server-action";
+import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
+import { parseNotificationSettings } from "@/core/notification-settings";
 
 const birthdaySchema = z.object({
   day: z.coerce.number().int().min(1).max(31),
@@ -54,4 +55,24 @@ export async function setShiftReminders(_: ActionResult, fd: FormData) {
       return { message: t(on ? "turnedOn" : "turnedOff") };
     },
   );
+}
+
+/**
+ * Saves the person's own phone notification choices (Phase A5): areas that push, and quiet
+ * hours. In-app notifications are always kept and urgent safety alerts always push; the
+ * database function only ever writes the caller's own row.
+ */
+export async function saveNotificationSettings(_: ActionResult, fd: FormData) {
+  return runAction(fd, { namespace: "me.notifications" }, async ({ ws, supabase, t }) => {
+    const parsed = parseNotificationSettings(Object.fromEntries(fd.entries()));
+    if (!parsed.ok) throw new ActionError(t("badQuietHours"));
+    const { error } = await supabase.rpc("set_my_notification_settings", {
+      p_org: ws.organisation.id,
+      p_push_off: parsed.value.pushOff,
+      p_quiet_from: parsed.value.quietFrom,
+      p_quiet_to: parsed.value.quietTo,
+    });
+    if (error) await throwDbError(error);
+    return { message: t("saved") };
+  });
 }

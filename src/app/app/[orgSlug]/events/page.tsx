@@ -192,6 +192,16 @@ export default async function EventsPage({
                   ? t(`empty.${view}All`)
                   : t(`empty.${view}`)
           }
+          action={
+            !reader && manager && current ? (
+              <Button asChild>
+                <Link href={`${base}/new`}>
+                  <Plus aria-hidden />
+                  {t("new")}
+                </Link>
+              </Button>
+            ) : null
+          }
         />
       ) : (
         <div id="event-list" className="flex scroll-mt-24 flex-col gap-4">

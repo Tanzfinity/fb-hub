@@ -1,6 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { PageHeader } from "./page-header";
+
+// The "?" panel has its own tests (page-help.test.tsx); here it stands in as a marker.
+vi.mock("@/components/help/page-help", () => ({ PageHelp: () => <span data-page-help-stub /> }));
 
 describe("PageHeader", () => {
   it("renders one h1 without the old size", () => {
@@ -88,5 +91,11 @@ describe("PageHeader", () => {
     expect(html).toContain("data-page-header-visual");
     expect(html.indexOf("Today at a glance")).toBeLessThan(html.indexOf("Open Briefing"));
     expect(html.indexOf("Open Briefing")).toBeLessThan(html.indexOf("data-visual"));
+  });
+
+  it("puts the help button with the actions, and keeps it when there are no actions", () => {
+    const html = renderToStaticMarkup(<PageHeader title="Tasks" actions={<a href="/x">New</a>} />);
+    expect(html).toMatch(/<a href="\/x">New<\/a><span data-page-help-stub/);
+    expect(renderToStaticMarkup(<PageHeader title="Tasks" />)).toContain("data-page-help-stub");
   });
 });

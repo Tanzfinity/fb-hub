@@ -121,6 +121,16 @@ export default async function SopLibraryPage({ params }: PageProps<"/app/[orgSlu
             icon={BookOpen}
             title={t("empty")}
             body={can(ws, "sops.edit") ? t("emptyEditor") : t("emptyStaff")}
+            action={
+              can(ws, "sops.edit") ? (
+                <Button asChild>
+                  <Link href={`${base}/new`}>
+                    <Plus aria-hidden />
+                    {t("new")}
+                  </Link>
+                </Button>
+              ) : null
+            }
           />
         </Card>
       ) : (

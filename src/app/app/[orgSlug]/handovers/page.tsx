@@ -143,7 +143,21 @@ export default async function HandoversPage({ params }: PageProps<"/app/[orgSlug
         {handoversError ? (
           <Alert tone="danger">{t("recentError")}</Alert>
         ) : !handovers?.length ? (
-          <EmptyState icon={MessagesSquare} title={t("none")} body={t("noneBody")} />
+          <EmptyState
+            icon={MessagesSquare}
+            title={t("none")}
+            body={t("noneBody")}
+            action={
+              can(ws, "handovers.write") ? (
+                <Button asChild>
+                  <Link href={`${base}/new`}>
+                    <PenLine aria-hidden />
+                    {t("write")}
+                  </Link>
+                </Button>
+              ) : null
+            }
+          />
         ) : (
           <ListRows>
             {handovers.map((h) => (

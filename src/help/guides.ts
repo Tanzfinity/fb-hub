@@ -47,11 +47,17 @@ export type HelpGuide = {
   /** Step keys (messages: help.guides.<slug>.steps.<key>) and the screenshot each shows. */
   steps: { key: string; shot?: ShotId }[];
   related: string[];
+  /**
+   * Workspace pages this guide explains, as paths under `/app/<business>` ("" is Overview).
+   * The "?" in a page header opens the guide whose route matches the page most closely.
+   */
+  routes?: string[];
 };
 
 export const helpGuides: HelpGuide[] = [
   {
     slug: "find-your-way-around",
+    routes: [""],
     section: "gettingStarted",
     audience: "everyone",
     device: "desktop",
@@ -69,6 +75,7 @@ export const helpGuides: HelpGuide[] = [
   },
   {
     slug: "complete-a-checklist",
+    routes: ["checklists"],
     section: "everyday",
     audience: "staff",
     device: "phone",
@@ -83,6 +90,17 @@ export const helpGuides: HelpGuide[] = [
   },
   {
     slug: "build-and-publish-the-rota",
+    routes: [
+      "rota",
+      "rota/planning",
+      "rota/week-plan",
+      "rota/history",
+      "rota/print",
+      "rota/range",
+      "rota/shifts",
+      "rota/people",
+      "rota/export",
+    ],
     section: "rotaTime",
     audience: "managers",
     device: "desktop",
@@ -108,6 +126,7 @@ export const helpGuides: HelpGuide[] = [
   },
   {
     slug: "set-up-properties-and-modules",
+    routes: ["settings/organisation", "settings/locations", "settings/modules"],
     section: "setup",
     audience: "owners",
     device: "desktop",
@@ -121,6 +140,7 @@ export const helpGuides: HelpGuide[] = [
   },
   {
     slug: "invite-your-team",
+    routes: ["settings/people"],
     section: "setup",
     audience: "owners",
     device: "desktop",
@@ -134,6 +154,7 @@ export const helpGuides: HelpGuide[] = [
   },
   {
     slug: "use-today-and-the-action-centre",
+    routes: ["today", "actions"],
     section: "everyday",
     audience: "managers",
     device: "desktop",
@@ -147,6 +168,7 @@ export const helpGuides: HelpGuide[] = [
   },
   {
     slug: "tasks-and-handovers",
+    routes: ["tasks", "handovers"],
     section: "everyday",
     audience: "managers",
     device: "desktop",
@@ -160,6 +182,7 @@ export const helpGuides: HelpGuide[] = [
   },
   {
     slug: "report-an-issue",
+    routes: ["issues"],
     section: "everyday",
     audience: "staff",
     device: "phone",
@@ -173,6 +196,7 @@ export const helpGuides: HelpGuide[] = [
   },
   {
     slug: "record-and-approve-leave",
+    routes: ["requests", "approvals", "rota/leave", "rota/absence"],
     section: "rotaTime",
     audience: "managers",
     device: "desktop",
@@ -185,6 +209,7 @@ export const helpGuides: HelpGuide[] = [
   },
   {
     slug: "clocking-and-timesheets",
+    routes: ["clock", "rota/timesheets"],
     section: "rotaTime",
     audience: "managers",
     device: "desktop",
@@ -197,6 +222,7 @@ export const helpGuides: HelpGuide[] = [
   },
   {
     slug: "staff-profiles-and-onboarding",
+    routes: ["staff"],
     section: "people",
     audience: "managers",
     device: "desktop",
@@ -210,6 +236,12 @@ export const helpGuides: HelpGuide[] = [
   },
   {
     slug: "record-temperatures-cleaning-and-deliveries",
+    routes: [
+      "food-safety",
+      "food-safety/equipment",
+      "food-safety/cleaning",
+      "food-safety/deliveries",
+    ],
     section: "foodSafety",
     audience: "everyone",
     device: "desktop",
@@ -223,6 +255,7 @@ export const helpGuides: HelpGuide[] = [
   },
   {
     slug: "get-records-ready-for-an-inspection",
+    routes: ["food-safety/records"],
     section: "foodSafety",
     audience: "managers",
     device: "desktop",
@@ -232,6 +265,7 @@ export const helpGuides: HelpGuide[] = [
   },
   {
     slug: "approve-allergen-information",
+    routes: ["allergens"],
     section: "foodSafety",
     audience: "managers",
     device: "desktop",
@@ -246,6 +280,7 @@ export const helpGuides: HelpGuide[] = [
   },
   {
     slug: "read-your-reports",
+    routes: ["reports"],
     section: "reports",
     audience: "managers",
     device: "desktop",
@@ -255,6 +290,7 @@ export const helpGuides: HelpGuide[] = [
   },
   {
     slug: "report-and-fix-a-fault",
+    routes: ["maintenance"],
     section: "modules",
     audience: "everyone",
     device: "desktop",
@@ -267,6 +303,7 @@ export const helpGuides: HelpGuide[] = [
   },
   {
     slug: "run-an-audit",
+    routes: ["audits"],
     section: "modules",
     audience: "managers",
     device: "desktop",
@@ -280,6 +317,7 @@ export const helpGuides: HelpGuide[] = [
   },
   {
     slug: "count-your-stock",
+    routes: ["stock"],
     section: "modules",
     audience: "managers",
     device: "desktop",
@@ -293,6 +331,7 @@ export const helpGuides: HelpGuide[] = [
   },
   {
     slug: "plan-an-event",
+    routes: ["events"],
     section: "modules",
     audience: "managers",
     device: "desktop",
@@ -312,6 +351,7 @@ export const helpGuides: HelpGuide[] = [
   },
   {
     slug: "ask-the-assistant",
+    routes: ["assistant"],
     section: "modules",
     audience: "everyone",
     device: "desktop",
@@ -321,6 +361,7 @@ export const helpGuides: HelpGuide[] = [
   },
   {
     slug: "connect-rezlynx",
+    routes: ["settings/integrations"],
     section: "modules",
     audience: "owners",
     device: "desktop",
@@ -342,6 +383,7 @@ export const helpGuides: HelpGuide[] = [
   },
   {
     slug: "your-shifts-and-leave",
+    routes: ["rota/me"],
     section: "staff",
     audience: "staff",
     device: "phone",
@@ -356,6 +398,7 @@ export const helpGuides: HelpGuide[] = [
   },
   {
     slug: "prep-86-and-refusals",
+    routes: ["eighty-six"],
     section: "everyday",
     audience: "everyone",
     device: "phone",
@@ -371,6 +414,7 @@ export const helpGuides: HelpGuide[] = [
   },
   {
     slug: "regulatory-intelligence",
+    routes: ["regulatory"],
     section: "modules",
     audience: "managers",
     device: "desktop",
@@ -385,7 +429,100 @@ export const helpGuides: HelpGuide[] = [
     ],
     related: ["use-today-and-the-action-centre"],
   },
+  {
+    slug: "spa-treatments-and-bookings",
+    routes: ["spa"],
+    section: "modules",
+    audience: "managers",
+    device: "desktop",
+    minutes: 4,
+    steps: [{ key: "setup" }, { key: "book" }, { key: "myDay" }, { key: "consult" }],
+    related: ["build-and-publish-the-rota", "read-your-reports"],
+  },
+  {
+    slug: "housekeeping-and-lost-property",
+    routes: ["housekeeping"],
+    section: "modules",
+    audience: "everyone",
+    device: "phone",
+    minutes: 4,
+    steps: [
+      { key: "setup" },
+      { key: "assign" },
+      { key: "clean" },
+      { key: "inspect" },
+      { key: "lost" },
+    ],
+    related: ["report-and-fix-a-fault", "complete-a-checklist"],
+  },
+  {
+    slug: "haccp-and-suppliers",
+    routes: ["food-safety/haccp", "food-safety/suppliers"],
+    section: "foodSafety",
+    audience: "managers",
+    device: "desktop",
+    minutes: 4,
+    steps: [{ key: "plan" }, { key: "review" }, { key: "suppliers" }, { key: "approve" }],
+    related: ["record-temperatures-cleaning-and-deliveries", "get-records-ready-for-an-inspection"],
+  },
+  {
+    slug: "use-the-clock-in-tablet",
+    routes: ["rota/clocking"],
+    section: "rotaTime",
+    audience: "managers",
+    device: "desktop",
+    minutes: 3,
+    steps: [{ key: "method" }, { key: "link" }, { key: "pins" }, { key: "clockIn" }],
+    related: ["clocking-and-timesheets", "your-shifts-and-leave"],
+  },
+  {
+    slug: "restaurant-kitchen-and-bar",
+    routes: ["restaurant", "kitchen", "bar"],
+    section: "everyday",
+    audience: "everyone",
+    device: "desktop",
+    minutes: 2,
+    steps: [{ key: "pages" }, { key: "kitchen" }, { key: "bar" }],
+    related: ["prep-86-and-refusals", "record-temperatures-cleaning-and-deliveries"],
+  },
+  {
+    slug: "personalise-your-workspace",
+    section: "gettingStarted",
+    audience: "everyone",
+    device: "desktop",
+    minutes: 2,
+    steps: [{ key: "pins" }, { key: "dashboard" }, { key: "notifications" }],
+    related: ["find-your-way-around", "my-work-and-search"],
+  },
+  {
+    slug: "my-work-and-search",
+    routes: ["inbox", "search", "notifications"],
+    section: "gettingStarted",
+    audience: "everyone",
+    device: "desktop",
+    minutes: 2,
+    steps: [{ key: "needs" }, { key: "waiting" }, { key: "updates" }, { key: "search" }],
+    related: ["find-your-way-around", "use-today-and-the-action-centre"],
+  },
 ];
+
+/**
+ * The guide for a workspace page (Phase A5): the longest route that is the page's path or a
+ * whole-segment prefix of it. Overview ("") only matches the Overview itself.
+ */
+export function guideForPath(pathname: string): HelpGuide | undefined {
+  const m = /^\/app\/[^/]+(?:\/(.*))?$/.exec(pathname);
+  if (!m) return undefined;
+  const rest = (m[1] ?? "").replace(/\/+$/, "");
+  let best: { guide: HelpGuide; length: number } | undefined;
+  for (const guide of helpGuides) {
+    for (const route of guide.routes ?? []) {
+      const hit = route === "" ? rest === "" : rest === route || rest.startsWith(`${route}/`);
+      if (hit && (!best || route.length > best.length)) best = { guide, length: route.length };
+    }
+  }
+  return best?.guide;
+}
 
 export function getGuide(slug: string): HelpGuide | undefined {
   return helpGuides.find((g) => g.slug === slug);

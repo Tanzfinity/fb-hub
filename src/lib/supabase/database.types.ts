@@ -1644,6 +1644,7 @@ export type Database = {
       }>;
       member_notification_settings: Tbl<{
         membership_id: string; organisation_id: string; shift_reminders: boolean; updated_at: string;
+        push_off: string[]; quiet_from: string | null; quiet_to: string | null;
       }>;
       member_preferences: Tbl<{
         membership_id: string; organisation_id: string; surface: string; schema_version: number;
@@ -2785,6 +2786,11 @@ export type Database = {
         Args: { p_org: string; p_on: boolean };
         Returns: boolean;
       };
+      set_my_notification_settings: {
+        Args: { p_org: string; p_push_off: string[]; p_quiet_from: string | null; p_quiet_to: string | null };
+        Returns: undefined;
+      };
+      setup_progress: { Args: { p_org: string }; Returns: Json };
       set_sick_return: {
         Args: { p_id: string; p_back_on: string };
         Returns: undefined;

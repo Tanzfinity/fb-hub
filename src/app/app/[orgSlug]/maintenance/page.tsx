@@ -196,6 +196,16 @@ export default async function MaintenancePage({
               view === "mine" ? t("noneMine") : view === "closed" ? t("noneClosed") : t("none")
             }
             body={t("noneBody")}
+            action={
+              view !== "closed" && can(ws, "maintenance.report") ? (
+                <Button asChild variant="accent">
+                  <Link href={`${base}/new`}>
+                    <Wrench aria-hidden />
+                    {t("report")}
+                  </Link>
+                </Button>
+              ) : null
+            }
           />
         ) : (
           <Card>

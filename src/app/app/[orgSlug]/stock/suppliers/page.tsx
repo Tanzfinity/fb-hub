@@ -53,7 +53,19 @@ export default async function SuppliersPage({
       <StockTabs ws={ws} />
       {error ? <Alert tone="danger">{tt("loadError")}</Alert> : null}
       {!suppliers?.length ? (
-        <EmptyState icon={Truck} title={t("noneTitle")} body={t("noneBody")} />
+        <EmptyState
+          icon={Truck}
+          title={t("noneTitle")}
+          body={t("noneBody")}
+          action={
+            <Button asChild>
+              <Link href={`${base}/suppliers/new`}>
+                <Plus aria-hidden />
+                {t("new")}
+              </Link>
+            </Button>
+          }
+        />
       ) : (
         <Card>
           <CardContent className="p-0">

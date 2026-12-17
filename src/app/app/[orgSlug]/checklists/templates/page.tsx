@@ -71,7 +71,19 @@ export default async function TemplatesPage({
       <Card>
         <CardContent className="pt-5 sm:pt-6">
           {active.length === 0 ? (
-            <EmptyState icon={ClipboardList} title={t("noTemplates")} body={t("noTemplatesBody")} />
+            <EmptyState
+              icon={ClipboardList}
+              title={t("noTemplates")}
+              body={t("noTemplatesBody")}
+              action={
+                <Button asChild>
+                  <Link href={`${base}/templates/new`}>
+                    <Plus aria-hidden />
+                    {t("newTemplate")}
+                  </Link>
+                </Button>
+              }
+            />
           ) : (
             <ul className="divide-border flex flex-col divide-y">
               {active.map((tpl) => (
