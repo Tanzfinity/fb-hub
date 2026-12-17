@@ -10,6 +10,7 @@ import { canApprove, countApprovals } from "@/components/approvals/approvals";
 import { regulatoryBadgeCount, showsRegulatory } from "@/core/regulatory-badge";
 import { createClient } from "@/lib/supabase/server";
 import { OPEN_STATUSES } from "@/modules/rota/requests/logic";
+import { inboxCount } from "@/core/inbox";
 
 // Read by the GET route /app/[orgSlug]/tab-counts, not a server action: Next.js runs a page's
 // server actions one at a time, so a slow count held up every save behind it (15/12/2026).
@@ -23,7 +24,7 @@ const TabsInput = z.object({
         .max(200),
     )
     .max(20),
-  badges: z.array(z.enum(["approvals", "regulatory"])).max(2),
+  badges: z.array(z.enum(["approvals", "regulatory", "inbox"])).max(3),
 });
 
 /**
@@ -54,15 +55,26 @@ export async function computeTabCounts(
           .in("status", [...OPEN_STATUSES])
       : null;
   const wanted = new Set(parsed.data.badges);
+  const approver = canApprove(ws);
+  const needsApprovals = (wanted.has("approvals") || wanted.has("inbox")) && approver;
   const badgeCounts = Promise.all([
-    wanted.has("approvals") && canApprove(ws) ? countApprovals(ws).catch(() => null) : undefined,
+    needsApprovals ? countApprovals(ws).catch(() => null) : undefined,
     wanted.has("regulatory") && showsRegulatory(ws)
       ? regulatoryBadgeCount(ws).catch(() => null)
       : undefined,
   ]).then(([approvals, regulatory]) => {
     const out: ShellBadges = {};
-    if (approvals !== undefined) out.approvals = approvals;
+    if (wanted.has("approvals") && approvals !== undefined) out.approvals = approvals;
     if (regulatory !== undefined) out.regulatory = regulatory;
+    // My work (Phase A4): approvals plus unread notifications. The Action Centre is not read for
+    // this badge (it is the heaviest read on the small database and would run every minute on
+    // every open page); My work's "Needs me" tab lists those items instead.
+    if (wanted.has("inbox"))
+      out.inbox = inboxCount({
+        ...(approver ? { approvals: approvals ?? null } : {}),
+        // Read with the workspace (workspace_context): no extra query.
+        unread: ws.unreadCount,
+      });
     return out;
   });
   // No tab asked (only badges): the Action Centre is not read at all.

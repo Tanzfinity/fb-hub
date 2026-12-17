@@ -152,6 +152,14 @@ export function navItemsFor(input: {
   // Today: one property's day on one screen, for people who run a shift. A home tab beside
   // Overview since 17/12/2026 (Phase A1), so it is in no menu area.
   if (!input.frontline) add("pinned", { href: `${base}/today`, label: t("today"), icon: "today" });
+  // My work (Phase A4): everyone's one inbox, with the one count (approvals and unread
+  // notifications), so Approvals no longer carries a count of its own.
+  add("pinned", {
+    href: `${base}/inbox`,
+    label: t("myWork"),
+    icon: "inbox",
+    liveBadge: "inbox",
+  });
 
   // Briefing
   // Briefings first: it is the page the phone bar's Briefing tab opens, so the group's first
@@ -190,8 +198,6 @@ export function navItemsFor(input: {
       label: t("approvals"),
       icon: "approvals",
       badge: input.approvalsBadge || undefined,
-      // Without a fixed count, the layout's count fills it in once it arrives.
-      ...(input.approvalsBadge === undefined ? { liveBadge: "approvals" as const } : {}),
     });
   // One workspace page per department the person can open (core: no module).
   if (input.departments)

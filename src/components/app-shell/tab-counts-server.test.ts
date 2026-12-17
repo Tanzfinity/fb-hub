@@ -10,6 +10,7 @@ vi.mock("@/core/tenancy", () => ({
   getWorkspace: async () => ({
     organisation: { id: "org-1", slug: "x" },
     membershipId: "m1",
+    unreadCount: 5,
   }),
 }));
 vi.mock("@/components/action-centre/action-list", () => ({
@@ -68,5 +69,30 @@ describe("computeTabCounts badges (17/12/2026)", () => {
     expect(r).toEqual({ counts: {}, late: [] });
     expect(countApprovals).not.toHaveBeenCalled();
     expect(getActionItems).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("computeTabCounts My work badge (Phase A4)", () => {
+  it("adds approvals and unread notifications, without reading the Action Centre", async () => {
+    const r = await computeTabCounts("x", [], ["inbox"]);
+    expect(r).toEqual({ counts: {}, late: [], badges: { inbox: 4 + 5 } });
+    // The Action Centre is heavy on the small database: My work shows it on the page instead.
+    expect(getActionItems).not.toHaveBeenCalled();
+  });
+
+  it("leaves approvals out for someone who cannot approve", async () => {
+    perms.approve = false;
+    const r = await computeTabCounts("x", [], ["inbox"]);
+    expect(r).toEqual({ counts: {}, late: [], badges: { inbox: 5 } });
+    expect(countApprovals).not.toHaveBeenCalled();
+  });
+
+  it("gives null when the approvals count cannot be read", async () => {
+    countApprovals.mockRejectedValue(new Error("timeout"));
+    expect(await computeTabCounts("x", [], ["inbox"])).toEqual({
+      counts: {},
+      late: [],
+      badges: { inbox: null },
+    });
   });
 });

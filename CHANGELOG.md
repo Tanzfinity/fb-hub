@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Easier to use, Phase A4: My work, one inbox (17/12/2026, owner approved)
+
+- **My work** (`/inbox`), a new page with three tabs: **Needs me** (approvals waiting for you, as one line linking to Approvals, plus your top 10 Action Centre items), **Waiting on others** (your own open leave and availability requests, shift swaps you offered, and issues and faults you reported, with their status) and **Updates** (your latest 30 notifications, linking to the full Notifications page). It gathers only what each person can already open: each list keeps its own RLS and module checks, and it never shows request notes, reasons, HR, pay or spa consultation details.
+- **One count**: a My work button in the desktop header and a My work home link for everyone. Its count is approvals (approvers only) plus unread notifications, read with the once-a-minute counts; the Approvals menu item no longer has a count of its own. The Action Centre is deliberately not part of this count: it is the heaviest read on the database and would run every minute on every open page, so its items show on the Needs me tab instead.
+- On the phone, My work replaces Approvals in the manager tab bar (it opens and highlights for both pages). Staff tabs are unchanged.
+- New people's default pins are Overview, My work and Rota (was Overview, Approvals and Rota). Saved pins are unchanged.
+- No database change. Pure helpers in `src/core/inbox.ts` (`inboxCount`, `waitingOnOthers`); loaders in `src/app/app/[orgSlug]/inbox/_lib/load.ts`.
+- Checks: format, lint, typecheck, 2,994 unit tests, production build. Browser check as the demo owner at 1440 px and 360 px, light and dark: all three tabs load, the count shows (86 = 15 approvals + 71 unread), 0 axe violations and no sideways scrolling. Not checked in the browser: a staff account (the test staff account has no workspace on this project; staff cases are covered by unit tests).
+
 ## Easier to use, Phase A3: "+ New" button and breadcrumbs (17/12/2026, owner approved)
 
 - **"+ New" in the header** (desktop beside search; a plus icon in the phone header). One menu starts the common jobs: task, report an issue, report a fault, leave request, temperature check, handover note, briefing and event. Each item shows only when its module is on and the person holds the permission the page itself checks (`newItemsFor()` in `src/components/app-shell/new-menu-items.ts`); hiding an item is not the security control, the pages and actions still check. "Task" opens the Tasks page with its new-task form already open (`?new=task`); "Leave request" opens the existing leave form (`?new=leave`).

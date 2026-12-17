@@ -200,6 +200,7 @@
       "briefing": "Briefing",
       "me": "Me",
       "approvals": "Approvals",
+      "myWork": "My work",
       "reports": "Reports",
       "rota": "Rota",
       "clock": "Clock in and out",
@@ -592,6 +593,7 @@
     "notFound": "We couldn't find that organisation, or you don't have access to it.",
     "newOrganisation": "New organisation",
     "notificationsLabel": "Notifications ({count} unread)",
+    "myWorkLabel": "My work ({count} waiting)",
     "propertySelect": "Current property",
     "noProperties": "No properties yet",
     "sectionTabs": {
@@ -1538,6 +1540,42 @@
       "none": "Nothing needs you",
       "linkFirst": "Open the most urgent item",
       "linkList": "See the list"
+    }
+  },
+  "inbox": {
+    "title": "My work",
+    "description": "What needs you, what you're waiting on, and your latest updates.",
+    "tabsLabel": "My work views",
+    "tabs": {
+      "needs": "Needs me",
+      "waiting": "Waiting on others",
+      "updates": "Updates"
+    },
+    "approvalsTitle": "Approvals",
+    "approvalsCount": "{count, plural, =0 {Nothing waiting for your approval} one {# waiting for your approval} other {# waiting for your approval}}",
+    "approvalsUnknown": "Approvals could not be counted just now",
+    "approvalsHint": "Leave, swaps, availability, procedures and handovers",
+    "actionsTitle": "Your actions",
+    "loadFailed": "This list could not be loaded. Please try again.",
+    "waitingEmpty": "Nothing waiting on others",
+    "waitingEmptyHint": "Requests you make and issues or faults you report show here until they are dealt with.",
+    "allNotifications": "See all notifications",
+    "kinds": {
+      "leave": "Leave request",
+      "availability": "Availability change",
+      "swap": "Shift swap",
+      "issue": "Issue",
+      "fault": "Fault"
+    },
+    "statuses": {
+      "leave": { "pending": "Awaiting decision", "clarification_requested": "Question for you" },
+      "availability": {
+        "pending": "Awaiting decision",
+        "clarification_requested": "Question for you"
+      },
+      "swap": { "offered": "Offered", "accepted": "Awaiting approval" },
+      "issue": { "open": "Open", "in_progress": "In progress" },
+      "fault": { "reported": "Reported", "assigned": "Assigned", "waiting": "Waiting" }
     }
   },
   "notifications": {

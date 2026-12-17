@@ -11,6 +11,7 @@ const page = (path: string, icon = "tasks"): NavItem => ({
 const PAGES = [
   page("", "overview"),
   page("today", "today"),
+  page("inbox", "inbox"),
   page("approvals", "approvals"),
   page("rota", "rota"),
   page("tasks"),
@@ -29,9 +30,9 @@ describe("pinKey", () => {
 });
 
 describe("pinsFor", () => {
-  it("with nothing saved, uses the defaults: Overview, Approvals and Rota", () => {
-    expect(DEFAULT_PIN_KEYS).toEqual(["overview", "approvals", "rota"]);
-    expect(keys(pinsFor(PAGES, base, null))).toEqual(["overview", "approvals", "rota"]);
+  it("with nothing saved, uses the defaults: Overview, My work and Rota (Phase A4)", () => {
+    expect(DEFAULT_PIN_KEYS).toEqual(["overview", "inbox", "rota"]);
+    expect(keys(pinsFor(PAGES, base, null))).toEqual(["overview", "inbox", "rota"]);
   });
 
   it("keeps the saved order", () => {
@@ -45,7 +46,7 @@ describe("pinsFor", () => {
   it("drops pages the person cannot open, duplicates and unknown keys", () => {
     const pages = PAGES.filter((p) => !p.href.endsWith("/approvals"));
     expect(keys(pinsFor(pages, base, ["approvals", "tasks", "tasks", "nope"]))).toEqual(["tasks"]);
-    expect(keys(pinsFor(pages, base, null))).toEqual(["overview", "rota"]);
+    expect(keys(pinsFor(pages, base, null))).toEqual(["overview", "inbox", "rota"]);
   });
 
   it("has at most 6 pins", () => {

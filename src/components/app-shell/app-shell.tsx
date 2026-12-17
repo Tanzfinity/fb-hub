@@ -4,13 +4,13 @@ import { SignOutForm } from "@/components/push/sign-out-form";
 import { can, canSeeSettings, type OrganisationSummary, type Workspace } from "@/core/tenancy";
 import { newItemsFor, type NewItemKey } from "./new-menu-items";
 import { NewMenu } from "./new-menu";
+import { MyWorkLink } from "./my-work-link";
 import { Breadcrumbs } from "./breadcrumbs";
 import { settingsPages } from "@/core/settings-pages";
 import { helpGuides } from "@/help/guides";
 import { withHelpAndSettings } from "./jump-filter";
 import type { Property } from "@/core/properties";
 import { formatDateTime } from "@/core/time";
-import { canApprove } from "@/components/approvals/approvals";
 import { AccountMenu } from "./account-menu";
 import { accountMenuLinks } from "./account-links";
 import { ShellCountsProvider } from "./shell-counts-provider";
@@ -80,7 +80,9 @@ export async function AppShell({
   // checks the same permissions again.
   const seesRegulatory = showsRegulatory(workspace);
   const liveBadges: ShellBadge[] = [
-    ...(canApprove(workspace) ? (["approvals"] as const) : []),
+    // My work's one count (Phase A4) replaces the separate approvals count; the route adds
+    // approvals only for approvers.
+    "inbox",
     ...(seesRegulatory ? (["regulatory"] as const) : []),
   ];
   const [nav, pinPref] = await Promise.all([
@@ -99,6 +101,7 @@ export async function AppShell({
       tasks: t("nav.tasks"),
       actionCentre: t("nav.actions"),
       approvals: t("nav.approvals"),
+      myWork: t("nav.myWork"),
       rota: t("nav.rota"),
       more: t("nav.more"),
       home: t("nav.home"),
@@ -138,7 +141,7 @@ export async function AppShell({
   const headerLabels = await getHeaderLabels();
   const areas = headerAreas(nav, headerLabels.names);
   // The pinned pages beside the logo: the person's own choice of up to six (Phase A1,
-  // 17/12/2026), else Overview, Approvals and Rota; only pages the menu offers them.
+  // 17/12/2026), else Overview, My work and Rota; only pages the menu offers them.
   const pages = flattenNav(nav);
   const pins = pinsFor(pages, base, pinPref?.order ?? null);
   const pinEditor = (
@@ -332,6 +335,12 @@ export async function AppShell({
                   hrefs={navJumpItems.map((i) => i.href)}
                 />
                 <div className="ml-auto flex shrink-0 items-center gap-2 lg:gap-3">
+                  <MyWorkLink
+                    href={`${base}/inbox`}
+                    label={t("nav.myWork")}
+                    countLabel={t.raw("myWorkLabel") as string}
+                    className="band-control"
+                  />
                   <NewMenu items={newItems} labels={newLabels} buttonClassName="band-control" />
                   <SearchPopover
                     buttonLabel={t("search.label")}

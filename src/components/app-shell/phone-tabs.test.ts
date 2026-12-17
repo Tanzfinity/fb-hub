@@ -10,6 +10,7 @@ const labels: PhoneTabLabels = {
   tasks: "Tasks",
   actionCentre: "Action Centre",
   approvals: "Approvals",
+  myWork: "My work",
   rota: "Rota",
   more: "More",
 };
@@ -21,14 +22,15 @@ const summary = (name: keyof typeof NAV_FIXTURES) =>
 
 /**
  * Tabs and destinations for each of the six N2.1 mixes. Managers (owner, 12/12/2026, approved
- * phone board): Overview, Today, Approvals, Rota, More; a missing tab lets the next of Rota and
+ * phone board): Overview, Today, Approvals, Rota, More; since Phase A4 (17/12/2026) My work takes
+ * the Approvals tab's place, for approvers only; a missing tab lets the next of Rota and
  * Tasks (or the Action Centre) move up, never more than five.
  */
 const EXPECTED: Record<keyof typeof NAV_FIXTURES, string[]> = {
   "(a) everything on, owner": [
     "Overview /",
     "Today /today",
-    "Approvals /approvals",
+    "My work /inbox",
     "Rota /rota",
     "More /more",
   ],
@@ -49,7 +51,7 @@ const EXPECTED: Record<keyof typeof NAV_FIXTURES, string[]> = {
   "(d) time_attendance without rota": [
     "Overview /",
     "Today /today",
-    "Approvals /approvals",
+    "My work /inbox",
     "Action Centre /actions",
     "More /more",
   ],
@@ -57,7 +59,7 @@ const EXPECTED: Record<keyof typeof NAV_FIXTURES, string[]> = {
   "(f) no optional modules (core only)": [
     "Overview /",
     "Today /today",
-    "Approvals /approvals",
+    "My work /inbox",
     "Action Centre /actions",
     "More /more",
   ],
@@ -68,11 +70,11 @@ describe("phone tabs", () => {
     expect(summary(name as keyof typeof NAV_FIXTURES)).toEqual(expected);
   });
 
-  it("keeps the existing approvals count on the Approvals tab", () => {
-    const approvals = tabsOf("(a) everything on, owner").find((t) => t.label === "Approvals");
-    expect(approvals?.badge).toBe(13);
-    const none = tabsOf("(d) time_attendance without rota").find((t) => t.label === "Approvals");
-    expect(none?.badge).toBeUndefined();
+  it("puts the one My work count on the My work tab (Phase A4)", () => {
+    const tab = tabsOf("(a) everything on, owner").find((t) => t.label === "My work");
+    expect(tab?.liveBadge).toBe("inbox");
+    expect(tab?.badge).toBeUndefined();
+    expect(tab?.icon).toBe("inbox");
   });
 
   it("without Approvals, Rota moves up and Tasks follows it", () => {
@@ -83,9 +85,9 @@ describe("phone tabs", () => {
     expect(tabs.map((t) => t.label)).not.toContain("Approvals");
   });
 
-  it("the owner's bar is the approved board: Approvals then Rota", () => {
+  it("the owner's bar is the approved board, with My work where Approvals was", () => {
     const tabs = tabsOf("(a) everything on, owner");
-    expect(tabs.map((t) => t.label)).toEqual(["Overview", "Today", "Approvals", "Rota", "More"]);
+    expect(tabs.map((t) => t.label)).toEqual(["Overview", "Today", "My work", "Rota", "More"]);
   });
 
   it("the Today tab opens Today, labelled Today", () => {
@@ -152,7 +154,8 @@ describe("the lit phone tab", () => {
     expect(lit("/briefings/new")).toBe("Today");
     expect(lit("/assistant")).toBe("Today");
     expect(lit("/rota/me")).toBe("Rota");
-    expect(lit("/approvals")).toBe("Approvals");
+    expect(lit("/inbox")).toBe("My work");
+    expect(lit("/approvals")).toBe("My work");
     expect(lit("/more")).toBe("More");
   });
 

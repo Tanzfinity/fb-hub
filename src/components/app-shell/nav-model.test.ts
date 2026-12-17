@@ -68,6 +68,7 @@ const FIXTURES: Record<
     after: [
       "/",
       "/today",
+      "/inbox",
       "/briefings",
       "/assistant",
       "/checklists",
@@ -97,6 +98,7 @@ const FIXTURES: Record<
       "/settings",
     ],
     added: [
+      "/inbox",
       "/checklists",
       "/handovers",
       "/actions",
@@ -122,6 +124,7 @@ const FIXTURES: Record<
     ],
     after: [
       "/",
+      "/inbox",
       "/briefings",
       "/assistant",
       "/checklists",
@@ -137,13 +140,13 @@ const FIXTURES: Record<
       "/requests",
       "/clock",
     ],
-    added: ["/checklists", "/actions", "/requests", "/restaurant", "/kitchen", "/bar"],
+    added: ["/inbox", "/checklists", "/actions", "/requests", "/restaurant", "/kitchen", "/bar"],
   },
   "(c) events on, no events permission": {
     fixture: NAV_FIXTURES["(c) events on, no events permission"],
     before: ["/", "/today", "/actions", "/rota", "/events"],
-    after: ["/", "/today", "/actions", "/restaurant", "/events", "/rota", "/requests"],
-    added: ["/requests", "/restaurant"],
+    after: ["/", "/today", "/inbox", "/actions", "/restaurant", "/events", "/rota", "/requests"],
+    added: ["/inbox", "/requests", "/restaurant"],
   },
   "(d) time_attendance without rota": {
     fixture: NAV_FIXTURES["(d) time_attendance without rota"],
@@ -160,6 +163,7 @@ const FIXTURES: Record<
     after: [
       "/",
       "/today",
+      "/inbox",
       "/actions",
       "/approvals",
       "/clock",
@@ -167,19 +171,19 @@ const FIXTURES: Record<
       "/staff",
       "/settings",
     ],
-    added: [],
+    added: ["/inbox"],
   },
   "(e) one module only": {
     fixture: NAV_FIXTURES["(e) one module only"],
     before: ["/", "/today", "/checklists"],
-    after: ["/", "/today", "/checklists", "/actions", "/restaurant", "/bar"],
-    added: ["/actions", "/restaurant", "/bar"],
+    after: ["/", "/today", "/inbox", "/checklists", "/actions", "/restaurant", "/bar"],
+    added: ["/inbox", "/actions", "/restaurant", "/bar"],
   },
   "(f) no optional modules (core only)": {
     fixture: NAV_FIXTURES["(f) no optional modules (core only)"],
     before: ["/", "/today", "/approvals", "/actions", "/settings/locations", "/settings"],
-    after: ["/", "/today", "/actions", "/approvals", "/settings/locations", "/settings"],
-    added: [],
+    after: ["/", "/today", "/inbox", "/actions", "/approvals", "/settings/locations", "/settings"],
+    added: ["/inbox"],
   },
 };
 
@@ -189,6 +193,8 @@ const FIXTURES: Record<
  * pages and existing pages listed under their domains (11/12/2026).
  */
 const SPLIT_OUT = [
+  // My work, everyone's one inbox (Phase A4, 17/12/2026).
+  "/inbox",
   "/tasks",
   "/checklists",
   "/actions",
@@ -264,14 +270,14 @@ describe("navigation model", () => {
 
   it("puts Today beside Overview as a home tab, not in a menu area (Phase A1, 17/12/2026)", () => {
     const model = everything();
-    expect(labels(model.pinned)).toEqual(["overview", "today"]);
+    expect(labels(model.pinned)).toEqual(["overview", "today", "myWork"]);
     for (const e of model.entries)
       if (e.kind === "group") expect(labels(e.items)).not.toContain("today");
   });
 
   it("orders Overview, the domains, then the footer", () => {
     const model = everything();
-    expect(labels(model.pinned)).toEqual(["overview", "today"]);
+    expect(labels(model.pinned)).toEqual(["overview", "today", "myWork"]);
     expect(NAV_GROUPS).toEqual([
       "briefing",
       "operations",
@@ -350,7 +356,7 @@ describe("navigation model", () => {
     // Soon entries are not pages: never in the flat list (jump box, More, phone tabs).
     expect(
       flattenNav(shapeNav(items, groupLabels, { soon: true })).map((i) => rel(i.href)),
-    ).toEqual(["/", "/today", "/actions", "/settings"]);
+    ).toEqual(["/", "/today", "/inbox", "/actions", "/settings"]);
   });
 
   it("gives HACCP, suppliers, labour and pay their own entries without lighting two items", () => {
@@ -454,11 +460,19 @@ describe("navigation model", () => {
     expect(flattenNav(model).find((i) => i.label === "approvals")?.badge).toBeUndefined();
   });
 
-  it("marks Approvals for the streamed count when no count is given, and only then", () => {
+  it("gives My work the one live count and Approvals none of its own (Phase A4)", () => {
     const live = build({ ...everythingFixture(), approvalsBadge: undefined });
-    expect(flattenNav(live).find((i) => i.label === "approvals")?.liveBadge).toBe("approvals");
-    const fixed = build({ ...everythingFixture(), approvalsBadge: 3 });
-    expect(flattenNav(fixed).find((i) => i.label === "approvals")?.liveBadge).toBeUndefined();
+    const flat = flattenNav(live);
+    expect(flat.find((i) => i.label === "approvals")?.liveBadge).toBeUndefined();
+    const myWork = flat.find((i) => i.label === "myWork");
+    expect(myWork?.href).toBe("/app/x/inbox");
+    expect(myWork?.liveBadge).toBe("inbox");
+    expect(live.pinned.map((i) => i.label)).toContain("myWork");
+  });
+
+  it("gives everyone My work, frontline staff included", () => {
+    const staff = build({ ...everythingFixture(), frontline: true, approver: false });
+    expect(staff.pinned.map((i) => i.label)).toContain("myWork");
   });
 
   it("shows Reports whenever the person has a report in the Reports hub", () => {

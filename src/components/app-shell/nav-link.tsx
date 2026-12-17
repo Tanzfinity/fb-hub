@@ -76,6 +76,7 @@ const ICONS: Record<string, LucideIcon> = {
   issues: TriangleAlert,
   profile: UserRound,
   approvals: Inbox,
+  inbox: Inbox,
   reports: BarChart3,
   rota: CalendarDays,
   clock: Clock,

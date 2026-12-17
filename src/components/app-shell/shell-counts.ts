@@ -1,7 +1,7 @@
 import type { TabCountsResult } from "./tab-counts";
 
 /** The header and menu counts that come with the tab counts (17/12/2026). */
-export type ShellBadge = "approvals" | "regulatory";
+export type ShellBadge = "approvals" | "regulatory" | "inbox";
 export type ShellBadges = Partial<Record<ShellBadge, number | null>>;
 
 /** The tab-counts answer: the area tabs' counts, plus the badges asked for with `b=`. */

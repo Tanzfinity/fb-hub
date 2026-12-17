@@ -10,6 +10,8 @@ export type PhoneTabLabels = {
   tasks: string;
   actionCentre: string;
   approvals: string;
+  /** My work (Phase A4); falls back to `approvals` when not given. */
+  myWork?: string;
   rota: string;
   more: string;
   /** Staff tab set only (see staffPhoneTabs). */
@@ -123,14 +125,25 @@ export function phoneTabs(
   }
 
   const all = menuPages(model);
+  // Since Phase A4 (17/12/2026) My work takes the Approvals tab's place, for approvers: it holds
+  // their approvals and carries the one count.
   const approvals = all.find((i) => i.href === `${base}/approvals`);
-  if (approvals)
+  const myWork = model.pinned.find((i) => i.href === `${base}/inbox`);
+  if (approvals && myWork)
+    middle.push({
+      href: myWork.href,
+      label: labels.myWork ?? labels.approvals,
+      icon: "inbox",
+      liveBadge: myWork.liveBadge,
+      // Approvals are part of My work, so its pages light this tab too.
+      match: [approvals.href],
+    });
+  else if (approvals)
     middle.push({
       href: approvals.href,
       label: labels.approvals,
       icon: "approvals",
       badge: approvals.badge,
-      liveBadge: approvals.liveBadge,
     });
   // Rota keeps its own href, match and exclude rules so its sub-pages (My shifts, Leave, a shift)
   // light it, while Timesheets and Clocking stay with their own menu item.

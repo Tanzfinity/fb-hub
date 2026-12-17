@@ -69,8 +69,10 @@ describe("AllPagesMenu", () => {
     const foot = panel(html(staff)).split("data-all-pages-footer")[1] ?? "";
     expect(foot).toContain('href="/help"');
     expect(foot).not.toContain("/settings");
-    // Every page the person can open is still listed.
-    for (const p of flattenNav(staff).filter((p) => p.href !== "/app/x"))
+    // Every page the person can open is still listed, apart from the home row (Overview,
+    // Today, My work), which the header itself opens.
+    const home = new Set(staff.pinned.map((p) => p.href));
+    for (const p of flattenNav(staff).filter((p) => !home.has(p.href)))
       expect(panel(html(staff))).toContain(`href="${p.href}"`);
   });
 });

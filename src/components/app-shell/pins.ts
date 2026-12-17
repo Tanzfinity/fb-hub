@@ -8,8 +8,8 @@ import type { NavItem } from "./nav-link";
  */
 export const MAX_PINS = 6;
 
-/** Overview, Approvals and Rota (My work replaces Approvals once A4 is in). */
-export const DEFAULT_PIN_KEYS: readonly string[] = ["overview", "approvals", "rota"];
+/** Overview, My work and Rota (My work replaced Approvals in Phase A4, 17/12/2026). */
+export const DEFAULT_PIN_KEYS: readonly string[] = ["overview", "inbox", "rota"];
 
 /** The preference surface the pins are saved under. */
 export const PINS_SURFACE = "shortcuts";

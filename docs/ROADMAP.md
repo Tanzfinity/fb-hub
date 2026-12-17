@@ -32,7 +32,7 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [x] Easier to use, Phase A1 (Claude): done 17/12/2026. Seven header areas (Events on its own, Regulatory inside Safety & Compliance), Overview and Today as home tabs, up to six personal pins, recent pages in the jump box; demo Events department (green on the rota). Plan `docs/superpowers/plans/2026-12-17-phase-a-easy-to-use.md`.
 - [x] Easier to use, Phase A2: one search for records, settings and help (Claude) — done 17/12/2026
 - [x] Easier to use, Phase A3: "+ New" button and breadcrumbs (Claude) — done 17/12/2026
-- [ ] Easier to use, Phase A4: My work, one inbox (Claude)
+- [x] Easier to use, Phase A4: My work, one inbox (Claude) — done 17/12/2026
 - [ ] Easier to use, Phase A5: help on every page, setup steps, clearer empty pages, notification settings (Claude)
 - [ ] Approve the redesign branch for production (You): Review `claude/mint-redesign`, then say whether to merge and deploy.
 - [ ] Staff phone app: its own layout, different from the manager's (Claude): added 12/12/2026 at your request; after the manager phone layout. Staff already have their own bottom tabs (Home, My shifts, Tasks, Requests, More); the new layout is designed and approved first.
