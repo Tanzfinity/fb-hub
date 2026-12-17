@@ -86,4 +86,28 @@ describe("SearchPopover", () => {
     expect(button).toContain("band-control");
     expect(button).not.toContain("glass-button");
   });
+  it("comes as the large 12b box: full width, 56px tall, words and shortcut at every width", async () => {
+    const { SearchPopover } = await import("./jump-box");
+    const markup = renderToStaticMarkup(
+      <SearchPopover
+        size="large"
+        buttonLabel="Search"
+        boxText="Search pages, people and records"
+        items={[]}
+        searchAction="/app/x/search"
+        labels={labels}
+        buttonClassName="command-search"
+      />,
+    );
+    const button = markup.match(/<button[^>]*>/)?.[0] ?? "";
+    expect(button).toContain("h-14");
+    expect(button).toContain("w-full");
+    expect(button).toContain("command-search");
+    expect(button).not.toContain("lg:w-60");
+    const whole = markup.slice(markup.indexOf("<button"), markup.indexOf("</button>"));
+    expect(whole).toContain("Search pages, people and records");
+    expect(whole).not.toMatch(/hidden[^"]*lg:inline/);
+    // The panel opens under the box, as wide as it.
+    expect(markup).toMatch(/<div[^>]*class="[^"]*left-0[^"]*w-full/);
+  });
 });

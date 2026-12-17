@@ -15,6 +15,8 @@ export async function headerLabels(): Promise<HeaderLabels> {
     areasLabel: th("areasLabel"),
     short: byKey("areas"),
     names: byKey("areaNames"),
+    hints: byKey("areaHints"),
+    allPagesHint: th("allPagesHint"),
     pagesOf: th.raw("pagesOf") as string,
     needsYou: th("needsYou"),
     nothingNeedsYou: th("nothingNeedsYou"),

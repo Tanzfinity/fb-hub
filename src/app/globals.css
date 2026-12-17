@@ -585,9 +585,10 @@
 :root {
   --app-header-h: 4rem;
 }
+/* From 768 px the 12b header scrolls away with the page (not sticky), so nothing sits under it. */
 @media (width >= 48rem) {
   :root {
-    --app-header-h: 7.8125rem;
+    --app-header-h: 0rem;
   }
 }
 
@@ -1243,6 +1244,114 @@ body:has(.brand-navy) {
 .band-pill:hover,
 .band-pill[aria-expanded="true"] {
   background-color: #eaf5fc;
+}
+
+/*
+ * The 12b command header (owner, 17/12/2026; board MB13): navy with a soft teal and blue glow,
+ * then a white 56 px search and the Manager Assistant button. White text stays 4.5:1 where the
+ * glows are strongest (contrast.test.ts). The area cards overlap its foot.
+ */
+.command-band {
+  --command-top: #14263d;
+  --command-bottom: #173a5e;
+  --command-glow-teal: #2ee6c8;
+  --command-glow-blue: #4f9be6;
+  --command-cta-from: #1f6bb8;
+  --command-cta-to: #0a7266;
+  color: #ffffff;
+  background-color: var(--command-top);
+  background-image:
+    radial-gradient(
+      45% 140% at 88% 0%,
+      color-mix(in srgb, var(--command-glow-teal) 35%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      40% 140% at 12% 0%,
+      color-mix(in srgb, var(--command-glow-blue) 35%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(180deg, var(--command-top), var(--command-bottom));
+}
+.command-divider {
+  width: 1px;
+  height: 1.75rem;
+  background-color: rgb(255 255 255 / 0.25);
+}
+.command-search {
+  color: #14263d;
+  background-color: #ffffff;
+  border-radius: 18px;
+  box-shadow: 0 12px 30px -12px rgb(6 24 44 / 0.7);
+}
+.command-search .text-muted-foreground {
+  color: #4a5b70;
+}
+.command-search kbd {
+  border-color: #c9d6e4;
+}
+.command-search:hover,
+.command-search[aria-expanded="true"] {
+  background-color: #f3f8fd;
+}
+.command-assistant {
+  color: #ffffff;
+  background-image: linear-gradient(90deg, var(--command-cta-from), var(--command-cta-to));
+  border-radius: 18px;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.25),
+    0 0 30px -4px rgb(46 230 200 / 0.7);
+}
+.command-assistant:hover {
+  filter: brightness(1.08);
+}
+
+/* The area cards under the command header (12b). The open area's card is filled with its dark
+   shade, the only fill white text may sit on. */
+.area-card {
+  position: relative;
+  display: flex;
+  height: 100%;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  padding: 0.75rem 1.75rem 0.875rem 0.875rem;
+  text-align: left;
+  border: 1px solid var(--card-edge);
+  border-radius: 18px;
+  box-shadow: 0 10px 24px -14px rgb(20 38 61 / 0.45);
+  transition:
+    transform 120ms,
+    box-shadow 150ms;
+}
+.area-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 28px -14px rgb(20 38 61 / 0.55);
+}
+.area-card-tile {
+  display: flex;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 0.25rem;
+  border-radius: 12px;
+}
+.area-card-tile-fill {
+  color: #ffffff;
+  background-image: linear-gradient(135deg, var(--area), var(--area-dark));
+}
+.area-card-active {
+  color: #ffffff;
+  border-color: transparent;
+  background-image: linear-gradient(
+    135deg,
+    var(--area-dark),
+    color-mix(in oklab, var(--area-dark) 75%, #000000)
+  );
 }
 
 .glass-rim {

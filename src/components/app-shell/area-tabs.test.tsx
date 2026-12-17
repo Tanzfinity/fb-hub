@@ -109,7 +109,16 @@ describe("AreaTabs sub-menu row (owner, 12/12/2026)", () => {
     const { readFileSync } = await import("node:fs");
     const shell = readFileSync("src/components/app-shell/app-shell.tsx", "utf8");
     expect(shell).not.toContain("formatLongDate(new Date())");
-    expect(shell).toMatch(/<AreaTabs[\s\S]{0,400}lead=\{propertyPicker\(\)\}/);
+    // 12b (owner, 17/12/2026): the site picker moved up into the navy header.
+    expect(shell).not.toMatch(/lead=\{propertyPicker\(\)\}/);
+    expect(shell).toContain('propertyPicker("navy")');
+  });
+  it("12b header: large search, Regulatory for those who see it, the phone keeps its picker", async () => {
+    const { readFileSync } = await import("node:fs");
+    const shell = readFileSync("src/components/app-shell/app-shell.tsx", "utf8");
+    expect(shell).toMatch(/<SearchPopover[\s\S]{0,80}size="large"/);
+    expect(shell).toMatch(/seesRegulatory \? \(\s*<RegulatoryLink/);
+    expect(shell).toContain("<PhoneContext>{propertyPicker()}</PhoneContext>");
   });
 });
 

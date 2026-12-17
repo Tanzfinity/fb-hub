@@ -33,6 +33,10 @@ export type HeaderLabels = {
   areasLabel: string;
   short: Record<HeaderAreaKey, string>;
   names: Record<HeaderAreaKey, string>;
+  /** The short line on each area card in the header ("Rota, staff, pay"; 12b). */
+  hints: Record<HeaderAreaKey, string>;
+  /** The line on the All pages card ("Every page, A to Z"). */
+  allPagesHint: string;
   /** "{area} pages" */
   pagesOf: string;
   needsYou: string;

@@ -55,10 +55,10 @@ const isActive = (area: HeaderArea, pathname: string) =>
   [area.home, ...area.pages].some((p) => isNavItemActive(p, pathname));
 
 /**
- * The second header row (owner, 12/12/2026): one button per business area, each opening its
- * pages and "Needs you" in one click, then All pages. A white row under the band (landing
- * style, board APP0): the open area has a gradient icon disc and a gradient line underneath.
- * Area colours appear here and in the dropdowns only.
+ * The area cards under the navy header (owner's 12b menu bar, 17/12/2026; board MB13): one card
+ * per business area with its name and a short line, each opening its pages and "Needs you" in one
+ * click, then All pages. The cards overlap the foot of the header; the open area's card is filled
+ * in its colour. Four to a row below 1280 px, eight from 1280 px.
  */
 export function AreaBar({
   areas,
@@ -81,30 +81,32 @@ export function AreaBar({
   const pathname = usePathname();
   const needs = useNeedsYou(load);
   return (
-    <nav
-      aria-label={labels.areasLabel}
-      className="border-border bg-surface relative flex items-center gap-2 border-b px-4 py-2 sm:px-8"
-    >
-      {areas.map((area, index) => (
-        <AreaButton
-          key={area.key}
-          area={area}
-          labels={labels}
-          active={isActive(area, pathname)}
-          align={index >= Math.ceil(areas.length / 2) ? "right" : "left"}
-          needs={needs}
-          initialOpen={initialOpen === area.key}
-        />
-      ))}
-      {allPages ?? (
-        <Link
-          href={allPagesHref}
-          className="border-border text-foreground hover:bg-mist ml-auto flex h-11 shrink-0 items-center gap-2 rounded-xl border px-3 text-sm font-bold"
-        >
-          <LayoutGrid className="size-4" aria-hidden />
-          <span className="max-xl:sr-only">{labels.allPages}</span>
-        </Link>
-      )}
+    <nav aria-label={labels.areasLabel} className="relative z-10 -mt-13 px-4 pb-3 sm:px-8">
+      {/* The dropdowns open under the whole row (from its left or right edge), not under one card. */}
+      <div data-area-grid className="relative grid grid-cols-4 gap-2 xl:grid-cols-8 xl:gap-3">
+        {areas.map((area, index) => (
+          <AreaButton
+            key={area.key}
+            area={area}
+            labels={labels}
+            active={isActive(area, pathname)}
+            // Cards in the right half of their row open from the row's right edge (4 a row below
+            // 1280 px, 8 from 1280 px: index 4 is the first right-hand card in both).
+            align={index >= 4 || index % 4 >= 2 ? "right" : "left"}
+            needs={needs}
+            initialOpen={initialOpen === area.key}
+          />
+        ))}
+        {allPages ?? (
+          <Link href={allPagesHref} className="area-card bg-surface text-foreground">
+            <span aria-hidden className="area-card-tile bg-(image:--icon-disc) text-white">
+              <LayoutGrid className="size-5" />
+            </span>
+            <span className="block text-sm font-extrabold">{labels.allPages}</span>
+            <span className="text-muted-foreground block text-xs">{labels.allPagesHint}</span>
+          </Link>
+        )}
+      </div>
     </nav>
   );
 }
@@ -127,7 +129,7 @@ function AreaButton({
   const { open, toggle, close } = useHeaderMenu(area.key, initialOpen);
   const counted = area.pages.find((p) => p.badge !== undefined || p.liveBadge !== undefined);
   return (
-    <div data-header-menu-root={area.key} className="relative min-w-0 flex-auto">
+    <div data-header-menu-root={area.key} className="min-w-0">
       <button
         {...menuButtonProps(area.key, open)}
         data-area-button={area.key}
@@ -139,39 +141,44 @@ function AreaButton({
           toggle();
         }}
         className={cn(
-          "header-area text-foreground hover:bg-mist relative flex h-11 w-full min-w-0 items-center gap-2 rounded-xl py-1 pr-2 pl-1.5 text-sm transition-colors",
+          "header-area area-card",
           `area-${area.key}`,
-          active ? "area-active-line font-extrabold" : "font-semibold",
+          active ? "area-card-active" : "bg-surface text-foreground",
         )}
       >
         <span
           aria-hidden
-          className={cn(
-            "flex size-8 shrink-0 items-center justify-center rounded-lg",
-            // The open area's icon sits on the landing gradient disc; the others keep their tint.
-            active ? "bg-(image:--icon-disc) text-white" : "bg-(--area-soft) text-(--area-ink)",
-          )}
+          className={cn("area-card-tile", active ? "bg-white/20" : "area-card-tile-fill")}
         >
-          <NavIcon name={area.icon} className="size-4.5" />
+          <NavIcon name={area.icon} className="size-5" />
         </span>
-        <span className="min-w-0 flex-1 truncate text-left whitespace-nowrap max-xl:sr-only">
+        <span className="block truncate text-sm font-extrabold whitespace-nowrap">
           {labels.short[area.key]}
         </span>
+        <span
+          className={cn(
+            "block text-xs leading-snug",
+            active ? "text-white" : "text-muted-foreground",
+          )}
+        >
+          {labels.hints[area.key]}
+        </span>
         {counted ? (
-          <ItemCount item={counted}>
-            {(n) => (
-              <>
-                {n ? <span className="sr-only"> ({n})</span> : null}
-                <CountPill count={n} />
-              </>
-            )}
-          </ItemCount>
+          <span className="absolute top-2 right-2">
+            <ItemCount item={counted}>
+              {(n) => (
+                <>
+                  {n ? <span className="sr-only"> ({n})</span> : null}
+                  <CountPill count={n} />
+                </>
+              )}
+            </ItemCount>
+          </span>
         ) : null}
         <ChevronDown
           aria-hidden
           className={cn(
-            // Hidden below 1440 px so every area's name fits; aria-expanded still says it opens.
-            "size-3.5 shrink-0 opacity-70 transition-transform max-[1439px]:hidden",
+            "absolute right-2.5 bottom-2.5 size-4 opacity-70 transition-transform",
             open && "rotate-180",
           )}
         />

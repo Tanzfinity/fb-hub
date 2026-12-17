@@ -29,29 +29,40 @@ describe("AreaBar", () => {
     expect(ops).toContain(">13<");
   });
 
-  it("the active area is marked with a gradient icon disc and a gradient line underneath", () => {
+  it("each area is a card with its name and a short line saying what is in it (12b)", () => {
+    const markup = html();
+    for (const a of areas) {
+      const card =
+        markup.match(
+          new RegExp(`<button[^>]*data-area-button="${a.key}"[\\s\\S]*?</button>`),
+        )?.[0] ?? "";
+      expect(card).toContain("area-card");
+      expect(card).toContain(HEADER_LABELS.short[a.key].replace(/&/g, "&amp;"));
+      expect(card).toContain(HEADER_LABELS.hints[a.key]);
+    }
+  });
+
+  it("the open area's card is filled in its colour; the others are white cards", () => {
     pathname = "/app/x/rota";
     const markup = html();
     const people =
       markup.match(/<button[^>]*data-area-button="people"[\s\S]*?<\/button>/)?.[0] ?? "";
     expect(people).toContain('data-active="true"');
-    expect(people).toContain("area-active-line");
-    expect(people).toContain("bg-(image:--icon-disc)");
+    expect(people).toContain('aria-current="true"');
+    expect(people).toContain("area-card-active");
     const ops =
       markup.match(/<button[^>]*data-area-button="operations"[\s\S]*?<\/button>/)?.[0] ?? "";
     expect(ops).not.toContain('data-active="true"');
-    expect(ops).not.toContain("area-active-line");
-    // Other areas sit flat on the white row (no glass) and take the mist colour on hover;
-    // their icons keep the area tint.
-    expect(ops).toContain("hover:bg-mist");
-    expect(ops).toContain("bg-(--area-soft)");
-    expect(ops).not.toContain("glass-button");
+    expect(ops).not.toContain("area-card-active");
+    expect(ops).toContain("bg-surface");
   });
 
-  it("is a white row with a line under the band", () => {
-    const nav = html().match(/<nav[^>]*>/)?.[0] ?? "";
-    expect(nav).toContain("bg-surface");
-    expect(nav).toContain("border-b");
+  it("is a grid of cards that sits over the foot of the navy header", () => {
+    const markup = html();
+    expect(markup.match(/<nav[^>]*>/)?.[0]).toContain("-mt-");
+    const grid = markup.match(/<div[^>]*data-area-grid[^>]*>/)?.[0] ?? "";
+    expect(grid).toContain("relative grid");
+    expect(grid).toContain("xl:grid-cols-8");
   });
 
   it("buttons say whether their dropdown is open and which panel they control", () => {

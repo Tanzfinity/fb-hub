@@ -28,7 +28,9 @@ describe("AllPagesMenu", () => {
     const closed = html(owner, false);
     expect(closed).toContain('aria-expanded="false"');
     expect(closed).toContain("All pages");
-    expect(closed.match(/<button[^>]*>/)?.[0]).toContain("hover:bg-mist");
+    // The last card of the area grid (12b), with its line.
+    expect(closed.match(/<button[^>]*>/)?.[0]).toContain("area-card");
+    expect(closed).toContain("Every page, A to Z");
     expect(closed).not.toContain('role="dialog"');
 
     const markup = panel(html());

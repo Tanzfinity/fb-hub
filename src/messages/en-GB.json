@@ -927,6 +927,19 @@
       "noMatches": "No pages match.",
       "dashboard": "Dashboard",
       "assistant": "Manager Assistant",
+      "regulatory": "Regulatory",
+      "regulatoryCount": "Regulatory ({count} to review)",
+      "searchBox": "Search pages, people and records",
+      "allPagesHint": "Every page, A to Z",
+      "areaHints": {
+        "operations": "Checklists, tasks, issues",
+        "fnb": "Menus, kitchen, bar",
+        "events": "Functions and sheets",
+        "rooms": "Rooms, housekeeping, spa",
+        "people": "Rota, staff, pay",
+        "safety": "Food safety, HACCP, audits",
+        "reports": "Reports and trends"
+      },
       "pins": {
         "open": "Customise pins",
         "title": "Your pinned pages",

@@ -244,9 +244,12 @@ export function SearchPopover({
   boxText,
   className,
   buttonClassName,
+  size,
   ...box
 }: {
   buttonLabel: string;
+  /** "large": the 12b header's search (owner, 17/12/2026): full width, 56 px, words always shown. */
+  size?: "large";
   /** The words shown in the closed box ("Search…"), from lg up; below that it is an icon. */
   boxText: string;
   className?: string;
@@ -258,6 +261,7 @@ export function SearchPopover({
   recentKey?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const large = size === "large";
   const apple = useSyncExternalStore(noSubscribe, isApple, () => false);
   const panelId = useId();
   const root = useRef<HTMLDivElement>(null);
@@ -314,17 +318,27 @@ export function SearchPopover({
         title={buttonLabel}
         onClick={() => setOpen((o) => !o)}
         className={cn(
-          "flex h-11 w-11 shrink-0 items-center justify-center gap-2 rounded-full lg:w-60 lg:justify-start lg:px-4",
+          large
+            ? "flex h-14 w-full items-center justify-start gap-3 px-5"
+            : "flex h-11 w-11 shrink-0 items-center justify-center gap-2 rounded-full lg:w-60 lg:justify-start lg:px-4",
           buttonClassName ?? "glass-button text-foreground",
         )}
       >
-        <Search className="size-4.5 shrink-0" aria-hidden />
-        <span className="text-muted-foreground hidden min-w-0 flex-1 truncate text-left text-sm lg:inline">
+        <Search className={cn("shrink-0", large ? "size-5" : "size-4.5")} aria-hidden />
+        <span
+          className={cn(
+            "text-muted-foreground min-w-0 flex-1 truncate text-left",
+            large ? "text-base" : "hidden text-sm lg:inline",
+          )}
+        >
           {boxText}
         </span>
         <kbd
           aria-hidden
-          className="border-border text-muted-foreground hidden rounded-md border px-1.5 font-sans text-xs leading-5 font-bold lg:inline"
+          className={cn(
+            "border-border text-muted-foreground rounded-md border px-1.5 font-sans text-xs leading-5 font-bold",
+            large ? "inline" : "hidden lg:inline",
+          )}
         >
           {apple ? box.labels.shortcutApple : box.labels.shortcut}
         </kbd>
@@ -332,7 +346,10 @@ export function SearchPopover({
       <div
         id={panelId}
         hidden={!open}
-        className="bg-surface border-border absolute top-full right-0 z-30 mt-2 w-[420px] max-w-[calc(100vw-2rem)] rounded-lg border p-2 shadow-lg"
+        className={cn(
+          "bg-surface border-border absolute top-full z-40 mt-2 rounded-lg border p-2 shadow-lg",
+          large ? "left-0 w-full" : "right-0 w-[420px] max-w-[calc(100vw-2rem)]",
+        )}
       >
         <JumpBox {...box} className="md:w-full" onNavigate={() => setOpen(false)} />
       </div>

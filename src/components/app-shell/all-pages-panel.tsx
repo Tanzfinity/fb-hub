@@ -54,21 +54,26 @@ export function AllPagesMenu({
   const soon = model.entries.filter((e) => e.kind === "soon");
   const shown = filterAreas(areas, query, labels.lines);
   return (
-    <div data-header-menu-root={ID} className="ml-auto shrink-0">
+    <div data-header-menu-root={ID} className="min-w-0">
       <button
         {...menuButtonProps(ID, open)}
         onClick={toggle}
         title={labels.allPages}
-        className={cn(
-          "border-border text-foreground hover:bg-mist flex h-11 items-center gap-2 rounded-xl border px-3 text-sm font-bold",
-        )}
+        className="area-card bg-surface text-foreground"
       >
-        <LayoutGrid className="size-4" aria-hidden />
-        <span className="max-xl:sr-only">{labels.allPages}</span>
+        <span aria-hidden className="area-card-tile bg-(image:--icon-disc) text-white">
+          <LayoutGrid className="size-5" />
+        </span>
+        <span className="block truncate text-sm font-extrabold whitespace-nowrap">
+          {labels.allPages}
+        </span>
+        <span className="text-muted-foreground block text-xs leading-snug">
+          {labels.allPagesHint}
+        </span>
         <ChevronDown
           aria-hidden
           className={cn(
-            "size-3.5 opacity-70 transition-transform max-[1439px]:hidden",
+            "absolute right-2.5 bottom-2.5 size-4 opacity-70 transition-transform",
             open && "rotate-180",
           )}
         />
@@ -78,7 +83,7 @@ export function AllPagesMenu({
           id={panelId(ID)}
           role="dialog"
           aria-label={labels.allPagesTitle}
-          className="shadow-card bg-surface text-foreground absolute inset-x-4 top-full z-40 mt-2 max-h-[calc(100dvh-var(--app-header-h)-1rem)] overflow-y-auto rounded-3xl border border-(--card-edge) text-left sm:inset-x-8"
+          className="shadow-card bg-surface text-foreground absolute inset-x-0 top-full z-40 mt-2 max-h-[calc(100dvh-1rem)] overflow-y-auto rounded-3xl border border-(--card-edge) text-left"
         >
           <div className="flex flex-wrap items-center gap-3 p-4 pb-3">
             <h2 className="text-lg font-extrabold">{labels.allPagesTitle}</h2>

@@ -309,3 +309,26 @@ describe("header band", () => {
     }
   });
 });
+
+describe("12b command header", () => {
+  // White labels sit on the navy header, where its two glows are strongest, and on the band
+  // controls' darker see-through fill; the Manager Assistant button's white words on its ends.
+  const header = tokens("\\.command-band");
+  const hex = (name: string) => header.get(name)!;
+  it("white text meets 4.5:1 on the navy, under each glow at its strongest", () => {
+    for (const stop of [hex("--command-top"), hex("--command-bottom")]) {
+      expect(contrastRatio("#ffffff", stop), stop).toBeGreaterThanOrEqual(4.5);
+      for (const glow of [hex("--command-glow-teal"), hex("--command-glow-blue")]) {
+        const lit = mixOver(glow, stop, 0.35);
+        expect(contrastRatio("#ffffff", lit), lit).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio("#ffffff", mixOver("#06182c", lit, 0.22)), lit).toBeGreaterThanOrEqual(
+          4.5,
+        );
+      }
+    }
+  });
+  it("white words meet 4.5:1 on both ends of the Manager Assistant button", () => {
+    for (const end of [hex("--command-cta-from"), hex("--command-cta-to")])
+      expect(contrastRatio("#ffffff", end), end).toBeGreaterThanOrEqual(4.5);
+  });
+});

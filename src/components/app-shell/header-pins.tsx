@@ -43,7 +43,7 @@ export function HeaderPins({
                 )}
               >
                 <NavIcon name={pin.icon} className="size-4 shrink-0" />
-                <span className="max-lg:sr-only">{pin.label}</span>
+                <span className="max-xl:sr-only">{pin.label}</span>
                 <ItemCount item={pin}>
                   {(n) => (
                     <>

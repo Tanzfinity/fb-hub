@@ -159,7 +159,7 @@ export function MenuPanel({
       role="dialog"
       aria-label={label}
       className={cn(
-        "header-area shadow-card bg-surface text-foreground absolute top-full z-40 mt-2 flex w-[min(46rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-(--card-edge) text-left",
+        "header-area shadow-card bg-surface text-foreground absolute top-full z-40 mt-2 flex w-[min(46rem,100%)] overflow-hidden rounded-2xl border border-(--card-edge) text-left",
         colour,
         align === "right" ? "right-0" : "left-0",
       )}

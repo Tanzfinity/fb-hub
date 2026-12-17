@@ -5,6 +5,7 @@ import { can, canSeeSettings, type OrganisationSummary, type Workspace } from "@
 import { newItemsFor, type NewItemKey } from "./new-menu-items";
 import { NewMenu } from "./new-menu";
 import { MyWorkLink } from "./my-work-link";
+import { RegulatoryLink } from "./regulatory-link";
 import { Breadcrumbs } from "./breadcrumbs";
 import { settingsPages } from "@/core/settings-pages";
 import { helpGuides } from "@/help/guides";
@@ -315,53 +316,69 @@ export async function AppShell({
             account={accountMenu(true)}
           />
           <PhoneContext>{propertyPicker()}</PhoneContext>
-          {/* Header from 768 px (owner, 12/12/2026): logo, pinned pages, search,
-              Manager Assistant, alerts and the account menu; then the area buttons. */}
+          {/* Header from 768 px: the owner's 12b menu bar (17/12/2026; board MB13). A navy header
+              with the logo, the site picker, pinned pages, Regulatory, My work, + New, alerts and
+              the account menu; a large search and Manager Assistant; then the area cards over its
+              foot. Not sticky: it is tall, so it scrolls away with the page. */}
           <HeaderMenuProvider>
-            <header
-              data-top-header
-              className="border-border bg-surface sticky top-0 z-30 hidden border-b md:block print:hidden"
-            >
-              <div
-                data-band
-                className="flex h-16 items-center gap-3 bg-(image:--band) px-4 text-white sm:px-8 lg:gap-4"
-              >
-                <Link href={base} className="shrink-0 rounded-md" aria-label={tb("name")}>
-                  <Logo tone="onDark" />
-                </Link>
-                <HeaderPins pins={pins} label={th("pinnedLabel")} editor={pinEditor} />
-                <RecentPageTracker
-                  orgSlug={workspace.organisation.slug}
-                  hrefs={navJumpItems.map((i) => i.href)}
-                />
-                <div className="ml-auto flex shrink-0 items-center gap-2 lg:gap-3">
-                  <MyWorkLink
-                    href={`${base}/inbox`}
-                    label={t("nav.myWork")}
-                    countLabel={t.raw("myWorkLabel") as string}
-                    className="band-control"
+            <header data-top-header className="relative z-30 hidden md:block print:hidden">
+              <div data-band className="command-band px-4 pb-16 sm:px-8">
+                <div className="flex h-16 items-center gap-3 lg:gap-4">
+                  <Link href={base} className="shrink-0 rounded-md" aria-label={tb("name")}>
+                    <Logo tone="onDark" />
+                  </Link>
+                  <span aria-hidden className="command-divider shrink-0 max-lg:hidden" />
+                  <div className="min-w-0 shrink-0">{propertyPicker("navy")}</div>
+                  {/* Icons only below 1280 px; below 1024 px there is no room beside the site
+                      picker, and the same pages are in the cards and the search. */}
+                  <div className="min-w-0 max-lg:hidden">
+                    <HeaderPins pins={pins} label={th("pinnedLabel")} editor={pinEditor} />
+                  </div>
+                  <RecentPageTracker
+                    orgSlug={workspace.organisation.slug}
+                    hrefs={navJumpItems.map((i) => i.href)}
                   />
-                  <NewMenu items={newItems} labels={newLabels} buttonClassName="band-control" />
+                  <div className="ml-auto flex shrink-0 items-center gap-2 lg:gap-3">
+                    {seesRegulatory ? (
+                      <RegulatoryLink
+                        href={`${base}/regulatory`}
+                        label={th("regulatory")}
+                        countLabel={th.raw("regulatoryCount") as string}
+                        className="band-control"
+                      />
+                    ) : null}
+                    <MyWorkLink
+                      href={`${base}/inbox`}
+                      label={t("nav.myWork")}
+                      countLabel={t.raw("myWorkLabel") as string}
+                      className="band-control"
+                    />
+                    <NewMenu items={newItems} labels={newLabels} buttonClassName="band-control" />
+                    <NotificationsLink {...notifications} className="band-control" />
+                    {accountMenu()}
+                  </div>
+                </div>
+                <div className="mx-auto flex max-w-5xl items-center gap-3 pt-3">
                   <SearchPopover
+                    size="large"
+                    className="min-w-0 flex-1"
                     buttonLabel={t("search.label")}
-                    boxText={t("search.box")}
+                    boxText={th("searchBox")}
                     items={jumpItems}
                     searchAction={`${base}/search`}
                     labels={jumpLabels}
                     recentKey={workspace.organisation.slug}
-                    buttonClassName="band-control"
+                    buttonClassName="command-search"
                   />
                   {assistantPage ? (
                     <Link
                       href={assistantPage.href}
-                      className="band-pill band-pill-cta flex h-11 items-center gap-2 rounded-full px-4 text-sm font-bold whitespace-nowrap"
+                      className="command-assistant flex h-14 shrink-0 items-center gap-2 px-5 text-base font-bold whitespace-nowrap"
                     >
-                      <Sparkles className="size-4" aria-hidden />
-                      <span className="max-xl:sr-only">{th("assistant")}</span>
+                      <Sparkles className="size-5" aria-hidden />
+                      <span className="max-lg:sr-only">{th("assistant")}</span>
                     </Link>
                   ) : null}
-                  <NotificationsLink {...notifications} className="band-control" />
-                  {accountMenu()}
                 </div>
               </div>
               <AreaBar
@@ -383,7 +400,6 @@ export async function AppShell({
                 count: t.raw("nav.areaTabCount") as string,
                 home: t("nav.homeTabs"),
               }}
-              lead={propertyPicker()}
               countsUrl={`/app/${workspace.organisation.slug}/tab-counts`}
               names={headerLabels.names}
             />

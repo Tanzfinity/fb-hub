@@ -57,6 +57,8 @@ export function AreaTabs({
       live = false;
     };
   }, [key, countsUrl]);
+  // 12b (17/12/2026): the tabs sit in a white rounded bar under the area cards.
+  const TAB_BAR = "bg-surface shadow-card mb-4 rounded-2xl border border-(--card-edge) px-1.5";
   const leadBox = lead ? <div className="hidden shrink-0 md:block print:hidden">{lead}</div> : null;
   if (!area) {
     // The home page: Overview and Today as tabs (17/12/2026).
@@ -70,7 +72,7 @@ export function AreaTabs({
             active: pathname === item.href,
           }))}
           label={labels.home ?? home[0].label}
-          className={leadBox ? "min-w-0 flex-1" : "-mt-2 mb-4"}
+          className={leadBox ? "min-w-0 flex-1" : TAB_BAR}
         />
       );
       return leadBox ? (
@@ -103,7 +105,7 @@ export function AreaTabs({
     <SectionTabList
       tabs={tabs}
       label={labels.sections.replace("{area}", area.label)}
-      className={leadBox ? "min-w-0 flex-1" : "-mt-2 mb-4"}
+      className={leadBox ? "min-w-0 flex-1" : TAB_BAR}
     />
   );
   return leadBox ? (
