@@ -329,7 +329,7 @@ export async function AppShell({
                   </Link>
                   <span aria-hidden className="command-divider shrink-0 max-lg:hidden" />
                   <div className="min-w-0 shrink-0">{propertyPicker("navy")}</div>
-                  {/* Icons only below 1280 px; below 1024 px there is no room beside the site
+                  {/* Icons only below 1440 px; below 1024 px there is no room beside the site
                       picker, and the same pages are in the cards and the search. */}
                   <div className="min-w-0 max-lg:hidden">
                     <HeaderPins pins={pins} label={th("pinnedLabel")} editor={pinEditor} />

@@ -152,8 +152,9 @@ function AreaButton({
         >
           <NavIcon name={area.icon} className="size-5" />
         </span>
-        <span className="block truncate text-sm font-extrabold whitespace-nowrap">
-          {labels.short[area.key]}
+        <span className="block text-sm leading-tight font-extrabold">
+          {/* Owner, 17/12/2026: the Food & Beverage card has its whole name. */}
+          {area.key === "fnb" ? labels.names.fnb : labels.short[area.key]}
         </span>
         <span
           className={cn(

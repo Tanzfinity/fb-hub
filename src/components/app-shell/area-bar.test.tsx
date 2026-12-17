@@ -37,9 +37,16 @@ describe("AreaBar", () => {
           new RegExp(`<button[^>]*data-area-button="${a.key}"[\\s\\S]*?</button>`),
         )?.[0] ?? "";
       expect(card).toContain("area-card");
-      expect(card).toContain(HEADER_LABELS.short[a.key].replace(/&/g, "&amp;"));
+      const name = a.key === "fnb" ? HEADER_LABELS.names.fnb : HEADER_LABELS.short[a.key];
+      expect(card).toContain(name.replace(/&/g, "&amp;"));
       expect(card).toContain(HEADER_LABELS.hints[a.key]);
     }
+  });
+
+  it("the Food & Beverage card has its whole name (owner, 17/12/2026)", () => {
+    const fnb = html().match(/<button[^>]*data-area-button="fnb"[\s\S]*?<\/button>/)?.[0] ?? "";
+    expect(fnb).toContain("Food &amp; Beverage");
+    expect(fnb).not.toContain("Food &amp; Bev<");
   });
 
   it("the open area's card is filled in its colour; the others are white cards", () => {

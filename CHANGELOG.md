@@ -7,6 +7,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **New header from 768 px** (board MB13 "12b"): a navy header with a soft teal and blue glow. Top line: logo, the **site picker** (moved up from the tab row), pinned pages, then **Regulatory** (scales icon and its count of items to review, for people who can open Regulatory Intelligence), My work, + New, alerts and the account menu.
 - **Large search** under it (56 px, "Search pages, people and records", Ctrl K) and a large **Manager Assistant** button. Same search and shortcut as before.
 - **Area cards** overlap the foot of the header: each has its icon, name, a short line of what is in it ("Rota, staff, pay"), its count and the same dropdown with pages and "Needs you". The open area's card is filled in its colour. All pages is the last card ("Every page, A to Z"). Four to a row below 1280 px, eight from 1280 px.
+- The Food & Beverage card shows its whole name (owner, 17/12/2026); card names wrap rather than being cut short. Pinned pages show as icons below 1440 px so they never run under the buttons on the right.
 - The page tabs sit in a white rounded bar under the cards.
 - The header scrolls away with the page (it is too tall to stay pinned); checklist and audit progress bars stick to the top of the window instead.
 - Phones are unchanged. No page, permission or data changes.
