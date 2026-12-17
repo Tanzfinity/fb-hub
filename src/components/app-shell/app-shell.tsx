@@ -24,7 +24,6 @@ import { HeaderPins } from "./header-pins";
 import { headerAreas } from "./header-areas";
 import { headerLabels as getHeaderLabels } from "./header-labels";
 import { flattenNav } from "./nav-model";
-import { RegulatoryButton } from "./regulatory-button";
 import { loadNeedsYou } from "./needs-you-actions";
 import { showsRegulatory } from "@/core/regulatory-badge";
 import { PHONE_MENU_PANEL, PhoneContext, PhoneHeader } from "./phone-header";
@@ -68,10 +67,10 @@ export async function AppShell({
   // The approvals and Regulatory badges are read by the browser with the tab counts, at most
   // once a minute (17/12/2026; shell-counts-provider.tsx), not on every page. The counts route
   // checks the same permissions again.
-  const showsRegulatoryButton = showsRegulatory(workspace);
+  const seesRegulatory = showsRegulatory(workspace);
   const liveBadges: ShellBadge[] = [
     ...(canApprove(workspace) ? (["approvals"] as const) : []),
-    ...(showsRegulatoryButton ? (["regulatory"] as const) : []),
+    ...(seesRegulatory ? (["regulatory"] as const) : []),
   ];
   const nav = await buildNav(workspace);
   // Phones: Overview, Today, Approvals, Rota (Tasks moves up when one is missing) and More, from the menu.
@@ -208,13 +207,6 @@ export async function AppShell({
     label: t("notificationsLabel", { count: unreadCount }),
     count: unreadCount,
   };
-  const regulatory = showsRegulatoryButton
-    ? {
-        href: `${base}/regulatory`,
-        label: t("regulatoryLabel"),
-        countLabel: t.raw("regulatoryCount") as string,
-      }
-    : null;
 
   return (
     // Phones: edge-to-edge ground with a bottom bar. 768 px up: the navy rail (to 1279 px) or the
@@ -260,11 +252,10 @@ export async function AppShell({
             home={base}
             search={{ href: `${base}/search`, label: t("search.label") }}
             notifications={notifications}
-            regulatory={regulatory}
             account={accountMenu(true)}
           />
           <PhoneContext>{propertyPicker()}</PhoneContext>
-          {/* Header from 768 px (owner, 12/12/2026): logo, pinned pages, search, Regulatory,
+          {/* Header from 768 px (owner, 12/12/2026): logo, pinned pages, search,
               Manager Assistant, alerts and the account menu; then the area buttons. */}
           <HeaderMenuProvider>
             <header
@@ -288,16 +279,6 @@ export async function AppShell({
                     labels={jumpLabels}
                     buttonClassName="band-control"
                   />
-                  {regulatory ? (
-                    <RegulatoryButton
-                      base={regulatory.href}
-                      label={regulatory.label}
-                      countLabel={regulatory.countLabel}
-                      labels={headerLabels}
-                      load={loadNeeds}
-                      buttonClassName="band-control"
-                    />
-                  ) : null}
                   {assistantPage ? (
                     <Link
                       href={assistantPage.href}

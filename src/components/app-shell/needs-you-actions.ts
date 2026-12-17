@@ -9,7 +9,7 @@ import { HEADER_AREA_ORDER } from "./header-areas";
 import type { NeedsYouItem } from "./header-menu-state";
 import { itemsForArea, type NeedsYouKey } from "./needs-you";
 
-const KEYS: ReadonlySet<string> = new Set<string>([...HEADER_AREA_ORDER, "regulatory"]);
+const KEYS: ReadonlySet<string> = new Set<string>(HEADER_AREA_ORDER);
 const Input = z.object({
   orgSlug: z.string().min(1).max(100),
   area: z.custom<NeedsYouKey>((v) => typeof v === "string" && KEYS.has(v)),

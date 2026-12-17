@@ -15,7 +15,7 @@ import { NavIcon } from "./nav-link";
 import { isNavItemActive } from "./nav-model";
 
 export type LoadNeedsYou = (
-  area: HeaderAreaKey | "regulatory",
+  area: HeaderAreaKey,
 ) => Promise<{ ok: true; items: NeedsYouItem[] } | { ok: false }>;
 
 /** Loads an area's "Needs you" items the first time its dropdown opens (kept for the page view). */
@@ -29,7 +29,7 @@ export function useNeedsYou(load?: LoadNeedsYou) {
     setLoaded({});
   }
   const fetchFor = useCallback(
-    (key: HeaderAreaKey | "regulatory") => {
+    (key: HeaderAreaKey) => {
       if (!load) return;
       setLoaded((s) => ({ ...s, [key]: { status: "loading" } }));
       load(key)
@@ -43,9 +43,9 @@ export function useNeedsYou(load?: LoadNeedsYou) {
     },
     [load],
   );
-  const stateOf = (key: HeaderAreaKey | "regulatory"): NeedsYouState =>
+  const stateOf = (key: HeaderAreaKey): NeedsYouState =>
     loaded[key] ?? (load ? { status: "loading" } : { status: "ready", items: [] });
-  const ensure = (key: HeaderAreaKey | "regulatory") => {
+  const ensure = (key: HeaderAreaKey) => {
     if (!loaded[key]) fetchFor(key);
   };
   return { stateOf, ensure, retry: fetchFor };

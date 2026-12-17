@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { can, canSeeSettings, isFrontline, type Workspace } from "@/core/tenancy";
 import { hasDepartmentPages } from "@/core/department-access";
 import { reportCatalogue } from "@/core/report-catalogue";
+import { showsRegulatory } from "@/core/regulatory-badge";
 import { canApprove } from "@/components/approvals/approvals";
 import type { NavItem } from "./nav-link";
 import {
@@ -33,6 +34,7 @@ export async function buildNav(ws: Workspace): Promise<NavModel> {
     departments: hasDepartmentPages(ws),
     // Any report card at all; the period does not change which cards there are.
     reports: reportCatalogue(ws, { from: "", to: "" }).length > 0,
+    regulatory: showsRegulatory(ws),
     t: (key) => t(key as Parameters<typeof t>[0]),
   });
   // Domains with no module yet are listed as "Soon" only for people who manage the business.

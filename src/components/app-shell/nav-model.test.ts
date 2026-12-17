@@ -20,6 +20,7 @@ const groupLabels: Record<NavGroupKey, string> = {
   operations: "groups.operations",
   guests: "groups.guests",
   fnb: "groups.fnb",
+  events: "groups.events",
   rooms: "groups.rooms",
   spa: "groups.spa",
   people: "groups.people",
@@ -78,11 +79,11 @@ const FIXTURES: Record<
       "/sops",
       "/restaurant",
       "/kitchen",
-      "/events",
       "/bar",
       "/allergens",
       "/stock",
       "/stock/suppliers",
+      "/events",
       "/rota",
       "/requests",
       "/clock",
@@ -269,6 +270,7 @@ describe("navigation model", () => {
       "operations",
       "guests",
       "fnb",
+      "events",
       "rooms",
       "spa",
       "people",
@@ -284,6 +286,7 @@ describe("navigation model", () => {
       "briefing",
       "operations",
       "fnb",
+      `${base}/events`,
       "people",
       "safety",
       `${base}/maintenance`,
@@ -293,7 +296,7 @@ describe("navigation model", () => {
     expect(groups.map((g) => labels(g.items))).toEqual([
       ["briefings", "today", "managerAssistant"],
       ["checklists", "handovers", "tasks", "issues", "actions", "approvals", "sops"],
-      ["restaurant", "kitchen", "events", "bar", "allergens", "stock", "suppliers"],
+      ["restaurant", "kitchen", "bar", "allergens", "stock", "suppliers"],
       ["rota", "requests", "clock", "timesheets", "staff"],
       ["foodSafety", "audits"],
     ]);
@@ -308,10 +311,11 @@ describe("navigation model", () => {
     // the area's dashboard (owner, 11/12/2026).
     const links = model.entries.flatMap((e) => (e.kind === "link" ? [e] : []));
     expect(links.map((l) => [areaLink(l).label, areaLink(l).icon])).toEqual([
+      ["events", "events"],
       ["groups.maintenance", "maintenance"],
       ["groups.intelligence", "intelligence"],
     ]);
-    expect(links.map((l) => l.item.label)).toEqual(["groups.maintenance", "reports"]);
+    expect(links.map((l) => l.item.label)).toEqual(["events", "groups.maintenance", "reports"]);
     expect(model.singles).toEqual([]);
     const approvals = flattenNav(model).find((i) => i.label === "approvals");
     expect(approvals?.badge).toBe(13);
@@ -382,12 +386,13 @@ describe("navigation model", () => {
     }
   });
 
-  it("renders a group with one page as a link (Restaurant and Events make F&B a group)", () => {
+  it("renders an area with one page as a link (Events is its own area, 17/12/2026)", () => {
     const model = build(FIXTURES["(c) events on, no events permission"].fixture);
     expect(model.entries.map((e) => (e.kind === "link" ? rel(e.item.href) : e.key))).toEqual([
       "/today",
       "/actions",
-      "fnb",
+      "/restaurant",
+      "/events",
       "people",
     ]);
   });

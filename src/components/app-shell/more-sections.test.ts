@@ -10,6 +10,7 @@ const LABELS: Record<NavGroupKey, string> = {
   operations: "Operations",
   guests: "Guests & Front Office",
   fnb: "Food & Beverage",
+  events: "Events",
   rooms: "Rooms & Housekeeping",
   spa: "Spa & Wellness",
   people: "People & Workforce",
@@ -134,14 +135,12 @@ describe("moreSections with area dashboards (owner, 11/12/2026)", () => {
 
 describe("moreAreaSections: More grouped like the header (owner, 12/12/2026)", () => {
   const AREAS: Record<HeaderAreaKey, string> = {
-    briefing: "Briefing",
     operations: "Operations",
     fnb: "Food & Beverage",
-    people: "People",
+    events: "Events",
+    rooms: "Rooms & Spa",
+    people: "People & Pay",
     safety: "Safety & Compliance",
-    rooms: "Rooms & Housekeeping",
-    spa: "Spa & Wellness",
-    finance: "Finance & Commercial",
     reports: "Reports & Insights",
   };
   for (const [name, fixture] of Object.entries(NAV_FIXTURES)) {

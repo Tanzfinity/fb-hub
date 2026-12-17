@@ -18,7 +18,7 @@ describe("AreaDropdown", () => {
   it("is a labelled dialog in the area's colour", () => {
     const markup = render({ status: "loading" });
     expect(markup).toContain('role="dialog"');
-    expect(markup).toContain('aria-label="People pages"');
+    expect(markup).toContain('aria-label="People &amp; Pay pages"');
     expect(markup).toContain("area-people");
     expect(markup).not.toContain('role="menu"');
   });
@@ -55,6 +55,6 @@ describe("AreaDropdown", () => {
   it("ends with the Open dashboard button", () => {
     const markup = render({ status: "loading" });
     expect(markup).toContain(`href="${people.home.href}"`);
-    expect(markup).toContain("Open People dashboard");
+    expect(markup).toContain("Open People &amp; Pay dashboard");
   });
 });

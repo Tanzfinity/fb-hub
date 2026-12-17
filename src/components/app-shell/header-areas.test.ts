@@ -5,16 +5,26 @@ import { HEADER_AREA_COLOURS, headerAreas, type HeaderAreaKey } from "./header-a
 import { NAV_FIXTURES, buildNavFixture } from "./test-nav-model";
 
 const LABELS: Record<HeaderAreaKey, string> = {
-  briefing: "Briefing",
   operations: "Operations",
   fnb: "Food & Bev",
-  people: "People",
-  safety: "Safety",
-  rooms: "Rooms",
-  spa: "Spa",
-  finance: "Finance",
+  events: "Events",
+  rooms: "Rooms & Spa",
+  people: "People & Pay",
+  safety: "Safety & Compliance",
   reports: "Reports",
 };
+
+const OWNER = NAV_FIXTURES["(a) everything on, owner"];
+const everything = () =>
+  buildNavFixture({
+    ...OWNER,
+    modules: [...OWNER.modules, "housekeeping", "spa", "hr_pay"],
+    perms: [...OWNER.perms, "housekeeping.view", "spa.view", "pay.manage", "rota.manage"],
+    reports: true,
+    regulatory: true,
+  });
+const area = (key: HeaderAreaKey) => headerAreas(everything(), LABELS).find((a) => a.key === key)!;
+const hrefs = (key: HeaderAreaKey) => area(key).pages.map((p) => p.href);
 
 describe("headerAreas", () => {
   it.each(Object.entries(NAV_FIXTURES))(
@@ -62,44 +72,78 @@ describe("headerAreas", () => {
     expect(reports.label).toBe("Reports");
   });
 
-  it("area order is briefing, operations, fnb, people, safety, rooms, finance, reports", () => {
-    const model = buildNavFixture(
-      {
-        ...NAV_FIXTURES["(a) everything on, owner"],
-        modules: [...NAV_FIXTURES["(a) everything on, owner"].modules, "housekeeping", "hr_pay"],
-        perms: [
-          ...NAV_FIXTURES["(a) everything on, owner"].perms,
-          "housekeeping.view",
-          "pay.manage",
-        ],
-        reports: true,
-      },
-      undefined,
-      { soon: true },
-    );
-    expect(headerAreas(model, LABELS).map((a) => a.key)).toEqual([
-      "briefing",
+  it("seven areas in the owner's order (17/12/2026): Events on its own", () => {
+    expect(headerAreas(everything(), LABELS).map((a) => a.key)).toEqual([
       "operations",
       "fnb",
+      "events",
+      "rooms",
       "people",
       "safety",
-      "rooms",
-      "finance",
       "reports",
     ]);
   });
 
-  it("Spa comes after Rooms when the module is on (owner, 15/12/2026)", () => {
-    const owner = NAV_FIXTURES["(a) everything on, owner"];
+  it("Events is its own area, not part of Food & Beverage", () => {
+    expect(hrefs("events")).toEqual(["/app/x/events"]);
+    expect(area("events").home.href).toBe("/app/x/events");
+    expect(hrefs("fnb")).not.toContain("/app/x/events");
+  });
+
+  it("no Events area when the module is off", () => {
     const model = buildNavFixture({
-      ...owner,
-      modules: [...owner.modules, "housekeeping", "spa"],
-      perms: [...owner.perms, "housekeeping.view", "spa.view"],
+      ...OWNER,
+      modules: OWNER.modules.filter((m) => m !== "events"),
     });
-    const keys = headerAreas(model, LABELS).map((a) => a.key);
-    expect(keys.indexOf("spa")).toBe(keys.indexOf("rooms") + 1);
-    const spa = headerAreas(model, LABELS).find((a) => a.key === "spa")!;
-    expect(spa.home.href).toBe("/app/x/spa");
+    expect(headerAreas(model, LABELS).some((a) => a.key === "events")).toBe(false);
+  });
+
+  it("Operations holds Briefings and the Assistant, and opens the Operations dashboard", () => {
+    expect(hrefs("operations")).toEqual(
+      expect.arrayContaining(["/app/x/briefings", "/app/x/checklists", "/app/x/actions"]),
+    );
+    expect(area("operations").home.href).toBe("/app/x/areas/operations");
+  });
+
+  it("Rooms & Spa holds Housekeeping and the Spa pages", () => {
+    expect(hrefs("rooms")).toEqual(
+      expect.arrayContaining(["/app/x/housekeeping", "/app/x/spa", "/app/x/spa/diary"]),
+    );
+  });
+
+  it("People & Pay holds the rota, staff, labour and pay", () => {
+    expect(hrefs("people")).toEqual(
+      expect.arrayContaining([
+        "/app/x/rota",
+        "/app/x/staff",
+        "/app/x/rota/planning",
+        "/app/x/staff/pay",
+      ]),
+    );
+    expect(area("people").home.href).toBe("/app/x/areas/people");
+  });
+
+  it("Safety & Compliance holds Maintenance and Regulatory, with Regulatory's live count", () => {
+    expect(hrefs("safety")).toEqual(
+      expect.arrayContaining(["/app/x/food-safety", "/app/x/maintenance", "/app/x/regulatory"]),
+    );
+    const reg = area("safety").pages.find((p) => p.href === "/app/x/regulatory");
+    expect(reg?.liveBadge).toBe("regulatory");
+  });
+
+  it("Regulatory is left out when the person cannot see it", () => {
+    const model = buildNavFixture({ ...OWNER, regulatory: false });
+    expect(flattenNav(model).some((p) => p.href === "/app/x/regulatory")).toBe(false);
+  });
+
+  it("Spa alone still makes a Rooms & Spa area that opens the Spa dashboard", () => {
+    const model = buildNavFixture({
+      ...OWNER,
+      modules: [...OWNER.modules, "spa"],
+      perms: [...OWNER.perms, "spa.view"],
+    });
+    const rooms = headerAreas(model, LABELS).find((a) => a.key === "rooms")!;
+    expect(rooms.home.href).toBe("/app/x/spa");
   });
 
   it("every area's dark shade reads on its tint (4.5:1 or more)", () => {
@@ -108,7 +152,13 @@ describe("headerAreas", () => {
   });
 
   it("has a disc, dark shade and tint for every area", () => {
-    expect(Object.keys(HEADER_AREA_COLOURS)).toHaveLength(9);
+    expect(Object.keys(HEADER_AREA_COLOURS)).toHaveLength(7);
+    // Events takes the amber the Briefing area had.
+    expect(HEADER_AREA_COLOURS.events).toEqual({
+      disc: "#F2A516",
+      dark: "#8A4B06",
+      tint: "#FFF3D6",
+    });
     expect(HEADER_AREA_COLOURS.fnb).toEqual({ disc: "#EE6A2C", dark: "#A6400C", tint: "#FFE7DA" });
   });
 });

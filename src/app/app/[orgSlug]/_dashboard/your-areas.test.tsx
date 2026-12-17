@@ -67,7 +67,7 @@ describe("YourAreasList", () => {
   });
 
   it("draws each area as a feature card: strips 1–4 in turn, gradient icon disc and title, Open dashboard", () => {
-    const keys = ["briefing", "operations", "fnb", "people", "safety"] as const;
+    const keys = ["operations", "fnb", "events", "people", "safety"] as const;
     const html = renderToStaticMarkup(
       <YourAreasList
         title="Your areas"
@@ -96,7 +96,7 @@ describe("YourAreasList", () => {
         hint=""
         noData="No data"
         open="Open dashboard"
-        areas={[card({ key: "briefing", label: "Briefing", lines: [] })]}
+        areas={[card({ key: "events", label: "Events", lines: [] })]}
       />,
     );
     expect(html).toContain("No data");

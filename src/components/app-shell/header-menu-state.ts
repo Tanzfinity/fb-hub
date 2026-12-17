@@ -1,7 +1,7 @@
 import type { HeaderAreaKey } from "./header-areas";
 
 /**
- * Which header dropdown is open (one at a time: the 8 areas, All pages and Regulatory), as a pure
+ * Which header dropdown is open (one at a time: the areas and All pages), as a pure
  * reducer so the keyboard rules are tested without a browser: Esc closes and hands focus back to
  * the button; an outside click or following a link closes without moving focus.
  */
@@ -57,20 +57,6 @@ export type HeaderLabels = {
   newTab: string;
   /** A page's grey line, by its icon name. */
   lines: Record<string, string>;
-  regulatory: {
-    button: string;
-    heading: string;
-    open: string;
-    note: string;
-    feed: string;
-    feedLine: string;
-    library: string;
-    libraryLine: string;
-    licences: string;
-    licencesLine: string;
-    settings: string;
-    settingsLine: string;
-  };
 };
 
 export const fill = (template: string, area: string) => template.replace("{area}", area);

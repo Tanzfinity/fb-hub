@@ -61,16 +61,18 @@ describe("AreaSheetBody", () => {
     const markup = sheet({ status: "ready", items: [] });
     expect(markup).toMatch(/<h2[^>]*id="t"[^>]*>[\s\S]*People/);
     expect(markup).toContain('aria-label="Close"');
-    const dash = markup.match(/<a[^>]*href="([^"]+)"[^>]*>[^<]*Open People dashboard/);
+    const dash = markup.match(/<a[^>]*href="([^"]+)"[^>]*>[^<]*Open People &amp; Pay dashboard/);
     expect(dash?.[1]).toBe(people.home.href);
-    expect(markup.indexOf("Open People dashboard")).toBeLessThan(
+    expect(markup.indexOf("Open People &amp; Pay dashboard")).toBeLessThan(
       markup.indexOf(`href="${people.pages[0].href}"`),
     );
   });
 
   it("draws the dashboard link as glass tinted in the area colour, with dark text", () => {
     const link =
-      sheet({ status: "ready", items: [] }).match(/<a[^>]*>[^<]*Open People dashboard/)?.[0] ?? "";
+      sheet({ status: "ready", items: [] }).match(
+        /<a[^>]*>[^<]*Open People &amp; Pay dashboard/,
+      )?.[0] ?? "";
     expect(link).toContain("glass-tint");
     expect(link).toContain("[--tint:var(--area)]");
     expect(link).not.toContain("text-white");

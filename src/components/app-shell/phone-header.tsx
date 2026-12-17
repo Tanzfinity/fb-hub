@@ -1,9 +1,7 @@
 import Link from "@/components/ui/link";
 import { Search } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
-import { cn } from "@/lib/utils";
 import { NotificationsLink } from "./notifications-link";
-import { RegulatoryLink } from "./regulatory-link";
 
 /**
  * Round outlined buttons on the light phone header (approved phone board, 12/12/2026), the same
@@ -30,7 +28,7 @@ export const PHONE_MENU_PANEL =
 
 /**
  * The phone header (below 768 px) on the blue-to-teal band (landing style, board APP5): the
- * logo and "Taventra Hub", then round outlined search, Regulatory and notifications buttons and
+ * logo and "Taventra Hub", then round outlined search and notifications buttons and
  * the account menu as a white pill. It stays at the top while the
  * page scrolls (64 px, `--app-header-h`, which sticky page parts such as a checklist's progress
  * use as their `top`).
@@ -40,25 +38,18 @@ export function PhoneHeader({
   home,
   search,
   notifications,
-  regulatory,
   account,
 }: {
   home: string;
   search: { href: string; label: string };
   notifications: { href: string; label: string; count: number };
-  /** Regulatory Intelligence (module on and regulatory.view), else null. */
-  regulatory?: Omit<React.ComponentProps<typeof RegulatoryLink>, "className"> | null;
   account: React.ReactNode;
 }) {
   return (
     <header
       data-phone-header
       data-band
-      className={cn(
-        "sticky top-0 z-30 flex h-(--app-header-h) items-center bg-(image:--band) px-4 text-white md:hidden print:hidden",
-        // Four round buttons and the logo need the narrower gap to fit a 360 px phone.
-        regulatory ? "gap-1" : "gap-2",
-      )}
+      className="sticky top-0 z-30 flex h-(--app-header-h) items-center gap-2 bg-(image:--band) px-4 text-white md:hidden print:hidden"
     >
       <Link href={home} className="mr-auto inline-flex min-h-11 shrink-0 items-center rounded-md">
         <Logo compact tone="onDark" />
@@ -70,7 +61,6 @@ export function PhoneHeader({
       >
         <Search className="size-5" aria-hidden />
       </Link>
-      {regulatory ? <RegulatoryLink {...regulatory} className={PHONE_ICON_BUTTON} /> : null}
       <NotificationsLink {...notifications} className={PHONE_ICON_BUTTON} />
       {account}
     </header>

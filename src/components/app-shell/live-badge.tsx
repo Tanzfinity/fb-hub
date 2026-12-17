@@ -27,7 +27,7 @@ export function useLiveCount(name: ShellBadge): number | null | undefined {
 }
 
 /** Which count a menu entry shows once it arrives. */
-export type LiveBadge = "approvals";
+export type LiveBadge = ShellBadge;
 
 /**
  * Renders a menu entry's count: its fixed `badge`, or for a live badge the count once it
@@ -40,10 +40,16 @@ export function ItemCount({
   item: { badge?: number; liveBadge?: LiveBadge };
   children: (count: number | undefined) => ReactNode;
 }) {
-  if (item.liveBadge !== "approvals") return children(item.badge || undefined);
-  return <ApprovalsBadge>{children}</ApprovalsBadge>;
+  if (!item.liveBadge) return children(item.badge || undefined);
+  return <LiveItemCount name={item.liveBadge}>{children}</LiveItemCount>;
 }
 
-function ApprovalsBadge({ children }: { children: (count: number | undefined) => ReactNode }) {
-  return <>{children(useLiveCount("approvals") || undefined)}</>;
+function LiveItemCount({
+  name,
+  children,
+}: {
+  name: LiveBadge;
+  children: (count: number | undefined) => ReactNode;
+}) {
+  return <>{children(useLiveCount(name) || undefined)}</>;
 }

@@ -33,6 +33,5 @@ export async function headerLabels(): Promise<HeaderLabels> {
     dashboard: th("dashboard"),
     newTab: t("nav.opensInNewTab"),
     lines: t.raw("nav.lines") as Record<string, string>,
-    regulatory: th.raw("regulatory") as HeaderLabels["regulatory"],
   };
 }

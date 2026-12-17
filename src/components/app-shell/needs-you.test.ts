@@ -34,14 +34,14 @@ describe("itemsForArea", () => {
     ]);
   });
 
-  it("puts spa items under Spa", () => {
+  it("puts spa items under Rooms & Spa", () => {
     const rows = [
       row("spa_consent_missing"),
       row("spa_consult_undecided"),
       row("spa_clash"),
       row("spa_unmapped_code"),
     ];
-    expect(itemsForArea(rows, "spa", NOW)).toHaveLength(4);
+    expect(itemsForArea(rows, "rooms", NOW)).toHaveLength(4);
   });
 
   it("maps each source to its area", () => {
@@ -52,21 +52,21 @@ describe("itemsForArea", () => {
       row("reg_licence_due"),
       row("task_overdue"),
       row("briefing_unread"),
+      row("event_sheet_unissued"),
     ];
     expect(itemsForArea(rows, "safety", NOW).map((i) => i.title)).toEqual([
       "maintenance_urgent title",
+      "reg_licence_due title",
+    ]);
+    expect(itemsForArea(rows, "events", NOW).map((i) => i.title)).toEqual([
+      "event_sheet_unissued title",
     ]);
     expect(itemsForArea(rows, "people", NOW).map((i) => i.title)).toEqual(["leave_pending title"]);
     expect(itemsForArea(rows, "fnb", NOW).map((i) => i.title)).toEqual([
       "allergen_unapproved title",
     ]);
-    expect(itemsForArea(rows, "regulatory", NOW).map((i) => i.title)).toEqual([
-      "reg_licence_due title",
-    ]);
     expect(itemsForArea(rows, "operations", NOW).map((i) => i.title)).toEqual([
       "task_overdue title",
-    ]);
-    expect(itemsForArea(rows, "briefing", NOW).map((i) => i.title)).toEqual([
       "briefing_unread title",
     ]);
     expect(itemsForArea(rows, "safety", NOW)[0]).toEqual({

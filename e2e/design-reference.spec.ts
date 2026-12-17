@@ -287,13 +287,12 @@ for (const dark of [false, true])
     const menu = page.getByRole("main").getByRole("navigation", { name: "More" });
     // Headings are the header's areas, in header order (whichever the demo shows).
     const groups = [
-      "Briefing",
       "Operations",
       "Food & Beverage",
-      "People",
+      "Events",
+      "Rooms & Spa",
+      "People & Pay",
       "Safety & Compliance",
-      "Rooms & Housekeeping",
-      "Finance & Commercial",
       "Reports & Insights",
     ];
     const headings = await menu.locator("h2").allTextContents();

@@ -40,6 +40,7 @@ describe("MoreMenu", () => {
       "Daily Briefing",
       "Operations",
       "Food &amp; Beverage",
+      "Events",
       "People &amp; Workforce",
       "Safety &amp; Compliance",
       "Maintenance &amp; Facilities",
@@ -90,7 +91,8 @@ describe("MoreMenu with header areas (owner, 12/12/2026)", () => {
     const headings = [...html.matchAll(/<h2[^>]*>(?:<span[^>]*><\/span>)?([^<]*)<\/h2>/g)].map(
       (m) => m[1],
     );
-    expect(headings[0]).toBe("Briefing");
+    expect(headings[0]).toBe("Operations");
+    expect(headings).toContain("Events");
     expect(headings).toContain("Safety &amp; Compliance");
   });
 });

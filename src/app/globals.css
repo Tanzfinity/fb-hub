@@ -1022,6 +1022,12 @@ body:has(.brand-navy) {
   --area-dark: #8a4b06;
   --area-tint: #fff3d6;
 }
+/* Events (17/12/2026) takes the amber Briefing had. */
+.area-events {
+  --area: #f2a516;
+  --area-dark: #8a4b06;
+  --area-tint: #fff3d6;
+}
 .area-operations {
   --area: #3a8dde;
   --area-dark: #1f5fa3;
@@ -1061,11 +1067,6 @@ body:has(.brand-navy) {
   --area: #5b6fe0;
   --area-dark: #3446b0;
   --area-tint: #e4e8fc;
-}
-.area-regulatory {
-  --area: #2c4c7a;
-  --area-dark: #14263d;
-  --area-tint: #e3eaf3;
 }
 .header-area {
   --area-ink: var(--area-dark);

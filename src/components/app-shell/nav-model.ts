@@ -13,6 +13,7 @@ export type NavGroupKey =
   | "operations"
   | "guests"
   | "fnb"
+  | "events"
   | "rooms"
   | "spa"
   | "people"
@@ -61,6 +62,7 @@ export const NAV_GROUPS: readonly NavGroupKey[] = [
   "operations",
   "guests",
   "fnb",
+  "events",
   "rooms",
   "spa",
   "people",
@@ -104,6 +106,7 @@ const GROUP_ICONS: Record<NavGroupKey, string> = {
   operations: "operations",
   guests: "guests",
   fnb: "fnb",
+  events: "events",
   rooms: "rooms",
   spa: "spa",
   people: "people",
@@ -135,6 +138,8 @@ export function navItemsFor(input: {
   departments?: boolean;
   /** The Reports hub has at least one report for the person (reportCatalogue). */
   reports?: boolean;
+  /** The person sees Regulatory Intelligence (showsRegulatory). */
+  regulatory?: boolean;
   t: (key: string) => string;
 }): PlacedItem[] {
   const { base, modules: m, can, t } = input;
@@ -209,10 +214,11 @@ export function navItemsFor(input: {
     add("fnb", { href: `${base}/restaurant`, label: t("restaurant"), icon: "restaurant" });
   if (foodSafety || m.has("allergens") || stock)
     add("fnb", { href: `${base}/kitchen`, label: t("kitchen"), icon: "kitchen" });
-  // Every member of a business with Events on: people with no events permission only see the
-  // function sheets shared with them (the list is filtered by the database).
+  // Events is a department of its own (owner, 17/12/2026). Every member of a business with Events
+  // on: people with no events permission only see the function sheets shared with them (the list
+  // is filtered by the database).
   if (m.has("events"))
-    add("fnb", {
+    add("events", {
       href: `${base}/events`,
       label: t("events"),
       icon: "events",
@@ -336,6 +342,14 @@ export function navItemsFor(input: {
       href: `${base}/audits`,
       label: t("audits"),
       icon: "audits",
+    });
+  // Regulatory Intelligence sits with Safety & Compliance (owner, 17/12/2026), with its count.
+  if (input.regulatory)
+    add("safety", {
+      href: `${base}/regulatory`,
+      label: t("regulatory"),
+      icon: "regulatory",
+      liveBadge: "regulatory",
     });
 
   // Maintenance & Facilities

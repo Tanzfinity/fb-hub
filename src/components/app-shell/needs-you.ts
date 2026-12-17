@@ -3,11 +3,11 @@ import { lateBy } from "@/core/late-by";
 import type { HeaderAreaKey } from "./header-areas";
 import type { NeedsYouItem } from "./header-menu-state";
 
-export type NeedsYouKey = HeaderAreaKey | "regulatory";
+export type NeedsYouKey = HeaderAreaKey;
 
 /** The header area each Action Centre kind belongs to (where its page lives in the menu). */
 const AREA_OF_KIND: Record<string, NeedsYouKey> = {
-  briefing_unread: "briefing",
+  briefing_unread: "operations",
   task_overdue: "operations",
   handover_unacknowledged: "operations",
   sop_acknowledgement: "operations",
@@ -20,9 +20,9 @@ const AREA_OF_KIND: Record<string, NeedsYouKey> = {
   stocktake_open: "fnb",
   prep_open: "fnb",
   refusal_review: "fnb",
-  event_numbers_due: "fnb",
-  event_sheet_unissued: "fnb",
-  event_task_mine: "fnb",
+  event_numbers_due: "events",
+  event_sheet_unissued: "events",
+  event_task_mine: "events",
   supplier_review_due: "fnb",
   supplier_document_expiring: "fnb",
   delivery_unapproved_supplier: "fnb",
@@ -56,15 +56,15 @@ const AREA_OF_KIND: Record<string, NeedsYouKey> = {
   audit_action_overdue: "safety",
   audit_action_mine: "safety",
   audit_due: "safety",
-  reg_assessment: "regulatory",
-  reg_licence_due: "regulatory",
+  reg_assessment: "safety",
+  reg_licence_due: "safety",
   room_not_ready: "rooms",
   room_out_of_order: "rooms",
   lost_item_due: "rooms",
-  spa_consent_missing: "spa",
-  spa_consult_undecided: "spa",
-  spa_clash: "spa",
-  spa_unmapped_code: "spa",
+  spa_consent_missing: "rooms",
+  spa_consult_undecided: "rooms",
+  spa_clash: "rooms",
+  spa_unmapped_code: "rooms",
 };
 
 const MAX_ITEMS = 4;

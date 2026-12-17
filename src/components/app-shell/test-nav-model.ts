@@ -10,6 +10,7 @@ export type NavFixture = {
   approvalsBadge?: number;
   seeSettings: boolean;
   reports?: boolean;
+  regulatory?: boolean;
 };
 
 export const GROUP_LABELS: Record<NavGroupKey, string> = {
@@ -17,6 +18,7 @@ export const GROUP_LABELS: Record<NavGroupKey, string> = {
   operations: "Operations",
   guests: "Guests & Front Office",
   fnb: "Food & Beverage",
+  events: "Events",
   rooms: "Rooms & Housekeeping",
   spa: "Spa & Wellness",
   people: "People & Workforce",
@@ -44,6 +46,7 @@ export function buildNavFixture(
       approvalsBadge: f.approvalsBadge,
       seeSettings: f.seeSettings,
       reports: f.reports,
+      regulatory: f.regulatory,
       t: (k) => k,
     }),
     groupLabels,
