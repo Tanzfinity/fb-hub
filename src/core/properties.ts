@@ -23,19 +23,25 @@ export type PropertyScope = {
 /**
  * Properties (the `locations` table) the user works at: all active ones with
  * locations.access_all, otherwise their assigned ones. RLS still applies to every
- * query; this only decides what the selector offers.
+ * query; this only decides what the selector offers. The list normally comes with the
+ * workspace (workspace_context, 17/12/2026); an older database gets its own query.
  */
 export const listMyProperties = cache(async (ws: Workspace): Promise<Property[]> => {
-  const supabase = await createClient();
-  const { data: all } = await supabase
-    .from("locations")
-    .select("id, name, created_at")
-    .eq("organisation_id", ws.organisation.id)
-    .is("archived_at", null)
-    .order("name");
+  const all = ws.locations ?? (await queryLocations(ws.organisation.id));
   if (!all?.length || can(ws, "locations.access_all")) return all ?? [];
   return all.filter((l) => ws.assignedLocationIds.has(l.id));
 });
+
+async function queryLocations(organisationId: string): Promise<Property[] | null> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("locations")
+    .select("id, name, created_at")
+    .eq("organisation_id", organisationId)
+    .is("archived_at", null)
+    .order("name");
+  return data;
+}
 
 /**
  * The property the user is working in: their saved choice if still valid,

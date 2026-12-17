@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { LEGAL_VERSION } from "@/legal/version";
+import type { Workspace } from "./tenancy";
 
 /**
  * True when the signed-in person has accepted the current acceptable use policy
@@ -26,3 +27,13 @@ export const hasAcceptedAcceptableUse = cache(
     return (data ?? []).length > 0;
   },
 );
+
+/**
+ * The same check for a workspace page: the versions come with the workspace
+ * (workspace_context, 17/12/2026), so no extra query. An older database falls back to it.
+ */
+export async function hasAcceptedAcceptableUseIn(ws: Workspace): Promise<boolean> {
+  if (ws.user.isAnonymous) return true;
+  if (ws.acceptedAupVersions) return ws.acceptedAupVersions.has(LEGAL_VERSION);
+  return hasAcceptedAcceptableUse(ws.user.id, ws.user.isAnonymous);
+}

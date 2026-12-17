@@ -47,7 +47,16 @@ export type Workspace = {
   workspaceLevel: WorkspaceLevel;
   /** False when `workspaceLevel` is the app's fallback (the database has no level rule yet). */
   workspaceLevelFromDatabase: boolean;
+  /**
+   * The business's open properties the person can see (17/12/2026), ordered by name. Null when
+   * the database has not sent them yet: callers then run their own query.
+   */
+  locations: WorkspaceLocation[] | null;
+  /** Acceptable use policy versions the person accepted; null when the database has not sent them. */
+  acceptedAupVersions: ReadonlySet<string> | null;
 };
+
+export type WorkspaceLocation = { id: string; name: string; created_at: string };
 
 export type JobPositionSummary = { id: string; name: string };
 
@@ -111,6 +120,9 @@ export const getWorkspace = cache(async (slug: string): Promise<Workspace> => {
       ? ctx.workspace_level
       : fallbackWorkspaceLevel(new Set(ctx.permissions)),
     workspaceLevelFromDatabase: isWorkspaceLevel(ctx.workspace_level),
+    // A database without the 17/12/2026 migration sends neither: fall back to the old queries.
+    locations: Array.isArray(ctx.locations) ? ctx.locations : null,
+    acceptedAupVersions: Array.isArray(ctx.aup_versions) ? new Set(ctx.aup_versions) : null,
   };
 });
 
@@ -134,6 +146,9 @@ type WorkspaceContext = {
   managed_department_ids?: string[];
   job_positions?: JobPositionSummary[];
   workspace_level?: string;
+  // Added 17/12/2026 (optional until the migration is applied everywhere).
+  locations?: WorkspaceLocation[];
+  aup_versions?: string[];
 };
 
 export function can(workspace: Workspace, permission: PermissionKey): boolean {

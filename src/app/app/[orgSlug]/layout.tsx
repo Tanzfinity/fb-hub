@@ -4,7 +4,7 @@ import { AppShell } from "@/components/app-shell/app-shell";
 import { NoticeProvider } from "@/components/forms/notices";
 import { getWorkspace } from "@/core/tenancy";
 import { getPropertyScope } from "@/core/properties";
-import { hasAcceptedAcceptableUse } from "@/core/legal";
+import { hasAcceptedAcceptableUseIn } from "@/core/legal";
 
 export async function generateMetadata({
   params,
@@ -20,7 +20,7 @@ export default async function WorkspaceLayout({ children, params }: LayoutProps<
 
   const [{ current, properties, mode }, accepted] = await Promise.all([
     getPropertyScope(workspace),
-    hasAcceptedAcceptableUse(workspace.user.id, workspace.user.isAnonymous),
+    hasAcceptedAcceptableUseIn(workspace),
   ]);
   // First visit (or after the policy changes): accept the acceptable use policy once.
   if (!accepted) redirect(`/account/terms?next=${encodeURIComponent(`/app/${orgSlug}`)}`);
