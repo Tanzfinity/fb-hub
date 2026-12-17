@@ -22,17 +22,25 @@ const FULL = {
 };
 
 describe("shell counts store (17/12/2026)", () => {
-  it("asks for the tabs and the badges in one request", async () => {
+  it("asks for the badges apart from the tabs, so a slow Action Centre never holds them up", async () => {
     const { store, calls } = setup(FULL);
     const [tabs, badges] = await Promise.all([
       store.tabs(URL, TABS),
       store.badges(URL, ["approvals", "regulatory"]),
     ]);
-    expect(calls).toEqual([
-      `${URL}?h=%2Fapp%2Fx%2Frota&h=%2Fapp%2Fx%2Frequests&b=approvals&b=regulatory`,
+    expect(calls.sort()).toEqual([
+      `${URL}?b=approvals&b=regulatory`,
+      `${URL}?h=%2Fapp%2Fx%2Frota&h=%2Fapp%2Fx%2Frequests`,
     ]);
     expect(tabs).toEqual({ counts: { "/app/x/rota": 2 }, late: [] });
     expect(badges).toEqual({ approvals: 4, regulatory: 1 });
+  });
+
+  it("shares one request between two asks for the same thing at once", async () => {
+    const { store, calls } = setup(FULL);
+    await Promise.all([store.badges(URL, ["approvals"]), store.badges(URL, ["approvals"])]);
+    await Promise.all([store.tabs(URL, TABS), store.tabs(URL, TABS)]);
+    expect(calls).toHaveLength(2);
   });
 
   it("reuses both for a minute, then reads them again", async () => {
@@ -40,17 +48,18 @@ describe("shell counts store (17/12/2026)", () => {
     await Promise.all([store.tabs(URL, TABS), store.badges(URL, ["approvals"])]);
     tick(59_000);
     await Promise.all([store.tabs(URL, TABS), store.badges(URL, ["approvals"])]);
-    expect(calls).toHaveLength(1);
+    expect(calls).toHaveLength(2);
     tick(2_000);
     await Promise.all([store.tabs(URL, TABS), store.badges(URL, ["approvals"])]);
-    expect(calls).toHaveLength(2);
+    expect(calls).toHaveLength(4);
   });
 
   it("asks only for the new area's tabs while the badges are fresh", async () => {
     const { store, calls } = setup(FULL);
     await Promise.all([store.tabs(URL, TABS), store.badges(URL, ["approvals"])]);
     await Promise.all([store.tabs(URL, OTHER), store.badges(URL, ["approvals"])]);
-    expect(calls[1]).toBe(`${URL}?h=%2Fapp%2Fx%2Ftasks`);
+    expect(calls).toHaveLength(3);
+    expect(calls[2]).toBe(`${URL}?h=%2Fapp%2Fx%2Ftasks`);
   });
 
   it("reads the badges afresh when asked (the Approvals pages)", async () => {
