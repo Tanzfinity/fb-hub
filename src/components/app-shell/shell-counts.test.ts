@@ -84,3 +84,18 @@ describe("shell counts store (17/12/2026)", () => {
     expect(calls).toHaveLength(0);
   });
 });
+
+describe("badgesFresh (the approvals badge follows the person's own decisions)", () => {
+  const A = "/app/x/approvals";
+  it("reads afresh on the Approvals pages and on the first page after them", async () => {
+    const { badgesFresh } = await import("./shell-counts");
+    expect(badgesFresh(undefined, A, A)).toBe(true);
+    expect(badgesFresh("/app/x/tasks", `${A}/leave`, A)).toBe(true);
+    expect(badgesFresh(`${A}/leave`, "/app/x/tasks", A)).toBe(true);
+  });
+  it("uses the minute's copy elsewhere, and never mistakes a longer name", async () => {
+    const { badgesFresh } = await import("./shell-counts");
+    expect(badgesFresh("/app/x/tasks", "/app/x/rota", A)).toBe(false);
+    expect(badgesFresh(undefined, "/app/x/approvals-old", A)).toBe(false);
+  });
+});

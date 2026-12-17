@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { LiveCountsProvider } from "./live-badge";
-import { shellCounts, type ShellBadge, type ShellBadges } from "./shell-counts";
+import { badgesFresh, shellCounts, type ShellBadge, type ShellBadges } from "./shell-counts";
 
 /**
  * Reads the approvals and Regulatory badges after the page shows, through the shared store
- * (one request with the tab counts, kept for a minute). On the Approvals pages the badge is read
- * afresh on every page change, so it follows the person's own decisions.
+ * (kept for a minute per business). On the Approvals pages, and on the first page after them,
+ * the badges are read afresh, so the approvals badge follows the person's own decisions.
  */
 export function ShellCountsProvider({
   countsUrl,
@@ -27,18 +27,18 @@ export function ShellCountsProvider({
   const pathname = usePathname();
   const [value, setValue] = useState<ShellBadges>({});
   const names = badges.join(",");
-  const onApprovals = pathname === approvalsPath || pathname.startsWith(`${approvalsPath}/`);
+  const previous = useRef<string | undefined>(undefined);
   useEffect(() => {
+    const fresh = badgesFresh(previous.current, pathname, approvalsPath);
+    previous.current = pathname;
     if (!names) return;
     let live = true;
-    shellCounts
-      .badges(countsUrl, names.split(",") as ShellBadge[], { fresh: onApprovals })
-      .then((b) => {
-        if (live) setValue(b ?? { approvals: null, regulatory: null });
-      });
+    shellCounts.badges(countsUrl, names.split(",") as ShellBadge[], { fresh }).then((b) => {
+      if (live) setValue(b ?? { approvals: null, regulatory: null });
+    });
     return () => {
       live = false;
     };
-  }, [countsUrl, names, onApprovals, pathname]);
+  }, [countsUrl, names, approvalsPath, pathname]);
   return <LiveCountsProvider value={value}>{children}</LiveCountsProvider>;
 }

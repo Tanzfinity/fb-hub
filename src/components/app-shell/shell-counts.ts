@@ -93,3 +93,17 @@ export type ShellCountsStore = ReturnType<typeof createShellCountsStore>;
 
 /** The browser's one store (module level, so it outlives page changes). */
 export const shellCounts = createShellCountsStore((...a) => fetch(...a));
+
+/**
+ * Whether the badges are read afresh for this page: on the Approvals pages, and on the first
+ * page after leaving them, so the approvals badge follows the person's own decisions.
+ */
+export function badgesFresh(
+  previousPath: string | undefined,
+  path: string,
+  approvalsPath: string,
+): boolean {
+  const on = (p: string | undefined) =>
+    p !== undefined && (p === approvalsPath || p.startsWith(`${approvalsPath}/`));
+  return on(path) || on(previousPath);
+}
