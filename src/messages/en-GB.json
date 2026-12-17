@@ -696,6 +696,21 @@
       "groupSettings": "Settings",
       "groupHelp": "Help"
     },
+    "newMenu": {
+      "button": "New",
+      "heading": "Start something new",
+      "items": {
+        "task": "Task",
+        "issue": "Report an issue",
+        "fault": "Report a fault",
+        "leave": "Leave request",
+        "temperature": "Temperature check",
+        "handover": "Handover note",
+        "briefing": "Briefing",
+        "event": "Event"
+      }
+    },
+    "breadcrumbs": "Breadcrumb",
     "allProperties": "All properties",
     "account": {
       "label": "Your account",

@@ -1,7 +1,10 @@
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
 import { SignOutForm } from "@/components/push/sign-out-form";
-import { canSeeSettings, type OrganisationSummary, type Workspace } from "@/core/tenancy";
+import { can, canSeeSettings, type OrganisationSummary, type Workspace } from "@/core/tenancy";
+import { newItemsFor, type NewItemKey } from "./new-menu-items";
+import { NewMenu } from "./new-menu";
+import { Breadcrumbs } from "./breadcrumbs";
 import { settingsPages } from "@/core/settings-pages";
 import { helpGuides } from "@/help/guides";
 import { withHelpAndSettings } from "./jump-filter";
@@ -148,6 +151,18 @@ export async function AppShell({
   );
   const assistantPage = pages.find((p) => p.icon === "assistant");
 
+  // "+ New" (Phase A3): the existing forms this person can open.
+  const newItems = newItemsFor({
+    modules: workspace.enabledModules,
+    can: (p) => can(workspace, p),
+    base,
+  });
+  const newLabels = {
+    button: t("newMenu.button"),
+    heading: t("newMenu.heading"),
+    items: t.raw("newMenu.items") as Record<NewItemKey, string>,
+  };
+
   const displayName = workspace.user.fullName ?? workspace.user.email ?? "";
   const jumpLabels = {
     label: t("jump.label"),
@@ -291,6 +306,9 @@ export async function AppShell({
             home={base}
             search={{ href: `${base}/search`, label: t("search.label") }}
             notifications={notifications}
+            newMenu={
+              <NewMenu items={newItems} labels={newLabels} compact buttonClassName="band-control" />
+            }
             account={accountMenu(true)}
           />
           <PhoneContext>{propertyPicker()}</PhoneContext>
@@ -314,6 +332,7 @@ export async function AppShell({
                   hrefs={navJumpItems.map((i) => i.href)}
                 />
                 <div className="ml-auto flex shrink-0 items-center gap-2 lg:gap-3">
+                  <NewMenu items={newItems} labels={newLabels} buttonClassName="band-control" />
                   <SearchPopover
                     buttonLabel={t("search.label")}
                     boxText={t("search.box")}
@@ -359,6 +378,7 @@ export async function AppShell({
               countsUrl={`/app/${workspace.organisation.slug}/tab-counts`}
               names={headerLabels.names}
             />
+            <Breadcrumbs model={nav} label={t("breadcrumbs")} />
             {children}
           </MainColumn>
         </div>

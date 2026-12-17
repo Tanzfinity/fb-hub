@@ -30,7 +30,7 @@ export default async function TasksPage({
   searchParams,
 }: PageProps<"/app/[orgSlug]/tasks">) {
   const { orgSlug } = await params;
-  const { view: viewParam } = await searchParams;
+  const { view: viewParam, new: newParam } = await searchParams;
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "tasks");
   const [t, tc] = await Promise.all([getTranslations("tasks"), getTranslations("common")]);
@@ -128,7 +128,12 @@ export default async function TasksPage({
         />
       ) : null}
 
-      <details className="group bg-surface shadow-card rounded-[20px] border border-(--card-edge)">
+      {/* Opened by "+ New › Task" in the header (Phase A3). */}
+      <details
+        id="new-task"
+        open={newParam === "task"}
+        className="group bg-surface shadow-card scroll-mt-24 rounded-[20px] border border-(--card-edge)"
+      >
         <summary className="text-primary flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-[20px] px-5 py-3 font-semibold [&::-webkit-details-marker]:hidden">
           <Plus className="size-5" aria-hidden />
           {t("newTask")}

@@ -31,7 +31,7 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [x] Calmer colours across the app, Option A (Claude): done 12/12/2026; cards, tabs, pills and icon holders in white, grey and navy; menu, rota and urgent red unchanged.
 - [x] Easier to use, Phase A1 (Claude): done 17/12/2026. Seven header areas (Events on its own, Regulatory inside Safety & Compliance), Overview and Today as home tabs, up to six personal pins, recent pages in the jump box; demo Events department (green on the rota). Plan `docs/superpowers/plans/2026-12-17-phase-a-easy-to-use.md`.
 - [x] Easier to use, Phase A2: one search for records, settings and help (Claude) — done 17/12/2026
-- [ ] Easier to use, Phase A3: "+ New" button and breadcrumbs (Claude)
+- [x] Easier to use, Phase A3: "+ New" button and breadcrumbs (Claude) — done 17/12/2026
 - [ ] Easier to use, Phase A4: My work, one inbox (Claude)
 - [ ] Easier to use, Phase A5: help on every page, setup steps, clearer empty pages, notification settings (Claude)
 - [ ] Approve the redesign branch for production (You): Review `claude/mint-redesign`, then say whether to merge and deploy.

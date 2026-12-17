@@ -38,22 +38,26 @@ export function PhoneHeader({
   home,
   search,
   notifications,
+  newMenu,
   account,
 }: {
   home: string;
   search: { href: string; label: string };
   notifications: { href: string; label: string; count: number };
+  /** "+ New" (Phase A3), before search. */
+  newMenu?: React.ReactNode;
   account: React.ReactNode;
 }) {
   return (
     <header
       data-phone-header
       data-band
-      className="sticky top-0 z-30 flex h-(--app-header-h) items-center gap-2 bg-(image:--band) px-4 text-white md:hidden print:hidden"
+      className="sticky top-0 z-30 flex h-(--app-header-h) items-center gap-2 bg-(image:--band) px-4 text-white max-[400px]:gap-1 md:hidden print:hidden"
     >
       <Link href={home} className="mr-auto inline-flex min-h-11 shrink-0 items-center rounded-md">
         <Logo compact tone="onDark" />
       </Link>
+      {newMenu}
       <Link
         href={search.href}
         className={`${PHONE_ICON_BUTTON} flex size-11 shrink-0 items-center justify-center rounded-full`}

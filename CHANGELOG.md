@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Easier to use, Phase A3: "+ New" button and breadcrumbs (17/12/2026, owner approved)
+
+- **"+ New" in the header** (desktop beside search; a plus icon in the phone header). One menu starts the common jobs: task, report an issue, report a fault, leave request, temperature check, handover note, briefing and event. Each item shows only when its module is on and the person holds the permission the page itself checks (`newItemsFor()` in `src/components/app-shell/new-menu-items.ts`); hiding an item is not the security control, the pages and actions still check. "Task" opens the Tasks page with its new-task form already open (`?new=task`); "Leave request" opens the existing leave form (`?new=leave`).
+- **Breadcrumbs** on pages below an area's first level, e.g. "Events › Patel family celebration": the trail comes from the menu (`trailFor()` in `breadcrumb-trail.ts`, longest menu match wins) and the last step is the page's own heading. No trail on area homes, top-level pages, Settings or Help (they have their own section menus). Existing "back" links stay.
+- Narrow phones (under 400 px) get slightly smaller gaps between the header buttons so the extra button fits; tap targets stay 44 px. The logo is unchanged.
+- Checks: format, lint (0 errors), typecheck, 2,984 unit tests (11 new), production build. Browser check as the demo owner at 1440 px and 360 px, light and dark: menu opens with Enter, Tab moves through the items, Escape closes it and returns focus to the button, the task form opens; 0 axe violations and no sideways scrolling. Not checked in the browser: a staff account (covered by unit tests for frontline, no-permission and Events-off cases).
+
 ## Easier to use, Phase A2: one search (17/12/2026, owner approved)
 - The **Search page** now also finds events, maintenance jobs, issues, stock items, suppliers, audit templates, spa treatments, housekeeping rooms and licences, as well as tasks, procedures, checklists and people. Records come from one database call (`search_workspace`, migration `20261217110000_search_workspace`, applied live 17/12/2026 with the owner's approval; live checks: search 7/7, catalogue 8/8, table grants 3/3), which runs as the signed-in person, so results only include what they can already open. Spa guests and consultations, HR and pay are never searched.
 - The **jump box** (Ctrl/Cmd + K) also lists matching settings pages the person can open and help guides. The settings page list is now shared by the Settings tabs and the jump box (`src/core/settings-pages.ts`).
