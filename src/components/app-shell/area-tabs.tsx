@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { areaTabs, isNavItemActive, type NavModel } from "./nav-model";
 import { SectionTabList } from "./section-tab-list";
 import type { TabCountsResult } from "./tab-counts";
+import { shellCounts } from "./shell-counts";
 
 export type AreaTabsLabels = {
   /** The tab for the area's own dashboard, with `{area}` for its short name ("{area} dashboard"). */
@@ -14,42 +15,6 @@ export type AreaTabsLabels = {
   /** A tab's count in words, with `{count}` ("{count} to do"). */
   count?: string;
 };
-
-/** Counts are read at most once a minute per area, to spare the database. */
-const COUNTS_FRESH_MS = 60_000;
-const cache = new Map<string, { at: number; counts: TabCountsResult }>();
-
-/**
- * Reads the counts from the GET route (`?h=` per tab). A plain request, not a server action, so a
- * slow count never queues in front of a save (Next.js runs a page's actions one at a time).
- */
-export async function fetchTabCounts(
-  url: string,
-  hrefs: string[],
-  get: typeof fetch = fetch,
-): Promise<TabCountsResult | null> {
-  const q = new URLSearchParams();
-  for (const h of hrefs) q.append("h", h);
-  const res = await get(`${url}?${q.toString()}`, { cache: "no-store" });
-  if (!res.ok) return null;
-  return (await res.json()) as TabCountsResult | null;
-}
-
-/** The counts for one area's tabs: from the cache while fresh, else read (null on failure). */
-async function readCounts(
-  key: string,
-  load: (hrefs: string[]) => Promise<TabCountsResult | null>,
-): Promise<TabCountsResult | null> {
-  const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < COUNTS_FRESH_MS) return hit.counts;
-  try {
-    const counts = await load(key.split("|").filter((h) => !h.includes("/areas/")));
-    if (counts) cache.set(key, { at: Date.now(), counts });
-    return counts;
-  } catch {
-    return null;
-  }
-}
 
 /**
  * The sections of the area holding the current page, as one tab row above the page (owner,
@@ -79,7 +44,10 @@ export function AreaTabs({
   useEffect(() => {
     if (!key || !countsUrl) return;
     let live = true;
-    readCounts(key, (hrefs) => fetchTabCounts(countsUrl, hrefs)).then((c) => {
+    // Through the shared store: kept a minute per area, and read in the same request as the
+    // header badges (shell-counts.ts). The area's own dashboard tab has no count.
+    const hrefs = key.split("|").filter((h) => !h.includes("/areas/"));
+    shellCounts.tabs(countsUrl, hrefs).then((c) => {
       if (live && c) setCounts(c);
     });
     return () => {

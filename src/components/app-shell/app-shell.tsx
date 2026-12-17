@@ -4,10 +4,11 @@ import { SignOutForm } from "@/components/push/sign-out-form";
 import type { OrganisationSummary, Workspace } from "@/core/tenancy";
 import type { Property } from "@/core/properties";
 import { formatDateTime } from "@/core/time";
-import { canApprove, countApprovals } from "@/components/approvals/approvals";
+import { canApprove } from "@/components/approvals/approvals";
 import { AccountMenu } from "./account-menu";
 import { accountMenuLinks } from "./account-links";
-import { LiveCountsProvider } from "./live-badge";
+import { ShellCountsProvider } from "./shell-counts-provider";
+import type { ShellBadge } from "./shell-counts";
 import { SearchPopover } from "./jump-box";
 import { buildNav, navGroupLabels } from "./nav-items";
 import { jumpPages } from "./more-sections";
@@ -25,7 +26,7 @@ import { headerLabels as getHeaderLabels } from "./header-labels";
 import { flattenNav } from "./nav-model";
 import { RegulatoryButton } from "./regulatory-button";
 import { loadNeedsYou } from "./needs-you-actions";
-import { regulatoryBadgeCount, showsRegulatory } from "@/core/regulatory-badge";
+import { showsRegulatory } from "@/core/regulatory-badge";
 import { PHONE_MENU_PANEL, PhoneContext, PhoneHeader } from "./phone-header";
 import { PhoneTabBar } from "./phone-bar";
 import type { MoreSheetProps } from "./phone-more-sheet";
@@ -64,13 +65,14 @@ export async function AppShell({
   // Bound server action: the dropdowns read "Needs you" items only when they open.
   const loadNeeds = loadNeedsYou.bind(null, workspace.organisation.slug);
 
-  // Started, not awaited: the badge fills in when the count arrives (live-badge.tsx). The
-  // count is null on any failure, so the badge is left off rather than showing a wrong 0.
-  const approvalsCount = canApprove(workspace) ? countApprovals(workspace).catch(() => null) : null;
-  // Same pattern: the Regulatory Intelligence button's count fills in when it arrives.
-  const regulatoryCount = showsRegulatory(workspace)
-    ? regulatoryBadgeCount(workspace).catch(() => null)
-    : null;
+  // The approvals and Regulatory badges are read by the browser with the tab counts, at most
+  // once a minute (17/12/2026; shell-counts-provider.tsx), not on every page. The counts route
+  // checks the same permissions again.
+  const showsRegulatoryButton = showsRegulatory(workspace);
+  const liveBadges: ShellBadge[] = [
+    ...(canApprove(workspace) ? (["approvals"] as const) : []),
+    ...(showsRegulatoryButton ? (["regulatory"] as const) : []),
+  ];
   const nav = await buildNav(workspace);
   // Phones: Overview, Today, Approvals, Rota (Tasks moves up when one is missing) and More, from the menu.
   // Staff-level people get their own set (Home, My shifts, Tasks, Requests, More), by level.
@@ -206,19 +208,22 @@ export async function AppShell({
     label: t("notificationsLabel", { count: unreadCount }),
     count: unreadCount,
   };
-  const regulatory = regulatoryCount
+  const regulatory = showsRegulatoryButton
     ? {
         href: `${base}/regulatory`,
         label: t("regulatoryLabel"),
         countLabel: t.raw("regulatoryCount") as string,
-        count: regulatoryCount,
       }
     : null;
 
   return (
     // Phones: edge-to-edge ground with a bottom bar. 768 px up: the navy rail (to 1279 px) or the
     // navy sidebar (1280 px up) flush left, and the page on the ground beside it.
-    <LiveCountsProvider approvals={approvalsCount}>
+    <ShellCountsProvider
+      countsUrl={`/app/${workspace.organisation.slug}/tab-counts`}
+      badges={liveBadges}
+      approvalsPath={`${base}/approvals`}
+    >
       <div className="flex min-h-full flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
           {workspace.organisation.is_demo ? (
@@ -288,7 +293,6 @@ export async function AppShell({
                       base={regulatory.href}
                       label={regulatory.label}
                       countLabel={regulatory.countLabel}
-                      count={regulatory.count}
                       labels={headerLabels}
                       load={loadNeeds}
                       buttonClassName="band-control"
@@ -336,6 +340,6 @@ export async function AppShell({
         {/* Phone bottom navigation (below 768 px); the page above is padded clear of it. */}
         <PhoneTabBar tabs={tabs} label={t("nav.mainLabel")} more={moreSheet} />
       </div>
-    </LiveCountsProvider>
+    </ShellCountsProvider>
   );
 }

@@ -14,7 +14,6 @@ const header = (regulatory: boolean) =>
               href: "/app/x/regulatory",
               label: "Regulatory Intelligence",
               countLabel: ", {count} to review",
-              count: Promise.resolve(3),
             }
           : null
       }

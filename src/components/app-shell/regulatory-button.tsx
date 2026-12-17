@@ -1,10 +1,10 @@
 "use client";
 
-import { Suspense, use } from "react";
 import { ChevronDown, Scale } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { LoadNeedsYou } from "./area-bar";
 import { useNeedsYou } from "./area-bar";
+import { useLiveCount } from "./live-badge";
 import { MenuPanel, menuButtonProps, useHeaderMenu } from "./header-menu";
 import type { HeaderLabels } from "./header-menu-state";
 
@@ -15,8 +15,6 @@ type Props = {
   label: string;
   /** Read after the name when there is a count, with {count} filled in (", 3 to review"). */
   countLabel: string;
-  /** Started by the layout, not awaited: the badge fills in when it arrives (null: no badge). */
-  count: Promise<number | null>;
   labels: HeaderLabels;
   load?: LoadNeedsYou;
   /** Replaces the clear glass on the button (the header band passes `band-control`). */
@@ -56,9 +54,7 @@ export function RegulatoryButton(props: Props) {
           <Scale className="size-4" />
         </span>
         <span aria-hidden>{r.button}</span>
-        <Suspense fallback={<Count {...props} value={null} />}>
-          <Counted {...props} />
-        </Suspense>
+        <Count {...props} value={useLiveCount("regulatory") ?? null} />
         <ChevronDown
           aria-hidden
           className={cn("size-3.5 opacity-80 transition-transform", open && "rotate-180")}
@@ -110,10 +106,6 @@ export function RegulatoryButton(props: Props) {
       ) : null}
     </div>
   );
-}
-
-function Counted(props: Props) {
-  return <Count {...props} value={use(props.count)} />;
 }
 
 function Count({ label, countLabel, value }: Props & { value: number | null }) {

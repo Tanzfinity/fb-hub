@@ -1,9 +1,9 @@
 "use client";
 
-import { Suspense, use } from "react";
 import { Scale } from "lucide-react";
 import Link from "@/components/ui/link";
 import { cn } from "@/lib/utils";
+import { useLiveCount } from "./live-badge";
 
 type Props = {
   href: string;
@@ -11,31 +11,15 @@ type Props = {
   label: string;
   /** Read after the name when there is a count, with {count} filled in (", 3 to review"). */
   countLabel: string;
-  /** Started by the layout, not awaited: the badge fills in when it arrives (null: no badge). */
-  count: Promise<number | null>;
   className: string;
 };
 
 /** The scales button beside Notifications: opens Regulatory Intelligence, with items to review. */
 export function RegulatoryLink(props: Props) {
-  return (
-    <Suspense fallback={<Button {...props} value={null} />}>
-      <Counted {...props} />
-    </Suspense>
-  );
+  return <Button {...props} value={useLiveCount("regulatory") ?? null} />;
 }
 
-function Counted(props: Props) {
-  return <Button {...props} value={use(props.count)} />;
-}
-
-function Button({
-  href,
-  label,
-  countLabel,
-  className,
-  value,
-}: Omit<Props, "count"> & { value: number | null }) {
+function Button({ href, label, countLabel, className, value }: Props & { value: number | null }) {
   const count = value ?? 0;
   return (
     <Link

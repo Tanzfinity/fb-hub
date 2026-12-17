@@ -55,12 +55,13 @@ describe("AreaTabs (owner, 11/12/2026)", () => {
 });
 
 describe("AreaTabs counts (owner, 12/12/2026)", () => {
-  it("loads its counts after the page shows, and reuses them for a minute", async () => {
+  it("loads its counts after the page shows, through the store that keeps them a minute", async () => {
     const { readFileSync } = await import("node:fs");
     const src = readFileSync("src/components/app-shell/area-tabs.tsx", "utf8");
     expect(src).toMatch(/useEffect\(/);
-    expect(src).toContain("load(");
-    expect(src).toMatch(/COUNTS_FRESH_MS = 60_000/);
+    expect(src).toContain("shellCounts.tabs(");
+    const store = readFileSync("src/components/app-shell/shell-counts.ts", "utf8");
+    expect(store).toMatch(/SHELL_COUNTS_FRESH_MS = 60_000/);
   });
 
   it("marks a tab late when the loader names it, so its count turns soft red (Option A)", async () => {
@@ -78,27 +79,12 @@ describe("AreaTabs counts never hold up saves (owner, 15/12/2026)", () => {
     const shell = readFileSync("src/components/app-shell/app-shell.tsx", "utf8");
     expect(shell).not.toContain("loadTabCounts");
     expect(shell).toMatch(/countsUrl=\{`\/app\/\$\{workspace\.organisation\.slug\}\/tab-counts`\}/);
+    // The header badges ride on the same GET (17/12/2026), not on a database call per page.
+    expect(shell).not.toContain("countApprovals(");
+    expect(shell).not.toContain("regulatoryBadgeCount(");
     const actions = readFileSync("src/components/app-shell/needs-you-actions.ts", "utf8");
     expect(actions).not.toContain("loadTabCounts");
     expect(existsSync("src/app/app/[orgSlug]/tab-counts/route.ts")).toBe(true);
-  });
-
-  it("fetchTabCounts asks for each tab address and gives null when the answer is not ok", async () => {
-    const { fetchTabCounts } = await import("./area-tabs");
-    const calls: string[] = [];
-    const ok = (async (u: string) => {
-      calls.push(u);
-      return new Response(JSON.stringify({ counts: { "/app/x/rota": 2 }, late: [] }));
-    }) as unknown as typeof fetch;
-    expect(
-      await fetchTabCounts("/app/x/tab-counts", ["/app/x/rota", "/app/x/requests"], ok),
-    ).toEqual({
-      counts: { "/app/x/rota": 2 },
-      late: [],
-    });
-    expect(calls[0]).toBe("/app/x/tab-counts?h=%2Fapp%2Fx%2Frota&h=%2Fapp%2Fx%2Frequests");
-    const bad = (async () => new Response("null", { status: 404 })) as unknown as typeof fetch;
-    expect(await fetchTabCounts("/app/x/tab-counts", ["/app/x/rota"], bad)).toBeNull();
   });
 });
 

@@ -1,23 +1,29 @@
 "use client";
 
-import { createContext, Suspense, use, useContext, type ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
+import type { ShellBadge, ShellBadges } from "./shell-counts";
 
 /**
- * Counts that arrive after the page: the layout starts the Approvals count and hands the
- * pending result here instead of waiting for it, so the menus and the page show at once and
- * the badge fills in when the count is back (09/12/2026: on a busy database the count could
- * hold up every page). Null means the count could not be read: no badge, never a wrong 0.
+ * Counts that arrive after the page: the approvals and Regulatory badges. Since 17/12/2026 the
+ * browser reads them with the tab counts, at most once a minute (shell-counts-provider.tsx),
+ * instead of the layout reading them on every page. Undefined while loading and null when a
+ * count could not be read: no badge, never a wrong 0.
  */
-const ApprovalsCount = createContext<Promise<number | null> | null>(null);
+const LiveCounts = createContext<ShellBadges>({});
 
 export function LiveCountsProvider({
-  approvals,
+  value,
   children,
 }: {
-  approvals: Promise<number | null> | null;
+  value: ShellBadges;
   children: ReactNode;
 }) {
-  return <ApprovalsCount.Provider value={approvals}>{children}</ApprovalsCount.Provider>;
+  return <LiveCounts.Provider value={value}>{children}</LiveCounts.Provider>;
+}
+
+/** One live count: undefined while it loads, null when it could not be read. */
+export function useLiveCount(name: ShellBadge): number | null | undefined {
+  return useContext(LiveCounts)[name];
 }
 
 /** Which count a menu entry shows once it arrives. */
@@ -35,14 +41,9 @@ export function ItemCount({
   children: (count: number | undefined) => ReactNode;
 }) {
   if (item.liveBadge !== "approvals") return children(item.badge || undefined);
-  return (
-    <Suspense fallback={children(undefined)}>
-      <ApprovalsBadge>{children}</ApprovalsBadge>
-    </Suspense>
-  );
+  return <ApprovalsBadge>{children}</ApprovalsBadge>;
 }
 
 function ApprovalsBadge({ children }: { children: (count: number | undefined) => ReactNode }) {
-  const pending = useContext(ApprovalsCount);
-  return <>{children(pending ? use(pending) || undefined : undefined)}</>;
+  return <>{children(useLiveCount("approvals") || undefined)}</>;
 }

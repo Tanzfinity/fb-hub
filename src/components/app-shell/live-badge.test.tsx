@@ -2,7 +2,7 @@ import { prerender } from "react-dom/static";
 import { describe, expect, it } from "vitest";
 import { ItemCount, LiveCountsProvider } from "./live-badge";
 
-/** Renders to HTML, waiting for any count still on its way (as the streamed page does). */
+/** Renders to HTML. */
 async function html(node: React.ReactNode) {
   const { prelude } = await prerender(node);
   return new Response(prelude).text();
@@ -16,20 +16,19 @@ describe("ItemCount", () => {
     expect(await html(<ItemCount item={{ badge: 0 }}>{draw}</ItemCount>)).toContain("none");
   });
 
-  it("fills in the Approvals count once it arrives", async () => {
-    const count = new Promise<number | null>((resolve) => setTimeout(() => resolve(7), 5));
+  it("shows the Approvals count once it has arrived", async () => {
     const markup = await html(
-      <LiveCountsProvider approvals={count}>
+      <LiveCountsProvider value={{ approvals: 7 }}>
         <ItemCount item={{ liveBadge: "approvals" }}>{draw}</ItemCount>
       </LiveCountsProvider>,
     );
     expect(markup).toContain("count 7");
   });
 
-  it("shows no badge when the count could not be read, is 0, or was not started", async () => {
-    for (const approvals of [Promise.resolve(null), Promise.resolve(0), null]) {
+  it("shows no badge while loading, when the count could not be read, or is 0", async () => {
+    for (const value of [{}, { approvals: null }, { approvals: 0 }]) {
       const markup = await html(
-        <LiveCountsProvider approvals={approvals}>
+        <LiveCountsProvider value={value}>
           <ItemCount item={{ liveBadge: "approvals" }}>{draw}</ItemCount>
         </LiveCountsProvider>,
       );
