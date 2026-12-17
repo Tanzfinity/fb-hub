@@ -87,6 +87,32 @@ begin
   if not ok then raise exception 'SETUP PROGRESS TEST FAILED: S5 anon could call it'; end if;
   passed := passed + 1;
 
-  raise exception 'SETUP PROGRESS TESTS PASSED (%/5)', passed;
+  -- S6 Rota: a draft shift does not count; any published shift does, even without a
+  -- publish record (businesses filled in by import or the demo builder have none)
+  insert into public.organisation_modules (organisation_id, module_key) values (org_a, 'rota') on conflict do nothing;
+  insert into public.shifts (organisation_id, location_id, membership_id, starts_at, ends_at)
+  values (org_a, loc, null, now() + interval '1 day', now() + interval '1 day 4 hours');
+  perform set_config('request.jwt.claims', c_a, true);
+  set local role authenticated;
+  p := public.setup_progress(org_a);
+  reset role;
+  if (p ->> 'rota')::boolean then
+    raise exception 'SETUP PROGRESS TEST FAILED: S6 draft shift counted as a published rota';
+  end if;
+  insert into public.shifts (organisation_id, location_id, membership_id, starts_at, ends_at)
+  values (org_a, loc, null, now() + interval '2 days', now() + interval '2 days 4 hours');
+  -- new shifts always start as drafts; publish this one directly, with no publish record
+  update public.shifts set status = 'published', published_at = now()
+  where organisation_id = org_a and starts_at > now() + interval '36 hours';
+  perform set_config('request.jwt.claims', c_a, true);
+  set local role authenticated;
+  p := public.setup_progress(org_a);
+  reset role;
+  if not (p ->> 'rota')::boolean then
+    raise exception 'SETUP PROGRESS TEST FAILED: S6 published shift did not tick the rota step';
+  end if;
+  passed := passed + 1;
+
+  raise exception 'SETUP PROGRESS TESTS PASSED (%/6)', passed;
 end
 $t$;
