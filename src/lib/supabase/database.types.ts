@@ -2812,6 +2812,10 @@ export type Database = {
           detail: number | null;
         }[];
       };
+      search_workspace: {
+        Args: { p_org: string; p_q: string };
+        Returns: { kind: string; id: string; title: string; detail: string | null }[];
+      };
       rota_young_workers: {
         Args: { p_org: string; p_from: string; p_to: string };
         Returns: { membership_id: string; band: "u16" | "u18"; from_date: string; to_date: string }[];

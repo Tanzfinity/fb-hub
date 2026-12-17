@@ -656,7 +656,7 @@
       "label": "Search",
       "box": "Search…",
       "title": "Search",
-      "placeholder": "Search tasks, procedures, people…",
+      "placeholder": "Search tasks, events, stock, people…",
       "hint": "Type at least 2 characters. Results only include what you have access to.",
       "none": "Nothing found for “{q}”",
       "noneHint": "Try a shorter word, or check the spelling.",
@@ -664,8 +664,18 @@
         "tasks": "Tasks",
         "procedures": "Procedures",
         "checklists": "Checklists",
+        "events": "Events",
+        "maintenance": "Maintenance jobs",
+        "issues": "Issues",
+        "stock_items": "Stock items",
+        "suppliers": "Suppliers",
+        "audits": "Audit templates",
+        "treatments": "Spa treatments",
+        "rooms": "Rooms",
+        "licences": "Licences",
         "people": "People"
-      }
+      },
+      "room": "Room {number}"
     },
     "demo": {
       "banner": "You're in the demo",
@@ -682,7 +692,9 @@
       "searchFor": "Search everything for “{q}”",
       "noPages": "No pages match. Press Enter to search.",
       "shortcutApple": "⌘ K",
-      "recent": "Recent"
+      "recent": "Recent",
+      "groupSettings": "Settings",
+      "groupHelp": "Help"
     },
     "allProperties": "All properties",
     "account": {

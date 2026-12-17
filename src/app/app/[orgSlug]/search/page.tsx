@@ -1,13 +1,30 @@
 import type { Metadata } from "next";
 import { formatLongDate } from "@/core/time";
 import { getTranslations } from "next-intl/server";
-import { BookOpen, ClipboardCheck, Search, SquareCheckBig, UserRound } from "lucide-react";
+import {
+  BedDouble,
+  BookOpen,
+  CalendarDays,
+  ClipboardCheck,
+  ClipboardList,
+  Flower2,
+  Package,
+  ScrollText,
+  Search,
+  SquareCheckBig,
+  TriangleAlert,
+  Truck,
+  UserRound,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react";
 import { ListRow, ListRows } from "@/components/ui/list-row";
 import { SearchField } from "@/components/ui/search-field";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/feedback";
-import { createClient } from "@/lib/supabase/server";
+import { searchHref, type SearchKind } from "@/core/search";
+import { searchRecords } from "@/core/search-records";
 import { listTeam } from "@/core/people";
 import { can, getWorkspace } from "@/core/tenancy";
 
@@ -17,21 +34,29 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 type Hit = { href: string; title: string; detail?: string };
+type GroupKey = SearchKind | "people";
 
 /** One icon per kind of result, as in the menu. */
-const GROUP_ICONS = {
+const GROUP_ICONS: Record<GroupKey, LucideIcon> = {
   tasks: SquareCheckBig,
   procedures: BookOpen,
   checklists: ClipboardCheck,
+  events: CalendarDays,
+  maintenance: Wrench,
+  issues: TriangleAlert,
+  stock_items: Package,
+  suppliers: Truck,
+  audits: ClipboardList,
+  treatments: Flower2,
+  rooms: BedDouble,
+  licences: ScrollText,
   people: UserRound,
-} as const;
-
-/** Escapes LIKE wildcards so a search for "50%" means the text "50%". */
-const likeTerm = (q: string) => `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+};
 
 /**
- * Searches what the user can already see. Every query runs as the signed-in
- * user, so RLS limits results to their organisation, modules and permissions.
+ * Searches what the user can already see: one database call for records (Phase A2) plus the
+ * team list. Both run as the signed-in user, so RLS limits results to their organisation,
+ * modules and permissions. Spa guests, consultations, HR and pay are never searched.
  */
 export default async function SearchPage({
   params,
@@ -40,85 +65,73 @@ export default async function SearchPage({
   const { orgSlug } = await params;
   const { q: raw } = await searchParams;
   const ws = await getWorkspace(orgSlug);
-  const t = await getTranslations("app.search");
-  const tt = await getTranslations("tasks");
+  const [t, tTasks, tIncidents, tMaintenance, tEvents, tLicences] = await Promise.all([
+    getTranslations("app.search"),
+    getTranslations("tasks.statuses"),
+    getTranslations("incidents.statuses"),
+    getTranslations("maintenance.statuses"),
+    getTranslations("events.statuses"),
+    getTranslations("regulatory.licences.types"),
+  ]);
   const q = (typeof raw === "string" ? raw : "").trim().slice(0, 80);
   const base = `/app/${ws.organisation.slug}`;
   const m = ws.enabledModules;
+  const hrefOpts = { manageChecklists: can(ws, "checklists.manage"), stock: m.has("stock") };
 
-  const groups: { key: keyof typeof GROUP_ICONS; hits: Hit[] }[] = [];
+  /** A status shown beside a record, in words; unknown values are left out. */
+  const statusOf = (kind: SearchKind, detail: string | null): string | undefined => {
+    if (!detail) return undefined;
+    const tr =
+      kind === "tasks"
+        ? tTasks
+        : kind === "issues"
+          ? tIncidents
+          : kind === "maintenance"
+            ? tMaintenance
+            : kind === "events"
+              ? tEvents
+              : null;
+    if (kind === "licences") return detail;
+    return tr && tr.has(detail) ? tr(detail) : undefined;
+  };
+  const titleOf = (kind: SearchKind, title: string): string =>
+    kind === "rooms"
+      ? t("room", { number: title })
+      : kind === "licences" && tLicences.has(title)
+        ? tLicences(title)
+        : title;
+
+  const groups: { key: GroupKey; hits: Hit[] }[] = [];
   if (q.length >= 2) {
-    const supabase = await createClient();
-    const term = likeTerm(q);
-    const org = ws.organisation.id;
-    const [tasks, sops, templates, team] = await Promise.all([
-      m.has("tasks")
-        ? supabase
-            .from("tasks")
-            .select("id, title, status")
-            .eq("organisation_id", org)
-            .ilike("title", term)
-            .limit(8)
-        : null,
-      m.has("sop_library")
-        ? supabase
-            .from("sop_documents")
-            .select("id, title")
-            .eq("organisation_id", org)
-            .is("archived_at", null)
-            .ilike("title", term)
-            .limit(8)
-        : null,
-      m.has("daily_operations")
-        ? supabase
-            .from("checklist_templates")
-            .select("id, name")
-            .eq("organisation_id", org)
-            .is("archived_at", null)
-            .ilike("name", term)
-            .limit(8)
-        : null,
+    const [records, team] = await Promise.all([
+      searchRecords(ws, q),
       m.has("staff") && can(ws, "staff.view") ? listTeam(ws) : null,
     ]);
+    for (const { kind, records: rows } of records) {
+      groups.push({
+        key: kind,
+        hits: rows.map((r) => ({
+          href: searchHref(kind, r.id, base, hrefOpts),
+          title: titleOf(kind, r.title),
+          detail: statusOf(kind, r.detail),
+        })),
+      });
+    }
     const needle = q.toLowerCase();
-    groups.push(
-      {
-        key: "tasks",
-        hits: (tasks?.data ?? []).map((x) => ({
-          href: `${base}/tasks/${x.id}`,
-          title: x.title,
-          detail: tt(`statuses.${x.status}`),
+    groups.push({
+      key: "people",
+      hits: (team ?? [])
+        .filter(
+          (p) =>
+            p.name.toLowerCase().includes(needle) || (p.email ?? "").toLowerCase().includes(needle),
+        )
+        .slice(0, 8)
+        .map((p) => ({
+          href: `${base}/staff/${p.membershipId}`,
+          title: p.name,
+          detail: p.roleName,
         })),
-      },
-      {
-        key: "procedures",
-        hits: (sops?.data ?? []).map((x) => ({ href: `${base}/sops/${x.id}`, title: x.title })),
-      },
-      {
-        key: "checklists",
-        hits: (templates?.data ?? []).map((x) => ({
-          href: can(ws, "checklists.manage")
-            ? `${base}/checklists/templates/${x.id}`
-            : `${base}/checklists`,
-          title: x.name,
-        })),
-      },
-      {
-        key: "people",
-        hits: (team ?? [])
-          .filter(
-            (p) =>
-              p.name.toLowerCase().includes(needle) ||
-              (p.email ?? "").toLowerCase().includes(needle),
-          )
-          .slice(0, 8)
-          .map((p) => ({
-            href: `${base}/staff/${p.membershipId}`,
-            title: p.name,
-            detail: p.roleName,
-          })),
-      },
-    );
+    });
   }
   const found = groups.filter((g) => g.hits.length > 0);
 

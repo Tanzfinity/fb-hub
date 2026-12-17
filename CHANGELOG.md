@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Easier to use, Phase A2: one search (17/12/2026, owner approved)
+- The **Search page** now also finds events, maintenance jobs, issues, stock items, suppliers, audit templates, spa treatments, housekeeping rooms and licences, as well as tasks, procedures, checklists and people. Records come from one database call (`search_workspace`, migration `20261217110000_search_workspace`, **not yet applied live**), which runs as the signed-in person, so results only include what they can already open. Spa guests and consultations, HR and pay are never searched.
+- The **jump box** (Ctrl/Cmd + K) also lists matching settings pages the person can open and help guides. The settings page list is now shared by the Settings tabs and the jump box (`src/core/settings-pages.ts`).
+- Checks: 2973 unit tests, lint, typecheck and build pass; SQL suite 7/7, catalogue 8/8 and table_grants 3/3 on the local harness. Browser check of the jump box as the demo owner at 1440 px, light and dark: 0 axe violations, no sideways scrolling. Not yet run: the Search page in a browser (it needs the migration live) and 360 px (phones open the Search page, not the jump box).
+
 
 ## Easier to use, Phase A1: header areas, home tabs, pins and recent pages (17/12/2026, owner approved)
 - The header has seven areas instead of nine: Operations, Food & Beverage, **Events** (now its own area, amber, no longer inside Food & Beverage), Rooms & Spa, People & Pay, Safety & Compliance and Reports & Insights. The separate Regulatory button is gone; Regulatory is a page in Safety & Compliance, and its count shows on the menu item.

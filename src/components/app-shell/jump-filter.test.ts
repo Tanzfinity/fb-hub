@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterPages, jumpPopup, type JumpItem } from "./jump-filter";
+import { filterPages, jumpPopup, withHelpAndSettings, type JumpItem } from "./jump-filter";
 
 const items: JumpItem[] = [
   { label: "Overview", href: "/o" },
@@ -69,5 +69,46 @@ describe("jumpPopup", () => {
 
   it("opens on an empty field when there are recent pages to offer (17/12/2026)", () => {
     expect(jumpPopup(true, "", 2)).toEqual({ showPopup: true, expanded: true });
+  });
+});
+
+describe("withHelpAndSettings", () => {
+  const nav: JumpItem[] = [
+    { label: "Overview", href: "/o" },
+    { label: "Settings", href: "/app/x/settings" },
+  ];
+  const settings: JumpItem[] = [
+    { label: "Organisation", href: "/app/x/settings" },
+    { label: "Roles and permissions", href: "/app/x/settings/roles" },
+  ];
+  const guides = [
+    { slug: "invite-your-team", title: "Invite your team" },
+    { slug: "count-your-stock", title: "Count your stock" },
+  ];
+  const all = withHelpAndSettings(nav, settings, guides, { settings: "Settings", help: "Help" });
+
+  it("adds settings pages the menu lacks, under the Settings group", () => {
+    expect(labels(filterPages(all, "roles"))).toEqual(["Roles and permissions"]);
+    expect(filterPages(all, "roles")[0].group).toBe("Settings");
+  });
+
+  it("does not repeat a page the menu already has", () => {
+    expect(all.filter((i) => i.href === "/app/x/settings")).toHaveLength(1);
+  });
+
+  it("finds help guides by title, opening the guide", () => {
+    const hit = filterPages(all, "invite");
+    expect(hit).toEqual([
+      { label: "Invite your team", href: "/help/invite-your-team", group: "Help" },
+    ]);
+  });
+
+  it("keeps menu pages ahead of settings and help at the same rank", () => {
+    const list = withHelpAndSettings([{ label: "Stock", href: "/s" }], [], guides, {
+      settings: "Settings",
+      help: "Help",
+    });
+    expect(labels(filterPages(list, "co"))).toEqual(["Count your stock"]);
+    expect(labels(filterPages(list, "st"))).toEqual(["Stock", "Count your stock"]);
   });
 });

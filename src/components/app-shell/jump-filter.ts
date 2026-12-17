@@ -38,3 +38,21 @@ export function jumpPopup(
     open && (query.length === 0 ? optionCount > 0 : optionCount > 0 || query.length >= 2);
   return { showPopup, expanded: showPopup && optionCount > 0 };
 }
+
+/**
+ * The jump box's list (Phase A2): the menu's pages, then the settings pages the person can open
+ * that the menu lacks, then the help guides. Later entries lose ties, so the menu comes first.
+ */
+export function withHelpAndSettings(
+  pages: JumpItem[],
+  settings: JumpItem[],
+  guides: { slug: string; title: string }[],
+  groups: { settings: string; help: string },
+): JumpItem[] {
+  const seen = new Set(pages.map((p) => p.href));
+  const extra = settings
+    .filter((s) => !seen.has(s.href))
+    .map((s) => ({ label: s.label, href: s.href, group: groups.settings }));
+  const help = guides.map((g) => ({ label: g.title, href: `/help/${g.slug}`, group: groups.help }));
+  return [...pages, ...extra, ...help];
+}

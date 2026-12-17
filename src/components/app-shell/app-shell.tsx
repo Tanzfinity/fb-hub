@@ -1,7 +1,10 @@
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
 import { SignOutForm } from "@/components/push/sign-out-form";
-import type { OrganisationSummary, Workspace } from "@/core/tenancy";
+import { canSeeSettings, type OrganisationSummary, type Workspace } from "@/core/tenancy";
+import { settingsPages } from "@/core/settings-pages";
+import { helpGuides } from "@/help/guides";
+import { withHelpAndSettings } from "./jump-filter";
 import type { Property } from "@/core/properties";
 import { formatDateTime } from "@/core/time";
 import { canApprove } from "@/components/approvals/approvals";
@@ -105,7 +108,28 @@ export async function AppShell({
 
   // Pages for the jump box, with their group's name (one-page groups too, as on the More page),
   // so "safety" finds Allergens and "rooms" finds Maintenance.
-  const jumpItems = jumpPages(nav, await navGroupLabels(), t.raw("nav.areaOverviewOf") as string);
+  const navJumpItems = jumpPages(
+    nav,
+    await navGroupLabels(),
+    t.raw("nav.areaOverviewOf") as string,
+  );
+  // Phase A2 (17/12/2026): the jump box also finds settings pages and help guides.
+  const [ts, thelp] = await Promise.all([getTranslations("settings"), getTranslations("help")]);
+  const jumpItems = withHelpAndSettings(
+    navJumpItems,
+    canSeeSettings(workspace)
+      ? settingsPages(workspace, {
+          organisation: ts("nav.organisation"),
+          locations: ts("nav.locations"),
+          people: ts("nav.people"),
+          roles: ts("nav.roles"),
+          modules: ts("nav.modules"),
+          integrations: ts("nav.integrations"),
+        })
+      : [],
+    helpGuides.map((g) => ({ slug: g.slug, title: thelp(`guides.${g.slug}.title`) })),
+    { settings: t("jump.groupSettings"), help: t("jump.groupHelp") },
+  );
 
   const th = await getTranslations("app.header");
   const headerLabels = await getHeaderLabels();
@@ -287,7 +311,7 @@ export async function AppShell({
                 <HeaderPins pins={pins} label={th("pinnedLabel")} editor={pinEditor} />
                 <RecentPageTracker
                   orgSlug={workspace.organisation.slug}
-                  hrefs={jumpItems.map((i) => i.href)}
+                  hrefs={navJumpItems.map((i) => i.href)}
                 />
                 <div className="ml-auto flex shrink-0 items-center gap-2 lg:gap-3">
                   <SearchPopover
