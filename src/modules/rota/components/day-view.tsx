@@ -245,7 +245,7 @@ export async function DayView({
           </p>
         ) : (
           <TimelineWrap drag={drag} names={names} agenda={!!agenda}>
-            <div className={cn("overflow-x-auto", agenda && "max-md:hidden")}>
+            <div className={cn("relative overflow-x-auto", agenda && "max-md:hidden")}>
               <div className="min-w-[900px]">
                 {/* Hour scale */}
                 <div className="relative ml-[290px] h-6 text-[11px]" aria-hidden>

@@ -127,9 +127,19 @@ describe("Met Office weather in the day headers (FINAL-rota board)", () => {
     expect(page).toContain("weather: weatherProp");
   });
   it("shows the symbol and high/low next to the day, on the grid and the phone day list", () => {
-    expect(board.match(/<DayWeather\s+weather=\{props\.weather\.days\[d\.date\]\}/g)?.length).toBe(
-      2,
+    expect(board.match(/<DayWeather\s+weather=\{props\.weather\.days\[d\.date\]/g)?.length).toBe(2);
+  });
+  it("keeps every day's weather in the same place: top line, a box always, '–' when there is none", () => {
+    expect(board).toContain("<DayWeather weather={props.weather.days[d.date] ?? null} />");
+    expect(board).toMatch(
+      /sticky top-0 z-20 border-b bg-\(--rota-head\) px-3 py-3 text-left align-top/,
     );
+    const day = read("src/components/weather/day-weather.tsx");
+    expect(day).toMatch(/if \(!weather\)[\s\S]*t\("noData"\)[\s\S]*border-dashed/);
+    expect(day).not.toMatch(/\{picture \? \(\s*<span/);
+  });
+  it("anchors hidden labels to the grid's scroll box, so the page cannot grow below its content", () => {
+    expect(board).toContain('"relative overflow-auto",');
   });
   it("credits the Met Office whenever weather is shown, else No data or the position hint", () => {
     expect(page).toMatch(/twx\("credit"\)[\s\S]*twx\("setPosition"\)[\s\S]*twx\("noData"\)/);

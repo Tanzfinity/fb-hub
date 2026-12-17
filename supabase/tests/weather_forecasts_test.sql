@@ -195,6 +195,24 @@ begin
   end if;
   passed := passed + 1;
 
-  raise exception 'WEATHER FORECASTS TESTS PASSED (%/11)', passed;
+  -- W12 A later partial day (the feed's "yesterday": no picture, no high) keeps the stored
+  -- daytime values and takes the new low; a full day still replaces everything
+  set local role service_role;
+  n := public.weather_store(job, loc, jsonb_build_array(
+    jsonb_build_object('day', today + 3, 'symbol', 7, 'max', 9, 'min', 3, 'wind', 30, 'gust', 45),
+    jsonb_build_object('day', today + 4, 'symbol', 7, 'max', 9, 'min', 3, 'wind', 30, 'gust', 45)));
+  n := public.weather_store(job, loc, jsonb_build_array(
+    jsonb_build_object('day', today + 3, 'symbol', null, 'max', null, 'min', 2.5),
+    jsonb_build_object('day', today + 4, 'symbol', 3, 'max', 8, 'min', 2)));
+  reset role;
+  if (select (symbol_code, max_c, min_c, wind_mph, gust_mph)::text from public.weather_forecasts where location_id = loc and day = today + 3) <> '(7,9.0,2.5,30,45)'
+     or (select (symbol_code, max_c, min_c, wind_mph, gust_mph)::text from public.weather_forecasts where location_id = loc and day = today + 4) <> '(3,8.0,2.0,,)' then
+    raise exception 'WEATHER FORECASTS TEST FAILED: W12 partial day % / full day %',
+      (select (symbol_code, max_c, min_c, wind_mph, gust_mph)::text from public.weather_forecasts where location_id = loc and day = today + 3),
+      (select (symbol_code, max_c, min_c, wind_mph, gust_mph)::text from public.weather_forecasts where location_id = loc and day = today + 4);
+  end if;
+  passed := passed + 1;
+
+  raise exception 'WEATHER FORECASTS TESTS PASSED (%/12)', passed;
 end
 $t$;

@@ -1137,7 +1137,7 @@ export function RotaBoard(props: RotaBoardProps) {
       tb("statsView.warnings"),
     ];
     return (
-      <div className="bg-surface shadow-card min-w-0 flex-1 overflow-x-auto rounded-[20px] border border-(--card-edge)">
+      <div className="bg-surface shadow-card relative min-w-0 flex-1 overflow-x-auto rounded-[20px] border border-(--card-edge)">
         <table className="w-full min-w-[760px] text-sm">
           <caption className="sr-only">{tb("statsView.caption")}</caption>
           <thead>
@@ -1455,7 +1455,9 @@ export function RotaBoard(props: RotaBoardProps) {
         >
           <div
             className={cn(
-              "overflow-auto",
+              // relative: hidden screen-reader text inside the grid is placed against this box,
+              // not the page, so it cannot make the page taller than its content.
+              "relative overflow-auto",
               full
                 ? "max-h-[calc(100dvh-4.5rem)]"
                 : // The grid shows from 768 px, where there is no phone bar: the 80 px top bar
@@ -1500,14 +1502,16 @@ export function RotaBoard(props: RotaBoardProps) {
                         scope="col"
                         title={hint}
                         className={cn(
-                          "border-border sticky top-0 z-20 border-b bg-(--rota-head) px-3 py-3 text-left align-middle text-sm font-bold",
+                          // Top-aligned so the day and its weather sit on one line across the
+                          // week, whether or not a day has comments or events under it.
+                          "border-border sticky top-0 z-20 border-b bg-(--rota-head) px-3 py-3 text-left align-top text-sm font-bold",
                           d.date === props.today && "text-accent-text",
                         )}
                       >
                         <span className="flex items-center justify-between gap-2 whitespace-nowrap">
                           <span>{d.short ?? d.label}</span>
-                          {props.weather?.days[d.date] ? (
-                            <DayWeather weather={props.weather.days[d.date]} />
+                          {props.weather ? (
+                            <DayWeather weather={props.weather.days[d.date] ?? null} />
                           ) : null}
                         </span>
                         {props.bankHolidays[d.date] ? (
