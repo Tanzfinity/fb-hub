@@ -21,7 +21,12 @@ export async function searchRecords(
     p_org: ws.organisation.id,
     p_q: term,
   });
-  if (error) throw new Error(`search_workspace failed: ${error.message}`);
+  if (error) {
+    // Until the migration is on a database (PostgREST: function not found), search finds no
+    // records rather than failing the page; people are still found from the team list.
+    if (error.code === "PGRST202") return [];
+    throw new Error(`search_workspace failed: ${error.message}`);
+  }
   const byKind = new Map<SearchKind, SearchRecord[]>();
   for (const row of data ?? []) {
     if (!isSearchKind(row.kind)) continue;
