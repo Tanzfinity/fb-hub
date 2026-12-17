@@ -3,7 +3,7 @@
 do $t$
 declare
   ua uuid := gen_random_uuid(); us uuid := gen_random_uuid(); ub uuid := gen_random_uuid();
-  sfx text := substr(md5(random()::text), 1, 8); org_a uuid; org_b uuid; loc uuid; r jsonb; passed int := 0;
+  sfx text := substr(md5(random()::text), 1, 8); org_a uuid; org_b uuid; loc uuid; loc2 uuid; loc_old uuid; r jsonb; passed int := 0;
 begin
   insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
   select x, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
@@ -51,6 +51,47 @@ begin
   if jsonb_array_length(r -> 'organisations') <> 1 then raise exception 'WC TEST FAILED: W4 outsider sees other orgs'; end if;
   passed := passed + 1;
 
+  -- W5 (17/12/2026) The owner gets the business's open properties with the context, not archived ones
   reset role;
-  raise exception 'WORKSPACE CONTEXT TESTS PASSED: % of 4 checks (all changes rolled back)', passed;
+  perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
+  insert into public.locations (organisation_id, name) values (org_a, 'Site A2') returning id into loc2;
+  insert into public.locations (organisation_id, name, archived_at) values (org_a, 'Site A0', now()) returning id into loc_old;
+  set local role authenticated;
+  r := public.workspace_context('wc-a-' || sfx);
+  if jsonb_typeof(r -> 'locations') is distinct from 'array' or jsonb_array_length(r -> 'locations') <> 2
+     or r -> 'locations' -> 0 ->> 'id' <> loc::text or r -> 'locations' -> 1 ->> 'id' <> loc2::text
+     or r -> 'locations' -> 0 ->> 'name' <> 'Site A1' or not (r -> 'locations' -> 0 ? 'created_at')
+     or r::text like '%' || loc_old::text || '%' then raise exception 'WC TEST FAILED: W5 locations %', r -> 'locations'; end if;
+  passed := passed + 1;
+
+  -- W6 Another business's properties never appear
+  if r::text like '%Site B1%' then raise exception 'WC TEST FAILED: W6 other business site'; end if;
+  r := public.workspace_context('wc-b-' || sfx);
+  if r is not null then raise exception 'WC TEST FAILED: W6 non-member got context'; end if;
+  passed := passed + 1;
+
+  -- W7 Only the person's own acceptable use policy acceptances come back
+  r := public.workspace_context('wc-a-' || sfx);
+  if r -> 'aup_versions' is distinct from '[]'::jsonb then raise exception 'WC TEST FAILED: W7 before %', r -> 'aup_versions'; end if;
+  reset role;
+  insert into public.legal_acceptances (user_id, organisation_id, document, version)
+  values (ua, org_a, 'acceptable-use-policy', '9.9'), (us, org_a, 'acceptable-use-policy', '9.8'),
+         (ua, org_a, 'terms-of-service', '9.7');
+  set local role authenticated;
+  r := public.workspace_context('wc-a-' || sfx);
+  if r -> 'aup_versions' is distinct from '["9.9"]'::jsonb then raise exception 'WC TEST FAILED: W7 after %', r -> 'aup_versions'; end if;
+  passed := passed + 1;
+
+  -- W8 A team member gets both keys, and only their own acceptance
+  reset role;
+  update public.memberships set status = 'active' where organisation_id = org_a and user_id = us;
+  perform set_config('request.jwt.claims', json_build_object('sub', us, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  r := public.workspace_context('wc-a-' || sfx);
+  if jsonb_typeof(r -> 'locations') is distinct from 'array' or r -> 'aup_versions' is distinct from '["9.8"]'::jsonb
+     then raise exception 'WC TEST FAILED: W8 member % %', r -> 'locations', r -> 'aup_versions'; end if;
+  passed := passed + 1;
+
+  reset role;
+  raise exception 'WORKSPACE CONTEXT TESTS PASSED: % of 8 checks (all changes rolled back)', passed;
 end $t$;
