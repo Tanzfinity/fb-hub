@@ -3,6 +3,14 @@
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 
+## Easier to use, Phase A1: header areas, home tabs, pins and recent pages (17/12/2026, owner approved)
+- The header has seven areas instead of nine: Operations, Food & Beverage, **Events** (now its own area, amber, no longer inside Food & Beverage), Rooms & Spa, People & Pay, Safety & Compliance and Reports & Insights. The separate Regulatory button is gone; Regulatory is a page in Safety & Compliance, and its count shows on the menu item.
+- **Overview** and **Today** sit beside the logo as home pages and show as a tab row on both pages. Today left the Operations menu; the phone Today tab is unchanged.
+- **Pins:** each person can pin up to six pages (default Overview, Approvals, Rota) with the new pin button. Pins are saved to their own preferences (`member_preferences`, surface `shortcuts`; no migration) and can only point at pages their menu already offers.
+- The jump box shows the last five menu pages opened when it is empty. They are kept in this browser only (`localStorage` key `taventra.recent.<business>`).
+- Demo: an **Events** staff department at Oakmere House (green on the rota) with three made-up events staff and a week of shifts (builder step 36, migration `20261217100000_demo_events_staff`, applied live and run once on the demo).
+- Checks: 2963 unit tests, lint, typecheck and build pass; browser check as the demo owner at 1440 px and 360 px, light and dark, 0 axe violations, no sideways scrolling. Not run: the frontline browser check (the staff test account belongs to no business on the live project; the frontline menu is covered by unit tests).
+
 ## Demo: wedding menu attached again (17/12/2026, owner asked)
 - After the 16/12/2026 rebuild the Harper and Singh wedding had no menu. A fictional one-page "Oakmere wedding menu" PDF (made by the new `scripts/demo/make-wedding-menu.py`, marked as fictional, allergen line points to the kitchen's allergen records) was uploaded through the app as the demo login, and function sheet version 4 was issued with "Wedding menu attached (version 1)."; the issued sheet shows "Open menu". No database or code change.
 

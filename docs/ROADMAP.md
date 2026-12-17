@@ -29,6 +29,11 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [x] Area dashboards Phase 1 (Claude): each area opens its own dashboard, sections as tabs, sidebar lists areas only; built 11/12/2026 on `claude/mint-redesign`, not deployed.
 - [x] Area dashboards Phase 2 (Claude): figures per area, Overview cards by area, Intelligence dashboard, area filter in the Action Centre; built 11/12/2026 on `claude/mint-redesign`, not deployed.
 - [x] Calmer colours across the app, Option A (Claude): done 12/12/2026; cards, tabs, pills and icon holders in white, grey and navy; menu, rota and urgent red unchanged.
+- [x] Easier to use, Phase A1 (Claude): done 17/12/2026. Seven header areas (Events on its own, Regulatory inside Safety & Compliance), Overview and Today as home tabs, up to six personal pins, recent pages in the jump box; demo Events department (green on the rota). Plan `docs/superpowers/plans/2026-12-17-phase-a-easy-to-use.md`.
+- [ ] Easier to use, Phase A2: one search for records, settings and help (Claude)
+- [ ] Easier to use, Phase A3: "+ New" button and breadcrumbs (Claude)
+- [ ] Easier to use, Phase A4: My work, one inbox (Claude)
+- [ ] Easier to use, Phase A5: help on every page, setup steps, clearer empty pages, notification settings (Claude)
 - [ ] Approve the redesign branch for production (You): Review `claude/mint-redesign`, then say whether to merge and deploy.
 - [ ] Staff phone app: its own layout, different from the manager's (Claude): added 12/12/2026 at your request; after the manager phone layout. Staff already have their own bottom tabs (Home, My shifts, Tasks, Requests, More); the new layout is designed and approved first.
 - [ ] Move the phone Overview "Customise" button to a better place (Claude): added 12/12/2026; you accepted it under the last card for now and want it moved later. One option: a small icon beside the settings icon next to the property picker.
