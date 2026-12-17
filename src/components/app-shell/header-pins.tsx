@@ -9,11 +9,20 @@ import { NavIcon, type NavItem } from "./nav-link";
 import { isNavItemActive } from "./nav-model";
 
 /**
- * The pinned pages beside the logo (Overview, Today, Approvals, Rota) on the header band (board
+ * The pinned pages beside the logo (each person's own, up to six; Phase A1) on the header band (board
  * APP0): a see-through strip with white labels, the open page raised as a white pill with navy
  * text. Labels show from 1024 px; below, icons with their names for screen readers.
  */
-export function HeaderPins({ pins, label }: { pins: NavItem[]; label: string }) {
+export function HeaderPins({
+  pins,
+  label,
+  editor,
+}: {
+  pins: NavItem[];
+  label: string;
+  /** "Customise pins", at the end of the strip. */
+  editor?: React.ReactNode;
+}) {
   const pathname = usePathname();
   return (
     <nav aria-label={label} className="min-w-0">
@@ -47,6 +56,7 @@ export function HeaderPins({ pins, label }: { pins: NavItem[]; label: string }) 
             </li>
           );
         })}
+        {editor ? <li>{editor}</li> : null}
       </ul>
     </nav>
   );

@@ -66,4 +66,8 @@ describe("jumpPopup", () => {
     expect(jumpPopup(false, "time", 2)).toEqual({ showPopup: false, expanded: false });
     expect(jumpPopup(true, "", 0)).toEqual({ showPopup: false, expanded: false });
   });
+
+  it("opens on an empty field when there are recent pages to offer (17/12/2026)", () => {
+    expect(jumpPopup(true, "", 2)).toEqual({ showPopup: true, expanded: true });
+  });
 });

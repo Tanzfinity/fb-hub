@@ -149,15 +149,16 @@ export function navItemsFor(input: {
 
   // Always at the top.
   add("pinned", { href: base, label: t("overview"), icon: "overview", exact: true });
+  // Today: one property's day on one screen, for people who run a shift. A home tab beside
+  // Overview since 17/12/2026 (Phase A1), so it is in no menu area.
+  if (!input.frontline) add("pinned", { href: `${base}/today`, label: t("today"), icon: "today" });
 
   // Briefing
   // Briefings first: it is the page the phone bar's Briefing tab opens, so the group's first
   // page and that tab always agree.
   if (m.has("briefings"))
     add("briefing", { href: `${base}/briefings`, label: t("briefings"), icon: "briefings" });
-  // Today: one property's day on one screen, for people who run a shift.
-  if (!input.frontline)
-    add("briefing", { href: `${base}/today`, label: t("today"), icon: "today" });
+
   if (
     m.has("assistant") &&
     (can("assistant.ask") || can("assistant.copilot") || can("assistant.manage"))

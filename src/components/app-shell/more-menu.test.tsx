@@ -61,9 +61,7 @@ describe("MoreMenu", () => {
 
   it("keeps a one-page group under its heading", () => {
     const { html } = render("(c) events on, no events permission");
-    expect(html).toMatch(
-      /<h2[^>]*>Daily Briefing<\/h2><ul[^>]*><li><a [^>]*href="\/app\/x\/today"/,
-    );
+    expect(html).toMatch(/<h2[^>]*>Events<\/h2><ul[^>]*><li><a [^>]*href="\/app\/x\/events"/);
   });
 });
 

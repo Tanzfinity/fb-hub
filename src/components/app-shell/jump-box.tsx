@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { filterPages, jumpPopup, type JumpItem } from "./jump-filter";
+import { recentHrefs, recentItems } from "./recent-pages";
 
 export type JumpBoxLabels = {
   label: string;
@@ -14,6 +15,8 @@ export type JumpBoxLabels = {
   /** "Search everything for “{q}”": a template, filled in here. */
   searchFor: string;
   noPages: string;
+  /** The group name beside recently visited pages ("Recent"). */
+  recent?: string;
 };
 
 const noSubscribe = () => () => {};
@@ -41,8 +44,11 @@ export function JumpBox({
   labels,
   className,
   onNavigate,
+  recentKey,
 }: {
   items: JumpItem[];
+  /** The business whose recently visited pages to offer before anything is typed. */
+  recentKey?: string;
   searchAction: string;
   labels: JumpBoxLabels;
   className?: string;
@@ -60,10 +66,16 @@ export function JumpBox({
   const [active, setActive] = useState(0);
   const apple = useSyncExternalStore(noSubscribe, isApple, () => false);
 
+  const [recent, setRecent] = useState<JumpItem[]>([]);
   const query = q.trim();
-  const pages = filterPages(items, query);
+  const pages = query ? filterPages(items, query) : recent;
   const options: { key: string; label: string; group?: string; href?: string }[] = [
-    ...pages.map((p) => ({ key: p.href, label: p.label, group: p.group, href: p.href })),
+    ...pages.map((p) => ({
+      key: p.href,
+      label: p.label,
+      group: query ? p.group : (labels.recent ?? p.group),
+      href: p.href,
+    })),
     ...(query.length >= 2
       ? [{ key: "search", label: labels.searchFor.replace("{q}", query) }]
       : []),
@@ -163,7 +175,11 @@ export function JumpBox({
           setOpen(true);
           setActive(0);
         }}
-        onFocus={() => setOpen(true)}
+        onFocus={() => {
+          // Read on focus: kept in this browser only (recent-pages.ts).
+          if (recentKey) setRecent(recentItems(items, recentHrefs(recentKey)));
+          setOpen(true);
+        }}
         onBlur={close}
         onKeyDown={onKeyDown}
         className="border-input bg-surface placeholder:text-muted-foreground focus-visible:border-primary h-11 w-full rounded-full border pr-18 pl-11 text-sm [&::-webkit-search-cancel-button]:hidden"
@@ -239,6 +255,7 @@ export function SearchPopover({
   items: JumpItem[];
   searchAction: string;
   labels: JumpBoxLabels;
+  recentKey?: string;
 }) {
   const [open, setOpen] = useState(false);
   const apple = useSyncExternalStore(noSubscribe, isApple, () => false);

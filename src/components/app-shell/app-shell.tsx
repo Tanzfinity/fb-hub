@@ -21,6 +21,11 @@ import { AllPagesMenu } from "./all-pages-panel";
 import { AreaBar } from "./area-bar";
 import { HeaderMenuProvider } from "./header-menu";
 import { HeaderPins } from "./header-pins";
+import { PinsEditor } from "./pins-editor";
+import { RecentPageTracker } from "./recent-page-tracker";
+import { PINS_SURFACE, pinKey, pinsFor } from "./pins";
+import { getPreference } from "@/core/workspace-prefs";
+import type { PhoneCustomiseLabels } from "@/app/app/[orgSlug]/_dashboard/phone-customise";
 import { headerAreas } from "./header-areas";
 import { headerLabels as getHeaderLabels } from "./header-labels";
 import { flattenNav } from "./nav-model";
@@ -72,7 +77,10 @@ export async function AppShell({
     ...(canApprove(workspace) ? (["approvals"] as const) : []),
     ...(seesRegulatory ? (["regulatory"] as const) : []),
   ];
-  const nav = await buildNav(workspace);
+  const [nav, pinPref] = await Promise.all([
+    buildNav(workspace),
+    getPreference(workspace, PINS_SURFACE),
+  ]);
   // Phones: Overview, Today, Approvals, Rota (Tasks moves up when one is missing) and More, from the menu.
   // Staff-level people get their own set (Home, My shifts, Tasks, Requests, More), by level.
   const tabs = phoneTabs(
@@ -102,12 +110,18 @@ export async function AppShell({
   const th = await getTranslations("app.header");
   const headerLabels = await getHeaderLabels();
   const areas = headerAreas(nav, headerLabels.names);
-  // The pinned pages beside the logo (approved board): Overview, Today, Approvals and Rota.
+  // The pinned pages beside the logo: the person's own choice of up to six (Phase A1,
+  // 17/12/2026), else Overview, Approvals and Rota; only pages the menu offers them.
   const pages = flattenNav(nav);
-  const pins = [
-    ...nav.pinned,
-    ...["today", "approvals", "rota"].flatMap((icon) => pages.filter((p) => p.icon === icon)),
-  ];
+  const pins = pinsFor(pages, base, pinPref?.order ?? null);
+  const pinEditor = (
+    <PinsEditor
+      orgSlug={workspace.organisation.slug}
+      pages={pages.map((p) => ({ key: pinKey(p, base), name: p.label }))}
+      selected={pins.map((p) => pinKey(p, base))}
+      labels={t.raw("header.pins") as PhoneCustomiseLabels}
+    />
+  );
   const assistantPage = pages.find((p) => p.icon === "assistant");
 
   const displayName = workspace.user.fullName ?? workspace.user.email ?? "";
@@ -118,6 +132,7 @@ export async function AppShell({
     shortcutApple: t("jump.shortcutApple"),
     searchFor: t.raw("jump.searchFor") as string,
     noPages: t("jump.noPages"),
+    recent: t("jump.recent"),
   };
   const propertyPicker = (tone?: "navy") =>
     properties.length > 1 && property ? (
@@ -269,7 +284,11 @@ export async function AppShell({
                 <Link href={base} className="shrink-0 rounded-md" aria-label={tb("name")}>
                   <Logo tone="onDark" />
                 </Link>
-                <HeaderPins pins={pins} label={th("pinnedLabel")} />
+                <HeaderPins pins={pins} label={th("pinnedLabel")} editor={pinEditor} />
+                <RecentPageTracker
+                  orgSlug={workspace.organisation.slug}
+                  hrefs={jumpItems.map((i) => i.href)}
+                />
                 <div className="ml-auto flex shrink-0 items-center gap-2 lg:gap-3">
                   <SearchPopover
                     buttonLabel={t("search.label")}
@@ -277,6 +296,7 @@ export async function AppShell({
                     items={jumpItems}
                     searchAction={`${base}/search`}
                     labels={jumpLabels}
+                    recentKey={workspace.organisation.slug}
                     buttonClassName="band-control"
                   />
                   {assistantPage ? (
@@ -309,6 +329,7 @@ export async function AppShell({
                 // Keeps the {area} placeholder for the client to fill in.
                 sections: t.raw("nav.areaSections") as string,
                 count: t.raw("nav.areaTabCount") as string,
+                home: t("nav.homeTabs"),
               }}
               lead={propertyPicker()}
               countsUrl={`/app/${workspace.organisation.slug}/tab-counts`}

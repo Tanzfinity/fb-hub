@@ -47,8 +47,8 @@ describe("AreaTabs (owner, 11/12/2026)", () => {
     expect(intel.item.label).not.toBe(intel.home.label);
   });
 
-  it("shows nothing on the main Overview, Settings or a page outside the areas", () => {
-    expect(html("/app/x")).toBe("");
+  it("shows nothing on Settings or a page outside the areas (Overview has its home tabs)", () => {
+    expect(html("/app/x")).toContain('href="/app/x/today"');
     expect(html("/app/x/settings")).toBe("");
     expect(html("/app/x/notifications")).toBe("");
   });

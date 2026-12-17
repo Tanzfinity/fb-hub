@@ -286,7 +286,8 @@
       "spaMyDay": "My spa day",
       "spaTreatments": "Treatments",
       "spaSetup": "Spa setup",
-      "regulatory": "Regulatory"
+      "regulatory": "Regulatory",
+      "homeTabs": "Home"
     },
     "allLocations": "All properties",
     "noLocations": "No properties yet",
@@ -680,7 +681,8 @@
       "shortcut": "Ctrl K",
       "searchFor": "Search everything for “{q}”",
       "noPages": "No pages match. Press Enter to search.",
-      "shortcutApple": "⌘ K"
+      "shortcutApple": "⌘ K",
+      "recent": "Recent"
     },
     "allProperties": "All properties",
     "account": {
@@ -881,7 +883,21 @@
       "findPagePlaceholder": "Type to find a page…",
       "noMatches": "No pages match.",
       "dashboard": "Dashboard",
-      "assistant": "Manager Assistant"
+      "assistant": "Manager Assistant",
+      "pins": {
+        "open": "Customise pins",
+        "title": "Your pinned pages",
+        "hint": "Choose up to {max} pages to pin beside the logo. Only you see your pins.",
+        "full": "You have {max} pins. Unpin one to add another.",
+        "show": "Pin {card}",
+        "moveUp": "Move {card} up",
+        "moveDown": "Move {card} down",
+        "save": "Save",
+        "saving": "Saving…",
+        "reset": "Use the default",
+        "close": "Close",
+        "failed": "This didn't save. Try again."
+      }
     },
     "phoneMore": {
       "title": "More",

@@ -67,8 +67,8 @@ const FIXTURES: Record<
     ],
     after: [
       "/",
-      "/briefings",
       "/today",
+      "/briefings",
       "/assistant",
       "/checklists",
       "/handovers",
@@ -262,9 +262,16 @@ describe("navigation model", () => {
     });
   });
 
+  it("puts Today beside Overview as a home tab, not in a menu area (Phase A1, 17/12/2026)", () => {
+    const model = everything();
+    expect(labels(model.pinned)).toEqual(["overview", "today"]);
+    for (const e of model.entries)
+      if (e.kind === "group") expect(labels(e.items)).not.toContain("today");
+  });
+
   it("orders Overview, the domains, then the footer", () => {
     const model = everything();
-    expect(labels(model.pinned)).toEqual(["overview"]);
+    expect(labels(model.pinned)).toEqual(["overview", "today"]);
     expect(NAV_GROUPS).toEqual([
       "briefing",
       "operations",
@@ -294,7 +301,7 @@ describe("navigation model", () => {
     ]);
     const groups = model.entries.flatMap((e) => (e.kind === "group" ? [e] : []));
     expect(groups.map((g) => labels(g.items))).toEqual([
-      ["briefings", "today", "managerAssistant"],
+      ["briefings", "managerAssistant"],
       ["checklists", "handovers", "tasks", "issues", "actions", "approvals", "sops"],
       ["restaurant", "kitchen", "bar", "allergens", "stock", "suppliers"],
       ["rota", "requests", "clock", "timesheets", "staff"],
@@ -389,7 +396,6 @@ describe("navigation model", () => {
   it("renders an area with one page as a link (Events is its own area, 17/12/2026)", () => {
     const model = build(FIXTURES["(c) events on, no events permission"].fixture);
     expect(model.entries.map((e) => (e.kind === "link" ? rel(e.item.href) : e.key))).toEqual([
-      "/today",
       "/actions",
       "/restaurant",
       "/events",
@@ -424,7 +430,6 @@ describe("navigation model", () => {
   it("hides empty groups", () => {
     const model = build(FIXTURES["(f) no optional modules (core only)"].fixture);
     expect(model.entries.map((e) => (e.kind === "link" ? rel(e.item.href) : e.key))).toEqual([
-      "/today",
       "operations",
     ]);
     const staff = build(FIXTURES["(b) frontline staff with a few modules"].fixture);
@@ -495,7 +500,9 @@ describe("navigation model", () => {
     expect(activeGroup(model, `${base}/food-safety/temperatures`)).toBe("safety");
     expect(activeGroup(model, `${base}/allergens`)).toBe("fnb");
     expect(activeGroup(model, `${base}/checklists/history`)).toBe("operations");
-    expect(activeGroup(model, `${base}/today`)).toBe("briefing");
+    // Today is a home tab beside Overview (17/12/2026), in no area.
+    expect(activeGroup(model, `${base}/today`)).toBeNull();
+    expect(activeGroup(model, `${base}/briefings`)).toBe("briefing");
     expect(activeGroup(model, base)).toBeNull();
     // Intelligence has its own dashboard, so Reports sits inside an area (owner, 11/12/2026).
     expect(activeGroup(model, `${base}/reports`)).toBe("intelligence");
@@ -556,7 +563,7 @@ describe("navigation model", () => {
       expect(areaTabs(model, `${base}/food-safety/haccp`)?.key).toBe("safety");
       expect(areaTabs(model, `${base}/rota/timesheets`)?.key).toBe("people");
       // Daily Briefing has its own dashboard, first among its tabs (owner, 12/12/2026).
-      expect(areaTabs(model, `${base}/today`)?.tabs.map((t) => rel(t.href))[0]).toBe(
+      expect(areaTabs(model, `${base}/briefings`)?.tabs.map((t) => rel(t.href))[0]).toBe(
         "/areas/briefing",
       );
       // No tabs on the main Overview, single-section areas or the foot.

@@ -26,13 +26,15 @@ export function filterPages(items: JumpItem[], query: string, limit = 8): JumpIt
 /**
  * Whether the jump box's popup shows, and whether its list is expanded. One character
  * opens it only when a page matches; from two characters it always opens, with the
- * "search everything" option or the no-pages hint.
+ * "search everything" option or the no-pages hint. Empty, it opens only for recent pages.
  */
 export function jumpPopup(
   open: boolean,
   query: string,
   optionCount: number,
 ): { showPopup: boolean; expanded: boolean } {
-  const showPopup = open && query.length > 0 && (optionCount > 0 || query.length >= 2);
+  // An empty field opens only with recent pages to offer (17/12/2026).
+  const showPopup =
+    open && (query.length === 0 ? optionCount > 0 : optionCount > 0 || query.length >= 2);
   return { showPopup, expanded: showPopup && optionCount > 0 };
 }

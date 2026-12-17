@@ -95,13 +95,18 @@ export function phoneTabs(
 
   const middle: NavItem[] = [];
   const briefing = model.entries.find((e) => e.key === "briefing");
-  const briefingPages = !briefing
-    ? []
-    : briefing.kind === "link"
-      ? [briefing.item]
-      : briefing.kind === "group"
-        ? briefing.items
-        : [];
+  // Today is a home tab beside Overview (17/12/2026); on phones it still leads the Briefing tab.
+  const pinnedToday = model.pinned.filter((i) => i.href === `${base}/today`);
+  const briefingPages = [
+    ...pinnedToday,
+    ...(!briefing
+      ? []
+      : briefing.kind === "link"
+        ? [briefing.item]
+        : briefing.kind === "group"
+          ? briefing.items
+          : []),
+  ];
   if (briefingPages.length) {
     const today = briefingPages.find((i) => i.href === `${base}/today`);
     const first = today ?? briefingPages[0];
