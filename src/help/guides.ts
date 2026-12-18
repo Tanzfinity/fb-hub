@@ -430,6 +430,16 @@ export const helpGuides: HelpGuide[] = [
     related: ["use-today-and-the-action-centre"],
   },
   {
+    slug: "prepare-for-martyns-law",
+    routes: ["regulatory/martyns-law"],
+    section: "modules",
+    audience: "managers",
+    device: "desktop",
+    minutes: 3,
+    steps: [{ key: "capacity" }, { key: "procedures" }, { key: "drills" }, { key: "sia" }],
+    related: ["regulatory-intelligence"],
+  },
+  {
     slug: "spa-treatments-and-bookings",
     routes: ["spa"],
     section: "modules",

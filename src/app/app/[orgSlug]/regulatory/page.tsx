@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { FileBadge, Library } from "lucide-react";
+import { FileBadge, Library, ShieldAlert } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Card } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
@@ -66,15 +66,28 @@ export default async function RegulatoryPage({
         }))}
       />
       {tab === "licences" ? (
-        <Card className="flex flex-col items-start gap-3 p-5">
-          <FileBadge className="text-accent-text size-6" aria-hidden />
-          <Link
-            href={`${base}/licences`}
-            className="text-accent-text inline-flex min-h-11 items-center font-semibold hover:underline"
-          >
-            {t("tabs.licences")}
-          </Link>
-        </Card>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Card className="flex flex-col items-start gap-3 p-5">
+            <FileBadge className="text-accent-text size-6" aria-hidden />
+            <Link
+              href={`${base}/licences`}
+              className="text-accent-text inline-flex min-h-11 items-center font-semibold hover:underline"
+            >
+              {t("tabs.licences")}
+            </Link>
+          </Card>
+          {can(ws, "regulatory.protect") ? (
+            <Card className="flex flex-col items-start gap-3 p-5">
+              <ShieldAlert className="text-accent-text size-6" aria-hidden />
+              <Link
+                href={`${base}/martyns-law`}
+                className="text-accent-text inline-flex min-h-11 items-center font-semibold hover:underline"
+              >
+                {t("martynsLaw.card")}
+              </Link>
+            </Card>
+          ) : null}
+        </div>
       ) : !data ? (
         <Alert tone="danger">{t("loadError")}</Alert>
       ) : (

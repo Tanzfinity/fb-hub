@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { awareness, drillDue, PROCEDURES, tierFor } from "./martyns-law";
+import messages from "@/messages/en-GB.json";
 import { PACK_TEMPLATES } from "./martyns-law-templates";
 
 describe("tierFor", () => {
@@ -72,5 +73,22 @@ describe("PACK_TEMPLATES", () => {
       expect(t.sopTitle.length).toBeLessThanOrEqual(160);
       expect(t.drillName.length).toBeLessThanOrEqual(120);
     }
+  });
+});
+
+describe("Martyn's Law page wording", () => {
+  const strings = (v: unknown): string[] =>
+    typeof v === "string" ? [v] : Object.values(v as object).flatMap(strings);
+  const all = strings(messages.regulatory.martynsLaw);
+
+  it("never claims a site meets the law or is safe", () => {
+    for (const s of all) expect(s).not.toMatch(/\b(compliant|complies|safe)\b|meets the law/i);
+  });
+
+  it("always carries the not-in-force and not-legal-advice lines", () => {
+    expect(messages.regulatory.martynsLaw.notInForce).toBe(
+      "Not yet in force. Expected spring 2027 at the earliest; the date is not confirmed.",
+    );
+    expect(messages.regulatory.martynsLaw.guide).toContain("A guide, not legal advice.");
   });
 });

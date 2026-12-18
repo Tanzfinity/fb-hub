@@ -7832,6 +7832,28 @@
           }
         }
       },
+      "prepare-for-martyns-law": {
+        "title": "Prepare for Martyn's Law",
+        "summary": "Get a site ready for the standard duty: record its expected capacity, adapt four simple procedures, practise them and keep a note of what you told the SIA. A guide, not legal advice; the law is not yet in force.",
+        "steps": {
+          "capacity": {
+            "title": "Record the expected capacity",
+            "body": "Open Regulatory Intelligence, Your licences, then Martyn's Law readiness. Enter the most people you reasonably expect at the site at the same time, staff included, and how you worked it out. The page shows which duty is likely to apply. It covers the standard duty only."
+          },
+          "procedures": {
+            "title": "Adapt and publish the procedures",
+            "body": "Press Create the procedures and drills. You get four draft SOPs: evacuation, invacuation, lockdown and communication. Change each one to fit your venue, then publish it. Staff confirm they have read it, and the page counts how many have."
+          },
+          "drills": {
+            "title": "Practise with drills",
+            "body": "Each procedure has a drill checklist. Choose how often to practise (every 3, 6 or 12 months). When a drill is due it appears in the Action Centre; run it from Checklists and write down what went well and what you will change."
+          },
+          "sia": {
+            "title": "Keep a note of SIA notifications",
+            "body": "When the law starts, you will need to tell the Security Industry Authority about the site. Add the date and reason to the log on this page. Nothing is sent to the SIA from Taventra Hub."
+          }
+        }
+      },
       "spa-treatments-and-bookings": {
         "title": "Spa treatments and bookings",
         "summary": "Set up rooms and treatments, book guests into the diary, see your own day and record health consultations safely.",
@@ -12045,6 +12067,81 @@
       "feed": "Feed",
       "library": "Library",
       "licences": "Your licences"
+    },
+    "martynsLaw": {
+      "title": "Martyn's Law readiness",
+      "back": "Regulatory Intelligence",
+      "description": "Get ready for the standard duty of the Terrorism (Protection of Premises) Act 2025: your expected capacity, four simple procedures your team knows, practice drills and a log of what you told the SIA.",
+      "notInForce": "Not yet in force. Expected spring 2027 at the earliest; the date is not confirmed.",
+      "guide": "A guide, not legal advice. GOV.UK says the standard duty needs no particular training, equipment, written procedures or building changes. This page helps you prepare; it does not show that a site meets the Act.",
+      "loadError": "Martyn's Law readiness could not be loaded. Try again in a moment.",
+      "noSites": "Add a site in Settings to start.",
+      "sites": "Sites",
+      "site": {
+        "title": "{site}",
+        "capacity": "Expected capacity (people)",
+        "capacityHint": "The most people you reasonably expect at the site at the same time, staff included.",
+        "note": "How you worked it out",
+        "drillEvery": "Practise each procedure every",
+        "months": "{count} months",
+        "save": "Save",
+        "saved": "Saved.",
+        "spacesHint": "Your event spaces at this site hold up to {count} people in total."
+      },
+      "tier": {
+        "unknown": "Add your expected capacity to see which duty is likely to apply.",
+        "below": "Under 200 people: the Act is not expected to apply at this site. Check again if your capacity changes.",
+        "standard": "200 to 799 people: the standard duty is likely to apply.",
+        "enhanced": "800 people or more: the enhanced duty is likely to apply. This page covers the standard duty only, so take advice."
+      },
+      "procedures": {
+        "evacuation": "Evacuation",
+        "invacuation": "Invacuation",
+        "lockdown": "Lockdown",
+        "communication": "Communication"
+      },
+      "pack": {
+        "title": "Procedures and drills",
+        "description": "Evacuation, invacuation, lockdown and communication, as far as is reasonably practicable.",
+        "explain": "This makes four draft procedures for this site (staff confirm they have read them once you publish) and four drill checklists. Adapt each procedure to your venue before you publish it.",
+        "create": "Create the procedures and drills",
+        "created": "Procedures and drills created. Adapt and publish each procedure.",
+        "needPermissions": "Creating the procedures needs SOP Library and Daily Operations switched on, and permission to edit SOPs and manage checklists.",
+        "published": "Published",
+        "draft": "Draft",
+        "drillDue": "Drill due {date}",
+        "drillOverdue": "Drill overdue since {date}",
+        "aware": "{aware} of {staff} staff have confirmed they read it",
+        "publishFirst": "Publish it so staff can confirm they have read it",
+        "lastDrill": "last drill {date}",
+        "noDrill": "no drill yet",
+        "openProcedure": "Open procedure",
+        "runDrill": "Run a drill"
+      },
+      "sia": {
+        "title": "SIA notifications",
+        "description": "Your own record of what you told the Security Industry Authority. Nothing is sent to the SIA from here.",
+        "last": "Last entry: {date}, {reason}.",
+        "none": "No entries yet.",
+        "date": "Date you told the SIA",
+        "reason": "Reason",
+        "note": "Note",
+        "save": "Add to the log",
+        "saved": "Added to the log.",
+        "reasons": {
+          "became_responsible": "Became responsible for the site",
+          "details_changed": "Details changed",
+          "no_longer_responsible": "No longer responsible"
+        }
+      },
+      "errors": {
+        "invalid": "Check the details and try again.",
+        "modules": "Switch on SOP Library and Daily Operations first.",
+        "packPermissions": "You need permission to edit SOPs and manage checklists.",
+        "packExists": "This site already has its procedures and drills."
+      },
+      "card": "Martyn's Law readiness",
+      "footer": "A guide, not legal advice. Taventra Hub cannot guarantee compliance. Check GOV.UK and the SIA's guidance."
     },
     "categories": {
       "food_safety": "Food Safety & Hygiene",
