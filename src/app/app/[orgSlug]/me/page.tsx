@@ -35,6 +35,7 @@ import type { ModuleKey } from "@/core/modules";
 import { getCurrentProperty } from "@/core/properties";
 import { formatLongDate } from "@/core/time";
 import { MyRecord } from "./my-record";
+import { MyFirst90Days } from "./my-first-90-days";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("me");
@@ -185,6 +186,7 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
       ) : null}
 
       <MyRecord ws={ws} />
+      <MyFirst90Days ws={ws} />
 
       {accountRows.length ? <ListRows>{accountRows}</ListRows> : null}
 

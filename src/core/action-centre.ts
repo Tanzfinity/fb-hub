@@ -52,6 +52,7 @@ const AREA_OF: Record<string, ActionArea> = {
   certificate_expiring: "people",
   qualification_missing: "people",
   qualification_expired: "people",
+  new_starter_checkin: "people",
   sop_acknowledgement: "people",
   sop_review: "people",
   briefing_unread: "people",
@@ -143,6 +144,7 @@ export function hoursOpen(dueAt: string | null, now = Date.now()): number {
 export const DEADLINE_KINDS: ReadonlySet<string> = new Set([
   "spa_consent_missing",
   "spa_consult_undecided",
+  "new_starter_checkin",
   "checklist_overdue",
   "corrective_action",
   "task_overdue",

@@ -26,6 +26,7 @@ import { EMPLOYMENT_TYPES, SKILL_LEVELS } from "@/modules/staff/constants";
 import { listTeam } from "@/core/people";
 import { HrPanel } from "@/modules/hr/components/hr-panel";
 import { StaffDocuments } from "@/modules/hr/components/staff-documents";
+import { NewStarterCard } from "@/modules/staff/components/new-starter-card";
 
 const QUALIFICATION_TONE = {
   valid: "success",
@@ -201,6 +202,9 @@ export default async function StaffMemberPage({
 
       <HrPanel ws={ws} membershipId={membershipId} />
       <StaffDocuments ws={ws} membershipId={membershipId} />
+      {can(ws, "staff.new_starters") ? (
+        <NewStarterCard ws={ws} member={member} team={team} />
+      ) : null}
 
       <Card>
         <CardHeader>

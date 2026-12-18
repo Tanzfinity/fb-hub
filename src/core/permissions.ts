@@ -27,6 +27,7 @@ export const PERMISSIONS = [
   "handovers.acknowledge",
   "staff.view",
   "staff.manage",
+  "staff.new_starters",
   "incidents.report",
   "incidents.manage",
   "briefings.publish",

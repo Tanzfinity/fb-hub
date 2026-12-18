@@ -1,6 +1,6 @@
 # First 90 days: keeping new starters — short design
 
-Status: draft for owner approval, 18/12/2026. Roadmap: `docs/ROADMAP.md` ("First 90 days", Claude). Not training: no courses, lessons or progress tracking (owner rule, 08/12/2026).
+Status: approved by the owner 18/12/2026, with one change: sickness absence is included as a sign. Roadmap: `docs/ROADMAP.md` ("First 90 days", Claude). Not training: no courses, lessons or progress tracking (owner rule, 08/12/2026).
 
 ## Why
 Hospitality loses many people in their first weeks. Managers need a simple routine (a buddy and four check-ins) and an early view of signs that are worth a conversation, plus a count of early leavers per site so owners can see whether things improve.
@@ -23,7 +23,9 @@ All come from data the manager can already see:
 - 2 or more new unavailability entries or shift change requests;
 - a check-in overdue by more than 7 days.
 
-Each sign links to the records behind it. **Sickness absence is never a sign** (health data; see below).
+- 2 or more separate sickness absences (owner decision 18/12/2026). Only the number of absences is shown: no dates on the list, no reasons and no notes.
+
+Each sign links to the records behind it.
 
 ## Approaches
 - **A. Recommended:** small new tables for buddy and check-ins. Signs are worked out live in one SQL function and never stored.
@@ -51,7 +53,12 @@ Each sign links to the records behind it. **Sickness absence is never a sign** (
 ## Personal data check
 1. **Profiling.** The ICO says a DPIA is needed for monitoring that uses profiling or may affect performance management [V]. "Signs" use rota and time data about named people, so this is profiling. Action: add it to the DPIA (checklist 1.6) before real staff data is used.
 2. **No automated decisions.** Nothing is decided or sent to the person automatically. Signs are facts with links, and a manager decides what to do. Article 22 applies only to decisions made without meaningful human involvement [V]. Product wording never says "risk", "likely to leave" or "score" [A].
-3. **Health data kept out.** Sickness is excluded from signs, and the note field warns against health and personal details. This matches the existing sickness rules (checklist 1.8, 5.1) [A].
+3. **Health data (owner decision 18/12/2026: sickness included as a sign).** A count of sickness absences is health data (special category) [A]. Limits:
+   - only the count is shown, to the same managers who already see sickness on the rota;
+   - the note field warns against health and personal details;
+   - nothing is decided automatically.
+
+   Before real staff data is used, the Article 9 condition and the DPIA (checklist 1.6, 1.8) must cover this use [A].
 4. **Transparency.** Workers must be told how monitoring works [V]. Action: add a line to the staff privacy notice template (1.4) and the record of processing (1.5). The starter sees their buddy and check-in dates.
 5. **Retention [A], owner to confirm.** Check-in ratings and notes are deleted 12 months after day 90, or 12 months after the person leaves if sooner. Early-leaver counts are counts only.
 6. **Not a new vendor, and no AI.** The Manager Assistant does not read notes or ratings.

@@ -36,6 +36,7 @@ const AREA_OF_KIND: Record<string, NeedsYouKey> = {
   certificate_expiring: "people",
   qualification_missing: "people",
   qualification_expired: "people",
+  new_starter_checkin: "people",
   training_due: "people",
   training_overdue: "people",
   checklist_overdue: "safety",

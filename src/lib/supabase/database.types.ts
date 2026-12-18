@@ -197,6 +197,35 @@ export type Database = {
         };
         Relationships: [];
       };
+      /** First 90 days: a new starter's buddy (written only by ns_set_buddy). */
+      ns_plans: {
+        Row: {
+          membership_id: string;
+          organisation_id: string;
+          buddy_membership_id: string | null;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      /** First 90 days: day 7/30/60/90 check-ins (written only by ns_record_checkin). */
+      ns_checkins: {
+        Row: {
+          id: string;
+          organisation_id: string;
+          membership_id: string;
+          day: number;
+          rating: "good" | "some_concerns" | "worried";
+          note: string | null;
+          done_at: string;
+          done_by: string | null;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       header_backgrounds: {
         Row: {
           background: string;
@@ -1695,6 +1724,47 @@ export type Database = {
       };
     };
     Functions: {
+      ns_set_buddy: {
+        Args: { p_org: string; p_membership: string; p_buddy: string | null };
+        Returns: undefined;
+      };
+      ns_record_checkin: {
+        Args: {
+          p_org: string;
+          p_membership: string;
+          p_day: number;
+          p_rating: string;
+          p_note: string | null;
+        };
+        Returns: string;
+      };
+      ns_new_starters: {
+        Args: { p_org: string };
+        Returns: {
+          membership_id: string;
+          starts_on: string;
+          buddy_membership_id: string | null;
+          done_days: number[];
+        }[];
+      };
+      ns_signs: {
+        Args: { p_org: string };
+        Returns: { membership_id: string; sign: string; n: number }[];
+      };
+      ns_early_leavers: {
+        Args: { p_org: string; p_months?: number };
+        Returns: { location_id: string; leavers: number; starters: number }[];
+      };
+      ns_my_plan: {
+        Args: { p_org: string };
+        Returns: {
+          starts_on: string;
+          buddy_name: string | null;
+          day: number;
+          due_on: string;
+          done: boolean;
+        }[];
+      };
       fnb_prep_item_save: {
         Args: {
           p_org: string; p_id: string | null; p_location: string; p_name: string; p_section: string | null;

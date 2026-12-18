@@ -684,7 +684,8 @@
       "spaMyDay": "My spa day",
       "spaTreatments": "Treatments",
       "spaSetup": "Set-up",
-      "spaLabel": "Spa sections"
+      "spaLabel": "Spa sections",
+      "newStarters": "New starters"
     },
     "search": {
       "label": "Search",
@@ -1576,7 +1577,8 @@
       "spa_clash": "Spa booking clash",
       "spa_unmapped_code": "Imported spa treatment code not matched",
       "qualification_missing": "Required qualification missing",
-      "qualification_expired": "Required qualification expired"
+      "qualification_expired": "Required qualification expired",
+      "new_starter_checkin": "New starter check-in due"
     },
     "correctiveTitle": "Corrective actions",
     "correctiveDescription": "Raised automatically when a reading is outside its safe range. Record what was done so there is a complete record.",
@@ -2270,6 +2272,58 @@
       "certificate": "Give the certificate a name (2–120 characters) and use valid dates.",
       "certificateDates": "The expiry date can't be before the issue date.",
       "skillName": "Give the skill a name (2–80 characters)."
+    },
+    "newStarters": {
+      "title": "New starters",
+      "description": "Your first 90 days with each new person: a buddy, four check-ins and early signs worth a conversation. This is about support, not a judgement.",
+      "listTitle": "People in their first 90 days",
+      "listHint": "People you manage who started in the last 120 days or are about to start.",
+      "none": "No one you manage is in their first 90 days.",
+      "cardTitle": "First 90 days",
+      "cardHint": "Check in at day 7, 30, 60 and 90. The person sees their buddy and check-in dates, never your ratings or notes.",
+      "startedOn": "Started {date}.",
+      "startsOn": "Starts {date}.",
+      "nextCheckin": "Day {day} check-in {date}",
+      "allDone": "All check-ins done",
+      "buddy": "Buddy",
+      "buddyHint": "Someone at the same site who can show them the ropes.",
+      "buddyName": "Buddy: {name}",
+      "noBuddy": "No buddy yet",
+      "saveBuddy": "Save buddy",
+      "buddySaved": "Buddy saved.",
+      "buddyCleared": "Buddy removed.",
+      "signsTitle": "Signs worth a conversation",
+      "noSigns": "Nothing to flag from the rota and time records.",
+      "signsNote": "Facts from the records, not a score. Talk to the person before drawing any conclusion; there is often a good reason.",
+      "signsCount": "{n, plural, one {# sign} other {# signs}}",
+      "signs": {
+        "checkin_overdue": "{n, plural, one {Check-in # day overdue} other {Check-in # days overdue}}",
+        "late": "{n, plural, other {Late # times}}",
+        "missed": "{n, plural, one {# missed shift} other {# missed shifts}}",
+        "hours_down": "Rostered hours down by half or more",
+        "requests": "{n, plural, other {# change requests}}",
+        "sickness": "{n, plural, other {# sickness absences}}"
+      },
+      "checkinsTitle": "Check-ins",
+      "dayLabel": "Day {day}",
+      "dueOn": "Due {date}",
+      "overdue": "Overdue",
+      "record": "Record check-in",
+      "change": "Change",
+      "rating": "How is it going?",
+      "ratings": {
+        "good": "Going well",
+        "some_concerns": "Some concerns",
+        "worried": "Worried"
+      },
+      "note": "Note (optional)",
+      "noteHint": "Keep it to work: no health or other personal details. Up to 500 characters.",
+      "saveCheckin": "Save check-in",
+      "checkinSaved": "Check-in saved.",
+      "leaversTitle": "Early leavers",
+      "leaversHint": "Per site over the last 12 months: people who left within 90 days of starting, against everyone who started. Counts only.",
+      "leaversLine": "{leavers} left early of {starters} started",
+      "noLeavers": "No starters in the last 12 months."
     }
   },
   "access": {
@@ -2661,6 +2715,14 @@
       "procedures": "Procedures",
       "help": "Help",
       "allPages": "All pages"
+    },
+    "first90": {
+      "title": "Your first 90 days",
+      "description": "Your manager will check in with you at day 7, 30, 60 and 90 to see how you are getting on.",
+      "buddy": "Your buddy is {name}.",
+      "noBuddy": "Your manager has not chosen a buddy for you yet.",
+      "due": "Day {day} check-in · {date}",
+      "done": "Day {day} check-in · {date} · done"
     }
   },
   "push": {
@@ -9781,7 +9843,8 @@
       "claim_pending": "A shift claim waiting",
       "swap_pending": "A shift swap waiting",
       "availability_pending": "An availability change waiting",
-      "timesheets_to_approve": "Timesheets to approve"
+      "timesheets_to_approve": "Timesheets to approve",
+      "new_starter_checkin": "A new starter check-in due"
     },
     "maskedIncidents": {
       "accident": "Accident report",

@@ -24,7 +24,7 @@ export type ActionRow = {
 /**
  * Action Centre kinds whose title or detail names a person or can describe someone's health
  * or an injury: incidents (any kind, accidents and guest illness included), leave, missed
- * clock-ins, claims, swaps, availability, timesheets and certificates. Their title and detail
+ * clock-ins, claims, swaps, availability, timesheets, certificates and new starters' check-ins. Their title and detail
  * are never passed on; the item is shown by its kind only (aiCore.maskedItems.<kind>).
  * Other titles (tasks, corrective actions, events, maintenance) are free text that can name
  * people, so tools that pass them on are labelled personal.
@@ -40,6 +40,7 @@ export const MASKED_ACTION_KINDS: ReadonlySet<string> = new Set([
   "swap_pending",
   "availability_pending",
   "timesheets_to_approve",
+  "new_starter_checkin",
 ]);
 
 /**

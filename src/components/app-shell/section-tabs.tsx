@@ -15,6 +15,8 @@ export async function WorkforceTabs({ ws }: { ws: Workspace }) {
     if (can(ws, "staff.view")) tabs.push({ href: `${base}/staff/competency`, label: tc("tab") });
     if (can(ws, "staff.manage"))
       tabs.push({ href: `${base}/staff/onboarding`, label: t("onboarding") });
+    if (can(ws, "staff.new_starters"))
+      tabs.push({ href: `${base}/staff/new-starters`, label: t("newStarters") });
     if (ws.enabledModules.has("hr_pay") && can(ws, "pay.manage"))
       tabs.push({ href: `${base}/staff/pay`, label: t("pay") });
     if (workforceReportAccess(ws).any)

@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## First 90 days: keeping new starters (18/12/2026, owner approved, roadmap)
+
+- **First 90 days card on a person's page** (managers with the new permission `staff.new_starters`; owner, admin, general manager, manager and department manager by default): choose a buddy at the same site, record check-ins at day 7, 30, 60 and 90 ("Going well", "Some concerns", "Worried") with an optional note that warns against health and personal details, and see signs worth a conversation.
+- **Signs are facts, never a score:** late twice or more, a missed shift, rostered hours down by half or more, two or more change requests, two or more separate sickness absences (owner decision) and a check-in over a week late.
+- **New starters page** (Staff → New starters, `/staff/new-starters`): everyone the manager looks after in their first 90 days (or about to start), with the next check-in, buddy and signs, and early leavers per site over the last 12 months (counts only).
+- **Your first 90 days** on Me: the person sees their buddy and check-in dates, never ratings, notes or signs.
+- **Action Centre:** "New starter check-in due" (People), shown to the Manager Assistant by kind only.
+- Ratings and notes are deleted 12 months after day 90, or 12 months after the person leaves if sooner (daily job `ns-purge`).
+- Database: migrations `20261218190000_new_starters` and `20261218190100_new_starters_attention`. Suite `new_starters_test.sql` 16/16 on the local harness (whole local run 101/101). Not yet applied to the live database.
+
 ## Food waste log (18/12/2026, owner approved, roadmap)
 
 - **Quick waste entry for the kitchen phone** (Stock → Waste): tap the item (buttons for the items most often wasted at the site in the last four weeks, or search), type how much, tap a reason, save. The page moves straight to the amount after an item is tapped. Same rules and server action as before (`st_record_waste`; the device id makes a retry record once). The long item drop-down is replaced.
