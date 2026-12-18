@@ -1,7 +1,15 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { ChevronRight, ClipboardList, Package, Plus, Trash2, Truck } from "lucide-react";
+import {
+  Calculator,
+  ChevronRight,
+  ClipboardList,
+  Package,
+  Plus,
+  Trash2,
+  Truck,
+} from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { formatLongDate } from "@/core/time";
 import { HeroCard } from "@/components/ui/hero-card";
@@ -115,6 +123,9 @@ export default async function StockPage({
         <QuickLink href={`${base}/stocktakes`} icon={ClipboardList} label={t("quick.count")} />
         {manager ? (
           <QuickLink href={`${base}/order`} icon={Package} label={t("quick.order")} />
+        ) : null}
+        {manager && ws.enabledModules.has("allergens") ? (
+          <QuickLink href={`${base}/costing`} icon={Calculator} label={t("costing.quickLink")} />
         ) : null}
       </div>
 

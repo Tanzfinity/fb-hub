@@ -44,3 +44,29 @@ describe("recipe costing figures", () => {
     expect(formatPct(-12.34)).toBe("-12.3%");
   });
 });
+
+describe("recipe costing wording", () => {
+  const strings = (node: unknown): string[] =>
+    typeof node === "string"
+      ? [node]
+      : node && typeof node === "object"
+        ? Object.values(node).flatMap(strings)
+        : [];
+
+  it("never claims safety or compliance and says the figures are expected, not sales", async () => {
+    const messages = (await import("@/messages/en-GB.json")).default as {
+      stock: { costing: unknown };
+      help: { guides: Record<string, unknown> };
+    };
+    const all = [
+      ...strings(messages.stock.costing),
+      ...strings(messages.help.guides["cost-a-dish"]),
+    ];
+    expect(all.length).toBeGreaterThan(20);
+    for (const s of all) expect(s).not.toMatch(/\b(safe|free from|compliant|guarantee)/i);
+    expect(messages.stock.costing).toMatchObject({
+      footer: "Expected figures from current stock prices, not from sales.",
+    });
+    expect(messages.help.guides["cost-a-dish"]).toBeDefined();
+  });
+});

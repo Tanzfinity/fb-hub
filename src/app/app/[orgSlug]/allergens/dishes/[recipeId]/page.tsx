@@ -35,6 +35,11 @@ import {
 import { ApprovedSummary } from "@/modules/allergens/components/approved-summary";
 import { TableScroll } from "@/components/ui/table-scroll";
 import {
+  DishCostingSection,
+  loadDishCosting,
+  showsDishCosting,
+} from "@/modules/stock/components/dish-costing";
+import {
   Table,
   TableBody,
   TableCell,
@@ -71,6 +76,10 @@ export default async function AllergenDishPage({
   const base = `/app/${ws.organisation.slug}/allergens`;
   const org = ws.organisation.id;
   const supabase = await createClient();
+  // Costing (Stock module) loads alongside the allergen queries; it never blocks them.
+  const costingPromise = showsDishCosting(ws)
+    ? loadDishCosting(ws, recipeId).catch(() => null)
+    : Promise.resolve(null);
 
   const [
     { data: recipe },
@@ -151,6 +160,7 @@ export default async function AllergenDishPage({
       : Promise.resolve({ data: [] }),
   ]);
   if (!recipe || recipe.archived_at) notFound();
+  const costing = await costingPromise;
   // Staff only see dishes, and only once a version has been approved.
   if (!manager && (recipe.is_sub_recipe || !recipe.approved_version_id)) notFound();
 
@@ -670,6 +680,15 @@ export default async function AllergenDishPage({
             </Card>
           ) : null}
         </>
+      ) : null}
+
+      {costing ? (
+        <DishCostingSection
+          orgSlug={ws.organisation.slug}
+          recipeId={recipe.id}
+          isSubRecipe={recipe.is_sub_recipe}
+          data={costing}
+        />
       ) : null}
     </div>
   );

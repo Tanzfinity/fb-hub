@@ -440,6 +440,16 @@ export const helpGuides: HelpGuide[] = [
     related: ["regulatory-intelligence"],
   },
   {
+    slug: "cost-a-dish",
+    routes: ["stock/costing"],
+    section: "modules",
+    audience: "managers",
+    device: "desktop",
+    minutes: 3,
+    steps: [{ key: "lines" }, { key: "price" }, { key: "sites" }, { key: "review" }],
+    related: ["count-your-stock", "approve-allergen-information"],
+  },
+  {
     slug: "spa-treatments-and-bookings",
     routes: ["spa"],
     section: "modules",

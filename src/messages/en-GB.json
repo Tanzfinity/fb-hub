@@ -8004,6 +8004,28 @@
             "body": "Use <b>Search</b> to find tasks, events, stock, people and more. Type at least 2 characters. Results only include what you have access to."
           }
         }
+      },
+      "cost-a-dish": {
+        "title": "Cost a dish and check its gross profit",
+        "summary": "Work out what a dish costs from your current stock prices, set its selling price at each site and see its expected gross profit against your target.",
+        "steps": {
+          "lines": {
+            "title": "Add what goes into the dish",
+            "body": "Open the dish in Allergens. In Costing, add each stock item with its amount, and any sub-recipes in portions. Grams and kilograms convert, as do millilitres and litres; other units must match the stock item. Set the target GP, then save. Costing does not change the allergen record."
+          },
+          "price": {
+            "title": "Set the selling price",
+            "body": "Under By site, enter the price customers pay, including VAT, and choose the VAT rate (20%, 5% or 0%). The GP is worked out on the price without VAT: price less VAT, less the cost, as a share of the price less VAT."
+          },
+          "sites": {
+            "title": "Check each site",
+            "body": "Each site uses its own stock prices. A line uses the stock item with the same name at that site; if there is none, the dish shows No price at this site and no GP until you add the item there."
+          },
+          "review": {
+            "title": "Review the whole menu",
+            "body": "Stock, then Recipe costing, lists every costed dish at a site with its cost, price and GP. Dishes below target also appear in the Action Centre. When stock prices move by 5% or more since the price was set, the page says so. These are expected figures from current stock prices, not from sales."
+          }
+        }
       }
     }
   },

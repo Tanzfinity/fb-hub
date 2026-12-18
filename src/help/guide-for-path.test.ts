@@ -34,6 +34,8 @@ describe("guideForPath (Phase A5: help on every page)", () => {
     expect(at("/kitchen")).toBe("restaurant-kitchen-and-bar");
     expect(at("/inbox")).toBe("my-work-and-search");
     expect(at("/search")).toBe("my-work-and-search");
+    expect(at("/stock/costing")).toBe("cost-a-dish");
+    expect(at("/stock")).toBe("count-your-stock");
   });
 
   it("gives nothing outside a workspace or for a page with no guide", () => {
