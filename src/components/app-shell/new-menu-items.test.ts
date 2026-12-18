@@ -8,6 +8,7 @@ const all = [
   "maintenance",
   "rota",
   "food_safety",
+  "stock",
   "handovers",
   "briefings",
   "events",
@@ -16,6 +17,7 @@ const everyPerm = [
   "incidents.report",
   "maintenance.report",
   "food_safety.record",
+  "stock.count",
   "handovers.write",
   "briefings.publish",
   "events.manage",
@@ -32,6 +34,7 @@ describe("newItemsFor", () => {
       "fault",
       "leave",
       "temperature",
+      "waste",
       "handover",
       "briefing",
       "event",
@@ -46,6 +49,7 @@ describe("newItemsFor", () => {
       fault: "/app/x/maintenance/new",
       leave: "/app/x/requests?new=leave#leave",
       temperature: "/app/x/food-safety",
+      waste: "/app/x/stock/waste",
       handover: "/app/x/handovers/new",
       briefing: "/app/x/briefings/new",
       event: "/app/x/events/new",
@@ -70,5 +74,12 @@ describe("newItemsFor", () => {
         ),
       ),
     ).not.toContain("event");
+  });
+
+  it("offers waste to kitchen staff (stock.count) and stock managers when Stock is on", () => {
+    expect(keys(build(["stock"], ["stock.count"]))).toContain("waste");
+    expect(keys(build(["stock"], ["stock.manage"]))).toContain("waste");
+    expect(keys(build(["stock"], []))).not.toContain("waste");
+    expect(keys(build([], ["stock.count"]))).not.toContain("waste");
   });
 });

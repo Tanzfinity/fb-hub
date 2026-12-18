@@ -1,7 +1,15 @@
 import type { PermissionKey } from "@/core/permissions";
 
 export type NewItemKey =
-  "task" | "issue" | "fault" | "leave" | "temperature" | "handover" | "briefing" | "event";
+  | "task"
+  | "issue"
+  | "fault"
+  | "leave"
+  | "temperature"
+  | "waste"
+  | "handover"
+  | "briefing"
+  | "event";
 
 export type NewItem = { key: NewItemKey; href: string };
 
@@ -25,6 +33,11 @@ export function newItemsFor({
     ["fault", modules.has("maintenance") && can("maintenance.report"), `${base}/maintenance/new`],
     ["leave", modules.has("rota"), `${base}/requests?new=leave#leave`],
     ["temperature", modules.has("food_safety") && can("food_safety.record"), `${base}/food-safety`],
+    [
+      "waste",
+      modules.has("stock") && (can("stock.count") || can("stock.manage")),
+      `${base}/stock/waste`,
+    ],
     ["handover", modules.has("handovers") && can("handovers.write"), `${base}/handovers/new`],
     ["briefing", modules.has("briefings") && can("briefings.publish"), `${base}/briefings/new`],
     ["event", modules.has("events") && can("events.manage"), `${base}/events/new`],

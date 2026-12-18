@@ -12,6 +12,7 @@ import {
   Thermometer,
   TriangleAlert,
   Wrench,
+  Trash2,
   type LucideIcon,
 } from "lucide-react";
 import Link from "@/components/ui/link";
@@ -24,6 +25,7 @@ const ICONS: Record<NewItemKey, LucideIcon> = {
   fault: Wrench,
   leave: CalendarDays,
   temperature: Thermometer,
+  waste: Trash2,
   handover: ClipboardPen,
   briefing: Megaphone,
   event: CalendarPlus,

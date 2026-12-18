@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Food waste log (18/12/2026, owner approved, roadmap)
+
+- **Quick waste entry for the kitchen phone** (Stock → Waste): tap the item (buttons for the items most often wasted at the site in the last four weeks, or search), type how much, tap a reason, save. The page moves straight to the amount after an item is tapped. Same rules and server action as before (`st_record_waste`; the device id makes a retry record once). The long item drop-down is replaced.
+- **"Waste" in the + New menu** for people with Stock and `stock.count` or `stock.manage`.
+- **Most wasted this week** (stock managers only, like every other stock cost): the week's waste cost, the week before and the number of records, and the five items that cost most, with amounts. Monday-to-Sunday weeks with previous and next links. Valued at the cost per unit when each waste was recorded; an estimate from stock records, not accounts.
+- Database: migration `20261218180000_waste_week` (`st_waste_week()`, security definer, `stock.manage` at the site, `jit` off). Suite `waste_week_test.sql` 8/8 on the local harness (with `stock_test` 12/12, catalogue 8/8, table grants 3/3). Not yet applied to the live database. Browser check (before the live apply): 360 px and 1440 px, light and dark, 0 axe violations, no sideways scrolling; nothing was saved on live.
+
 ## Sickness cost (18/12/2026, owner approved, roadmap idea-03)
 
 - **Sickness cost page** (Staff → Pay → Sickness cost, `/staff/pay/sickness`; needs HR & Pay and Rota, `pay.manage` and two-step sign-in): for a period of up to a year (default: this month and the five before), per month and site, how many people were off sick, sick days, Statutory Sick Pay days and an SSP estimate, and the cost of covering their shifts. Totals for the period, and warnings where SSP or cover cannot be costed (no pay rate) and where shifts were still with the sick person.

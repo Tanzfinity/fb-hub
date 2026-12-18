@@ -3,21 +3,33 @@ import { getTranslations } from "next-intl/server";
 import { Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { StockTabs } from "@/components/app-shell/section-tabs";
-import { ActionForm } from "@/components/forms/action-form";
-import { ClientIdField } from "@/components/forms/client-id-field";
-import { SubmitButton } from "@/components/forms/submit-button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, EmptyState } from "@/components/ui/feedback";
-import { Input, Label, Select, Textarea } from "@/components/ui/form-controls";
 import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAll } from "@/lib/supabase/fetch-all";
+import { formatPence } from "@/core/money";
 import { displayName, listPeople } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
-import { getWorkspace, requireModule } from "@/core/tenancy";
-import { formatDateTime, formatLongDate } from "@/core/time";
-import { recordWaste } from "@/modules/stock/actions";
-import { WASTE_REASONS, formatQuantity } from "@/modules/stock/constants";
+import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import {
+  addDays,
+  formatDate,
+  formatDateTime,
+  formatLongDate,
+  isoDateDaysAgo,
+  londonToday,
+} from "@/core/time";
+import { QuickWaste } from "@/modules/stock/components/quick-waste";
+import { formatQuantity } from "@/modules/stock/constants";
 import { loadStock } from "@/modules/stock/data";
+import {
+  mondayOf,
+  oftenWasted,
+  topWaste,
+  wasteWeekTotals,
+  type WasteWeekRow,
+} from "@/modules/stock/waste";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("stock");
@@ -36,21 +48,52 @@ export default async function StockWastePage({
   const base = `/app/${ws.organisation.slug}/stock`;
   const supabase = await createClient();
   const { current } = await getCurrentProperty(ws);
-  const [{ items, failed }, { data: recent }, people] = await Promise.all([
-    loadStock(ws, supabase, { locationId: current?.id ?? null }),
-    current
-      ? supabase
-          .from("st_movements")
-          .select("id, item_id, quantity_change, reason, note, recorded_by, occurred_at")
-          .eq("organisation_id", ws.organisation.id)
-          .eq("location_id", current.id)
-          .eq("kind", "waste")
-          .order("occurred_at", { ascending: false })
-          .order("id")
-          .limit(30)
-      : Promise.resolve({ data: [] }),
-    listPeople(ws),
-  ]);
+  const manager = can(ws, "stock.manage");
+  const thisWeek = mondayOf(londonToday())!;
+  const askedWeek = typeof sp.week === "string" ? mondayOf(sp.week) : null;
+  const week = askedWeek && askedWeek <= thisWeek ? askedWeek : thisWeek;
+  const [{ items, failed }, { data: recent }, people, { data: lately }, weekResult] =
+    await Promise.all([
+      loadStock(ws, supabase, { locationId: current?.id ?? null }),
+      current
+        ? supabase
+            .from("st_movements")
+            .select("id, item_id, quantity_change, reason, note, recorded_by, occurred_at")
+            .eq("organisation_id", ws.organisation.id)
+            .eq("location_id", current.id)
+            .eq("kind", "waste")
+            .order("occurred_at", { ascending: false })
+            .order("id")
+            .limit(30)
+        : Promise.resolve({ data: [] }),
+      listPeople(ws),
+      // The last four weeks of waste here, for the often-wasted buttons (no costs).
+      current
+        ? fetchAll<{ item_id: string; occurred_at: string }>((from, to) =>
+            supabase
+              .from("st_movements")
+              .select("item_id, occurred_at")
+              .eq("organisation_id", ws.organisation.id)
+              .eq("location_id", current.id)
+              .eq("kind", "waste")
+              .gte("occurred_at", `${isoDateDaysAgo(28)}T00:00:00Z`)
+              .order("occurred_at", { ascending: false })
+              .order("id")
+              .range(from, to),
+          )
+        : Promise.resolve({ data: [] as { item_id: string; occurred_at: string }[] }),
+      current && manager
+        ? supabase.rpc("st_waste_week", {
+            p_organisation_id: ws.organisation.id,
+            p_location_id: current.id,
+            p_week_start: week,
+          })
+        : Promise.resolve(null),
+    ]);
+  const weekRows = (weekResult?.data ?? []) as WasteWeekRow[];
+  const weekFailed = Boolean(weekResult?.error);
+  const top = topWaste(weekRows);
+  const totals = wasteWeekTotals(weekRows);
   const preselect =
     typeof sp.item === "string" && items.some((i) => i.id === sp.item) ? sp.item : "";
   const itemById = new Map(items.map((i) => [i.id, i]));
@@ -73,65 +116,120 @@ export default async function StockWastePage({
             <CardTitle>{t("waste.record")}</CardTitle>
           </CardHeader>
           <CardContent>
-            <ActionForm action={recordWaste}>
-              <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
-              <ClientIdField />
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="waste-item">{t("waste.item")}</Label>
-                <Select id="waste-item" name="itemId" required defaultValue={preselect}>
-                  <option value="" disabled>
-                    {t("waste.chooseItem")}
-                  </option>
-                  {items.map((i) => (
-                    <option key={i.id} value={i.id}>
-                      {t("waste.itemOption", {
-                        name: i.name,
-                        quantity: formatQuantity(i.on_hand),
-                        unit: i.on_hand === 1 ? t(`unitsOne.${i.unit}`) : t(`units.${i.unit}`),
-                      })}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="waste-qty">{t("waste.quantity")}</Label>
-                  <Input
-                    id="waste-qty"
-                    name="quantity"
-                    inputMode="decimal"
-                    required
-                    aria-describedby="waste-qty-hint"
-                  />
-                  <p id="waste-qty-hint" className="text-muted-foreground text-xs">
-                    {t("waste.quantityHint")}
-                  </p>
-                </div>
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="waste-reason">{t("waste.reason")}</Label>
-                  <Select id="waste-reason" name="reason" defaultValue="out_of_date">
-                    {WASTE_REASONS.map((r) => (
-                      <option key={r} value={r}>
-                        {t(`wasteReasons.${r}`)}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="waste-note">
-                  {t("waste.note")}
-                  <span className="text-muted-foreground ml-1 font-normal">
-                    ({t("waste.noteHint")})
-                  </span>
-                </Label>
-                <Textarea id="waste-note" name="note" maxLength={500} rows={2} />
-              </div>
-              <SubmitButton className="self-start">{t("waste.save")}</SubmitButton>
-            </ActionForm>
+            <QuickWaste
+              orgSlug={ws.organisation.slug}
+              items={items.map((i) => ({
+                id: i.id,
+                name: i.name,
+                unit: i.unit,
+                on_hand: i.on_hand,
+              }))}
+              often={oftenWasted(lately ?? []).filter((id) => itemById.has(id))}
+              preselect={preselect}
+            />
           </CardContent>
         </Card>
       )}
+
+      {current && manager ? (
+        <Card>
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+            <CardTitle>{t("waste.weekTitle", { date: formatDate(week) })}</CardTitle>
+            <nav aria-label={t("waste.weekNav")} className="flex gap-2">
+              <Link
+                href={`${base}/waste?week=${addDays(week, -7)}`}
+                className="text-sm font-semibold underline"
+              >
+                {t("waste.prevWeek")}
+              </Link>
+              {week < thisWeek ? (
+                <Link
+                  href={`${base}/waste?week=${addDays(week, 7)}`}
+                  className="text-sm font-semibold underline"
+                >
+                  {t("waste.nextWeek")}
+                </Link>
+              ) : null}
+            </nav>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            {weekFailed ? (
+              <Alert tone="danger">{t("loadError")}</Alert>
+            ) : (
+              <>
+                <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+                  <div>
+                    <dt className="text-muted-foreground text-xs">{t("waste.weekCost")}</dt>
+                    <dd className="text-xl font-semibold tabular-nums">
+                      {formatPence(totals.valuePence)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground text-xs">{t("waste.prevCost")}</dt>
+                    <dd className="text-xl font-semibold tabular-nums">
+                      {formatPence(totals.prevValuePence)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground text-xs">{t("waste.records")}</dt>
+                    <dd className="text-xl font-semibold tabular-nums">{totals.records}</dd>
+                  </div>
+                </dl>
+                {top.length ? (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <caption className="text-muted-foreground mb-2 text-left text-xs">
+                        {t("waste.topCaption")}
+                      </caption>
+                      <thead>
+                        <tr className="text-muted-foreground text-left text-xs">
+                          <th scope="col" className="py-2 pr-3 font-medium">
+                            {t("waste.item")}
+                          </th>
+                          <th scope="col" className="py-2 pr-3 text-right font-medium">
+                            {t("waste.amount")}
+                          </th>
+                          <th scope="col" className="py-2 text-right font-medium">
+                            {t("waste.cost")}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-border divide-y">
+                        {top.map((r) => {
+                          const item = itemById.get(r.item_id);
+                          const qty = Number(r.quantity);
+                          return (
+                            <tr key={r.item_id}>
+                              <th scope="row" className="py-2 pr-3 text-left font-semibold">
+                                {item?.name ?? t("waste.archivedItem")}
+                                <span className="text-muted-foreground block text-xs font-normal">
+                                  {t("waste.timesRecorded", { count: r.records })}
+                                </span>
+                              </th>
+                              <td className="py-2 pr-3 text-right tabular-nums">
+                                {formatQuantity(qty)}
+                                {item
+                                  ? ` ${qty === 1 ? t(`unitsOne.${item.unit}`) : t(`units.${item.unit}`)}`
+                                  : ""}
+                              </td>
+                              <td className="py-2 text-right font-semibold tabular-nums">
+                                {formatPence(Number(r.value_pence))}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p className="text-muted-foreground text-sm">{t("waste.weekNone")}</p>
+                )}
+                <p className="text-muted-foreground text-xs">{t("waste.costNote")}</p>
+              </>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
 
       <Card>
         <CardHeader>

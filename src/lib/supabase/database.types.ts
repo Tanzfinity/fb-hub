@@ -2252,6 +2252,16 @@ export type Database = {
         Args: { p_organisation_id: string; p_item_id: string; p_archived: boolean };
         Returns: undefined;
       };
+      st_waste_week: {
+        Args: { p_location_id: string; p_organisation_id: string; p_week_start: string }
+        Returns: {
+          item_id: string
+          prev_value_pence: number
+          quantity: number
+          records: number
+          value_pence: number
+        }[]
+      }
       st_record_waste: {
         Args: {
           p_organisation_id: string;
