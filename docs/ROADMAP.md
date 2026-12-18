@@ -81,6 +81,21 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [ ] Photo retention periods for maintenance and audits (Claude)
 - [ ] Paging for businesses with over 1,000 people (Claude)
 
+## New ideas (competitor report, 18/12/2026)
+
+See docs/superpowers/specs/2026-12-18-competitor-gap-report.md.
+
+- [ ] Takings entry and true labour % of sales (Claude): a quick end-of-day entry of takings and covers per site, so rota, timesheets and reports show labour against real sales without a till link.
+- [ ] Short-notice shift change tracker (Employment Rights Act 2025) (Claude): from rota history, notice given for each change, changes inside the notice window, 12-week hours report for guaranteed-hours offers. Manager decides; only after the final rules and start date are confirmed.
+- [ ] Sickness cost from day one (Claude): Statutory Sick Pay days and estimated cost per month and site, plus the cost of covering the shift.
+- [ ] Food waste log (Claude): quick waste entry from the kitchen phone, costed from stock prices, weekly top-5 wasted list.
+- [ ] First 90 days: keeping new starters (Claude): buddy, manager check-ins at day 7/30/60/90, warning signs from rota data, early-leaver counts. Not training. Personal data check first.
+- [ ] Martyn's Law readiness pack (Claude): for venues where 200 or more people may be present (expected spring 2027): capacity check, procedures as SOPs, drills as checklists, reminders. Never says a venue complies.
+- [ ] Recipe costing and gross profit per dish (Claude): cost per dish from stock prices and GP %.
+- [ ] Guest complaint and recovery log (Claude): complaints and requests, the recovery given and its cause; weekly patterns. Feeds Guest Intelligence.
+- [ ] Staff app in other languages (Both): translations of the staff screens; needs checked translations.
+- [ ] Weekly owner summary (Claude): Monday summary of labour %, sickness, waste, complaints and overdue checks; in the app first, by email once emails exist.
+
 ## Paid services
 
 - [ ] Vercel Pro (hosting that allows commercial use) (You): Hobby is personal and non-commercial only.
