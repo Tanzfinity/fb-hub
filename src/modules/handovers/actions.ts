@@ -86,6 +86,27 @@ export async function acknowledgeHandover(_: ActionResult, fd: FormData) {
   );
 }
 
+/** Marks several handovers as read at once (the Approvals inbox's "Mark all as read"). */
+export async function acknowledgeHandovers(_: ActionResult, fd: FormData) {
+  return runAction(
+    fd,
+    { namespace: NS, module: "handovers", permissions: ["handovers.acknowledge"] },
+    async ({ ws, supabase, t }) => {
+      const ids = z.array(uuidSchema).min(1).max(100).safeParse(fd.getAll("handoverId"));
+      if (!ids.success) return invalidInput();
+      const { data, error } = await supabase
+        .from("handovers")
+        .update({ acknowledged_at: new Date().toISOString() })
+        .in("id", [...new Set(ids.data)])
+        .eq("organisation_id", ws.organisation.id)
+        .is("acknowledged_at", null)
+        .select("id");
+      if (error) await throwDbError(error);
+      return { message: t("acknowledgedMany", { count: data?.length ?? 0 }) };
+    },
+  );
+}
+
 export async function setHandoverItemStatus(_: ActionResult, fd: FormData) {
   return runAction(fd, { namespace: NS, module: "handovers" }, async ({ ws, supabase, t }) => {
     const id = uuidSchema.safeParse(fd.get("itemId"));

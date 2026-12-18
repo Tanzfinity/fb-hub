@@ -71,7 +71,7 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [ ] Allergens: allergy note to the kitchen (option B) (Both): a server writes the customer's allergens on an order note for the kitchen. Health data about a customer, so it needs a DPIA and your decision before any build.
 - [ ] Allergens: event dietary list checked against event dishes (option C) (Claude): guests' dietary needs on an event checked against the event's menu dishes, using the approved allergen records only.
 - [x] People: staff import from a spreadsheet (Claude): done 18/12/2026 (CSV or .xlsx, check every row, then send invitation links). Migration `20261218120000_staff_import` applied to live with owner approval (live: staff_import 8/8, catalogue 8/8, table_grants 3/3).
-- [ ] Approvals: bulk approve (Claude): approve several waiting requests at once, each still checked as if approved one by one.
+- [x] Approvals: bulk approve (Claude, done 18/12/2026): approve several waiting requests at once, each still checked as if approved one by one.
 - [x] Food safety: HACCP plan builder (Claude): done 10/12/2026 (built and tested; live database updated 10/12/2026).
 - [x] Food safety: supplier approval (Claude): done 10/12/2026 (built and tested; live database updated 10/12/2026).
 - [x] AI readiness sweep (Claude): done 10/12/2026: ten more read-only AI tools, sixteen more business events, DPIA draft; nothing switched on (built and tested; live database updated 10/12/2026).

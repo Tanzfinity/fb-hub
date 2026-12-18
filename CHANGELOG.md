@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Approvals: bulk approve (18/12/2026, owner approved)
+
+- **Leave requests** on the Approvals page now have a tick box each, "Select all" and "Approve selected (N)". Approving asks for confirmation ("You're approving N leave requests as {name}") and takes one optional note for everyone selected. Decline and "Ask a question" stay one at a time.
+- Each request still goes through `decide_request`, exactly as a single approval (who may decide it, still waiting), one after another; up to 100 per click. If some cannot be approved the rest still are, and the page lists each one left with the reason. Action `approveLeaveRequests` (`rota.manage`, rota module); shared helper `src/core/bulk.ts`.
+- **Handovers:** "Mark all as read" when more than one is waiting (action `acknowledgeHandovers`, `handovers.acknowledge`; only handovers not yet read are marked).
+- Availability changes already had tick boxes with "Approve selected" / "Decline selected"; unchanged. Open-shift claims, shift swaps, procedures and issues stay one at a time.
+- No database change.
+
 ## Staff import from a spreadsheet (18/12/2026, owner approved)
 
 - **Import from a spreadsheet** (Settings → People → "Import from a spreadsheet", `/settings/people/import`, needs `people.manage`): upload a .csv or .xlsx (first sheet) with First name, Last name, Email, Role, Property, Department, Job position and Start date (DD/MM/YYYY). Email and Role are required. Up to 500 people and 1 MB. A template can be downloaded.

@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
+import { BULK_MAX, groupReasons, runEach } from "@/core/bulk";
 import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
 
 /**
@@ -190,6 +191,55 @@ export async function decideRequest(_: ActionResult, fd: FormData) {
       });
       if (error) await throwDbError(error);
       return { message: t(d.decision === "approve" ? "approved" : "declined") };
+    },
+  );
+}
+
+const bulkSchema = z.object({
+  ids: z.array(z.uuid()).min(1).max(BULK_MAX),
+  note: z.string().trim().max(300).default(""),
+});
+
+/**
+ * A rota manager approves several leave requests at once. Each goes through the same
+ * database function as a single approval (decide_request checks who may decide it and that
+ * it is still waiting), one after another; the ones that fail are reported with the reason.
+ */
+export async function approveLeaveRequests(_: ActionResult, fd: FormData) {
+  return runAction(
+    fd,
+    { namespace: NS, module: "rota", permissions: ["rota.manage"] },
+    async ({ supabase, t }) => {
+      const parsed = bulkSchema.safeParse({
+        ids: fd.getAll("requestId"),
+        note: fd.get("note") ?? "",
+      });
+      if (!parsed.success) throw new ActionError(t("bulk.choose"));
+      const { ids, note } = parsed.data;
+      const out = await runEach(
+        ids,
+        async (id) => {
+          const { error } = await supabase.rpc("decide_request", {
+            p_kind: "leave",
+            p_id: id,
+            p_approve: true,
+            p_note: note || null,
+            p_internal_note: null,
+          });
+          if (error) await throwDbError(error);
+        },
+        (e) => (e instanceof ActionError ? e.message : t("bulk.unknown")),
+      );
+      if (out.done === 0) {
+        const reasons = groupReasons(out.failed).map((r) => r.reason);
+        throw new ActionError(t("bulk.noneApproved", { reasons: reasons.join(" ") }));
+      }
+      return {
+        message: out.failed.length
+          ? t("bulk.partly", { done: out.done, failed: out.failed.length })
+          : t("bulk.approved", { done: out.done }),
+        data: out,
+      };
     },
   );
 }
