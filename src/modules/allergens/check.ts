@@ -47,11 +47,17 @@ export function parseSelected(value: string | string[] | undefined): AllergenKey
   return ALLERGEN_KEYS.filter((k) => set.has(k));
 }
 
-export function allergyCheck(dishes: CheckDish[], selected: AllergenKey[]): CheckResult | null {
+/** `menu`: when given, only the dishes on that staff menu (recipe ids) are checked. */
+export function allergyCheck(
+  dishes: CheckDish[],
+  selected: AllergenKey[],
+  menu?: ReadonlySet<string>,
+): CheckResult | null {
   if (!selected.length) return null;
   const wanted = new Set(selected);
   const result: CheckResult = { contains: [], mayContain: [], notConfirmed: [], noneRecorded: [] };
   for (const dish of dishes) {
+    if (menu && !menu.has(dish.id)) continue;
     if (!dish.approved || dish.needsReview) {
       result.notConfirmed.push(dish);
       continue;

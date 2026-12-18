@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Staff menus for the Allergy check (18/12/2026, owner approved)
+
+- **Menus** (`/allergens/menus`, a new Allergens tab for people who manage or approve allergens): managers name a list of dishes (Lunch, Room service…) and tick the dishes on it; dishes not yet approved are marked. Menus can be renamed, changed and archived (archiving frees the name).
+- **Allergy check:** when menus exist, a "Menu" choice (All dishes or one menu) narrows the check to that menu's dishes. An unknown menu falls back to all dishes.
+- Database: migration `20261218100000_allergen_menus` adds `allergen_menus` and `allergen_menu_dishes` (read-only to members of the Allergens module through RLS; written only by `allergen_menu_save()` and `allergen_menu_archive()`, which need `allergens.manage`). Suite `allergen_menus_test.sql` 8/8. Not yet applied to the live database (needs owner approval).
+
 ## Allergy check for staff (18/12/2026, owner approved option A)
 
 - **Allergy check** (`/allergens/check`, a new Allergens tab and a staff Today quick button): staff tick the allergens a customer mentions and every live dish is sorted into **Contains** (with the dish part and the ingredient it comes from), **May contain** (with the recorded source), **Not confirmed – ask the kitchen** (being reviewed or never approved) and **No ticked allergen recorded** ("No sesame recorded in the approved information, as approved by [name] on [date]").

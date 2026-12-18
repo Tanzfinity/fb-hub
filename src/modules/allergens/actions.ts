@@ -401,3 +401,44 @@ export async function acknowledgeDish(_: ActionResult, fd: FormData) {
     return { message: t("lookup.confirmed") };
   });
 }
+
+// Staff menus -------------------------------------------------------------------
+// Named lists of dishes that narrow the staff Allergy check. Staff-facing only.
+
+const menuSchema = z.object({
+  menuId: optionalId,
+  name: z.string().trim().min(2).max(60),
+  dishes: z.array(z.uuid()).max(500),
+});
+
+export async function saveMenu(_: ActionResult, fd: FormData) {
+  return runAction(fd, MANAGE, async ({ ws, supabase, t }) => {
+    const parsed = menuSchema.safeParse({
+      menuId: get(fd, "menuId"),
+      name: get(fd, "name"),
+      dishes: fd.getAll("dish"),
+    });
+    if (!parsed.success) throw new ActionError(t("menus.nameError"));
+    const { error } = await supabase.rpc("allergen_menu_save", {
+      p_org: ws.organisation.id,
+      p_menu: parsed.data.menuId,
+      p_name: parsed.data.name,
+      p_recipes: parsed.data.dishes,
+    });
+    if (error) await throwDbError(error);
+    return { message: parsed.data.menuId ? t("menus.saved") : t("menus.added") };
+  });
+}
+
+export async function archiveMenu(_: ActionResult, fd: FormData) {
+  return runAction(fd, MANAGE, async ({ ws, supabase, t }) => {
+    const id = uuidSchema.safeParse(fd.get("menuId"));
+    if (!id.success) return invalidInput();
+    const { error } = await supabase.rpc("allergen_menu_archive", {
+      p_org: ws.organisation.id,
+      p_menu: id.data,
+    });
+    if (error) await throwDbError(error);
+    return { message: t("menus.archived") };
+  });
+}

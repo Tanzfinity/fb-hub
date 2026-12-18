@@ -127,6 +127,18 @@ describe("allergyCheck", () => {
   });
 });
 
+describe("allergyCheck with a menu", () => {
+  it("checks only the dishes on the chosen menu", () => {
+    const r = allergyCheck(
+      [dish("Pie", approved([])), dish("Soup", approved([])), dish("Draft", null)],
+      ["milk"],
+      new Set(["Soup", "Draft"]),
+    )!;
+    expect(r.noneRecorded.map((d) => d.id)).toEqual(["Soup"]);
+    expect(r.notConfirmed.map((d) => d.id)).toEqual(["Draft"]);
+  });
+});
+
 describe("parseSelected", () => {
   it("keeps known allergen keys once, in the FSA order", () => {
     expect(parseSelected(["sesame", "milk", "bogus", "milk"])).toEqual(["milk", "sesame"]);

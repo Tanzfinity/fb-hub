@@ -1357,6 +1357,11 @@ export type Database = {
         category: string | null; description: string | null; allergens: Json; components: Json;
         change_note: string | null; approved_by: string | null; approved_by_name: string; approved_at: string;
       }>;
+      allergen_menus: Tbl<{
+        id: string; organisation_id: string; name: string; archived_at: string | null;
+        created_by: string | null; created_at: string; updated_at: string;
+      }>;
+      allergen_menu_dishes: Tbl<{ organisation_id: string; menu_id: string; recipe_id: string }>;
       allergen_acknowledgements: Tbl<{
         id: string; organisation_id: string; version_id: string; user_id: string; acknowledged_at: string;
       }>;
@@ -1924,6 +1929,11 @@ export type Database = {
         }[];
       };
       allergen_save_ingredient: { Args: { p_ingredient: string; p_items: Json }; Returns: undefined };
+      allergen_menu_save: {
+        Args: { p_org: string; p_menu: string | null; p_name: string; p_recipes: string[] };
+        Returns: string;
+      };
+      allergen_menu_archive: { Args: { p_org: string; p_menu: string }; Returns: undefined };
       allergen_approve: {
         Args: { p_recipe: string; p_note?: string | null; p_expected?: string | null };
         Returns: number;

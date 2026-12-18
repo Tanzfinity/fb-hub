@@ -7,6 +7,7 @@ import { AllergenTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
+import { Label, Select } from "@/components/ui/form-controls";
 import { getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate } from "@/core/time";
 import { ALLERGEN_KEYS, type AllergenKey } from "@/modules/allergens/constants";
@@ -16,7 +17,7 @@ import {
   type CheckDish,
   type CheckHit,
 } from "@/modules/allergens/check";
-import { loadCheckDishes } from "@/modules/allergens/data";
+import { loadCheckDishes, loadMenus } from "@/modules/allergens/data";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("allergens");
@@ -40,8 +41,12 @@ export default async function AllergyCheckPage({
   const t = await getTranslations("allergens");
   const name = (k: AllergenKey) => t(`names.${k}`);
   const kind = (k: string) => t(`kinds.${k}`);
-  const dishes = await loadCheckDishes(ws);
-  const result = allergyCheck(dishes, selected);
+  const [dishes, menus] = await Promise.all([loadCheckDishes(ws), loadMenus(ws)]);
+  // An unknown or removed menu falls back to every dish.
+  const menu = menus.find((m) => m.id === sp.menu) ?? null;
+  const onMenu = menu ? new Set(menu.recipeIds) : undefined;
+  const result = allergyCheck(dishes, selected, onMenu);
+  const checkedCount = onMenu ? dishes.filter((d) => onMenu.has(d.id)).length : dishes.length;
   const chosen = new Set(selected);
   const action = `/app/${ws.organisation.slug}/allergens/check`;
   const list = new Intl.ListFormat("en-GB", { type: "disjunction" });
@@ -75,6 +80,19 @@ export default async function AllergyCheckPage({
       <Card>
         <CardContent className="p-4 sm:p-5">
           <form method="get" action={action} className="flex flex-col gap-4">
+            {menus.length ? (
+              <div className="flex flex-col gap-1.5 sm:max-w-xs">
+                <Label htmlFor="check-menu">{t("allergyCheck.menuLabel")}</Label>
+                <Select id="check-menu" name="menu" defaultValue={menu?.id ?? ""}>
+                  <option value="">{t("allergyCheck.allMenus")}</option>
+                  {menus.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            ) : null}
             <fieldset>
               <legend className="mb-2 text-sm font-semibold">{t("allergyCheck.pickLegend")}</legend>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
@@ -120,7 +138,13 @@ export default async function AllergyCheckPage({
       ) : (
         <div className="flex flex-col gap-6" aria-live="polite">
           <p className="text-sm font-medium">
-            {t("allergyCheck.summary", { count: dishes.length, allergens: ticked })}
+            {menu
+              ? t("allergyCheck.menuSummary", {
+                  count: checkedCount,
+                  menu: menu.name,
+                  allergens: ticked,
+                })
+              : t("allergyCheck.summary", { count: checkedCount, allergens: ticked })}
           </p>
 
           <Group

@@ -127,3 +127,32 @@ export async function loadCheckDishes(ws: Workspace): Promise<CheckDish[]> {
         a.name.localeCompare(b.name, "en-GB"),
     );
 }
+
+export type StaffMenu = { id: string; name: string; recipeIds: string[] };
+
+/** Live staff menus (named dish lists for the Allergy check), by name. */
+export async function loadMenus(ws: Workspace): Promise<StaffMenu[]> {
+  const supabase = await createClient();
+  const [{ data: menus }, { data: dishes }] = await Promise.all([
+    supabase
+      .from("allergen_menus")
+      .select("id, name")
+      .eq("organisation_id", ws.organisation.id)
+      .is("archived_at", null)
+      .order("name")
+      .order("id"),
+    fetchAll((from, to) =>
+      supabase
+        .from("allergen_menu_dishes")
+        .select("menu_id, recipe_id")
+        .eq("organisation_id", ws.organisation.id)
+        .order("menu_id")
+        .order("recipe_id")
+        .range(from, to),
+    ),
+  ]);
+  const byMenu = new Map<string, string[]>();
+  for (const d of dishes ?? [])
+    byMenu.set(d.menu_id, [...(byMenu.get(d.menu_id) ?? []), d.recipe_id]);
+  return (menus ?? []).map((m) => ({ id: m.id, name: m.name, recipeIds: byMenu.get(m.id) ?? [] }));
+}

@@ -36,6 +36,7 @@ export async function AllergenTabs({ ws }: { ws: Workspace }) {
   ];
   if (can(ws, "allergens.manage") || can(ws, "allergens.approve")) {
     tabs.push({ href: `${base}/dishes`, label: t("allergenDishes") });
+    tabs.push({ href: `${base}/menus`, label: t("allergenMenus") });
     tabs.push({ href: `${base}/ingredients`, label: t("allergenIngredients") });
     tabs.push({ href: `${base}/suppliers`, label: t("allergenSuppliers") });
   }
