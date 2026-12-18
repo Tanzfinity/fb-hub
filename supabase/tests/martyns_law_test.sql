@@ -300,6 +300,10 @@ begin
   select count(*) into i from private.action_items_for(org_a, array['mlaw_drill_due']);
   if i <> 0 then raise exception 'MARTYNS LAW TEST FAILED: M15 team member sees % drill items', i; end if;
   if n <> 3 then raise exception 'MARTYNS LAW TEST FAILED: M15 expected 3 drill items, got %', n; end if;
+  perform set_config('request.jwt.claims', c_m, true);
+  select count(distinct a.ref_id) into i from private.action_items_for(org_a, array['mlaw_drill_due']) a
+  where a.kind = 'mlaw_drill_due' and a.location_id = loc;
+  if i <> n then raise exception 'MARTYNS LAW TEST FAILED: M15 drill items share ids (% ids for % items)', i, n; end if;
   passed := passed + 1;
 
   raise exception 'MARTYNS LAW TESTS PASSED (%/15)', passed;

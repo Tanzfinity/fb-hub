@@ -90,7 +90,7 @@ See docs/superpowers/specs/2026-12-18-competitor-gap-report.md.
 - [x] Sickness cost from day one (Claude, done 18/12/2026): Statutory Sick Pay days and estimated cost per month and site, plus the cost of covering the shift.
 - [x] Food waste log (Claude, done 18/12/2026): quick waste entry from the kitchen phone, costed from stock prices, weekly top-5 wasted list.
 - [x] First 90 days: keeping new starters (Claude): buddy, manager check-ins at day 7/30/60/90, warning signs from rota data, early-leaver counts. Not training. Personal data check first. Done 18/12/2026.
-- [ ] Martyn's Law readiness pack (Claude): for venues where 200 or more people may be present (expected spring 2027): capacity check, procedures as SOPs, drills as checklists, reminders. Never says a venue complies.
+- [x] Martyn's Law readiness pack (Claude): for venues where 200 or more people may be present (expected spring 2027): capacity check, procedures as SOPs, drills as checklists, reminders. Never says a venue complies. Done 18/12/2026 (standard duty only).
 - [ ] Recipe costing and gross profit per dish (Claude): cost per dish from stock prices and GP %.
 - [ ] Guest complaint and recovery log (Claude): complaints and requests, the recovery given and its cause; weekly patterns. Feeds Guest Intelligence.
 - [ ] Staff app in other languages (Both): translations of the staff screens; needs checked translations.
@@ -137,6 +137,7 @@ See docs/superpowers/specs/2026-12-18-competitor-gap-report.md.
 
 - [ ] Signed-in browser checks of the latest pages on live (Claude)
 - [ ] Load test with several managers at once (Claude)
+- [ ] Show "could not load", not "Page not found", when the database is slow (Claude): `getWorkspace` treats a failed database call as "not found". Seen once on 18/12/2026 while the live database was timing out. Changes core code, so it needs your approval.
 - [ ] Fresh test database project (Both): The Ireland one is 234 migrations behind.
 - [ ] 8–12 customer interviews (You)
 - [ ] Rebuild the Oakmere demo before customer demos (Claude): Only when you ask.

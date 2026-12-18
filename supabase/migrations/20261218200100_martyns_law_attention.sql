@@ -1184,7 +1184,8 @@ begin
   select 'mlaw_drill_due', 3,
          'Martyn''s Law drill due: ' || (array['evacuation', 'invacuation', 'lockdown', 'communication'])[ma.procedure + 1],
          ma.location_name,
-         (ma.due_on::timestamp at time zone org.tz), '/regulatory/martyns-law', ma.location_id, ma.location_id
+         (ma.due_on::timestamp at time zone org.tz), '/regulatory/martyns-law',
+         md5('mlaw_drill_due:' || ma.location_id || ':' || ma.procedure || ':' || ma.due_on)::uuid, ma.location_id
   from private.mlaw_attention(case when v_all or 'mlaw_drill_due' = any (p_kinds)
                                    then p_organisation_id end) ma
   cross join org
