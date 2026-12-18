@@ -5725,6 +5725,19 @@
       "archived": "Menu removed.",
       "nameError": "Give the menu a name of 2 to 60 characters."
     },
+    "eventCheck": {
+      "title": "Check the dietary list against a menu",
+      "intro": "Pick the staff menu for this event to see, for each dietary line, which dishes contain or may contain that guest's allergens. Approved allergen information only; nothing is saved.",
+      "menuLabel": "Staff menu",
+      "choose": "Choose a menu",
+      "submit": "Check",
+      "noMenus": "No staff menus yet. The kitchen can make one under Allergens → Menus.",
+      "openMenus": "Open Menus",
+      "noDietary": "This sheet has no dietary needs.",
+      "noAllergens": "No allergens ticked on this line: check it with the kitchen.",
+      "line": "{label} · {guests, plural, one {# guest} other {# guests}} · {requirement}",
+      "unknownMenu": "That menu is no longer available. Choose another."
+    },
     "allergyCheck": {
       "title": "Allergy check",
       "menuLabel": "Menu",

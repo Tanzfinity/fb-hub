@@ -15,6 +15,7 @@ import { sheetMenuState } from "@/modules/events/components/menu-section";
 import { SheetHeaderActions } from "@/modules/events/components/sheet-header-actions";
 import { isReader, sheetBackHref, sheetViewState } from "@/modules/events/reader-view";
 import { guestsToCater, type SheetSnapshot } from "@/modules/events/constants";
+import { EventDietaryCheck } from "@/modules/allergens/components/event-dietary-check";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("events");
@@ -147,6 +148,18 @@ export default async function EventSheetPage({
       ) : (
         <EmptyState icon={FileText} title={t("sheet.noneTitle")} body={t("sheet.notIssued")} />
       )}
+      {sheetViewState(chosen) === "sheet" &&
+      chosen &&
+      snap &&
+      ws.enabledModules.has("allergens") ? (
+        <EventDietaryCheck
+          ws={ws}
+          lines={snap.dietary}
+          action={`${base}/${event.id}/sheet`}
+          menuId={typeof sp.allergenMenu === "string" ? sp.allergenMenu : undefined}
+          version={chosen.version !== latest ? chosen.version : null}
+        />
+      ) : null}
     </div>
   );
 }
