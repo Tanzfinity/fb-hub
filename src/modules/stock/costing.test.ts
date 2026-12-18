@@ -1,0 +1,46 @@
+import { describe, expect, it } from "vitest";
+import { costStatus, formatPct, gpPct, netPence, unitsFor } from "./costing";
+import { formatPence } from "@/core/money";
+
+// Must agree with supabase/tests/recipe_costing_test.sql (R7, R8).
+describe("recipe costing figures", () => {
+  it("takes VAT out of the price", () => {
+    expect(netPence(1200, 20)).toBe(1000);
+    expect(netPence(1200, 0)).toBe(1200);
+    expect(netPence(1050, 5)).toBe(1000);
+  });
+
+  it("works out GP % to one decimal place", () => {
+    expect(gpPct(220, 1200, 20)).toBe(78);
+    expect(gpPct(220, 1200, 0)).toBe(81.7);
+    expect(gpPct(0, 500, 20)).toBe(100);
+  });
+
+  it("does not divide by zero", () => {
+    const tiny = gpPct(10, 1, 20);
+    expect(tiny).not.toBeNull();
+    expect(Number.isFinite(tiny)).toBe(true);
+    expect(tiny as number).toBeLessThan(0);
+    expect(gpPct(100, 0, 20)).toBeNull();
+  });
+
+  it("offers the units that convert to the stock item's unit", () => {
+    expect(unitsFor("kg")).toEqual(["g", "kg"]);
+    expect(unitsFor("g")).toEqual(["g", "kg"]);
+    expect(unitsFor("litre")).toEqual(["ml", "litre"]);
+    expect(unitsFor("bottle")).toEqual(["bottle"]);
+  });
+
+  it("gives each dish one status", () => {
+    expect(costStatus({ complete: false, price_pence: 1200, below_target: false })).toBe("incomplete");
+    expect(costStatus({ complete: true, price_pence: null, below_target: false })).toBe("noPrice");
+    expect(costStatus({ complete: true, price_pence: 1200, below_target: true })).toBe("below");
+    expect(costStatus({ complete: true, price_pence: 1200, below_target: false })).toBe("ok");
+  });
+
+  it("formats money and percentages", () => {
+    expect(formatPence(220)).toBe("£2.20");
+    expect(formatPct(78)).toBe("78.0%");
+    expect(formatPct(-12.34)).toBe("-12.3%");
+  });
+});
