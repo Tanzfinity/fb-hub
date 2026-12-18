@@ -9,7 +9,8 @@ const quantity = z.coerce
   .number()
   .gt(0)
   .max(100000)
-  .refine((q) => Math.round(q * 1000) === q * 1000);
+  // At most 3 decimal places; a small tolerance because 1.005 * 1000 is not exactly 1005.
+  .refine((q) => Math.abs(Math.round(q * 1000) - q * 1000) < 1e-6);
 const note = z
   .string()
   .trim()

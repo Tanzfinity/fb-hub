@@ -364,3 +364,9 @@ Built on the local harness only; the migrations are not yet on the live database
 - [x] The page never says a site complies or is safe, and always shows "Not yet in force…" and "A guide, not legal advice." Evidence: `martyns-law.test.ts` (every string and every template checked). [V]
 - [x] The pack holds no personal data beyond who saved an entry; staff awareness is the existing SOP read-and-confirm record. Records are visible only to people with `regulatory.protect` in the business; other businesses cannot see them. Evidence: `martyns_law_test.sql` 15/15. [V]
 - [ ] Nothing is sent to the SIA; if a later version files notifications for a business, it needs the SIA's terms and the owner's approval first. [A]
+
+## 29. Recipe costing (18/12/2026)
+
+- [x] No personal data: costings, prices and VAT rates are business data; the only person recorded is who last saved a costing or price. Visible only with the Stock and Allergens modules and `stock.manage` in the business; other businesses cannot see them. Evidence: `recipe_costing_test.sql` 16/16. [V]
+- [x] Costing never changes allergen information and makes no safety claim; every costing string is checked for "safe", "free from", "compliant" and "guarantee". Evidence: `costing.test.ts` (wording test). [V]
+- [x] Figures are labelled as expected from current stock prices, not from sales, on the page, the dish card and the report. Evidence: `costing.test.ts` checks the footer text. [V]

@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Recipe costing and gross profit (18/12/2026, owner approved, roadmap)
+
+- **Costing on dishes and sub-recipes** (Allergens → a dish; shown only with the Stock and Allergens modules and `stock.manage`): the stock items that go into the recipe with an amount and unit (grams and kilograms convert, as do millilitres and litres), sub-recipes in portions, portions made (sub-recipes) and a target GP (default 70%). Per site: cost a portion, GP, target and food cost, with the selling price including VAT (20%, 5% or 0%) set for each site. Costing is kept apart from the allergen record and never changes it.
+- **Costs come from each site's own stock prices.** A line uses the active stock item with the same name at that site; if there is none, the dish shows "No price at this site" and no GP. Sub-recipes nest up to five deep; a loop or a missing price makes the dish incomplete rather than wrong.
+- **Recipe costing page** (Stock → Recipe costing, `/stock/costing`): every costed dish at a site with cost, price, GP against target and a status, sortable by GP, cost, price or name; says when stock prices have moved 5% or more since the price was set. Footer: "Expected figures from current stock prices, not from sales."
+- **Action Centre:** "Dish below target GP" (Work), one item per dish and site. **Report:** Recipe costing report (Operations; CSV, Excel, PDF), below-target and incomplete dishes in red; downloads logged as `dish_costing`. Help guide "Cost a dish and check its gross profit".
+- Database: migrations `20261218210000_recipe_costing` and `20261218210100_recipe_costing_attention`. Suite `recipe_costing_test.sql` 16/16 on the local harness (with catalogue 8/8, table grants 3/3, allergens 12/12, allergen menus 8/8, stock 12/12, Action Centre 9/9, Action Centre speed 8/8, export audit 14/14). Not yet applied to the live database.
+
 ## Martyn's Law readiness, standard duty (18/12/2026, owner approved, roadmap)
 
 - **Martyn's Law readiness page** (Regulatory Intelligence → Your licences → Martyn's Law readiness, `/regulatory/martyns-law`; new permission `regulatory.protect` for owner, admin, general manager and manager): per site, the expected capacity with how it was worked out and which duty is likely to apply (under 200, 200–799 standard, 800+ enhanced, from the GOV.UK factsheets); the standard duty only.

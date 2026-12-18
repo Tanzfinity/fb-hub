@@ -32,7 +32,9 @@ describe("recipe costing figures", () => {
   });
 
   it("gives each dish one status", () => {
-    expect(costStatus({ complete: false, price_pence: 1200, below_target: false })).toBe("incomplete");
+    expect(costStatus({ complete: false, price_pence: 1200, below_target: false })).toBe(
+      "incomplete",
+    );
     expect(costStatus({ complete: true, price_pence: null, below_target: false })).toBe("noPrice");
     expect(costStatus({ complete: true, price_pence: 1200, below_target: true })).toBe("below");
     expect(costStatus({ complete: true, price_pence: 1200, below_target: false })).toBe("ok");

@@ -33,19 +33,21 @@ describe("costingSchema", () => {
     expect(costingSchema.safeParse(costing(Array(60).fill(line))).success).toBe(true);
   });
 
+  it("accepts amounts to 3 decimal places and refuses a fourth", () => {
+    for (const q of ["1.005", "0.035", "12.345"])
+      expect(costingSchema.safeParse(costing([{ ...line, quantity: q }])).success).toBe(true);
+    expect(costingSchema.safeParse(costing([{ ...line, quantity: "1.0005" }])).success).toBe(false);
+  });
+
   it("refuses a quantity of 0 or over 100000", () => {
     expect(costingSchema.safeParse(costing([{ ...line, quantity: "0" }])).success).toBe(false);
-    expect(costingSchema.safeParse(costing([{ ...line, quantity: "100001" }])).success).toBe(
-      false,
-    );
+    expect(costingSchema.safeParse(costing([{ ...line, quantity: "100001" }])).success).toBe(false);
   });
 
   it("refuses a target outside 1–95% and portions outside 1–1000", () => {
     expect(costingSchema.safeParse(costing([line], { targetGp: "96" })).success).toBe(false);
     expect(costingSchema.safeParse(costing([line], { targetGp: "0" })).success).toBe(false);
-    expect(costingSchema.safeParse(costing([line], { yieldPortions: "1001" })).success).toBe(
-      false,
-    );
+    expect(costingSchema.safeParse(costing([line], { yieldPortions: "1001" })).success).toBe(false);
   });
 
   it("counts sub-recipes in portions only, and refuses lines that are not JSON", () => {
