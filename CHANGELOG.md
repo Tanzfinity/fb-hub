@@ -6,7 +6,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 - **Menus** (`/allergens/menus`, a new Allergens tab for people who manage or approve allergens): managers name a list of dishes (Lunch, Room service…) and tick the dishes on it; dishes not yet approved are marked. Menus can be renamed, changed and archived (archiving frees the name).
 - **Allergy check:** when menus exist, a "Menu" choice (All dishes or one menu) narrows the check to that menu's dishes. An unknown menu falls back to all dishes.
-- Database: migration `20261218100000_allergen_menus` adds `allergen_menus` and `allergen_menu_dishes` (read-only to members of the Allergens module through RLS; written only by `allergen_menu_save()` and `allergen_menu_archive()`, which need `allergens.manage`). Suite `allergen_menus_test.sql` 8/8. Not yet applied to the live database (needs owner approval).
+- Database: migration `20261218100000_allergen_menus` adds `allergen_menus` and `allergen_menu_dishes` (read-only to members of the Allergens module through RLS; written only by `allergen_menu_save()` and `allergen_menu_archive()`, which need `allergens.manage`). Suite `allergen_menus_test.sql` 8/8. Applied to the live database 18/12/2026 (owner approved); live checks: allergen_menus 8/8, catalogue 8/8, table_grants 3/3.
 
 ## Allergy check for staff (18/12/2026, owner approved option A)
 
