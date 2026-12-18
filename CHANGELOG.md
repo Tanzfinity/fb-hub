@@ -4,6 +4,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## 12b menu bar on desktop and tablet (17/12/2026, owner approved)
 
+- **Liquid glass area cards** (18/12/2026, owner chose mockup MC24): the area cards are see-through glass with bright rims at the top left and bottom right, a faint tint of the area colour rising from below and glossy icon tiles; the open area keeps its dark colour fill. Contrast tests cover the names over the navy and the hints on every tint, in light and dark. Look only; nothing else changed.
 - **New header from 768 px** (board MB13 "12b"): a navy header with a soft teal and blue glow. Top line: logo, the **site picker** (moved up from the tab row), pinned pages, then **Regulatory** (scales icon and its count of items to review, for people who can open Regulatory Intelligence), My work, + New, alerts and the account menu.
 - **Large search** under it (56 px, "Search pages, people and records", Ctrl K) and a large **Manager Assistant** button. Same search and shortcut as before.
 - **Area cards** overlap the foot of the header: each has its icon, name, a short line of what is in it ("Rota, staff, pay"), its count and the same dropdown with pages and "Needs you". The open area's card is filled in its colour. All pages is the last card ("Every page, A to Z"). Four to a row below 1280 px, eight from 1280 px.

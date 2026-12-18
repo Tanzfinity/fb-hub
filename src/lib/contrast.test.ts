@@ -332,3 +332,27 @@ describe("12b command header", () => {
       expect(contrastRatio("#ffffff", end), end).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+describe("liquid glass area cards (18/12/2026)", () => {
+  // The cards are at least 74% surface over whatever is behind them: the navy band at the top,
+  // the page lower down, with up to 10% of the area colour rising from the bottom.
+  const areas = ["operations", "fnb", "events", "rooms", "people", "safety", "reports"].map((k) =>
+    tokens(`\\.area-${k}`).get("--area")!,
+  );
+  const themes = [
+    { surface: "#ffffff", page: "#eaf5fc", text: "#14263d", muted: "#52657c" },
+    { surface: "#132a42", page: "#0d1d30", text: "#eaf3fb", muted: "#a3b8cc" },
+  ];
+  it("names meet 4.5:1 where the card sits on the navy band", () => {
+    for (const t of themes)
+      for (const navy of ["#14263d", "#173a5e"])
+        expect(contrastRatio(t.text, mixOver(t.surface, navy, 0.74))).toBeGreaterThanOrEqual(4.5);
+  });
+  it("hints meet 4.5:1 on the tinted lower part of every card", () => {
+    for (const t of themes)
+      for (const area of areas) {
+        const bottom = mixOver(area, mixOver(t.surface, t.page, 0.84), 0.1);
+        expect(contrastRatio(t.muted, bottom), `${area} ${t.surface}`).toBeGreaterThanOrEqual(4.5);
+      }
+  });
+});
