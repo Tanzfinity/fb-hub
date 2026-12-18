@@ -91,7 +91,7 @@ See docs/superpowers/specs/2026-12-18-competitor-gap-report.md.
 - [x] Food waste log (Claude, done 18/12/2026): quick waste entry from the kitchen phone, costed from stock prices, weekly top-5 wasted list.
 - [x] First 90 days: keeping new starters (Claude): buddy, manager check-ins at day 7/30/60/90, warning signs from rota data, early-leaver counts. Not training. Personal data check first. Done 18/12/2026.
 - [x] Martyn's Law readiness pack (Claude): for venues where 200 or more people may be present (expected spring 2027): capacity check, procedures as SOPs, drills as checklists, reminders. Never says a venue complies. Done 18/12/2026 (standard duty only).
-- [ ] Recipe costing and gross profit per dish (Claude): cost per dish from stock prices and GP %.
+- [x] (18/12/2026) Recipe costing and gross profit per dish (Claude): cost per dish from stock prices and GP %.
 - [ ] Guest complaint and recovery log (Claude): complaints and requests, the recovery given and its cause; weekly patterns. Feeds Guest Intelligence.
 - [ ] Staff app in other languages (Both): translations of the staff screens; needs checked translations.
 - [ ] Weekly owner summary (Claude): Monday summary of labour %, sickness, waste, complaints and overdue checks; in the app first, by email once emails exist.

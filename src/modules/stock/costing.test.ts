@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { costStatus, formatPct, gpPct, netPence, unitsFor } from "./costing";
+import { costStatus, dishLoadError, formatPct, gpPct, netPence, unitsFor } from "./costing";
 import { formatPence } from "@/core/money";
 
 // Must agree with supabase/tests/recipe_costing_test.sql (R7, R8).
@@ -70,5 +70,24 @@ describe("recipe costing wording", () => {
       footer: "Expected figures from current stock prices, not from sales.",
     });
     expect(messages.help.guides["cost-a-dish"]).toBeDefined();
+  });
+});
+
+describe("loading a dish's costing", () => {
+  const timeout = { code: "57014" };
+  it("does not count the priced lines refusal for a dish not costed yet", () => {
+    expect(
+      dishLoadError({ costed: false, errors: [null, null], pricedError: { code: "22023" } }),
+    ).toBeNull();
+  });
+  it("still reports a priced lines error once the dish is costed", () => {
+    expect(dishLoadError({ costed: true, errors: [null], pricedError: { code: "22023" } })).toEqual(
+      { code: "22023" },
+    );
+  });
+  it("reports the first other error whether costed or not", () => {
+    expect(dishLoadError({ costed: false, errors: [null, timeout], pricedError: null })).toBe(
+      timeout,
+    );
   });
 });

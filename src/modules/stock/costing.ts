@@ -59,3 +59,15 @@ export function formatPct(n: number): string {
 export function costMoved(pct: number | null): boolean {
   return pct != null && Math.abs(pct) >= 5;
 }
+
+/**
+ * The error that should make a dish's costing card show as failed. A dish with no costing yet has no
+ * lines to price, so the database's refusal to list them is not a failure.
+ */
+export function dishLoadError<E>(input: {
+  costed: boolean;
+  errors: readonly (E | null)[];
+  pricedError: E | null;
+}): E | null {
+  return input.errors.find((e) => e != null) ?? (input.costed ? input.pricedError : null) ?? null;
+}

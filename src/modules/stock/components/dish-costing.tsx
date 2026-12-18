@@ -9,7 +9,7 @@ import { can, type Workspace } from "@/core/tenancy";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { createClient } from "@/lib/supabase/server";
 import type { StockUnit } from "../constants";
-import { costMoved, costStatus, formatPct, type CostStatus } from "../costing";
+import { costMoved, costStatus, dishLoadError, formatPct, type CostStatus } from "../costing";
 import {
   CostingLinesForm,
   DishPriceForm,
@@ -107,7 +107,11 @@ export async function loadDishCosting(ws: Workspace, recipeId: string): Promise<
         ? supabase.rpc("rc_dish_lines", { p_org: org, p_recipe: recipeId, p_location: here.id })
         : Promise.resolve({ data: [], error: null }),
     ]);
-    const firstError = costing.error ?? lines.error ?? items.error ?? subs.error ?? priced.error;
+    const firstError = dishLoadError({
+      costed: !!costing.data,
+      errors: [costing.error, lines.error, items.error, subs.error],
+      pricedError: priced.error,
+    });
     if (firstError) throw firstError;
 
     const lineRows = lines.data ?? [];
@@ -143,7 +147,7 @@ export async function loadDishCosting(ws: Workspace, recipeId: string): Promise<
       })),
       items: itemList,
       subRecipes: subs.data ?? [],
-      priced: (priced.data ?? []) as LineRow[],
+      priced: (costing.data ? (priced.data ?? []) : []) as LineRow[],
       failed: false,
     };
   } catch {
