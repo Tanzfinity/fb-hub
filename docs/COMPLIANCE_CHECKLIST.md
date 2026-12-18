@@ -342,3 +342,10 @@ Built on the local harness only; the migrations are not yet on the live database
 - [x] Takings are visible only to people with `takings.manage` at sites they can access; other businesses cannot see them. Evidence: `sales_store_test.sql` S4–S6. [V]
 - [ ] The page states figures are net of VAT; the product does not keep VAT or accounting records and must not be described as doing so. [A]
 
+## 26. Shift notice (Employment Rights Act 2025) (18/12/2026)
+
+- [ ] When the regulations on reasonable notice of shifts and short-notice payments are made, check the notice periods, who is covered (zero-hours, low-hours, agency workers; collective agreement exclusions) and the start date, then review the default window and the page wording. Until then the page says the rules are not set and works out no payments. [S] (Hill Dickinson tracker; Wrigleys and Employmentbuddy on the 2026 consultation; dates not yet checked on gov.uk)
+- [x] The record holds work data about named people (shift times, who told them, when). It is visible only to rota managers at the property and department, cannot be changed, and other businesses cannot see it. Evidence: `shift_notice_test.sql` N6–N8. [V]
+- [ ] Decide how long the shift notice record is kept (it may be needed for claims about short-notice payments once the rules start) and add it to the retention schedule. [A]
+- [x] The product does not decide anything about a person from this page; the manager decides. The page says so. [V]
+

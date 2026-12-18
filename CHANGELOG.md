@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Shift notice tracker (18/12/2026, owner approved, roadmap idea-02)
+
+- **Every time someone is told about a shift is recorded** with the notice they had: a new shift published for them, a changed start or finish time, a shift given to someone else ("removed" for one person, "added" for the other) and a published shift taken off the rota. Recording happens when the rota is published, so edits nobody was told about are not counted, and swaps or open shifts the person picked up are not counted either. Notice is measured to the earlier of the old and new start. The record cannot be changed by anyone (`rota_change_notices`, written only by triggers; `publish_rota` is unchanged).
+- **Shift notice page** (Rota → Planning tools → Shift notice, `/rota/notice`, needs `rota.manage`; department managers see their departments only): 4 weeks at a time, counts of times people were told, how many were inside the business's notice window and how many people that affected; a list (short notice only, or everything) with the old and new times, who told them and when, and the notice given.
+- **Notice window setting** (`rota_settings.notice_window_hours`, 1 day to 4 weeks on the page, default 1 week; organisation-wide, so it needs access to every property). It is the business's own planning setting: the Employment Rights Act 2025 notice periods and short-notice payments are not set yet, and the page says so. Nothing works out payments or decides anything.
+- **Rota hours, last 12 weeks:** published rota hours per person over the last 12 complete weeks with unpaid breaks taken off, weeks with shifts and the weekly average (`rota_hours_by_person()`, runs under the manager's own access).
+- Migration `20261218160000_shift_notice`; suite `shift_notice_test.sql` 14/14 on the local harness (whole local run 98/98). **Not yet applied to the live database** (needs owner approval); until then the page shows "could not be loaded".
+
 ## Takings and true labour % of sales (18/12/2026, owner approved, roadmap idea-01)
 
 - **One sales store for every source.** Net sales (excluding VAT), covers and transactions per site, day and type of sale (food and drink, rooms, events, spa, other). Connected tills and hotel systems write into it through the integrations framework; a manager types figures only where nothing is connected. System figures always win: a typed figure for the same site, day and type is set aside and the page says so.

@@ -893,7 +893,7 @@ export type Database = {
         default_leave_days: number; updated_at: string; bank_holiday_region: string; leave_day_hours: number;
         availability_needs_approval: boolean; validation_rules: Json; covers_per_labour_hour: number | null;
         rolled_up_holiday_pay: boolean; holiday_pay_period: "weekly" | "monthly";
-        reminder_hours: number; late_alert_minutes: number;
+        reminder_hours: number; late_alert_minutes: number; notice_window_hours: number;
       }>;
       rota_opening_hours: Tbl<{
         organisation_id: string; location_id: string; weekday: number; closed: boolean;
@@ -917,6 +917,12 @@ export type Database = {
         stream: string; source: string; connection_id: string | null; net_pence: number | null;
         covers: number | null; transactions: number | null; note: string | null; entered_by: string | null;
         created_at: string; updated_at: string;
+      }>;
+      rota_change_notices: Tbl<{
+        id: string; organisation_id: string; location_id: string; department_id: string | null;
+        shift_id: string; membership_id: string; kind: "new" | "changed" | "added" | "removed" | "cancelled";
+        shift_starts_at: string; shift_ends_at: string; new_starts_at: string | null; new_ends_at: string | null;
+        told_by: string | null; told_at: string; notice_minutes: number;
       }>;
       weather_forecasts: Tbl<{
         organisation_id: string; location_id: string; day: string; symbol_code: number | null;
@@ -2859,6 +2865,10 @@ export type Database = {
           location_id: string; day: string; stream: string; net_pence: number;
           covers: number | null; transactions: number | null; sources: string[]; typed_ignored: boolean;
         }[];
+      };
+      rota_hours_by_person: {
+        Args: { p_organisation_id: string; p_location_id: string | null; p_weeks?: number };
+        Returns: { membership_id: string; weeks_with_shifts: number; total_hours: number; average_weekly_hours: number }[];
       };
       integration_write_sales: { Args: { p_run: string; p_rows: Json }; Returns: number };
       search_workspace: {

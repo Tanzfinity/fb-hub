@@ -621,6 +621,10 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
           <History className="size-3.5" aria-hidden />
           {t("board.history.open")}
         </Link>
+        <Link href={`${base}/notice`} className={toolLink}>
+          <Timer className="size-3.5" aria-hidden />
+          {t("tools.notice")}
+        </Link>
         <Link href={`${base}/leave`} className={toolLink}>
           <CalendarOff className="size-3.5" aria-hidden />
           {t("tools.leave")}
