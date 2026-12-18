@@ -15,16 +15,13 @@ import { DASHBOARD_CARDS, type DashCtx } from "./_dashboard/registry";
 import { parseMonth } from "./_dashboard/format";
 import {
   DASHBOARD_DEFAULT_WIDE,
-  PHONE_MAX_CARDS,
-  PHONE_SURFACE,
-  phoneCardsFor,
   phoneOrderFor,
   showsPropertyWideNote,
   SKELETON,
 } from "./_dashboard/layout";
 import { OverviewGrid } from "./_dashboard/grid";
 import { YourAreas } from "./_dashboard/your-areas";
-import { PhoneCustomise, type PhoneCustomiseLabels } from "./_dashboard/phone-customise";
+import { ManagerPhoneToday } from "./_dashboard/phone-today";
 
 function dayPeriod(date: Date): "morning" | "afternoon" | "evening" {
   const hour = Number(
@@ -58,12 +55,11 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
     return <StaffHome ws={workspace} greeting={greeting} />;
   }
 
-  const [scope, sp, template, pref, phonePref] = await Promise.all([
+  const [scope, sp, template, pref] = await Promise.all([
     getPropertyScope(workspace),
     searchParams,
     getTemplate(workspace, "dashboard"),
     getPreference(workspace, "dashboard"),
-    getPreference(workspace, PHONE_SURFACE),
   ]);
   const today = londonToday();
   const query: Record<string, string> = {};
@@ -81,57 +77,22 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
     template,
     pref,
   );
-  // The phone keeps its own short list (approved 12/12/2026): at most 5 of the allowed cards,
-  // saved separately from the desktop layout. A chosen card the desktop layout hides is drawn on
-  // phones only.
-  const phoneCards = phoneCardsFor(
-    custom.map((c) => c.key),
-    phonePref,
-  );
-  const phoneOnly = custom.filter(
-    (c) => phoneCards.includes(c.key) && !shown.some((s) => s.key === c.key),
-  );
+  // Phones (manager phone board MP1, owner approved 18/12/2026): only the greeting from the grid,
+  // then the fixed, minimal Today screen. An empty phone list hides every other card below
+  // 768 px; from 768 px nothing changes.
+  const phoneCards: string[] = [];
   // The person's own arrangement (they saved an order) applies on every screen, with sizes.
   const ownOrder = !!pref?.order?.length;
   const wide = pref?.wide ?? [...DASHBOARD_DEFAULT_WIDE];
   const propertyNote = showsPropertyWideNote(workspace.workspaceLevel);
   const tc = await getTranslations("workspaceCustomise");
-  const [labels, names, tp] = await Promise.all([
+  const [labels, names] = await Promise.all([
     customiseLabels(tc("boardNote"), { sizes: true }),
     cardNames(
       "dashboardCards",
       custom.map((c) => c.key),
     ),
-    getTranslations("app.dashboard.phoneCards"),
   ]);
-  const phoneLabels = Object.fromEntries(
-    (
-      [
-        "open",
-        "title",
-        "hint",
-        "full",
-        "show",
-        "moveUp",
-        "moveDown",
-        "save",
-        "saving",
-        "reset",
-        "close",
-        "failed",
-      ] as const
-    ).map((k) => [k, tp.raw(k) as string]),
-  ) as PhoneCustomiseLabels;
-  const customisePhone = (
-    <PhoneCustomise
-      orgSlug={workspace.organisation.slug}
-      surface={PHONE_SURFACE}
-      cards={custom.map((c) => ({ key: c.key, name: names[c.key] ?? c.key }))}
-      selected={phoneCards}
-      max={PHONE_MAX_CARDS}
-      labels={phoneLabels}
-    />
-  );
 
   return (
     <CustomiseBoard
@@ -148,7 +109,6 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
         cards={[...header, ...shown]}
         phoneOrder={phoneOrder}
         phoneCards={phoneCards}
-        phoneOnly={phoneOnly}
         desktopOrder={ownOrder ? shown.map((c) => c.key) : null}
         wide={wide}
         areas={
@@ -183,8 +143,11 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
           );
         }}
       />
-      {/* After the last card (owner 12/12/2026: not under the tiles). */}
-      <div className="pt-5 md:hidden print:hidden">{customisePhone}</div>
+      <div className="pt-5 md:hidden print:hidden">
+        <Suspense fallback={<Skeleton className="h-96 w-full rounded-lg" />}>
+          <ManagerPhoneToday ctx={ctx} />
+        </Suspense>
+      </div>
     </CustomiseBoard>
   );
 }

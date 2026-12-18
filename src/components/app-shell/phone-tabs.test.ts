@@ -21,45 +21,35 @@ const summary = (name: keyof typeof NAV_FIXTURES) =>
   tabsOf(name).map((t) => `${t.label} ${rel(t.href)}`);
 
 /**
- * Tabs and destinations for each of the six N2.1 mixes. Managers (owner, 12/12/2026, approved
- * phone board): Overview, Today, Approvals, Rota, More; since Phase A4 (17/12/2026) My work takes
- * the Approvals tab's place, for approvers only; a missing tab lets the next of Rota and
- * Tasks (or the Action Centre) move up, never more than five.
+ * Tabs and destinations for each of the six N2.1 mixes. Managers (minimal manager phone, boards
+ * MP1-MP5, owner approved 18/12/2026): Today (the home), Approvals (its count), Rota (Rota today)
+ * and More; a missing tab lets the next of Rota and Tasks (or the Action Centre) move up, so
+ * there are never more than four.
  */
 const EXPECTED: Record<keyof typeof NAV_FIXTURES, string[]> = {
-  "(a) everything on, owner": [
-    "Overview /",
-    "Today /today",
-    "My work /inbox",
-    "Rota /rota",
-    "More /more",
-  ],
+  "(a) everything on, owner": ["Today /", "Approvals /approvals", "Rota /rota/today", "More /more"],
   "(b) frontline staff with a few modules": [
-    "Overview /",
-    "Briefing /briefings",
-    "Rota /rota",
+    "Today /",
+    "Rota /rota/today",
     "Tasks /tasks",
     "More /more",
   ],
   "(c) events on, no events permission": [
-    "Overview /",
-    "Today /today",
-    "Rota /rota",
+    "Today /",
+    "Rota /rota/today",
     "Action Centre /actions",
     "More /more",
   ],
   "(d) time_attendance without rota": [
-    "Overview /",
-    "Today /today",
-    "My work /inbox",
+    "Today /",
+    "Approvals /approvals",
     "Action Centre /actions",
     "More /more",
   ],
-  "(e) one module only": ["Overview /", "Today /today", "Action Centre /actions", "More /more"],
+  "(e) one module only": ["Today /", "Action Centre /actions", "More /more"],
   "(f) no optional modules (core only)": [
-    "Overview /",
-    "Today /today",
-    "My work /inbox",
+    "Today /",
+    "Approvals /approvals",
     "Action Centre /actions",
     "More /more",
   ],
@@ -70,37 +60,20 @@ describe("phone tabs", () => {
     expect(summary(name as keyof typeof NAV_FIXTURES)).toEqual(expected);
   });
 
-  it("puts the one My work count on the My work tab (Phase A4)", () => {
-    const tab = tabsOf("(a) everything on, owner").find((t) => t.label === "My work");
-    expect(tab?.liveBadge).toBe("inbox");
-    expect(tab?.badge).toBeUndefined();
-    expect(tab?.icon).toBe("inbox");
+  it("keeps the Approvals count on the Approvals tab", () => {
+    const tab = tabsOf("(a) everything on, owner").find((t) => t.label === "Approvals");
+    expect(tab?.icon).toBe("approvals");
+    expect(tab?.badge ?? tab?.liveBadge).toBeDefined();
   });
 
   it("without Approvals, Rota moves up and Tasks follows it", () => {
     const tabs = tabsOf("(b) frontline staff with a few modules");
-    expect(tabs[2].label).toBe("Rota");
-    expect(tabs[2].href).toBe(`${base}/rota`);
-    expect(tabs[3].label).toBe("Tasks");
+    expect(tabs[1].label).toBe("Rota");
+    expect(tabs[2].label).toBe("Tasks");
     expect(tabs.map((t) => t.label)).not.toContain("Approvals");
   });
 
-  it("the owner's bar is the approved board, with My work where Approvals was", () => {
-    const tabs = tabsOf("(a) everything on, owner");
-    expect(tabs.map((t) => t.label)).toEqual(["Overview", "Today", "My work", "Rota", "More"]);
-  });
-
-  it("the Today tab opens Today, labelled Today", () => {
-    const tab = tabsOf("(a) everything on, owner")[1];
-    expect([tab.label, rel(tab.href)]).toEqual(["Today", "/today"]);
-  });
-
-  it("falls back to the Briefing group's first page when there is no Today page", () => {
-    const tab = tabsOf("(b) frontline staff with a few modules")[1];
-    expect([tab.label, rel(tab.href)]).toEqual(["Briefing", "/briefings"]);
-  });
-
-  it("sends Briefing to Manager Assistant when it is the only Briefing page", () => {
+  it("has no Briefing or Today-page tab any more (they live in More)", () => {
     const tabs = phoneTabs(
       buildNavFixture({
         modules: ["assistant"],
@@ -113,34 +86,16 @@ describe("phone tabs", () => {
       labels,
     );
     expect(tabs.map((t) => `${t.label} ${rel(t.href)}`)).toEqual([
-      "Overview /",
-      "managerAssistant /assistant",
+      "Today /",
       "Action Centre /actions",
       "More /more",
     ]);
   });
 
-  it("leaves Briefing out when the Briefing group is empty", () => {
-    const tabs = phoneTabs(
-      buildNavFixture({
-        modules: ["tasks"],
-        perms: [],
-        frontline: true,
-        approver: false,
-        seeSettings: false,
-      }),
-      base,
-      labels,
-    );
-    expect(tabs.map((t) => t.label)).toEqual(["Overview", "Tasks", "More"]);
-  });
-
-  it("never has more than five tabs", () => {
+  it("never has more than four tabs", () => {
     for (const fixture of Object.values(NAV_FIXTURES))
-      expect(phoneTabs(buildNavFixture(fixture), base, labels).length).toBeLessThanOrEqual(5);
-    const all = buildNavFixture({ ...NAV_FIXTURES["(a) everything on, owner"] });
-    expect(ALL_MODULES.length).toBeGreaterThan(5);
-    expect(phoneTabs(all, base, labels)).toHaveLength(5);
+      expect(phoneTabs(buildNavFixture(fixture), base, labels).length).toBeLessThanOrEqual(4);
+    expect(ALL_MODULES.length).toBeGreaterThan(4);
   });
 });
 
@@ -149,13 +104,11 @@ describe("the lit phone tab", () => {
   const lit = (path: string) => tabs[activePhoneTab(tabs, base + path)]?.label ?? null;
 
   it("lights the tab for its own pages", () => {
-    expect(lit("")).toBe("Overview");
-    expect(lit("/today")).toBe("Today");
-    expect(lit("/briefings/new")).toBe("Today");
-    expect(lit("/assistant")).toBe("Today");
+    expect(lit("")).toBe("Today");
+    expect(lit("/approvals")).toBe("Approvals");
+    expect(lit("/rota/today")).toBe("Rota");
+    expect(lit("/rota")).toBe("Rota");
     expect(lit("/rota/me")).toBe("Rota");
-    expect(lit("/inbox")).toBe("My work");
-    expect(lit("/approvals")).toBe("My work");
     expect(lit("/more")).toBe("More");
   });
 
@@ -163,13 +116,14 @@ describe("the lit phone tab", () => {
     const front = tabsOf("(b) frontline staff with a few modules");
     const at = (path: string) => front[activePhoneTab(front, base + path)]?.label;
     expect(at("/rota")).toBe("Rota");
-    expect(at("/rota/me")).toBe("Rota");
     expect(at("/rota/leave")).toBe("Rota");
     expect(at("/rota/shifts/3")).toBe("Rota");
     expect(at("/stock")).toBe("More");
   });
 
   it("lights More for pages without a tab of their own", () => {
+    expect(lit("/today")).toBe("More");
+    expect(lit("/inbox")).toBe("More");
     expect(lit("/tasks/1")).toBe("More");
     expect(lit("/settings/locations")).toBe("More");
     expect(lit("/actions")).toBe("More");

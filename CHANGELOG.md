@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Manager phone app, minimal (18/12/2026, owner approved boards MP1–MP5)
+
+- **Four tabs for managers on phones:** Today, Approvals (with its count), Rota and More. If someone has no Approvals or no Rota, Tasks (or the Action Centre) moves up. Briefings, the Today page and My work are now under More. Staff keep their own four tabs.
+- **Today (phones only):** the greeting, three figures (on shift now, checks done, covers today), **Needs you now** (the three most urgent Action Centre items, with "See all"), how many approvals are waiting, and three quick buttons (Post briefing, Add a shift, Report an issue). Every part shows only when its module and permission allow it. The area tiles, the phone card list and its Customise button are gone from the phone; the desktop Overview is unchanged.
+- **Rota today** (`/rota/today`, the phone Rota tab): who is working, late, on a break, starting later, on leave or finished at the selected property, with open shifts shown as gaps, and "Open the full rota". It reuses the "Working today" card; without `rota.view` the tab opens My shifts.
+- **More (phones, managers):** a search box, a short list (Checklists, Food safety, Issues, Briefings, People, Reports, each only when in the menu), All pages and Me. "All pages" and staff get the full list; desktop is unchanged.
+- No database change.
+
 ## Staff phone app, Phase B1 (18/12/2026, owner approved boards ST1–ST5)
 
 - **Four tabs for staff:** Today, Rota, Checklists and Me (Tasks or Clock move up when the Rota or Checklists are off). The staff phone header is slim: logo, bell and initials; no search, + New or More sheet. Managers are unchanged.

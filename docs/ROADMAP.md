@@ -36,7 +36,7 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [x] Easier to use, Phase A5: help on every page, setup steps, clearer empty pages, notification settings (Claude) — done 17/12/2026 (migrations applied live 17/12/2026)
 - [ ] Approve the redesign branch for production (You): Review `claude/mint-redesign`, then say whether to merge and deploy.
 - [x] Staff phone app: its own layout, different from the manager's (Claude): added 12/12/2026 at your request. Done 18/12/2026: tabs Today, Rota, Checklists, Me; slim header; Who's on today (boards ST1–ST5).
-- [ ] Manager phone app, minimal (Claude): added 18/12/2026 at your request; "very important things only". Mockups first, for your approval.
+- [x] Manager phone app, minimal (Claude): added 18/12/2026 at your request; "very important things only". Boards MP1–MP5 approved and built (18/12/2026).
 - [ ] Move the phone Overview "Customise" button to a better place (Claude): added 12/12/2026; you accepted it under the last card for now and want it moved later. One option: a small icon beside the settings icon next to the property picker.
 - [x] Prep list, 86 board and Refusals log for Food & Beverage (Claude): built and live 11/12/2026 (Daily Operations; migrations `20261213002100`–`002600`).
 - [ ] Front Office & Guest beyond the hotel figures (Claude)

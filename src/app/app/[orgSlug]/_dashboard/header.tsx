@@ -9,12 +9,7 @@ import {
   HEADER_BACKGROUND_COOKIE,
   headerBackgroundImage,
 } from "@/components/brand/header-backgrounds";
-import { headerAreas } from "@/components/app-shell/header-areas";
-import { headerLabels } from "@/components/app-shell/header-labels";
 import { initialsOf } from "@/components/app-shell/initials";
-import { buildNav } from "@/components/app-shell/nav-items";
-import { loadNeedsYou } from "@/components/app-shell/needs-you-actions";
-import { PhoneAreaTiles } from "@/components/app-shell/phone-areas";
 import { PropertyName, PropertySelect } from "@/components/app-shell/shell-controls";
 import { nowMs } from "@/core/time";
 import { timeZone } from "@/i18n/request";
@@ -95,9 +90,8 @@ export async function DashboardHeader({ ctx }: { ctx: DashCtx }) {
     ws,
     (await cookies()).get(HEADER_BACKGROUND_COOKIE)?.value,
   );
-  const [ta, labels, tac, tas, assistant] = await Promise.all([
+  const [ta, tac, tas, assistant] = await Promise.all([
     getTranslations("app"),
-    headerLabels(),
     getTranslations("app.dashboard.assistantCard"),
     getTranslations("assistant"),
     // The Manager Assistant's summary and buttons join the hero when its card is on the layout.
@@ -120,7 +114,8 @@ export async function DashboardHeader({ ctx }: { ctx: DashCtx }) {
   return (
     <>
       {/* Phones (approved spec 2026-12-12-phone-overview-design.md): a light greeting with the
-          day, date and property (its picker when there are several), then the 8 area tiles. */}
+          day, date and property (its picker when there are several). Since the minimal manager
+          phone (board MP1, 18/12/2026) the area tiles are gone; More holds every page. */}
       <div data-phone-overview className="flex flex-col gap-4 md:hidden print:hidden">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -158,11 +153,6 @@ export async function DashboardHeader({ ctx }: { ctx: DashCtx }) {
             </Link>
           ) : null}
         </div>
-        <PhoneAreaTiles
-          areas={headerAreas(await buildNav(ws), labels.names)}
-          labels={labels}
-          load={loadNeedsYou.bind(null, ws.organisation.slug)}
-        />
       </div>
 
       {/* Landing style hero (board APP1, owner 13/12/2026): the white-to-mist hero with the day

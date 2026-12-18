@@ -200,7 +200,7 @@ function contrast(a: string, b: string) {
 }
 
 for (const dark of [false, true])
-  test(`phone bar has Overview, Briefing, Tasks, Approvals, More with 44 px targets (${dark ? "dark" : "light"})`, async ({
+  test(`phone bar has Today, Approvals, Rota, More with 44 px targets (${dark ? "dark" : "light"})`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -210,17 +210,17 @@ for (const dark of [false, true])
     await expect(bar).toBeVisible();
     const tabs = bar.getByRole("link");
     // Approvals' text also holds its count pill, so it is matched loosely.
-    await expect(tabs).toHaveText(["Overview", "Briefing", "Tasks", /Approvals/, "More"]);
+    await expect(tabs).toHaveText(["Today", /Approvals/, "Rota", "More"]);
     await expect(bar.getByRole("link", { name: /^Approvals( \(\d+\))?$/ })).toBeVisible();
     for (const tab of await tabs.all()) {
       const box = await tab.boundingBox();
       expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
     }
-    // The current tab: one, Overview here, and its text reads at 4.5:1 or more on its fill.
+    // The current tab: one, Today here, and its text reads at 4.5:1 or more on its fill.
     const current = bar.locator('[aria-current="page"]');
     await expect(current).toHaveCount(1);
-    await expect(current).toHaveText("Overview");
+    await expect(current).toHaveText("Today");
     const { bg, fg } = await current.evaluate((el) => ({
       bg: getComputedStyle(el).backgroundColor,
       fg: getComputedStyle(el).color,

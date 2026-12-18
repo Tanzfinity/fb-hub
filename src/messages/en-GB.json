@@ -600,6 +600,24 @@
         "noData": "No data",
         "unavailable": "Unavailable",
         "chooseProperty": "Choose one property"
+      },
+      "phoneToday": {
+        "figuresLabel": "Today at a glance",
+        "onShiftNow": "On shift now",
+        "checksDone": "Checks done",
+        "coversToday": "Covers today",
+        "needsTitle": "Needs you now",
+        "seeAll": "See all",
+        "needsNone": "Nothing needs you right now.",
+        "needsMore": "{count, plural, one {# more in the Action Centre} other {# more in the Action Centre}}",
+        "overdue": "Overdue",
+        "approvalsTitle": "Approvals",
+        "approvalsWaiting": "{count, plural, =0 {No approvals waiting} one {# approval waiting} other {# approvals waiting}}",
+        "approvalsHint": "Approve or decline in one tap",
+        "quickTitle": "Quick actions",
+        "postBriefing": "Post briefing",
+        "addShift": "Add a shift",
+        "reportIssue": "Report an issue"
       }
     },
     "notFound": "We couldn't find that organisation, or you don't have access to it.",
@@ -969,6 +987,20 @@
         "settings": "Roles, modules, integrations, billing",
         "help": "Guides, what's new, contact us"
       }
+    },
+    "moreShort": {
+      "label": "Most used",
+      "search": "Search pages, people and records",
+      "items": {
+        "checklists": "Checklists",
+        "foodSafety": "Food safety",
+        "issues": "Issues",
+        "briefings": "Briefings",
+        "people": "People",
+        "reports": "Reports"
+      },
+      "allPages": "All pages",
+      "me": "Me"
     }
   },
   "moreMenu": {
@@ -4541,7 +4573,11 @@
         "confirm": "I have checked this and want to record the leave anyway"
       }
     },
-    "split": "Split"
+    "split": "Split",
+    "todayPage": {
+      "title": "Rota today",
+      "openFull": "Open the full rota"
+    }
   },
   "time": {
     "done": {

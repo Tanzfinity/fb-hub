@@ -720,7 +720,7 @@ describe("DashboardHeader", () => {
     expect(phone).toContain("Brasserie");
   });
 
-  it("on phones, the business areas are tiles that open their sheets", async () => {
+  it("on phones, the greeting has no area tiles (minimal manager phone, board MP1)", async () => {
     const html = renderToStaticMarkup(
       await DashboardHeader({ ctx: ctx(ws(["rota", "tasks"], ["rota.view"])) }),
     );
@@ -728,8 +728,8 @@ describe("DashboardHeader", () => {
       html.indexOf("data-phone-overview"),
       html.indexOf("data-overview-hero"),
     );
-    expect(phone).toContain('aria-label="Business areas"');
-    expect(phone).toMatch(/data-area-tile="people"[^>]*aria-haspopup="dialog"/);
+    expect(phone).not.toContain('aria-label="Business areas"');
+    expect(phone).not.toContain("data-area-tile");
   });
 
   it("draws the default background (Aurora) on the desktop band when none was chosen", async () => {
