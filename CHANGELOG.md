@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Martyn's Law readiness, standard duty (18/12/2026, owner approved, roadmap)
+
+- **Martyn's Law readiness page** (Regulatory Intelligence → Your licences → Martyn's Law readiness, `/regulatory/martyns-law`; new permission `regulatory.protect` for owner, admin, general manager and manager): per site, the expected capacity with how it was worked out and which duty is likely to apply (under 200, 200–799 standard, 800+ enhanced, from the GOV.UK factsheets); the standard duty only.
+- **Procedures and drills:** one button makes four draft SOPs (evacuation, invacuation, lockdown, communication; staff confirm they have read them once published) and four on-demand drill checklists for the site. Needs SOP Library and Daily Operations, plus `sops.edit` and `checklists.manage`; if any step fails, what was made is archived. Each procedure shows published or draft, how many staff confirmed, the last drill and when the next is due (every 3, 6 or 12 months; default 6).
+- **Action Centre:** "Martyn's Law drill due" (Work), shown to the Manager Assistant by kind only.
+- **SIA log:** the business's own record of what it told the Security Industry Authority (date, reason, note). Nothing is sent to the SIA.
+- Always shows "Not yet in force. Expected spring 2027 at the earliest; the date is not confirmed." and "A guide, not legal advice."; never says a site complies (checked by a test over every string). Help guide "Prepare for Martyn's Law".
+- Database: migrations `20261218200000_martyns_law` and `20261218200100_martyns_law_attention`. Suite `martyns_law_test.sql` 15/15 on the local harness (with `action_centre_test` 9/9, `action_centre_speed_test` 8/8, catalogue 8/8, table grants 3/3). **Not yet applied to the live database** (waiting for owner approval); the page shows a load error on live until then.
+
 ## First 90 days: keeping new starters (18/12/2026, owner approved, roadmap)
 
 - **First 90 days card on a person's page** (managers with the new permission `staff.new_starters`; owner, admin, general manager, manager and department manager by default): choose a buddy at the same site, record check-ins at day 7, 30, 60 and 90 ("Going well", "Some concerns", "Worried") with an optional note that warns against health and personal details, and see signs worth a conversation.

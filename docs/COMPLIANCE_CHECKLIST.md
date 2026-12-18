@@ -357,3 +357,10 @@ Built on the local harness only; the migrations are not yet on the live database
 - [x] SSP figures are estimates from the same rules as the payroll export; the page says it is not payroll and does not pay anyone. [V]
 - [ ] At a site with very few staff a monthly total can point to one person; the customer's DPIA should cover who is given `pay.manage`. [A]
 
+
+## 28. Martyn's Law readiness (18/12/2026)
+
+- [ ] Before the Act starts, read the Act text (Terrorism (Protection of Premises) Act 2025, legislation.gov.uk/ukpga/2025/10) and the SIA's guidance, and check the capacity bands, the four procedures, the notification duty and the start date against the page and help guide. Only the GOV.UK overarching and standard-duty factsheets (updated 24/07/2026) were read so far [S]; the SIA site could not be reached from the build session.
+- [x] The page never says a site complies or is safe, and always shows "Not yet in force…" and "A guide, not legal advice." Evidence: `martyns-law.test.ts` (every string and every template checked). [V]
+- [x] The pack holds no personal data beyond who saved an entry; staff awareness is the existing SOP read-and-confirm record. Records are visible only to people with `regulatory.protect` in the business; other businesses cannot see them. Evidence: `martyns_law_test.sql` 15/15. [V]
+- [ ] Nothing is sent to the SIA; if a later version files notifications for a business, it needs the SIA's terms and the owner's approval first. [A]
