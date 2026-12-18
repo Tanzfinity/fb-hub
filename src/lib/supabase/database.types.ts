@@ -197,6 +197,40 @@ export type Database = {
         };
         Relationships: [];
       };
+      /** Martyn's Law: a site's expected capacity, drill interval and linked pack (written only by mlaw_* functions). */
+      mlaw_sites: {
+        Row: {
+          location_id: string;
+          organisation_id: string;
+          expected_capacity: number | null;
+          capacity_note: string | null;
+          drill_every_months: number;
+          sop_ids: string[];
+          drill_template_ids: string[];
+          pack_created_at: string | null;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      /** Martyn's Law: the business's own log of SIA notifications (written only by mlaw_record_notice). */
+      mlaw_sia_notices: {
+        Row: {
+          id: string;
+          organisation_id: string;
+          location_id: string;
+          notified_on: string;
+          reason: "became_responsible" | "details_changed" | "no_longer_responsible";
+          note: string | null;
+          created_at: string;
+          created_by: string | null;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       /** First 90 days: a new starter's buddy (written only by ns_set_buddy). */
       ns_plans: {
         Row: {
@@ -1727,6 +1761,50 @@ export type Database = {
       ns_set_buddy: {
         Args: { p_org: string; p_membership: string; p_buddy: string | null };
         Returns: undefined;
+      };
+      mlaw_save_site: {
+        Args: {
+          p_org: string;
+          p_location: string;
+          p_capacity: number;
+          p_note: string | null;
+          p_drill_months: number;
+        };
+        Returns: undefined;
+      };
+      mlaw_link_pack: {
+        Args: { p_org: string; p_location: string; p_sop_ids: string[]; p_template_ids: string[] };
+        Returns: undefined;
+      };
+      mlaw_record_notice: {
+        Args: {
+          p_org: string;
+          p_location: string;
+          p_notified_on: string;
+          p_reason: string;
+          p_note: string | null;
+        };
+        Returns: string;
+      };
+      mlaw_readiness: {
+        Args: { p_org: string };
+        Returns: {
+          location_id: string;
+          location_name: string;
+          expected_capacity: number | null;
+          capacity_note: string | null;
+          drill_every_months: number;
+          pack_created_at: string | null;
+          procedure: number | null;
+          sop_id: string | null;
+          sop_published: boolean | null;
+          aware: number | null;
+          staff: number | null;
+          template_id: string | null;
+          last_drill_on: string | null;
+          last_notice_on: string | null;
+          last_notice_reason: string | null;
+        }[];
       };
       ns_record_checkin: {
         Args: {
