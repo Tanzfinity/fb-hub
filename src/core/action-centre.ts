@@ -80,6 +80,7 @@ const AREA_OF: Record<string, ActionArea> = {
   spa_unmapped_code: "work",
   stocktake_approval: "work",
   stocktake_open: "work",
+  dish_gp_below_target: "work",
   event_numbers_due: "work",
   event_sheet_unissued: "work",
   event_task_mine: "work",

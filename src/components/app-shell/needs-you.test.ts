@@ -49,6 +49,7 @@ describe("itemsForArea", () => {
       row("maintenance_urgent"),
       row("leave_pending"),
       row("allergen_unapproved"),
+      row("dish_gp_below_target"),
       row("reg_licence_due"),
       row("mlaw_drill_due"),
       row("task_overdue"),
@@ -66,6 +67,7 @@ describe("itemsForArea", () => {
     expect(itemsForArea(rows, "people", NOW).map((i) => i.title)).toEqual(["leave_pending title"]);
     expect(itemsForArea(rows, "fnb", NOW).map((i) => i.title)).toEqual([
       "allergen_unapproved title",
+      "dish_gp_below_target title",
     ]);
     expect(itemsForArea(rows, "operations", NOW).map((i) => i.title)).toEqual([
       "task_overdue title",

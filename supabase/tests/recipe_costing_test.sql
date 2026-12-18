@@ -2,7 +2,7 @@
 -- Design: docs/superpowers/specs/2026-12-18-recipe-costing-design.md (owner approved 18/12/2026).
 -- Cost of each Allergens dish from current stock prices, per site; selling price per site; GP % against
 -- a target; sub-recipes; other sites matched by stock item name; the allergen records are never touched.
--- Self-rolling-back. success → "RECIPE COSTING TESTS PASSED (14/14)". Development database only.
+-- Self-rolling-back. success → "RECIPE COSTING TESTS PASSED (16/16)". Development database only.
 do $t$
 declare
   uo uuid := gen_random_uuid(); um uuid := gen_random_uuid(); ut uuid := gen_random_uuid();
@@ -11,7 +11,7 @@ declare
   org_a uuid; org_b uuid; loc uuid; loc2 uuid; loc_b uuid; mm uuid; mt uuid;
   beef uuid; bun uuid; cream uuid; beef2 uuid;
   burger uuid; pasta uuid; sauce uuid; base uuid;
-  n int; passed int := 0; rec record; ok boolean; rs timestamptz; ri int;
+  n int; i int; passed int := 0; rec record; ok boolean; rs timestamptz; ri int;
   lines jsonb;
   c_o text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_m text := json_build_object('sub', um, 'role', 'authenticated', 'aal', 'aal1')::text;
@@ -312,6 +312,42 @@ begin
   end if;
   passed := passed + 1;
 
-  raise exception 'RECIPE COSTING TESTS PASSED (%/14)', passed;
+  -- R15 Action Centre: the Burger is below its 80% target at Site A (beef now £12/kg → GP 74.4%).
+  -- Give Site A2 a bun too, so it is below target there as well: the owner sees one item per site with
+  -- its own id; the manager (Site A only) sees one; the team member none; incomplete Pasta none.
+  insert into public.st_items (organisation_id, location_id, name, unit, unit_cost_pence)
+  values (org_a, loc2, 'BUN', 'each', 40);
+  perform set_config('request.jwt.claims', c_o, true);
+  select count(*), count(distinct a.ref_id) into n, i from private.action_items_for(org_a, array['dish_gp_below_target']) a
+  where a.kind = 'dish_gp_below_target' and a.ref_id is not null;
+  if n <> 2 or i <> 2 then raise exception 'RECIPE COSTING TEST FAILED: R15 owner items % ids %', n, i; end if;
+  perform set_config('request.jwt.claims', c_m, true);
+  select * into rec from private.action_items_for(org_a, array['dish_gp_below_target']) a where a.kind = 'dish_gp_below_target';
+  get diagnostics n = row_count;
+  if n <> 1 or rec.location_id <> loc or rec.title <> 'Dish below target GP: Burger'
+     or rec.link <> '/stock/costing?site=' || loc or rec.severity <> 3 then
+    raise exception 'RECIPE COSTING TEST FAILED: R15 manager items % (% / % / %)', n, rec.title, rec.link, rec.detail;
+  end if;
+  perform set_config('request.jwt.claims', c_t, true);
+  select count(*) into n from private.action_items_for(org_a, null) a where a.kind = 'dish_gp_below_target';
+  if n <> 0 then raise exception 'RECIPE COSTING TEST FAILED: R15 team member sees % items', n; end if;
+  passed := passed + 1;
+
+  -- R16 The Dish costing report's downloads are logged for stock managers only
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  perform public.log_export(org_a, 'dish_costing', jsonb_build_object('format', 'csv', 'rows', 2, 'location_id', loc));
+  reset role;
+  select count(*) into n from public.audit_logs
+  where organisation_id = org_a and entity_type = 'export' and changes ->> 'kind' = 'dish_costing' and actor_id = um;
+  perform set_config('request.jwt.claims', c_t, true);
+  set local role authenticated;
+  ok := false;
+  begin perform public.log_export(org_a, 'dish_costing', '{}'::jsonb); exception when sqlstate '42501' then ok := true; end;
+  reset role;
+  if n <> 1 or not ok then raise exception 'RECIPE COSTING TEST FAILED: R16 logged % / team member refused %', n, ok; end if;
+  passed := passed + 1;
+
+  raise exception 'RECIPE COSTING TESTS PASSED (%/16)', passed;
 end
 $t$;

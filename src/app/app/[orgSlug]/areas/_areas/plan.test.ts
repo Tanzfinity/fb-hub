@@ -26,6 +26,7 @@ describe("navAreaOf: Action Centre kinds on area dashboards (owner, 11/12/2026)"
     ["allergen_unapproved", "fnb"],
     ["stock_low", "fnb"],
     ["stocktake_open", "fnb"],
+    ["dish_gp_below_target", "fnb"],
     ["event_numbers_due", "fnb"],
     ["prep_open", "fnb"],
     ["refusal_review", "fnb"],

@@ -18,6 +18,7 @@ const AREA_OF_KIND: Record<string, NeedsYouKey> = {
   stock_low: "fnb",
   stocktake_approval: "fnb",
   stocktake_open: "fnb",
+  dish_gp_below_target: "fnb",
   prep_open: "fnb",
   refusal_review: "fnb",
   event_numbers_due: "events",

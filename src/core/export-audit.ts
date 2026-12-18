@@ -20,7 +20,8 @@ export type ExportKind =
   | "labour_budget"
   | "haccp"
   | "refusals"
-  | "spa";
+  | "spa"
+  | "dish_costing";
 
 /**
  * Records a download in the audit log: who, what, which week or period and
