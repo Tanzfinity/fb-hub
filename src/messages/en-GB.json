@@ -8767,6 +8767,77 @@
       "of": "of {total} items",
       "none": "Nothing is low or out",
       "link": "Show low and out items"
+    },
+    "costing": {
+      "title": "Recipe costing",
+      "description": "Expected gross profit for each dish at a site, worked out from current stock prices.",
+      "footer": "Expected figures from current stock prices, not from sales.",
+      "quickLink": "Recipe costing",
+      "site": "Site",
+      "sortLabel": "Sort by",
+      "sort": {
+        "gp": "GP",
+        "cost": "Cost",
+        "price": "Price",
+        "name": "Name"
+      },
+      "dishes": "Dishes",
+      "subRecipes": "Sub-recipes",
+      "columns": {
+        "dish": "Dish",
+        "cost": "Cost a portion",
+        "price": "Price incl. VAT",
+        "gp": "GP",
+        "target": "Target",
+        "foodCost": "Food cost",
+        "status": "Status"
+      },
+      "status": {
+        "incomplete": "No price at this site",
+        "noPrice": "Price not set",
+        "below": "Below target",
+        "ok": "On target"
+      },
+      "costUp": "Cost up {pct} since the price was set",
+      "costDown": "Cost down {pct} since the price was set",
+      "empty": "No dishes costed yet. Open a dish in Allergens and add what goes into it.",
+      "openDish": "Open {name}",
+      "section": {
+        "title": "Costing",
+        "intro": "What goes into this recipe and what it costs from current stock prices. Costing does not change the allergen record.",
+        "lines": "What goes in",
+        "addItem": "Add a stock item",
+        "addSub": "Add a sub-recipe",
+        "item": "Stock item",
+        "subRecipe": "Sub-recipe",
+        "amount": "Amount",
+        "unit": "Unit",
+        "note": "Note (optional)",
+        "remove": "Remove line {n}",
+        "choose": "Choose…",
+        "yield": "Portions this makes",
+        "target": "Target GP %",
+        "save": "Save costing",
+        "noItems": "No stock items at this site yet. Add them in Stock first.",
+        "noLines": "Nothing added yet.",
+        "lineCost": "Line cost",
+        "notCosted": "Not costed yet.",
+        "results": "By site",
+        "price": "Price incl. VAT (£)",
+        "vat": "VAT",
+        "vatRate": "{rate}%",
+        "savePrice": "Save price",
+        "priceHint": "Leave the price empty to remove it.",
+        "costPerPortion": "Cost a portion",
+        "linesAt": "Lines priced at {site}"
+      },
+      "saved": "Costing saved",
+      "priceSaved": "Price saved",
+      "priceRemoved": "Price removed",
+      "errors": {
+        "modules": "Recipe costing needs both the Stock and Allergens modules.",
+        "invalid": "Something in the costing is not valid. Check the stock items, units and site."
+      }
     }
   },
   "events": {

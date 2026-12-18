@@ -231,6 +231,53 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
+      /** Recipe costing: portions made and target GP per Allergens recipe (written only by rc_save_costing). */
+      rc_costings: {
+        Row: {
+          recipe_id: string;
+          organisation_id: string;
+          yield_portions: number;
+          target_gp_pct: number;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      /** Recipe costing: what goes into a costed recipe (written only by rc_save_costing). */
+      rc_lines: {
+        Row: {
+          id: string;
+          organisation_id: string;
+          recipe_id: string;
+          st_item_id: string | null;
+          sub_recipe_id: string | null;
+          quantity: number;
+          unit: string;
+          note: string | null;
+          sort_order: number;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      /** Recipe costing: selling price per site including VAT (written only by rc_save_price). */
+      rc_prices: {
+        Row: {
+          recipe_id: string;
+          location_id: string;
+          organisation_id: string;
+          price_pence: number;
+          vat_rate: number;
+          cost_at_set: number | null;
+          set_at: string;
+          set_by: string | null;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       /** First 90 days: a new starter's buddy (written only by ns_set_buddy). */
       ns_plans: {
         Row: {
@@ -1804,6 +1851,62 @@ export type Database = {
           last_drill_on: string | null;
           last_notice_on: string | null;
           last_notice_reason: string | null;
+        }[];
+      };
+      rc_save_costing: {
+        Args: {
+          p_org: string;
+          p_recipe: string;
+          p_yield: number;
+          p_target: number;
+          p_lines: Json;
+        };
+        Returns: undefined;
+      };
+      rc_save_price: {
+        Args: {
+          p_org: string;
+          p_recipe: string;
+          p_location: string;
+          p_price_pence: number | null;
+          p_vat: number;
+        };
+        Returns: undefined;
+      };
+      rc_costing: {
+        Args: { p_org: string; p_location: string };
+        Returns: {
+          recipe_id: string;
+          name: string;
+          category: string | null;
+          is_sub_recipe: boolean;
+          cost_pence: number | null;
+          complete: boolean;
+          unmatched: number;
+          price_pence: number | null;
+          vat_rate: number | null;
+          gp_pct: number | null;
+          food_cost_pct: number | null;
+          target_gp_pct: number;
+          below_target: boolean;
+          cost_moved_pct: number | null;
+        }[];
+      };
+      rc_dish_lines: {
+        Args: { p_org: string; p_recipe: string; p_location: string };
+        Returns: {
+          line_id: string;
+          st_item_id: string | null;
+          sub_recipe_id: string | null;
+          label: string;
+          quantity: number;
+          unit: string;
+          note: string | null;
+          item_unit: string | null;
+          unit_cost_pence: number | null;
+          line_cost_pence: number | null;
+          matched: boolean;
+          sort_order: number;
         }[];
       };
       ns_record_checkin: {
