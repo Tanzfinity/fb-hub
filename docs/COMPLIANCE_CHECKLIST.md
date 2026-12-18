@@ -349,3 +349,9 @@ Built on the local harness only; the migrations are not yet on the live database
 - [ ] Decide how long the shift notice record is kept (it may be needed for claims about short-notice payments once the rules start) and add it to the retention schedule. [A]
 - [x] The product does not decide anything about a person from this page; the manager decides. The page says so. [V]
 
+## 27. Sickness cost (18/12/2026)
+
+- [x] The report is built from sickness records (health data) but shows only totals per month and site: no names, no reasons. It needs HR & Pay, `pay.manage` and two-step sign-in, and covers only sites the person can access; other businesses cannot see it. Evidence: `sickness_cost_test.sql` C7, C8, C10; DPIA draft `docs/DPIA_SICKNESS.md` §2. [V]
+- [x] SSP figures are estimates from the same rules as the payroll export; the page says it is not payroll and does not pay anyone. [V]
+- [ ] At a site with very few staff a monthly total can point to one person; the customer's DPIA should cover who is given `pay.manage`. [A]
+

@@ -17,6 +17,7 @@ Evidence tags: **[V]** verified in code or tests, **[S]** from a cited source, *
 | The leave type's name (for example "Statutory sick leave", "Maternity leave") on the rota, day, range and print views and the leave window | Rota screens | Same people as above (M5). **[V]** `src/modules/rota/leave-label.test.ts` |
 | Absence report (counts and dates of sickness and unauthorised absence; no score, no Bradford factor) | `absence_report` | Rota managers for people they manage, never themselves. **[V]** LC15 |
 | Sick days, SSP days and an SSP estimate in pounds | Payroll export and CSV | `pay.manage` with an `aal2` (two-factor) session only. **[V]** LC14 |
+| Sickness cost: per month and site, people off sick, sick days, SSP estimate and the cost of covering their shifts (totals, no names) | `sickness_cost()`, Staff → Pay → Sickness cost | `pay.manage` with an `aal2` session, sites they can access only. **[V]** `sickness_cost_test.sql` C7–C10 |
 | Notifications that a person reported sick | `notifications` | Managers who can manage them; titles say "leave", not the type. **[V]** Stream L/C tests |
 
 **Not collected:** reasons, symptoms, diagnoses, fit notes, documents or free-text notes on a sick report. `report_sick` takes no reason or note, and `set_sick_return` changes only the last day. **[V]** SECURITY.md (sick reports), LC9–LC10.

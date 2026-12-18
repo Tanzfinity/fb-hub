@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Sickness cost (18/12/2026, owner approved, roadmap idea-03)
+
+- **Sickness cost page** (Staff → Pay → Sickness cost, `/staff/pay/sickness`; needs HR & Pay and Rota, `pay.manage` and two-step sign-in): for a period of up to a year (default: this month and the five before), per month and site, how many people were off sick, sick days, Statutory Sick Pay days and an SSP estimate, and the cost of covering their shifts. Totals for the period, and warnings where SSP or cover cannot be costed (no pay rate) and where shifts were still with the sick person.
+- **SSP** uses the same rules as the payroll export (`private.ssp_estimate()`: linked periods, waiting days, the 28-week limit and dated rates). A person's SSP goes to the site where they had most of their shifts on sick days, otherwise their main site.
+- **Cover** is a published shift on a sick day that was moved from the sick person to someone else (found in the rota history), costed at the new person's rate with unpaid breaks taken off. A shift moved before the sickness was recorded still counts if it falls on a sick day.
+- Shows totals only: no names, no reasons. Estimates, not payroll; the page says so.
+- Database: migration `20261218170000_sickness_cost` (`sickness_cost()`, security definer; `jit` is off for the function because Postgres spent over a second compiling this query). Suite `sickness_cost_test.sql` 10/10 on the local harness (whole local run 99/99). Not yet applied to the live database. Browser check (before the live apply): the page and the Pay page link at 360 px and 1440 px, light and dark, 0 axe violations, no sideways scrolling.
+
 ## Shift notice tracker (18/12/2026, owner approved, roadmap idea-02)
 
 - **Every time someone is told about a shift is recorded** with the notice they had: a new shift published for them, a changed start or finish time, a shift given to someone else ("removed" for one person, "added" for the other) and a published shift taken off the rota. Recording happens when the rota is published, so edits nobody was told about are not counted, and swaps or open shifts the person picked up are not counted either. Notice is measured to the earlier of the old and new start. The record cannot be changed by anyone (`rota_change_notices`, written only by triggers; `publish_rota` is unchanged).

@@ -2870,6 +2870,14 @@ export type Database = {
         Args: { p_organisation_id: string; p_location_id: string | null; p_weeks?: number };
         Returns: { membership_id: string; weeks_with_shifts: number; total_hours: number; average_weekly_hours: number }[];
       };
+      sickness_cost: {
+        Args: { p_org: string; p_from: string; p_to: string };
+        Returns: {
+          month_start: string; location_id: string | null; people: number; sick_days: number;
+          ssp_days: number; ssp_pence: number; ssp_unknown: number; covered_shifts: number;
+          cover_minutes: number; cover_pence: number; cover_uncosted: number; uncovered_shifts: number;
+        }[];
+      };
       integration_write_sales: { Args: { p_run: string; p_rows: Json }; Returns: number };
       search_workspace: {
         Args: { p_org: string; p_q: string };

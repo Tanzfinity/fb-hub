@@ -60,6 +60,13 @@ export default async function PayPage({
         eyebrow={t("payPage.eyebrow")}
         title={t("payPage.title")}
         description={t("payPage.description")}
+        actions={
+          ws.enabledModules.has("rota") ? (
+            <Button asChild variant="secondary" size="sm">
+              <Link href={`${self}/sickness`}>{t("sickness.link")}</Link>
+            </Button>
+          ) : null
+        }
       />
       <WorkforceTabs ws={ws} />
     </>
