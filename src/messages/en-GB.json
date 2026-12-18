@@ -2953,7 +2953,7 @@
     },
     "labour": {
       "title": "Labour against budget and sales",
-      "hint": "Published rota hours and clocked hours against your weekly budgets and forecast covers and sales.",
+      "hint": "Published rota hours and clocked hours against your weekly budgets, and against takings where they are in (otherwise forecast covers and sales).",
       "planned": "Rota hours",
       "ofBudget": "Budget {budget} h · {pct} of budget",
       "noBudget": "No budget set",
@@ -2967,7 +2967,7 @@
       "actualCovers": "{n} covers served",
       "forecastSales": "{sales} forecast over {days, plural, one {# day} other {# days}}",
       "noForecast": "No sales forecast",
-      "coversPerHour": "Forecast covers per labour hour",
+      "coversPerHour": "Covers per labour hour",
       "forecastCovers": "{n} covers forecast",
       "cost": "Labour cost",
       "costNote": "Clocked time at current pay rates",
@@ -2980,7 +2980,7 @@
       "costTooLong": "Labour cost is shown for periods of up to 93 days. Choose a shorter period to see it.",
       "perHourWorked": "Per-hour figures use clocked hours.",
       "perHourPlanned": "Per-hour figures use rota hours, as no clocked time is visible.",
-      "visibility": "Budgets and forecasts show only for properties where you manage the rota. Sales figures are forecasts entered on the rota, not till takings."
+      "visibility": "Budgets and forecasts show only for properties where you manage the rota. Sales figures are takings where they are in (people who manage takings), otherwise forecasts entered on the rota."
     },
     "foodSafety": {
       "title": "Food safety summary",
