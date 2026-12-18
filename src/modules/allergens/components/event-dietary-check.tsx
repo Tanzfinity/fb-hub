@@ -117,7 +117,7 @@ export async function EventDietaryCheck({
                           allergens: words(allergens),
                         })}
                       </p>
-                      <CheckResults result={result} ticked={words(allergens)} level="h4" />
+                      <CheckResults result={result} ticked={words(allergens)} level="h4" forLine />
                     </>
                   ) : (
                     <p className="text-muted-foreground text-sm">{t("eventCheck.noAllergens")}</p>

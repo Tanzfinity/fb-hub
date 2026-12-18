@@ -14,7 +14,10 @@ export async function CheckResults({
   result,
   ticked,
   level = "h2",
+  forLine = false,
 }: {
+  /** On an event sheet: the allergens come from a dietary line, not from ticks. */
+  forLine?: boolean;
   result: CheckResult;
   /** The ticked allergens as words ("gluten or milk"). */
   ticked: string;
@@ -42,7 +45,7 @@ export async function CheckResults({
       <GroupBox
         level={level}
         title={t("allergyCheck.containsTitle")}
-        hint={t("allergyCheck.containsHint")}
+        hint={t(forLine ? "eventCheck.containsHint" : "allergyCheck.containsHint")}
         tone="danger"
         count={result.contains.length}
       >
@@ -56,7 +59,7 @@ export async function CheckResults({
       <GroupBox
         level={level}
         title={t("allergyCheck.mayTitle")}
-        hint={t("allergyCheck.mayHint")}
+        hint={t(forLine ? "eventCheck.mayHint" : "allergyCheck.mayHint")}
         tone="warning"
         count={result.mayContain.length}
       >
@@ -86,7 +89,7 @@ export async function CheckResults({
       <GroupBox
         level={level}
         title={t("allergyCheck.noneTitle")}
-        hint={t("allergyCheck.noneHint")}
+        hint={t(forLine ? "eventCheck.noneHint" : "allergyCheck.noneHint")}
         tone="neutral"
         count={result.noneRecorded.length}
       >

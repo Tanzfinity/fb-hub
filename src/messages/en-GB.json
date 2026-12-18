@@ -5736,7 +5736,10 @@
       "noDietary": "This sheet has no dietary needs.",
       "noAllergens": "No allergens ticked on this line: check it with the kitchen.",
       "line": "{label} · {guests, plural, one {# guest} other {# guests}} · {requirement}",
-      "unknownMenu": "That menu is no longer available. Choose another."
+      "unknownMenu": "That menu is no longer available. Choose another.",
+      "containsHint": "These dishes contain an allergen on this line.",
+      "mayHint": "These dishes may contain an allergen on this line.",
+      "noneHint": "Nothing on this line is recorded in the approved information for these dishes. Still check with the kitchen."
     },
     "allergyCheck": {
       "title": "Allergy check",

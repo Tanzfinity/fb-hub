@@ -7,6 +7,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - On an issued function sheet, people who also use the Allergens module see **"Check the dietary list against a menu"**. They pick one of the business's staff menus (Allergens → Menus) and, for each dietary line with allergens ticked, see the menu's dishes grouped as in the Allergy check: contains (with the part of the dish), may contain, not confirmed (ask the kitchen) and nothing recorded (with who approved it and when). Never "safe" or "free from".
 - Lines with no allergen ticked say to check them with the kitchen. The chosen menu is only in the page address (`allergenMenu`); nothing about guests is stored. The section is not printed.
 - The Allergy check's result list moved into a shared component (`src/modules/allergens/components/check-results.tsx`) so both use the same wording; the Allergy check page looks and works as before. New logic `src/modules/allergens/dietary-check.ts` with tests.
+- On the sheet, the group explanations say "on this line" instead of "you ticked" (the allergens come from the dietary line).
 - No database change.
 
 ## Approvals: bulk approve (18/12/2026, owner approved)
