@@ -59,6 +59,7 @@ const AREA_OF_KIND: Record<string, NeedsYouKey> = {
   audit_due: "safety",
   reg_assessment: "safety",
   reg_licence_due: "safety",
+  mlaw_drill_due: "safety",
   room_not_ready: "rooms",
   room_out_of_order: "rooms",
   lost_item_due: "rooms",

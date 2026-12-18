@@ -38,6 +38,7 @@ describe("navAreaOf: Action Centre kinds on area dashboards (owner, 11/12/2026)"
     ["audit_due", "safety"],
     ["reg_assessment", "safety"],
     ["reg_licence_due", "safety"],
+    ["mlaw_drill_due", "safety"],
     ["maintenance_overdue", "maintenance"],
     ["briefing_unread", "briefing"],
     ["room_not_ready", "rooms"],

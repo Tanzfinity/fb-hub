@@ -50,6 +50,7 @@ describe("itemsForArea", () => {
       row("leave_pending"),
       row("allergen_unapproved"),
       row("reg_licence_due"),
+      row("mlaw_drill_due"),
       row("task_overdue"),
       row("briefing_unread"),
       row("event_sheet_unissued"),
@@ -57,6 +58,7 @@ describe("itemsForArea", () => {
     expect(itemsForArea(rows, "safety", NOW).map((i) => i.title)).toEqual([
       "maintenance_urgent title",
       "reg_licence_due title",
+      "mlaw_drill_due title",
     ]);
     expect(itemsForArea(rows, "events", NOW).map((i) => i.title)).toEqual([
       "event_sheet_unissued title",
