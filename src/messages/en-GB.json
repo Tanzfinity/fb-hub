@@ -2872,7 +2872,8 @@
       "corrective-actions": "What went wrong and how it was fixed.",
       "leave-sickness": "Holiday taken, sickness and unauthorised absence.",
       "labour-budget": "Hours and cost against the budget.",
-      "haccp-suppliers": "HACCP plans, critical control point monitoring and supplier approval."
+      "haccp-suppliers": "HACCP plans, critical control point monitoring and supplier approval.",
+      "dish-costing": "Expected cost, price and GP for each dish, by site."
     },
     "usesPeriod": "Uses the period",
     "usesNow": "As it stands today"
@@ -10837,7 +10838,8 @@
       "corrective-actions": "Corrective actions",
       "leave-sickness": "Leave and sickness",
       "labour-budget": "Labour against budget",
-      "haccp-suppliers": "HACCP and suppliers"
+      "haccp-suppliers": "HACCP and suppliers",
+      "dish-costing": "Recipe costing"
     },
     "timesheets": {
       "title": "Timesheets report",
@@ -11902,6 +11904,40 @@
         "unapprovedTerm": "Not approved",
         "unapproved": "The supplier was not assessed, was suspended, or had an expired document when the delivery was recorded."
       }
+    },
+    "dish-costing": {
+      "title": "Recipe costing report",
+      "about": "Every costed dish at the sites covered, with its expected cost a portion from current stock prices, its selling price including VAT and its expected gross profit (GP) against the target. These are expected figures, not figures from sales. Dishes below target, and dishes that cannot be costed at a site, are in red.",
+      "heading": "Dishes",
+      "empty": "No dishes costed yet.",
+      "col": {
+        "dish": "Dish",
+        "cost": "Cost a portion",
+        "price": "Price incl. VAT",
+        "gp": "GP",
+        "target": "Target",
+        "status": "Status"
+      },
+      "status": {
+        "incomplete": "No price at this site",
+        "noPrice": "Price not set",
+        "below": "Below target",
+        "ok": "On target"
+      },
+      "findTotal": "{count, plural, =0 {No dishes costed.} one {# dish costed.} other {# dishes costed.}}",
+      "findBelow": "{count, plural, one {# dish is} other {# dishes are}} below the target GP.",
+      "findIncomplete": "{count, plural, one {# dish has} other {# dishes have}} a stock item with no price at the site, so no GP is shown.",
+      "fig": {
+        "dishes": "Dishes",
+        "below": "Below target",
+        "incomplete": "Not costed at the site"
+      },
+      "g": {
+        "gp": "Price without VAT, less the cost a portion, as a share of the price without VAT.",
+        "cost": "Worked out from the latest stock item prices at the site, including sub-recipes.",
+        "incomplete": "A line uses a stock item that the site does not have, or that has no price yet."
+      },
+      "footnote": "Expected figures from current stock prices, not from sales."
     }
   },
   "areaDashboard": {

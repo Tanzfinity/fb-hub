@@ -105,6 +105,14 @@ export const REPORTS: ReportDef[] = [
     build: async (c) => (await import("./module-detail")).buildSpa(c),
   },
   {
+    key: "dish-costing",
+    group: "operations",
+    exportKind: "dish_costing",
+    usesPeriod: false,
+    allowed: (ws) => mod(ws, "stock") && mod(ws, "allergens") && can(ws, "stock.manage"),
+    build: async (c) => (await import("./costing")).buildDishCosting(c),
+  },
+  {
     key: "events",
     group: "operations",
     exportKind: "events",

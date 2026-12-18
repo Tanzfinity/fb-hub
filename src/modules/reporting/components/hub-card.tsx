@@ -3,6 +3,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   BarChart3,
   BadgeCheck,
+  Calculator,
   BedDouble,
   CalendarDays,
   CalendarOff,
@@ -60,6 +61,7 @@ const ICONS: Record<string, LucideIcon> = {
   spa: Flower2,
   events: PartyPopper,
   stock: Package,
+  "dish-costing": Calculator,
   "temperature-log": Thermometer,
   "delivery-checks": Truck,
   "haccp-suppliers": ShieldCheck,
