@@ -214,21 +214,29 @@ export type Database = {
           accepted_at: string | null;
           accepted_by: string | null;
           created_at: string;
+          department_id: string | null;
           email: string;
           expires_at: string;
+          full_name: string | null;
           id: string;
           invited_by: string | null;
+          job_position_id: string | null;
           location_id: string | null;
           organisation_id: string;
           revoked_at: string | null;
           role_id: string;
+          starts_on: string | null;
         };
         Insert: {
+          department_id?: string | null;
           email: string;
           expires_at?: string;
+          full_name?: string | null;
+          job_position_id?: string | null;
           location_id?: string | null;
           organisation_id: string;
           role_id: string;
+          starts_on?: string | null;
           token_hash: string;
         };
         Update: {
@@ -1959,6 +1967,10 @@ export type Database = {
           p_token_hash: string;
         };
         Returns: string;
+      };
+      invite_import: {
+        Args: { p_org: string; p_rows: Json };
+        Returns: number;
       };
       delete_member: {
         Args: { p_membership: string; p_reason?: string };

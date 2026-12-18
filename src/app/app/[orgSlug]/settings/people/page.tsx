@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { ChevronRight, Clock, ExternalLink, FileText, Users } from "lucide-react";
+import { ChevronRight, Clock, ExternalLink, FileSpreadsheet, FileText, Users } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge, EmptyState } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
@@ -103,6 +103,13 @@ export default async function PeoplePage({ params }: PageProps<"/app/[orgSlug]/s
               locations={(locations ?? []).map((l) => ({ id: l.id, name: l.name }))}
               defaultRoleId={defaultRole?.id}
             />
+            <Link
+              href={`${base}/import`}
+              className="text-primary mt-4 inline-flex items-center gap-1.5 text-sm font-semibold hover:underline"
+            >
+              <FileSpreadsheet className="size-4" aria-hidden />
+              {t("import.open")}
+            </Link>
           </CardContent>
         </Card>
       ) : null}

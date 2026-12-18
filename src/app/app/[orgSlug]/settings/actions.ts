@@ -15,7 +15,15 @@ import { ForbiddenError, isPermissionKey, type PermissionKey } from "@/core/perm
 import { MODULE_KEYS, type ModuleKey } from "@/core/modules";
 import { departmentModulesToSave } from "@/core/department-modules";
 import { isWidgetKey, LISTED_WIDGETS, mergeWidgetSelection } from "@/core/widgets";
-import { getWorkspace, requirePermission, type Workspace } from "@/core/tenancy";
+import {
+  getAssignableRoles,
+  getWorkspace,
+  requirePermission,
+  type Workspace,
+} from "@/core/tenancy";
+import { PEOPLE_IMPORT_MAX_ROWS, parsePeopleRows } from "@/core/people-import";
+import { readSpreadsheet, SpreadsheetError } from "@/lib/spreadsheet";
+import { fetchAll, fetchInChunks } from "@/lib/supabase/fetch-all";
 import { removeHeaderPhotos } from "@/core/header-photos";
 import { positionChanges } from "./people/positions";
 import {
@@ -815,5 +823,135 @@ export async function saveDepartmentModules(_: ActionResult, fd: FormData) {
     });
     if (error) dbError(t, error);
     return { message: t("moduleDepartments.saved", { count: targets.length }) };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Staff import from a spreadsheet
+// ---------------------------------------------------------------------------
+
+/** Reads the uploaded file and matches it against the business's roles, properties and team. */
+async function readPeopleImport(fd: FormData, { ws, supabase, t }: Ctx) {
+  const file = fd.get("file");
+  if (!(file instanceof File)) invalid(t);
+  let cells: string[][];
+  try {
+    cells = await readSpreadsheet(file, PEOPLE_IMPORT_MAX_ROWS);
+  } catch (e) {
+    const code = e instanceof SpreadsheetError ? e.code : "unreadable";
+    throw new ActionError(t(`people.import.file.${code}`));
+  }
+  const orgId = ws.organisation.id;
+  const [roles, locations, departments, positions, memberships, invitations] = await Promise.all([
+    getAssignableRoles(ws),
+    supabase
+      .from("locations")
+      .select("id, name")
+      .eq("organisation_id", orgId)
+      .is("archived_at", null)
+      .order("name"),
+    fetchAll((a, b) =>
+      supabase
+        .from("departments")
+        .select("id, name, location_id")
+        .eq("organisation_id", orgId)
+        .is("archived_at", null)
+        .order("id")
+        .range(a, b),
+    ),
+    supabase
+      .from("job_positions")
+      .select("id, name")
+      .eq("organisation_id", orgId)
+      .is("archived_at", null),
+    fetchAll((a, b) =>
+      supabase
+        .from("memberships")
+        .select("id, user_id")
+        .eq("organisation_id", orgId)
+        .is("deleted_at", null)
+        .order("id")
+        .range(a, b),
+    ),
+    fetchAll((a, b) =>
+      supabase
+        .from("invitations")
+        .select("id, email")
+        .eq("organisation_id", orgId)
+        .is("accepted_at", null)
+        .is("revoked_at", null)
+        .gt("expires_at", new Date().toISOString())
+        .order("id")
+        .range(a, b),
+    ),
+  ]);
+  for (const r of [locations, departments, positions, memberships, invitations]) {
+    if (r.error) dbError(t, r.error);
+  }
+  const { data: profiles, error } = await fetchInChunks(
+    (memberships.data ?? []).map((m) => m.user_id),
+    200,
+    (chunk) => supabase.from("profiles").select("email").in("id", chunk),
+  );
+  if (error) dbError(t, error);
+  return parsePeopleRows(cells, {
+    roles: roles
+      .filter((r) => !r.archived_at)
+      .map((r) => ({ id: r.id, key: r.key, name: r.name, assignable: r.assignable })),
+    locations: locations.data ?? [],
+    // A department belongs to one property; ones without a property cannot be matched.
+    departments: (departments.data ?? []).flatMap((d) =>
+      d.location_id ? [{ id: d.id, name: d.name, locationId: d.location_id }] : [],
+    ),
+    positions: positions.data ?? [],
+    memberEmails: new Set((profiles ?? []).map((p) => (p.email ?? "").toLowerCase())),
+    invitedEmails: new Set((invitations.data ?? []).map((i) => i.email.toLowerCase())),
+  });
+}
+
+/** Shows what an uploaded staff list would do. Nothing is saved. */
+export async function previewPeopleImport(_: ActionResult, fd: FormData) {
+  return run(fd, ["people.manage"], async (ctx) => {
+    const parsed = await readPeopleImport(fd, ctx);
+    return { message: "", data: parsed };
+  });
+}
+
+/**
+ * Sends invitations for every usable row of the file (read again here, never
+ * taken from the browser). All rows are saved together or none are.
+ */
+export async function confirmPeopleImport(_: ActionResult, fd: FormData) {
+  return run(fd, ["people.manage"], async (ctx) => {
+    const { ws, supabase, t } = ctx;
+    const parsed = await readPeopleImport(fd, ctx);
+    if (parsed.problems.length > 0) throw new ActionError(t("people.import.nothingToSend"));
+    const send = parsed.rows.filter((r) => r.status === "ready" || r.status === "invited");
+    if (send.length === 0) throw new ActionError(t("people.import.nothingToSend"));
+    const origin = await siteOrigin();
+    const links: { email: string; name: string | null; link: string }[] = [];
+    const rows = send.map((r) => {
+      const token = randomBytes(32).toString("base64url");
+      links.push({ email: r.email, name: r.fullName, link: `${origin}/invite/${token}` });
+      return {
+        email: r.email,
+        role_id: r.roleId,
+        location_id: r.locationId,
+        department_id: r.departmentId,
+        job_position_id: r.positionId,
+        starts_on: r.startsOn,
+        full_name: r.fullName,
+        token_hash: createHash("sha256").update(token, "utf8").digest("hex"),
+      };
+    });
+    const { error } = await supabase.rpc("invite_import", {
+      p_org: ws.organisation.id,
+      p_rows: rows,
+    });
+    if (error) dbError(t, error);
+    return {
+      message: t("people.import.sent", { count: links.length }),
+      data: { links },
+    };
   });
 }

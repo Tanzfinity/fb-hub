@@ -1127,6 +1127,67 @@
       "colourAuto": "Colour: automatic"
     },
     "people": {
+      "import": {
+        "open": "Import from a spreadsheet",
+        "title": "Import staff from a spreadsheet",
+        "description": "Upload a list of new staff and send each of them an invitation link in one go. Nothing is sent until you check the list and confirm.",
+        "steps": "Use one row per person. Email and Role are required; the other columns are optional. Dates are DD/MM/YYYY. Up to 500 people and 1 MB per file, as .csv or .xlsx.",
+        "template": "Download the template (.csv)",
+        "templateFile": "staff-import-template.csv",
+        "file": {
+          "label": "Spreadsheet",
+          "tooBig": "Choose a file under 1 MB.",
+          "type": "Choose a .csv or .xlsx file.",
+          "unreadable": "That file could not be read. Save it as .csv or .xlsx and try again."
+        },
+        "check": "Check the list",
+        "fileProblems": {
+          "noHeader": "The first row needs column names, including Email and Role. Download the template to see them.",
+          "empty": "There are no people in that file.",
+          "tooMany": "That file has more than 500 people. Split it into smaller files."
+        },
+        "summary": "{ready, plural, one {# new invitation} other {# new invitations}} · {invited, plural, one {# link to send again} other {# links to send again}} · {existing, plural, one {# already in the team} other {# already in the team}} · {problem, plural, one {# row with a problem} other {# rows with problems}}",
+        "problemsNote": "Rows with a problem are left out. Fix them in the file and check it again, or send the rest now.",
+        "previewTitle": "What will happen",
+        "checkedFile": "Checked file: {name}",
+        "columns": {
+          "line": "Row",
+          "person": "Person",
+          "role": "Role",
+          "place": "Property and department",
+          "position": "Job position",
+          "starts": "Starts",
+          "status": "Result"
+        },
+        "status": {
+          "ready": "Invite",
+          "invited": "Send a new link",
+          "existing": "Already in the team",
+          "problem": "Problem"
+        },
+        "issues": {
+          "email": "the email address is missing or not valid",
+          "duplicate": "this email address is in the file more than once",
+          "name": "the name is longer than 120 characters",
+          "role": "the role is missing or not one of your roles",
+          "roleNotAllowed": "you cannot give this role",
+          "property": "the property is not one of your properties",
+          "propertyNeeded": "add a property to give a department or job position",
+          "department": "the department is not at that property",
+          "position": "the job position is not one of your job positions",
+          "date": "the start date is not a DD/MM/YYYY date"
+        },
+        "send": "{count, plural, one {Send # invitation} other {Send # invitations}}",
+        "sent": "{count, plural, one {# invitation created.} other {# invitations created.}}",
+        "nothingToSend": "There is nobody in this file to invite. Check the list again.",
+        "linksTitle": "Invitation links",
+        "linksHelp": "Send each person their own link – by WhatsApp, text or email. Each link only works for that person's email address and expires after 7 days. For security these links are only shown once.",
+        "downloadLinks": "Download the links (.csv)",
+        "linksFile": "invitation-links.csv",
+        "back": "Back to People",
+        "another": "Import another file",
+        "noName": "No name given"
+      },
       "inviteTitle": "Invite someone",
       "inviteDescription": "Create a secure invitation link and send it however suits you — WhatsApp, text or email. It only works for the email address you enter and expires after 7 days.",
       "email": "Their email address",

@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Staff import from a spreadsheet (18/12/2026, owner approved)
+
+- **Import from a spreadsheet** (Settings → People → "Import from a spreadsheet", `/settings/people/import`, needs `people.manage`): upload a .csv or .xlsx (first sheet) with First name, Last name, Email, Role, Property, Department, Job position and Start date (DD/MM/YYYY). Email and Role are required. Up to 500 people and 1 MB. A template can be downloaded.
+- **Check before sending:** every row shows Invite, Send a new link (already invited), Already in the team or Problem, with each problem explained (email not valid or repeated in the file, role unknown or one you cannot give, property unknown, department not at that property, a department or job position without a property, unknown job position, start date not DD/MM/YYYY, name over 120 characters). Rows with a problem are left out.
+- **Send:** the server reads the file again and creates every invitation in one go (all or nothing). The links are shown once and can be downloaded as a CSV to send by WhatsApp, text or email. When someone accepts, their name (only if they have none), start date, property, department and job position are filled in.
+- The rota import and the staff import now share one spreadsheet reader (`src/lib/spreadsheet.ts`, `src/lib/spreadsheet-parse.ts`); the rota import behaves as before.
+- Database: migration `20261218120000_staff_import` adds `full_name`, `department_id`, `job_position_id` and `starts_on` to `invitations`, a check that the department is a current one at the chosen property and one the inviter may manage, `invite_import(p_org, p_rows)` and a new `accept_invitation()` that applies the details. Suite `staff_import_test.sql` 8/8. Not yet applied to the live database.
+
 ## Staff menus for the Allergy check (18/12/2026, owner approved)
 
 - **Menus** (`/allergens/menus`, a new Allergens tab for people who manage or approve allergens): managers name a list of dishes (Lunch, Room service…) and tick the dishes on it; dishes not yet approved are marked. Menus can be renamed, changed and archived (archiving frees the name).

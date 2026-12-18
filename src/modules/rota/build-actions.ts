@@ -1,6 +1,5 @@
 "use server";
 
-import ExcelJS from "exceljs";
 import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
 import { listTeam } from "@/core/people";
@@ -16,7 +15,8 @@ import { addDays } from "@/core/time";
 import type { createClient } from "@/lib/supabase/server";
 import { candidateContext, managerScope } from "./data";
 import { NEW_PREFIX, onDate, shiftDate, type BoardShift } from "./draft";
-import { IMPORT_MAX_ROWS, parseCsv, parseShiftRows, type ImportProblem } from "./import-parse";
+import { readSpreadsheet, SpreadsheetError } from "@/lib/spreadsheet";
+import { IMPORT_MAX_ROWS, parseShiftRows, type ImportProblem } from "./import-parse";
 import { rankCandidates } from "./planning";
 import { regularForWeek } from "./regular";
 import { plansDepartment } from "./scope";
@@ -396,35 +396,6 @@ export async function proposeFill(
   });
 }
 
-/** Text of a spreadsheet cell: dates as DD/MM/YYYY, times as HH:MM. */
-function cellText(v: ExcelJS.CellValue): string {
-  if (v === null || v === undefined) return "";
-  if (v instanceof Date) {
-    // Round to the nearest minute: Excel's floating-point times can come back as 09:29:59.999.
-    const iso = new Date(Math.round(v.getTime() / 60_000) * 60_000).toISOString();
-    // Excel keeps times of day as dates on 30/12/1899.
-    if (v.getUTCFullYear() < 1901) return iso.slice(11, 16);
-    if (iso.slice(11, 16) !== "00:00")
-      return `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)} ${iso.slice(11, 16)}`;
-    return `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
-  }
-  if (typeof v === "number") {
-    if (v > 0 && v < 1) {
-      const mins = Math.round(v * 24 * 60);
-      return `${String(Math.floor(mins / 60) % 24).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`;
-    }
-    return String(v);
-  }
-  if (typeof v === "object") {
-    if ("result" in v) return cellText(v.result as ExcelJS.CellValue);
-    if ("text" in v) return String(v.text);
-    if ("richText" in v) return v.richText.map((r) => r.text).join("");
-  }
-  return String(v);
-}
-
-const MAX_BYTES = 1024 * 1024;
-
 /**
  * Reads shifts from a CSV or .xlsx file and returns them for preview. Nothing
  * is saved: the manager adds them to the board as unsaved changes and then
@@ -439,29 +410,12 @@ export async function previewImport(_: ActionResult, fd: FormData): Promise<Acti
     });
     const file = fd.get("file");
     if (!parsed.success || !(file instanceof File)) return invalidInput();
-    if (file.size === 0 || file.size > MAX_BYTES) throw new ActionError(t("import.tooBig"));
-    const name = file.name.toLowerCase();
     let rows: string[][];
     try {
-      if (name.endsWith(".xlsx")) {
-        const book = new ExcelJS.Workbook();
-        await book.xlsx.load(await file.arrayBuffer());
-        const sheet = book.worksheets[0];
-        rows = [];
-        sheet?.eachRow({ includeEmpty: false }, (row) => {
-          if (rows.length > IMPORT_MAX_ROWS + 1) return;
-          const cells: string[] = [];
-          row.eachCell({ includeEmpty: true }, (cell, col) => {
-            cells[col - 1] = cellText(cell.value);
-          });
-          rows.push(Array.from(cells, (c) => c ?? ""));
-        });
-      } else if (name.endsWith(".csv")) {
-        rows = parseCsv(await file.text());
-      } else throw new ActionError(t("import.type"));
+      rows = await readSpreadsheet(file, IMPORT_MAX_ROWS);
     } catch (e) {
-      if (e instanceof ActionError) throw e;
-      throw new ActionError(t("import.unreadable"));
+      const code = e instanceof SpreadsheetError ? e.code : "unreadable";
+      throw new ActionError(t(`import.${code}`));
     }
     const { locationId, week } = parsed.data;
     const [team, { data: departments }, inScope] = await Promise.all([
