@@ -11,8 +11,18 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { formatDate, formatLongDate, isoToLondonLocal, londonToday, nowMs } from "@/core/time";
-import { weekBounds } from "@/modules/rota/week";
+import {
+  addDays,
+  formatDate,
+  formatLongDate,
+  isoToLondonLocal,
+  londonLocalToIso,
+  londonToday,
+  nowMs,
+} from "@/core/time";
+import { mondayOf, weekBounds } from "@/modules/rota/week";
+import { myWeek, teamToday } from "@/modules/rota/team-today";
+import { getCurrentProperty } from "@/core/properties";
 import { loadHolidayBalances } from "@/modules/rota/entitlement-data";
 import { HolidayBalanceView } from "@/modules/rota/components/holiday-balance";
 import { offerShift, takeShift, withdrawOffer } from "@/modules/rota/planning-actions";
@@ -46,63 +56,83 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
   const supabase = await createClient();
   const org = ws.organisation.id;
   const today = londonToday();
-  const from = weekBounds(today).startIso;
+  // From this Monday, for the week strip (upcoming shifts are filtered to the future below).
+  const from = weekBounds(mondayOf(today)).startIso;
+  const seeTeam = can(ws, "rota.view");
   const slug = ws.organisation.slug;
 
   const timeOn = ws.enabledModules.has("time_attendance") && can(ws, "time.clock");
-  const [shifts, claims, locations, swaps, balances, team, myTime, removed] = await Promise.all([
-    supabase
-      .from("shifts")
-      .select(
-        "id, location_id, membership_id, starts_at, ends_at, break_minutes, role_label, notes, is_training, changed_since_publish, published_version, previous_version, published_at",
-      )
-      .eq("organisation_id", org)
-      .or(mineOrAnnouncedMine(ws.membershipId))
-      .eq("status", "published")
-      .gte("ends_at", from)
-      .order("starts_at")
-      .limit(60),
-    supabase
-      .from("shift_claims")
-      .select("id, status, shift_id, created_at")
-      .eq("organisation_id", org)
-      .eq("membership_id", ws.membershipId)
-      .order("created_at", { ascending: false })
-      .limit(10),
-    supabase.from("locations").select("id, name").eq("organisation_id", org),
-    supabase
-      .from("shift_swaps")
-      .select(
-        "id, shift_id, from_membership_id, to_membership_id, taker_membership_id, return_shift_id, status, note, created_at",
-      )
-      .eq("organisation_id", org)
-      .in("status", ["offered", "accepted"])
-      .order("created_at", { ascending: false })
-      .limit(30),
-    loadHolidayBalances(supabase, org, [ws.membershipId], today).catch(() => new Map()),
-    listTeam(ws),
-    timeOn
-      ? supabase
-          .from("time_entries")
-          .select(
-            "id, membership_id, shift_id, clock_in_at, clock_out_at, break_minutes_override, in_outside, out_outside, in_distance_m, status",
-          )
-          .eq("organisation_id", org)
-          .eq("membership_id", ws.membershipId)
-          .gte("clock_in_at", new Date(nowMs() - 14 * 864e5).toISOString())
-          .order("clock_in_at", { ascending: false })
-      : Promise.resolve({ data: [] as never[] }),
-    // Shifts of mine removed at a publication (RLS: only announced removals of my own shifts).
-    supabase
-      .from("shift_history")
-      .select("id, before, shift_starts_at, announced_at")
-      .eq("organisation_id", org)
-      .eq("action", "cancelled")
-      .not("announced_at", "is", null)
-      .gte("shift_starts_at", new Date(nowMs() - 864e5).toISOString())
-      .order("announced_at", { ascending: false })
-      .limit(10),
-  ]);
+  const [shifts, claims, locations, swaps, balances, team, myTime, removed, property, teamShifts] =
+    await Promise.all([
+      supabase
+        .from("shifts")
+        .select(
+          "id, location_id, membership_id, starts_at, ends_at, break_minutes, role_label, notes, is_training, changed_since_publish, published_version, previous_version, published_at",
+        )
+        .eq("organisation_id", org)
+        .or(mineOrAnnouncedMine(ws.membershipId))
+        .eq("status", "published")
+        .gte("ends_at", from)
+        .order("starts_at")
+        .limit(60),
+      supabase
+        .from("shift_claims")
+        .select("id, status, shift_id, created_at")
+        .eq("organisation_id", org)
+        .eq("membership_id", ws.membershipId)
+        .order("created_at", { ascending: false })
+        .limit(10),
+      supabase.from("locations").select("id, name").eq("organisation_id", org),
+      supabase
+        .from("shift_swaps")
+        .select(
+          "id, shift_id, from_membership_id, to_membership_id, taker_membership_id, return_shift_id, status, note, created_at",
+        )
+        .eq("organisation_id", org)
+        .in("status", ["offered", "accepted"])
+        .order("created_at", { ascending: false })
+        .limit(30),
+      loadHolidayBalances(supabase, org, [ws.membershipId], today).catch(() => new Map()),
+      listTeam(ws),
+      timeOn
+        ? supabase
+            .from("time_entries")
+            .select(
+              "id, membership_id, shift_id, clock_in_at, clock_out_at, break_minutes_override, in_outside, out_outside, in_distance_m, status",
+            )
+            .eq("organisation_id", org)
+            .eq("membership_id", ws.membershipId)
+            .gte("clock_in_at", new Date(nowMs() - 14 * 864e5).toISOString())
+            .order("clock_in_at", { ascending: false })
+        : Promise.resolve({ data: [] as never[] }),
+      // Shifts of mine removed at a publication (RLS: only announced removals of my own shifts).
+      supabase
+        .from("shift_history")
+        .select("id, before, shift_starts_at, announced_at")
+        .eq("organisation_id", org)
+        .eq("action", "cancelled")
+        .not("announced_at", "is", null)
+        .gte("shift_starts_at", new Date(nowMs() - 864e5).toISOString())
+        .order("announced_at", { ascending: false })
+        .limit(10),
+      getCurrentProperty(ws),
+      // Who's on today (board ST2): the published rota where they work (RLS: rota.view). A day
+      // either side, since an unannounced change can move a shift; teamToday() keeps today's.
+      seeTeam
+        ? supabase
+            .from("shifts")
+            .select(
+              "id, location_id, department_id, membership_id, starts_at, ends_at, role_label, changed_since_publish, published_version",
+            )
+            .eq("organisation_id", org)
+            .eq("status", "published")
+            .lt("starts_at", londonLocalToIso(`${addDays(today, 2)}T00:00`)!)
+            .gt("ends_at", londonLocalToIso(`${addDays(today, -1)}T00:00`)!)
+            .order("starts_at")
+            .order("id")
+            .limit(300)
+        : Promise.resolve({ data: [] as never[], error: null }),
+    ]);
   const timeIds = (myTime.data ?? []).map((e) => e.id);
   const { data: myBreaks } = timeIds.length
     ? await supabase
@@ -159,6 +189,12 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
       new Date(s.published_at).getTime() > nowMs() - 14 * 864e5,
   );
   const dow = (d: string) => ((new Date(`${d}T12:00:00Z`).getUTCDay() + 6) % 7) + 1;
+  const week = myWeek(announced, today);
+  const onToday = teamToday((teamShifts.data ?? []).map(asAnnounced), {
+    today,
+    me: ws.membershipId,
+    locationId: property.current?.id ?? null,
+  });
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
@@ -211,6 +247,71 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
                 );
               })}
             </ul>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      <Card>
+        <CardHeader
+          action={
+            <span className="text-muted-foreground text-sm tabular-nums">
+              {t("me.weekHours", { hours: week.hours })}
+            </span>
+          }
+        >
+          <CardTitle>{t("me.weekTitle")}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ol className="grid grid-cols-7 gap-1">
+            {week.days.map((d) => (
+              <li
+                key={d.date}
+                aria-current={d.isToday ? "date" : undefined}
+                className={`flex min-h-16 flex-col items-center gap-0.5 rounded-xl px-0.5 py-1.5 text-center ${
+                  d.isToday ? "bg-primary text-primary-foreground" : "bg-surface-muted"
+                }`}
+              >
+                <span className="text-xs font-semibold">{tw(String(dow(d.date)))}</span>
+                <span className="text-sm font-bold tabular-nums">{d.date.slice(8, 10)}</span>
+                <span className="text-[11px] leading-tight tabular-nums">
+                  {d.shifts.length ? hhmm(d.shifts[0].starts_at) : t("me.dayOff")}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </CardContent>
+      </Card>
+
+      {seeTeam ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("me.teamTitle")}</CardTitle>
+            <CardDescription>{t("me.teamHint")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {teamShifts.error ? (
+              <p className="text-muted-foreground text-sm">{t("me.teamFailed")}</p>
+            ) : onToday.filter((r) => !r.isMe).length === 0 ? (
+              <p className="text-muted-foreground text-sm">{t("me.teamNone")}</p>
+            ) : (
+              <ul className="divide-border flex flex-col divide-y">
+                {onToday.map((r) => (
+                  <li key={r.id} className="flex flex-wrap items-baseline gap-x-3 py-2">
+                    <span className="min-w-0 flex-1 font-semibold">
+                      {r.isMe ? t("me.you") : (who.get(r.membership_id ?? "") ?? t("someone"))}
+                      {r.role_label ? (
+                        <span className="text-muted-foreground ml-2 text-sm font-normal">
+                          {r.role_label}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="text-sm tabular-nums">
+                      {hhmm(r.starts_at)}–{hhmm(r.ends_at)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </CardContent>
         </Card>
       ) : null}

@@ -1,3 +1,5 @@
+import { isoToLondonLocal, londonLocalToIso } from "@/core/time";
+
 /**
  * Pure summaries for the staff home's cards (tested without a database).
  */
@@ -63,4 +65,82 @@ export function proceduresForPerson(
       locs.length === 0 || who.allLocations || locs.some((l) => who.locationIds.includes(l));
     return roleOk && locOk;
   });
+}
+
+type ShiftTimes = { starts_at: string; ends_at: string };
+
+/**
+ * Today's shifts for the phone Today: still to finish and starting today (London), or started
+ * earlier and still going. With none today, the next one. Pass the person's own announced shifts.
+ */
+export function todayShifts<T extends ShiftTimes>(
+  shifts: T[],
+  now: string,
+  today: string,
+): { today: T[]; next: T | null } {
+  const live = [...shifts]
+    .filter((s) => s.ends_at > now)
+    .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+  const todays = live.filter(
+    (s) => s.starts_at <= now || isoToLondonLocal(s.starts_at).slice(0, 10) === today,
+  );
+  return { today: todays, next: todays.length ? null : (live[0] ?? null) };
+}
+
+export type ChecklistDue = {
+  template_id: string;
+  template_name: string;
+  location_id: string;
+  due_time: string | null;
+  run_id: string | null;
+  run_status: string | null;
+  is_overdue: boolean;
+};
+export type TaskDue = { id: string; title: string; due_at: string | null };
+export type ToDoItem = {
+  key: string;
+  kind: "checklist" | "task";
+  title: string;
+  /** When it is due (UTC), or null. */
+  dueAt: string | null;
+  overdue: boolean;
+  started: boolean;
+  checklist?: ChecklistDue;
+  taskId?: string;
+};
+
+/**
+ * "To do now": today's unfinished checklists at the property they are working at and their open
+ * tasks, soonest due first, undated last (checklists before tasks).
+ */
+export function toDoNow(
+  checklists: ChecklistDue[],
+  tasks: TaskDue[],
+  opts: { now: string; today: string; locationId: string | null },
+): ToDoItem[] {
+  const fromChecks: ToDoItem[] = checklists
+    .filter((c) => c.run_status !== "completed")
+    .filter((c) => !opts.locationId || c.location_id === opts.locationId)
+    .map((c) => ({
+      key: `checklist:${c.template_id}:${c.location_id}`,
+      kind: "checklist",
+      title: c.template_name,
+      dueAt: c.due_time ? londonLocalToIso(`${opts.today}T${c.due_time.slice(0, 5)}`) : null,
+      overdue: c.is_overdue,
+      started: Boolean(c.run_id),
+      checklist: c,
+    }));
+  const fromTasks: ToDoItem[] = tasks.map((k) => ({
+    key: `task:${k.id}`,
+    kind: "task",
+    title: k.title,
+    dueAt: k.due_at ? new Date(k.due_at).toISOString() : null,
+    overdue: Boolean(k.due_at && new Date(k.due_at).toISOString() < opts.now),
+    started: false,
+    taskId: k.id,
+  }));
+  const rank = (i: ToDoItem) => (i.dueAt ? 0 : i.kind === "checklist" ? 1 : 2);
+  return [...fromChecks, ...fromTasks].sort(
+    (a, b) => rank(a) - rank(b) || (a.dueAt ?? "").localeCompare(b.dueAt ?? ""),
+  );
 }

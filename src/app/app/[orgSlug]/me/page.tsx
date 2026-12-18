@@ -1,6 +1,17 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { IdCard, ShieldCheck } from "lucide-react";
+import {
+  BookOpen,
+  CalendarClock,
+  CalendarDays,
+  CircleHelp,
+  IdCard,
+  LayoutGrid,
+  Megaphone,
+  ShieldCheck,
+  SquareCheckBig,
+  TriangleAlert,
+} from "lucide-react";
 import { ListRow, ListRows } from "@/components/ui/list-row";
 import { buildNavItems } from "@/components/app-shell/nav-items";
 import { NavRow } from "@/components/app-shell/more-menu";
@@ -20,6 +31,7 @@ import { NOTIFICATION_AREAS } from "@/core/notification-settings";
 import { PushToggle } from "@/components/push/push-toggle";
 import { LegalLinksCard } from "@/components/legal/legal-links-card";
 import { getWorkspace } from "@/core/tenancy";
+import type { ModuleKey } from "@/core/modules";
 import { getCurrentProperty } from "@/core/properties";
 import { formatLongDate } from "@/core/time";
 import { MyRecord } from "./my-record";
@@ -94,6 +106,35 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
     ),
   ].filter(Boolean);
 
+  // Staff phone app (board ST4, 18/12/2026): the pages without a tab of their own, first.
+  const base = `/app/${ws.organisation.slug}`;
+  const on = (m: ModuleKey) => ws.enabledModules.has(m);
+  const shortcuts =
+    ws.workspaceLevel === "staff"
+      ? [
+          on("rota")
+            ? { href: `${base}/requests`, icon: CalendarClock, title: t("links.requests") }
+            : null,
+          on("rota")
+            ? { href: `${base}/rota/me`, icon: CalendarDays, title: t("links.hours") }
+            : null,
+          on("tasks")
+            ? { href: `${base}/tasks`, icon: SquareCheckBig, title: t("links.tasks") }
+            : null,
+          on("briefings")
+            ? { href: `${base}/briefings`, icon: Megaphone, title: t("links.briefings") }
+            : null,
+          on("incidents")
+            ? { href: `${base}/issues`, icon: TriangleAlert, title: t("links.issues") }
+            : null,
+          on("sop_library")
+            ? { href: `${base}/sops`, icon: BookOpen, title: t("links.procedures") }
+            : null,
+          { href: `/help`, icon: CircleHelp, title: t("links.help") },
+          { href: `${base}/more`, icon: LayoutGrid, title: t("links.allPages") },
+        ].filter((x) => x !== null)
+      : [];
+
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       <Card>
@@ -129,6 +170,19 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
           ) : null}
         </CardContent>
       </Card>
+
+      {shortcuts.length ? (
+        <nav aria-labelledby="me-shortcuts" className="flex flex-col gap-2">
+          <h2 id="me-shortcuts" className="eyebrow px-1">
+            {t("links.title")}
+          </h2>
+          <ListRows>
+            {shortcuts.map((x) => (
+              <ListRow key={x.href} href={x.href} icon={x.icon} title={x.title} />
+            ))}
+          </ListRows>
+        </nav>
+      ) : null}
 
       <MyRecord ws={ws} />
 

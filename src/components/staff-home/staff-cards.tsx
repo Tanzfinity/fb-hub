@@ -3,6 +3,8 @@ import { getTranslations } from "next-intl/server";
 import {
   BookOpen,
   CalendarClock,
+  CalendarPlus,
+  LogIn,
   CalendarDays,
   ChevronRight,
   ClipboardCheck,
@@ -23,8 +25,9 @@ import { formatDate, formatDateTime, isoToLondonLocal, londonToday, nowMs } from
 import { TileLink } from "@/components/workspace/tile-link";
 import { BriefingAck } from "@/modules/briefings/components/briefing-ack";
 import { asAnnounced, mineOrAnnouncedMine } from "@/modules/rota/announced";
+import type { ModuleKey } from "@/core/modules";
 import type { StaffCardKey } from "./cards";
-import { proceduresForPerson, requestSummary } from "./summaries";
+import { proceduresForPerson, requestSummary, todayShifts, toDoNow } from "./summaries";
 
 /**
  * The staff home's cards, one async component each (each in its own Suspense boundary, so a
@@ -462,14 +465,283 @@ async function WaitingCard({ ws }: Props) {
         <ActionList
           ws={ws}
           limit={6}
-          exclude={ws.enabledModules.has("briefings") ? ["briefing_unread"] : []}
+          exclude={[
+            ...(ws.enabledModules.has("briefings") ? ["briefing_unread"] : []),
+            // Already in "To do now".
+            ...(ws.enabledModules.has("tasks") ? ["task_overdue"] : []),
+            ...(ws.enabledModules.has("daily_operations") ? ["checklist_overdue"] : []),
+          ]}
         />
       </CardContent>
     </Card>
   );
 }
 
+type ClockState = {
+  state: "in" | "break" | "out";
+  clock_in_at?: string;
+  configured: boolean;
+  method: string | null;
+} | null;
+
+/** Today's shift (ST1): times and role, and the clock button when clocking is set up here. */
+async function TodayShiftCard({ ws }: Props) {
+  const t = await getTranslations("staffHome");
+  const supabase = await createClient();
+  const nowIso = new Date(nowMs()).toISOString();
+  const today = londonToday();
+  const canClock = ws.enabledModules.has("time_attendance") && can(ws, "time.clock");
+  const [{ current }, shifts] = await Promise.all([
+    getCurrentProperty(ws),
+    supabase
+      .from("shifts")
+      .select(
+        "id, membership_id, starts_at, ends_at, role_label, changed_since_publish, published_version",
+      )
+      .eq("organisation_id", ws.organisation.id)
+      .or(mineOrAnnouncedMine(ws.membershipId))
+      .eq("status", "published")
+      .gt("ends_at", nowIso)
+      .order("starts_at")
+      .order("id")
+      .limit(10),
+  ]);
+  if (shifts.error) return <LoadFailed />;
+  let clock: ClockState = null;
+  if (canClock && current) {
+    const { data, error } = await supabase.rpc("clock_status", {
+      p_org: ws.organisation.id,
+      p_location: current.id,
+    });
+    if (!error) clock = data as ClockState;
+  }
+  const mine = (shifts.data ?? [])
+    .map(asAnnounced)
+    .filter((x) => x.membership_id === ws.membershipId);
+  const view = todayShifts(mine, nowIso, today);
+  const hhmm = (iso: string) => isoToLondonLocal(iso).slice(11, 16);
+  const clockHref = `/app/${ws.organisation.slug}/clock`;
+  return (
+    <Card>
+      <CardHeader
+        action={
+          <Link href={`/app/${ws.organisation.slug}/rota/me`} className={linkClass}>
+            {t("seeRota")}
+            <ChevronRight className="size-4" aria-hidden />
+          </Link>
+        }
+      >
+        <CardTitle className="flex items-center gap-2">
+          <CalendarDays className="text-accent-text size-5" aria-hidden />
+          {t("todayShift")}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        {view.today.length ? (
+          <ul className="flex flex-col gap-1">
+            {view.today.map((s) => (
+              <li key={s.id} className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
+                <span className="text-2xl font-bold">
+                  {t("todayShiftTime", { start: hhmm(s.starts_at), end: hhmm(s.ends_at) })}
+                </span>
+                {s.role_label ? (
+                  <span className="text-muted-foreground text-sm">{s.role_label}</span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="flex flex-col gap-1">
+            <p className="font-semibold">{t("todayShiftNone")}</p>
+            {view.next ? (
+              <p className="text-muted-foreground text-sm tabular-nums">
+                {t("todayShiftNext", {
+                  day: formatDate(isoToLondonLocal(view.next.starts_at).slice(0, 10)),
+                  start: hhmm(view.next.starts_at),
+                  end: hhmm(view.next.ends_at),
+                })}
+              </p>
+            ) : null}
+          </div>
+        )}
+        {clock?.configured ? (
+          clock.state === "out" ? (
+            <div className="flex flex-col gap-1.5">
+              <Button asChild size="lg" className="h-14 w-full text-base">
+                <Link href={clockHref}>
+                  <LogIn aria-hidden />
+                  {t("clockInNow")}
+                </Link>
+              </Button>
+              <p className="text-muted-foreground text-xs">
+                {clock.method === "kiosk" ? t("clockKiosk") : t("clockQr")}
+              </p>
+            </div>
+          ) : (
+            <div className="border-success/40 flex flex-wrap items-center gap-3 rounded-xl border px-3 py-2">
+              <Clock className="text-success size-5 shrink-0" aria-hidden />
+              <p className="min-w-0 flex-1 font-semibold">
+                {clock.state === "break"
+                  ? t("clockBreak")
+                  : t("clockIn", { since: hhmm(clock.clock_in_at ?? "") })}
+              </p>
+              <Link href={clockHref} className={linkClass}>
+                {t("clockGoTo")}
+                <ChevronRight className="size-4" aria-hidden />
+              </Link>
+            </div>
+          )
+        ) : null}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** To do now (ST1): unfinished checklists here and my open tasks, soonest due first. */
+async function ToDoCard({ ws }: Props) {
+  const t = await getTranslations("staffHome");
+  const supabase = await createClient();
+  const base = `/app/${ws.organisation.slug}`;
+  const wantChecks = ws.enabledModules.has("daily_operations");
+  const wantTasks = ws.enabledModules.has("tasks");
+  const [{ current }, checks, tasks] = await Promise.all([
+    getCurrentProperty(ws),
+    wantChecks
+      ? supabase.rpc("todays_checklists", { p_organisation_id: ws.organisation.id })
+      : Promise.resolve({ data: [], error: null }),
+    wantTasks
+      ? supabase
+          .from("tasks")
+          .select("id, title, due_at")
+          .eq("organisation_id", ws.organisation.id)
+          // Mine, or anyone in my role (as on the Tasks page).
+          .or(`assignee_id.eq.${ws.user.id},assigned_role_id.eq.${ws.role.id}`)
+          .eq("status", "open")
+          .order("due_at", { ascending: true, nullsFirst: false })
+          .order("id")
+          .limit(20)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  if (checks.error || tasks.error) return <LoadFailed />;
+  const items = toDoNow(checks.data ?? [], tasks.data ?? [], {
+    now: new Date(nowMs()).toISOString(),
+    today: londonToday(),
+    locationId: current?.id ?? null,
+  });
+  const shown = items.slice(0, 5);
+  const hrefOf = (i: (typeof items)[number]) =>
+    i.kind === "task"
+      ? `${base}/tasks/${i.taskId}`
+      : i.checklist?.run_id
+        ? `${base}/checklists/runs/${i.checklist.run_id}`
+        : `${base}/checklists#checklist-${i.checklist?.template_id}-${i.checklist?.location_id}`;
+  return (
+    <Card>
+      <CardHeader
+        action={
+          <Link href={wantChecks ? `${base}/checklists` : `${base}/tasks`} className={linkClass}>
+            {t("seeAll")}
+            <ChevronRight className="size-4" aria-hidden />
+          </Link>
+        }
+      >
+        <CardTitle className="flex items-center gap-2">
+          <ClipboardCheck className="text-accent-text size-5" aria-hidden />
+          {t("toDoTitle")}
+          {items.length ? <Badge>{items.length}</Badge> : null}
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        {shown.length === 0 ? (
+          <p className="text-muted-foreground text-sm">{t("toDoNone")}</p>
+        ) : (
+          <ul className="flex flex-col gap-1">
+            {shown.map((i) => {
+              const Icon = i.kind === "task" ? SquareCheckBig : ClipboardCheck;
+              return (
+                <li key={i.key}>
+                  <Link
+                    href={hrefOf(i)}
+                    className="hover:bg-surface-muted -mx-2 flex min-h-12 items-center gap-3 rounded-md px-2 py-1.5"
+                  >
+                    <Icon className="text-muted-foreground size-5 shrink-0" aria-hidden />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold">{i.title}</span>
+                      <span className="text-muted-foreground text-xs">
+                        {[
+                          i.kind === "task" ? t("kindTask") : t("kindChecklist"),
+                          i.dueAt ? t("dueBy", { time: hhmmOf(i.dueAt) }) : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    </span>
+                    {i.overdue ? (
+                      <Badge tone="danger">{t("overdue")}</Badge>
+                    ) : i.started ? (
+                      <Badge tone="info">{t("inProgress")}</Badge>
+                    ) : null}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {items.length > shown.length ? (
+          <p className="text-muted-foreground mt-2 text-xs">
+            {t("toDoMore", { count: items.length - shown.length })}
+          </p>
+        ) : null}
+      </CardContent>
+    </Card>
+  );
+}
+
+function hhmmOf(iso: string): string {
+  const local = isoToLondonLocal(iso);
+  // Not today: show the date as well.
+  return local.slice(0, 10) === londonToday()
+    ? local.slice(11, 16)
+    : `${formatDate(local.slice(0, 10))} ${local.slice(11, 16)}`;
+}
+
+/** Quick actions (ST1): Report an issue, Ask for time off, Procedures, each only when allowed. */
+async function QuickCard({ ws }: Props) {
+  const t = await getTranslations("staffHome");
+  const base = `/app/${ws.organisation.slug}`;
+  const has = (m: ModuleKey) => ws.enabledModules.has(m);
+  const buttons = [
+    has("incidents") && can(ws, "incidents.report")
+      ? { href: `${base}/issues/new`, icon: TriangleAlert, label: t("reportIssue") }
+      : null,
+    has("rota")
+      ? { href: `${base}/requests?new=leave#leave`, icon: CalendarPlus, label: t("askTimeOff") }
+      : null,
+    has("sop_library")
+      ? { href: `${base}/sops`, icon: BookOpen, label: t("proceduresButton") }
+      : null,
+  ].filter((b) => b !== null);
+  if (!buttons.length) return null;
+  return (
+    <nav aria-label={t("quickTitle")} className="grid grid-cols-3 gap-2">
+      {buttons.map((b) => (
+        <Link
+          key={b.href}
+          href={b.href}
+          className="bg-surface border-border hover:bg-surface-muted flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-2xl border p-2 text-center text-xs font-semibold"
+        >
+          <b.icon className="text-accent-text size-6" aria-hidden />
+          {b.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 export const STAFF_CARD_COMPONENTS: Record<StaffCardKey, (p: Props) => Promise<React.ReactNode>> = {
+  today_shift: TodayShiftCard,
+  to_do: ToDoCard,
+  quick: QuickCard,
   report_issue: ReportIssueCard,
   clock: ClockCard,
   next_shifts: NextShiftsCard,

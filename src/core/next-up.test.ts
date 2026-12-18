@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dueNext, newestOpen } from "./next-up";
+import { dueNext, newestOpen, todayOrder } from "./next-up";
 
 type Row = {
   template_id: string;
@@ -55,5 +55,17 @@ describe("newestOpen", () => {
       { id: "new", status: "investigating", reported_at: "2026-12-12T10:00:00Z" },
     ]);
     expect(out.map((i) => i.id)).toEqual(["new", "old"]);
+  });
+});
+
+describe("todayOrder (Checklists tab, 18/12/2026)", () => {
+  it("to do in dueNext order, then the finished ones by name", () => {
+    const out = todayOrder([
+      row({ template_id: "zdone", template_name: "Z", run_status: "completed" }),
+      row({ template_id: "late", template_name: "L", due_time: "18:00:00" }),
+      row({ template_id: "adone", template_name: "A", run_status: "completed" }),
+      row({ template_id: "over", template_name: "O", due_time: "20:00:00", is_overdue: true }),
+    ]);
+    expect(out.map((r) => r.template_id)).toEqual(["over", "late", "adone", "zdone"]);
   });
 });

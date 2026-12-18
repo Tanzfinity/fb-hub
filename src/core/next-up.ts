@@ -22,6 +22,16 @@ export function dueNext<T extends ChecklistRow>(rows: readonly T[]): T[] {
     );
 }
 
+/** The Checklists tab's order: still to do (as dueNext), then the finished ones by name. */
+export function todayOrder<T extends ChecklistRow>(rows: readonly T[]): T[] {
+  return [
+    ...dueNext(rows),
+    ...rows
+      .filter((r) => r.run_status === "completed")
+      .sort((a, b) => a.template_name.localeCompare(b.template_name)),
+  ];
+}
+
 /** Unresolved issues, newest report first. */
 export function newestOpen<T extends { status: string; reported_at: string }>(
   issues: readonly T[],

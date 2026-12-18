@@ -15,7 +15,8 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatLongDate, formatTime } from "@/core/time";
-import { dueNext } from "@/core/next-up";
+import { dueNext, todayOrder } from "@/core/next-up";
+import { ProgressTrack } from "@/components/ui/progress-track";
 import { startRun } from "@/modules/daily-operations/actions";
 import { getCurrentProperty } from "@/core/properties";
 
@@ -66,7 +67,8 @@ export default async function ChecklistsTodayPage({
   const locations = (locationsAll ?? []).filter((l) => !current || l.id === current.id);
 
   const byLocation = new Map<string, typeof today>();
-  for (const row of today ?? []) {
+  // To do first (overdue, then by due time), then what is done (board ST3).
+  for (const row of todayOrder(today ?? [])) {
     byLocation.set(row.location_name, [...(byLocation.get(row.location_name) ?? []), row]);
   }
   const done = (today ?? []).filter((r) => r.run_status === "completed").length;
@@ -144,6 +146,35 @@ export default async function ChecklistsTodayPage({
         }
       />
       {todayError || onDemandError ? <Alert tone="warning">{t("loadFailed")}</Alert> : null}
+
+      {today?.length ? (
+        <Card className="flex flex-col gap-3 p-(--card-pad) sm:flex-row sm:items-center">
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <p className="text-sm font-semibold tabular-nums">
+              {t("progressLine", { done, total: today.length })}
+            </p>
+            <ProgressTrack value={done} max={today.length} label={t("progressLabel")} />
+          </div>
+          {next[0] && canRun ? (
+            next[0].run_id ? (
+              <Button asChild size="lg" className="w-full sm:w-auto">
+                <Link href={`${base}/runs/${next[0].run_id}`}>
+                  {t("continueNext", { name: next[0].template_name })}
+                </Link>
+              </Button>
+            ) : (
+              <ActionForm action={startRun} hideSuccess>
+                <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
+                <input type="hidden" name="templateId" value={next[0].template_id} />
+                <input type="hidden" name="locationId" value={next[0].location_id} />
+                <SubmitButton size="lg" className="w-full sm:w-auto">
+                  {t("startNext", { name: next[0].template_name })}
+                </SubmitButton>
+              </ActionForm>
+            )
+          ) : null}
+        </Card>
+      ) : null}
 
       {!today?.length ? (
         <Card>

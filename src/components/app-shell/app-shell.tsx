@@ -91,7 +91,8 @@ export async function AppShell({
     getPreference(workspace, PINS_SURFACE),
   ]);
   // Phones: Overview, Today, Approvals, Rota (Tasks moves up when one is missing) and More, from the menu.
-  // Staff-level people get their own set (Home, My shifts, Tasks, Requests, More), by level.
+  // Staff-level people get their own set (Today, Rota, Checklists, Me), by level.
+  const isStaff = workspace.workspaceLevel === "staff";
   const tabs = phoneTabs(
     nav,
     base,
@@ -105,9 +106,8 @@ export async function AppShell({
       myWork: t("nav.myWork"),
       rota: t("nav.rota"),
       more: t("nav.more"),
-      home: t("nav.home"),
-      myShifts: t("nav.myShifts"),
-      requests: t("nav.requestsTab"),
+      checklists: t("nav.checklistsTab"),
+      me: t("nav.me"),
       clock: t("nav.clockTab"),
     },
     { level: workspace.workspaceLevel },
@@ -223,43 +223,42 @@ export async function AppShell({
       }}
     />
   );
-  // Managers' phone More tab opens a sheet (approved board, 12/12/2026); staff keep the /more
-  // link until their own phone app is designed.
-  const moreSheet: MoreSheetProps | undefined =
-    workspace.workspaceLevel === "staff"
-      ? undefined
-      : {
-          initials: initialsOf(displayName),
-          name: displayName,
-          roleLine: t("phoneMore.roleLine", {
-            role: workspace.role.name,
-            business: workspace.organisation.name,
-          }),
-          profileHref: `${base}/me`,
-          allPagesHref: `${base}/more`,
-          links: accountMenuLinks(nav),
-          showSecurity: !workspace.user.isAnonymous,
-          organisations,
-          currentOrgId: workspace.organisation.id,
-          labels: {
-            title: t("phoneMore.title"),
-            close: t("phoneMore.close"),
-            profile: t("phoneMore.profile"),
-            allPages: t("phoneMore.allPages"),
-            allPagesHint: t("phoneMore.allPagesHint"),
-            yourBusiness: t("phoneMore.yourBusiness"),
-            support: t("phoneMore.support"),
-            account: t("phoneMore.account"),
-            theme: t("phoneMore.theme"),
-            security: tc("security"),
-            legal: tl("appCard.sidebar"),
-            newTab: t("nav.opensInNewTab"),
-            switchBusiness: t("account.switchBusiness"),
-            newBusiness: t("account.newBusiness"),
-            signOut: tc("signOut"),
-            hints: t.raw("phoneMore.hints") as Record<string, string>,
-          },
-        };
+  // Managers' phone More tab opens a sheet (approved board, 12/12/2026); staff have a Me tab
+  // instead (minimal staff layout, 18/12/2026).
+  const moreSheet: MoreSheetProps | undefined = isStaff
+    ? undefined
+    : {
+        initials: initialsOf(displayName),
+        name: displayName,
+        roleLine: t("phoneMore.roleLine", {
+          role: workspace.role.name,
+          business: workspace.organisation.name,
+        }),
+        profileHref: `${base}/me`,
+        allPagesHref: `${base}/more`,
+        links: accountMenuLinks(nav),
+        showSecurity: !workspace.user.isAnonymous,
+        organisations,
+        currentOrgId: workspace.organisation.id,
+        labels: {
+          title: t("phoneMore.title"),
+          close: t("phoneMore.close"),
+          profile: t("phoneMore.profile"),
+          allPages: t("phoneMore.allPages"),
+          allPagesHint: t("phoneMore.allPagesHint"),
+          yourBusiness: t("phoneMore.yourBusiness"),
+          support: t("phoneMore.support"),
+          account: t("phoneMore.account"),
+          theme: t("phoneMore.theme"),
+          security: tc("security"),
+          legal: tl("appCard.sidebar"),
+          newTab: t("nav.opensInNewTab"),
+          switchBusiness: t("account.switchBusiness"),
+          newBusiness: t("account.newBusiness"),
+          signOut: tc("signOut"),
+          hints: t.raw("phoneMore.hints") as Record<string, string>,
+        },
+      };
   const notifications = {
     href: `${base}/notifications`,
     label: t("notificationsLabel", { count: unreadCount }),
@@ -306,12 +305,21 @@ export async function AppShell({
               </SignOutForm>
             </div>
           ) : null}
+          {/* Staff get a slim header: logo, alerts and their initials (minimal staff layout,
+              owner 18/12/2026); their pages are in the four tabs and on Me. */}
           <PhoneHeader
             home={base}
-            search={{ href: `${base}/search`, label: t("search.label") }}
+            search={isStaff ? undefined : { href: `${base}/search`, label: t("search.label") }}
             notifications={notifications}
             newMenu={
-              <NewMenu items={newItems} labels={newLabels} compact buttonClassName="band-control" />
+              isStaff ? undefined : (
+                <NewMenu
+                  items={newItems}
+                  labels={newLabels}
+                  compact
+                  buttonClassName="band-control"
+                />
+              )
             }
             account={accountMenu(true)}
           />

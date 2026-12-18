@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Staff phone app, Phase B1 (18/12/2026, owner approved boards ST1–ST5)
+
+- **Four tabs for staff:** Today, Rota, Checklists and Me (Tasks or Clock move up when the Rota or Checklists are off). The staff phone header is slim: logo, bell and initials; no search, + New or More sheet. Managers are unchanged.
+- **Today** starts from a minimal layout: today's shift (times and role, a big Clock in button when clocking is set up, or "Clocked in since …"), **To do now** (today's unfinished checklists at their property and their open tasks, soonest due first), today's briefing to read and tick, three quick buttons (Report an issue, Ask for time off, Procedures) and what is waiting for them (overdue tasks and checklists are left out there, as they are in To do now). The older cards stay available from Customise; a business template still wins.
+- **Rota:** a Monday-to-Sunday strip with their shifts and the week's hours, and **Who's on today**: everyone on the published rota at their property today, with names, roles and times only (no pay or HR details). It uses the existing `rota.view` rule, so no database change.
+- **Checklists:** to do first (overdue, then by due time), then what is done; a progress bar and a "Start <next checklist>" button.
+- **Me:** a "My things" list first (requests and time off, shifts and hours, tasks, briefings, issues they reported, procedures, help and All pages).
+- Every card and link is gated by module and permission; RLS is the boundary.
+
 ## 12b menu bar on desktop and tablet (17/12/2026, owner approved)
 
 - **Liquid glass area cards** (18/12/2026, owner chose mockup MC24): the area cards are see-through glass with bright rims at the top left and bottom right, a faint tint of the area colour rising from below and glossy icon tiles; the open area keeps its dark colour fill. Contrast tests cover the names over the navy and the hints on every tint, in light and dark. Look only; nothing else changed.

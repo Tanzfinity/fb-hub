@@ -6,24 +6,27 @@ import type { Workspace } from "@/core/tenancy";
 import { editableLayout } from "@/core/workspace-customise";
 import { getPreference, getTemplate, layoutFor } from "@/core/workspace-prefs";
 import { cn } from "@/lib/utils";
-import { STAFF_CARD_KEYS, staffCards, WIDE_STAFF_CARDS } from "./cards";
+import { STAFF_CARD_KEYS, staffCards, staffDefaultLayout, WIDE_STAFF_CARDS } from "./cards";
 import { STAFF_CARD_COMPONENTS } from "./staff-cards";
 
 /**
- * The phone-first home for staff (workspace level "staff"): built from cards (my next shifts,
- * today's briefing to acknowledge, my tasks, my requests, today's checks, procedures for me,
- * clocking, reporting an issue and what is waiting for them). Only cards the person's modules
+ * The phone-first home for staff (workspace level "staff"): built from cards. By default it shows
+ * today's shift with the clock button, what to do now, today's briefing, quick buttons and what is
+ * waiting for them; the other cards (next shifts, tasks, requests, checks, procedures, reports)
+ * can be added back from Customise. Only cards the person's modules
  * and permissions allow are drawn; their own layout, or the business's template, reorders or
  * hides them (Customise). Every query runs under the person's own RLS.
  */
 export async function StaffHome({ ws, greeting }: { ws: Workspace; greeting: React.ReactNode }) {
   const allowed = staffCards(ws);
-  const [template, pref, labels, names] = await Promise.all([
+  const [businessTemplate, pref, labels, names] = await Promise.all([
     getTemplate(ws, "dashboard"),
     getPreference(ws, "dashboard"),
     customiseLabels(),
     cardNames("staffCards", STAFF_CARD_KEYS),
   ]);
+  // The business's template, else the minimal phone Today (owner approved board ST1).
+  const template = staffDefaultLayout(allowed, businessTemplate);
   const shown = layoutFor(allowed, template, pref);
 
   return (

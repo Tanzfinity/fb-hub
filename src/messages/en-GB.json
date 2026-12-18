@@ -216,9 +216,7 @@
       "mainLabel": "Main",
       "managerAssistant": "Manager Assistant",
       "housekeeping": "Housekeeping",
-      "home": "Home",
-      "myShifts": "My shifts",
-      "requestsTab": "Requests",
+      "checklistsTab": "Checklists",
       "clockTab": "Clock",
       "requests": "Requests",
       "departments": "Departments",
@@ -1595,14 +1593,27 @@
       "fault": "Fault"
     },
     "statuses": {
-      "leave": { "pending": "Awaiting decision", "clarification_requested": "Question for you" },
+      "leave": {
+        "pending": "Awaiting decision",
+        "clarification_requested": "Question for you"
+      },
       "availability": {
         "pending": "Awaiting decision",
         "clarification_requested": "Question for you"
       },
-      "swap": { "offered": "Offered", "accepted": "Awaiting approval" },
-      "issue": { "open": "Open", "in_progress": "In progress" },
-      "fault": { "reported": "Reported", "assigned": "Assigned", "waiting": "Waiting" }
+      "swap": {
+        "offered": "Offered",
+        "accepted": "Awaiting approval"
+      },
+      "issue": {
+        "open": "Open",
+        "in_progress": "In progress"
+      },
+      "fault": {
+        "reported": "Reported",
+        "assigned": "Assigned",
+        "waiting": "Waiting"
+      }
     }
   },
   "notifications": {
@@ -1787,7 +1798,11 @@
       "already": "This checklist has already been countersigned.",
       "badge": "Countersigned"
     },
-    "loadFailed": "Some of this page couldn't be loaded just now, so it may be incomplete. Refresh the page to try again."
+    "loadFailed": "Some of this page couldn't be loaded just now, so it may be incomplete. Refresh the page to try again.",
+    "progressLine": "{done} of {total} done today",
+    "progressLabel": "Today's checklists done",
+    "startNext": "Start {name}",
+    "continueNext": "Continue {name}"
   },
   "tasks": {
     "title": "Tasks",
@@ -2442,7 +2457,23 @@
     "requestsNoneWaiting": "Nothing waiting for a decision",
     "requestsNextLeave": "Next time off {date}",
     "procedures": "Procedures for you",
-    "noProcedures": "No procedures for your role yet."
+    "noProcedures": "No procedures for your role yet.",
+    "todayShift": "Today's shift",
+    "todayShiftNone": "You're not on the rota today.",
+    "todayShiftNext": "Next shift: {day} {start}–{end}",
+    "todayShiftTime": "{start}–{end}",
+    "clockInNow": "Clock in",
+    "clockGoTo": "Clock out or take a break",
+    "toDoTitle": "To do now",
+    "toDoNone": "Nothing to do right now.",
+    "toDoMore": "{count, plural, one {# more} other {# more}}",
+    "dueBy": "Due by {time}",
+    "kindChecklist": "Checklist",
+    "kindTask": "Task",
+    "inProgress": "In progress",
+    "quickTitle": "Quick actions",
+    "askTimeOff": "Ask for time off",
+    "proceduresButton": "Procedures"
   },
   "me": {
     "title": "Me",
@@ -2520,6 +2551,17 @@
       "certificates": "Certificates",
       "noCertificates": "No certificates on your record yet.",
       "expires": "Expires {date}"
+    },
+    "links": {
+      "title": "My things",
+      "requests": "My requests and time off",
+      "hours": "My shifts and hours",
+      "tasks": "My tasks",
+      "briefings": "Briefings",
+      "issues": "Issues I reported",
+      "procedures": "Procedures",
+      "help": "Help",
+      "allPages": "All pages"
     }
   },
   "push": {
@@ -3281,7 +3323,15 @@
       "blackoutsTitle": "Blackout dates",
       "blackoutsHint": "Leave on these dates is unlikely to be approved. You can still ask.",
       "needsReason": "{name} (reason needed)",
-      "noteHint": "Do not include health details."
+      "noteHint": "Do not include health details.",
+      "weekTitle": "This week",
+      "weekHours": "{hours} hours",
+      "dayOff": "Off",
+      "teamTitle": "Who's on today",
+      "teamHint": "Who you're working with today. Names and times only.",
+      "teamNone": "Nobody else is on the rota here today.",
+      "teamFailed": "Today's team couldn't be loaded just now. Refresh the page to try again.",
+      "you": "You"
     },
     "leaveKinds": {
       "annual_leave": "Annual leave",
@@ -9966,6 +10016,9 @@
       "more": "More for today"
     },
     "staffCards": {
+      "today_shift": "Today's shift",
+      "to_do": "To do now",
+      "quick": "Quick actions",
       "report_issue": "Report an issue",
       "clock": "Clock",
       "next_shifts": "My next shifts",

@@ -42,7 +42,8 @@ export function PhoneHeader({
   account,
 }: {
   home: string;
-  search: { href: string; label: string };
+  /** Left out for staff (owner's minimal staff layout, 18/12/2026). */
+  search?: { href: string; label: string };
   notifications: { href: string; label: string; count: number };
   /** "+ New" (Phase A3), before search. */
   newMenu?: React.ReactNode;
@@ -58,13 +59,15 @@ export function PhoneHeader({
         <Logo compact tone="onDark" />
       </Link>
       {newMenu}
-      <Link
-        href={search.href}
-        className={`${PHONE_ICON_BUTTON} flex size-11 shrink-0 items-center justify-center rounded-full`}
-        aria-label={search.label}
-      >
-        <Search className="size-5" aria-hidden />
-      </Link>
+      {search ? (
+        <Link
+          href={search.href}
+          className={`${PHONE_ICON_BUTTON} flex size-11 shrink-0 items-center justify-center rounded-full`}
+          aria-label={search.label}
+        >
+          <Search className="size-5" aria-hidden />
+        </Link>
+      ) : null}
       <NotificationsLink {...notifications} className={PHONE_ICON_BUTTON} />
       {account}
     </header>

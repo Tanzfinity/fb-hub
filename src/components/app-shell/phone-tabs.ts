@@ -15,9 +15,8 @@ export type PhoneTabLabels = {
   rota: string;
   more: string;
   /** Staff tab set only (see staffPhoneTabs). */
-  home?: string;
-  myShifts?: string;
-  requests?: string;
+  checklists?: string;
+  me?: string;
   clock?: string;
 };
 
@@ -33,46 +32,43 @@ function menuPages(model: NavModel): NavItem[] {
 
 /**
  * The staff tab set (workspace level "staff", worked out from permissions and assignments,
- * never role names): Home, then up to three of My shifts, Tasks (or the Action Centre),
- * Requests, Briefing and Clock in, in that order of preference and only when the menu has the
- * page, then More. Staff never get Approvals here (they have nothing to approve).
+ * never role names; owner's minimal staff layout, 18/12/2026, boards ST1–ST5): Today (their
+ * home), Rota (their own shifts, with who is on today), Checklists, then Me. When the menu has
+ * no Rota or Checklists, Tasks and then Clock move up. Me is always last and is the home of
+ * every other page (requests, hours, procedures, settings and All pages), so it lights for any
+ * page without a tab. Staff never get Approvals here.
  */
 function staffPhoneTabs(model: NavModel, base: string, labels: PhoneTabLabels): NavItem[] {
   const all = menuPages(model);
   const find = (href: string) => all.find((i) => i.href === `${base}${href}`);
   const tabs: NavItem[] = [];
   const overview = model.pinned[0];
-  if (overview) tabs.push({ ...overview, label: labels.home ?? labels.overview, icon: "home" });
+  if (overview) tabs.push({ ...overview, label: labels.today ?? labels.overview, icon: "home" });
 
   const middle: NavItem[] = [];
   const rota = find("/rota");
   if (rota)
     middle.push({
       href: `${base}/rota/me`,
-      label: labels.myShifts ?? labels.rota,
+      label: labels.rota,
       icon: "rota",
       match: [rota.href],
       exclude: rota.exclude,
     });
-  const tasks = find("/tasks");
-  const actions = find("/actions");
-  if (tasks) middle.push({ href: tasks.href, label: labels.tasks, icon: "tasks" });
-  else if (actions)
-    middle.push({ href: actions.href, label: labels.actionCentre, icon: "actions" });
-  const requests = find("/requests");
-  if (requests)
+  const checklists = find("/checklists");
+  if (checklists)
     middle.push({
-      href: requests.href,
-      label: labels.requests ?? requests.label,
-      icon: "requests",
+      href: checklists.href,
+      label: labels.checklists ?? checklists.label,
+      icon: "checklists",
     });
-  const briefings = find("/briefings");
-  if (briefings) middle.push({ href: briefings.href, label: labels.briefing, icon: "briefings" });
+  const tasks = find("/tasks");
+  if (tasks) middle.push({ href: tasks.href, label: labels.tasks, icon: "tasks" });
   const clock = find("/clock");
   if (clock) middle.push({ href: clock.href, label: labels.clock ?? clock.label, icon: "clock" });
 
-  tabs.push(...middle.slice(0, 3));
-  tabs.push({ href: `${base}/more`, label: labels.more, icon: "more" });
+  tabs.push(...middle.slice(0, 2));
+  tabs.push({ href: `${base}/me`, label: labels.me ?? labels.more, icon: "profile" });
   return tabs;
 }
 
