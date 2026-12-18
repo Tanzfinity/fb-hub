@@ -10,6 +10,7 @@ import {
   ClipboardCheck,
   Clock,
   Megaphone,
+  ShieldAlert,
   SquareCheckBig,
   TriangleAlert,
 } from "lucide-react";
@@ -705,7 +706,7 @@ function hhmmOf(iso: string): string {
     : `${formatDate(local.slice(0, 10))} ${local.slice(11, 16)}`;
 }
 
-/** Quick actions (ST1): Report an issue, Ask for time off, Procedures, each only when allowed. */
+/** Quick actions (ST1): Report an issue, Ask for time off, Procedures, Allergy check, each only when allowed. */
 async function QuickCard({ ws }: Props) {
   const t = await getTranslations("staffHome");
   const base = `/app/${ws.organisation.slug}`;
@@ -719,6 +720,9 @@ async function QuickCard({ ws }: Props) {
       : null,
     has("sop_library")
       ? { href: `${base}/sops`, icon: BookOpen, label: t("proceduresButton") }
+      : null,
+    has("allergens")
+      ? { href: `${base}/allergens/check`, icon: ShieldAlert, label: t("allergyCheck") }
       : null,
   ].filter((b) => b !== null);
   if (!buttons.length) return null;

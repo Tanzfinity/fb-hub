@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Allergy check for staff (18/12/2026, owner approved option A)
+
+- **Allergy check** (`/allergens/check`, a new Allergens tab and a staff Today quick button): staff tick the allergens a customer mentions and every live dish is sorted into **Contains** (with the dish part and the ingredient it comes from), **May contain** (with the recorded source), **Not confirmed – ask the kitchen** (being reviewed or never approved) and **No ticked allergen recorded** ("No sesame recorded in the approved information, as approved by [name] on [date]").
+- Reads only the approved, unchangeable dish versions. A dish under review is never shown as having nothing recorded. The page never says "safe" or "free from" and keeps the "always check with the kitchen" warning.
+- Nothing about the customer is saved: the ticked allergens live only in the page address.
+- No database change. Staff menus (narrowing the check to one menu) come next and need a migration.
+
 ## Manager phone app, minimal (18/12/2026, owner approved boards MP1–MP5)
 
 - **Four tabs for managers on phones:** Today, Approvals (with its count), Rota and More. If someone has no Approvals or no Rota, Tasks (or the Action Centre) moves up. Briefings, the Today page and My work are now under More. Staff keep their own four tabs.

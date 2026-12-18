@@ -2,7 +2,8 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll, fetchInChunks } from "@/lib/supabase/fetch-all";
 import type { Workspace } from "@/core/tenancy";
-import { parseApprovedAllergens, type ApprovedAllergen } from "./format";
+import { parseApprovedAllergens, parseApprovedComponents, type ApprovedAllergen } from "./format";
+import type { CheckDish } from "./check";
 
 export type ChartRow = {
   id: string;
@@ -60,6 +61,65 @@ export async function loadApprovedChart(ws: Workspace): Promise<ChartRow[]> {
           allergens: parseApprovedAllergens(v.allergens),
         },
       ];
+    })
+    .sort(
+      (a, b) =>
+        (a.category ?? "￿").localeCompare(b.category ?? "￿", "en-GB") ||
+        a.name.localeCompare(b.name, "en-GB"),
+    );
+}
+
+/**
+ * Every live dish for the Allergy check: the approved version (with its
+ * components) when there is one. Dishes never approved come back with
+ * approved = null, so the check can say "ask the kitchen".
+ */
+export async function loadCheckDishes(ws: Workspace): Promise<CheckDish[]> {
+  const supabase = await createClient();
+  const { data: recipes } = await fetchAll((from, to) =>
+    supabase
+      .from("allergen_recipes")
+      .select("id, name, category, approved_version_id, review_since")
+      .eq("organisation_id", ws.organisation.id)
+      .eq("is_sub_recipe", false)
+      .is("archived_at", null)
+      .order("name")
+      .order("id")
+      .range(from, to),
+  );
+  const ids = (recipes ?? []).flatMap((r) =>
+    r.approved_version_id ? [r.approved_version_id] : [],
+  );
+  const { data: versions } = ids.length
+    ? await fetchInChunks(ids, 200, (chunk) =>
+        supabase
+          .from("allergen_dish_versions")
+          .select(
+            "id, name, category, version_no, approved_at, approved_by_name, allergens, components",
+          )
+          .eq("organisation_id", ws.organisation.id)
+          .in("id", chunk),
+      )
+    : { data: [] };
+  const byId = new Map((versions ?? []).map((v) => [v.id, v]));
+  return (recipes ?? [])
+    .map((r): CheckDish => {
+      const v = r.approved_version_id ? byId.get(r.approved_version_id) : undefined;
+      return {
+        id: r.id,
+        name: v?.name ?? r.name,
+        category: v?.category ?? r.category,
+        needsReview: !!r.review_since,
+        approved: v
+          ? {
+              versionNo: v.version_no,
+              approvedAt: v.approved_at,
+              approvedByName: v.approved_by_name,
+              allergens: parseApprovedAllergens(v.allergens),
+              components: parseApprovedComponents(v.components),
+            }
+          : null,
+      };
     })
     .sort(
       (a, b) =>

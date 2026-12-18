@@ -37,7 +37,7 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [ ] Approve the redesign branch for production (You): Review `claude/mint-redesign`, then say whether to merge and deploy.
 - [x] Staff phone app: its own layout, different from the manager's (Claude): added 12/12/2026 at your request. Done 18/12/2026: tabs Today, Rota, Checklists, Me; slim header; Who's on today (boards ST1–ST5).
 - [x] Manager phone app, minimal (Claude): added 18/12/2026 at your request; "very important things only". Boards MP1–MP5 approved and built (18/12/2026).
-- [ ] Move the phone Overview "Customise" button to a better place (Claude): added 12/12/2026; you accepted it under the last card for now and want it moved later. One option: a small icon beside the settings icon next to the property picker.
+- [x] ~~Move the phone Overview "Customise" button~~ (Claude): no longer needed 18/12/2026; the minimal manager phone app (boards MP1–MP5) removed it.
 - [x] Prep list, 86 board and Refusals log for Food & Beverage (Claude): built and live 11/12/2026 (Daily Operations; migrations `20261213002100`–`002600`).
 - [ ] Front Office & Guest beyond the hotel figures (Claude)
 - [ ] Finance & Commercial (Claude)
@@ -66,7 +66,8 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [x] Rota: holiday pay for irregular hours (Claude): done 10/12/2026 (52-week average rate in the payroll export; live).
 - [x] Budgets: salaried staff costed by the hour; salary in the payroll export (Claude): done 10/12/2026 (live).
 - [x] ~~Leave: document uploads~~ (owner decision 10/12/2026): not building. Staff must not upload leave notes or sick notes.
-- [ ] Allergens: staff "Allergy check" (tick the customer's allergens, nothing stored) and staff menus (Claude). Paused 10/12/2026, to build later. Owner: staff-facing only, never material in front of a customer, so PPDS labels and free-from claims are dropped. Later options: allergy note to the kitchen (health data, needs DPIA); event dietary list checked against event dishes.
+- [x] Allergens: staff "Allergy check" (Claude): done 18/12/2026 (option A, owner approved). Staff tick the customer's allergens (kept only in the page address, nothing stored) and see approved dishes as Contains (with the part and ingredient), May contain, Not confirmed – ask the kitchen (under review or never approved) and "No [allergen] recorded in the approved information, as approved by [name] on [date]". Never "safe" or "free from"; no customer-facing material. No database change.
+- [ ] Allergens: staff menus (Claude): managers name lists of approved dishes (Lunch, Room service…) so staff can narrow the Allergy check to one menu. New table, SQL suite and live migration need owner approval. Later options: allergy note to the kitchen (health data, needs DPIA); event dietary list checked against event dishes.
 - [x] Food safety: HACCP plan builder (Claude): done 10/12/2026 (built and tested; live database updated 10/12/2026).
 - [x] Food safety: supplier approval (Claude): done 10/12/2026 (built and tested; live database updated 10/12/2026).
 - [x] AI readiness sweep (Claude): done 10/12/2026: ten more read-only AI tools, sixteen more business events, DPIA draft; nothing switched on (built and tested; live database updated 10/12/2026).

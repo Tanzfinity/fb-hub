@@ -31,6 +31,7 @@ export async function AllergenTabs({ ws }: { ws: Workspace }) {
   const base = `/app/${ws.organisation.slug}/allergens`;
   const tabs: SectionTab[] = [
     { href: base, label: t("allergenLookup"), exact: true },
+    { href: `${base}/check`, label: t("allergenCheck") },
     { href: `${base}/chart`, label: t("allergenChart") },
   ];
   if (can(ws, "allergens.manage") || can(ws, "allergens.approve")) {
