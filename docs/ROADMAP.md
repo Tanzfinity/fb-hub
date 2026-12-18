@@ -87,7 +87,7 @@ See docs/superpowers/specs/2026-12-18-competitor-gap-report.md.
 
 - [x] Takings entry and true labour % of sales (Claude, done 18/12/2026): a quick end-of-day entry of takings and covers per site, so rota, timesheets and reports show labour against real sales without a till link.
 - [x] Short-notice shift change tracker (Employment Rights Act 2025) (Claude): from rota history, notice given for each change, changes inside the notice window, 12-week hours report for guaranteed-hours offers. Manager decides; only after the final rules and start date are confirmed. Done 18/12/2026: Rota → Shift notice (rules-agnostic; your own notice window; no payments worked out).
-- [ ] Sickness cost from day one (Claude): Statutory Sick Pay days and estimated cost per month and site, plus the cost of covering the shift.
+- [x] Sickness cost from day one (Claude, done 18/12/2026): Statutory Sick Pay days and estimated cost per month and site, plus the cost of covering the shift.
 - [ ] Food waste log (Claude): quick waste entry from the kitchen phone, costed from stock prices, weekly top-5 wasted list.
 - [ ] First 90 days: keeping new starters (Claude): buddy, manager check-ins at day 7/30/60/90, warning signs from rota data, early-leaver counts. Not training. Personal data check first.
 - [ ] Martyn's Law readiness pack (Claude): for venues where 200 or more people may be present (expected spring 2027): capacity check, procedures as SOPs, drills as checklists, reminders. Never says a venue complies.
