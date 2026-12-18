@@ -25,7 +25,13 @@ export const MAX_CALLS_PER_RUN = 1;
 
 export type RecordSink = (
   record: ExternalRecord,
-  ref: { entityId: string; isNew: boolean; organisationId: string; connectionId: string },
+  ref: {
+    entityId: string;
+    isNew: boolean;
+    organisationId: string;
+    connectionId: string;
+    runId: string;
+  },
 ) => Promise<void>;
 export const countOnlySink: RecordSink = async () => undefined;
 
@@ -93,6 +99,7 @@ export async function runClaimedSync(runId: string, deps: RunDeps): Promise<RunR
         ...ref,
         organisationId: claim.organisationId,
         connectionId: claim.connectionId,
+        runId,
       });
       if (ref.isNew) created++;
       else updated++;

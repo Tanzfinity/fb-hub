@@ -176,21 +176,30 @@ export async function LabourCard({ row, cost }: { row: LabourRow; cost: CostStat
             label={t("labour.salesPerHour")}
             value={m.salesPerHourPence === null ? "—" : formatPence(m.salesPerHourPence)}
             note={
-              row.forecast_sales_pence === null
-                ? t("labour.noForecast")
-                : t("labour.forecastSales", {
-                    sales: formatPence(row.forecast_sales_pence),
-                    days: row.forecast_days,
+              m.salesBasis === "actual"
+                ? t("labour.actualSales", {
+                    sales: formatPence(row.actual_sales_pence ?? 0),
+                    days: row.actual_days ?? 0,
                   })
+                : row.forecast_sales_pence === null
+                  ? t("labour.noForecast")
+                  : t("labour.forecastSales", {
+                      sales: formatPence(row.forecast_sales_pence),
+                      days: row.forecast_days,
+                    })
             }
           />
           <Stat
             label={t("labour.coversPerHour")}
             value={m.coversPerHour === null ? "—" : String(m.coversPerHour)}
             note={
-              row.forecast_covers === null
-                ? null
-                : t("labour.forecastCovers", { n: row.forecast_covers })
+              m.salesBasis === "actual"
+                ? row.actual_covers == null
+                  ? null
+                  : t("labour.actualCovers", { n: row.actual_covers })
+                : row.forecast_covers === null
+                  ? null
+                  : t("labour.forecastCovers", { n: row.forecast_covers })
             }
           />
         </div>
@@ -204,7 +213,11 @@ export async function LabourCard({ row, cost }: { row: LabourRow; cost: CostStat
             <Stat
               label={t("labour.labourPercent")}
               value={m.labourPercent === null ? "—" : `${m.labourPercent}%`}
-              note={t("labour.labourPercentNote")}
+              note={
+                m.salesBasis === "actual"
+                  ? t("labour.labourPercentActual")
+                  : t("labour.labourPercentNote")
+              }
             />
             <Stat
               label={t("labour.costVsBudget")}

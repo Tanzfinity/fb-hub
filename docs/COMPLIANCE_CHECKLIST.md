@@ -334,3 +334,11 @@ Built on the local harness only; the migrations are not yet on the live database
 - **Legislation:** [Working Time Regulations 1998, reg. 9](https://legislation.gov.uk/uksi/1998/1833/regulation/9/data.pdf)
 - **Acas:** [Working time](https://acas.org.uk/working-time-rules), [Irregular hours and part-year workers](https://www.acas.org.uk/irregular-hours-and-part-year-workers)
 - **Supabase:** [Security](https://www.supabase.com/security), [Vault](https://supabase.com/docs/guides/database/vault)
+
+## 25. Takings and sales from tills (18/12/2026)
+
+- [ ] Before a real till or hotel system is connected for a business, check the supplier's partner or API terms and whether a data processing agreement is needed; record the vendor in the sub-processor list. [A] (no real connection exists yet; only the practice till)
+- [x] Sales figures are business data; the only personal data is who typed a figure (`entered_by`), and typed changes are in the audit log. Evidence: migration `20261218140000_sales_store`, suite `sales_store_test.sql` S2. [V]
+- [x] Takings are visible only to people with `takings.manage` at sites they can access; other businesses cannot see them. Evidence: `sales_store_test.sql` S4–S6. [V]
+- [ ] The page states figures are net of VAT; the product does not keep VAT or accounting records and must not be described as doing so. [A]
+

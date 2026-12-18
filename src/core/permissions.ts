@@ -35,6 +35,7 @@ export const PERMISSIONS = [
   "rota.manage",
   "rota.override",
   "rota.lock",
+  "takings.manage",
   "time.clock",
   "time.manage",
   "hr.view",

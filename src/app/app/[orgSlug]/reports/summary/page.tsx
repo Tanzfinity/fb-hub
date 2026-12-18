@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
 import { addDays, formatDate, isoToLondonLocal, londonToday, formatLongDate } from "@/core/time";
@@ -34,6 +35,8 @@ import {
   sumLabour,
   type FoodSafetyRow,
   type LabourRow,
+  type SalesFigure,
+  withActualSales,
 } from "@/modules/reporting/insights";
 
 /** Most properties shown side by side; more would make the table unreadable. */
@@ -118,6 +121,17 @@ export default async function ReportsSummaryPage({
   // Score trend: the past 12 months, whatever period is chosen.
   const trendFrom = [addDays(today, -365), since].sort()[1];
 
+  // Takings for the labour % (people with takings.manage; RLS limits the sites). Started
+  // here so it runs alongside the reports below; a failure falls back to the forecast.
+  const takings = (f: string, tt: string) =>
+    fetchAll<SalesFigure>((a, b) =>
+      supabase.rpc("sales_daily", { p_org: org, p_from: f, p_to: tt }).range(a, b),
+    ).then(({ data, error }) => (error ? [] : (data ?? [])));
+  const showTakings = showLabour && can(ws, "takings.manage");
+  const salesNow = showTakings ? takings(from, to) : Promise.resolve([] as SalesFigure[]);
+  const salesPrev =
+    showTakings && prev ? takings(prev.from, prev.to) : Promise.resolve([] as SalesFigure[]);
+
   const [r, rPrev, lab, labPrev, fs, fsPrev, costRows, perProperty, au, auTrend, stock, events] =
     await Promise.all([
       ops(from, to, locationId),
@@ -149,10 +163,11 @@ export default async function ReportsSummaryPage({
   // Only the properties this person works at (the SQL already applies access to every figure).
   const mine = <R extends { location_id: string }>(rows: R[] | null) =>
     rows ? rows.filter((x) => visibleIds.has(x.location_id)) : null;
-  const labRows = mine(lab);
+  const [sales, sales0] = await Promise.all([salesNow, salesPrev]);
+  const labRows = mine(lab) ? withActualSales(mine(lab)!, sales) : null;
   const fsRows = mine(fs);
   const labTotal = labRows ? sumLabour(labRows) : null;
-  const labPrevTotal = mine(labPrev) ? sumLabour(mine(labPrev)!) : null;
+  const labPrevTotal = mine(labPrev) ? sumLabour(withActualSales(mine(labPrev)!, sales0)) : null;
   const fsTotal = fsRows ? sumFoodSafety(fsRows) : null;
   const fsPrevTotal = mine(fsPrev) ? sumFoodSafety(mine(fsPrev)!) : null;
   const cost: CostState =

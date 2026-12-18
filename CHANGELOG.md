@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Takings and true labour % of sales (18/12/2026, owner approved, roadmap idea-01)
+
+- **One sales store for every source.** Net sales (excluding VAT), covers and transactions per site, day and type of sale (food and drink, rooms, events, spa, other). Connected tills and hotel systems write into it through the integrations framework; a manager types figures only where nothing is connected. System figures always win: a typed figure for the same site, day and type is set aside and the page says so.
+- **Takings page** (Rota → Planning tools → Takings, `/rota/takings`, needs the new permission `takings.manage`, given by default to Owner, Admin, General Manager and Manager): a week per site with net sales, covers and a note per day, week total, covers and average per cover. Each figure says where it came from: "From <system>", "Practice data" (test providers) or "Typed in". Days in the future cannot be typed; typing is limited to the last two years.
+- **Today:** a "Yesterday's takings" card when yesterday has no takings at the site from any source.
+- **Reports → Summary, Labour:** sales per labour hour, covers per hour and labour cost as a % of sales now use takings; the forecast is used only when no takings are in for the period, and the card says which.
+- **Rota board, labour cost card** (pay access and two-step sign-in): each day shows its takings and labour as a % of them; the week line gives the % over the days with takings.
+- **Till sales from the integrations framework:** `createSalesSink()` (`src/core/integrations/sales-sink.ts`) turns `sales_hour` / `sales_day` records into rows for `integration_write_sales()`; the sync worker passes the run id. The practice till (`mock_epos`) is labelled practice data. The `integrations-sync` Edge Function uses the sink but is still not deployed. Hotel room revenue waits on checking what RezLynx provides (the current connector brings counts only). Real till connections need each business's own credentials and the till company's partner terms.
+- Database: migration `20261218140000_sales_store` (`sales_records`, `takings_save()`, `integration_write_sales()`, `sales_daily()`, permission `takings.manage`). Suite `sales_store_test.sql` 10/10. **Not yet applied to the live database** (needs owner approval); until then the new page shows "could not be loaded" and the other screens show no takings.
+
 ## Events: dietary list checked against a staff menu (18/12/2026, owner approved, allergens option C)
 
 - On an issued function sheet, people who also use the Allergens module see **"Check the dietary list against a menu"**. They pick one of the business's staff menus (Allergens → Menus) and, for each dietary line with allergens ticked, see the menu's dishes grouped as in the Allergy check: contains (with the part of the dish), may contain, not confirmed (ask the kitchen) and nothing recorded (with who approved it and when). Never "safe" or "free from".

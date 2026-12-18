@@ -5,6 +5,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import {
   CalendarOff,
   ClipboardList,
+  PoundSterling,
   History,
   Settings2,
   Timer,
@@ -610,6 +611,12 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
           <ClipboardList className="size-3.5" aria-hidden />
           {t("tools.weekPlan")}
         </Link>
+        {can(ws, "takings.manage") ? (
+          <Link href={`${base}/takings?week=${monday}`} className={toolLink}>
+            <PoundSterling className="size-3.5" aria-hidden />
+            {t("tools.takings")}
+          </Link>
+        ) : null}
         <Link href={`${base}/history?week=${monday}`} className={toolLink}>
           <History className="size-3.5" aria-hidden />
           {t("board.history.open")}

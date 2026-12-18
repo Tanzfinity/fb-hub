@@ -32,6 +32,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import { readIntegrationFlags } from "../../../src/core/integrations/flags.ts";
 import { rpcStore } from "../../../src/core/integrations/store.ts";
+import { createSalesSink } from "../../../src/core/integrations/sales-sink.ts";
 import { rpcSyncJobQueue, runSyncWorker } from "../../../src/core/integrations/worker.ts";
 
 function serviceKey(): string | undefined {
@@ -82,6 +83,8 @@ Deno.serve(async (req) => {
     const result = await runSyncWorker({
       queue: rpcSyncJobQueue(db),
       store: rpcStore(db),
+      // till and hotel-system sales go to the sales store (integration_write_sales)
+      sink: createSalesSink(db),
       flags,
       workerId: `integrations-sync:${crypto.randomUUID()}`,
       log: (line) => console.log(line),

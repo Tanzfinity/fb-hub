@@ -912,6 +912,12 @@ export type Database = {
         breakfast_covers: number | null; lunch_covers: number | null; dinner_covers: number | null;
         sales_pence: number | null; note: string | null; updated_by: string | null; updated_at: string;
       }>;
+      sales_records: Tbl<{
+        id: string; organisation_id: string; location_id: string; day: string; starts_at: string | null;
+        stream: string; source: string; connection_id: string | null; net_pence: number | null;
+        covers: number | null; transactions: number | null; note: string | null; entered_by: string | null;
+        created_at: string; updated_at: string;
+      }>;
       weather_forecasts: Tbl<{
         organisation_id: string; location_id: string; day: string; symbol_code: number | null;
         max_c: number | null; min_c: number | null; wind_mph: number | null; gust_mph: number | null; fetched_at: string;
@@ -2840,6 +2846,21 @@ export type Database = {
           detail: number | null;
         }[];
       };
+      takings_save: {
+        Args: {
+          p_org: string; p_location: string; p_day: string; p_stream: string;
+          p_net_pence: number | null; p_covers: number | null; p_note: string | null;
+        };
+        Returns: undefined;
+      };
+      sales_daily: {
+        Args: { p_org: string; p_from: string; p_to: string };
+        Returns: {
+          location_id: string; day: string; stream: string; net_pence: number;
+          covers: number | null; transactions: number | null; sources: string[]; typed_ignored: boolean;
+        }[];
+      };
+      integration_write_sales: { Args: { p_run: string; p_rows: Json }; Returns: number };
       search_workspace: {
         Args: { p_org: string; p_q: string };
         Returns: { kind: string; id: string; title: string; detail: string | null }[];

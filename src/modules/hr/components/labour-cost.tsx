@@ -8,7 +8,8 @@ import { createClient } from "@/lib/supabase/server";
 
 /**
  * Estimated labour cost of the week's rota at a property (hourly pay only),
- * for people with pay access after two-step sign-in. Totals only.
+ * for people with pay access after two-step sign-in. Totals only. With takings for a
+ * day (and takings.manage), the day also shows its takings and labour as a % of them.
  */
 export async function LabourCost({
   ws,
@@ -43,12 +44,36 @@ export async function LabourCost({
     );
   }
   const supabase = await createClient();
-  const { data } = await supabase.rpc("labour_cost", {
-    p_org: ws.organisation.id,
-    p_location: locationId,
-    p_from: days[0],
-    p_to: days[days.length - 1],
-  });
+  // Takings beside the cost, for people who manage takings (sales_daily applies RLS).
+  const showTakings = ws.enabledModules.has("rota") && can(ws, "takings.manage");
+  const [{ data }, takings] = await Promise.all([
+    supabase.rpc("labour_cost", {
+      p_org: ws.organisation.id,
+      p_location: locationId,
+      p_from: days[0],
+      p_to: days[days.length - 1],
+    }),
+    showTakings
+      ? supabase
+          .rpc("sales_daily", {
+            p_org: ws.organisation.id,
+            p_from: days[0],
+            p_to: days[days.length - 1],
+          })
+          .eq("location_id", locationId)
+      : Promise.resolve({ data: null }),
+  ]);
+  const salesByDay = new Map<string, number>();
+  for (const r of takings.data ?? [])
+    salesByDay.set(r.day, (salesByDay.get(r.day) ?? 0) + Number(r.net_pence));
+  // Labour cost as a % of that day's takings (one decimal), or null with no takings.
+  const pctOf = (cost: number, sales: number | undefined) =>
+    sales && sales > 0 ? Math.round((cost / sales) * 1000) / 10 : null;
+  const salesTotal = [...salesByDay.values()].reduce((a, b) => a + b, 0);
+  const costOnSalesDays = (data ?? [])
+    .filter((r) => salesByDay.has(r.work_date))
+    .reduce((sum, r) => sum + Number(r.cost_pence), 0);
+  const weekPct = pctOf(costOnSalesDays, salesTotal);
   const byDay = new Map((data ?? []).map((r) => [r.work_date, r]));
   const total = (data ?? []).reduce((sum, r) => sum + Number(r.cost_pence), 0);
   const uncosted = (data ?? []).reduce((sum, r) => sum + r.uncosted_shifts, 0);
@@ -80,6 +105,15 @@ export async function LabourCost({
             })}
           </p>
         ) : null}
+        {weekPct !== null ? (
+          <p className="text-sm font-medium">
+            {t("takingsWeek", {
+              sales: formatPence(salesTotal),
+              days: salesByDay.size,
+              pct: weekPct,
+            })}
+          </p>
+        ) : null}
         {trainingMinutes ? (
           <p className="text-sm font-medium">
             {t("training", {
@@ -97,6 +131,14 @@ export async function LabourCost({
               <dd className="font-semibold">
                 {formatPence(Number(byDay.get(d)?.cost_pence ?? 0))}
               </dd>
+              {salesByDay.has(d) ? (
+                <dd className="text-muted-foreground text-xs">
+                  {t("takingsDay", {
+                    sales: formatPence(salesByDay.get(d)!),
+                    pct: pctOf(Number(byDay.get(d)?.cost_pence ?? 0), salesByDay.get(d)) ?? "–",
+                  })}
+                </dd>
+              ) : null}
             </div>
           ))}
         </dl>

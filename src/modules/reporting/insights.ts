@@ -51,7 +51,32 @@ export type LabourRow = {
   forecast_covers: number | null;
   forecast_sales_pence: number | null;
   forecast_days: number;
+  /** Takings (public.sales_daily), added by withActualSales(); null when none. */
+  actual_sales_pence?: number | null;
+  actual_covers?: number | null;
+  actual_days?: number;
 };
+
+/** The parts of a public.sales_daily() row the labour figures use. */
+export type SalesFigure = {
+  location_id: string;
+  day: string;
+  net_pence: number;
+  covers: number | null;
+};
+
+/** Adds each property's takings (every type of sale), covers and days with figures. */
+export function withActualSales(rows: LabourRow[], sales: SalesFigure[]): LabourRow[] {
+  return rows.map((row) => {
+    const mine = sales.filter((s) => s.location_id === row.location_id);
+    return {
+      ...row,
+      actual_sales_pence: mine.length ? mine.reduce((a, s) => a + s.net_pence, 0) : null,
+      actual_covers: addNullable(mine.map((s) => s.covers)),
+      actual_days: new Set(mine.map((s) => s.day)).size,
+    };
+  });
+}
 
 export type FoodSafetyRow = {
   location_id: string;
@@ -96,6 +121,9 @@ export function sumLabour(rows: LabourRow[]): LabourRow {
     forecast_covers: addNullable(rows.map((r) => r.forecast_covers)),
     forecast_sales_pence: addNullable(rows.map((r) => r.forecast_sales_pence)),
     forecast_days: sum("forecast_days"),
+    actual_sales_pence: addNullable(rows.map((r) => r.actual_sales_pence ?? null)),
+    actual_covers: addNullable(rows.map((r) => r.actual_covers ?? null)),
+    actual_days: sum("actual_days"),
   };
 }
 
@@ -137,7 +165,12 @@ export function labourMeasures(row: LabourRow, costPence: number | null = null) 
   const planned = row.planned_minutes / 60;
   const worked = row.worked_minutes === null ? null : row.worked_minutes / 60;
   const labourHours = worked ?? planned;
-  const sales = row.forecast_sales_pence;
+  // Takings win; the forecast is a labelled fallback.
+  const actual = row.actual_sales_pence ?? null;
+  const sales = actual ?? row.forecast_sales_pence;
+  const salesBasis: "actual" | "forecast" | null =
+    actual !== null ? "actual" : sales !== null ? "forecast" : null;
+  const covers = actual !== null ? (row.actual_covers ?? null) : row.forecast_covers;
   const pct = (n: number | null) => (n === null ? null : Math.round(n * 100));
   return {
     plannedHours: round1(planned)!,
@@ -150,8 +183,10 @@ export function labourMeasures(row: LabourRow, costPence: number | null = null) 
     /** True when per-hour figures use clocked hours, false when rota hours. */
     usesWorked: worked !== null,
     salesPerHourPence: sales === null || labourHours <= 0 ? null : Math.round(sales / labourHours),
-    coversPerHour: round1(ratio(row.forecast_covers, labourHours || null)),
-    /** Labour cost as a % of forecast sales (one decimal). */
+    coversPerHour: round1(ratio(covers, labourHours || null)),
+    /** Whether sales figures are takings or the forecast. */
+    salesBasis,
+    /** Labour cost as a % of sales (takings, else forecast; one decimal). */
     labourPercent: costPence === null ? null : round1(pctOf(ratio(costPence, sales))),
     costVsBudget: pct(ratio(costPence, row.budget_cost_pence)),
   };

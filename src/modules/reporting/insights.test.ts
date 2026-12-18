@@ -7,6 +7,7 @@ import {
   previousPeriod,
   sumFoodSafety,
   sumLabour,
+  withActualSales,
   type FoodSafetyRow,
   type LabourRow,
 } from "./insights";
@@ -122,6 +123,68 @@ describe("labour measures", () => {
     ).toBe(1980.7);
     expect(t.forecast_sales_pence).toBeNull();
     expect(t.forecast_days).toBe(3);
+  });
+});
+
+describe("actual sales in the labour figures", () => {
+  const sale = (location_id: string, day: string, net_pence: number, covers: number | null) => ({
+    location_id,
+    day,
+    stream: "food_drink",
+    net_pence,
+    covers,
+    transactions: null,
+    sources: ["manual"],
+    typed_ignored: false,
+  });
+
+  it("adds each property's takings, covers and days with figures", () => {
+    const [a, b] = withActualSales(
+      [labour({ location_id: "a" }), labour({ location_id: "b" })],
+      [
+        sale("a", "2026-12-14", 100_000, 50),
+        sale("a", "2026-12-14", 20_000, null),
+        sale("a", "2026-12-15", 30_000, 10),
+      ],
+    );
+    expect(a.actual_sales_pence).toBe(150_000);
+    expect(a.actual_covers).toBe(60);
+    expect(a.actual_days).toBe(2);
+    expect(b.actual_sales_pence).toBeNull();
+    expect(b.actual_days).toBe(0);
+  });
+
+  it("uses actual sales over the forecast for labour % and sales per hour", () => {
+    const row = labour({
+      planned_minutes: 600,
+      forecast_sales_pence: 50_000,
+      actual_sales_pence: 100_000,
+      actual_covers: 40,
+      actual_days: 2,
+    });
+    const m = labourMeasures(row, 25_000);
+    expect(m.salesBasis).toBe("actual");
+    expect(m.labourPercent).toBe(25);
+    expect(m.salesPerHourPence).toBe(10_000);
+    expect(m.coversPerHour).toBe(4);
+  });
+
+  it("falls back to the forecast, labelled, when there are no takings", () => {
+    const m = labourMeasures(labour({ planned_minutes: 600, forecast_sales_pence: 50_000 }), 5_000);
+    expect(m.salesBasis).toBe("forecast");
+    expect(m.labourPercent).toBe(10);
+    expect(labourMeasures(labour({})).salesBasis).toBeNull();
+  });
+
+  it("totals keep unknown takings unknown", () => {
+    const t = sumLabour([
+      labour({ actual_sales_pence: 100, actual_covers: 2, actual_days: 1 }),
+      labour({}),
+    ]);
+    expect(t.actual_sales_pence).toBe(100);
+    expect(t.actual_covers).toBe(2);
+    expect(t.actual_days).toBe(1);
+    expect(sumLabour([labour({})]).actual_sales_pence).toBeNull();
   });
 });
 

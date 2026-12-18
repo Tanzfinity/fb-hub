@@ -26,6 +26,7 @@ import { ActionList, getActionItems } from "@/components/action-centre/action-li
 import { WorkingToday } from "@/modules/rota/components/working-today";
 import { ClockFeed } from "@/modules/time/components/clock-feed";
 import { PmsTodayCard } from "@/modules/pms/components/pms-today-card";
+import { TakingsReminder } from "@/modules/rota/components/takings-reminder";
 import { getFigures } from "@/modules/pms/queries";
 import { figuresByDay, showTodayCard } from "@/modules/pms/format";
 import { createClient } from "@/lib/supabase/server";
@@ -415,6 +416,12 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
         {m.has("rota") && can(ws, "rota.view") ? (
           <Suspense fallback={<CardSkeleton />}>
             <WorkingToday ws={ws} />
+          </Suspense>
+        ) : null}
+
+        {m.has("rota") && can(ws, "takings.manage") ? (
+          <Suspense fallback={null}>
+            <TakingsReminder ws={ws} locationId={loc} siteName={current.name} />
           </Suspense>
         ) : null}
 

@@ -1473,6 +1473,7 @@
     "checklists": "Checklists",
     "actions": "Action Centre and corrective actions",
     "tasks": "Tasks",
+    "takings": "Takings",
     "sops": "Procedures",
     "handovers": "Handovers",
     "staff": "Team",
@@ -2961,15 +2962,18 @@
       "noWorked": "No clocked time you can see",
       "openShifts": "Open shifts",
       "training": "{n} h of training shifts",
-      "salesPerHour": "Forecast sales per labour hour",
+      "salesPerHour": "Sales per labour hour",
+      "actualSales": "{sales} takings over {days, plural, one {# day} other {# days}}",
+      "actualCovers": "{n} covers served",
       "forecastSales": "{sales} forecast over {days, plural, one {# day} other {# days}}",
       "noForecast": "No sales forecast",
       "coversPerHour": "Forecast covers per labour hour",
       "forecastCovers": "{n} covers forecast",
       "cost": "Labour cost",
       "costNote": "Clocked time at current pay rates",
-      "labourPercent": "Labour cost as % of forecast sales",
-      "labourPercentNote": "Based on forecast sales, not takings",
+      "labourPercent": "Labour cost as % of sales",
+      "labourPercentNote": "Based on forecast sales, as no takings are in for this period",
+      "labourPercentActual": "Based on takings (net sales excluding VAT)",
       "costVsBudget": "Labour cost against budget",
       "costBudget": "Budget {budget}",
       "costVerify": "Labour cost is hidden until you enter a two-step sign-in code.",
@@ -3519,6 +3523,7 @@
       "timesheets": "Timesheets",
       "leave": "Leave and absence",
       "weekPlan": "Budget, forecast and comments",
+      "takings": "Takings",
       "xlsx": "Download this week (Excel)"
     },
     "templates": {
@@ -4662,6 +4667,48 @@
       "openFull": "Open the full rota"
     }
   },
+  "takings": {
+    "title": "Takings",
+    "description": "Net sales (excluding VAT) and covers for each day. Figures from a connected till or hotel system fill in by themselves; type them in only where nothing is connected.",
+    "streams": {
+      "food_drink": "Food and drink",
+      "rooms": "Rooms",
+      "events": "Events",
+      "spa": "Spa",
+      "other": "Other sales"
+    },
+    "day": "Day",
+    "net": "Net sales (£, excl. VAT)",
+    "covers": "Covers",
+    "note": "Note",
+    "source": "Where from",
+    "netFor": "Net sales for {day}",
+    "coversFor": "Covers for {day}",
+    "noteFor": "Note for {day}",
+    "typed": "Typed in",
+    "practice": "Practice data",
+    "fromSystem": "From {names}",
+    "typedIgnored": "A typed figure is set aside because a connected system sent this day.",
+    "notYet": "Not yet",
+    "save": "Save takings",
+    "saved": "Takings saved.",
+    "weekTotal": "Week total",
+    "weekCovers": "Covers this week",
+    "perCover": "Average per cover",
+    "connectHint": "Connect a till or hotel system to fill this in by itself. Each business connects its own systems.",
+    "connectLink": "Open integrations",
+    "loadFailed": "Takings could not be loaded. Try again shortly.",
+    "noSystemHint": "Leave both boxes empty to remove a typed figure.",
+    "errors": {
+      "amount": "Enter sales in pounds, for example 1250.50.",
+      "covers": "Enter covers as a whole number between 0 and 100,000.",
+      "note": "Keep each note to 200 characters.",
+      "needSales": "Enter the net sales for a day before its covers or note."
+    },
+    "reminderTitle": "Yesterday's takings",
+    "reminderBody": "No takings for {day} at {site} yet.",
+    "reminderLink": "Enter takings"
+  },
   "time": {
     "done": {
       "in": "Clocked in.",
@@ -5454,7 +5501,9 @@
       "verify": "Enter a code",
       "training": "Training: {cost} ({hours} hours), not included above.",
       "overBudget": "Budget {budget}: {diff} over (including training).",
-      "underBudget": "Budget {budget}: {diff} under (including training)."
+      "underBudget": "Budget {budget}: {diff} under (including training).",
+      "takingsWeek": "Takings {sales} over {days, plural, one {# day} other {# days}}: labour is {pct}% of sales on those days.",
+      "takingsDay": "Takings {sales} · {pct}%"
     },
     "log": {
       "eyebrow": "Workforce",
