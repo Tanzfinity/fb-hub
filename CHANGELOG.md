@@ -10,7 +10,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Your first 90 days** on Me: the person sees their buddy and check-in dates, never ratings, notes or signs.
 - **Action Centre:** "New starter check-in due" (People), shown to the Manager Assistant by kind only.
 - Ratings and notes are deleted 12 months after day 90, or 12 months after the person leaves if sooner (daily job `ns-purge`).
-- Database: migrations `20261218190000_new_starters` and `20261218190100_new_starters_attention`. Suite `new_starters_test.sql` 16/16 on the local harness (whole local run 101/101). Not yet applied to the live database.
+- Database: migrations `20261218190000_new_starters` and `20261218190100_new_starters_attention`. Suite `new_starters_test.sql` 16/16 on the local harness (whole local run 101/101). Applied to the live database on 18/12/2026 with owner approval, including the daily `ns-purge` job: `new_starters_test` 16/16, catalogue 8/8, table grants 3/3 on live; security advisors show only the known accepted warnings. Browser check after the apply: 360 px and 1440 px, light and dark, 0 axe violations, no sideways scrolling; nothing was saved on live.
 
 ## Food waste log (18/12/2026, owner approved, roadmap)
 
