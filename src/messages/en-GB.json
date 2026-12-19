@@ -10534,6 +10534,7 @@
       "today_glance": "Today at a glance",
       "checks_week": "Checks this week",
       "rooms_week": "Rooms this week",
+      "last_week": "Last week",
       "needs_you_now": "Needs you now",
       "calendar": "Calendar",
       "food_safety": "Food safety",
@@ -13867,7 +13868,8 @@
     "card": {
       "title": "Last week",
       "body": "Against the week before",
-      "see": "See the summary"
+      "see": "See the summary",
+      "loadFailed": "Last week's figures couldn't be loaded. Refresh the page to try again."
     }
   }
 }

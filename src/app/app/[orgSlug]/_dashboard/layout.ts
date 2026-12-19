@@ -20,7 +20,8 @@ export const PHONE_ORDER: Record<DashCard["key"], string> = {
   calendar: "order-11",
   checks_week: "order-12",
   rooms_week: "order-13",
-  more: "order-14",
+  last_week: "order-14",
+  more: "order-15",
 };
 
 /** Cards that start full width when a person arranges the Overview themselves; the rest are half. */
@@ -43,6 +44,7 @@ export const ORDER_AT = [
   "order-12",
   "order-13",
   "order-14",
+  "order-15",
 ] as const;
 
 /**
@@ -92,6 +94,7 @@ export const SKELETON: Record<DashCard["key"], string> = {
   today_glance: "h-[150px]",
   checks_week: "h-[300px]",
   rooms_week: "h-[320px]",
+  last_week: "h-[220px]",
   needs_you_now: "h-[560px]",
   calendar: "h-[440px]",
   food_safety: "h-[440px]",

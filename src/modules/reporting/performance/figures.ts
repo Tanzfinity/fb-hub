@@ -155,3 +155,13 @@ export function figureStates(access: {
     checksMissed: onOff("daily_operations"),
   };
 }
+
+/** The Overview "Last week" card's five figures, in order. */
+const CARD_KEYS: MeasureKey[] = ["labourPct", "sickDays", "waste", "complaints", "checksMissed"];
+
+/** The card's figures the person may see (a figure that needs a step first stays, with its note). */
+export function cardMeasures(states: Record<MeasureKey, FigureState>): Measure[] {
+  return CARD_KEYS.filter((k) => states[k] !== "hidden").map((k) =>
+    MEASURES.find((m) => m.key === k)!,
+  );
+}

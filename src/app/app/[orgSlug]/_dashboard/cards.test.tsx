@@ -170,6 +170,7 @@ describe("DASHBOARD_CARDS", () => {
       ["today_glance", "charts"],
       ["checks_week", "charts"],
       ["rooms_week", "charts"],
+      ["last_week", "wide"],
       ["needs_you_now", "wide"],
       ["calendar", "row4-main"],
       ["food_safety", "row4-side"],
@@ -182,8 +183,16 @@ describe("DASHBOARD_CARDS", () => {
       ["pms", "rota", "reporting", "daily_operations", "food_safety", "events"],
       ["pms.view", "rota.manage", "rota.view", "reports.view"],
     );
-    for (const key of ["rooms_week", "covers_forecast", "checks_week", "food_safety", "calendar"])
+    for (const key of [
+      "rooms_week",
+      "covers_forecast",
+      "checks_week",
+      "food_safety",
+      "calendar",
+      "last_week",
+    ])
       expect(visible(key, everything)).toBe(true);
+    expect(visible("last_week", ws(["reporting"], ["rota.manage"]))).toBe(false);
     expect(visible("rooms_week", ws(["rota"], ["pms.view"]))).toBe(false);
     expect(visible("rooms_week", ws(["pms"], []))).toBe(false);
     expect(visible("covers_forecast", ws(["rota"], ["rota.view"]))).toBe(false);

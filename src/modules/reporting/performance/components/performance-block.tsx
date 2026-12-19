@@ -27,7 +27,7 @@ type T = Awaited<ReturnType<typeof getTranslations<"performance">>>;
 
 const num = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 });
 
-function value(m: Measure, f: SiteFigures | null) {
+export function value(m: Measure, f: SiteFigures | null) {
   const v = f ? m.value(f) : null;
   if (v == null) return null;
   if (m.unit === "pence") return formatPence(v);
@@ -35,7 +35,7 @@ function value(m: Measure, f: SiteFigures | null) {
   return num.format(v);
 }
 
-function ChangeBadge({
+export function ChangeBadge({
   t,
   m,
   now,

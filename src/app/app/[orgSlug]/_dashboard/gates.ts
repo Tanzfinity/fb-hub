@@ -32,6 +32,8 @@ export const gates = {
     on(ws, "reporting") && can(ws, "reports.view") && on(ws, "daily_operations"),
   foodSafety: (ws: Workspace) =>
     on(ws, "food_safety") && on(ws, "reporting") && can(ws, "reports.view"),
+  /** The "Last week" card, as the Performance summary page. */
+  lastWeek: (ws: Workspace) => on(ws, "reporting") && can(ws, "reports.view"),
   allergens: (ws: Workspace) => on(ws, "allergens"),
   /** Leave on the calendar: own leave for everyone on the rota, the team's for managers (RLS). */
   leave: (ws: Workspace) => on(ws, "rota"),

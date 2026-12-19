@@ -15,6 +15,7 @@ import { NeedsYouNowCard } from "./needs-you-now";
 import { CalendarCard } from "./calendar-card";
 import { FoodSafetyCard } from "./food-safety-card";
 import { MoreForToday } from "./more-for-today";
+import { LastWeekCard } from "./last-week-card";
 
 export type DashCtx = {
   ws: Workspace;
@@ -45,6 +46,7 @@ export type DashCard = {
     | "today_glance"
     | "checks_week"
     | "rooms_week"
+    | "last_week"
     | "needs_you_now"
     | "calendar"
     | "food_safety"
@@ -128,6 +130,8 @@ export const DASHBOARD_CARDS: DashCard[] = [
     Card: ChecksWeekCard,
   },
   { key: "rooms_week", slot: "charts", visible: ({ ws }) => gates.pms(ws), Card: RoomsWeekCard },
+  // Performance summary (approved 19/12/2026): last week against the week before.
+  { key: "last_week", slot: "wide", visible: ({ ws }) => gates.lastWeek(ws), Card: LastWeekCard },
   { key: "needs_you_now", slot: "wide", visible: always, Card: NeedsYouNowCard },
   {
     key: "calendar",

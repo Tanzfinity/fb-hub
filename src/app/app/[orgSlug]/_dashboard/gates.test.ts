@@ -17,3 +17,11 @@ describe("gates.copilot", () => {
     expect(gates.copilot(ws(["assistant"], ["assistant.manage"]))).toBe(false);
   });
 });
+
+describe("gates.lastWeek", () => {
+  it("needs the Reporting module on and reports.view", () => {
+    expect(gates.lastWeek(ws(["reporting"], ["reports.view"]))).toBe(true);
+    expect(gates.lastWeek(ws([], ["reports.view"]))).toBe(false);
+    expect(gates.lastWeek(ws(["reporting"], []))).toBe(false);
+  });
+});

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { figureStates, summariseBusiness, toSiteFigures, type SiteFigures } from "./figures";
+import {
+  cardMeasures,
+  figureStates,
+  summariseBusiness,
+  toSiteFigures,
+  type SiteFigures,
+} from "./figures";
 
 const site = (over: Partial<SiteFigures>): SiteFigures => ({
   locationId: "a",
@@ -122,5 +128,32 @@ describe("which figures a person sees", () => {
       ["rota", "time_attendance", "stock", "incidents", "daily_operations"],
     );
     expect(Object.values(s).every((v) => v === "shown")).toBe(true);
+  });
+});
+
+describe("cardMeasures: the Overview card's five figures", () => {
+  const all = {
+    labourPct: "shown",
+    labour: "shown",
+    sickDays: "shown",
+    sicknessCost: "shown",
+    waste: "shown",
+    complaints: "shown",
+    checksMissed: "shown",
+  } as const;
+
+  it("lists labour %, sick days, waste, complaints and missed checks, in that order", () => {
+    expect(cardMeasures(all).map((m) => m.key)).toEqual([
+      "labourPct",
+      "sickDays",
+      "waste",
+      "complaints",
+      "checksMissed",
+    ]);
+  });
+
+  it("leaves out figures the person may not see, keeps those that need a step first", () => {
+    const keys = cardMeasures({ ...all, waste: "hidden", labourPct: "verify" }).map((m) => m.key);
+    expect(keys).toEqual(["labourPct", "sickDays", "complaints", "checksMissed"]);
   });
 });
