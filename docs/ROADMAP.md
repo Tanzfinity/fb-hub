@@ -94,7 +94,7 @@ See docs/superpowers/specs/2026-12-18-competitor-gap-report.md.
 - [x] (18/12/2026) Recipe costing and gross profit per dish (Claude): cost per dish from stock prices and GP %.
 - [ ] Guest complaint and recovery log (Claude): complaints and requests, the recovery given and its cause; weekly patterns. Feeds Guest Intelligence.
 - [ ] Staff app in other languages (Both): translations of the staff screens; needs checked translations.
-- [ ] Weekly owner summary (Claude): Monday summary of labour %, sickness, waste, complaints and overdue checks; in the app first, by email once emails exist.
+- [x] Weekly owner summary (Claude, 19/12/2026): Reports → Performance summary (labour %, labour cost, sick days, sickness cost, waste, complaints, missed checks; week, month or year against the period before and last year) and the Overview "Last week" card. The email copy waits until emails exist.
 
 ## Paid services
 
