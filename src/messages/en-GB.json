@@ -13805,5 +13805,69 @@
       "openConsultation": "Open consultation",
       "empty": "No bookings for you today."
     }
+  },
+  "performance": {
+    "title": "Performance summary",
+    "description": "Labour, sickness, waste, complaints and missed checks for each site, compared with the period before and the same time last year.",
+    "kinds": {
+      "week": "Week",
+      "month": "Month",
+      "year": "Year"
+    },
+    "kindLabel": "Period length",
+    "complete": "Complete",
+    "soFar": "So far",
+    "soFarLabel": "Complete or so far",
+    "weekTitle": "Week {week}, {year}",
+    "range": "{from} to {to}",
+    "earlier": "Earlier period",
+    "later": "Later period",
+    "business": "Whole business",
+    "cols": {
+      "figure": "Figure",
+      "current": "This period",
+      "previous": "Previous",
+      "lastYear": "Last year",
+      "change": "Change"
+    },
+    "vsPrevious": "vs previous",
+    "vsLastYear": "vs last year",
+    "fig": {
+      "labourPct": "Labour % of takings",
+      "labour": "Labour cost",
+      "sickDays": "Sick days",
+      "sicknessCost": "Sickness cost",
+      "waste": "Waste",
+      "complaints": "Complaints",
+      "checksMissed": "Missed checks"
+    },
+    "tone": {
+      "better": "better",
+      "worse": "worse",
+      "same": "no change"
+    },
+    "pctChange": "{sign}{value}%",
+    "pointsChange": "{sign}{value} pts",
+    "newSinceZero": "up from none",
+    "notes": {
+      "verify": "Sign in with two-step sign-in to see this",
+      "noTakings": "No takings entered",
+      "off": "Not switched on"
+    },
+    "checksOf": "{missed} of {due} due",
+    "topWaste": "Most wasted: {items}",
+    "wasteUncosted": "{count, plural, one {# waste record has} other {# waste records have}} no cost",
+    "labourUncosted": "{count, plural, one {# shift has} other {# shifts have}} no pay rate",
+    "open": "See details",
+    "noSites": "There are no sites to show.",
+    "footer": "Figures from your records in Taventra Hub. Labour cost uses pay rates; takings are what was entered or imported.",
+    "hubTitle": "Performance summary",
+    "hubBody": "Week, month or year at a glance, against the period before and last year.",
+    "hubOpen": "Open the summary",
+    "card": {
+      "title": "Last week",
+      "body": "Against the week before",
+      "see": "See the summary"
+    }
   }
 }

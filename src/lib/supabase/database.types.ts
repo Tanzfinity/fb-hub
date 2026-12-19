@@ -3139,6 +3139,15 @@ export type Database = {
           cover_minutes: number; cover_pence: number; cover_uncosted: number; uncovered_shifts: number;
         }[];
       };
+      performance_summary: {
+        Args: { p_org: string; p_from: string; p_to: string };
+        Returns: {
+          location_id: string; takings_pence: number | null; labour_pence: number | null;
+          labour_uncosted: number | null; sick_days: number | null; sickness_pence: number | null;
+          waste_pence: number | null; waste_uncosted: number | null; waste_top: Json | null;
+          complaints: number | null; checks_due: number | null; checks_missed: number | null;
+        }[];
+      };
       integration_write_sales: { Args: { p_run: string; p_rows: Json }; Returns: number };
       search_workspace: {
         Args: { p_org: string; p_q: string };

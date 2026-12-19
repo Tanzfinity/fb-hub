@@ -6,6 +6,8 @@ import { getMfaLevel } from "@/core/mfa";
 import { getWorkspace } from "@/core/tenancy";
 import { formatDate, isoToLondonLocal, londonToday, formatLongDate } from "@/core/time";
 import { HubCard } from "@/modules/reporting/components/hub-card";
+import Link from "@/components/ui/link";
+import { TrendingDown } from "lucide-react";
 import { PropertyPicker, scopeQuery } from "@/modules/reporting/components/property-picker";
 import { ReportPeriod } from "@/modules/reporting/components/report-period";
 import { CALENDAR, type Period } from "@/modules/reporting/report";
@@ -42,6 +44,8 @@ export default async function ReportsHubPage({
 
   const ws = await getWorkspace(orgSlug);
   const t = await getTranslations("reportsHub");
+  const tp = await getTranslations("performance");
+  const showPerformance = ws.enabledModules.has("reporting") && ws.permissions.has("reports.view");
   const scope = await resolveScope(ws, sp);
   const ctx = { ws, scope, generatedAt: new Date() };
   const shown = REPORTS.filter((r) => r.allowed(ws));
@@ -97,6 +101,22 @@ export default async function ReportsHubPage({
             </div>
             <p className="text-muted-foreground text-sm">{t("periodNote")}</p>
           </div>
+
+          {showPerformance ? (
+            <Link
+              href={`${base}/performance`}
+              className="bg-surface hover:bg-surface-muted flex items-center gap-3 rounded-2xl p-4 shadow-(--shadow-card)"
+            >
+              <TrendingDown aria-hidden className="text-primary size-6 shrink-0" />
+              <span className="min-w-0">
+                <span className="block font-bold">{tp("hubTitle")}</span>
+                <span className="text-muted-foreground block text-sm">{tp("hubBody")}</span>
+              </span>
+              <span className="text-primary ml-auto hidden text-sm font-semibold sm:block">
+                {tp("hubOpen")}
+              </span>
+            </Link>
+          ) : null}
 
           {groups.map((g) => (
             <section
