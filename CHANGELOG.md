@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Performance summary: week, month and year compared (19/12/2026, owner approved, roadmap idea-10)
+
+- **Reports → Performance summary** (`/reports/performance`): labour % of takings, labour cost, sick days, sickness cost, waste, complaints and missed checks for the whole business and each site, for a week, month or year, against the period before and the same period last year, each with a change badge (lower is better). "So far" compares the running period to yesterday with the same number of days. Figures link to the reports behind them.
+- **Overview "Last week" card**: labour %, sick days, waste, complaints and missed checks for the business against the week before, with "See the summary". Shown with the Reporting module and `reports.view`.
+- Worked out when opened by `public.performance_summary(org, from, to)` (migration `20261219120000_performance_summary.sql`, at most 366 days): each figure only with the module and permission its own page needs (pay figures with `pay.manage` and the two-step sign-in), sites limited to the person's own. Complaints are guest issues plus food complaints from incident reports; sick days count at the person's main site; waste at cost 0 counts as uncosted. Suite `performance_summary_test.sql` (13/13 local). Not yet applied to live.
+
 ## "Something went wrong" instead of "Page not found" when the database is slow (19/12/2026, owner approved, roadmap)
 
 - When the database cannot answer (for example a timeout on the free database), workspace pages now show the error page with "Try again" instead of "Page not found". `getWorkspace` throws on a failed `workspace_context` call; an unknown business or a non-member still gets "Page not found", and a suspended business still gets its own page. Server actions already turn the error into the general "Something went wrong" message. Test `src/core/tenancy-load-error.test.ts` (failing first).

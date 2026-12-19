@@ -7587,6 +7587,10 @@
             "title": "Find the report you need",
             "body": "Open <b>Reports</b> in the menu. You see only the reports you can use, in groups: Operations, Food safety, People, Rota & time and Pay. Choose a period once at the top; it applies to the reports marked “Uses the period”. <b>Open</b> shows the report; <b>Download</b> gives it as Excel, CSV or PDF. Pay reports need the two-step sign-in: until it is on, they show a <b>Turn it on</b> link instead of the downloads."
           },
+          "performance": {
+            "title": "See how the week, month or year went",
+            "body": "<b>Performance summary</b> at the top of Reports shows labour % of takings, labour cost, sick days, sickness cost, waste, complaints and missed checks for the whole business and each site, against the period before and the same period last year. Choose <b>Week</b>, <b>Month</b> or <b>Year</b>, and <b>So far</b> for the period that is still running. Lower is better for every figure. A figure you cannot see elsewhere is left out; pay figures need the two-step sign-in. The <b>Last week</b> card on the Overview shows the same figures for last week."
+          },
           "overview": {
             "title": "Choose the period and properties",
             "body": "<b>Open</b> the Operations summary. Choose a period <m>1</m>, or your own dates, and one property or all of yours <m>2</m>. <b>Download CSV</b> <m>3</m> gives the same figures as a spreadsheet. The first section compares the period with the one before <m>4</m>.",

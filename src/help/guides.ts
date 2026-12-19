@@ -285,7 +285,12 @@ export const helpGuides: HelpGuide[] = [
     audience: "managers",
     device: "desktop",
     minutes: 3,
-    steps: [{ key: "hub" }, { key: "overview", shot: "reports-overview" }, { key: "sections" }],
+    steps: [
+      { key: "hub" },
+      { key: "performance" },
+      { key: "overview", shot: "reports-overview" },
+      { key: "sections" },
+    ],
     related: ["use-today-and-the-action-centre"],
   },
   {
