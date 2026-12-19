@@ -137,7 +137,7 @@ See docs/superpowers/specs/2026-12-18-competitor-gap-report.md.
 
 - [ ] Signed-in browser checks of the latest pages on live (Claude)
 - [ ] Load test with several managers at once (Claude)
-- [ ] Show "could not load", not "Page not found", when the database is slow (Claude): `getWorkspace` treats a failed database call as "not found". Seen once on 18/12/2026 while the live database was timing out. Changes core code, so it needs your approval.
+- [x] (19/12/2026) Show "could not load", not "Page not found", when the database is slow (Claude): `getWorkspace` treats a failed database call as "not found". Seen once on 18/12/2026 while the live database was timing out. Changes core code, so it needs your approval.
 - [ ] Fresh test database project (Both): The Ireland one is 234 migrations behind.
 - [ ] 8–12 customer interviews (You)
 - [ ] Rebuild the Oakmere demo before customer demos (Claude): Only when you ask.

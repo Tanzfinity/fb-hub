@@ -85,7 +85,9 @@ export const getWorkspace = cache(async (slug: string): Promise<Workspace> => {
   const supabase = await createClient();
 
   // One round trip; runs under the caller's RLS (see workspace_context in SQL).
-  const { data } = await supabase.rpc("workspace_context", { p_slug: slug });
+  const { data, error } = await supabase.rpc("workspace_context", { p_slug: slug });
+  // A slow or failed database is not "Page not found": throw so the error page offers a retry.
+  if (error) throw new Error(`Workspace could not be loaded (${error.code ?? "unknown"})`);
   const ctx = data as WorkspaceContext | null;
   if (!ctx?.organisation || !ctx.role) {
     // A member of a suspended business gets an explanation instead of "Page not found".

@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## "Something went wrong" instead of "Page not found" when the database is slow (19/12/2026, owner approved, roadmap)
+
+- When the database cannot answer (for example a timeout on the free database), workspace pages now show the error page with "Try again" instead of "Page not found". `getWorkspace` throws on a failed `workspace_context` call; an unknown business or a non-member still gets "Page not found", and a suspended business still gets its own page. Server actions already turn the error into the general "Something went wrong" message. Test `src/core/tenancy-load-error.test.ts` (failing first).
+
 ## Recipe costing and gross profit (18/12/2026, owner approved, roadmap)
 
 - **Costing on dishes and sub-recipes** (Allergens → a dish; shown only with the Stock and Allergens modules and `stock.manage`): the stock items that go into the recipe with an amount and unit (grams and kilograms convert, as do millilitres and litres), sub-recipes in portions, portions made (sub-recipes) and a target GP (default 70%). Per site: cost a portion, GP, target and food cost, with the selling price including VAT (20%, 5% or 0%) set for each site. Costing is kept apart from the allergen record and never changes it.
