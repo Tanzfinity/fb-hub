@@ -2512,7 +2512,57 @@
       "linkCritical": "Open the first critical issue",
       "linkList": "See the issues"
     },
-    "loadFailed": "Some of this page couldn't be loaded just now, so it may be incomplete. Refresh the page to try again."
+    "loadFailed": "Some of this page couldn't be loaded just now, so it may be incomplete. Refresh the page to try again.",
+    "guest": {
+      "panelTitle": "Putting it right",
+      "panelHint": "Only managers see this. Record what the guest was given and why it happened.",
+      "area": "Where",
+      "cause": "What caused it",
+      "recovery": "What the guest was given",
+      "cost": "What it cost (£)",
+      "costHint": "Leave empty if it cost nothing.",
+      "outcome": "Did the guest leave happy?",
+      "save": "Save",
+      "saved": "Saved how this was put right.",
+      "notSaved": "Not recorded yet.",
+      "handledBy": "Recorded by {name} on {date}",
+      "costInvalid": "Enter a cost between £0 and £5,000, in pounds and pence.",
+      "notGuest": "Only guest complaints, guest requests and food complaints take a recovery.",
+      "needsRecovery": "Record how the guest complaint was put right (Putting it right) before resolving it.",
+      "noNamesHint": "Room or table number only. Don't type guest names, phone numbers or emails.",
+      "areas": {
+        "restaurant": "Restaurant",
+        "bar": "Bar",
+        "rooms": "Rooms",
+        "spa": "Spa",
+        "events": "Events",
+        "other": "Somewhere else"
+      },
+      "causes": {
+        "food_quality": "Food or drink quality",
+        "wait_time": "Waiting time",
+        "staff": "Staff",
+        "cleanliness": "Cleanliness",
+        "noise": "Noise",
+        "booking": "Booking",
+        "price": "Price or bill",
+        "other": "Something else"
+      },
+      "recoveries": {
+        "apology": "Apology",
+        "replacement": "Replacement",
+        "discount": "Discount",
+        "free_item": "Something free",
+        "refund": "Refund",
+        "room_move": "Room move",
+        "other": "Something else"
+      },
+      "outcomes": {
+        "happy": "Yes",
+        "not_happy": "No",
+        "unknown": "Not known"
+      }
+    }
   },
   "briefings": {
     "panelKicker": "To confirm",
