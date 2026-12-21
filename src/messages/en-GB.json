@@ -2446,6 +2446,7 @@
       "maintenance": "Maintenance",
       "accident": "Accident or injury",
       "guest": "Guest complaint",
+      "guest_request": "Guest request",
       "stock": "Stock",
       "food_safety": "Food safety",
       "security": "Security",
@@ -9971,6 +9972,7 @@
     "maskedIncidents": {
       "accident": "Accident report",
       "guest": "Guest report",
+      "guest_request": "Guest request",
       "food_safety": "Food safety report",
       "security": "Security report",
       "other": "Other report"
@@ -11223,6 +11225,7 @@
         "maintenance": "Maintenance",
         "accident": "Accident",
         "guest": "Guest",
+        "guest_request": "Guest request",
         "stock": "Stock",
         "food_safety": "Food safety",
         "security": "Security",

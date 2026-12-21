@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import {
   Camera,
   CircleHelp,
+  ConciergeBell,
   HeartPulse,
   Loader2,
   Package,
@@ -34,6 +35,7 @@ const KIND_ICONS: Record<IncidentKind, LucideIcon> = {
   maintenance: Wrench,
   accident: HeartPulse,
   guest: UserRound,
+  guest_request: ConciergeBell,
   stock: Package,
   food_safety: Thermometer,
   security: ShieldAlert,

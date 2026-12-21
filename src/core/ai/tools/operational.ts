@@ -439,6 +439,7 @@ export const approvalsWaitingTool = defineTool({
 export const MASKED_INCIDENT_KINDS: ReadonlySet<string> = new Set([
   "accident",
   "guest",
+  "guest_request",
   "food_safety",
   "security",
   "other",
