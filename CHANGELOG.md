@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Review fixes: staff roles, departments, spa vouchers, courses (22/12/2026; not live yet)
+
+- **Standard roles can be archived but no longer deleted** (Head Chef, HR & payroll, ...): they cannot be recreated, and allergen approval lives only on Head Chef, so deleting it would have left the business unable to approve allergens. The delete card shows for custom roles only. "Move everyone to another role" leaves deleted people on their old role.
+- **Main department per property is its own field** (`employee_assignments.is_main_department`). `is_primary` again means the person's home row only, so choosing a main department at a second property (or accepting a second invitation) no longer moves their sickness cost, performance summary or new-starter figures to that property. The person page, people list and rota read the new field. Accepting another invitation never makes a second main department at a property.
+- **Spa:** a treatment voucher on a couples package booking always pays for the priced line (it sometimes landed on the second guest's £0 line and the booking failed). The booking page shows no contact details, instead of an error, when you can book in another spa department only.
+- **Courses and qualifications:** only "Add certificate" links a certificate to an item; a direct change of the link is refused.
+- Database: migrations `20261222140000`–`20261222140500` (not applied to live). Suites: `staff_roles_test` 13/13, `multi_department_test` 14/14, `spa_booking_test` 51/51, `assigned_qualifications_test` 10/10; all 109 suites pass on the local harness (PostgreSQL 16).
+
 ## Staff profile: courses and qualifications to do (22/12/2026, owner request; not live yet)
 
 - **People & Pay → Staff → a person → "Courses and qualifications to do"**: anyone with `staff.manage` (owner, admin, HR & payroll, managers within their department) adds a course or qualification the person must do, with an optional provider, "complete by" date, notes and qualification type. Each shows **To do**, **Overdue** (after the complete-by date) or **Done**.
