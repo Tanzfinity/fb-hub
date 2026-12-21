@@ -1202,6 +1202,11 @@ export type Database = {
         to_value: string | null; note: string | null; checklist_run_id: string | null; mt_job_id: string | null;
         client_id: string | null; actor_id: string | null; at: string;
       }>;
+      guest_recoveries: Tbl<{
+        incident_id: string; organisation_id: string; location_id: string; department_id: string | null;
+        area: string; cause: string; recovery: string[]; cost_pence: number; outcome: string;
+        handled_by: string | null; recorded_at: string; updated_at: string;
+      }>;
       hk_settings: Tbl<{
         location_id: string; organisation_id: string; inspection_required: boolean; occupancy_by_view: boolean;
         check_in_time: string; updated_by: string | null; updated_at: string; lost_keep_days: number;
@@ -3146,8 +3151,17 @@ export type Database = {
           labour_uncosted: number | null; sick_days: number | null; sickness_pence: number | null;
           waste_pence: number | null; waste_uncosted: number | null; waste_top: Json | null;
           complaints: number | null; checks_due: number | null; checks_missed: number | null;
+          recovery_pence: number | null;
         }[];
       };
+      guest_recovery_save: {
+        Args: {
+          p_incident: string; p_area: string; p_cause: string; p_recovery: string[];
+          p_cost_pence: number; p_outcome: string;
+        };
+        Returns: undefined;
+      };
+      guest_feedback_summary: { Args: { p_org: string; p_from: string; p_to: string }; Returns: Json };
       integration_write_sales: { Args: { p_run: string; p_rows: Json }; Returns: number };
       search_workspace: {
         Args: { p_org: string; p_q: string };
