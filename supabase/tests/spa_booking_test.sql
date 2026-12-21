@@ -1,6 +1,7 @@
 -- Taventra Hub · Spa booking system Phase 1 tests (21/12/2026).
 -- Plan: docs/superpowers/plans/2026-12-21-spa-booking.md. Design: docs/superpowers/specs/2026-12-21-spa-booking-design.md.
 -- Task 1 (P1–P6): set-up tables (opening hours, closures, equipment, treatment prices and extras, room capacity).
+-- Task 3 (B1–B8): booking header, multi-guest, couples, packages, price snapshots, header totals.
 -- Task 2 (S1–S10): the slot rule (turnover, capacity, equipment, hours, closures, room kinds, thermal sessions), availability.
 -- Self-rolling-back. success → "SPA BOOKING TESTS PASSED (n/n)". Development database only.
 do $t$
@@ -13,6 +14,8 @@ declare
   mm uuid; mt uuid; mk uuid; mt2 uuid;
   room1 uuid; room2 uuid; room_c uuid; room_th uuid; tr1 uuid; tr2 uuid; tr_c uuid; tr_th uuid; eq1 uuid;
   eq2 uuid; ap uuid; d date := date '2027-03-01'; d2 date := date '2027-03-02';
+  d3 date := date '2027-03-03'; d4 date := date '2027-03-04'; pkg uuid; bk uuid; ref text;
+  c_k text := json_build_object('sub', gen_random_uuid(), 'role', 'authenticated', 'aal', 'aal1')::text;
   n int; ok boolean; npass int := 0; s text; j jsonb; tbl text;
   c_o text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_m text := json_build_object('sub', um, 'role', 'authenticated', 'aal', 'aal1')::text;
@@ -370,6 +373,180 @@ begin
   if s is distinct from 'room_kind' then raise exception 'SPA BOOKING TEST FAILED: S10 room kind: %', s; end if;
   npass := npass + 1;
 
-  raise exception 'SPA BOOKING TESTS PASSED (%/16)', npass;
+  -- Task 3 fixtures: prices, no equipment on the couples massage
+  c_k := json_build_object('sub', uk, 'role', 'authenticated', 'aal', 'aal1')::text;
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  perform public.spa_save_treatment_extras(org_a, tr1, '{"price_pence":6000,"vat_rate_bp":2000}');
+  perform public.spa_save_treatment_extras(org_a, tr2, '{"price_pence":3000,"vat_rate_bp":2000}');
+  perform public.spa_save_treatment_extras(org_a, tr_c, '{"price_pence":9000,"equipment":[]}');
+  reset role;
+
+  -- B1 Two guests, two treatments each, one booking
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  j := public.spa_book_booking(org_a, loc, jsonb_build_object('guest_name', 'Alex Morgan', 'guest_email', 'alex@example.test',
+    'payment', 'desk', 'lines', jsonb_build_array(
+      jsonb_build_object('guest_label', 'Alex', 'treatment_id', tr1, 'therapist_id', mt, 'room_id', room1, 'starts_at', (d4 + time '09:00') at time zone 'Europe/London'),
+      jsonb_build_object('guest_label', 'Alex', 'treatment_id', tr2, 'therapist_id', mt, 'room_id', room1, 'starts_at', (d4 + time '10:00') at time zone 'Europe/London'),
+      jsonb_build_object('guest_label', 'Sam', 'treatment_id', tr1, 'therapist_id', mt2, 'room_id', room2, 'starts_at', (d4 + time '09:00') at time zone 'Europe/London'),
+      jsonb_build_object('guest_label', 'Sam', 'treatment_id', tr2, 'therapist_id', mt2, 'room_id', room2, 'starts_at', (d4 + time '10:00') at time zone 'Europe/London'))));
+  reset role;
+  bk := (j ->> 'booking_id')::uuid;
+  ref := j ->> 'ref';
+  select count(*) into n from public.spa_appointments where booking_id = bk;
+  if n <> 4 then raise exception 'SPA BOOKING TEST FAILED: B1 % appointments', n; end if;
+  if (select total_pence from public.spa_bookings where id = bk) <> 18000
+     or (select party_size from public.spa_bookings where id = bk) <> 2
+     or (select status from public.spa_bookings where id = bk) <> 'confirmed'
+     or ref !~ '^SPA-[2-9A-HJKMNP-Z]{5}$' then
+    raise exception 'SPA BOOKING TEST FAILED: B1 header % %', ref,
+      (select row_to_json(b) from public.spa_bookings b where id = bk);
+  end if;
+  if (select vat_pence from public.spa_bookings where id = bk) <> 3000 then
+    raise exception 'SPA BOOKING TEST FAILED: B1 VAT %', (select vat_pence from public.spa_bookings where id = bk);
+  end if;
+  npass := npass + 1;
+
+  -- B2 Couples treatment: two therapists, one room for two, price per person
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  j := public.spa_book_booking(org_a, loc, jsonb_build_object('guest_name', 'Jo Patel', 'payment', 'unpaid',
+    'lines', jsonb_build_array(jsonb_build_object('guest_label', 'Jo', 'treatment_id', tr_c, 'therapist_ids', jsonb_build_array(mt, mt2),
+      'room_id', room_c, 'starts_at', (d4 + time '12:00') at time zone 'Europe/London'))));
+  if not pg_temp.fails(format('select public.spa_book_booking(%L, %L, %L)', org_a, loc, jsonb_build_object('guest_name', 'Jo Patel', 'payment', 'unpaid',
+       'lines', jsonb_build_array(jsonb_build_object('treatment_id', tr_c, 'therapist_ids', jsonb_build_array(mt, mt2),
+       'room_id', room1, 'starts_at', (d4 + time '15:00') at time zone 'Europe/London')))), '22023') then
+    raise exception 'SPA BOOKING TEST FAILED: B2 couples in a room for one accepted';
+  end if;
+  reset role;
+  select count(*) into n from public.spa_appointments where booking_id = (j ->> 'booking_id')::uuid and room_id = room_c;
+  if n <> 2 or (select total_pence from public.spa_bookings where id = (j ->> 'booking_id')::uuid) <> 18000 then
+    raise exception 'SPA BOOKING TEST FAILED: B2 couples % rows', n;
+  end if;
+  npass := npass + 1;
+
+  -- B3 Package: lines back to back for one guest; total is the package price, split across lines
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  pkg := public.spa_save_package(org_a, null, loc, jsonb_build_object('name', 'Relax day', 'price_pence', 8000,
+    'vat_rate_bp', 2000, 'inclusions', 'Spa access 10:00–17:00', 'items', jsonb_build_array(tr1, tr2)));
+  j := public.spa_book_booking(org_a, loc, jsonb_build_object('guest_name', 'Lee Chen', 'payment', 'desk', 'package_id', pkg,
+    'lines', jsonb_build_array(
+      jsonb_build_object('treatment_id', tr1, 'therapist_id', mt, 'room_id', room1, 'starts_at', (d3 + time '10:00') at time zone 'Europe/London'),
+      jsonb_build_object('treatment_id', tr2, 'therapist_id', mt, 'room_id', room1, 'starts_at', (d3 + time '11:00') at time zone 'Europe/London'))));
+  if not pg_temp.fails(format('select public.spa_book_booking(%L, %L, %L)', org_a, loc, jsonb_build_object('guest_name', 'Lee Chen',
+       'payment', 'desk', 'package_id', pkg, 'lines', jsonb_build_array(jsonb_build_object('treatment_id', tr2, 'therapist_id', mt2,
+       'room_id', room2, 'starts_at', (d3 + time '14:00') at time zone 'Europe/London')))), '22023') then
+    raise exception 'SPA BOOKING TEST FAILED: B3 lines not matching the package accepted';
+  end if;
+  reset role;
+  if (select total_pence from public.spa_bookings where id = (j ->> 'booking_id')::uuid) <> 8000
+     or (select sum(price_pence) from public.spa_appointments where booking_id = (j ->> 'booking_id')::uuid) <> 8000
+     or (select price_pence from public.spa_appointments where booking_id = (j ->> 'booking_id')::uuid and treatment_id = tr1) <> 5333 then
+    raise exception 'SPA BOOKING TEST FAILED: B3 package prices';
+  end if;
+  npass := npass + 1;
+
+  -- B4 One clashing line refuses the whole booking and writes nothing
+  select count(*) into n from public.spa_bookings where organisation_id = org_a;
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  ok := false;
+  begin
+    perform public.spa_book_booking(org_a, loc, jsonb_build_object('guest_name', 'Clash Pair', 'payment', 'desk',
+      'lines', jsonb_build_array(
+        jsonb_build_object('treatment_id', tr2, 'therapist_id', mt, 'room_id', room1, 'starts_at', (d3 + time '15:00') at time zone 'Europe/London'),
+        jsonb_build_object('treatment_id', tr2, 'therapist_id', mt, 'room_id', room2, 'starts_at', (d3 + time '15:00') at time zone 'Europe/London'))));
+  exception when exclusion_violation then
+    get stacked diagnostics s = message_text;
+    ok := s = 'Line 2: That clashes with another booking.';
+  end;
+  reset role;
+  if not ok then raise exception 'SPA BOOKING TEST FAILED: B4 clash not refused with its line (%)', s; end if;
+  if (select count(*) from public.spa_bookings where organisation_id = org_a) <> n
+     or exists (select 1 from public.spa_appointments where guest_name = 'Clash Pair') then
+    raise exception 'SPA BOOKING TEST FAILED: B4 partial booking written';
+  end if;
+  npass := npass + 1;
+
+  -- B5 Charge to room needs a stay reference
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  if not pg_temp.fails(format('select public.spa_book_booking(%L, %L, %L)', org_a, loc, jsonb_build_object('guest_name', 'Room Guest',
+       'payment', 'room_charge', 'lines', jsonb_build_array(jsonb_build_object('treatment_id', tr2, 'therapist_id', mt2,
+       'room_id', room2, 'starts_at', (d3 + time '16:00') at time zone 'Europe/London')))), '22023') then
+    raise exception 'SPA BOOKING TEST FAILED: B5 room charge without stay reference accepted';
+  end if;
+  reset role;
+  npass := npass + 1;
+
+  -- B6 A later price change leaves booked prices alone
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  perform public.spa_save_treatment_extras(org_a, tr1, '{"price_pence":6500,"vat_rate_bp":0}');
+  reset role;
+  if exists (select 1 from public.spa_appointments where booking_id = bk and treatment_id = tr1
+             and (price_pence <> 6000 or vat_rate_bp <> 2000)) then
+    raise exception 'SPA BOOKING TEST FAILED: B6 snapshot changed';
+  end if;
+  npass := npass + 1;
+
+  -- B7 Cancelling one guest's line keeps the booking and recomputes its total
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  perform public.spa_set_status(org_a, (select id from public.spa_appointments where booking_id = bk and guest_label = 'Alex' and treatment_id = tr1), 'cancelled');
+  reset role;
+  if (select status from public.spa_bookings where id = bk) <> 'confirmed'
+     or (select total_pence from public.spa_bookings where id = bk) <> 12000 then
+    raise exception 'SPA BOOKING TEST FAILED: B7 header after one line cancelled %', (select row_to_json(b) from public.spa_bookings b where id = bk);
+  end if;
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  perform public.spa_set_booking_status(org_a, bk, 'cancelled');
+  reset role;
+  if (select status from public.spa_bookings where id = bk) <> 'cancelled'
+     or exists (select 1 from public.spa_appointments where booking_id = bk and status <> 'cancelled') then
+    raise exception 'SPA BOOKING TEST FAILED: B7 whole booking cancel';
+  end if;
+  npass := npass + 1;
+
+  -- B8 Every diary booking has a header; spa_book still works; department and business limits
+  if exists (select 1 from public.spa_appointments where source = 'manual' and booking_id is null) then
+    raise exception 'SPA BOOKING TEST FAILED: B8 appointment without a booking';
+  end if;
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  ap := public.spa_book(org_a, loc, tr2, mt2, room2, (d3 + time '17:00') at time zone 'Europe/London', 'Walk-in', null);
+  reset role;
+  if not exists (select 1 from public.spa_bookings b join public.spa_appointments a on a.booking_id = b.id
+                 where a.id = ap and b.source = 'desk' and b.guest_name = 'Walk-in' and b.total_pence = 3000) then
+    raise exception 'SPA BOOKING TEST FAILED: B8 spa_book made no booking';
+  end if;
+  perform set_config('request.jwt.claims', c_k, true);
+  set local role authenticated;
+  if not pg_temp.fails(format('select public.spa_book_booking(%L, %L, %L)', org_a, loc, jsonb_build_object('guest_name', 'X',
+       'payment', 'desk', 'lines', jsonb_build_array(jsonb_build_object('treatment_id', tr2, 'therapist_id', mt2,
+       'room_id', room2, 'starts_at', (d3 + time '18:00') at time zone 'Europe/London')))), '42501') then
+    raise exception 'SPA BOOKING TEST FAILED: B8 kitchen member booked';
+  end if;
+  select count(*) into n from public.spa_bookings;
+  if n <> 0 then raise exception 'SPA BOOKING TEST FAILED: B8 kitchen member sees % bookings', n; end if;
+  reset role;
+  perform set_config('request.jwt.claims', c_b, true);
+  set local role authenticated;
+  select (select count(*) from public.spa_bookings) + (select count(*) from public.spa_packages)
+       + (select count(*) from public.spa_package_items) into n;
+  if n <> 0 then raise exception 'SPA BOOKING TEST FAILED: B8 other business sees % rows', n; end if;
+  reset role;
+  foreach tbl in array array['spa_bookings', 'spa_packages', 'spa_package_items'] loop
+    if has_table_privilege('anon', 'public.' || tbl, 'select') or has_table_privilege('authenticated', 'public.' || tbl, 'insert')
+       or has_table_privilege('authenticated', 'public.' || tbl, 'update') then
+      raise exception 'SPA BOOKING TEST FAILED: B8 grants on %', tbl;
+    end if;
+  end loop;
+  npass := npass + 1;
+
+  raise exception 'SPA BOOKING TESTS PASSED (%/24)', npass;
 end
 $t$;
