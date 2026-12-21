@@ -165,6 +165,7 @@ export type Database = {
           created_at: string;
           department_id: string | null;
           id: string;
+          is_main_department: boolean;
           is_primary: boolean;
           job_position_id: string | null;
           job_title: string | null;
@@ -177,6 +178,7 @@ export type Database = {
           created_at?: string;
           department_id?: string | null;
           id?: string;
+          is_main_department?: boolean;
           is_primary?: boolean;
           job_title?: string | null;
           location_id: string;
@@ -188,6 +190,7 @@ export type Database = {
           created_at?: string;
           department_id?: string | null;
           id?: string;
+          is_main_department?: boolean;
           is_primary?: boolean;
           job_title?: string | null;
           location_id?: string;

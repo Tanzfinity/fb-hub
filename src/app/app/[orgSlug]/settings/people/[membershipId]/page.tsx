@@ -71,7 +71,7 @@ export default async function MemberPage({
       .order("name"),
     supabase
       .from("employee_assignments")
-      .select("id, location_id, department_id, job_position_id, is_primary")
+      .select("id, location_id, department_id, job_position_id, is_main_department")
       .eq("membership_id", member.id),
     supabase
       .from("departments")
@@ -200,7 +200,7 @@ export default async function MemberPage({
                           initialWhole={here.some((a) => a.department_id === null)}
                           initialDepartments={mine}
                           initialPrimary={
-                            here.find((a) => a.is_primary && a.department_id)?.department_id ?? null
+                            here.find((a) => a.is_main_department)?.department_id ?? null
                           }
                           disabled={!canEditRole}
                         />

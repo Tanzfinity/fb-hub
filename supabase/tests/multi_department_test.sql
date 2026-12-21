@@ -2,6 +2,9 @@
 -- employee_assignments holds one row per property and department; set_member_departments()
 -- replaces the departments at one property in one step, and invitations can carry more than
 -- one department. Department scoping follows every department a person works in.
+-- M13/M14 (review fix): is_primary keeps its person-level meaning (home property, used by sickness
+-- cost, performance summary and new starters); the main department at each property is
+-- is_main_department. set_member_departments and accept_invitation never move someone's home.
 -- Self-rolling-back. success → "MULTI DEPARTMENT TESTS PASSED (n/n)". Development database only.
 do $t$
 declare
@@ -14,9 +17,11 @@ declare
   uq uuid := gen_random_uuid();  -- people manager limited to Bar (custom role)
   ui uuid := gen_random_uuid();  -- invited person
   ux uuid := gen_random_uuid();  -- owner of another business
+  uh uuid := gen_random_uuid();  -- person whose home property is Site A, also at Site B
+  uw uuid := gen_random_uuid();  -- person with no assignment yet
   sfx text := substr(md5(random()::text), 1, 8);
   org_a uuid; org_b uuid; loc uuid; loc2 uuid; d_bar uuid; d_kit uuid; d_spa uuid; d_far uuid; d_b uuid;
-  m_p uuid; m_q uuid; m_i uuid; r_scoped uuid; r_team uuid; pos uuid; bar_row uuid;
+  m_p uuid; m_q uuid; m_i uuid; m_h uuid; m_w uuid; r_scoped uuid; r_team uuid; pos uuid; bar_row uuid;
   n int; ok boolean; v text; tok text; passed int := 0;
   c_o text := json_build_object('sub', uo, 'role', 'authenticated')::text;
   c_g text := json_build_object('sub', ug, 'role', 'authenticated')::text;
@@ -31,7 +36,7 @@ begin
   insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
   select x, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
          'md-' || substr(x::text, 1, 8) || '-' || sfx || '@example.test', now(), now(), now()
-  from unnest(array[uo, ug, ub, uk, us, up, uq, ui, ux]) as x;
+  from unnest(array[uo, ug, ub, uk, us, up, uq, ui, ux, uh, uw]) as x;
   insert into public.access_grants (email)
   select email from auth.users where email like '%-' || sfx || '@example.test' on conflict do nothing;
 
@@ -84,8 +89,9 @@ begin
   select count(*) into n from public.employee_assignments where membership_id = m_p and location_id = loc;
   if n <> 2
      or not exists (select 1 from public.employee_assignments where id = bar_row)  -- Bar row kept as it was
-     or (select count(*) from public.employee_assignments where membership_id = m_p and is_primary) <> 1
-     or not (select is_primary from public.employee_assignments where membership_id = m_p and department_id = d_kit)
+     or (select count(*) from public.employee_assignments where membership_id = m_p and is_main_department) <> 1
+     or not (select is_main_department from public.employee_assignments where membership_id = m_p and department_id = d_kit)
+     or (select count(*) from public.employee_assignments where membership_id = m_p and is_primary) <> 1  -- first home
      or (select job_position_id from public.employee_assignments where membership_id = m_p and department_id = d_kit) is distinct from pos then
     raise exception 'MULTI DEPARTMENT TEST FAILED: M1 % rows, departments not saved as asked', n;
   end if;
@@ -174,8 +180,9 @@ begin
   set local role authenticated;
   perform public.set_member_departments(m_p, loc, array[d_bar, d_kit], d_bar);
   reset role;
-  if (select count(*) from public.employee_assignments where membership_id = m_p and is_primary) <> 1
-     or not (select is_primary from public.employee_assignments where id = bar_row) then
+  if (select count(*) from public.employee_assignments where membership_id = m_p and is_main_department) <> 1
+     or not (select is_main_department from public.employee_assignments where id = bar_row)
+     or not (select is_primary from public.employee_assignments where membership_id = m_p and department_id = d_kit) then
     raise exception 'MULTI DEPARTMENT TEST FAILED: M7 main department did not move';
   end if;
   set local role authenticated;
@@ -184,7 +191,8 @@ begin
   reset role;
   if (select count(*) from public.employee_assignments where membership_id = m_p and location_id = loc2 and department_id is null) <> 1
      or (select count(*) from public.employee_assignments where membership_id = m_p and location_id = loc) <> 1
-     or not (select is_primary from public.employee_assignments where membership_id = m_p and location_id = loc) then
+     or not (select is_main_department from public.employee_assignments where membership_id = m_p and location_id = loc)
+     or (select count(*) from public.employee_assignments where membership_id = m_p and location_id = loc2 and is_main_department) <> 0 then
     raise exception 'MULTI DEPARTMENT TEST FAILED: M7 whole property / single department';
   end if;
   set local role authenticated;
@@ -246,8 +254,8 @@ begin
   reset role;
   select id into m_i from public.memberships where organisation_id = org_a and user_id = ui;
   if (select count(*) from public.employee_assignments where membership_id = m_i and location_id = loc and department_id in (d_kit, d_bar)) <> 2
-     or not (select is_primary from public.employee_assignments where membership_id = m_i and department_id = d_kit)
-     or (select is_primary from public.employee_assignments where membership_id = m_i and department_id = d_bar) then
+     or not (select is_main_department and is_primary from public.employee_assignments where membership_id = m_i and department_id = d_kit)
+     or (select is_main_department or is_primary from public.employee_assignments where membership_id = m_i and department_id = d_bar) then
     raise exception 'MULTI DEPARTMENT TEST FAILED: M11 invitation departments not applied';
   end if;
   passed := passed + 1;
@@ -280,6 +288,54 @@ begin
   if not ok then raise exception 'MULTI DEPARTMENT TEST FAILED: M12 scoped manager invited into Spa'; end if;
   passed := passed + 1;
 
-  raise exception 'MULTI DEPARTMENT TESTS PASSED (%/12)', passed;
+  -- M13 Choosing a main department at another property never moves the person's home property
+  insert into public.memberships (organisation_id, user_id, role_id) values (org_a, uh, r_team) returning id into m_h;
+  insert into public.memberships (organisation_id, user_id, role_id) values (org_a, uw, r_team) returning id into m_w;
+  -- Site B row first (older, not home), then the home row at Site A.
+  insert into public.employee_assignments (organisation_id, membership_id, location_id, department_id, is_primary, created_at)
+  values (org_a, m_h, loc2, null, false, now() - interval '1 day'),
+         (org_a, m_h, loc, d_bar, true, now());
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  perform public.set_member_departments(m_h, loc2, array[d_far], d_far);
+  perform public.set_member_departments(m_w, loc, array[d_bar, d_kit], d_kit);  -- first assignment
+  reset role;
+  -- The home pick used by sickness cost, performance summary and new starters.
+  if (select ea.location_id from public.employee_assignments ea where ea.membership_id = m_h
+      order by ea.is_primary desc, ea.created_at, ea.id limit 1) <> loc
+     or (select count(*) from public.employee_assignments where membership_id = m_h and is_primary) <> 1 then
+    raise exception 'MULTI DEPARTMENT TEST FAILED: M13 home property moved to Site B';
+  end if;
+  if (select count(*) from public.employee_assignments where membership_id = m_w and is_primary) <> 1 then
+    raise exception 'MULTI DEPARTMENT TEST FAILED: M13 first assignment has no home row';
+  end if;
+  if not (select is_main_department from public.employee_assignments where membership_id = m_h and department_id = d_far)
+     or not (select is_main_department from public.employee_assignments where membership_id = m_w and department_id = d_kit)
+     or (select is_main_department from public.employee_assignments where membership_id = m_w and department_id = d_bar) then
+    raise exception 'MULTI DEPARTMENT TEST FAILED: M13 main department not recorded per property';
+  end if;
+  passed := passed + 1;
+
+  -- M14 Accepting another invitation at a property where they already have a main department
+  -- adds the department without a second main row or a second home
+  tok := md5(random()::text) || md5(random()::text);
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  perform public.create_invitation(org_a, 'md-' || substr(ui::text, 1, 8) || '-' || sfx || '@example.test', r_team, loc,
+    encode(sha256(convert_to(tok, 'UTF8')), 'hex'), array[d_spa]);
+  perform set_config('request.jwt.claims', c_i, true);
+  perform public.accept_invitation(tok);
+  reset role;
+  if not exists (select 1 from public.employee_assignments where membership_id = m_i and department_id = d_spa)
+     or (select count(*) from public.employee_assignments where membership_id = m_i and is_primary) <> 1 then
+    raise exception 'MULTI DEPARTMENT TEST FAILED: M14 second invitation added a second home row';
+  end if;
+  if (select count(*) from public.employee_assignments where membership_id = m_i and location_id = loc and is_main_department) <> 1
+     or not (select is_main_department from public.employee_assignments where membership_id = m_i and department_id = d_kit) then
+    raise exception 'MULTI DEPARTMENT TEST FAILED: M14 second main department at one property';
+  end if;
+  passed := passed + 1;
+
+  raise exception 'MULTI DEPARTMENT TESTS PASSED (%/14)', passed;
 end;
 $t$;

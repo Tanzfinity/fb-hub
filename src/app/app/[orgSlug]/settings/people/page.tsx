@@ -60,7 +60,7 @@ export default async function PeoplePage({ params }: PageProps<"/app/[orgSlug]/s
     fetchAll((from, to) =>
       supabase
         .from("employee_assignments")
-        .select("membership_id, location_id, department_id")
+        .select("membership_id, location_id, department_id, is_main_department")
         .eq("organisation_id", orgId)
         .order("membership_id")
         .order("id")
@@ -153,13 +153,14 @@ export default async function PeoplePage({ params }: PageProps<"/app/[orgSlug]/s
               {people.map((m) => {
                 const p = profileById.get(m.user_id);
                 const name = p?.preferred_name || p?.full_name || p?.email || t("unknown");
-                // Each property once, with every department they work in there.
+                // Each property once, with every department they work in there (main one first).
                 const mine = (assignments ?? []).filter(
                   (a) => a.membership_id === m.id && locationName.has(a.location_id),
                 );
                 const sites = [...new Set(mine.map((a) => a.location_id))].map((l) => {
                   const depts = mine
                     .filter((a) => a.location_id === l && a.department_id)
+                    .sort((x, y) => Number(y.is_main_department) - Number(x.is_main_department))
                     .map((a) => departmentName.get(a.department_id!))
                     .filter(Boolean);
                   return depts.length > 0

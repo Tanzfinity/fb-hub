@@ -45,8 +45,8 @@ describe("workplaceChanges", () => {
       visible,
       deptLocation,
       [
-        { location_id: SITE, department_id: BAR, is_primary: true },
-        { location_id: SITE, department_id: KITCHEN, is_primary: false },
+        { location_id: SITE, department_id: BAR, is_main_department: true },
+        { location_id: SITE, department_id: KITCHEN, is_main_department: false },
       ],
     );
     expect(out).toEqual([]);
@@ -63,8 +63,8 @@ describe("workplaceChanges", () => {
       visible,
       deptLocation,
       [
-        { location_id: SITE, department_id: BAR, is_primary: true },
-        { location_id: SITE2, department_id: null, is_primary: false },
+        { location_id: SITE, department_id: BAR, is_main_department: true },
+        { location_id: SITE2, department_id: null, is_main_department: false },
       ],
     );
     expect(out).toEqual([
@@ -84,8 +84,8 @@ describe("workplaceChanges", () => {
       visible,
       deptLocation,
       [
-        { location_id: SITE, department_id: BAR, is_primary: true },
-        { location_id: SITE, department_id: KITCHEN, is_primary: false },
+        { location_id: SITE, department_id: BAR, is_main_department: true },
+        { location_id: SITE, department_id: KITCHEN, is_main_department: false },
       ],
     );
     expect(out).toEqual([{ locationId: SITE, departments: [BAR, KITCHEN], primary: KITCHEN }]);

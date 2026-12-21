@@ -1,6 +1,10 @@
 import { uuidSchema } from "@/core/schemas";
 
-type Assignment = { location_id: string; department_id: string | null; is_primary: boolean };
+type Assignment = {
+  location_id: string;
+  department_id: string | null;
+  is_main_department: boolean;
+};
 
 /**
  * What to save for one property: `departments` null = not working there, [] = the whole
@@ -78,7 +82,8 @@ export function workplaceChanges(
         ? here.length === 0
         : now.size === wanted.size && [...wanted].every((d) => now.has(d));
     // Asking for the main department it already is changes nothing.
-    if (main !== null && here.some((a) => a.department_id === main && a.is_primary)) main = null;
+    if (main !== null && here.some((a) => a.department_id === main && a.is_main_department))
+      main = null;
     if (same && main === null) continue;
     changes.push({ locationId, departments, primary: main });
   }

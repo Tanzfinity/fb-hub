@@ -499,7 +499,7 @@ export async function updateMemberLocations(_: ActionResult, fd: FormData) {
           .eq("organisation_id", ws.organisation.id),
         supabase
           .from("employee_assignments")
-          .select("location_id, department_id, is_primary")
+          .select("location_id, department_id, is_main_department")
           .eq("organisation_id", ws.organisation.id)
           .eq("membership_id", membershipId.data),
       ]);
