@@ -6,19 +6,27 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { MfaRequired } from "@/components/mfa/mfa-required";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, Badge } from "@/components/ui/feedback";
+import Link from "@/components/ui/link";
 import { ListRow, ListRows } from "@/components/ui/list-row";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, formatDateTime, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
+import { EraseForm } from "@/modules/spa/components/booking-forms";
 import { ConsultPanel } from "@/modules/spa/components/consult-panel";
+import { ExportButton } from "@/modules/spa/components/export-button";
 import {
   AssignImportForm,
   ConsentForm,
   MoveForm,
   StatusButtons,
 } from "@/modules/spa/components/forms";
-import { loadAppointment, loadSetupLists, loadTherapists } from "@/modules/spa/data";
+import {
+  loadAppointment,
+  loadBookingRef,
+  loadSetupLists,
+  loadTherapists,
+} from "@/modules/spa/data";
 import { londonTime } from "@/modules/spa/diary";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -52,9 +60,11 @@ export default async function SpaAppointmentPage({
   if (!item) notFound();
   const a = item.appointment;
   const canBook = can(ws, "spa.book");
-  const [setup, staff] = canBook
-    ? await Promise.all([loadSetupLists(ws, supabase, a.location_id), loadTherapists(ws, supabase)])
-    : [null, null];
+  const [setup, staff, bookingRef] = await Promise.all([
+    canBook ? loadSetupLists(ws, supabase, a.location_id) : Promise.resolve(null),
+    canBook ? loadTherapists(ws, supabase) : Promise.resolve(null),
+    loadBookingRef(ws, supabase, a.booking_id),
+  ]);
   const rooms = (setup?.rooms ?? []).filter((r) => !r.archived_at);
   const therapists = staff?.therapists ?? [];
   const imported = a.source === "integration";
@@ -97,6 +107,19 @@ export default async function SpaAppointmentPage({
               <dd>{item.room?.name ?? t("none")}</dd>
               <dt className="text-muted-foreground">{t("stayRef")}</dt>
               <dd>{a.guest_stay_ref ?? t("dayGuest")}</dd>
+              {bookingRef ? (
+                <>
+                  <dt className="text-muted-foreground">{t("booking")}</dt>
+                  <dd>
+                    <Link
+                      href={`${base}/bookings/${bookingRef}`}
+                      className="text-accent-text font-semibold"
+                    >
+                      {bookingRef}
+                    </Link>
+                  </dd>
+                </>
+              ) : null}
             </dl>
             {canBook && !imported ? (
               <StatusButtons
@@ -207,6 +230,27 @@ export default async function SpaAppointmentPage({
             ) : (
               <p className="text-muted-foreground text-sm">{t("consultNoAccess")}</p>
             )}
+            {canConsult &&
+            aal2 &&
+            (item.consultStatus === "entered" || item.consultStatus === "decided") ? (
+              <div className="border-border grid gap-6 border-t pt-4 sm:grid-cols-2">
+                <div className="flex flex-col gap-2">
+                  <h3 className="text-sm font-semibold">{t("consultExportTitle")}</h3>
+                  <p className="text-muted-foreground text-sm">{t("consultExportBody")}</p>
+                  <ExportButton
+                    orgSlug={ws.organisation.slug}
+                    kind="consultation"
+                    id={a.id}
+                    fileName={`consultation-${a.id.slice(0, 8)}.json`}
+                  />
+                </div>
+                <div className="flex flex-col gap-2">
+                  <h3 className="text-sm font-semibold">{t("consultEraseTitle")}</h3>
+                  <p className="text-muted-foreground text-sm">{t("consultEraseBody")}</p>
+                  <EraseForm orgSlug={ws.organisation.slug} kind="consultation" id={a.id} />
+                </div>
+              </div>
+            ) : null}
             <p className="text-muted-foreground text-xs">{t("logged")}</p>
           </CardContent>
         </Card>

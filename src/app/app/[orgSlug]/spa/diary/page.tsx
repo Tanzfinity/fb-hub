@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { CalendarDays, CircleAlert, Sparkles } from "lucide-react";
+import { CalendarDays, CircleAlert, Clock, Sparkles } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { SpaTabs } from "@/components/app-shell/section-tabs";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, EmptyState } from "@/components/ui/feedback";
+import { Field, Select } from "@/components/ui/form-controls";
 import Link from "@/components/ui/link";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { ListRow, ListRows } from "@/components/ui/list-row";
@@ -14,16 +16,21 @@ import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { addDays, formatDate, formatLongDate, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import { DiaryDay, DiaryKey } from "@/modules/spa/components/diary-grid";
-import { BookForm, ImportForm } from "@/modules/spa/components/forms";
+import { BookingPanel } from "@/modules/spa/components/booking-panel";
+import { ImportForm } from "@/modules/spa/components/forms";
 import {
   loadAppointments,
   loadBookingConnection,
+  loadPackages,
   loadSetupLists,
   loadTherapists,
   londonWindow,
 } from "@/modules/spa/data";
 import { londonTime } from "@/modules/spa/diary";
-import { dateSchema } from "@/modules/spa/schemas";
+import { dateSchema, timeSchema } from "@/modules/spa/schemas";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const uuidParam = (v: unknown) => (typeof v === "string" && UUID.test(v) ? v : undefined);
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("spa.diary");
@@ -66,11 +73,24 @@ export default async function SpaDiaryPage({
   const supabase = await createClient();
   const from = view === "week" ? mondayOf(date) : date;
   const days = view === "week" ? 7 : 1;
-  const [setup, staff, appts, connection] = await Promise.all([
+  const canBook = can(ws, "spa.book");
+  const free = canBook ? uuidParam(sp.free) : undefined;
+  const [setup, staff, appts, connection, pkgs, availability] = await Promise.all([
     loadSetupLists(ws, supabase, current.id),
     loadTherapists(ws, supabase),
     loadAppointments(ws, supabase, current.id, londonWindow(from, days)),
     loadBookingConnection(ws, supabase, current.id),
+    canBook
+      ? loadPackages(ws, supabase, current.id)
+      : Promise.resolve({ failed: false, packages: [] }),
+    free
+      ? supabase.rpc("spa_availability", {
+          p_org: ws.organisation.id,
+          p_location: current.id,
+          p_on: date,
+          p_treatment: free,
+        })
+      : Promise.resolve({ data: null, error: null }),
   ]);
   const appointments = appts.data ?? [];
   const rooms = setup.rooms.filter((r) => !r.archived_at);
@@ -90,6 +110,21 @@ export default async function SpaDiaryPage({
   const lastEnd = [...ends, "20:00"].sort().at(-1) ?? "20:00";
   const dayEnd = `${String(Math.min(23, Number(lastEnd.slice(0, 2)) + 1)).padStart(2, "0")}:00`;
   const step = view === "week" ? 7 : 1;
+  const defaultTurnover = setup.settings?.default_turnover_minutes ?? 0;
+  const turnover = new Map(
+    setup.treatments.map((tr) => [tr.id, tr.turnover_minutes ?? defaultTurnover]),
+  );
+  const bookAt = (o: Record<string, string | undefined>) =>
+    `${base}/diary?${new URLSearchParams(
+      Object.entries({ date, view, by, ...o }).filter((e): e is [string, string] => Boolean(e[1])),
+    )}#spa-book`;
+  const prefill = {
+    treatmentId: uuidParam(sp.treatment),
+    start: timeSchema.safeParse(sp.start).success ? String(sp.start) : undefined,
+    therapistId: uuidParam(sp.therapist),
+    roomId: uuidParam(sp.room),
+  };
+  const slots = (availability.data ?? []).slice(0, 96);
 
   return (
     <div className="flex flex-col gap-6">
@@ -157,6 +192,12 @@ export default async function SpaDiaryPage({
             treatmentName={treatmentName}
             dayStart={dayStart}
             dayEnd={dayEnd}
+            turnover={turnover}
+            bookHref={
+              canBook
+                ? (id) => bookAt(by === "therapist" ? { therapist: id } : { room: id })
+                : undefined
+            }
           />
         ) : (
           <EmptyState icon={CalendarDays} title={t("emptyTitle")} body={t("emptyBody")} />
@@ -261,22 +302,111 @@ export default async function SpaDiaryPage({
         </Card>
       </div>
 
-      {can(ws, "spa.book") ? (
-        <Card>
+      {canBook ? (
+        <Card id="spa-book" className="scroll-mt-24">
           <CardHeader>
             <CardTitle>{t("bookTitle")}</CardTitle>
             <CardDescription>{t("bookBody")}</CardDescription>
           </CardHeader>
-          <CardContent>
-            {treatments.length && rooms.length && staff.therapists.length ? (
-              <BookForm
-                orgSlug={ws.organisation.slug}
-                locationId={current.id}
-                date={date}
-                treatments={treatments}
-                therapists={staff.therapists}
-                rooms={rooms}
-              />
+          <CardContent className="flex flex-col gap-6">
+            {pkgs.failed ? <Alert tone="danger">{ts("loadFailed")}</Alert> : null}
+            {treatments.length && rooms.length ? (
+              <>
+                <form
+                  method="get"
+                  action={`${base}/diary#spa-book`}
+                  className="flex flex-col gap-3 sm:flex-row sm:items-end"
+                >
+                  <input type="hidden" name="date" value={date} />
+                  <input type="hidden" name="view" value={view} />
+                  <input type="hidden" name="by" value={by} />
+                  <div className="flex-1">
+                    <Field id="spa-free-treatment" label={t("freeTreatment")}>
+                      <Select name="free" defaultValue={free ?? ""} required>
+                        <option value="" disabled>
+                          {t("freeChoose")}
+                        </option>
+                        {treatments.map((tr) => (
+                          <option key={tr.id} value={tr.id}>
+                            {tr.name}
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
+                  </div>
+                  <Button type="submit" variant="secondary" size="md">
+                    {t("freeShow")}
+                  </Button>
+                </form>
+                {free ? (
+                  availability.error ? (
+                    <Alert tone="danger">{t("freeFailed")}</Alert>
+                  ) : slots.length ? (
+                    <section aria-labelledby="spa-free" className="flex flex-col gap-2">
+                      <h3 id="spa-free" className="text-sm font-semibold">
+                        {t("freeTitle", {
+                          treatment: treatmentName.get(free) ?? "",
+                          date: formatDate(date),
+                        })}
+                      </h3>
+                      <ul className="flex flex-wrap gap-2">
+                        {slots.map((s) => {
+                          const time = londonTime(s.starts_at);
+                          return (
+                            <li key={s.starts_at}>
+                              <Link
+                                href={bookAt({
+                                  free,
+                                  treatment: free,
+                                  start: time,
+                                  therapist: s.therapist_ids?.[0],
+                                  room: s.room_ids?.[0],
+                                })}
+                                className="border-border bg-surface hover:bg-surface-muted inline-flex min-h-11 items-center gap-1 rounded-full border px-3 text-sm font-semibold tabular-nums"
+                                aria-label={t("freeSlot", {
+                                  time,
+                                  therapists: s.therapist_ids?.length ?? 0,
+                                  rooms: s.room_ids?.length ?? 0,
+                                })}
+                              >
+                                <Clock className="size-4" aria-hidden />
+                                {time}
+                              </Link>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </section>
+                  ) : (
+                    <p className="text-muted-foreground text-sm">{t("freeNone")}</p>
+                  )
+                ) : null}
+                <BookingPanel
+                  key={JSON.stringify(prefill) + date}
+                  orgSlug={ws.organisation.slug}
+                  locationId={current.id}
+                  date={date}
+                  treatments={treatments.map((tr) => ({
+                    id: tr.id,
+                    name: tr.name,
+                    minutes: tr.minutes,
+                    guests: tr.guests,
+                    needsTherapist: tr.needs_therapist,
+                    turnover: tr.turnover_minutes ?? defaultTurnover,
+                    pricePence: tr.price_pence,
+                  }))}
+                  packages={pkgs.packages.map((p) => ({
+                    id: p.id,
+                    name: p.name,
+                    pricePence: p.price_pence,
+                    items: p.items,
+                  }))}
+                  therapists={staff.therapists}
+                  rooms={rooms.map((r) => ({ id: r.id, name: r.name, capacity: r.capacity }))}
+                  prefill={prefill}
+                  canOverride={can(ws, "spa.manage")}
+                />
+              </>
             ) : (
               <p className="text-muted-foreground text-sm">{t("setupFirst")}</p>
             )}

@@ -88,7 +88,10 @@ export async function HousekeepingTabs({ ws }: { ws: Workspace }) {
   return <SectionTabList tabs={tabs} label={t("housekeepingLabel")} />;
 }
 
-/** Tabs for "Spa": dashboard, diary, my spa day and (managers) treatments, packages and set-up. */
+/**
+ * Tabs for "Spa": dashboard, diary, my spa day, bookings, waitlist, vouchers (people who book or
+ * manage) and (managers) treatments, packages and set-up. Every page checks access again.
+ */
 export async function SpaTabs({ ws }: { ws: Workspace }) {
   const t = await getTranslations("app.sectionTabs");
   const base = `/app/${ws.organisation.slug}/spa`;
@@ -96,7 +99,12 @@ export async function SpaTabs({ ws }: { ws: Workspace }) {
     { href: base, label: t("spaDashboard"), exact: true },
     { href: `${base}/diary`, label: t("spaDiary") },
     { href: `${base}/my-day`, label: t("spaMyDay") },
+    { href: `${base}/bookings`, label: t("spaBookings") },
+    { href: `${base}/waitlist`, label: t("spaWaitlist") },
   ];
+  if (can(ws, "spa.book") || can(ws, "spa.manage")) {
+    tabs.push({ href: `${base}/vouchers`, label: t("spaVouchers") });
+  }
   if (can(ws, "spa.manage")) {
     tabs.push({ href: `${base}/treatments`, label: t("spaTreatments") });
     tabs.push({ href: `${base}/packages`, label: t("spaPackages") });

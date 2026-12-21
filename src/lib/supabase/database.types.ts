@@ -1277,6 +1277,34 @@ export type Database = {
         created_at: string; updated_at: string; booking_id: string; guest_label: string | null;
         price_pence: number | null; vat_rate_bp: number | null;
       }>;
+      spa_bookings: Tbl<{
+        id: string; organisation_id: string; location_id: string; department_id: string | null; ref: string;
+        status: "requested" | "confirmed" | "checked_in" | "completed" | "cancelled" | "no_show";
+        source: "desk" | "phone" | "online" | "import"; guest_name: string | null; guest_email: string | null;
+        guest_phone: string | null; guest_stay_ref: string | null; party_size: number; package_id: string | null;
+        notes: string | null; payment: "unpaid" | "desk" | "room_charge" | "voucher" | "mixed";
+        total_pence: number; vat_pence: number; voucher_id: string | null; posted_to_room_at: string | null;
+        cancel_token_hash: string | null; created_by: string | null; created_at: string; updated_at: string;
+      }>;
+      spa_vouchers: Tbl<{
+        id: string; organisation_id: string; location_id: string | null; department_id: string | null;
+        code: string; kind: "value" | "treatment"; value_pence: number | null; treatment_id: string | null;
+        purpose: "single" | "multi"; issued_at: string; expires_on: string; buyer_name: string | null;
+        balance_pence: number; status: "active" | "void" | "used"; voided_reason: string | null;
+        issued_by: string | null; updated_at: string;
+      }>;
+      spa_voucher_redemptions: Tbl<{
+        id: string; organisation_id: string; voucher_id: string; booking_id: string | null; amount_pence: number;
+        reason: "redeem" | "cancel_reversal" | "manager_restore" | "expiry_override"; actor_id: string | null;
+        created_at: string;
+      }>;
+      spa_waitlist: Tbl<{
+        id: string; organisation_id: string; location_id: string; department_id: string | null; on_date: string;
+        treatment_id: string | null; package_id: string | null; earliest: string | null; latest: string | null;
+        guest_name: string; guest_email: string | null; guest_phone: string | null; notes: string | null;
+        status: "open" | "offered" | "booked" | "closed"; created_by: string | null; created_at: string;
+        updated_at: string;
+      }>;
       spa_appointment_events: Tbl<{
         id: string; organisation_id: string; appointment_id: string; kind: string; from_value: string | null;
         to_value: string | null; actor_id: string | null; at: string;
@@ -2493,6 +2521,40 @@ export type Database = {
         Args: { p_org: string; p_location: string | null; p_from: string; p_to: string };
         Returns: Json;
       };
+      spa_book_booking: {
+        Args: { p_org: string; p_location: string; p_payload: Json };
+        Returns: Json;
+      };
+      spa_availability: {
+        Args: { p_org: string; p_location: string; p_on: string; p_treatment: string };
+        Returns: { starts_at: string; therapist_ids: string[] | null; room_ids: string[] | null }[];
+      };
+      spa_set_booking_status: {
+        Args: { p_org: string; p_booking: string; p_status: string };
+        Returns: undefined;
+      };
+      spa_issue_voucher: { Args: { p_org: string; p_payload: Json }; Returns: Json };
+      spa_void_voucher: { Args: { p_org: string; p_id: string; p_reason: string }; Returns: undefined };
+      spa_voucher_lookup: { Args: { p_org: string; p_code: string }; Returns: Json };
+      spa_restore_voucher: { Args: { p_org: string; p_booking: string }; Returns: undefined };
+      spa_save_waitlist: {
+        Args: { p_org: string; p_id: string | null; p_location: string | null; p_payload: Json };
+        Returns: string;
+      };
+      spa_set_waitlist_status: {
+        Args: { p_org: string; p_id: string; p_status: string };
+        Returns: undefined;
+      };
+      spa_to_post: {
+        Args: { p_org: string; p_location: string };
+        Returns: {
+          booking_id: string; ref: string; guest_stay_ref: string | null; total_pence: number;
+          completed_on: string | null;
+        }[];
+      };
+      spa_mark_posted: { Args: { p_org: string; p_booking: string }; Returns: undefined };
+      spa_booking_export: { Args: { p_org: string; p_booking: string }; Returns: Json };
+      spa_booking_erase: { Args: { p_org: string; p_booking: string }; Returns: undefined };
       spa_set_consultations: {
         Args: {
           p_org: string; p_location: string; p_enabled: boolean; p_retention_months: number;

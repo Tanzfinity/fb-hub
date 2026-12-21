@@ -5,8 +5,10 @@ import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
 import { spaAppointments } from "@/core/integrations/fixtures/mock-data";
 import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
+import { poundsToPence } from "@/core/money";
 import { londonLocalToIso, londonToday } from "@/core/time";
 import type { Json } from "@/lib/supabase/database.types";
+import { BookingFormError, bookingFormFromData, buildBookingPayload } from "./booking";
 import { toImportRows } from "./import";
 import {
   bookSchema,
@@ -47,7 +49,7 @@ function fields(fd: FormData, names: string[]) {
 }
 
 /** The spa functions raise plain-English refusals with these codes; show them as they are. */
-const SPA_CODES = new Set(["22023", "23P01", "55000"]);
+const SPA_CODES = new Set(["22023", "23P01", "55000", "P0002"]);
 async function spaDbError(error: PostgrestError): Promise<never> {
   if (SPA_CODES.has(error.code)) throw new ActionError(error.message);
   return throwDbError(error);
@@ -654,5 +656,315 @@ export async function savePackageAction(_: ActionResult, fd: FormData) {
     });
     if (error) return spaDbError(error);
     return { message: t("packages.saved") };
+  });
+}
+
+// Bookings (spa booking Phase 1) ---------------------------------------------------------------
+
+const book = { namespace: NS, module: MODULE, permissions: ["spa.book" as const] };
+
+/** Books a whole booking (guests, treatments or a package, payment, voucher) in one call. */
+export async function bookBookingAction(_: ActionResult, fd: FormData) {
+  return runAction(fd, book, async ({ ws, supabase, t }) => {
+    const locationId = z.uuid().safeParse(fd.get("locationId"));
+    if (!locationId.success) return invalidInput();
+    let payload;
+    try {
+      payload = buildBookingPayload(bookingFormFromData(fd));
+    } catch (e) {
+      if (e instanceof BookingFormError) {
+        throw new ActionError(t(`bookings.errors.${e.key}`, { line: e.line ?? 0 }));
+      }
+      throw e;
+    }
+    const { data, error } = await supabase.rpc("spa_book_booking", {
+      p_org: ws.organisation.id,
+      p_location: locationId.data,
+      p_payload: payload as unknown as Json,
+    });
+    if (error) return spaDbError(error);
+    const ref = String((data as { ref?: string } | null)?.ref ?? "");
+    return { message: t("bookings.booked", { ref }), data: { ref } };
+  });
+}
+
+const BOOKING_CHANGES = ["confirmed", "checked_in", "completed", "cancelled", "no_show"] as const;
+
+export async function setBookingStatusAction(_: ActionResult, fd: FormData) {
+  return runAction(fd, book, async ({ ws, supabase, t }) => {
+    const parsed = z
+      .object({ bookingId: z.uuid(), status: z.enum(BOOKING_CHANGES) })
+      .safeParse(fields(fd, ["bookingId", "status"]));
+    if (!parsed.success) return invalidInput();
+    const { error } = await supabase.rpc("spa_set_booking_status", {
+      p_org: ws.organisation.id,
+      p_booking: parsed.data.bookingId,
+      p_status: parsed.data.status,
+    });
+    if (error) return spaDbError(error);
+    return { message: t(`bookings.changed.${parsed.data.status}`) };
+  });
+}
+
+/** Records that a completed room charge has been posted to the guest's room by hand. */
+export async function markPostedAction(_: ActionResult, fd: FormData) {
+  return runAction(fd, book, async ({ ws, supabase, t }) => {
+    const id = z.uuid().safeParse(fd.get("bookingId"));
+    if (!id.success) return invalidInput();
+    const { error } = await supabase.rpc("spa_mark_posted", {
+      p_org: ws.organisation.id,
+      p_booking: id.data,
+    });
+    if (error) return spaDbError(error);
+    return { message: t("bookings.posted") };
+  });
+}
+
+/** Gives a no-show's voucher value back (spa.manage; logged in the voucher's history). */
+export async function restoreVoucherAction(_: ActionResult, fd: FormData) {
+  return runAction(fd, manage, async ({ ws, supabase, t }) => {
+    const id = z.uuid().safeParse(fd.get("bookingId"));
+    if (!id.success) return invalidInput();
+    const { error } = await supabase.rpc("spa_restore_voucher", {
+      p_org: ws.organisation.id,
+      p_booking: id.data,
+    });
+    if (error) return spaDbError(error);
+    return { message: t("vouchers.restored") };
+  });
+}
+
+/** A guest's access request: the booking's guest details as JSON (spa.manage; logged in SQL). */
+export async function exportBookingAction(_: ActionResult, fd: FormData) {
+  return runAction(fd, { ...manage, revalidate: false }, async ({ ws, supabase }) => {
+    const id = z.uuid().safeParse(fd.get("bookingId"));
+    if (!id.success) return invalidInput();
+    const { data, error } = await supabase.rpc("spa_booking_export", {
+      p_org: ws.organisation.id,
+      p_booking: id.data,
+    });
+    if (error) return spaDbError(error);
+    return { message: "", data };
+  });
+}
+
+/** A guest's erasure request: blanks the guest's details now (spa.manage; logged in SQL). */
+export async function eraseBookingAction(_: ActionResult, fd: FormData) {
+  return runAction(fd, manage, async ({ ws, supabase, t }) => {
+    const parsed = z
+      .object({ bookingId: z.uuid(), confirm: z.literal("on") })
+      .safeParse(fields(fd, ["bookingId", "confirm"]));
+    if (!parsed.success) throw new ActionError(t("bookings.eraseConfirmNeeded"));
+    const { error } = await supabase.rpc("spa_booking_erase", {
+      p_org: ws.organisation.id,
+      p_booking: parsed.data.bookingId,
+    });
+    if (error) return spaDbError(error);
+    return { message: t("bookings.erased") };
+  });
+}
+
+// Consultation export and erase (spa.consult + two-step sign-in, checked again in SQL) ----------
+
+const consult = { namespace: NS, module: MODULE, permissions: ["spa.consult" as const] };
+
+export async function exportConsultationAction(_: ActionResult, fd: FormData) {
+  return runAction(fd, { ...consult, revalidate: false }, async ({ ws, supabase }) => {
+    const id = z.uuid().safeParse(fd.get("appointmentId"));
+    if (!id.success) return invalidInput();
+    const { data, error } = await supabase.rpc("spa_consult_export", {
+      p_org: ws.organisation.id,
+      p_appointment: id.data,
+    });
+    if (error) return spaDbError(error);
+    return { message: "", data };
+  });
+}
+
+export async function eraseConsultationAction(_: ActionResult, fd: FormData) {
+  return runAction(fd, consult, async ({ ws, supabase, t }) => {
+    const parsed = z
+      .object({ appointmentId: z.uuid(), confirm: z.literal("on") })
+      .safeParse(fields(fd, ["appointmentId", "confirm"]));
+    if (!parsed.success) throw new ActionError(t("consult.eraseConfirmNeeded"));
+    const { error } = await supabase.rpc("spa_consult_erase", {
+      p_org: ws.organisation.id,
+      p_appointment: parsed.data.appointmentId,
+    });
+    if (error) return spaDbError(error);
+    return { message: t("consult.erased") };
+  });
+}
+
+// Vouchers (issue and void: spa.manage) --------------------------------------------------------
+
+export async function issueVoucherAction(_: ActionResult, fd: FormData) {
+  return runAction(fd, manage, async ({ ws, supabase, t }) => {
+    const parsed = z
+      .object({
+        locationId: optionalUuid,
+        kind: z.enum(["value", "treatment"]),
+        value: z.preprocess(emptyToNull, z.string().max(12).nullable()),
+        treatmentId: optionalUuid,
+        expiresOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        buyerName: z.preprocess(emptyToNull, z.string().trim().max(80).nullable()),
+        purpose: z.enum(["single", "multi"]),
+      })
+      .safeParse(
+        fields(fd, [
+          "locationId",
+          "kind",
+          "value",
+          "treatmentId",
+          "expiresOn",
+          "buyerName",
+          "purpose",
+        ]),
+      );
+    if (!parsed.success) return invalidInput();
+    const d = parsed.data;
+    const value = d.kind === "value" ? poundsToPence(d.value ?? "") : null;
+    if (d.kind === "value" && value === null) throw new ActionError(t("vouchers.valueNeeded"));
+    if (d.kind === "treatment" && !d.treatmentId) {
+      throw new ActionError(t("vouchers.treatmentNeeded"));
+    }
+    const { data, error } = await supabase.rpc("spa_issue_voucher", {
+      p_org: ws.organisation.id,
+      p_payload: {
+        location_id: d.locationId,
+        kind: d.kind,
+        value_pence: value,
+        treatment_id: d.kind === "treatment" ? d.treatmentId : null,
+        expires_on: d.expiresOn,
+        buyer_name: d.buyerName,
+        purpose: d.purpose,
+      } as unknown as Json,
+    });
+    if (error) return spaDbError(error);
+    const code = String((data as { code?: string } | null)?.code ?? "");
+    return { message: t("vouchers.issued", { code }), value: code };
+  });
+}
+
+export async function voidVoucherAction(_: ActionResult, fd: FormData) {
+  return runAction(fd, manage, async ({ ws, supabase, t }) => {
+    const parsed = z
+      .object({ voucherId: z.uuid(), reason: z.string().trim().min(1).max(200) })
+      .safeParse(fields(fd, ["voucherId", "reason"]));
+    if (!parsed.success) throw new ActionError(t("vouchers.reasonNeeded"));
+    const { error } = await supabase.rpc("spa_void_voucher", {
+      p_org: ws.organisation.id,
+      p_id: parsed.data.voucherId,
+      p_reason: parsed.data.reason,
+    });
+    if (error) return spaDbError(error);
+    return { message: t("vouchers.voided") };
+  });
+}
+
+// Waitlist (spa.book) --------------------------------------------------------------------------
+
+export async function saveWaitlistAction(_: ActionResult, fd: FormData) {
+  return runAction(fd, book, async ({ ws, supabase, t }) => {
+    const parsed = z
+      .object({
+        waitlistId: optionalUuid,
+        locationId: optionalUuid,
+        date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        item: z.preprocess(
+          emptyToNull,
+          z
+            .string()
+            .regex(/^[tp]:[0-9a-f-]{36}$/i)
+            .nullable(),
+        ),
+        earliest: z.preprocess(
+          emptyToNull,
+          z
+            .string()
+            .regex(/^\d{2}:\d{2}$/)
+            .nullable(),
+        ),
+        latest: z.preprocess(
+          emptyToNull,
+          z
+            .string()
+            .regex(/^\d{2}:\d{2}$/)
+            .nullable(),
+        ),
+        guestName: z.string().trim().min(1).max(80),
+        guestEmail: z.preprocess(emptyToNull, z.string().trim().max(254).nullable()),
+        guestPhone: z.preprocess(emptyToNull, z.string().trim().max(30).nullable()),
+        notes: z.preprocess(emptyToNull, z.string().max(500).nullable()),
+      })
+      .safeParse(
+        fields(fd, [
+          "waitlistId",
+          "locationId",
+          "date",
+          "item",
+          "earliest",
+          "latest",
+          "guestName",
+          "guestEmail",
+          "guestPhone",
+          "notes",
+        ]),
+      );
+    if (!parsed.success || (!parsed.data.waitlistId && !parsed.data.locationId)) {
+      return invalidInput();
+    }
+    const d = parsed.data;
+    const { error } = await supabase.rpc("spa_save_waitlist", {
+      p_org: ws.organisation.id,
+      p_id: d.waitlistId,
+      p_location: d.locationId,
+      p_payload: {
+        on_date: d.date,
+        treatment_id: d.item?.startsWith("t:") ? d.item.slice(2) : null,
+        package_id: d.item?.startsWith("p:") ? d.item.slice(2) : null,
+        earliest: d.earliest,
+        latest: d.latest,
+        guest_name: d.guestName,
+        guest_email: d.guestEmail,
+        guest_phone: d.guestPhone,
+        notes: d.notes,
+      } as unknown as Json,
+    });
+    if (error) return spaDbError(error);
+    return { message: t("waitlist.saved") };
+  });
+}
+
+export async function setWaitlistStatusAction(_: ActionResult, fd: FormData) {
+  return runAction(fd, book, async ({ ws, supabase }) => {
+    const parsed = z
+      .object({ waitlistId: z.uuid(), status: z.enum(["open", "offered", "booked", "closed"]) })
+      .safeParse(fields(fd, ["waitlistId", "status"]));
+    if (!parsed.success) return invalidInput();
+    const { error } = await supabase.rpc("spa_set_waitlist_status", {
+      p_org: ws.organisation.id,
+      p_id: parsed.data.waitlistId,
+      p_status: parsed.data.status,
+    });
+    if (error) return spaDbError(error);
+  });
+}
+
+/** Looks a voucher up by code for the desk (spa.book). By form post, so codes stay out of URLs. */
+export async function lookupVoucherAction(_: ActionResult, fd: FormData) {
+  return runAction(fd, { ...book, revalidate: false }, async ({ ws, supabase }) => {
+    const code = z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z0-9 -]{1,20}$/)
+      .safeParse(fd.get("code"));
+    if (!code.success) return invalidInput();
+    const { data, error } = await supabase.rpc("spa_voucher_lookup", {
+      p_org: ws.organisation.id,
+      p_code: code.data,
+    });
+    if (error) return spaDbError(error);
+    return { message: "", data };
   });
 }
