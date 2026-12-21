@@ -3397,6 +3397,31 @@ export type Database = {
         Args: { p_id: string; p_archived: boolean };
         Returns: undefined;
       };
+      job_position_delete: {
+        Args: { p_id: string };
+        Returns: undefined;
+      };
+      role_save: {
+        Args: {
+          p_role: string;
+          p_name: string;
+          p_description: string;
+          p_permissions?: string[];
+        };
+        Returns: undefined;
+      };
+      role_set_archived: {
+        Args: { p_role: string; p_archived: boolean };
+        Returns: undefined;
+      };
+      role_reassign_members: {
+        Args: { p_from: string; p_to: string };
+        Returns: number;
+      };
+      role_delete: {
+        Args: { p_role: string };
+        Returns: undefined;
+      };
       save_my_preference: {
         Args: { p_org: string; p_surface: string; p_doc: Json; p_schema_version?: number };
         Returns: undefined;

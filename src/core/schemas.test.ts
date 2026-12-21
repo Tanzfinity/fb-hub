@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   acceptTermsSchema,
   createOrganisationSchema,
+  jobPositionSchema,
   signUpSchema,
   toFieldErrors,
 } from "./schemas";
@@ -74,5 +75,23 @@ describe("acceptTermsSchema", () => {
     if (!missing.success)
       expect(toFieldErrors(missing.error)).toEqual({ acceptTerms: "termsRequired" });
     expect(acceptTermsSchema.safeParse({ acceptTerms: "yes" }).success).toBe(false);
+  });
+});
+
+describe("jobPositionSchema", () => {
+  it("trims the name and turns an empty department kind into null", () => {
+    const r = jobPositionSchema.safeParse({ name: "  Sommelier ", departmentKind: "" });
+    expect(r.success && r.data).toEqual({ name: "Sommelier", departmentKind: null });
+  });
+  it("keeps a known department kind", () => {
+    const r = jobPositionSchema.safeParse({ name: "Barista", departmentKind: "bar" });
+    expect(r.success && r.data.departmentKind).toBe("bar");
+  });
+  it("refuses a blank or over-long name and an unknown kind", () => {
+    expect(jobPositionSchema.safeParse({ name: "  " }).success).toBe(false);
+    expect(jobPositionSchema.safeParse({ name: "x".repeat(81) }).success).toBe(false);
+    expect(jobPositionSchema.safeParse({ name: "Chef", departmentKind: "spa" }).success).toBe(
+      false,
+    );
   });
 });

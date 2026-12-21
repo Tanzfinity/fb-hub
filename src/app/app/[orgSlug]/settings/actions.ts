@@ -29,6 +29,7 @@ import { positionChanges } from "./people/positions";
 import {
   departmentSchema,
   inviteSchema,
+  jobPositionSchema,
   locationSchema,
   organisationProfileSchema,
   outletSchema,
@@ -651,6 +652,12 @@ export async function createRole(_: ActionResult, fd: FormData) {
   return result;
 }
 
+/**
+ * Name, description and permissions of any role, standard roles included (owner, 21/12/2026).
+ * Written only through role_save: you need roles.manage and every permission the role holds; you
+ * can only give permissions you hold; the owner role keeps every permission; nobody changes the
+ * permissions of their own role. Permissions you do not hold are kept as they are.
+ */
 export async function updateRole(_: ActionResult, fd: FormData) {
   return run(fd, ["roles.manage"], async ({ ws, supabase, t }) => {
     const roleId = uuidSchema.safeParse(fd.get("roleId"));
@@ -660,73 +667,182 @@ export async function updateRole(_: ActionResult, fd: FormData) {
     });
     if (!roleId.success) invalid(t);
     if (!parsed.success) invalid(t, parsed.error.issues[0]?.message);
-
+    const permissions =
+      str(fd, "permissionsShown") === "yes"
+        ? [
+            ...new Set(
+              fd
+                .getAll("permissions")
+                .filter((k): k is PermissionKey => typeof k === "string" && isPermissionKey(k)),
+            ),
+          ]
+        : undefined;
     const { data: role } = await supabase
       .from("roles")
-      .select("id, is_system")
+      .select("id")
       .eq("id", roleId.data)
       .eq("organisation_id", ws.organisation.id)
       .maybeSingle();
-    if (!role || role.is_system) throw new ActionError(t("roles.systemReadOnly"));
-
-    const { error } = await supabase
-      .from("roles")
-      .update({ name: parsed.data.name, description: parsed.data.description ?? null })
-      .eq("id", role.id);
+    if (!role) throw new ActionError(t("errors.forbidden"));
+    const { error } = await supabase.rpc("role_save", {
+      p_role: role.id,
+      p_name: parsed.data.name,
+      p_description: parsed.data.description ?? "",
+      p_permissions: permissions,
+    });
     if (error) dbError(t, error);
-
-    // Permissions: only keys the editor holds can be changed.
-    const wanted = new Set(
-      fd
-        .getAll("permissions")
-        .filter((k): k is PermissionKey => typeof k === "string" && isPermissionKey(k)),
-    );
-    const { data: current } = await supabase
-      .from("role_permissions")
-      .select("permission_key")
-      .eq("role_id", role.id);
-    const have = new Set((current ?? []).map((r) => r.permission_key));
-    const editable = (k: string): k is PermissionKey => isPermissionKey(k) && ws.permissions.has(k);
-
-    const toAdd = [...wanted].filter((k) => !have.has(k) && editable(k));
-    const toRemove = [...have].filter((k) => !wanted.has(k as PermissionKey) && editable(k));
-
-    if (toAdd.length > 0) {
-      const { error: addError } = await supabase.from("role_permissions").insert(
-        toAdd.map((permission_key) => ({
-          organisation_id: ws.organisation.id,
-          role_id: role.id,
-          permission_key,
-        })),
-      );
-      if (addError) dbError(t, addError);
-    }
-    if (toRemove.length > 0) {
-      const { error: removeError } = await supabase
-        .from("role_permissions")
-        .delete()
-        .eq("role_id", role.id)
-        .in("permission_key", toRemove);
-      if (removeError) dbError(t, removeError);
-    }
   });
 }
 
+/** Archive or restore any role except the owner role (role_set_archived). */
 export async function archiveRole(_: ActionResult, fd: FormData) {
   return run(fd, ["roles.manage"], async ({ ws, supabase, t }) => {
     const roleId = uuidSchema.safeParse(fd.get("roleId"));
     if (!roleId.success) invalid(t);
     const archive = str(fd, "archive") !== "false";
-    const { data, error } = await supabase
+    const { data: role } = await supabase
       .from("roles")
-      .update({ archived_at: archive ? new Date().toISOString() : null })
+      .select("id")
       .eq("id", roleId.data)
       .eq("organisation_id", ws.organisation.id)
-      .eq("is_system", false)
-      .select("id");
+      .maybeSingle();
+    if (!role) throw new ActionError(t("errors.forbidden"));
+    const { error } = await supabase.rpc("role_set_archived", {
+      p_role: role.id,
+      p_archived: archive,
+    });
     if (error) dbError(t, error);
-    if (!data || data.length === 0) throw new ActionError(t("errors.forbidden"));
     return { message: archive ? t("archived") : t("restored") };
+  });
+}
+
+/** Move everyone on one role to another role (role_reassign_members). */
+export async function reassignRoleMembers(_: ActionResult, fd: FormData) {
+  return run(fd, ["roles.manage", "people.manage"], async ({ ws, supabase, t }) => {
+    const from = uuidSchema.safeParse(fd.get("roleId"));
+    const to = uuidSchema.safeParse(fd.get("toRoleId"));
+    if (!from.success || !to.success) invalid(t);
+    const { data: roles } = await supabase
+      .from("roles")
+      .select("id")
+      .eq("organisation_id", ws.organisation.id)
+      .in("id", [from.data, to.data]);
+    if ((roles ?? []).length !== 2) throw new ActionError(t("errors.forbidden"));
+    const { data: moved, error } = await supabase.rpc("role_reassign_members", {
+      p_from: from.data,
+      p_to: to.data,
+    });
+    if (error) dbError(t, error);
+    return { message: t("roles.moved", { count: moved ?? 0 }) };
+  });
+}
+
+/** Delete a role nothing has used; otherwise it must be archived (role_delete). */
+export async function deleteRole(_: ActionResult, fd: FormData) {
+  let redirectTo: string | null = null;
+  const result = await run(fd, ["roles.manage"], async ({ ws, supabase, t, base }) => {
+    const roleId = uuidSchema.safeParse(fd.get("roleId"));
+    if (!roleId.success) invalid(t);
+    const { data: role } = await supabase
+      .from("roles")
+      .select("id")
+      .eq("id", roleId.data)
+      .eq("organisation_id", ws.organisation.id)
+      .maybeSingle();
+    if (!role) throw new ActionError(t("errors.forbidden"));
+    const { error } = await supabase.rpc("role_delete", { p_role: role.id });
+    if (error) dbError(t, error);
+    redirectTo = `${base}/settings/roles`;
+  });
+  if (redirectTo && result.status === "success") redirect(redirectTo);
+  return result;
+}
+
+// ---------------------------------------------------------------------------
+// Job positions (what someone does; separate from their role)
+// ---------------------------------------------------------------------------
+
+/** Validates a job position form (name and the kind of department it usually sits in). */
+function positionFields(fd: FormData, t: Translate) {
+  const parsed = jobPositionSchema.safeParse({
+    name: fd.get("name"),
+    departmentKind: str(fd, "departmentKind"),
+  });
+  if (!parsed.success) invalid(t, parsed.error.issues[0]?.message);
+  return parsed.data;
+}
+
+export async function createJobPosition(_: ActionResult, fd: FormData) {
+  return run(fd, ["people.manage"], async ({ ws, supabase, t }) => {
+    const p = positionFields(fd, t);
+    const { error } = await supabase.rpc("job_position_create", {
+      p_org: ws.organisation.id,
+      p_name: p.name,
+      p_department_kind: p.departmentKind ?? undefined,
+    });
+    if (error) dbError(t, error);
+    return { message: t("positions.added") };
+  });
+}
+
+/** Rename a job position or change its department kind; its workspace layout key is kept. */
+export async function updateJobPosition(_: ActionResult, fd: FormData) {
+  return run(fd, ["people.manage"], async ({ ws, supabase, t }) => {
+    const id = uuidSchema.safeParse(fd.get("positionId"));
+    if (!id.success) invalid(t);
+    const p = positionFields(fd, t);
+    const { data: current } = await supabase
+      .from("job_positions")
+      .select("id, workspace_template_key")
+      .eq("id", id.data)
+      .eq("organisation_id", ws.organisation.id)
+      .maybeSingle();
+    if (!current) throw new ActionError(t("errors.forbidden"));
+    const { error } = await supabase.rpc("job_position_update", {
+      p_id: current.id,
+      p_name: p.name,
+      p_department_kind: p.departmentKind ?? undefined,
+      p_template_key: current.workspace_template_key ?? undefined,
+    });
+    if (error) dbError(t, error);
+  });
+}
+
+export async function archiveJobPosition(_: ActionResult, fd: FormData) {
+  return run(fd, ["people.manage"], async ({ ws, supabase, t }) => {
+    const id = uuidSchema.safeParse(fd.get("positionId"));
+    if (!id.success) invalid(t);
+    const archive = str(fd, "archive") !== "false";
+    const { data: current } = await supabase
+      .from("job_positions")
+      .select("id")
+      .eq("id", id.data)
+      .eq("organisation_id", ws.organisation.id)
+      .maybeSingle();
+    if (!current) throw new ActionError(t("errors.forbidden"));
+    const { error } = await supabase.rpc("job_position_set_archived", {
+      p_id: current.id,
+      p_archived: archive,
+    });
+    if (error) dbError(t, error);
+    return { message: archive ? t("archived") : t("restored") };
+  });
+}
+
+export async function deleteJobPosition(_: ActionResult, fd: FormData) {
+  return run(fd, ["people.manage"], async ({ ws, supabase, t }) => {
+    const id = uuidSchema.safeParse(fd.get("positionId"));
+    if (!id.success) invalid(t);
+    const { data: current } = await supabase
+      .from("job_positions")
+      .select("id")
+      .eq("id", id.data)
+      .eq("organisation_id", ws.organisation.id)
+      .maybeSingle();
+    if (!current) throw new ActionError(t("errors.forbidden"));
+    const { error } = await supabase.rpc("job_position_delete", { p_id: current.id });
+    if (error) dbError(t, error);
+    return { message: t("positions.deleted") };
   });
 }
 

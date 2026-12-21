@@ -8,6 +8,12 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Add certificate** on each item uses the same fields as the existing certificate form (name and issuer default to the item's own) and marks it done; the certificate appears under Certificates and qualifications as before and, with a type, counts for the competency check. Removing that certificate puts the item back to do. The person sees their own list read-only.
 - Records only: no course content or learning of any kind.
 - Database: migration `20261222110000_assigned_qualifications` (not applied to live). New suite `assigned_qualifications_test.sql` 10/10 on the local harness (PostgreSQL 16), with competency 16/16, staff documents 16/16, catalogue 8/8 and table grants 3/3. Compliance 14.7 added.
+## Staff roles and job positions a business can change (21/12/2026, owner request; not live yet)
+
+- **Every role can be changed**, standard roles included (Admin, General manager, Supervisor, Team member, ...): rename, describe and change permissions under Settings → Roles. Before, only custom roles could be edited. Safeguards kept: you need `roles.manage` and every permission the role holds, you can only give permissions you hold, nobody changes the permissions of their own role, and the owner role always keeps every permission (it can be renamed, never archived or deleted).
+- **Archive, delete and move people:** any role but the owner role can be archived (once nobody active holds it) or, if nobody has ever held it, been invited with it or had tasks given to it, deleted. "Move everyone to another role" changes the role of everyone on it in one step (`roles.manage` and `people.manage`; not the owner role, not yourself).
+- **Job positions** (Waiter, Waitress, Head Chef, ...) now have their own page, Settings → Roles → Job positions (`people.manage`): add, rename, change the usual department, archive, restore and delete unused positions. The functions existed; there was no screen.
+- Database: migration `20261222120000_staff_roles_editable` (`role_save`, `role_set_archived`, `role_reassign_members`, `role_delete`, `job_position_delete`; direct table writes on standard roles stay refused). New suite `staff_roles_test.sql` 13/13 on the local harness (PostgreSQL 16); also a restrictive insert policy keeps allergen manage/approve off every role by direct write. Not applied to the live database.
 
 ## Spa booking system, Phase 1: staff bookings (21/12/2026–22/12/2026, design owner approved 21/12/2026; not live yet)
 
