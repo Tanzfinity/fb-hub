@@ -3,6 +3,7 @@ import {
   BookingFormError,
   bookingFormFromData,
   buildBookingPayload,
+  contactOutcome,
   isErasedGuest,
   isRoomCharge,
   type BookingForm,
@@ -176,5 +177,26 @@ describe("isRoomCharge", () => {
     expect(isRoomCharge({ payment: "mixed", balance_method: "room_charge" })).toBe(true);
     expect(isRoomCharge({ payment: "mixed", balance_method: "desk" })).toBe(false);
     expect(isRoomCharge({ payment: "voucher", balance_method: null })).toBe(false);
+  });
+});
+
+describe("contactOutcome", () => {
+  it("passes contact details through", () => {
+    const data = { guest_email: "a@example.test", guest_phone: null, notes: null };
+    expect(contactOutcome({ data, error: null })).toEqual({ contact: data, failed: false });
+  });
+
+  it("treats a permission refusal (spa.book in another department) as no contact details", () => {
+    expect(contactOutcome({ data: null, error: { code: "42501" } })).toEqual({
+      contact: null,
+      failed: false,
+    });
+  });
+
+  it("reports any other error as a failure", () => {
+    expect(contactOutcome({ data: null, error: { code: "57014" } })).toEqual({
+      contact: null,
+      failed: true,
+    });
   });
 });

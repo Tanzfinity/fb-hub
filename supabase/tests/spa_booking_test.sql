@@ -5,6 +5,7 @@
 -- Task 2 (S1–S10): the slot rule (turnover, capacity, equipment, hours, closures, room kinds, thermal sessions), availability.
 -- Task 4 (V1–V6) vouchers; Task 5 (W1–W4) waitlist and posting; Task 6 (G1–G4) guest data retention, export, erase;
 -- Task 7 (R1–R3) the summary figures.
+-- V7 (review fix): a treatment voucher on a couples package booking pays for the priced line.
 -- Self-rolling-back. success → "SPA BOOKING TESTS PASSED (n/n)". Development database only.
 do $t$
 declare
@@ -26,6 +27,7 @@ declare
   vo4 uuid; code4 text; vo5 uuid; code5 text; vo6 uuid; code6 text; bk6 uuid; bk7 uuid; bk8 uuid; wl2 uuid;
   d5 date := date '2027-04-05'; d6 date := date '2027-04-06'; d7 date := date '2027-04-07';
   rd2 date := date '2027-07-12';
+  pkg_c uuid; bkc uuid; i int; nfail int := 0;
   c_o text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_m text := json_build_object('sub', um, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_t text := json_build_object('sub', ut, 'role', 'authenticated', 'aal', 'aal1')::text;
@@ -1153,6 +1155,43 @@ begin
   end if;
   npass := npass + 1;
 
-  raise exception 'SPA BOOKING TESTS PASSED (%/50)', npass;
+  -- V7 A treatment voucher on a couples package booking always pays for the priced line (the second guest's
+  -- line of a couples package is priced 0); twenty bookings so the order of same-time lines can't hide it
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  pkg_c := public.spa_save_package(org_a, null, loc, jsonb_build_object('name', 'Couples escape', 'price_pence', 15000,
+    'vat_rate_bp', 2000, 'items', jsonb_build_array(tr1)));
+  -- spa_save_package takes one-guest treatments only, but spa_book_booking prices couples package lines (a
+  -- packaged treatment can become a couples one later); the fixture puts the couples massage in directly.
+  reset role;
+  update public.spa_package_items set treatment_id = tr_c where package_id = pkg_c;
+  set local role authenticated;
+  for i in 0 .. 19 loop
+    j := public.spa_issue_voucher(org_a, jsonb_build_object('kind', 'treatment', 'treatment_id', tr_c, 'location_id', loc,
+      'expires_on', '2027-12-31'));
+    begin
+      j := public.spa_book_booking(org_a, loc, jsonb_build_object('guest_name', 'Pair ' || i, 'payment', 'desk',
+        'package_id', pkg_c, 'voucher_code', j ->> 'code', 'lines', jsonb_build_array(jsonb_build_object('guest_label', 'Pair',
+          'treatment_id', tr_c, 'therapist_ids', jsonb_build_array(mt, mt2), 'room_id', room_c,
+          'starts_at', ((date '2027-09-01' + i) + time '12:00') at time zone 'Europe/London'))));
+      bkc := (j ->> 'booking_id')::uuid;
+      if coalesce((select sum(r.amount_pence) from public.spa_voucher_redemptions r where r.booking_id = bkc), 0) <= 0 then
+        nfail := nfail + 1;
+      end if;
+    exception when invalid_parameter_value then
+      nfail := nfail + 1;
+    end;
+  end loop;
+  reset role;
+  if nfail > 0 then
+    raise exception 'SPA BOOKING TEST FAILED: V7 % of 20 couples package bookings could not use a treatment voucher', nfail;
+  end if;
+  if (select count(*) from public.spa_appointments a join public.spa_bookings b on b.id = a.booking_id
+      where b.package_id = pkg_c and a.price_pence = 0) <> 20 then
+    raise exception 'SPA BOOKING TEST FAILED: V7 fixture: expected one zero-priced couples line per booking';
+  end if;
+  npass := npass + 1;
+
+  raise exception 'SPA BOOKING TESTS PASSED (%/51)', npass;
 end
 $t$;

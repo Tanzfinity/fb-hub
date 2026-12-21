@@ -4,6 +4,7 @@ import type { Workspace } from "@/core/tenancy";
 import { addDays, londonLocalToIso } from "@/core/time";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import type { Database } from "@/lib/supabase/database.types";
+import { contactOutcome } from "./booking";
 import type { DiaryAppointment } from "./diary";
 import type { ConsultQuestion } from "./schemas";
 
@@ -490,12 +491,16 @@ export async function loadBooking(
       ? supabase.rpc("spa_booking_contact", { p_org: org, p_booking: booking.id })
       : Promise.resolve({ data: null, error: null }),
   ]);
+  // spa.book in another department: the contact call is refused (42501); show none, not an error.
+  const guestContact = contactOutcome(
+    contact as { data: unknown; error: { code?: string } | null },
+  );
   return {
     failed: Boolean(
-      lines.error || pkg.error || voucher.error || redemptions.error || contact.error,
+      lines.error || pkg.error || voucher.error || redemptions.error || guestContact.failed,
     ),
     booking,
-    contact: (contact.data ?? null) as SpaBookingContact | null,
+    contact: guestContact.contact as SpaBookingContact | null,
     lines: (lines.data ?? []) as BookingLine[],
     packageName: (pkg.data as { name: string } | null)?.name ?? null,
     voucher: voucher.data as Pick<

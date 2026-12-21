@@ -225,3 +225,16 @@ export function bookingFormFromData(fd: FormData): BookingForm {
     })),
   };
 }
+
+/**
+ * What the booking page makes of the `spa_booking_contact` call. A permission refusal (42501:
+ * the viewer has spa.book, but not in the department this booking is in) means no contact
+ * details to show, not a broken page; any other error is a failure.
+ */
+export function contactOutcome<T>(res: { data: T | null; error: { code?: string } | null }): {
+  contact: T | null;
+  failed: boolean;
+} {
+  if (res.error) return { contact: null, failed: res.error.code !== "42501" };
+  return { contact: res.data ?? null, failed: false };
+}
