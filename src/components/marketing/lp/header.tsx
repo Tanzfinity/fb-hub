@@ -12,6 +12,7 @@ import { MenuButton } from "./menu-button";
 const FEATURE_LINKS = [
   ["features", "#features"],
   ["platform", "#platform"],
+  ["functions", "#functions"],
   ["ai", "#ai"],
 ] as const;
 

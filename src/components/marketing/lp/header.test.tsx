@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import messages from "@/messages/en-GB.json";
 
+import type { AppCardData } from "./app-card";
 import { Footer } from "./footer";
 import { Header } from "./header";
 import { Hero } from "./hero";
@@ -15,7 +16,9 @@ const legal: [string, string][] = [
 ];
 
 const header = renderToStaticMarkup(<Header copy={m.header} />);
-const hero = renderToStaticMarkup(<Hero copy={m.hero} />);
+const hero = renderToStaticMarkup(
+  <Hero copy={m.hero} cards={[m.cards.opening, m.cards.waiting2] as AppCardData[]} />,
+);
 const footer = renderToStaticMarkup(
   <Footer copy={m.footer} header={m.header} legal={legal} year={2026} company={null} />,
 );
@@ -43,6 +46,7 @@ describe("landing header and hero", () => {
     expect(hrefFor(header, m.header.featureLinks.features)).toContain("#features");
     expect(hrefFor(header, m.header.featureLinks.platform)).toContain("#platform");
     expect(hrefFor(header, m.header.featureLinks.ai)).toContain("#ai");
+    expect(hrefFor(header, m.header.featureLinks.functions)).toContain("#functions");
   });
 
   it("points Who it's for at the five departments", () => {

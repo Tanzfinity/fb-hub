@@ -10,6 +10,13 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Courses and qualifications:** only "Add certificate" links a certificate to an item; a direct change of the link is refused.
 - Database: migrations `20261222140000`–`20261222140500` (not applied to live). Suites: `staff_roles_test` 13/13, `multi_department_test` 14/14, `spa_booking_test` 51/51, `assigned_qualifications_test` 10/10; all 109 suites pass on the local harness (PostgreSQL 16).
 
+## Landing page: full width and every function explained (21/12/2026, owner request)
+
+- **Full width:** the landing page and its header now span the whole screen, with side padding of 16 px on phones, 32 px on tablets, 48 px from 1024 px and 64 px from 1440 px (the 1,200 px centred column is gone). The header keeps the logo on the left and the actions on the right across the same width. The logo is unchanged.
+- **No narrow centred text:** on wide screens the hero puts its text on the left and an existing photo with two app cards on the right; the department intro puts the title beside its lead; the closing band puts its message on the left and the buttons on the right. Phones keep the centred hero.
+- **New "What Taventra Hub does" section** (`#functions`, also in the header's Features menu): every function, grouped by the app's header areas (Operations, Food & Beverage, Events, Rooms & Spa, People & Pay, Safety & Compliance, Reports & Insights, Set-up and connections), each with a short description and a few points, taken from the modules, help guides and roadmap. Manager Assistant says "Early access"; spa bookings, vouchers and the waitlist say "Coming soon" (not live yet).
+- **Platform card:** "Spa and leisure" now says "Available now" (Spa & Wellness v0 has been live since 16/12/2026).
+- No change to links, forms or app functionality. Checked at 360, 768, 1440 and 1920 px, light and dark: no sideways scroll, 0 axe violations; `e2e/landing.spec.ts` 15/15 against a local build.
 ## Staff profile: courses and qualifications to do (22/12/2026, owner request; not live yet)
 
 - **People & Pay → Staff → a person → "Courses and qualifications to do"**: anyone with `staff.manage` (owner, admin, HR & payroll, managers within their department) adds a course or qualification the person must do, with an optional provider, "complete by" date, notes and qualification type. Each shows **To do**, **Overdue** (after the complete-by date) or **Done**.

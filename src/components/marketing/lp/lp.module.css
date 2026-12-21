@@ -128,10 +128,10 @@
   background: var(--lp-sky);
 }
 
+/* Full width (owner, 21/12/2026): the page and the header span the viewport with side padding that
+   grows with the screen. Line length is kept readable with columns, not a narrow centred column. */
 .wrap {
   width: 100%;
-  max-width: 1200px;
-  margin-inline: auto;
   padding-inline: 16px;
 }
 @media (min-width: 768px) {
@@ -140,6 +140,16 @@
   }
   .section {
     padding-block: 96px;
+  }
+}
+@media (min-width: 1024px) {
+  .wrap {
+    padding-inline: 48px;
+  }
+}
+@media (min-width: 1440px) {
+  .wrap {
+    padding-inline: 64px;
   }
 }
 
@@ -163,6 +173,22 @@
 }
 .centre .lead {
   margin-inline: auto;
+}
+
+/* Section intro: the title on the left and its lead on the right on wide screens. */
+.intro {
+  display: grid;
+  gap: 0;
+}
+@media (min-width: 1024px) {
+  .intro {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 64px;
+    align-items: end;
+  }
+  .intro .lead {
+    margin: 0;
+  }
 }
 
 .chip {

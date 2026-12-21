@@ -29,7 +29,8 @@ describe("landing page copy", () => {
     expect(status("Manager Assistant")).toBe("early");
     expect(status("Marketing and guest feedback")).toBe("road");
     expect(status("Finance and commercial")).toBe("road");
-    expect(status("Spa and leisure")).toBe("road");
+    // Spa & Wellness v0 is live (roadmap, 16/12/2026); spa bookings are "Coming soon" below.
+    expect(status("Spa and leisure")).toBe("live");
     expect(landing.ai.chip).toBe("Early access");
     expect(landing.marketing.chip).toBe("On our roadmap");
   });
@@ -52,6 +53,27 @@ describe("landing page copy", () => {
       "Clock-in tablet",
       "Hotel system link",
     ]);
+  });
+
+  it("explains the functions without claims the owner ruled out", () => {
+    const fn = JSON.stringify(landing.functions).toLowerCase();
+    for (const word of [
+      "copilot",
+      "free from",
+      "certify",
+      "certified",
+      " safe ",
+      " safe.",
+      "guarantee",
+    ]) {
+      expect(fn, word).not.toContain(word);
+    }
+    const items = landing.functions.areas.flatMap((a) => a.items) as {
+      name: string;
+      status?: string;
+    }[];
+    expect(items.find((i) => i.name === "Manager Assistant")?.status).toBe("early");
+    expect(items.find((i) => i.name.startsWith("Spa bookings"))?.status).toBe("soon");
   });
 
   it("has no note under the slideshow", () => {

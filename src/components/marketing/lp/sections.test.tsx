@@ -9,6 +9,7 @@ import messages from "@/messages/en-GB.json";
 import { Ai } from "./ai";
 import { ChecksBand } from "./checks-band";
 import { DEPARTMENTS, DepartmentRow } from "./department-row";
+import { Functions } from "./functions";
 import { MarketingSection } from "./marketing";
 import { Platform } from "./platform";
 import { TalkBand } from "./talk-band";
@@ -57,11 +58,8 @@ describe("platform", () => {
     expect(platform.match(/data-module=/g)).toHaveLength(15);
     const t = text(platform);
     expect(t).toMatch(/Manager Assistant .*Early access/);
-    for (const name of [
-      "Marketing and guest feedback",
-      "Spa and leisure",
-      "Finance and commercial",
-    ]) {
+    expect(t).toMatch(/Spa and leisure .*Available now/);
+    for (const name of ["Marketing and guest feedback", "Finance and commercial"]) {
       expect(t).toMatch(new RegExp(`${name} .*On our roadmap`));
     }
   });
@@ -69,6 +67,26 @@ describe("platform", () => {
   it("has the More modules card with 11 pills", () => {
     expect(platform).toContain(m.more.title);
     expect(platform.match(/data-pill/g)).toHaveLength(11);
+  });
+});
+
+describe("functions", () => {
+  const html = renderToStaticMarkup(<Functions copy={m.functions} />);
+
+  it("groups every function under the app's areas, with a jump link to each", () => {
+    expect(html).toContain('id="functions"');
+    for (const area of m.functions.areas) {
+      expect(html).toContain(`id="${area.id}"`);
+      expect(html).toContain(`href="#${area.id}"`);
+    }
+    const count = m.functions.areas.reduce((n, a) => n + a.items.length, 0);
+    expect(html.match(/data-function/g)).toHaveLength(count);
+  });
+
+  it("labels early access and coming-soon items", () => {
+    const t = text(html);
+    expect(t).toMatch(/Manager Assistant Early access/);
+    expect(t).toMatch(/Spa bookings, vouchers and waitlist Coming soon/);
   });
 });
 
