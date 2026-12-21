@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { DoorOpen, ScrollText, Sparkles } from "lucide-react";
+import { CalendarX, DoorOpen, ScrollText, Sparkles, Wrench } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { SpaTabs } from "@/components/app-shell/section-tabs";
 import { MfaRequired } from "@/components/mfa/mfa-required";
@@ -19,7 +19,15 @@ import {
   RoomForm,
   SettingsForm,
 } from "@/modules/spa/components/forms";
-import { loadSetupLists } from "@/modules/spa/data";
+import {
+  BookingSettingsForm,
+  ClosureForm,
+  DeleteClosureButton,
+  EquipmentForm,
+  OpeningHoursForm,
+  RoomCapacityForm,
+} from "@/modules/spa/components/booking-setup-forms";
+import { loadBookingSetup, loadSetupLists } from "@/modules/spa/data";
 import type { ConsultQuestion } from "@/modules/spa/schemas";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -50,8 +58,9 @@ export default async function SpaSetupPage({ params }: PageProps<"/app/[orgSlug]
   const aal2 = ws.user.aal === "aal2";
   const showLog = can(ws, "audit.view");
   const today = londonToday();
-  const [setup, departments, consentForm, consultForm, log] = await Promise.all([
+  const [setup, booking, departments, consentForm, consultForm, log] = await Promise.all([
     loadSetupLists(ws, supabase, current.id),
+    loadBookingSetup(ws, supabase, current.id, today),
     supabase
       .from("departments")
       .select("id, name, location_id")
@@ -92,7 +101,9 @@ export default async function SpaSetupPage({ params }: PageProps<"/app/[orgSlug]
         description={t("description")}
       />
       <SpaTabs ws={ws} />
-      {setup.failed || departments.error ? <Alert tone="danger">{ts("loadFailed")}</Alert> : null}
+      {setup.failed || booking.failed || departments.error ? (
+        <Alert tone="danger">{ts("loadFailed")}</Alert>
+      ) : null}
 
       <Card>
         <CardHeader>
@@ -187,6 +198,107 @@ export default async function SpaSetupPage({ params }: PageProps<"/app/[orgSlug]
           </details>
         ) : null}
       </section>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("hoursTitle")}</CardTitle>
+          <CardDescription>{t("hoursBody")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <OpeningHoursForm orgSlug={slug} locationId={current.id} hours={booking.hours} />
+        </CardContent>
+      </Card>
+
+      <section aria-labelledby="spa-closures" className="flex flex-col gap-3">
+        <SectionHeading
+          id="spa-closures"
+          title={t("closuresTitle")}
+          description={t("closuresBody")}
+          count={booking.closures.length}
+        />
+        {booking.closures.length ? (
+          <ListRows label={t("closuresTitle")}>
+            {booking.closures.map((c) => (
+              <ListRow
+                key={c.id}
+                icon={CalendarX}
+                tone="neutral"
+                title={formatDate(c.on_date)}
+                meta={c.reason ?? undefined}
+                trailing={
+                  <DeleteClosureButton orgSlug={slug} closure={c} label={formatDate(c.on_date)} />
+                }
+              />
+            ))}
+          </ListRows>
+        ) : (
+          <p className="text-muted-foreground text-sm">{t("noClosures")}</p>
+        )}
+        <Card>
+          <CardContent className="pt-6">
+            <ClosureForm orgSlug={slug} locationId={current.id} />
+          </CardContent>
+        </Card>
+      </section>
+
+      <section aria-labelledby="spa-equipment" className="flex flex-col gap-3">
+        <SectionHeading
+          id="spa-equipment"
+          title={t("equipmentTitle")}
+          description={t("equipmentBody")}
+          count={booking.equipment.filter((e) => !e.archived_at).length}
+        />
+        {booking.equipment.map((e) => (
+          <Card key={e.id}>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Wrench aria-hidden className="size-4" />
+                {e.name}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <EquipmentForm orgSlug={slug} locationId={current.id} item={e} />
+            </CardContent>
+          </Card>
+        ))}
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("addEquipment")}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <EquipmentForm orgSlug={slug} locationId={current.id} item={null} />
+          </CardContent>
+        </Card>
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("bookingTitle")}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <BookingSettingsForm
+              orgSlug={slug}
+              locationId={current.id}
+              turnover={s?.default_turnover_minutes ?? 10}
+              retentionMonths={s?.guest_retention_months ?? 24}
+            />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("capacityTitle")}</CardTitle>
+            <CardDescription>{t("capacityBody")}</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            {setup.rooms
+              .filter((r) => !r.archived_at)
+              .map((r) => (
+                <RoomCapacityForm key={r.id} orgSlug={slug} room={r} />
+              ))}
+          </CardContent>
+        </Card>
+      </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>

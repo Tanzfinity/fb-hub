@@ -8,10 +8,11 @@ import { Alert, EmptyState } from "@/components/ui/feedback";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
-import { formatLongDate } from "@/core/time";
+import { formatLongDate, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
+import { TreatmentExtrasForm } from "@/modules/spa/components/booking-setup-forms";
 import { TherapistLinksForm, TreatmentForm } from "@/modules/spa/components/forms";
-import { loadMembers, loadSetupLists, loadTherapists } from "@/modules/spa/data";
+import { loadBookingSetup, loadMembers, loadSetupLists, loadTherapists } from "@/modules/spa/data";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("spa.treatments");
@@ -39,8 +40,9 @@ export default async function SpaTreatmentsPage({
     );
   }
   const supabase = await createClient();
-  const [setup, staff, members] = await Promise.all([
+  const [setup, booking, staff, members] = await Promise.all([
     loadSetupLists(ws, supabase, current.id),
+    loadBookingSetup(ws, supabase, current.id, londonToday()),
     loadTherapists(ws, supabase),
     loadMembers(ws, supabase),
   ]);
@@ -56,7 +58,9 @@ export default async function SpaTreatmentsPage({
         description={t("description")}
       />
       <SpaTabs ws={ws} />
-      {setup.failed || staff.failed ? <Alert tone="danger">{ts("loadFailed")}</Alert> : null}
+      {setup.failed || booking.failed || staff.failed ? (
+        <Alert tone="danger">{ts("loadFailed")}</Alert>
+      ) : null}
 
       <section aria-labelledby="spa-treatments" className="flex flex-col gap-3">
         <SectionHeading id="spa-treatments" title={t("listTitle")} count={inUse.length} />
@@ -80,8 +84,17 @@ export default async function SpaTreatmentsPage({
                 <summary className="text-accent-text min-h-11 cursor-pointer content-center text-sm font-semibold">
                   {t("change")}
                 </summary>
-                <div className="pt-3">
+                <div className="flex flex-col gap-6 pt-3">
                   <TreatmentForm orgSlug={slug} locationId={current.id} treatment={tr} />
+                  <div className="border-border flex flex-col gap-3 border-t pt-4">
+                    <h3 className="text-sm font-semibold">{t("extrasTitle")}</h3>
+                    <TreatmentExtrasForm
+                      orgSlug={slug}
+                      treatment={tr}
+                      equipment={booking.equipment.filter((e) => !e.archived_at)}
+                      links={booking.links}
+                    />
+                  </div>
                 </div>
               </details>
             </CardContent>

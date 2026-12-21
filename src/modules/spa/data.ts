@@ -259,3 +259,79 @@ export async function loadBookingConnection(ws: Workspace, supabase: Supabase, l
     .maybeSingle();
   return data ?? null;
 }
+
+export type SpaHours = T<"spa_opening_hours">;
+export type SpaClosure = T<"spa_closures">;
+export type SpaEquipment = T<"spa_equipment">;
+export type SpaPackage = T<"spa_packages"> & { items: string[] };
+
+/** Booking set-up at a property: opening hours, closures from today, equipment, treatment
+ *  equipment links and packages with their treatments in order. */
+export async function loadBookingSetup(
+  ws: Workspace,
+  supabase: Supabase,
+  locationId: string,
+  today: string,
+) {
+  const org = ws.organisation.id;
+  const [hours, closures, equipment, links, packages, items] = await Promise.all([
+    supabase
+      .from("spa_opening_hours")
+      .select("*")
+      .eq("organisation_id", org)
+      .eq("location_id", locationId)
+      .order("weekday")
+      .order("opens"),
+    supabase
+      .from("spa_closures")
+      .select("*")
+      .eq("organisation_id", org)
+      .eq("location_id", locationId)
+      .gte("on_date", today)
+      .order("on_date")
+      .limit(200),
+    supabase
+      .from("spa_equipment")
+      .select("*")
+      .eq("organisation_id", org)
+      .eq("location_id", locationId)
+      .order("name")
+      .order("id"),
+    supabase.from("spa_treatment_equipment").select("*").eq("organisation_id", org),
+    supabase
+      .from("spa_packages")
+      .select("*")
+      .eq("organisation_id", org)
+      .eq("location_id", locationId)
+      .order("name")
+      .order("id"),
+    supabase
+      .from("spa_package_items")
+      .select("*")
+      .eq("organisation_id", org)
+      .order("package_id")
+      .order("sort"),
+  ]);
+  const byPackage = new Map<string, string[]>();
+  for (const i of (items.data ?? []) as T<"spa_package_items">[]) {
+    byPackage.set(i.package_id, [...(byPackage.get(i.package_id) ?? []), i.treatment_id]);
+  }
+  return {
+    failed: Boolean(
+      hours.error ||
+      closures.error ||
+      equipment.error ||
+      links.error ||
+      packages.error ||
+      items.error,
+    ),
+    hours: (hours.data ?? []) as SpaHours[],
+    closures: (closures.data ?? []) as SpaClosure[],
+    equipment: (equipment.data ?? []) as SpaEquipment[],
+    links: (links.data ?? []) as T<"spa_treatment_equipment">[],
+    packages: ((packages.data ?? []) as T<"spa_packages">[]).map((p) => ({
+      ...p,
+      items: byPackage.get(p.id) ?? [],
+    })) as SpaPackage[],
+  };
+}

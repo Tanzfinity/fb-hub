@@ -1221,16 +1221,41 @@ export type Database = {
         location_id: string; organisation_id: string; department_id: string | null; consult_enabled: boolean;
         consult_retention_months: number | null; dpia_signed_off_at: string | null; dpia_signed_off_by: string | null;
         consult_idle_minutes: number; updated_by: string | null; updated_at: string;
+        default_turnover_minutes: number; guest_retention_months: number;
       }>;
       spa_rooms: Tbl<{
         id: string; organisation_id: string; location_id: string; name: string;
         kind: "treatment" | "nail_bar" | "thermal" | "other"; archived_at: string | null; created_by: string | null;
-        created_at: string; updated_at: string;
+        created_at: string; updated_at: string; capacity: number;
       }>;
       spa_treatments: Tbl<{
         id: string; organisation_id: string; location_id: string; name: string; minutes: number;
         needs_consultation: boolean; external_code: string | null; archived_at: string | null;
-        created_by: string | null; created_at: string; updated_at: string;
+        created_by: string | null; created_at: string; updated_at: string; price_pence: number;
+        vat_rate_bp: number; category: string | null; description: string | null; turnover_minutes: number | null;
+        room_kinds: ("treatment" | "nail_bar" | "thermal" | "other")[]; online: boolean; guests: number;
+        needs_therapist: boolean;
+      }>;
+      spa_opening_hours: Tbl<{
+        id: string; organisation_id: string; location_id: string; weekday: number; opens: string; closes: string;
+      }>;
+      spa_closures: Tbl<{
+        id: string; organisation_id: string; location_id: string; on_date: string; reason: string | null;
+      }>;
+      spa_equipment: Tbl<{
+        id: string; organisation_id: string; location_id: string; name: string; quantity: number;
+        archived_at: string | null; created_at: string; updated_at: string;
+      }>;
+      spa_treatment_equipment: Tbl<{
+        organisation_id: string; treatment_id: string; equipment_id: string; units: number;
+      }>;
+      spa_packages: Tbl<{
+        id: string; organisation_id: string; location_id: string; name: string; description: string | null;
+        inclusions: string | null; price_pence: number; vat_rate_bp: number; online: boolean;
+        archived_at: string | null; created_at: string; updated_at: string;
+      }>;
+      spa_package_items: Tbl<{
+        organisation_id: string; package_id: string; treatment_id: string; sort: number;
       }>;
       spa_therapist_treatments: Tbl<{
         organisation_id: string; membership_id: string; treatment_id: string; created_at: string;
@@ -1249,7 +1274,8 @@ export type Database = {
         ends_at: string; status: "booked" | "checked_in" | "completed" | "cancelled" | "no_show";
         guest_name: string | null; guest_stay_ref: string | null; source: "manual" | "integration";
         connection_id: string | null; clash: boolean; unmapped_code: string | null; created_by: string | null;
-        created_at: string; updated_at: string;
+        created_at: string; updated_at: string; booking_id: string; guest_label: string | null;
+        price_pence: number | null; vat_rate_bp: number | null;
       }>;
       spa_appointment_events: Tbl<{
         id: string; organisation_id: string; appointment_id: string; kind: string; from_value: string | null;
@@ -2440,6 +2466,29 @@ export type Database = {
       spa_set_status: { Args: { p_org: string; p_appointment: string; p_status: string }; Returns: undefined };
       spa_record_consent: { Args: { p_org: string; p_appointment: string; p_given: boolean }; Returns: string };
       spa_consult_status: { Args: { p_org: string; p_appointment: string }; Returns: string };
+      spa_save_opening_hours: { Args: { p_org: string; p_location: string; p_rows: Json }; Returns: undefined };
+      spa_save_closure: {
+        Args: { p_org: string; p_location: string; p_on: string; p_reason: string | null };
+        Returns: string;
+      };
+      spa_delete_closure: { Args: { p_org: string; p_id: string }; Returns: undefined };
+      spa_save_equipment: {
+        Args: {
+          p_org: string; p_id: string | null; p_location: string; p_name: string; p_quantity: number;
+          p_archived: boolean;
+        };
+        Returns: string;
+      };
+      spa_save_treatment_extras: { Args: { p_org: string; p_treatment: string; p_extras: Json }; Returns: undefined };
+      spa_save_room_capacity: { Args: { p_org: string; p_room: string; p_capacity: number }; Returns: undefined };
+      spa_save_booking_settings: {
+        Args: { p_org: string; p_location: string; p_turnover: number; p_retention: number };
+        Returns: undefined;
+      };
+      spa_save_package: {
+        Args: { p_org: string; p_id: string | null; p_location: string; p_payload: Json };
+        Returns: string;
+      };
       spa_booking_summary: {
         Args: { p_org: string; p_location: string | null; p_from: string; p_to: string };
         Returns: Json;

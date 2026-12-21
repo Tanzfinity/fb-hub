@@ -10,14 +10,21 @@ import type { Json } from "@/lib/supabase/database.types";
 import { toImportRows } from "./import";
 import {
   bookSchema,
+  bookingSettingsSchema,
+  capacitySchema,
+  closureSchema,
   consentSchema,
   consultDecideSchema,
   consultationsSchema,
+  equipmentSchema,
+  hoursRowSchema,
   moveSchema,
+  packageSchema,
   questionsFromText,
   roomSchema,
   settingsSchema,
   statusSchema,
+  treatmentExtrasSchema,
   treatmentSchema,
 } from "./schemas";
 
@@ -465,4 +472,187 @@ export async function assignImportAction(_: ActionResult, fd: FormData) {
       if (error) return spaDbError(error);
     },
   );
+}
+
+// Booking set-up (spa booking Phase 1) ---------------------------------------------------------
+
+const manage = { namespace: NS, module: MODULE, permissions: ["spa.manage" as const] };
+
+/** Opening hours: up to two sessions a day; a day with no times is closed. */
+export async function saveOpeningHoursAction(_: ActionResult, fd: FormData) {
+  return runAction(fd, manage, async ({ ws, supabase, t }) => {
+    const locationId = z.uuid().safeParse(fd.get("locationId"));
+    if (!locationId.success) return invalidInput();
+    const rows: { weekday: number; opens: string; closes: string }[] = [];
+    for (let day = 1; day <= 7; day++) {
+      for (const n of ["", "2"]) {
+        const opens = String(fd.get(`opens${n}-${day}`) ?? "").trim();
+        const closes = String(fd.get(`closes${n}-${day}`) ?? "").trim();
+        if (!opens && !closes) continue;
+        const row = hoursRowSchema.safeParse({ weekday: day, opens, closes });
+        if (!row.success) return invalidInput();
+        rows.push(row.data);
+      }
+    }
+    const { error } = await supabase.rpc("spa_save_opening_hours", {
+      p_org: ws.organisation.id,
+      p_location: locationId.data,
+      p_rows: rows as unknown as Json,
+    });
+    if (error) return spaDbError(error);
+    return { message: t("setup.saved") };
+  });
+}
+
+export async function saveClosureAction(_: ActionResult, fd: FormData) {
+  return runAction(fd, manage, async ({ ws, supabase, t }) => {
+    const parsed = closureSchema.safeParse(fields(fd, ["locationId", "date", "reason"]));
+    if (!parsed.success) return invalidInput();
+    const { error } = await supabase.rpc("spa_save_closure", {
+      p_org: ws.organisation.id,
+      p_location: parsed.data.locationId,
+      p_on: parsed.data.date,
+      p_reason: parsed.data.reason,
+    });
+    if (error) return spaDbError(error);
+    return { message: t("setup.saved") };
+  });
+}
+
+export async function deleteClosureAction(_: ActionResult, fd: FormData) {
+  return runAction(fd, manage, async ({ ws, supabase }) => {
+    const id = z.uuid().safeParse(fd.get("closureId"));
+    if (!id.success) return invalidInput();
+    const { error } = await supabase.rpc("spa_delete_closure", {
+      p_org: ws.organisation.id,
+      p_id: id.data,
+    });
+    if (error) return spaDbError(error);
+  });
+}
+
+export async function saveEquipmentAction(_: ActionResult, fd: FormData) {
+  return runAction(fd, manage, async ({ ws, supabase }) => {
+    const parsed = equipmentSchema.safeParse(
+      fields(fd, ["equipmentId", "locationId", "name", "quantity", "archived"]),
+    );
+    if (!parsed.success) return invalidInput();
+    const d = parsed.data;
+    const { error } = await supabase.rpc("spa_save_equipment", {
+      p_org: ws.organisation.id,
+      p_id: d.equipmentId,
+      p_location: d.locationId,
+      p_name: d.name,
+      p_quantity: d.quantity,
+      p_archived: d.archived,
+    });
+    if (error) return spaDbError(error);
+  });
+}
+
+/** Price, VAT, guests, room kinds and shared equipment for one treatment. */
+export async function saveTreatmentExtrasAction(_: ActionResult, fd: FormData) {
+  return runAction(fd, manage, async ({ ws, supabase, t }) => {
+    const parsed = treatmentExtrasSchema.safeParse({
+      ...fields(fd, [
+        "treatmentId",
+        "price",
+        "vat",
+        "category",
+        "description",
+        "turnover",
+        "guests",
+        "needsTherapist",
+        "online",
+      ]),
+      roomKinds: fd.getAll("roomKinds"),
+    });
+    if (!parsed.success) return invalidInput();
+    const equipment = z
+      .array(z.object({ equipment_id: z.uuid(), units: z.coerce.number().int().min(1).max(5) }))
+      .max(10)
+      .safeParse(
+        fd
+          .getAll("equipmentId")
+          .map((id, i) => ({ equipment_id: id, units: fd.getAll("equipmentUnits")[i] ?? "1" }))
+          .filter((e) => e.equipment_id !== ""),
+      );
+    if (!equipment.success) return invalidInput();
+    const { treatmentId, ...extras } = parsed.data;
+    const { error } = await supabase.rpc("spa_save_treatment_extras", {
+      p_org: ws.organisation.id,
+      p_treatment: treatmentId,
+      p_extras: { ...extras, equipment: equipment.data } as unknown as Json,
+    });
+    if (error) return spaDbError(error);
+    return { message: t("setup.saved") };
+  });
+}
+
+export async function saveRoomCapacityAction(_: ActionResult, fd: FormData) {
+  return runAction(fd, manage, async ({ ws, supabase }) => {
+    const parsed = capacitySchema.safeParse(fields(fd, ["roomId", "capacity"]));
+    if (!parsed.success) return invalidInput();
+    const { error } = await supabase.rpc("spa_save_room_capacity", {
+      p_org: ws.organisation.id,
+      p_room: parsed.data.roomId,
+      p_capacity: parsed.data.capacity,
+    });
+    if (error) return spaDbError(error);
+  });
+}
+
+export async function saveBookingSettingsAction(_: ActionResult, fd: FormData) {
+  return runAction(fd, manage, async ({ ws, supabase, t }) => {
+    const parsed = bookingSettingsSchema.safeParse(
+      fields(fd, ["locationId", "turnover", "retentionMonths"]),
+    );
+    if (!parsed.success) return invalidInput();
+    const { error } = await supabase.rpc("spa_save_booking_settings", {
+      p_org: ws.organisation.id,
+      p_location: parsed.data.locationId,
+      p_turnover: parsed.data.turnover,
+      p_retention: parsed.data.retentionMonths,
+    });
+    if (error) return spaDbError(error);
+    return { message: t("setup.saved") };
+  });
+}
+
+export async function savePackageAction(_: ActionResult, fd: FormData) {
+  return runAction(fd, manage, async ({ ws, supabase, t }) => {
+    const parsed = packageSchema.safeParse({
+      ...fields(fd, [
+        "packageId",
+        "locationId",
+        "name",
+        "price",
+        "vat",
+        "description",
+        "inclusions",
+        "online",
+        "archived",
+      ]),
+      items: fd.getAll("items").filter((v) => v !== ""),
+    });
+    if (!parsed.success) return invalidInput();
+    const d = parsed.data;
+    const { error } = await supabase.rpc("spa_save_package", {
+      p_org: ws.organisation.id,
+      p_id: d.packageId,
+      p_location: d.locationId,
+      p_payload: {
+        name: d.name,
+        price_pence: d.price,
+        vat_rate_bp: d.vat,
+        description: d.description,
+        inclusions: d.inclusions,
+        online: d.online,
+        archived: d.archived,
+        items: d.items,
+      } as unknown as Json,
+    });
+    if (error) return spaDbError(error);
+    return { message: t("packages.saved") };
+  });
 }

@@ -103,3 +103,97 @@ export function questionsFromText(text: string): ConsultQuestion[] {
 export function questionsToText(questions: ConsultQuestion[]): string {
   return questions.map((q) => (q.type === "yes_no" ? `${q.text} (yes/no)` : q.text)).join("\n");
 }
+
+// Spa booking Phase 1 set-up ------------------------------------------------------------------
+
+/** "£75.50" or "75.5" → 7550 pence (0 to £10,000). */
+export const penceSchema = z
+  .string()
+  .trim()
+  .transform((v) => v.replace(/^£/, "").replace(/,/g, ""))
+  .pipe(z.string().regex(/^\d{1,5}(\.\d{1,2})?$/))
+  .transform((v) => Math.round(Number(v) * 100))
+  .pipe(z.number().int().min(0).max(1_000_000));
+
+/** VAT as a percentage, "20" → 2000 basis points. */
+export const vatSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{1,3}(\.\d{1,2})?$/)
+  .transform((v) => Math.round(Number(v) * 100))
+  .pipe(z.number().int().min(0).max(10_000));
+
+export const hoursRowSchema = z
+  .object({
+    weekday: z.coerce.number().int().min(1).max(7),
+    opens: timeSchema,
+    closes: timeSchema,
+  })
+  .refine((r) => r.closes > r.opens, { path: ["closes"] });
+
+export const ROOM_KINDS = ["treatment", "nail_bar", "thermal", "other"] as const;
+
+export const treatmentExtrasSchema = z
+  .object({
+    treatmentId: z.uuid(),
+    price: penceSchema,
+    vat: vatSchema,
+    category: optionalText(40),
+    description: optionalText(500),
+    turnover: z.preprocess(emptyToNull, z.coerce.number().int().min(0).max(60).nullable()),
+    guests: z.coerce.number().int().min(1).max(2),
+    needsTherapist: checkbox,
+    online: checkbox,
+    roomKinds: z.array(z.enum(ROOM_KINDS)).default([]),
+  })
+  .refine((t) => t.guests === 1 || t.needsTherapist, { path: ["needsTherapist"] })
+  .transform((t) => ({
+    treatmentId: t.treatmentId,
+    price_pence: t.price,
+    vat_rate_bp: t.vat,
+    category: t.category,
+    description: t.description,
+    turnover_minutes: t.turnover,
+    guests: t.guests,
+    needs_therapist: t.needsTherapist,
+    online: t.online,
+    room_kinds: t.roomKinds,
+  }));
+
+export const closureSchema = z.object({
+  locationId: z.uuid(),
+  date: dateSchema,
+  reason: optionalText(80),
+});
+
+export const equipmentSchema = z.object({
+  equipmentId: optionalUuid,
+  locationId: z.uuid(),
+  name: z.string().trim().min(1).max(60),
+  quantity: z.coerce.number().int().min(1).max(50),
+  archived: checkbox,
+});
+
+export const capacitySchema = z.object({
+  roomId: z.uuid(),
+  capacity: z.coerce.number().int().min(1).max(20),
+});
+
+export const bookingSettingsSchema = z.object({
+  locationId: z.uuid(),
+  turnover: z.coerce.number().int().min(0).max(60),
+  retentionMonths: z.coerce.number().int().min(1).max(84),
+});
+
+export const packageSchema = z.object({
+  packageId: optionalUuid,
+  locationId: z.uuid(),
+  name: z.string().trim().min(1).max(80),
+  price: penceSchema,
+  vat: vatSchema,
+  description: optionalText(500),
+  inclusions: optionalText(500),
+  online: checkbox,
+  archived: checkbox,
+  items: z.array(z.uuid()).min(1).max(10),
+});
