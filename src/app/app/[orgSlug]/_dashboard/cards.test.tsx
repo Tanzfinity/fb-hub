@@ -802,6 +802,19 @@ describe("DashboardHeader", () => {
     expect(without).not.toContain("settings#dashboard");
   });
 
+  it("puts Change background and the dashboard settings above the hero, not inside it", async () => {
+    const html = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], ["org.manage"])) }));
+    const controls = html.slice(
+      html.indexOf("data-overview-controls"),
+      html.indexOf("data-overview-hero"),
+    );
+    expect(controls).toContain("data-background-picker");
+    expect(controls).toContain('href="/app/x/settings#dashboard"');
+    const hero = html.slice(html.indexOf("data-overview-hero"));
+    expect(hero).not.toContain("data-background-picker");
+    expect(hero).not.toContain("settings#dashboard");
+  });
+
   it("leaves the count to the Needs you now card: no count sentence under the greeting", async () => {
     const html = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
     expect(html).not.toContain("open in the Action Centre");

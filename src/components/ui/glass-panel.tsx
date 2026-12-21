@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { useId } from "react";
 
 /**
@@ -11,18 +12,24 @@ export function GlassPanel({
   count,
   children,
   footer,
+  dense = false,
 }: {
   kicker?: string;
   title: string;
   count?: number;
   children: React.ReactNode;
   footer?: React.ReactNode;
+  /** Tighter padding and spacing, for a panel inside a short hero (the Overview, 21/12/2026). */
+  dense?: boolean;
 }) {
   const id = useId();
   return (
     <section
       aria-labelledby={id}
-      className="relative isolate overflow-hidden rounded-[26px] border border-(--panel-glass-edge) bg-(image:--panel-glass-fill) p-5 shadow-(--panel-glass-shadow) backdrop-blur-[16px] backdrop-saturate-150 sm:p-6"
+      className={cn(
+        "relative isolate overflow-hidden rounded-[26px] border border-(--panel-glass-edge) bg-(image:--panel-glass-fill) shadow-(--panel-glass-shadow) backdrop-blur-[16px] backdrop-saturate-150",
+        dense ? "p-4" : "p-5 sm:p-6",
+      )}
     >
       <span
         aria-hidden
@@ -48,8 +55,8 @@ export function GlassPanel({
           </span>
         ) : null}
       </div>
-      <div className="mt-4 flex flex-col gap-3">{children}</div>
-      {footer ? <div className="mt-3 flex flex-col">{footer}</div> : null}
+      <div className={cn("flex flex-col", dense ? "mt-2.5 gap-2" : "mt-4 gap-3")}>{children}</div>
+      {footer ? <div className={cn("flex flex-col", dense ? "mt-2" : "mt-3")}>{footer}</div> : null}
     </section>
   );
 }

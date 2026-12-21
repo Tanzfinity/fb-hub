@@ -53,7 +53,8 @@ function phoneDate(date: Date): string {
  * Manager Assistant's summary and buttons and the clear-glass "Coming up today" panel; the
  * chosen scene shows faintly behind it.
  *
- * The dashboard settings link stays for people who could see it. The Ask Manager Assistant
+ * Change background and the dashboard settings link (for people who could see it) sit above
+ * the hero from 768 px (owner, 21/12/2026). The Ask Manager Assistant
  * entry moved to the Manager Assistant card (same gate).
  */
 export async function DashboardHeader({ ctx }: { ctx: DashCtx }) {
@@ -155,85 +156,90 @@ export async function DashboardHeader({ ctx }: { ctx: DashCtx }) {
         </div>
       </div>
 
-      {/* Landing style hero (board APP1, owner 13/12/2026): the white-to-mist hero with the day
-          and property as a small capital kicker, the greeting with its name in the gradient, the
-          Manager Assistant's summary and buttons (when that card is on the person's layout) and
-          the Practice mode line; Change background and the dashboard settings stay. On the right,
-          the clear-glass "Coming up today" panel. The chosen scene stays faintly behind. */}
-      <div
-        data-overview-hero
-        className="overview-hero shadow-card relative isolate hidden min-w-0 flex-col gap-6 overflow-hidden rounded-[24px] border border-(--card-edge) bg-(image:--hero-wash) px-8 py-8 [--sidebar-foreground:var(--foreground)] md:flex xl:flex-row xl:items-center xl:justify-between"
-      >
-        <div
-          aria-hidden="true"
-          data-header-background="wide"
-          className="pointer-events-none absolute inset-0 -z-10 hidden bg-cover bg-center opacity-10 md:block print:hidden"
-          style={{
-            backgroundImage: headerBackgroundImage(
-              background.selected,
-              background.photoUrl,
-              "wide",
-            ),
-          }}
-        />
-        <div className="flex min-w-0 flex-col gap-4">
-          <div className="flex min-w-0 flex-col gap-2">
-            <p
-              data-overview-date
-              className="text-accent-text text-xs font-bold tracking-[0.12em] uppercase"
+      {/* From 768 px: Change background and the dashboard settings sit as small, quiet controls
+          right-aligned above the hero (owner, 21/12/2026), so the hero itself stays short. */}
+      <div className="hidden min-w-0 flex-col gap-2.5 md:flex">
+        <div data-overview-controls className="flex flex-wrap justify-end gap-2 print:hidden">
+          <BackgroundPicker {...picker} />
+          {settingsHref ? (
+            <Link
+              href={settingsHref}
+              className="glass-button text-muted-foreground hover:text-foreground flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold"
             >
-              {phoneDate(now)}
-              {current ? ` · ${current.name}` : ""}
-            </p>
-            <h1 className="text-[34px] leading-[1.08] font-extrabold tracking-[-0.03em] break-words xl:text-[46px]">
-              {greeting.slice(0, greeting.lastIndexOf(" ") + 1)}
-              <span
-                data-gradient-word="true"
-                className="bg-(image:--gradient-word) bg-clip-text text-transparent forced-colors:text-[CanvasText]"
+              <LayoutGrid aria-hidden className="size-4" />
+              {t("settingsLink")}
+            </Link>
+          ) : null}
+        </div>
+
+        {/* Landing style hero (board APP1, owner 13/12/2026): the white-to-mist hero with the day
+            and property as a small capital kicker, the greeting with its name in the gradient,
+            the Manager Assistant's summary and buttons (when that card is on the person's layout)
+            and the Practice mode line. On the right (from 1024 px), the clear-glass "Coming up
+            today" panel. The chosen scene stays faintly behind. Made shorter on 21/12/2026. */}
+        <div
+          data-overview-hero
+          className="overview-hero shadow-card relative isolate flex min-w-0 flex-col gap-4 overflow-hidden rounded-[24px] border border-(--card-edge) bg-(image:--hero-wash) px-7 py-5 [--sidebar-foreground:var(--foreground)] lg:flex-row lg:items-center lg:justify-between lg:gap-6"
+        >
+          <div
+            aria-hidden="true"
+            data-header-background="wide"
+            className="pointer-events-none absolute inset-0 -z-10 hidden bg-cover bg-center opacity-10 md:block print:hidden"
+            style={{
+              backgroundImage: headerBackgroundImage(
+                background.selected,
+                background.photoUrl,
+                "wide",
+              ),
+            }}
+          />
+          <div className="flex min-w-0 flex-col gap-3">
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <p
+                data-overview-date
+                className="text-accent-text text-xs font-bold tracking-[0.12em] uppercase"
               >
-                {greeting.slice(greeting.lastIndexOf(" ") + 1)}
-              </span>
-            </h1>
-            <p className="text-muted-foreground max-w-[36rem] text-base sm:text-[17px]">
-              {assistant ? assistant.sentences.join(" ") : t("greetingSub")}
-            </p>
-          </div>
-          {assistant ? (
-            <div className="flex flex-col gap-2.5">
-              <div className="flex flex-wrap items-center gap-2.5">
-                {assistant.briefing ? (
-                  <Button size="lg" asChild className="min-h-11">
-                    <Link href={`${base}/briefings`}>
-                      {tac("openBriefing")}
-                      <ArrowRight aria-hidden />
+                {phoneDate(now)}
+                {current ? ` · ${current.name}` : ""}
+              </p>
+              <h1 className="text-[30px] leading-[1.1] font-extrabold tracking-[-0.03em] break-words xl:text-[38px]">
+                {greeting.slice(0, greeting.lastIndexOf(" ") + 1)}
+                <span
+                  data-gradient-word="true"
+                  className="bg-(image:--gradient-word) bg-clip-text text-transparent forced-colors:text-[CanvasText]"
+                >
+                  {greeting.slice(greeting.lastIndexOf(" ") + 1)}
+                </span>
+              </h1>
+              <p className="text-muted-foreground max-w-[36rem] text-base">
+                {assistant ? assistant.sentences.join(" ") : t("greetingSub")}
+              </p>
+            </div>
+            {assistant ? (
+              <div className="flex flex-col gap-2">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {assistant.briefing ? (
+                    <Button size="lg" asChild className="min-h-11">
+                      <Link href={`${base}/briefings`}>
+                        {tac("openBriefing")}
+                        <ArrowRight aria-hidden />
+                      </Link>
+                    </Button>
+                  ) : null}
+                  <Button variant="assistant" size="lg" asChild className="min-h-11">
+                    <Link href={`${base}/assistant`}>
+                      <Sparkles aria-hidden className="size-4!" />
+                      {assistant.briefing ? t("askAssistant") : tac("openAssistant")}
+                      <AiLabel label={tas("aiLabel")} />
                     </Link>
                   </Button>
-                ) : null}
-                <Button variant="assistant" size="lg" asChild className="min-h-11">
-                  <Link href={`${base}/assistant`}>
-                    <Sparkles aria-hidden className="size-4!" />
-                    {assistant.briefing ? t("askAssistant") : tac("openAssistant")}
-                    <AiLabel label={tas("aiLabel")} />
-                  </Link>
-                </Button>
+                </div>
+                <p className="text-muted-foreground text-sm">{tac("practiceLine")}</p>
               </div>
-              <p className="text-muted-foreground text-sm">{tac("practiceLine")}</p>
-            </div>
-          ) : null}
-          <div className="flex flex-wrap gap-2.5">
-            <BackgroundPicker {...picker} />
-            {settingsHref ? (
-              <Link
-                href={settingsHref}
-                className="glass-button text-foreground flex h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold"
-              >
-                <LayoutGrid aria-hidden className="size-[18px]" />
-                {t("settingsLink")}
-              </Link>
             ) : null}
           </div>
+          <div className="min-w-0 lg:w-[360px] lg:shrink-0 xl:w-[400px]">{comingUp}</div>
         </div>
-        <div className="min-w-0 xl:w-[440px] xl:shrink-0">{comingUp}</div>
       </div>
     </>
   );
