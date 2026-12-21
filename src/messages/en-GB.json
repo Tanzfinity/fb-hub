@@ -7935,6 +7935,30 @@
           "consult": {
             "title": "Health consultations",
             "body": "When a treatment needs one, open the consultation from the booking. Only people with the consultation permission can open the answers, after two-step sign-in, and the panel closes itself when left idle. Taventra keeps the answers; the therapist decides whether to go ahead. Taventra never says a treatment is safe."
+          },
+          "hours": {
+            "title": "Set opening hours, rooms and equipment",
+            "body": "In <b>Spa set-up</b>, add opening hours for each day (use the second session for a break in the day) and any closed dates. Give each room how many guests it holds: 2 for a couples room, more for a thermal suite. Add shared equipment with how many you have, and choose what each treatment uses."
+          },
+          "prices": {
+            "title": "Prices, VAT and packages",
+            "body": "Enter each treatment's price including VAT and choose the VAT rate. A booking keeps the price it was made at. Under <b>Packages</b>, group treatments at one price and list what else is included, such as lunch."
+          },
+          "booking": {
+            "title": "Book one or more guests",
+            "body": "Press <b>Book</b> in the diary to add guests and treatments to one booking. A couples treatment needs two therapists and a room for two, priced per person. Thermal sessions need no therapist and use a place in the room. Record how the guest will pay; Taventra does not take payments."
+          },
+          "vouchers": {
+            "title": "Gift vouchers",
+            "body": "Managers issue vouchers under <b>Vouchers</b> with an expiry date. Enter the code when booking. An expired voucher needs a manager to accept it, and this is logged. Cancelling gives the value back. Whether a voucher is single- or multi-purpose for VAT is your decision; check HMRC guidance."
+          },
+          "waitlist": {
+            "title": "Waitlist and room charges",
+            "body": "Add guests who want a day that is full to the <b>Waitlist</b>. When a slot that day is cancelled, the Action Centre shows a match; contact the guest yourself. Completed room charges stay on <b>To post to rooms</b> until you mark them posted in your property system."
+          },
+          "guestData": {
+            "title": "Guest details",
+            "body": "Notes are not for health details. Guest contact details are cleared after the period set in Spa set-up (24 months unless you change it). A manager can export or erase one booking's details when a guest asks."
           }
         }
       },
