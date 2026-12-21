@@ -209,15 +209,25 @@ begin
   end if;
   npass := npass + 1;
 
-  -- A8 A certificate can only be linked to the same person's record
+  -- A8 Only complete_assigned_qualification links a certificate: a direct update of certificate_id is
+  -- refused (another person's certificate, or unlinking a done item by hand)
   perform set_config('request.jwt.claims', c_o, true);
   set local role authenticated;
   insert into public.certificates (organisation_id, membership_id, name) values (org_a, mf, 'Other cert') returning id into cert_f;
   ok := false;
   begin update public.assigned_qualifications set certificate_id = cert_f where id = q4;
-  exception when foreign_key_violation then ok := true; end;
+  exception when foreign_key_violation or insufficient_privilege then ok := true; end;
   reset role;
   if not ok then raise exception 'ASSIGNED QUALIFICATIONS TEST FAILED: A8 linked another person''s certificate'; end if;
+  perform set_config('request.jwt.claims', c_d, true);
+  set local role authenticated;
+  ok := false;
+  begin update public.assigned_qualifications set certificate_id = null where id = q1;
+  exception when insufficient_privilege then ok := true; end;
+  reset role;
+  if not ok or (select certificate_id from public.assigned_qualifications where id = q1) is distinct from cert then
+    raise exception 'ASSIGNED QUALIFICATIONS TEST FAILED: A8 manager unlinked a certificate directly';
+  end if;
   npass := npass + 1;
 
   -- A9 Removing the certificate puts the item back to do; archived types cannot be newly set
