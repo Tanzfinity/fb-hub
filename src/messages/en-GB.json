@@ -11703,7 +11703,19 @@
         "completed": "Completed",
         "cancelled": "Cancelled",
         "noShow": "No-shows",
-        "hours": "Hours booked"
+        "hours": "Hours booked",
+        "revenueGross": "Takings (incl. VAT)",
+        "revenueNet": "Takings (excl. VAT)",
+        "revenuePerHour": "Takings per treatment hour",
+        "roomUse": "Room use",
+        "therapistUse": {
+          "shifts": "Therapist use (of shifts)",
+          "opening_hours": "Therapist use (of opening hours)"
+        },
+        "noShowRate": "No-show rate",
+        "cancelRate": "Cancellation rate",
+        "waitlist": "Waiting list not booked",
+        "toPost": "Room charges to post"
       },
       "col": {
         "therapist": "Therapist",
@@ -11717,7 +11729,10 @@
       "g": {
         "hours": "The length of every appointment in the period except cancelled ones. A no-show still held the therapist and the room.",
         "noShow": "The guest did not arrive and the appointment was marked as a no-show.",
-        "unassigned": "Bookings from the booking system that have no therapist or room in Taventra yet."
+        "unassigned": "Bookings from the booking system that have no therapist or room in Taventra yet.",
+        "revenueNet": "The price of every appointment that was not cancelled, less the VAT rate stored with it when it was booked.",
+        "roomUse": "Minutes booked in rooms divided by the room places open in the period (capacity × opening hours, closure days left out). Shown as — until opening hours are set.",
+        "therapistUse": "Minutes booked with therapists divided by their published shift minutes (breaks left out). With no shifts on the rota, divided by opening hours instead."
       }
     },
     "events": {

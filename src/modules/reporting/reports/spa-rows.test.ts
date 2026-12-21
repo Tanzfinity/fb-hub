@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { SPA_REPORT_SELECT, spaTallies, spaTotals, type SpaReportAppt } from "./spa-rows";
+import {
+  SPA_REPORT_SELECT,
+  spaSummaryFigures,
+  spaTallies,
+  spaTotals,
+  type SpaReportAppt,
+  type SpaSummary,
+} from "./spa-rows";
 
 const appt = (o: Partial<SpaReportAppt>): SpaReportAppt => ({
   id: Math.random().toString(36),
@@ -67,5 +74,46 @@ describe("spa report rows", () => {
     expect(JSON.stringify([spaTotals(rows), spaTallies(rows, "room_id")])).not.toContain(
       "XX-GUEST-XX",
     );
+  });
+});
+
+describe("spa summary figures", () => {
+  const summary: SpaSummary = {
+    revenue_gross_pence: 9000,
+    revenue_net_pence: 7500,
+    booked_minutes: 120,
+    room_utilisation_pct: null,
+    therapist_utilisation_pct: 25,
+    therapist_basis: "shifts",
+    revenue_per_treatment_hour_pence: 4500,
+    no_show_rate_pct: 12.5,
+    cancellation_rate_pct: 0,
+    waitlist_not_booked: 2,
+    to_post_count: 1,
+  };
+
+  it("adds revenue and utilisation rows without guest fields", () => {
+    const rows = spaSummaryFigures(summary);
+    expect(rows.map((r) => r.key)).toEqual([
+      "revenueGross",
+      "revenueNet",
+      "revenuePerHour",
+      "roomUse",
+      "therapistUse",
+      "noShowRate",
+      "cancelRate",
+      "waitlist",
+      "toPost",
+    ]);
+    const by = Object.fromEntries(rows.map((r) => [r.key, r]));
+    expect(by.revenueGross.value).toBe("£90.00");
+    expect(by.revenueNet.value).toBe("£75.00");
+    expect(by.revenuePerHour.value).toBe("£45.00");
+    expect(by.roomUse.value).toBe("—");
+    expect(by.therapistUse.value).toBe("25%");
+    expect(by.therapistUse.basis).toBe("shifts");
+    expect(by.noShowRate).toMatchObject({ value: "12.5%", problem: true });
+    expect(by.toPost).toMatchObject({ value: "1", problem: true });
+    expect(JSON.stringify(rows)).not.toMatch(/guest|stay|consult|email|phone/i);
   });
 });

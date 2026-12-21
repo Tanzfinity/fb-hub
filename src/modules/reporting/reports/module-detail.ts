@@ -9,9 +9,11 @@ import type { BuildContext } from "./context";
 import { HOUSEKEEPING_REPORT_KINDS, housekeepingWhat } from "./housekeeping-rows";
 import {
   SPA_REPORT_SELECT,
+  spaSummaryFigures,
   spaTallies,
   spaTotals,
   type SpaReportAppt,
+  type SpaSummary,
   type SpaTally,
 } from "./spa-rows";
 import {
@@ -869,7 +871,7 @@ export async function buildSpa(ctx: BuildContext): Promise<ReportFile> {
   const { start, end } = periodIso(ctx);
   const ids = locationIds(ctx);
   const none = { data: [], error: null };
-  const [appts, rooms, members, names] = await Promise.all([
+  const [appts, rooms, members, names, summary] = await Promise.all([
     ids.length
       ? fetchAll<SpaReportAppt>((a, b) =>
           supabase
@@ -893,8 +895,17 @@ export async function buildSpa(ctx: BuildContext): Promise<ReportFile> {
       : Promise.resolve(none),
     supabase.from("memberships").select("id, user_id").eq("organisation_id", org),
     nameLookup(ctx),
+    ids.length
+      ? supabase.rpc("spa_booking_summary", {
+          p_org: org,
+          p_location: ids.length === 1 ? ids[0] : null,
+          p_from: ctx.scope.from,
+          p_to: ctx.scope.to,
+        })
+      : Promise.resolve({ data: null, error: null }),
   ]);
-  check("spa", appts, rooms, members);
+  check("spa", appts, rooms, members, summary);
+  const sums = summary.data ? spaSummaryFigures(summary.data as unknown as SpaSummary) : [];
   const rows = (appts.data ?? []) as SpaReportAppt[];
   const roomOf = new Map(
     ((rooms.data ?? []) as { id: string; location_id: string; name: string }[]).map((r) => [
@@ -951,7 +962,14 @@ export async function buildSpa(ctx: BuildContext): Promise<ReportFile> {
       [t("col.hours"), t("g.hours")],
       [t("col.noShow"), t("g.noShow")],
       [t("unassigned"), t("g.unassigned")],
-    ],
+      ...(sums.length
+        ? [
+            [t("fig.revenueNet"), t("g.revenueNet")],
+            [t("fig.roomUse"), t("g.roomUse")],
+            [t("fig.therapistUse.shifts"), t("g.therapistUse")],
+          ]
+        : []),
+    ] as [string, string][],
     findings,
     figures: [
       { label: t("fig.booked"), value: String(totals.booked) },
@@ -959,6 +977,11 @@ export async function buildSpa(ctx: BuildContext): Promise<ReportFile> {
       { label: t("fig.cancelled"), value: String(totals.cancelled) },
       { label: t("fig.noShow"), value: String(totals.noShow), problem: totals.noShow > 0 },
       { label: t("fig.hours"), value: hours(totals.minutes) },
+      ...sums.map((f) => ({
+        label: f.basis ? t(`fig.${f.key}.${f.basis}`) : t(`fig.${f.key}`),
+        value: f.value,
+        problem: f.problem,
+      })),
     ],
     tables: [
       {

@@ -2440,6 +2440,10 @@ export type Database = {
       spa_set_status: { Args: { p_org: string; p_appointment: string; p_status: string }; Returns: undefined };
       spa_record_consent: { Args: { p_org: string; p_appointment: string; p_given: boolean }; Returns: string };
       spa_consult_status: { Args: { p_org: string; p_appointment: string }; Returns: string };
+      spa_booking_summary: {
+        Args: { p_org: string; p_location: string | null; p_from: string; p_to: string };
+        Returns: Json;
+      };
       spa_set_consultations: {
         Args: {
           p_org: string; p_location: string; p_enabled: boolean; p_retention_months: number;

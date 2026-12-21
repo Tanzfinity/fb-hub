@@ -3,7 +3,8 @@
 -- Task 1 (P1–P6): set-up tables (opening hours, closures, equipment, treatment prices and extras, room capacity).
 -- Task 3 (B1–B8): booking header, multi-guest, couples, packages, price snapshots, header totals.
 -- Task 2 (S1–S10): the slot rule (turnover, capacity, equipment, hours, closures, room kinds, thermal sessions), availability.
--- Task 4 (V1–V6) vouchers; Task 5 (W1–W4) waitlist and posting; Task 6 (G1–G4) guest data retention, export, erase.
+-- Task 4 (V1–V6) vouchers; Task 5 (W1–W4) waitlist and posting; Task 6 (G1–G4) guest data retention, export, erase;
+-- Task 7 (R1–R3) the summary figures.
 -- Self-rolling-back. success → "SPA BOOKING TESTS PASSED (n/n)". Development database only.
 do $t$
 declare
@@ -18,7 +19,7 @@ declare
   d3 date := date '2027-03-03'; d4 date := date '2027-03-04'; pkg uuid; bk uuid; ref text;
   c_k text := json_build_object('sub', gen_random_uuid(), 'role', 'authenticated', 'aal', 'aal1')::text;
   vo1 uuid; vo2 uuid; vo3 uuid; code1 text; code2 text; code3 text; bk2 uuid; bk3 uuid; bk4 uuid;
-  wl uuid; bk5 uuid; bkr uuid; wl_old uuid; wl_new uuid; pt date := date '2027-05-30';
+  wl uuid; bk5 uuid; bkr uuid; wl_old uuid; wl_new uuid; pt date := date '2027-05-30'; rd date := date '2027-07-05'; bkx uuid;
   n int; ok boolean; npass int := 0; s text; j jsonb; tbl text;
   c_o text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_m text := json_build_object('sub', um, 'role', 'authenticated', 'aal', 'aal1')::text;
@@ -879,6 +880,52 @@ begin
   end if;
   npass := npass + 1;
 
-  raise exception 'SPA BOOKING TESTS PASSED (%/38)', npass;
+  -- R1 Revenue: one £90 line at 20% VAT → gross 9000, net 7500 (a Monday with nothing else booked)
+  insert into public.spa_appointments (organisation_id, location_id, department_id, treatment_id, therapist_id, room_id,
+    starts_at, ends_at, guest_name)
+  values (org_a, loc, dep_spa, tr2, mt2, room2, (rd + time '10:00') at time zone 'Europe/London',
+    (rd + time '12:00') at time zone 'Europe/London', 'Report Guest')
+  returning booking_id into bkx;
+  update public.spa_appointments set price_pence = 9000, vat_rate_bp = 2000 where booking_id = bkx;
+  insert into public.shifts (organisation_id, location_id, department_id, membership_id, starts_at, ends_at, status, published_at)
+  values (org_a, loc, dep_spa, mt2, (rd + time '09:00') at time zone 'Europe/London',
+    (rd + time '17:00') at time zone 'Europe/London', 'draft', null);
+  update public.shifts set status = 'published', published_at = now()
+  where membership_id = mt2 and starts_at = (rd + time '09:00') at time zone 'Europe/London';
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  j := public.spa_booking_summary(org_a, loc, rd, rd);
+  reset role;
+  if (j ->> 'revenue_gross_pence')::int <> 9000 or (j ->> 'revenue_net_pence')::int <> 7500
+     or (j ->> 'booked_minutes')::int <> 120 or (j ->> 'revenue_per_treatment_hour_pence')::int <> 4500
+     or j::text ~* 'guest' then
+    raise exception 'SPA BOOKING TEST FAILED: R1 %', j;
+  end if;
+  npass := npass + 1;
+
+  -- R2 Therapist utilisation: 120 booked of a 480-minute shift → 25%, basis shifts; no shift → opening hours
+  if (j ->> 'therapist_utilisation_pct')::numeric <> 25 or j ->> 'therapist_basis' <> 'shifts' then
+    raise exception 'SPA BOOKING TEST FAILED: R2 with a shift %', j;
+  end if;
+  delete from public.shifts where membership_id = mt2 and starts_at >= rd and starts_at < rd + 1;
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  j := public.spa_booking_summary(org_a, loc, rd, rd);
+  reset role;
+  if j ->> 'therapist_basis' <> 'opening_hours' then
+    raise exception 'SPA BOOKING TEST FAILED: R2 without a shift %', j;
+  end if;
+  npass := npass + 1;
+
+  -- R3 Another business, or no spa.view, gets nothing
+  perform set_config('request.jwt.claims', c_b, true);
+  set local role authenticated;
+  ok := pg_temp.fails(format('select public.spa_booking_summary(%L, %L, %L, %L)', org_a, loc, rd, rd), '42501')
+        and pg_temp.fails(format('select public.spa_booking_summary(%L, null, %L, %L)', org_a, rd, rd), '42501');
+  reset role;
+  if not ok then raise exception 'SPA BOOKING TEST FAILED: R3 another business read the figures'; end if;
+  npass := npass + 1;
+
+  raise exception 'SPA BOOKING TESTS PASSED (%/41)', npass;
 end
 $t$;
