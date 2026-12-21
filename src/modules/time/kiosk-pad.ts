@@ -27,3 +27,17 @@ export function workedFor(sinceIso: string, now: number): { hours: number; minut
   const minutes = Math.max(0, Math.floor((now - new Date(sinceIso).getTime()) / 60000));
   return { hours: Math.floor(minutes / 60), minutes: minutes % 60 };
 }
+
+/**
+ * Runs a kiosk call and turns a thrown error (lost connection, server restart) into a
+ * "failed" reply, so an unattended tablet goes back to the keypad instead of an error page.
+ */
+export async function orFailed<T>(
+  call: () => Promise<T>,
+): Promise<T | { ok: false; error: "failed" }> {
+  try {
+    return await call();
+  } catch {
+    return { ok: false, error: "failed" };
+  }
+}

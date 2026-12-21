@@ -5916,7 +5916,8 @@
         "rolled_up": "Rolled-up holiday pay: no balance",
         "before_rules": "No balance before 01/04/2024"
       },
-      "accuracy": "Calculated by Taventra; check with your payroll provider."
+      "accuracy": "Calculated by Taventra; check with your payroll provider.",
+      "failed": "Holiday figures could not be loaded. Refresh the page to try again."
     },
     "qualifications": {
       "title": "Qualifications",

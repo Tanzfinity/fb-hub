@@ -1,10 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import snapshot from "./fixtures-action-centre-items.json";
 import { READINESS_TOOLS } from "../tools/attention";
 import { copilotRegistry } from "../tools/operational";
 import { permittedTools, runToolCall } from "../tools/policy";
 import { createRegistry, type AnyTool, type ToolScope } from "../tools/registry";
 import { LOC_1, LOC_2, ORG_A, PERSONAS, fakeDb } from "./harness";
+
+vi.mock("server-only", () => ({}));
 
 /**
  * AI readiness sweep (plan 2026-12-10, Task 1): one "needs attention" tool per module, read
