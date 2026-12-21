@@ -1,10 +1,11 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { Alert } from "@/components/ui/feedback";
 import { cn } from "@/lib/utils";
 import type { ActionResult } from "@/core/action-result";
 import { useNotice } from "./notices";
+import { makeResetGuard } from "./keep-values";
 
 /**
  * A form bound to a server action that returns an ActionResult.
@@ -26,8 +27,19 @@ export function ActionForm({
   onSuccess?: () => void;
 }) {
   const notice = useNotice();
+  const formRef = useRef<HTMLFormElement>(null);
+  const [guard] = useState(makeResetGuard);
+  useEffect(() => {
+    const form = formRef.current;
+    if (!form) return;
+    form.addEventListener("reset", guard.onReset, { capture: true });
+    return () => form.removeEventListener("reset", guard.onReset, { capture: true });
+  }, [guard]);
   const [state, formAction] = useActionState(async (prev: ActionResult, fd: FormData) => {
+    guard.clear();
     const result = await action(prev, fd);
+    // A refused submit keeps what was typed (React would otherwise clear the fields).
+    if (result.status === "error") guard.keepNext();
     if (notice && !hideSuccess && result.status === "success" && result.message) {
       notice(result.message);
     }
@@ -35,7 +47,7 @@ export function ActionForm({
     return result;
   }, {});
   return (
-    <form action={formAction} className={cn("flex flex-col gap-4", className)}>
+    <form ref={formRef} action={formAction} className={cn("flex flex-col gap-4", className)}>
       {state.status === "error" && state.message ? (
         <Alert tone="danger" key={state.at}>
           {state.message}

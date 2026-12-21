@@ -83,6 +83,34 @@ describe("device outbox", () => {
     expect(foodSafetyOutbox.read("u1").map((e) => e.clientId)).toEqual(["b"]);
   });
 
+  it("keeps records when the server fails for a passing reason (retry)", async () => {
+    foodSafetyOutbox.add("u1", reading("a"));
+    foodSafetyOutbox.add("u1", reading("b"));
+    const result = await foodSafetyOutbox.flush("u1", async () => ({
+      ok: false,
+      retry: true,
+      error: "Something went wrong",
+    }));
+    expect(result).toMatchObject({ sent: 0, rejected: [], remaining: 2 });
+    expect(foodSafetyOutbox.read("u1").map((e) => e.clientId)).toEqual(["a", "b"]);
+  });
+
+  it("only sends once when two flushes overlap", async () => {
+    foodSafetyOutbox.add("u1", reading("a"));
+    let calls = 0;
+    const send = async () => {
+      calls += 1;
+      await new Promise((r) => setTimeout(r, 5));
+      return { ok: true };
+    };
+    const [one, two] = await Promise.all([
+      foodSafetyOutbox.flush("u1", send),
+      foodSafetyOutbox.flush("u1", send),
+    ]);
+    expect(calls).toBe(1);
+    expect(one.sent + two.sent).toBe(1);
+  });
+
   it("survives unreadable storage", () => {
     storage.setItem("fbhub.fs-outbox.v1.u1", "{not json");
     expect(foodSafetyOutbox.read("u1")).toEqual([]);

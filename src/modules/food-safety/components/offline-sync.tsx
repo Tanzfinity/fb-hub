@@ -13,7 +13,7 @@ import { OUTBOX_EVENT, foodSafetyOutbox, type FoodSafetyEntry } from "../outbox"
 async function send(entry: FoodSafetyEntry) {
   const result =
     entry.kind === "temperature" ? await saveTemperature(entry) : await saveCleaningSignoff(entry);
-  return { ok: result.status !== "error", error: result.message };
+  return { ok: result.status !== "error", error: result.message, retry: result.retry };
 }
 
 /**

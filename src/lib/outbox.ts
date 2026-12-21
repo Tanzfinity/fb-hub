@@ -12,17 +12,19 @@ export type Outbox<T extends { clientId: string }> = {
   clear(userId: string): void;
   /**
    * Sends queued entries in order. Stops at the first network failure (the send
-   * throws) so order is kept. Entries the server refuses for a reason are dropped
-   * and reported back.
+   * throws) or at a passing server failure (`retry`), so nothing is lost and order
+   * is kept. Entries the server refuses for a reason are dropped and reported back.
+   * Overlapping flushes for the same user send each entry once.
    */
   flush(
     userId: string,
-    send: (entry: T) => Promise<{ ok: boolean; error?: string }>,
+    send: (entry: T) => Promise<{ ok: boolean; error?: string; retry?: boolean }>,
   ): Promise<{ sent: number; rejected: { entry: T; error: string }[]; remaining: number }>;
 };
 
 export function createOutbox<T extends { clientId: string }>(prefix: string): Outbox<T> {
   const key = (userId: string) => `${prefix}${userId}`;
+  const inFlight = new Map<string, Promise<unknown>>();
 
   function read(userId: string): T[] {
     try {
@@ -57,20 +59,34 @@ export function createOutbox<T extends { clientId: string }>(prefix: string): Ou
     remove,
     clear: (userId) => write(userId, []),
     async flush(userId, send) {
-      let sent = 0;
-      const rejected: { entry: T; error: string }[] = [];
-      for (const entry of read(userId)) {
-        let result: { ok: boolean; error?: string };
-        try {
-          result = await send(entry);
-        } catch {
-          break; // still offline
-        }
-        remove(userId, entry.clientId);
-        if (result.ok) sent += 1;
-        else rejected.push({ entry, error: result.error ?? "" });
+      const running = inFlight.get(userId);
+      if (running) {
+        await running.catch(() => undefined);
+        return { sent: 0, rejected: [], remaining: read(userId).length };
       }
-      return { sent, rejected, remaining: read(userId).length };
+      const run = (async () => {
+        let sent = 0;
+        const rejected: { entry: T; error: string }[] = [];
+        for (const entry of read(userId)) {
+          let result: { ok: boolean; error?: string; retry?: boolean };
+          try {
+            result = await send(entry);
+          } catch {
+            break; // still offline
+          }
+          if (!result.ok && result.retry) break; // server briefly unavailable: keep it
+          remove(userId, entry.clientId);
+          if (result.ok) sent += 1;
+          else rejected.push({ entry, error: result.error ?? "" });
+        }
+        return { sent, rejected, remaining: read(userId).length };
+      })();
+      inFlight.set(userId, run);
+      try {
+        return await run;
+      } finally {
+        inFlight.delete(userId);
+      }
     },
   };
 }

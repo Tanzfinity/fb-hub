@@ -12,6 +12,7 @@ import {
   throwDbError,
 } from "@/core/server-action";
 import { getWorkspace, requirePermission } from "@/core/tenancy";
+import { ForbiddenError } from "@/core/permissions";
 import { uuidSchema } from "@/core/schemas";
 import { londonToday } from "@/core/time";
 import { safeReturnTo } from "./return-to";
@@ -155,7 +156,8 @@ export async function startRun(_: ActionResult, fd: FormData) {
   return result;
 }
 
-export type RecordResult = { ok: true; outOfRange: boolean } | { ok: false; error: string };
+export type RecordResult =
+  { ok: true; outOfRange: boolean } | { ok: false; error: string; retry?: boolean };
 
 /**
  * Records one answer. Called directly from the checklist runner, including when
@@ -189,15 +191,25 @@ export async function recordResponse(input: ResponseInput): Promise<RecordResult
       .select("is_out_of_range")
       .single();
     if (error) {
-      // Already received (offline retry): treat as success.
-      if (error.code === "23505") return { ok: true, outOfRange: false };
+      // Already received (offline retry): report the stored answer's range check.
+      if (error.code === "23505") {
+        const { data: stored } = await supabase
+          .from("checklist_responses")
+          .select("is_out_of_range")
+          .eq("organisation_id", ws.organisation.id)
+          .eq("client_id", r.clientId)
+          .maybeSingle();
+        return { ok: true, outOfRange: stored?.is_out_of_range ?? false };
+      }
       if (error.code === "P0001") return { ok: false, error: error.message };
-      return { ok: false, error: t("runner.errors.save") };
+      // Timeouts and lost connections pass: an offline queue keeps the answer.
+      return { ok: false, error: t("runner.errors.save"), retry: true };
     }
     return { ok: true, outOfRange: data.is_out_of_range };
   } catch (error) {
     if (isNextControlFlow(error)) throw error;
-    return { ok: false, error: t("runner.errors.save") };
+    if (error instanceof ForbiddenError) return { ok: false, error: t("runner.errors.save") };
+    return { ok: false, error: t("runner.errors.save"), retry: true };
   }
 }
 

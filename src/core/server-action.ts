@@ -22,7 +22,14 @@ export type ActionContext = {
 };
 
 /** A user-facing error. Its message is shown as-is. */
-export class ActionError extends Error {}
+export class ActionError extends Error {
+  /** True when the failure may pass (a timeout or lost connection), so a queued record should be kept. */
+  readonly retry: boolean;
+  constructor(message: string, options?: { retry?: boolean }) {
+    super(message);
+    this.retry = options?.retry ?? false;
+  }
+}
 
 /**
  * The single entry point for module server actions:
@@ -72,10 +79,15 @@ export async function runAction(
     }
     if (error instanceof ActionError) {
       log.debug("action.rejected");
-      return { status: "error", message: error.message, at: Date.now() };
+      return {
+        status: "error",
+        message: error.message,
+        ...(error.retry ? { retry: true } : {}),
+        at: Date.now(),
+      };
     }
     log.error("action.failed", { error });
-    return { status: "error", message: common("generic"), at: Date.now() };
+    return { status: "error", message: common("generic"), retry: true, at: Date.now() };
   }
 }
 
@@ -93,7 +105,7 @@ export async function throwDbError(error: PostgrestError): Promise<never> {
   if (error.code === "42501") throw new ActionError(common("forbidden"));
   if (error.code === "23514" || error.code === "22P02") throw new ActionError(common("invalid"));
   getLogger().error("action.db_error", { code: error.code });
-  throw new ActionError(common("generic"));
+  throw new ActionError(common("generic"), { retry: true });
 }
 
 export async function invalidInput(): Promise<never> {

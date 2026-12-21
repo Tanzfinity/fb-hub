@@ -340,6 +340,7 @@ describe("KeyPrioritiesCard", () => {
     const rows = [...html.matchAll(/<li[^>]*data-priority[^>]*>/g)].map((m) => m[0]);
     expect(rows.slice(0, 2).every((r) => !r.includes("max-md:hidden"))).toBe(true);
     expect(rows[2]).toContain("max-md:hidden");
+    expect(rows[2]).toMatch(/max-md:hidden before:bg-primary/);
     expect(html).toMatch(/<span class="md:hidden">Needs you<\/span>/);
   });
 
