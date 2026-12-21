@@ -10,11 +10,13 @@
 --   SR7  Anonymous visitors cannot run any of the new functions.
 --   SR8  role_set_archived archives and restores a standard role; refused while people hold it,
 --        and never for the owner role.
---   SR9  role_reassign_members moves everyone on one role to another; refused from the owner role,
---        to an archived role, to a role the caller does not fully hold, or when the caller is on
---        the role.
---   SR10 role_delete removes a role nobody has used; refused for the owner role and for a role
---        held by a person, named on an invitation or a task.
+--   SR9  role_reassign_members moves everyone on one role to another (deleted people keep their
+--        role); refused from the owner role, to an archived role, to a role the caller does not
+--        fully hold, or when the caller is on the role.
+--   SR10 role_delete removes a custom role nobody has used; refused for every standard role
+--        (owner, HR & payroll, Head Chef: standard roles can only be archived, because they cannot
+--        be recreated and allergen approval lives on Head Chef) and for a role held by a person,
+--        named on an invitation or a task.
 --   SR11 job_position_delete removes an unused job position; refused while an assignment uses it,
 --        without people.manage, and across businesses.
 --   SR12 Direct writes on standard roles and their permissions are still refused (functions only).
@@ -25,17 +27,18 @@ do $t$
 declare
   uo uuid := gen_random_uuid(); ua uuid := gen_random_uuid(); ug uuid := gen_random_uuid();
   us uuid := gen_random_uuid(); ut uuid := gen_random_uuid(); ux uuid := gen_random_uuid();
+  uz uuid := gen_random_uuid();
   sfx text := substr(md5(random()::text), 1, 8);
   org_a uuid; org_b uuid; loc1 uuid;
   r_owner uuid; r_admin uuid; r_gm uuid; r_mgr uuid; r_sup uuid; r_team uuid; r_hr uuid;
-  r_custom uuid; r_unused uuid; r_b uuid;
+  r_custom uuid; r_unused uuid; r_b uuid; r_chef uuid; r_task uuid; m_z uuid;
   m_s uuid; m_t uuid; a_t uuid; pos uuid; pos_free uuid; pos_b uuid;
   n int; passed int := 0; ok boolean; k text;
 begin
   insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
   select x, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
          'sr-' || substr(x::text, 1, 8) || '-' || sfx || '@example.test', now(), now(), now()
-  from unnest(array[uo, ua, ug, us, ut, ux]) as x;
+  from unnest(array[uo, ua, ug, us, ut, ux, uz]) as x;
   insert into public.access_grants (email) select email from auth.users where email like '%' || sfx || '%' on conflict do nothing;
 
   perform set_config('request.jwt.claims', json_build_object('sub', uo, 'role', 'authenticated')::text, true);
@@ -57,14 +60,19 @@ begin
   select id into r_team from public.roles where organisation_id = org_a and key = 'team_member';
   select id into r_hr from public.roles where organisation_id = org_a and key = 'hr_payroll';
   select id into r_b from public.roles where organisation_id = org_b and key = 'supervisor';
+  select id into r_chef from public.roles where organisation_id = org_a and key = 'head_chef';
   insert into public.memberships (organisation_id, user_id, role_id) values (org_a, ua, r_admin);
   insert into public.memberships (organisation_id, user_id, role_id) values (org_a, ug, r_gm);
   insert into public.memberships (organisation_id, user_id, role_id) values (org_a, us, r_sup) returning id into m_s;
   insert into public.memberships (organisation_id, user_id, role_id) values (org_a, ut, r_team) returning id into m_t;
+  -- A deleted person who was a supervisor (GDPR delete keeps the row, suspended + deleted_at).
+  insert into public.memberships (organisation_id, user_id, role_id, status, deleted_at)
+  values (org_a, uz, r_sup, 'suspended', now()) returning id into m_z;
   insert into public.employee_assignments (organisation_id, membership_id, location_id)
   values (org_a, m_t, loc1) returning id into a_t;
   insert into public.roles (organisation_id, key, name) values (org_a, 'sr_custom_' || sfx, 'Custom ' || sfx) returning id into r_custom;
   insert into public.roles (organisation_id, key, name) values (org_a, 'sr_unused_' || sfx, 'Unused ' || sfx) returning id into r_unused;
+  insert into public.roles (organisation_id, key, name) values (org_a, 'sr_task_' || sfx, 'Task ' || sfx) returning id into r_task;
   insert into public.invitations (organisation_id, email, role_id, token_hash)
   values (org_a, 'sr-invite-' || sfx || '@example.test', r_custom, md5(sfx) || md5(sfx || 'x'));
 
@@ -266,6 +274,9 @@ begin
   if n <> 1 or (select role_id from public.memberships where id = m_s) <> r_team then
     raise exception 'STAFF ROLES TEST FAILED: SR9 supervisor not moved (% moved)', n;
   end if;
+  if (select role_id from public.memberships where id = m_z) <> r_sup then
+    raise exception 'STAFF ROLES TEST FAILED: SR9 a deleted person was moved to another role';
+  end if;
   set local role authenticated;
   perform public.role_set_archived(r_sup, true);
   reset role;
@@ -312,23 +323,23 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', uo, 'role', 'authenticated')::text, true);
   set local role authenticated;
   perform public.role_delete(r_unused);
-  perform public.role_delete(r_hr); -- a standard role nobody holds
   reset role;
-  if exists (select 1 from public.roles where id in (r_unused, r_hr)) then
-    raise exception 'STAFF ROLES TEST FAILED: SR10 unused roles not deleted';
+  if exists (select 1 from public.roles where id = r_unused) then
+    raise exception 'STAFF ROLES TEST FAILED: SR10 unused custom role not deleted';
   end if;
-  foreach k in array array['owner', 'team', 'custom', 'task'] loop
+  -- hr_payroll and head_chef are standard roles nobody holds: archive only, never delete.
+  foreach k in array array['owner', 'hr', 'head_chef', 'team', 'custom', 'task'] loop
     ok := false;
     begin
       set local role authenticated;
       if k = 'task' then
         reset role;
-        insert into public.tasks (organisation_id, title, assigned_role_id) values (org_a, 'Role task', r_gm);
-        update public.memberships set role_id = r_mgr where user_id = ug and organisation_id = org_a;
+        insert into public.tasks (organisation_id, title, assigned_role_id) values (org_a, 'Role task', r_task);
         set local role authenticated;
       end if;
-      perform public.role_delete(case k when 'owner' then r_owner when 'team' then r_team
-                                        when 'custom' then r_custom else r_gm end);
+      perform public.role_delete(case k when 'owner' then r_owner when 'hr' then r_hr
+                                        when 'head_chef' then r_chef when 'team' then r_team
+                                        when 'custom' then r_custom else r_task end);
       ok := true;
     exception when raise_exception then null;
     end;

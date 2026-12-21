@@ -212,7 +212,8 @@ export default async function RolePage({
         </Card>
       ) : null}
 
-      {canManage && !isOwnerRole && role.holdsAll ? (
+      {/* Standard roles are archive-only: they can't be recreated (role_delete refuses them). */}
+      {canManage && !role.is_system && role.holdsAll ? (
         <Card>
           <CardHeader>
             <CardTitle>{t("deleteTitle")}</CardTitle>
