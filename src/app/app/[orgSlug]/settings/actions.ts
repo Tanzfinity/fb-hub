@@ -26,6 +26,7 @@ import { readSpreadsheet, SpreadsheetError } from "@/lib/spreadsheet";
 import { fetchAll, fetchInChunks } from "@/lib/supabase/fetch-all";
 import { removeHeaderPhotos } from "@/core/header-photos";
 import { positionChanges } from "./people/positions";
+import { workplaceChanges } from "./people/workplaces";
 import {
   departmentSchema,
   inviteSchema,
@@ -277,6 +278,14 @@ export async function archiveOutlet(_: ActionResult, fd: FormData) {
 // People and invitations
 // ---------------------------------------------------------------------------
 
+const inviteDepartmentsSchema = z
+  .object({ ids: z.array(uuidSchema).max(50), primary: z.union([uuidSchema, z.literal("")]) })
+  .refine((v) => v.primary === "" || v.ids.includes(v.primary))
+  .transform((v) => {
+    const ids = [...new Set(v.ids)];
+    return v.primary ? [v.primary, ...ids.filter((d) => d !== v.primary)] : ids;
+  });
+
 export async function inviteMember(_: ActionResult, fd: FormData) {
   return run(fd, ["people.manage"], async ({ ws, supabase, t }) => {
     const parsed = inviteSchema.safeParse({
@@ -286,6 +295,13 @@ export async function inviteMember(_: ActionResult, fd: FormData) {
     });
     if (!parsed.success) invalid(t, parsed.error.issues[0]?.message);
     const { email, roleId, locationId } = parsed.data;
+    // Departments at that property (the database checks they are there and within reach);
+    // the main one goes first.
+    const departments = inviteDepartmentsSchema.safeParse({
+      ids: fd.getAll("departmentIds").map(String),
+      primary: str(fd, "primaryDepartmentId"),
+    });
+    if (!departments.success || (departments.data.length > 0 && !locationId)) invalid(t);
 
     // Already a member? (profiles are visible for people who share an organisation)
     const { data: existing } = await supabase
@@ -314,6 +330,7 @@ export async function inviteMember(_: ActionResult, fd: FormData) {
       p_role: roleId,
       p_location: locationId ?? null,
       p_token_hash: tokenHash,
+      p_departments: departments.data.length > 0 ? departments.data : null,
     });
     if (error) dbError(t, error);
 
@@ -461,9 +478,11 @@ export async function reactivateMember(_: ActionResult, fd: FormData) {
 }
 
 /**
- * Where someone works: for each property, not there, the whole property, or one
- * department. Form fields are `assign_<locationId>` = "" | "all" | <departmentId>.
- * One department means department-level access (see can_access_department in SQL).
+ * Where someone works: for each property, not there, the whole property, or one or more
+ * departments (one of them the main one). Fields are read by workplaceChanges(); each
+ * property that changes is saved with set_member_departments, which runs as the caller so
+ * the assignment rules (can_change_assignment) apply to every row. Department-level access
+ * follows every department someone works in (see can_access_department in SQL).
  */
 export async function updateMemberLocations(_: ActionResult, fd: FormData) {
   return run(fd, ["people.manage"], async ({ ws, supabase, t }) => {
@@ -471,90 +490,44 @@ export async function updateMemberLocations(_: ActionResult, fd: FormData) {
     if (!membershipId.success) invalid(t);
 
     // Only properties and departments the manager can see are considered.
-    const [{ data: visible }, { data: departments }] = await Promise.all([
-      supabase.from("locations").select("id").eq("organisation_id", ws.organisation.id),
-      supabase
-        .from("departments")
-        .select("id, location_id, archived_at")
-        .eq("organisation_id", ws.organisation.id),
-    ]);
-    const { data: current, error: readError } = await supabase
-      .from("employee_assignments")
-      .select("id, location_id, department_id, job_position_id")
-      .eq("membership_id", membershipId.data);
+    const [{ data: visible }, { data: departments }, { data: current, error: readError }] =
+      await Promise.all([
+        supabase.from("locations").select("id").eq("organisation_id", ws.organisation.id),
+        supabase
+          .from("departments")
+          .select("id, location_id, archived_at")
+          .eq("organisation_id", ws.organisation.id),
+        supabase
+          .from("employee_assignments")
+          .select("location_id, department_id, is_primary")
+          .eq("organisation_id", ws.organisation.id)
+          .eq("membership_id", membershipId.data),
+      ]);
     if (readError) dbError(t, readError);
-    const visibleIds = new Set((visible ?? []).map((l) => l.id));
     const currentDepts = new Set((current ?? []).map((a) => a.department_id));
     // Active departments, plus an archived one the person is still in (kept as is).
     const deptLocation = new Map(
       (departments ?? [])
         .filter((d) => !d.archived_at || currentDepts.has(d.id))
-        .map((d) => [d.id, d.location_id]),
+        .map((d) => [d.id, d.location_id] as const),
     );
-
     // Only properties shown on the form are changed: an archived property has no
     // field, and its assignments stay for when it is restored.
-    const submitted = new Set<string>();
-    const wanted = new Map<string, string | null>();
-    for (const [key, raw] of fd.entries()) {
-      if (!key.startsWith("assign_")) continue;
-      const locationId = key.slice("assign_".length);
-      const value = String(raw);
-      if (!visibleIds.has(locationId)) invalid(t);
-      submitted.add(locationId);
-      if (value === "") continue;
-      if (value === "all") wanted.set(locationId, null);
-      else if (deptLocation.get(value) === locationId) wanted.set(locationId, value);
-      else invalid(t);
-    }
-
-    const keep = new Set<string>();
-    const toRemove: string[] = [];
-    for (const a of current ?? []) {
-      if (!visibleIds.has(a.location_id) || !submitted.has(a.location_id)) continue;
-      const want = wanted.get(a.location_id);
-      if (want !== undefined && want === a.department_id && !keep.has(a.location_id)) {
-        keep.add(a.location_id);
-      } else {
-        toRemove.push(a.id);
-      }
-    }
-    const toAdd = [...wanted.entries()].filter(([locationId]) => !keep.has(locationId));
-
-    if (toRemove.length > 0) {
-      const { error } = await supabase.from("employee_assignments").delete().in("id", toRemove);
+    const changes = workplaceChanges(
+      fd.entries(),
+      new Set((visible ?? []).map((l) => l.id)),
+      deptLocation,
+      current ?? [],
+    );
+    if (!changes) invalid(t);
+    for (const c of changes) {
+      const { error } = await supabase.rpc("set_member_departments", {
+        p_membership: membershipId.data,
+        p_location: c.locationId,
+        p_departments: c.departments,
+        p_primary: c.primary,
+      });
       if (error) dbError(t, error);
-    }
-    if (toAdd.length > 0) {
-      const { data: added, error } = await supabase
-        .from("employee_assignments")
-        .insert(
-          toAdd.map(([locationId, departmentId]) => ({
-            organisation_id: ws.organisation.id,
-            membership_id: membershipId.data,
-            location_id: locationId,
-            department_id: departmentId,
-          })),
-        )
-        .select("id, location_id");
-      if (error) dbError(t, error);
-      // Moving someone to another department at the same property replaces their assignment:
-      // keep the job position they had there. An archived position cannot be given out again,
-      // so it is left off (the manager can choose a new one).
-      const removedPosition = new Map(
-        (current ?? [])
-          .filter((a) => toRemove.includes(a.id) && a.job_position_id)
-          .map((a) => [a.location_id, a.job_position_id!] as const),
-      );
-      for (const a of added ?? []) {
-        const positionId = removedPosition.get(a.location_id);
-        if (!positionId) continue;
-        const { error: positionError } = await supabase.rpc("assignment_set_job_position", {
-          p_assignment: a.id,
-          p_position: positionId,
-        });
-        if (positionError && positionError.code !== "P0001") dbError(t, positionError);
-      }
     }
   });
 }

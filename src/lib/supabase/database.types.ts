@@ -323,6 +323,7 @@ export type Database = {
         Row: {
           accepted_at: string | null;
           accepted_by: string | null;
+          additional_department_ids: string[];
           created_at: string;
           department_id: string | null;
           email: string;
@@ -338,6 +339,7 @@ export type Database = {
           starts_on: string | null;
         };
         Insert: {
+          additional_department_ids?: string[];
           department_id?: string | null;
           email: string;
           expires_at?: string;
@@ -2292,6 +2294,7 @@ export type Database = {
           p_role: string;
           p_location: string | null;
           p_token_hash: string;
+          p_departments?: string[] | null;
         };
         Returns: string;
       };
@@ -2840,6 +2843,15 @@ export type Database = {
         Returns: undefined;
       };
       mt_import_fs_equipment: { Args: { p_organisation_id: string }; Returns: number };
+      set_member_departments: {
+        Args: {
+          p_membership: string;
+          p_location: string;
+          p_departments: string[] | null;
+          p_primary?: string | null;
+        };
+        Returns: undefined;
+      };
       set_member_dates: {
         Args: {
           p_membership: string;

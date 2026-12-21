@@ -9,23 +9,29 @@ import { Button } from "@/components/ui/button";
 import { SubmitButton } from "@/components/forms/submit-button";
 import type { ActionResult } from "@/core/action-result";
 import { inviteMember } from "../actions";
+import { DepartmentPicker } from "./department-picker";
 
 type Option = { id: string; name: string };
+type DepartmentOption = Option & { locationId: string | null };
 
 export function InviteForm({
   orgSlug,
   roles,
   locations,
+  departments,
   defaultRoleId,
 }: {
   orgSlug: string;
   roles: Option[];
   locations: Option[];
+  departments: DepartmentOption[];
   defaultRoleId?: string;
 }) {
   const t = useTranslations("settings.people");
   const [state, action] = useActionState<ActionResult, FormData>(inviteMember, {});
   const [copied, setCopied] = useState(false);
+  const [locationId, setLocationId] = useState("");
+  const here = departments.filter((d) => locationId !== "" && d.locationId === locationId);
 
   return (
     <div className="flex flex-col gap-4">
@@ -88,7 +94,11 @@ export function InviteForm({
           </Select>
         </Field>
         <Field id="invite-location" label={t("location")}>
-          <Select name="locationId" defaultValue="">
+          <Select
+            name="locationId"
+            value={locationId}
+            onChange={(e) => setLocationId(e.currentTarget.value)}
+          >
             <option value="">{t("noLocation")}</option>
             {locations.map((l) => (
               <option key={l.id} value={l.id}>
@@ -97,6 +107,18 @@ export function InviteForm({
             ))}
           </Select>
         </Field>
+        {here.length > 0 ? (
+          <fieldset className="flex flex-col gap-1 sm:col-span-2">
+            <legend className="mb-1 text-sm font-semibold">{t("inviteDepartments")}</legend>
+            <DepartmentPicker
+              key={locationId}
+              idPrefix="invite-departments"
+              deptName="departmentIds"
+              primaryName="primaryDepartmentId"
+              departments={here.map((d) => ({ id: d.id, name: d.name, archived: false }))}
+            />
+          </fieldset>
+        ) : null}
         <SubmitButton className="sm:col-span-2 sm:justify-self-start">
           <Send aria-hidden />
           {t("createLink")}

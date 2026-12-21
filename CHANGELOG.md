@@ -14,6 +14,13 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Archive, delete and move people:** any role but the owner role can be archived (once nobody active holds it) or, if nobody has ever held it, been invited with it or had tasks given to it, deleted. "Move everyone to another role" changes the role of everyone on it in one step (`roles.manage` and `people.manage`; not the owner role, not yourself).
 - **Job positions** (Waiter, Waitress, Head Chef, ...) now have their own page, Settings → Roles → Job positions (`people.manage`): add, rename, change the usual department, archive, restore and delete unused positions. The functions existed; there was no screen.
 - Database: migration `20261222120000_staff_roles_editable` (`role_save`, `role_set_archived`, `role_reassign_members`, `role_delete`, `job_position_delete`; direct table writes on standard roles stay refused). New suite `staff_roles_test.sql` 13/13 on the local harness (PostgreSQL 16); also a restrictive insert policy keeps allergen manage/approve off every role by direct write. Not applied to the live database.
+## Staff can work in more than one department (22/12/2026, owner request; not live yet)
+
+- **Settings → People → a person → Where they work:** for each property, tick "Whole property (every department)" or one, two or more departments; with two or more, choose the main department. Leaving a property unticked means they don't work there. Saved per property in one step; job positions stay with the departments that remain.
+- **Invite form:** after choosing a property, tick the departments the new person will work in (and the main one); accepting the invitation adds each department.
+- **People list** shows each property with every department the person works in.
+- Department access follows every department someone works in: a department manager sees a person who works in their department even if that person's main department is another, and the person sees the work of all their departments. Nobody can change their own departments; a people manager limited to one department can only add or remove that department.
+- Database: migration `20261222130000_multi_department` (`set_member_departments`, `invitations.additional_department_ids`, `create_invitation` with departments, `accept_invitation`). New suite `multi_department_test.sql` 12/12 on the local harness (PostgreSQL 16). Not applied to the live database: waiting for the owner's approval. Unit tests `settings/people/workplaces.test.ts`. E2E specs `stage-d`, `stage-h4` and `module-plans` now tick Kitchen in the new picker (not run).
 
 ## Spa booking system, Phase 1: staff bookings (21/12/2026–22/12/2026, design owner approved 21/12/2026; not live yet)
 

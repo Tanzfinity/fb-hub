@@ -110,7 +110,9 @@ test("Module plans: grants, Not in your plan and department allocation", async (
     await page.goto(`/app/${slug}/settings/people`);
     await page.getByRole("link", { name: /Sam Staff/ }).click();
     await page.waitForURL(/\/settings\/people\/[0-9a-f-]{36}/);
-    await page.getByLabel("Main site").selectOption({ label: "Only Kitchen" });
+    const site = page.getByRole("group", { name: "Main site" });
+    await site.getByLabel("Whole property (every department)").uncheck();
+    await site.getByLabel("Kitchen", { exact: true }).check();
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText("Changes saved.")).toBeVisible();
 
