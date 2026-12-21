@@ -59,11 +59,14 @@ begin
     and key in ('regulatory.view', 'regulatory.assess', 'regulatory.licences');
   if n <> 3 then raise exception 'REGULATORY TEST FAILED: G2 permission keys (%)', n; end if;
   select count(*) into n from public.role_permissions rp join public.roles r on r.id = rp.role_id
-  where r.organisation_id = org_a and r.key = 'owner' and rp.permission_key like 'regulatory.%';
+  where r.organisation_id = org_a and r.key = 'owner'
+    and rp.permission_key in ('regulatory.view', 'regulatory.assess', 'regulatory.licences');
+  -- regulatory.protect (Martyn's Law, 18/12/2026) is a fourth owner key, tested in martyns_law_test.
   if n <> 3 then raise exception 'REGULATORY TEST FAILED: G2 owner has % of 3', n; end if;
   select string_agg(rp.permission_key, ',' order by rp.permission_key) into v
   from public.role_permissions rp join public.roles r on r.id = rp.role_id
-  where r.organisation_id = org_a and r.key = 'manager' and rp.permission_key like 'regulatory.%';
+  where r.organisation_id = org_a and r.key = 'manager'
+    and rp.permission_key in ('regulatory.view', 'regulatory.assess', 'regulatory.licences');
   if v is distinct from 'regulatory.view' then raise exception 'REGULATORY TEST FAILED: G2 manager has %', v; end if;
   select count(*) into n from public.role_permissions rp join public.roles r on r.id = rp.role_id
   where r.organisation_id = org_a and r.key = 'team_member' and rp.permission_key like 'regulatory.%';
