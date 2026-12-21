@@ -42,6 +42,7 @@ describe("itemsForArea", () => {
       row("spa_unmapped_code"),
     ];
     expect(itemsForArea(rows, "rooms", NOW)).toHaveLength(4);
+    expect(itemsForArea([row("spa_waitlist_match")], "rooms", NOW)).toHaveLength(1);
   });
 
   it("maps each source to its area", () => {

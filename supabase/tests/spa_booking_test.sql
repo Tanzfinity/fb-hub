@@ -17,6 +17,7 @@ declare
   d3 date := date '2027-03-03'; d4 date := date '2027-03-04'; pkg uuid; bk uuid; ref text;
   c_k text := json_build_object('sub', gen_random_uuid(), 'role', 'authenticated', 'aal', 'aal1')::text;
   vo1 uuid; vo2 uuid; vo3 uuid; code1 text; code2 text; code3 text; bk2 uuid; bk3 uuid; bk4 uuid;
+  wl uuid; bk5 uuid;
   n int; ok boolean; npass int := 0; s text; j jsonb; tbl text;
   c_o text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_m text := json_build_object('sub', um, 'role', 'authenticated', 'aal', 'aal1')::text;
@@ -706,6 +707,98 @@ begin
   end loop;
   npass := npass + 1;
 
-  raise exception 'SPA BOOKING TESTS PASSED (%/30)', npass;
+  -- W1 Waitlist: spa.book saves; department scope; other business and kitchen see nothing
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  wl := public.spa_save_waitlist(org_a, null, loc, jsonb_build_object('on_date', d4, 'treatment_id', tr2,
+    'earliest', '09:00', 'latest', '12:00', 'guest_name', 'Wait Guest', 'guest_email', 'wait@example.test',
+    'notes', 'Prefers mornings'));
+  if not pg_temp.fails(format('select public.spa_save_waitlist(%L, null, %L, %L)', org_a, loc,
+       jsonb_build_object('on_date', d4, 'earliest', '12:00', 'latest', '09:00', 'guest_name', 'X')), '22023') then
+    raise exception 'SPA BOOKING TEST FAILED: W1 window backwards accepted';
+  end if;
+  reset role;
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  select count(*) into n from public.spa_waitlist;
+  reset role;
+  if n <> 1 then raise exception 'SPA BOOKING TEST FAILED: W1 manager sees % entries', n; end if;
+  perform set_config('request.jwt.claims', c_k, true);
+  set local role authenticated;
+  select count(*) into n from public.spa_waitlist;
+  if n <> 0 then raise exception 'SPA BOOKING TEST FAILED: W1 kitchen sees the waitlist'; end if;
+  if not pg_temp.fails(format('select public.spa_save_waitlist(%L, null, %L, %L)', org_a, loc,
+       jsonb_build_object('on_date', d4, 'guest_name', 'X')), '42501') then
+    raise exception 'SPA BOOKING TEST FAILED: W1 kitchen added to the waitlist';
+  end if;
+  reset role;
+  perform set_config('request.jwt.claims', c_b, true);
+  set local role authenticated;
+  select count(*) into n from public.spa_waitlist;
+  reset role;
+  if n <> 0 then raise exception 'SPA BOOKING TEST FAILED: W1 other business sees the waitlist'; end if;
+  if has_table_privilege('anon', 'public.spa_waitlist', 'select')
+     or has_table_privilege('authenticated', 'public.spa_waitlist', 'insert') then
+    raise exception 'SPA BOOKING TEST FAILED: W1 grants';
+  end if;
+  npass := npass + 1;
+
+  -- W2 A cancelled Facial at 10:00 on that day matches: one item, treatment and time only
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  select count(*), min(i.title), bool_and(i.ref_id = wl) into n, s, ok
+  from private.action_items_for(org_a, array['spa_waitlist_match']) i;
+  reset role;
+  if n <> 1 or not ok or s not like 'Facial%' or s like '%Wait%' or s like '%Alex%' then
+    raise exception 'SPA BOOKING TEST FAILED: W2 % items, title %', n, s;
+  end if;
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  perform public.spa_set_waitlist_status(org_a, wl, 'offered');
+  select count(*) into n from private.action_items_for(org_a, array['spa_waitlist_match']) i;
+  perform public.spa_set_waitlist_status(org_a, wl, 'open');
+  reset role;
+  if n <> 0 then raise exception 'SPA BOOKING TEST FAILED: W2 offered entry still listed'; end if;
+  npass := npass + 1;
+
+  -- W3 Only completed room charges go on the posting list; marking posted takes them off
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  if not pg_temp.fails(format('select public.spa_mark_posted(%L, %L)', org_a, bk2), '22023') then
+    raise exception 'SPA BOOKING TEST FAILED: W3 posted a booking that is not a completed room charge';
+  end if;
+  j := public.spa_book_booking(org_a, loc, jsonb_build_object('guest_name', 'Room Guest', 'payment', 'room_charge',
+    'guest_stay_ref', '204', 'lines', jsonb_build_array(jsonb_build_object('treatment_id', tr2, 'therapist_id', mt2,
+    'room_id', room2, 'starts_at', (d4 + time '14:00') at time zone 'Europe/London'))));
+  bk5 := (j ->> 'booking_id')::uuid;
+  select count(*) into n from public.spa_to_post(org_a, loc) t where t.booking_id = bk5;
+  if n <> 0 then raise exception 'SPA BOOKING TEST FAILED: W3 not yet completed but listed'; end if;
+  perform public.spa_set_booking_status(org_a, bk5, 'checked_in');
+  perform public.spa_set_booking_status(org_a, bk5, 'completed');
+  select count(*) into n from public.spa_to_post(org_a, loc) t where t.booking_id = bk5 and t.guest_stay_ref = '204'
+    and t.total_pence = 3000;
+  if n <> 1 then raise exception 'SPA BOOKING TEST FAILED: W3 completed room charge not listed'; end if;
+  perform public.spa_mark_posted(org_a, bk5);
+  select count(*) into n from public.spa_to_post(org_a, loc) t where t.booking_id = bk5;
+  reset role;
+  if n <> 0 or (select posted_to_room_at from public.spa_bookings where id = bk5) is null then
+    raise exception 'SPA BOOKING TEST FAILED: W3 still listed after posting';
+  end if;
+  npass := npass + 1;
+
+  -- W4 Module off: no waitlist items and no posting list
+  update public.organisation_modules set disabled_at = now() where organisation_id = org_a and module_key = 'spa';
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  select count(*) into n from private.action_items_for(org_a, array['spa_waitlist_match']) i;
+  if n <> 0 then raise exception 'SPA BOOKING TEST FAILED: W4 items with the module off'; end if;
+  if not pg_temp.fails(format('select * from public.spa_to_post(%L, %L)', org_a, loc), '42501') then
+    raise exception 'SPA BOOKING TEST FAILED: W4 posting list with the module off';
+  end if;
+  reset role;
+  update public.organisation_modules set disabled_at = null where organisation_id = org_a and module_key = 'spa';
+  npass := npass + 1;
+
+  raise exception 'SPA BOOKING TESTS PASSED (%/34)', npass;
 end
 $t$;

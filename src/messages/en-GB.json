@@ -1578,6 +1578,7 @@
       "spa_consult_undecided": "Spa consultation not decided",
       "spa_clash": "Spa booking clash",
       "spa_unmapped_code": "Imported spa treatment code not matched",
+      "spa_waitlist_match": "Spa slot free for a waiting guest",
       "qualification_missing": "Required qualification missing",
       "qualification_expired": "Required qualification expired",
       "new_starter_checkin": "New starter check-in due"

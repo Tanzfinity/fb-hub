@@ -43,12 +43,14 @@ describe("Action Centre filters", () => {
       "spa_consult_undecided",
       "spa_clash",
       "spa_unmapped_code",
+      "spa_waitlist_match",
     ]) {
       expect(areaOf(kind)).toBe("work");
     }
     expect(DEADLINE_KINDS.has("spa_consent_missing")).toBe(true);
     expect(DEADLINE_KINDS.has("spa_consult_undecided")).toBe(true);
     expect(DEADLINE_KINDS.has("spa_clash")).toBe(false);
+    expect(DEADLINE_KINDS.has("spa_waitlist_match")).toBe(false);
   });
 
   it("keeps items without a property when filtering by property", () => {
