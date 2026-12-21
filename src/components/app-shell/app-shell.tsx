@@ -406,7 +406,6 @@ export async function AppShell({
                 // Keeps the {area} placeholder for the client to fill in.
                 sections: t.raw("nav.areaSections") as string,
                 count: t.raw("nav.areaTabCount") as string,
-                home: t("nav.homeTabs"),
               }}
               countsUrl={`/app/${workspace.organisation.slug}/tab-counts`}
               names={headerLabels.names}
