@@ -1,6 +1,7 @@
 -- Taventra Hub · Spa booking system Phase 1 tests (21/12/2026).
 -- Plan: docs/superpowers/plans/2026-12-21-spa-booking.md. Design: docs/superpowers/specs/2026-12-21-spa-booking-design.md.
 -- Task 1 (P1–P6): set-up tables (opening hours, closures, equipment, treatment prices and extras, room capacity).
+-- Task 2 (S1–S10): the slot rule (turnover, capacity, equipment, hours, closures, room kinds, thermal sessions), availability.
 -- Self-rolling-back. success → "SPA BOOKING TESTS PASSED (n/n)". Development database only.
 do $t$
 declare
@@ -11,6 +12,7 @@ declare
   org_a uuid; org_b uuid; loc uuid; loc2 uuid; loc_b uuid; dep_spa uuid; dep_kit uuid;
   mm uuid; mt uuid; mk uuid; mt2 uuid;
   room1 uuid; room2 uuid; room_c uuid; room_th uuid; tr1 uuid; tr2 uuid; tr_c uuid; tr_th uuid; eq1 uuid;
+  eq2 uuid; ap uuid; d date := date '2027-03-01'; d2 date := date '2027-03-02';
   n int; ok boolean; npass int := 0; s text; j jsonb; tbl text;
   c_o text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_m text := json_build_object('sub', um, 'role', 'authenticated', 'aal', 'aal1')::text;
@@ -187,6 +189,187 @@ begin
   end if;
   npass := npass + 1;
 
-  raise exception 'SPA BOOKING TESTS PASSED (%/6)', npass;
+  -- Task 2 fixtures: no hours, no closure, turnover 0
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  perform public.spa_save_opening_hours(org_a, loc, '[]');
+  perform public.spa_delete_closure(org_a, (select id from public.spa_closures where location_id = loc and on_date = date '2026-12-25'));
+  perform public.spa_save_booking_settings(org_a, loc, 0, 24);
+  reset role;
+
+  -- S1 No hours, equipment or shifts: books as v0 did (early morning fine; same therapist overlap refused)
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  ap := public.spa_book(org_a, loc, tr1, mt, room1, (d + time '06:00') at time zone 'Europe/London', 'Early guest', null);
+  if ap is null then raise exception 'SPA BOOKING TEST FAILED: S1 early booking refused'; end if;
+  if not pg_temp.fails(format('select public.spa_book(%L, %L, %L, %L, %L, %L, %L, null)', org_a, loc, tr1, mt, room2,
+       (d + time '06:30') at time zone 'Europe/London', 'Clash'), '23P01') then
+    raise exception 'SPA BOOKING TEST FAILED: S1 therapist overlap accepted';
+  end if;
+  reset role;
+  npass := npass + 1;
+
+  -- S2 Turnover: the room and therapist stay busy until end + turnover
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  perform public.spa_save_booking_settings(org_a, loc, 15, 24);
+  ap := public.spa_book(org_a, loc, tr2, mt2, room2, (d + time '08:00') at time zone 'Europe/London', 'Facial guest', null);
+  perform public.spa_save_booking_settings(org_a, loc, 0, 24);
+  reset role;
+  if (select turnover_minutes from public.spa_appointments where id = ap) is distinct from 15 then
+    raise exception 'SPA BOOKING TEST FAILED: S2 turnover not kept on the appointment';
+  end if;
+  s := private.spa_slot_problem(org_a, loc, '{}', tr2, mt, room2, (d + time '08:30') at time zone 'Europe/London',
+         (d + time '09:00') at time zone 'Europe/London', 0, 1);
+  if s is distinct from 'room_full' then raise exception 'SPA BOOKING TEST FAILED: S2 room during turnover: %', s; end if;
+  s := private.spa_slot_problem(org_a, loc, '{}', tr2, mt2, room1, (d + time '08:30') at time zone 'Europe/London',
+         (d + time '09:00') at time zone 'Europe/London', 0, 1);
+  if s is distinct from 'therapist_busy' then raise exception 'SPA BOOKING TEST FAILED: S2 therapist during turnover: %', s; end if;
+  s := private.spa_slot_problem(org_a, loc, '{}', tr2, mt, room2, (d + time '08:45') at time zone 'Europe/London',
+         (d + time '09:15') at time zone 'Europe/London', 0, 1);
+  if s is not null then raise exception 'SPA BOOKING TEST FAILED: S2 after turnover: %', s; end if;
+  npass := npass + 1;
+
+  -- S3 A capacity-2 room takes two guests at once, not three
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  perform public.spa_book(org_a, loc, tr1, mt, room_c, (d + time '10:00') at time zone 'Europe/London', 'Guest A', null);
+  perform public.spa_book(org_a, loc, tr1, mt2, room_c, (d + time '10:00') at time zone 'Europe/London', 'Guest B', null);
+  reset role;
+  s := private.spa_slot_problem(org_a, loc, '{}', tr1, null, room_c, (d + time '10:30') at time zone 'Europe/London',
+         (d + time '11:30') at time zone 'Europe/London', 0, 1);
+  if s is distinct from 'room_full' then raise exception 'SPA BOOKING TEST FAILED: S3 third guest: %', s; end if;
+  npass := npass + 1;
+
+  -- S4 Equipment: one steamer shared by two treatments in different rooms
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  eq2 := public.spa_save_equipment(org_a, null, loc, 'Steamer', 1, false);
+  perform public.spa_save_treatment_extras(org_a, tr1, jsonb_build_object('equipment', jsonb_build_array(jsonb_build_object('equipment_id', eq2, 'units', 1))));
+  perform public.spa_save_treatment_extras(org_a, tr2, jsonb_build_object('equipment', jsonb_build_array(jsonb_build_object('equipment_id', eq2, 'units', 1))));
+  perform public.spa_book(org_a, loc, tr2, mt, room1, (d + time '13:00') at time zone 'Europe/London', 'Steam guest', null);
+  reset role;
+  s := private.spa_slot_problem(org_a, loc, '{}', tr1, mt2, room2, (d + time '13:00') at time zone 'Europe/London',
+         (d + time '14:00') at time zone 'Europe/London', 0, 1);
+  if s is distinct from 'equipment_short' then raise exception 'SPA BOOKING TEST FAILED: S4 equipment: %', s; end if;
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  perform public.spa_save_treatment_extras(org_a, tr1, '{"equipment":[]}');
+  perform public.spa_save_treatment_extras(org_a, tr2, '{"equipment":[]}');
+  reset role;
+  npass := npass + 1;
+
+  -- S5 Opening hours (split day) and closures
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  perform public.spa_save_opening_hours(org_a, loc,
+    '[{"weekday":1,"opens":"09:00","closes":"13:00"},{"weekday":1,"opens":"14:00","closes":"20:00"}]');
+  reset role;
+  s := private.spa_slot_problem(org_a, loc, '{}', tr1, null, room2, (d + time '12:30') at time zone 'Europe/London',
+         (d + time '13:30') at time zone 'Europe/London', 0, 1);
+  if s is distinct from 'closed' then raise exception 'SPA BOOKING TEST FAILED: S5 lunch closure: %', s; end if;
+  s := private.spa_slot_problem(org_a, loc, '{}', tr1, null, room2, (d + time '14:00') at time zone 'Europe/London',
+         (d + time '15:00') at time zone 'Europe/London', 0, 1);
+  if s is not null then raise exception 'SPA BOOKING TEST FAILED: S5 open afternoon: %', s; end if;
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  perform public.spa_save_closure(org_a, loc, d, 'Staff training');
+  reset role;
+  s := private.spa_slot_problem(org_a, loc, '{}', tr1, null, room2, (d + time '14:00') at time zone 'Europe/London',
+         (d + time '15:00') at time zone 'Europe/London', 0, 1);
+  if s is distinct from 'closed' then raise exception 'SPA BOOKING TEST FAILED: S5 closure date: %', s; end if;
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  perform public.spa_delete_closure(org_a, (select id from public.spa_closures where location_id = loc and on_date = d));
+  perform public.spa_save_opening_hours(org_a, loc, '[]');
+  reset role;
+  npass := npass + 1;
+
+  -- S6 The last place: the second booking for it is refused
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  perform public.spa_book(org_a, loc, tr1, mt, room1, (d + time '15:00') at time zone 'Europe/London', 'First', null);
+  if not pg_temp.fails(format('select public.spa_book(%L, %L, %L, %L, %L, %L, %L, null)', org_a, loc, tr1, mt2, room1,
+       (d + time '15:00') at time zone 'Europe/London', 'Second'), '23P01') then
+    raise exception 'SPA BOOKING TEST FAILED: S6 second booking for the last place accepted';
+  end if;
+  reset role;
+  npass := npass + 1;
+
+  -- S7 Thermal session: no therapist, one place per guest; a therapist is refused
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  for n in 1..4 loop
+    perform public.spa_book(org_a, loc, tr_th, null, room_th, (d + time '16:00') at time zone 'Europe/London', 'Thermal ' || n, null);
+  end loop;
+  if not pg_temp.fails(format('select public.spa_book(%L, %L, %L, null, %L, %L, %L, null)', org_a, loc, tr_th, room_th,
+       (d + time '16:30') at time zone 'Europe/London', 'Fifth'), '23P01') then
+    raise exception 'SPA BOOKING TEST FAILED: S7 fifth thermal guest accepted';
+  end if;
+  if not pg_temp.fails(format('select public.spa_book(%L, %L, %L, %L, %L, %L, %L, null)', org_a, loc, tr_th, mt, room_th,
+       (d + time '19:00') at time zone 'Europe/London', 'With therapist'), '22023') then
+    raise exception 'SPA BOOKING TEST FAILED: S7 therapist on a thermal session accepted';
+  end if;
+  if not pg_temp.fails(format('select public.spa_book(%L, %L, %L, null, %L, %L, %L, null)', org_a, loc, tr1, room2,
+       (d + time '19:00') at time zone 'Europe/London', 'No therapist'), '22023') then
+    raise exception 'SPA BOOKING TEST FAILED: S7 massage without a therapist accepted';
+  end if;
+  reset role;
+  if exists (select 1 from public.spa_appointments where treatment_id = tr_th and clash) then
+    raise exception 'SPA BOOKING TEST FAILED: S7 thermal sessions marked as clashes';
+  end if;
+  npass := npass + 1;
+
+  -- S8 Opening hours follow London time across the clock changes
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  perform public.spa_save_opening_hours(org_a, loc, '[{"weekday":7,"opens":"09:00","closes":"17:00"}]');
+  reset role;
+  if private.spa_slot_problem(org_a, loc, '{}', tr1, null, room1, '2026-10-25 09:00+00', '2026-10-25 10:00+00', 0, 1) is not null
+     or private.spa_slot_problem(org_a, loc, '{}', tr1, null, room1, '2026-10-25 08:00+00', '2026-10-25 09:00+00', 0, 1) is distinct from 'closed'
+     or private.spa_slot_problem(org_a, loc, '{}', tr1, null, room1, '2027-03-28 08:00+00', '2027-03-28 09:00+00', 0, 1) is not null
+     or private.spa_slot_problem(org_a, loc, '{}', tr1, null, room1, '2027-03-28 07:30+00', '2027-03-28 08:30+00', 0, 1) is distinct from 'closed' then
+    raise exception 'SPA BOOKING TEST FAILED: S8 hours not in London time';
+  end if;
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  perform public.spa_save_opening_hours(org_a, loc, '[]');
+  reset role;
+  npass := npass + 1;
+
+  -- S9 Availability: free start times on a 5-minute grid for one treatment
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  perform public.spa_set_therapist_treatments(org_a, mt2, array[tr2, tr_c]);
+  perform public.spa_book(org_a, loc, tr1, mt, room1, (d2 + time '10:00') at time zone 'Europe/London', 'Busy', null);
+  select count(*) into n from public.spa_availability(org_a, loc, d2, tr1);
+  if n = 0 or n > 288 then raise exception 'SPA BOOKING TEST FAILED: S9 % start times', n; end if;
+  if exists (select 1 from public.spa_availability(org_a, loc, d2, tr1) x
+             where x.starts_at in ((d2 + time '10:00') at time zone 'Europe/London', (d2 + time '10:30') at time zone 'Europe/London',
+                                   (d2 + time '09:05') at time zone 'Europe/London'))
+     or not exists (select 1 from public.spa_availability(org_a, loc, d2, tr1) x
+                    where x.starts_at = (d2 + time '11:00') at time zone 'Europe/London' and x.therapist_ids = array[mt]
+                      and room1 = any (x.room_ids))
+     or not exists (select 1 from public.spa_availability(org_a, loc, d2, tr1) x
+                    where x.starts_at = (d2 + time '09:00') at time zone 'Europe/London') then
+    raise exception 'SPA BOOKING TEST FAILED: S9 wrong start times';
+  end if;
+  perform public.spa_set_therapist_treatments(org_a, mt2, array[tr1, tr2, tr_c]);
+  reset role;
+  perform set_config('request.jwt.claims', c_b, true);
+  set local role authenticated;
+  if not pg_temp.fails(format('select * from public.spa_availability(%L, %L, %L, %L)', org_a, loc, d2, tr1), '42501') then
+    raise exception 'SPA BOOKING TEST FAILED: S9 other business read availability';
+  end if;
+  reset role;
+  npass := npass + 1;
+
+  -- S10 Room kinds: a thermal-only treatment cannot go in a treatment room
+  s := private.spa_slot_problem(org_a, loc, '{}', tr_th, null, room1, (d2 + time '15:00') at time zone 'Europe/London',
+         (d2 + time '17:00') at time zone 'Europe/London', 0, 1);
+  if s is distinct from 'room_kind' then raise exception 'SPA BOOKING TEST FAILED: S10 room kind: %', s; end if;
+  npass := npass + 1;
+
+  raise exception 'SPA BOOKING TESTS PASSED (%/16)', npass;
 end
 $t$;
