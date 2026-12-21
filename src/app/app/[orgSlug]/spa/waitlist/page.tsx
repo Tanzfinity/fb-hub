@@ -50,7 +50,7 @@ export default async function SpaWaitlistPage({
   const supabase = await createClient();
   const canBook = can(ws, "spa.book");
   const [list, setup, pkgs] = await Promise.all([
-    loadWaitlist(ws, supabase, current.id, today, all),
+    loadWaitlist(ws, supabase, current.id, today, all, canBook),
     loadSetupLists(ws, supabase, current.id),
     loadPackages(ws, supabase, current.id),
   ]);
@@ -116,14 +116,16 @@ export default async function SpaWaitlistPage({
                           ? packageName.get(e.package_id)
                           : t("anything"),
                       window(e),
-                      canBook ? e.guest_phone : null,
-                      canBook ? e.guest_email : null,
+                      list.contacts.get(e.id)?.guest_phone,
+                      list.contacts.get(e.id)?.guest_email,
                     ]
                       .filter(Boolean)
                       .join(" · ")}
                   </p>
-                  {canBook && e.notes ? (
-                    <p className="text-muted-foreground text-[13px] break-words">{e.notes}</p>
+                  {list.contacts.get(e.id)?.notes ? (
+                    <p className="text-muted-foreground text-[13px] break-words">
+                      {list.contacts.get(e.id)?.notes}
+                    </p>
                   ) : null}
                 </div>
                 <Badge tone={e.status === "open" ? "warning" : "neutral"}>

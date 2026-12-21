@@ -60,7 +60,7 @@ export default async function SpaDashboardPage({ params }: PageProps<"/app/[orgS
     can(ws, "spa.view")
       ? supabase.rpc("spa_booking_summary", {
           p_org: ws.organisation.id,
-          p_location: current.id,
+          p_locations: [current.id],
           p_from: today,
           p_to: today,
         })

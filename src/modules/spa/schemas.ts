@@ -19,17 +19,6 @@ export const dateSchema = z
   });
 export const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 
-export const bookSchema = z.object({
-  locationId: z.uuid(),
-  treatmentId: z.uuid(),
-  therapistId: z.uuid(),
-  roomId: z.uuid(),
-  date: dateSchema,
-  start: timeSchema,
-  guestName: z.string().trim().min(1).max(80),
-  stayRef: optionalText(20),
-});
-
 export const moveSchema = z.object({
   appointmentId: z.uuid(),
   therapistId: z.uuid(),

@@ -338,9 +338,21 @@ export async function loadBookingSetup(
 
 // Bookings (spa booking Phase 1) ---------------------------------------------------------------
 
-export type SpaBooking = T<"spa_bookings">;
+/** Guest contact columns: not readable directly; spa.book gets them through the contact functions. */
+type ContactColumns = "guest_email" | "guest_phone" | "notes";
+export type SpaBookingContact = Pick<T<"spa_bookings">, ContactColumns>;
+export type SpaBooking = Omit<T<"spa_bookings">, ContactColumns | "cancel_token_hash">;
 export type SpaVoucher = T<"spa_vouchers">;
-export type SpaWaitlistEntry = T<"spa_waitlist">;
+export type SpaWaitlistEntry = Omit<T<"spa_waitlist">, ContactColumns>;
+export type SpaWaitlistContact = Pick<T<"spa_waitlist">, "id" | ContactColumns>;
+
+/** Every spa_bookings column signed-in users may select (no contact details, no cancel token). */
+const BOOKING_COLUMNS =
+  "id, organisation_id, location_id, department_id, ref, status, source, guest_name, guest_stay_ref, party_size, package_id, payment, total_pence, vat_pence, voucher_id, posted_to_room_at, created_by, created_at, updated_at, balance_method";
+/** Every spa_waitlist column signed-in users may select (no contact details). */
+const WAITLIST_COLUMNS =
+  "id, organisation_id, location_id, department_id, on_date, treatment_id, package_id, earliest, latest, guest_name, status, created_by, created_at, updated_at";
+
 export type BookingLine = Pick<
   SpaAppointment,
   | "id"
@@ -428,19 +440,28 @@ export async function loadBookingsForDay(
   return { failed, bookings };
 }
 
-/** One booking by its reference, with all its lines, its package and its voucher. */
-export async function loadBooking(ws: Workspace, supabase: Supabase, ref: string) {
+/**
+ * One booking by its reference, with all its lines, its package and its voucher. The guest's
+ * email, phone and notes come only when `withContact` (spa.book) is set, through
+ * `spa_booking_contact`, which checks spa.book where the booking is.
+ */
+export async function loadBooking(
+  ws: Workspace,
+  supabase: Supabase,
+  ref: string,
+  withContact: boolean,
+) {
   const org = ws.organisation.id;
   const { data: b, error } = await supabase
     .from("spa_bookings")
-    .select("*")
+    .select(BOOKING_COLUMNS)
     .eq("organisation_id", org)
     .eq("ref", ref)
     .maybeSingle();
   if (error) return "failed" as const;
   if (!b) return null;
-  const booking = b as SpaBooking;
-  const [lines, pkg, voucher, redemptions] = await Promise.all([
+  const booking = b as unknown as SpaBooking;
+  const [lines, pkg, voucher, redemptions, contact] = await Promise.all([
     supabase
       .from("spa_appointments")
       .select(LINE_COLUMNS)
@@ -465,10 +486,16 @@ export async function loadBooking(ws: Workspace, supabase: Supabase, ref: string
       .eq("booking_id", booking.id)
       .order("created_at")
       .order("id"),
+    withContact
+      ? supabase.rpc("spa_booking_contact", { p_org: org, p_booking: booking.id })
+      : Promise.resolve({ data: null, error: null }),
   ]);
   return {
-    failed: Boolean(lines.error || pkg.error || voucher.error || redemptions.error),
+    failed: Boolean(
+      lines.error || pkg.error || voucher.error || redemptions.error || contact.error,
+    ),
     booking,
+    contact: (contact.data ?? null) as SpaBookingContact | null,
     lines: (lines.data ?? []) as BookingLine[],
     packageName: (pkg.data as { name: string } | null)?.name ?? null,
     voucher: voucher.data as Pick<
@@ -494,23 +521,39 @@ export async function loadBookingRef(ws: Workspace, supabase: Supabase, bookingI
   return (data as { ref: string } | null)?.ref ?? null;
 }
 
-/** Waitlist entries at a property from a day on (open and offered first), up to 200. */
+/**
+ * Waitlist entries at a property from a day on (open and offered first), up to 200. Contact
+ * details (email, phone, notes) come only when `withContact` (spa.book) is set, through
+ * `spa_waitlist_contact`, keyed by entry id.
+ */
 export async function loadWaitlist(
   ws: Workspace,
   supabase: Supabase,
   locationId: string,
   from: string,
   includeClosed: boolean,
+  withContact: boolean,
 ) {
   let q = supabase
     .from("spa_waitlist")
-    .select("*")
+    .select(WAITLIST_COLUMNS)
     .eq("organisation_id", ws.organisation.id)
     .eq("location_id", locationId)
     .gte("on_date", from);
   if (!includeClosed) q = q.in("status", ["open", "offered"]);
   const { data, error } = await q.order("on_date").order("earliest").order("id").limit(200);
-  return { failed: Boolean(error), entries: (data ?? []) as SpaWaitlistEntry[] };
+  const entries = (data ?? []) as unknown as SpaWaitlistEntry[];
+  const contacts = new Map<string, SpaWaitlistContact>();
+  let contactFailed = false;
+  if (withContact && entries.length) {
+    const res = await supabase.rpc("spa_waitlist_contact", {
+      p_org: ws.organisation.id,
+      p_ids: entries.map((e) => e.id),
+    });
+    contactFailed = Boolean(res.error);
+    for (const c of (res.data ?? []) as SpaWaitlistContact[]) contacts.set(c.id, c);
+  }
+  return { failed: Boolean(error) || contactFailed, entries, contacts };
 }
 
 /** Vouchers for this property and for all properties, newest first, up to 200. */

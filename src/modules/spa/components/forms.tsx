@@ -4,7 +4,6 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import {
   assignImportAction,
-  bookAction,
   importAction,
   moveAction,
   publishFormAction,
@@ -28,90 +27,6 @@ function Hidden({ values }: { values: Record<string, string> }) {
         <input key={k} type="hidden" name={k} value={v} />
       ))}
     </>
-  );
-}
-
-/** New booking (spa.book). Clash, shift and leave checks run in the database. */
-export async function BookForm({
-  orgSlug,
-  locationId,
-  date,
-  treatments,
-  therapists,
-  rooms,
-}: {
-  orgSlug: string;
-  locationId: string;
-  date: string;
-  treatments: SpaTreatment[];
-  therapists: Person[];
-  rooms: SpaRoom[];
-}) {
-  const t = await getTranslations("spa.book");
-  return (
-    <ActionForm action={bookAction}>
-      <Hidden values={{ orgSlug, locationId }} />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field id="spa-book-treatment" label={t("treatment")}>
-          <Select name="treatmentId" required defaultValue="">
-            <option value="" disabled>
-              {t("choose")}
-            </option>
-            {treatments.map((tr) => (
-              <option key={tr.id} value={tr.id}>
-                {t("treatmentOption", { name: tr.name, minutes: tr.minutes })}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field id="spa-book-therapist" label={t("therapist")}>
-          <Select name="therapistId" required defaultValue="">
-            <option value="" disabled>
-              {t("choose")}
-            </option>
-            {therapists.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field id="spa-book-room" label={t("room")}>
-          <Select name="roomId" required defaultValue="">
-            <option value="" disabled>
-              {t("choose")}
-            </option>
-            {rooms.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <div className="grid grid-cols-2 gap-4">
-          <Field id="spa-book-date" label={t("date")}>
-            <Input name="date" type="date" required defaultValue={date} />
-          </Field>
-          <Field id="spa-book-start" label={t("start")}>
-            <Input name="start" type="time" required step={300} />
-          </Field>
-        </div>
-        <Field id="spa-book-guest" label={t("guestName")}>
-          <Input name="guestName" required maxLength={80} autoComplete="off" />
-        </Field>
-        <Field
-          id="spa-book-stay"
-          label={t("stayRef")}
-          hint={t("stayRefHint")}
-          optionalLabel={t("optional")}
-        >
-          <Input name="stayRef" maxLength={20} autoComplete="off" />
-        </Field>
-      </div>
-      <SubmitButton size="md" className="self-start">
-        {t("submit")}
-      </SubmitButton>
-    </ActionForm>
   );
 }
 

@@ -11,7 +11,6 @@ import type { Json } from "@/lib/supabase/database.types";
 import { BookingFormError, bookingFormFromData, buildBookingPayload } from "./booking";
 import { toImportRows } from "./import";
 import {
-  bookSchema,
   bookingSettingsSchema,
   capacitySchema,
   closureSchema,
@@ -61,41 +60,6 @@ function startsAt(date: string, start: string): string {
 }
 
 // Diary ---------------------------------------------------------------------------------------
-
-export async function bookAction(_: ActionResult, fd: FormData) {
-  return runAction(
-    fd,
-    { namespace: NS, module: MODULE, permissions: ["spa.book"] },
-    async ({ ws, supabase, t }) => {
-      const parsed = bookSchema.safeParse(
-        fields(fd, [
-          "locationId",
-          "treatmentId",
-          "therapistId",
-          "roomId",
-          "date",
-          "start",
-          "guestName",
-          "stayRef",
-        ]),
-      );
-      if (!parsed.success) return invalidInput();
-      const d = parsed.data;
-      const { error } = await supabase.rpc("spa_book", {
-        p_org: ws.organisation.id,
-        p_location: d.locationId,
-        p_treatment: d.treatmentId,
-        p_therapist: d.therapistId,
-        p_room: d.roomId,
-        p_starts_at: startsAt(d.date, d.start),
-        p_guest_name: d.guestName,
-        p_guest_stay_ref: d.stayRef,
-      });
-      if (error) return spaDbError(error);
-      return { message: t("booked") };
-    },
-  );
-}
 
 export async function moveAction(_: ActionResult, fd: FormData) {
   return runAction(

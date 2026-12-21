@@ -18,6 +18,7 @@ import {
   MarkPostedButton,
   RestoreVoucherButton,
 } from "@/modules/spa/components/booking-forms";
+import { isErasedGuest, isRoomCharge } from "@/modules/spa/booking";
 import { ExportButton } from "@/modules/spa/components/export-button";
 import { loadBooking, loadSetupLists, loadTherapists } from "@/modules/spa/data";
 import { londonTime } from "@/modules/spa/diary";
@@ -43,7 +44,8 @@ export default async function SpaBookingPage({
   const tv = await getTranslations("spa.vouchers");
   const base = `/app/${ws.organisation.slug}/spa`;
   const supabase = await createClient();
-  const item = await loadBooking(ws, supabase, ref);
+  const canBook = can(ws, "spa.book");
+  const item = await loadBooking(ws, supabase, ref, canBook);
   if (item === null) notFound();
   if (item === "failed") {
     return (
@@ -61,7 +63,6 @@ export default async function SpaBookingPage({
   const treatmentName = new Map(setup.treatments.map((tr) => [tr.id, tr.name]));
   const roomName = new Map(setup.rooms.map((r) => [r.id, r.name]));
   const therapistName = new Map(staff.therapists.map((p) => [p.id, p.name]));
-  const canBook = can(ws, "spa.book");
   const canManage = can(ws, "spa.manage");
   const first = item.lines[0];
   const day = first ? londonToday(new Date(first.starts_at)) : null;
@@ -69,13 +70,15 @@ export default async function SpaBookingPage({
   const next = (BOOKING_NEXT[b.status] ?? []).filter(
     (s) => !imported || ["checked_in", "completed", "no_show"].includes(s),
   );
-  const erased = b.guest_name === null;
+  const erased = isErasedGuest(b.guest_name);
+  const roomCharge = isRoomCharge(b);
+  const contact = item.contact;
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         kicker={[day ? formatDate(day) : null, b.ref].filter(Boolean).join(" · ")}
-        title={b.guest_name ?? t("erasedGuest")}
+        title={erased ? t("erasedGuest") : (b.guest_name ?? t("erasedGuest"))}
         description={t("summary", {
           lines: item.lines.length,
           guests: b.party_size,
@@ -91,7 +94,7 @@ export default async function SpaBookingPage({
           {t(`statuses.${b.status}`)}
         </Badge>
         <Badge tone="info">{t(`sources.${b.source}`)}</Badge>
-        {b.payment === "room_charge" ? (
+        {roomCharge ? (
           <Badge tone={b.posted_to_room_at ? "success" : "warning"}>
             {b.posted_to_room_at ? t("postedBadge") : t("notPostedBadge")}
           </Badge>
@@ -137,12 +140,12 @@ export default async function SpaBookingPage({
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm break-words">
-              {canBook && !erased ? (
+              {canBook && !erased && contact ? (
                 <>
                   <dt className="text-muted-foreground">{t("email")}</dt>
-                  <dd className="min-w-0">{b.guest_email ?? t("none")}</dd>
+                  <dd className="min-w-0">{contact.guest_email ?? t("none")}</dd>
                   <dt className="text-muted-foreground">{t("phone")}</dt>
-                  <dd>{b.guest_phone ?? t("none")}</dd>
+                  <dd>{contact.guest_phone ?? t("none")}</dd>
                 </>
               ) : null}
               <dt className="text-muted-foreground">{t("stayRef")}</dt>
@@ -167,10 +170,10 @@ export default async function SpaBookingPage({
                 </>
               ) : null}
             </dl>
-            {canBook ? (
+            {canBook && contact ? (
               <div className="flex flex-col gap-2">
                 <h3 className="text-sm font-semibold">{t("notes")}</h3>
-                <p className="text-sm whitespace-pre-line">{b.notes ?? t("noNotes")}</p>
+                <p className="text-sm whitespace-pre-line">{contact.notes ?? t("noNotes")}</p>
               </div>
             ) : null}
             {canBook && next.length ? (
@@ -181,10 +184,7 @@ export default async function SpaBookingPage({
               />
             ) : null}
             {imported ? <p className="text-muted-foreground text-sm">{t("importedNote")}</p> : null}
-            {canBook &&
-            b.payment === "room_charge" &&
-            b.status === "completed" &&
-            !b.posted_to_room_at ? (
+            {canBook && roomCharge && b.status === "completed" && !b.posted_to_room_at ? (
               <div className="flex flex-col gap-2">
                 <p className="text-muted-foreground text-sm">{t("postHint")}</p>
                 <div>

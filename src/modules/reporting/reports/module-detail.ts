@@ -898,7 +898,7 @@ export async function buildSpa(ctx: BuildContext): Promise<ReportFile> {
     ids.length
       ? supabase.rpc("spa_booking_summary", {
           p_org: org,
-          p_location: ids.length === 1 ? ids[0] : null,
+          p_locations: ids,
           p_from: ctx.scope.from,
           p_to: ctx.scope.to,
         })

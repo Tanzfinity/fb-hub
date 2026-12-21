@@ -1287,6 +1287,7 @@ export type Database = {
         notes: string | null; payment: "unpaid" | "desk" | "room_charge" | "voucher" | "mixed";
         total_pence: number; vat_pence: number; voucher_id: string | null; posted_to_room_at: string | null;
         cancel_token_hash: string | null; created_by: string | null; created_at: string; updated_at: string;
+        balance_method: "unpaid" | "desk" | "room_charge" | null;
       }>;
       spa_vouchers: Tbl<{
         id: string; organisation_id: string; location_id: string | null; department_id: string | null;
@@ -1298,7 +1299,7 @@ export type Database = {
       spa_voucher_redemptions: Tbl<{
         id: string; organisation_id: string; voucher_id: string; booking_id: string | null; amount_pence: number;
         reason: "redeem" | "cancel_reversal" | "manager_restore" | "expiry_override"; actor_id: string | null;
-        created_at: string;
+        created_at: string; appointment_id: string | null;
       }>;
       spa_waitlist: Tbl<{
         id: string; organisation_id: string; location_id: string; department_id: string | null; on_date: string;
@@ -2526,8 +2527,13 @@ export type Database = {
         Returns: string;
       };
       spa_booking_summary: {
-        Args: { p_org: string; p_location: string | null; p_from: string; p_to: string };
+        Args: { p_org: string; p_locations: string[] | null; p_from: string; p_to: string };
         Returns: Json;
+      };
+      spa_booking_contact: { Args: { p_org: string; p_booking: string }; Returns: Json };
+      spa_waitlist_contact: {
+        Args: { p_org: string; p_ids: string[] };
+        Returns: { id: string; guest_email: string | null; guest_phone: string | null; notes: string | null }[];
       };
       spa_book_booking: {
         Args: { p_org: string; p_location: string; p_payload: Json };

@@ -21,6 +21,11 @@ declare
   vo1 uuid; vo2 uuid; vo3 uuid; code1 text; code2 text; code3 text; bk2 uuid; bk3 uuid; bk4 uuid;
   wl uuid; bk5 uuid; bkr uuid; wl_old uuid; wl_new uuid; pt date := date '2027-05-30'; rd date := date '2027-07-05'; bkx uuid;
   n int; ok boolean; npass int := 0; s text; j jsonb; tbl text;
+  -- review fixes (22/12/2026)
+  uv uuid := gen_random_uuid(); mv uuid; role_v uuid; c_v text; loc3 uuid; room_i2 uuid; eq3 uuid; ap2 uuid;
+  vo4 uuid; code4 text; vo5 uuid; code5 text; vo6 uuid; code6 text; bk6 uuid; bk7 uuid; bk8 uuid; wl2 uuid;
+  d5 date := date '2027-04-05'; d6 date := date '2027-04-06'; d7 date := date '2027-04-07';
+  rd2 date := date '2027-07-12';
   c_o text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_m text := json_build_object('sub', um, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_t text := json_build_object('sub', ut, 'role', 'authenticated', 'aal', 'aal1')::text;
@@ -894,7 +899,7 @@ begin
   where membership_id = mt2 and starts_at = (rd + time '09:00') at time zone 'Europe/London';
   perform set_config('request.jwt.claims', c_o, true);
   set local role authenticated;
-  j := public.spa_booking_summary(org_a, loc, rd, rd);
+  j := public.spa_booking_summary(org_a, array[loc], rd, rd);
   reset role;
   if (j ->> 'revenue_gross_pence')::int <> 9000 or (j ->> 'revenue_net_pence')::int <> 7500
      or (j ->> 'booked_minutes')::int <> 120 or (j ->> 'revenue_per_treatment_hour_pence')::int <> 4500
@@ -910,7 +915,7 @@ begin
   delete from public.shifts where membership_id = mt2 and starts_at >= rd and starts_at < rd + 1;
   perform set_config('request.jwt.claims', c_o, true);
   set local role authenticated;
-  j := public.spa_booking_summary(org_a, loc, rd, rd);
+  j := public.spa_booking_summary(org_a, array[loc], rd, rd);
   reset role;
   if j ->> 'therapist_basis' <> 'opening_hours' then
     raise exception 'SPA BOOKING TEST FAILED: R2 without a shift %', j;
@@ -920,12 +925,234 @@ begin
   -- R3 Another business, or no spa.view, gets nothing
   perform set_config('request.jwt.claims', c_b, true);
   set local role authenticated;
-  ok := pg_temp.fails(format('select public.spa_booking_summary(%L, %L, %L, %L)', org_a, loc, rd, rd), '42501')
+  ok := pg_temp.fails(format('select public.spa_booking_summary(%L, %L, %L, %L)', org_a, array[loc], rd, rd), '42501')
         and pg_temp.fails(format('select public.spa_booking_summary(%L, null, %L, %L)', org_a, rd, rd), '42501');
   reset role;
   if not ok then raise exception 'SPA BOOKING TEST FAILED: R3 another business read the figures'; end if;
   npass := npass + 1;
 
-  raise exception 'SPA BOOKING TESTS PASSED (%/41)', npass;
+  -- ===== Review fixes (22/12/2026) =====
+
+  -- C1 A treatment voucher covers one line: cancelling another line gives nothing back and it cannot be
+  -- used again; cancelling the covered line gives it all back
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  j := public.spa_issue_voucher(org_a, jsonb_build_object('kind', 'treatment', 'treatment_id', tr2, 'location_id', loc,
+    'expires_on', '2027-12-31'));
+  vo4 := (j ->> 'id')::uuid; code4 := j ->> 'code';
+  j := public.spa_book_booking(org_a, loc, jsonb_build_object('guest_name', 'Tess Voucher', 'payment', 'desk',
+    'voucher_code', code4, 'lines', jsonb_build_array(
+      jsonb_build_object('guest_label', 'Tess', 'treatment_id', tr2, 'therapist_id', mt, 'room_id', room1, 'starts_at', (d5 + time '10:00') at time zone 'Europe/London'),
+      jsonb_build_object('guest_label', 'Tess', 'treatment_id', tr1, 'therapist_id', mt2, 'room_id', room2, 'starts_at', (d5 + time '10:00') at time zone 'Europe/London'))));
+  bk6 := (j ->> 'booking_id')::uuid;
+  perform public.spa_set_status(org_a, (select id from public.spa_appointments where booking_id = bk6 and treatment_id = tr1), 'cancelled');
+  ok := pg_temp.fails(format('select public.spa_book_booking(%L, %L, %L)', org_a, loc, jsonb_build_object('guest_name', 'Again',
+       'payment', 'desk', 'voucher_code', code4, 'lines', jsonb_build_array(jsonb_build_object('treatment_id', tr2,
+       'therapist_id', mt, 'room_id', room1, 'starts_at', (d5 + time '12:00') at time zone 'Europe/London')))), '22023');
+  reset role;
+  if not ok or (select balance_pence from public.spa_vouchers where id = vo4) <> 0 then
+    raise exception 'SPA BOOKING TEST FAILED: C1 treatment voucher usable again after another line was cancelled (balance %)',
+      (select balance_pence from public.spa_vouchers where id = vo4);
+  end if;
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  perform public.spa_set_status(org_a, (select id from public.spa_appointments where booking_id = bk6 and treatment_id = tr2), 'cancelled');
+  reset role;
+  if (select balance_pence from public.spa_vouchers where id = vo4) <> 3000
+     or (select status from public.spa_vouchers where id = vo4) <> 'active' then
+    raise exception 'SPA BOOKING TEST FAILED: C1 covered line cancelled but voucher not restored (balance %)',
+      (select balance_pence from public.spa_vouchers where id = vo4);
+  end if;
+  if not exists (select 1 from public.spa_voucher_redemptions r join public.spa_appointments a on a.id = r.appointment_id
+                 where r.voucher_id = vo4 and r.amount_pence > 0 and a.treatment_id = tr2) then
+    raise exception 'SPA BOOKING TEST FAILED: C1 redemption does not record the line it covered';
+  end if;
+  npass := npass + 1;
+
+  -- I2 Room capacity counts guests in the room at the same moment, not every overlap
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  room_i2 := public.spa_save_room(org_a, null, loc, 'Pair room', 'treatment', false);
+  perform public.spa_save_room_capacity(org_a, room_i2, 2);
+  perform public.spa_book(org_a, loc, tr2, mt, room_i2, (d6 + time '10:00') at time zone 'Europe/London', 'Room A', null);
+  perform public.spa_book(org_a, loc, tr2, mt2, room_i2, (d6 + time '10:30') at time zone 'Europe/London', 'Room B', null);
+  reset role;
+  s := private.spa_slot_problem(org_a, loc, '{}', tr1, null, room_i2, (d6 + time '10:00') at time zone 'Europe/London',
+         (d6 + time '11:00') at time zone 'Europe/London', 0, 1);
+  if s is not null then raise exception 'SPA BOOKING TEST FAILED: I2 one guest beside two back-to-back guests refused: %', s; end if;
+  insert into public.spa_appointments (organisation_id, location_id, department_id, treatment_id, room_id, starts_at, ends_at, guest_name)
+  values (org_a, loc, dep_spa, tr_th, room_i2, (d6 + time '10:00') at time zone 'Europe/London',
+          (d6 + time '11:00') at time zone 'Europe/London', 'Room C');
+  perform private.spa_refresh_clash(loc, (d6 + time '10:00') at time zone 'Europe/London', (d6 + time '11:00') at time zone 'Europe/London');
+  if exists (select 1 from public.spa_appointments where room_id = room_i2 and clash) then
+    raise exception 'SPA BOOKING TEST FAILED: I2 back-to-back guests with one long stay marked as clashes';
+  end if;
+  s := private.spa_slot_problem(org_a, loc, '{}', tr2, null, room_i2, (d6 + time '10:15') at time zone 'Europe/London',
+         (d6 + time '10:45') at time zone 'Europe/London', 0, 1);
+  if s is distinct from 'room_full' then raise exception 'SPA BOOKING TEST FAILED: I2 third guest at once: %', s; end if;
+  npass := npass + 1;
+
+  -- I2b Equipment counts units in use at the same moment (quantity 2, two back-to-back users)
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  eq3 := public.spa_save_equipment(org_a, null, loc, 'Stone set', 2, false);
+  perform public.spa_save_treatment_extras(org_a, tr2, jsonb_build_object('equipment', jsonb_build_array(jsonb_build_object('equipment_id', eq3, 'units', 1))));
+  perform public.spa_book(org_a, loc, tr2, mt, room1, (d7 + time '10:00') at time zone 'Europe/London', 'Stone A', null);
+  perform public.spa_book(org_a, loc, tr2, mt2, room2, (d7 + time '10:30') at time zone 'Europe/London', 'Stone B', null);
+  reset role;
+  s := private.spa_slot_problem(org_a, loc, '{}', tr2, null, room_i2, (d7 + time '10:00') at time zone 'Europe/London',
+         (d7 + time '11:00') at time zone 'Europe/London', 0, 1);
+  if s is not null then raise exception 'SPA BOOKING TEST FAILED: I2b one set beside two back-to-back users refused: %', s; end if;
+  s := private.spa_slot_problem(org_a, loc, '{}', tr2, null, room_i2, (d7 + time '10:00') at time zone 'Europe/London',
+         (d7 + time '11:00') at time zone 'Europe/London', 0, 2);
+  if s is distinct from 'equipment_short' then raise exception 'SPA BOOKING TEST FAILED: I2b two more sets at once: %', s; end if;
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  perform public.spa_save_treatment_extras(org_a, tr2, '{"equipment":[]}');
+  reset role;
+  npass := npass + 1;
+
+  -- I3 Both lines cancelled one after the other: header cancelled, total 0, value voucher fully back.
+  -- (Two sessions cancelling lines at once are serialised by the booking-row lock taken in spa_refresh_booking and
+  -- spa_voucher_on_cancel; one session cannot show that race, so this checks the sequential result.)
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  j := public.spa_issue_voucher(org_a, jsonb_build_object('kind', 'value', 'value_pence', 5000, 'expires_on', '2027-12-31'));
+  vo5 := (j ->> 'id')::uuid; code5 := j ->> 'code';
+  j := public.spa_book_booking(org_a, loc, jsonb_build_object('guest_name', 'Two Lines', 'payment', 'desk', 'voucher_code', code5,
+    'lines', jsonb_build_array(
+      jsonb_build_object('treatment_id', tr2, 'therapist_id', mt, 'room_id', room1, 'starts_at', (d5 + time '14:00') at time zone 'Europe/London'),
+      jsonb_build_object('treatment_id', tr2, 'therapist_id', mt2, 'room_id', room2, 'starts_at', (d5 + time '14:00') at time zone 'Europe/London'))));
+  bk7 := (j ->> 'booking_id')::uuid;
+  for ap2 in select id from public.spa_appointments where booking_id = bk7 order by therapist_id loop
+    perform public.spa_set_status(org_a, ap2, 'cancelled');
+  end loop;
+  reset role;
+  if (select status from public.spa_bookings where id = bk7) <> 'cancelled'
+     or (select total_pence from public.spa_bookings where id = bk7) <> 0
+     or (select balance_pence from public.spa_vouchers where id = vo5) <> 5000 then
+    raise exception 'SPA BOOKING TEST FAILED: I3 after both cancels %', (select row_to_json(b) from public.spa_bookings b where id = bk7);
+  end if;
+  npass := npass + 1;
+
+  -- I4 A room charge part-paid by voucher goes on the posting list for what is left, and can be marked posted
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  j := public.spa_issue_voucher(org_a, jsonb_build_object('kind', 'value', 'value_pence', 1000, 'expires_on', '2027-12-31'));
+  vo6 := (j ->> 'id')::uuid; code6 := j ->> 'code';
+  j := public.spa_book_booking(org_a, loc, jsonb_build_object('guest_name', 'Room Part', 'payment', 'room_charge',
+    'guest_stay_ref', '305', 'voucher_code', code6, 'lines', jsonb_build_array(jsonb_build_object('treatment_id', tr2,
+    'therapist_id', mt, 'room_id', room1, 'starts_at', (d5 + time '16:00') at time zone 'Europe/London'))));
+  bk8 := (j ->> 'booking_id')::uuid;
+  perform public.spa_set_booking_status(org_a, bk8, 'checked_in');
+  perform public.spa_set_booking_status(org_a, bk8, 'completed');
+  select count(*) into n from public.spa_to_post(org_a, loc) t
+  where t.booking_id = bk8 and t.guest_stay_ref = '305' and t.total_pence = 2000;
+  if n <> 1 then
+    reset role;
+    raise exception 'SPA BOOKING TEST FAILED: I4 part-voucher room charge not listed for its remainder';
+  end if;
+  perform public.spa_mark_posted(org_a, bk8);
+  select count(*) into n from public.spa_to_post(org_a, loc) t where t.booking_id = bk8;
+  reset role;
+  if n <> 0 or (select posted_to_room_at from public.spa_bookings where id = bk8) is null then
+    raise exception 'SPA BOOKING TEST FAILED: I4 part-voucher room charge not marked posted';
+  end if;
+  npass := npass + 1;
+
+  -- M2 Couples treatments: the one-line booking refuses them, and one line of a pair cannot be moved alone
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  ok := pg_temp.fails(format('select public.spa_book(%L, %L, %L, %L, %L, %L, %L, null)', org_a, loc, tr_c, mt, room_c,
+          (d6 + time '14:00') at time zone 'Europe/London', 'Half couple'), '22023');
+  select a.id into ap2 from public.spa_appointments a where a.treatment_id = tr_c and a.room_id = room_c
+    and a.status = 'booked' and a.starts_at = (d4 + time '12:00') at time zone 'Europe/London' order by a.id limit 1;
+  ok := ok and ap2 is not null
+        and pg_temp.fails(format('select public.spa_move(%L, %L, %L, %L, %L)', org_a, ap2, mt, room_c,
+              (d6 + time '16:00') at time zone 'Europe/London'), '22023');
+  reset role;
+  if not ok then raise exception 'SPA BOOKING TEST FAILED: M2 half a couples treatment booked or moved'; end if;
+  npass := npass + 1;
+
+  -- M7 The audit log keeps no voucher code (a bearer value) or buyer name
+  if exists (select 1 from public.audit_logs l where l.entity_type = 'spa_vouchers'
+             and (l.changes ? 'code' or l.changes ? 'buyer_name' or l.changes::text like '%Pat Buyer%'
+                  or l.changes::text like '%' || code1 || '%')) then
+    raise exception 'SPA BOOKING TEST FAILED: M7 voucher code or buyer name in the audit log';
+  end if;
+  npass := npass + 1;
+
+  -- I1 Guest contact details (email, phone, notes) are for spa.book: a spa.view-only member reads bookings and
+  -- the waitlist but not those columns; spa.book reads them through the contact functions
+  update public.spa_bookings set guest_email = 'tess@example.test', guest_phone = '07700900222', notes = 'Window seat'
+  where id = bk6;
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  wl2 := public.spa_save_waitlist(org_a, null, loc, jsonb_build_object('on_date', d5, 'guest_name', 'Wait Two',
+    'guest_email', 'wait2@example.test', 'guest_phone', '07700900333'));
+  reset role;
+  insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
+  values (uv, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+          'spab-v-' || sfx || '@example.test', now(), now(), now());
+  insert into public.roles (organisation_id, key, name) values (org_a, 'spa_viewer_' || sfx, 'Spa viewer') returning id into role_v;
+  insert into public.role_permissions (organisation_id, role_id, permission_key) values (org_a, role_v, 'spa.view');
+  insert into public.memberships (organisation_id, user_id, role_id) values (org_a, uv, role_v) returning id into mv;
+  insert into public.employee_assignments (organisation_id, membership_id, location_id, department_id)
+  values (org_a, mv, loc, dep_spa);
+  c_v := json_build_object('sub', uv, 'role', 'authenticated', 'aal', 'aal1')::text;
+  perform set_config('request.jwt.claims', c_v, true);
+  set local role authenticated;
+  select count(*) into n from public.spa_bookings where id = bk6;
+  ok := pg_temp.fails('select guest_email from public.spa_bookings', '42501')
+        and pg_temp.fails('select guest_phone from public.spa_bookings', '42501')
+        and pg_temp.fails('select notes from public.spa_bookings', '42501')
+        and pg_temp.fails('select guest_email from public.spa_waitlist', '42501')
+        and pg_temp.fails('select guest_phone from public.spa_waitlist', '42501')
+        and pg_temp.fails('select notes from public.spa_waitlist', '42501');
+  reset role;
+  if n <> 1 or not ok then
+    raise exception 'SPA BOOKING TEST FAILED: I1 spa.view-only member reads guest contact columns (sees % booking)', n;
+  end if;
+  perform set_config('request.jwt.claims', c_v, true);
+  set local role authenticated;
+  ok := pg_temp.fails(format('select public.spa_booking_contact(%L, %L)', org_a, bk6), '42501')
+        and pg_temp.fails(format('select * from public.spa_waitlist_contact(%L, %L)', org_a, array[wl2]), '42501');
+  reset role;
+  if not ok then raise exception 'SPA BOOKING TEST FAILED: I1 spa.view-only member read contact details by function'; end if;
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  j := public.spa_booking_contact(org_a, bk6);
+  select w.guest_email into s from public.spa_waitlist_contact(org_a, array[wl2]) w where w.id = wl2;
+  reset role;
+  if j ->> 'guest_email' is distinct from 'tess@example.test' or j ->> 'guest_phone' is distinct from '07700900222'
+     or j ->> 'notes' is distinct from 'Window seat' or s is distinct from 'wait2@example.test' then
+    raise exception 'SPA BOOKING TEST FAILED: I1 spa.book cannot read contact details (% / %)', j, s;
+  end if;
+  perform set_config('request.jwt.claims', c_b, true);
+  set local role authenticated;
+  ok := pg_temp.fails(format('select public.spa_booking_contact(%L, %L)', org_a, bk6), '42501');
+  select count(*) into n from public.spa_waitlist_contact(org_b, array[wl2]);
+  reset role;
+  if not ok or n <> 0 then raise exception 'SPA BOOKING TEST FAILED: I1 another business read contact details'; end if;
+  npass := npass + 1;
+
+  -- R4 A report scoped to two of three spas counts those two only
+  insert into public.locations (organisation_id, name) values (org_a, 'Spa Book Annexe') returning id into loc3;
+  insert into public.spa_appointments (organisation_id, location_id, source, starts_at, ends_at)
+  select org_a, x, 'integration', (rd2 + time '10:00') at time zone 'Europe/London', (rd2 + time '11:00') at time zone 'Europe/London'
+  from unnest(array[loc, loc2, loc3]) x;
+  update public.spa_appointments set price_pence = 1000, vat_rate_bp = 0
+  where organisation_id = org_a and starts_at = (rd2 + time '10:00') at time zone 'Europe/London';
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  j := public.spa_booking_summary(org_a, array[loc, loc2], rd2, rd2);
+  n := (public.spa_booking_summary(org_a, null, rd2, rd2) ->> 'revenue_gross_pence')::int;
+  reset role;
+  if (j ->> 'revenue_gross_pence')::int <> 2000 or n <> 3000 then
+    raise exception 'SPA BOOKING TEST FAILED: R4 two-spa scope % (all spas %)', j ->> 'revenue_gross_pence', n;
+  end if;
+  npass := npass + 1;
+
+  raise exception 'SPA BOOKING TESTS PASSED (%/50)', npass;
 end
 $t$;

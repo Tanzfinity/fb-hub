@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  bookSchema,
   consultDecideSchema,
   consultationsSchema,
+  moveSchema,
   hoursRowSchema,
   penceSchema,
   questionsFromText,
@@ -11,29 +11,19 @@ import {
   treatmentSchema,
 } from "./schemas";
 
-const book = {
-  locationId: "00000000-0000-4000-8000-000000000001",
-  treatmentId: "00000000-0000-4000-8000-000000000002",
+const move = {
+  appointmentId: "00000000-0000-4000-8000-000000000001",
   therapistId: "00000000-0000-4000-8000-000000000003",
   roomId: "00000000-0000-4000-8000-000000000004",
   date: "2030-06-03",
   start: "10:00",
-  guestName: "Guest",
-  stayRef: "",
 };
 
-describe("bookSchema", () => {
-  it("takes a guest name of 1–80 characters and a stay reference of up to 20", () => {
-    expect(bookSchema.safeParse(book).success).toBe(true);
-    expect(bookSchema.safeParse({ ...book, guestName: " " }).success).toBe(false);
-    expect(bookSchema.safeParse({ ...book, guestName: "x".repeat(81) }).success).toBe(false);
-    expect(bookSchema.safeParse({ ...book, stayRef: "x".repeat(20) }).success).toBe(true);
-    expect(bookSchema.safeParse({ ...book, stayRef: "x".repeat(21) }).success).toBe(false);
-  });
-
+describe("moveSchema", () => {
   it("needs a real date and a 24-hour time", () => {
-    expect(bookSchema.safeParse({ ...book, date: "2030-02-30" }).success).toBe(false);
-    expect(bookSchema.safeParse({ ...book, start: "24:00" }).success).toBe(false);
+    expect(moveSchema.safeParse(move).success).toBe(true);
+    expect(moveSchema.safeParse({ ...move, date: "2030-02-30" }).success).toBe(false);
+    expect(moveSchema.safeParse({ ...move, start: "24:00" }).success).toBe(false);
   });
 });
 

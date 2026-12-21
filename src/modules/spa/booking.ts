@@ -16,6 +16,16 @@ export const BOOKING_STATUSES = [
 ] as const;
 export const MAX_LINES = 20;
 
+/** True when a booking's guest details were erased or purged: both blank the name to "—". */
+export function isErasedGuest(name: string | null): boolean {
+  return name === null || name === "—";
+}
+
+/** A room charge: the whole booking, or the balance of a booking part-paid by voucher. */
+export function isRoomCharge(b: { payment: string; balance_method: string | null }): boolean {
+  return b.payment === "room_charge" || b.balance_method === "room_charge";
+}
+
 export type BookingLineForm = {
   guestLabel?: string;
   treatmentId: string;

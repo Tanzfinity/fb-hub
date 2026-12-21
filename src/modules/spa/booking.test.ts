@@ -3,6 +3,8 @@ import {
   BookingFormError,
   bookingFormFromData,
   buildBookingPayload,
+  isErasedGuest,
+  isRoomCharge,
   type BookingForm,
 } from "./booking";
 
@@ -157,5 +159,22 @@ describe("buildBookingPayload", () => {
       [T2, 2],
     ]);
     expect(buildBookingPayload(f).lines[1].therapist_ids).toEqual([A, B]);
+  });
+});
+
+describe("isErasedGuest", () => {
+  it("treats the erase/purge mark and a missing name as erased", () => {
+    expect(isErasedGuest("—")).toBe(true);
+    expect(isErasedGuest(null)).toBe(true);
+    expect(isErasedGuest("Ada Lovelace")).toBe(false);
+  });
+});
+
+describe("isRoomCharge", () => {
+  it("is a whole room charge or the room-charge balance of a part-voucher booking", () => {
+    expect(isRoomCharge({ payment: "room_charge", balance_method: null })).toBe(true);
+    expect(isRoomCharge({ payment: "mixed", balance_method: "room_charge" })).toBe(true);
+    expect(isRoomCharge({ payment: "mixed", balance_method: "desk" })).toBe(false);
+    expect(isRoomCharge({ payment: "voucher", balance_method: null })).toBe(false);
   });
 });
