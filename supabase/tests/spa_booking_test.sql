@@ -3,6 +3,7 @@
 -- Task 1 (P1–P6): set-up tables (opening hours, closures, equipment, treatment prices and extras, room capacity).
 -- Task 3 (B1–B8): booking header, multi-guest, couples, packages, price snapshots, header totals.
 -- Task 2 (S1–S10): the slot rule (turnover, capacity, equipment, hours, closures, room kinds, thermal sessions), availability.
+-- Task 4 (V1–V6) vouchers; Task 5 (W1–W4) waitlist and posting; Task 6 (G1–G4) guest data retention, export, erase.
 -- Self-rolling-back. success → "SPA BOOKING TESTS PASSED (n/n)". Development database only.
 do $t$
 declare
@@ -17,7 +18,7 @@ declare
   d3 date := date '2027-03-03'; d4 date := date '2027-03-04'; pkg uuid; bk uuid; ref text;
   c_k text := json_build_object('sub', gen_random_uuid(), 'role', 'authenticated', 'aal', 'aal1')::text;
   vo1 uuid; vo2 uuid; vo3 uuid; code1 text; code2 text; code3 text; bk2 uuid; bk3 uuid; bk4 uuid;
-  wl uuid; bk5 uuid;
+  wl uuid; bk5 uuid; bkr uuid; wl_old uuid; wl_new uuid; pt date := date '2027-05-30';
   n int; ok boolean; npass int := 0; s text; j jsonb; tbl text;
   c_o text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_m text := json_build_object('sub', um, 'role', 'authenticated', 'aal', 'aal1')::text;
@@ -799,6 +800,85 @@ begin
   update public.organisation_modules set disabled_at = null where organisation_id = org_a and module_key = 'spa';
   npass := npass + 1;
 
-  raise exception 'SPA BOOKING TESTS PASSED (%/34)', npass;
+  -- G1 Purge: retention 1 month; a booking ended 3 months before is blanked (prices kept); a 2-week-old one is not
+  insert into public.spa_settings (location_id, organisation_id, guest_retention_months)
+  values (loc, org_a, 1) on conflict (location_id) do update set guest_retention_months = 1;
+  insert into public.spa_appointments (organisation_id, location_id, department_id, treatment_id, therapist_id, room_id,
+    starts_at, ends_at, guest_name, guest_label)
+  values (org_a, loc, dep_spa, tr2, mt2, room2, (pt - 14 + time '14:00') at time zone 'Europe/London',
+    (pt - 14 + time '14:30') at time zone 'Europe/London', 'Recent Guest', 'Recent Guest')
+  returning booking_id into bkr;
+  update public.spa_bookings set guest_email = 'recent@example.test', guest_phone = '07700900111' where id = bkr;
+  select b.total_pence into n from public.spa_bookings b where b.id = bk;
+  perform private.spa_guest_purge(pt);
+  if (select guest_name <> '—' or guest_email is not null or guest_phone is not null or notes is not null
+             or total_pence <> n from public.spa_bookings where id = bk)
+     or exists (select 1 from public.spa_appointments a where a.booking_id = bk
+                and (a.guest_name <> '—' or a.guest_label is not null or a.guest_stay_ref is not null)) then
+    raise exception 'SPA BOOKING TEST FAILED: G1 old booking not blanked';
+  end if;
+  if (select guest_stay_ref is distinct from '—' from public.spa_bookings where id = bk5) then
+    raise exception 'SPA BOOKING TEST FAILED: G1 room-charge stay reference not blanked';
+  end if;
+  if (select guest_name <> 'Recent Guest' or guest_email is null from public.spa_bookings where id = bkr) then
+    raise exception 'SPA BOOKING TEST FAILED: G1 recent booking blanked';
+  end if;
+  npass := npass + 1;
+
+  -- G2 Export: spa.manage gets the guest fields and lines, and it is logged; a therapist and another business cannot
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  j := public.spa_booking_export(org_a, bkr);
+  reset role;
+  if j ->> 'guest_name' <> 'Recent Guest' or j ->> 'guest_email' <> 'recent@example.test'
+     or jsonb_array_length(j -> 'lines') <> 1 then
+    raise exception 'SPA BOOKING TEST FAILED: G2 export %', j;
+  end if;
+  if not exists (select 1 from private.spa_access_log l where l.booking_id = bkr and l.action = 'exported' and l.actor_id = uo) then
+    raise exception 'SPA BOOKING TEST FAILED: G2 export not logged';
+  end if;
+  foreach s in array array[c_t, c_m, c_b] loop
+    perform set_config('request.jwt.claims', s, true);
+    set local role authenticated;
+    ok := pg_temp.fails(format('select public.spa_booking_export(%L, %L)', org_a, bkr), '42501');
+    reset role;
+    if not ok then raise exception 'SPA BOOKING TEST FAILED: G2 export allowed without spa.manage'; end if;
+  end loop;
+  npass := npass + 1;
+
+  -- G3 Erase: blanks the guest fields now and logs it; spa.book alone cannot
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  ok := pg_temp.fails(format('select public.spa_booking_erase(%L, %L)', org_a, bkr), '42501');
+  reset role;
+  if not ok then raise exception 'SPA BOOKING TEST FAILED: G3 erase allowed for spa.book'; end if;
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  perform public.spa_booking_erase(org_a, bkr);
+  reset role;
+  if (select guest_name <> '—' or guest_email is not null or guest_phone is not null from public.spa_bookings where id = bkr)
+     or exists (select 1 from public.spa_appointments a where a.booking_id = bkr and (a.guest_name <> '—' or a.guest_label is not null))
+     or not exists (select 1 from private.spa_access_log l where l.booking_id = bkr and l.action = 'erased') then
+    raise exception 'SPA BOOKING TEST FAILED: G3 erase';
+  end if;
+  if exists (select 1 from public.audit_logs l where l.entity_id in (bkr, bk) and l.changes::text like '%Recent Guest%')
+     or exists (select 1 from public.audit_logs l where l.entity_type = 'spa_bookings' and l.changes ? 'guest_email') then
+    raise exception 'SPA BOOKING TEST FAILED: G3 guest details left in the audit log';
+  end if;
+  npass := npass + 1;
+
+  -- G4 Waitlist rows go 30 days after their date
+  insert into public.spa_waitlist (organisation_id, location_id, department_id, on_date, guest_name)
+  values (org_a, loc, dep_spa, pt - 31, 'Old Wait') returning id into wl_old;
+  insert into public.spa_waitlist (organisation_id, location_id, department_id, on_date, guest_name)
+  values (org_a, loc, dep_spa, pt - 29, 'New Wait') returning id into wl_new;
+  perform private.spa_guest_purge(pt);
+  if exists (select 1 from public.spa_waitlist where id = wl_old)
+     or not exists (select 1 from public.spa_waitlist where id = wl_new) then
+    raise exception 'SPA BOOKING TEST FAILED: G4 waitlist clearing';
+  end if;
+  npass := npass + 1;
+
+  raise exception 'SPA BOOKING TESTS PASSED (%/38)', npass;
 end
 $t$;
