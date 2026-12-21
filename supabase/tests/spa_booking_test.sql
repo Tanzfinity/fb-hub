@@ -16,6 +16,7 @@ declare
   eq2 uuid; ap uuid; d date := date '2027-03-01'; d2 date := date '2027-03-02';
   d3 date := date '2027-03-03'; d4 date := date '2027-03-04'; pkg uuid; bk uuid; ref text;
   c_k text := json_build_object('sub', gen_random_uuid(), 'role', 'authenticated', 'aal', 'aal1')::text;
+  vo1 uuid; vo2 uuid; vo3 uuid; code1 text; code2 text; code3 text; bk2 uuid; bk3 uuid; bk4 uuid;
   n int; ok boolean; npass int := 0; s text; j jsonb; tbl text;
   c_o text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_m text := json_build_object('sub', um, 'role', 'authenticated', 'aal', 'aal1')::text;
@@ -547,6 +548,164 @@ begin
   end loop;
   npass := npass + 1;
 
-  raise exception 'SPA BOOKING TESTS PASSED (%/24)', npass;
+  -- V1 Issue needs spa.manage; codes are 8 characters; lookup needs spa.book in the business
+  -- (from here the manager works at the property: assigned to it, no department)
+  insert into public.employee_assignments (organisation_id, membership_id, location_id, department_id)
+  values (org_a, mm, loc, null);
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  if not pg_temp.fails(format('select public.spa_issue_voucher(%L, %L)', org_a,
+       jsonb_build_object('kind', 'value', 'value_pence', 5000, 'expires_on', '2027-12-31')), '42501') then
+    raise exception 'SPA BOOKING TEST FAILED: V1 spa.book issued a voucher';
+  end if;
+  reset role;
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  if not pg_temp.fails(format('select public.spa_issue_voucher(%L, %L)', org_a,
+       jsonb_build_object('kind', 'value', 'value_pence', 5000, 'expires_on', '2020-01-01')), '22023') then
+    raise exception 'SPA BOOKING TEST FAILED: V1 voucher already expired accepted';
+  end if;
+  j := public.spa_issue_voucher(org_a, jsonb_build_object('kind', 'value', 'value_pence', 5000, 'purpose', 'multi',
+    'expires_on', '2027-12-31', 'buyer_name', 'Pat Buyer'));
+  vo1 := (j ->> 'id')::uuid; code1 := j ->> 'code';
+  j := public.spa_issue_voucher(org_a, jsonb_build_object('kind', 'treatment', 'treatment_id', tr2, 'location_id', loc,
+    'expires_on', '2027-12-31'));
+  vo2 := (j ->> 'id')::uuid; code2 := j ->> 'code';
+  j := public.spa_issue_voucher(org_a, jsonb_build_object('kind', 'value', 'value_pence', 4000, 'expires_on', '2027-12-31'));
+  vo3 := (j ->> 'id')::uuid; code3 := j ->> 'code';
+  reset role;
+  if code1 !~ '^[2-9A-HJKMNP-Z]{8}$' then raise exception 'SPA BOOKING TEST FAILED: V1 code %', code1; end if;
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  j := public.spa_voucher_lookup(org_a, lower(code1));
+  select count(*) into n from public.spa_vouchers;
+  reset role;
+  if (j ->> 'balance_pence')::int <> 5000 or j ->> 'status' <> 'active' or n <> 3 then
+    raise exception 'SPA BOOKING TEST FAILED: V1 lookup % sees %', j, n;
+  end if;
+  perform set_config('request.jwt.claims', c_b, true);
+  set local role authenticated;
+  if not pg_temp.fails(format('select public.spa_voucher_lookup(%L, %L)', org_a, code1), '42501') then
+    raise exception 'SPA BOOKING TEST FAILED: V1 other business looked a voucher up';
+  end if;
+  select count(*) into n from public.spa_vouchers;
+  reset role;
+  if n <> 0 then raise exception 'SPA BOOKING TEST FAILED: V1 other business sees vouchers'; end if;
+  perform set_config('request.jwt.claims', c_k, true);
+  set local role authenticated;
+  select count(*) into n from public.spa_vouchers;
+  reset role;
+  -- all-properties vouchers: anyone with spa.book in the business (spec §7); the property voucher follows the spa department
+  if n <> 2 then raise exception 'SPA BOOKING TEST FAILED: V1 kitchen sees % vouchers', n; end if;
+  npass := npass + 1;
+
+  -- V2 A £50 voucher on a £60 booking: balance 0, payment mixed
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  j := public.spa_book_booking(org_a, loc, jsonb_build_object('guest_name', 'Val Pair', 'payment', 'desk', 'voucher_code', code1,
+    'lines', jsonb_build_array(
+      jsonb_build_object('guest_label', 'Val', 'treatment_id', tr2, 'therapist_id', mt, 'room_id', room1, 'starts_at', (d3 + time '12:00') at time zone 'Europe/London'),
+      jsonb_build_object('guest_label', 'Kim', 'treatment_id', tr2, 'therapist_id', mt2, 'room_id', room2, 'starts_at', (d3 + time '12:00') at time zone 'Europe/London'))));
+  reset role;
+  bk2 := (j ->> 'booking_id')::uuid;
+  if (select balance_pence from public.spa_vouchers where id = vo1) <> 0
+     or (select payment from public.spa_bookings where id = bk2) <> 'mixed'
+     or (select voucher_id from public.spa_bookings where id = bk2) <> vo1
+     or (select sum(amount_pence) from public.spa_voucher_redemptions where voucher_id = vo1 and reason = 'redeem') <> 5000 then
+    raise exception 'SPA BOOKING TEST FAILED: V2 redemption';
+  end if;
+  npass := npass + 1;
+
+  -- V3 Expired: refused for spa.book, override needs spa.manage and is logged
+  update public.spa_vouchers set expires_on = date '2026-01-31' where id = vo2;
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  if not pg_temp.fails(format('select public.spa_book_booking(%L, %L, %L)', org_a, loc, jsonb_build_object('guest_name', 'Exp',
+       'payment', 'desk', 'voucher_code', code2, 'lines', jsonb_build_array(jsonb_build_object('treatment_id', tr2,
+       'therapist_id', mt, 'room_id', room1, 'starts_at', (d3 + time '14:00') at time zone 'Europe/London')))), '22023') then
+    raise exception 'SPA BOOKING TEST FAILED: V3 expired voucher accepted';
+  end if;
+  if not pg_temp.fails(format('select public.spa_book_booking(%L, %L, %L)', org_a, loc, jsonb_build_object('guest_name', 'Exp',
+       'payment', 'desk', 'voucher_code', code2, 'voucher_override', true, 'lines', jsonb_build_array(jsonb_build_object('treatment_id', tr2,
+       'therapist_id', mt, 'room_id', room1, 'starts_at', (d3 + time '14:00') at time zone 'Europe/London')))), '42501') then
+    raise exception 'SPA BOOKING TEST FAILED: V3 override without spa.manage';
+  end if;
+  reset role;
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  j := public.spa_book_booking(org_a, loc, jsonb_build_object('guest_name', 'Exp', 'payment', 'desk', 'voucher_code', code2,
+    'voucher_override', true, 'lines', jsonb_build_array(jsonb_build_object('treatment_id', tr2,
+    'therapist_id', mt, 'room_id', room1, 'starts_at', (d3 + time '14:00') at time zone 'Europe/London'))));
+  reset role;
+  if (select payment from public.spa_bookings where id = (j ->> 'booking_id')::uuid) <> 'voucher'
+     or (select status from public.spa_vouchers where id = vo2) <> 'used'
+     or not exists (select 1 from public.spa_voucher_redemptions where voucher_id = vo2 and reason = 'expiry_override'
+                    and amount_pence = 3000) then
+    raise exception 'SPA BOOKING TEST FAILED: V3 override';
+  end if;
+  npass := npass + 1;
+
+  -- V4 Cancelling one of two lines gives back that line's share
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  perform public.spa_set_status(org_a, (select id from public.spa_appointments where booking_id = bk2 and guest_label = 'Kim'), 'cancelled');
+  reset role;
+  if (select balance_pence from public.spa_vouchers where id = vo1) <> 2500
+     or (select status from public.spa_vouchers where id = vo1) <> 'active' then
+    raise exception 'SPA BOOKING TEST FAILED: V4 partial reversal %', (select balance_pence from public.spa_vouchers where id = vo1);
+  end if;
+  npass := npass + 1;
+
+  -- V5 Cancelling the rest gives back the whole value through negative rows
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  perform public.spa_set_booking_status(org_a, bk2, 'cancelled');
+  reset role;
+  if (select balance_pence from public.spa_vouchers where id = vo1) <> 5000
+     or (select sum(amount_pence) from public.spa_voucher_redemptions where voucher_id = vo1) <> 0
+     or (select count(*) from public.spa_voucher_redemptions where voucher_id = vo1 and reason = 'cancel_reversal' and amount_pence < 0) <> 2 then
+    raise exception 'SPA BOOKING TEST FAILED: V5 full reversal';
+  end if;
+  npass := npass + 1;
+
+  -- V6 No-show keeps the redemption; a manager restores it once; the ledger cannot be changed
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  j := public.spa_book_booking(org_a, loc, jsonb_build_object('guest_name', 'No Show', 'payment', 'unpaid', 'voucher_code', code3,
+    'lines', jsonb_build_array(jsonb_build_object('treatment_id', tr2, 'therapist_id', mt, 'room_id', room1,
+    'starts_at', (d3 + time '15:00') at time zone 'Europe/London'))));
+  bk3 := (j ->> 'booking_id')::uuid;
+  perform public.spa_set_booking_status(org_a, bk3, 'no_show');
+  if not pg_temp.fails(format('select public.spa_restore_voucher(%L, %L)', org_a, bk3), '42501') then
+    raise exception 'SPA BOOKING TEST FAILED: V6 spa.book restored a voucher';
+  end if;
+  reset role;
+  if (select balance_pence from public.spa_vouchers where id = vo3) <> 1000 then
+    raise exception 'SPA BOOKING TEST FAILED: V6 no-show changed the balance';
+  end if;
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  perform public.spa_restore_voucher(org_a, bk3);
+  if not pg_temp.fails(format('select public.spa_restore_voucher(%L, %L)', org_a, bk3), '22023') then
+    raise exception 'SPA BOOKING TEST FAILED: V6 restored twice';
+  end if;
+  reset role;
+  if (select balance_pence from public.spa_vouchers where id = vo3) <> 4000
+     or not exists (select 1 from public.spa_voucher_redemptions where voucher_id = vo3 and reason = 'manager_restore' and amount_pence = -3000) then
+    raise exception 'SPA BOOKING TEST FAILED: V6 restore';
+  end if;
+  if not pg_temp.fails('update public.spa_voucher_redemptions set amount_pence = 0', '55000')
+     or not pg_temp.fails('delete from public.spa_voucher_redemptions', '55000') then
+    raise exception 'SPA BOOKING TEST FAILED: V6 redemptions changed';
+  end if;
+  foreach tbl in array array['spa_vouchers', 'spa_voucher_redemptions'] loop
+    if has_table_privilege('anon', 'public.' || tbl, 'select') or has_table_privilege('authenticated', 'public.' || tbl, 'insert')
+       or has_table_privilege('authenticated', 'public.' || tbl, 'update') then
+      raise exception 'SPA BOOKING TEST FAILED: V6 grants on %', tbl;
+    end if;
+  end loop;
+  npass := npass + 1;
+
+  raise exception 'SPA BOOKING TESTS PASSED (%/30)', npass;
 end
 $t$;
