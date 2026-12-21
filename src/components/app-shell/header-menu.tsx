@@ -4,6 +4,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useLayoutEffect,
   useReducer,
   useRef,
   type Dispatch,
@@ -22,6 +23,7 @@ import {
   type MenuState,
   type NeedsYouState,
 } from "./header-menu-state";
+import { placePanel } from "./panel-position";
 
 type MenuContext = { state: MenuState; dispatch: Dispatch<MenuEvent> };
 const Menus = createContext<MenuContext | null>(null);
@@ -153,8 +155,35 @@ export function MenuPanel({
   newTab?: string;
   onNavigate?: () => void;
 }) {
+  const ref = useRef<HTMLDivElement>(null);
+  // Opens under the card that was pressed (its menu root), held inside the row and the screen.
+  // Without measurements (server render) it falls back to the row's left or right edge.
+  useLayoutEffect(() => {
+    const panel = ref.current;
+    const trigger = panel?.parentElement;
+    const row = panel?.offsetParent;
+    if (!panel || !trigger || !row) return;
+    const place = () => {
+      const t = trigger.getBoundingClientRect();
+      const r = row.getBoundingClientRect();
+      const { left, top } = placePanel({
+        trigger: t,
+        container: r,
+        panelWidth: panel.offsetWidth,
+        viewportWidth: document.documentElement.clientWidth,
+        gap: 0, // mt-2 gives the gap
+      });
+      panel.style.left = `${left}px`;
+      panel.style.right = "auto";
+      panel.style.top = `${top}px`;
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, []);
   return (
     <div
+      ref={ref}
       id={panelId(id)}
       role="dialog"
       aria-label={label}
