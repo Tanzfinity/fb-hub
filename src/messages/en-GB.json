@@ -2221,6 +2221,36 @@
         "clockPin": "Clock-in PIN given in person (profile → Clock-in PIN)"
       }
     },
+    "assigned": {
+      "title": "Courses and qualifications to do",
+      "description": "Courses and qualifications this person needs to complete. When one is done, add its certificate here and it is marked as done.",
+      "descriptionSelf": "Courses and qualifications you've been asked to complete. Your manager adds the certificate when one is done.",
+      "none": "Nothing to do at the moment.",
+      "add": "Add course or qualification",
+      "name": "Course or qualification",
+      "namePlaceholder": "e.g. Level 2 Food Hygiene and Safety",
+      "nameHint": "Leave blank to use the qualification type's name.",
+      "provider": "Provider",
+      "dueOn": "Complete by",
+      "notes": "Notes",
+      "save": "Add to the list",
+      "added": "Course or qualification added.",
+      "removed": "Course or qualification removed.",
+      "completed": "Certificate added and marked as done.",
+      "remove": "Remove from the list: {name}",
+      "due": "complete by {date}",
+      "doneWith": "Certificate: {name}",
+      "addCertificate": "Add certificate",
+      "addCertificateFor": "Add certificate for {name}",
+      "certificateName": "Certificate",
+      "certificateNameHint": "Leave blank to use “{name}”.",
+      "issuerHint": "Leave blank to use the provider.",
+      "status": {
+        "to_do": "To do",
+        "overdue": "Overdue",
+        "done": "Done"
+      }
+    },
     "certificates": {
       "title": "Certificates and qualifications",
       "description": "Qualifications such as food hygiene or first aid. You'll be reminded 30 days before one expires.",
@@ -2277,7 +2307,8 @@
       "stepTitle": "Give the step a name (2–120 characters).",
       "certificate": "Give the certificate a name (2–120 characters) and use valid dates.",
       "certificateDates": "The expiry date can't be before the issue date.",
-      "skillName": "Give the skill a name (2–80 characters)."
+      "skillName": "Give the skill a name (2–80 characters).",
+      "assignedQualification": "Give the course or qualification a name (2–120 characters), or choose a qualification type, and use a valid date."
     },
     "newStarters": {
       "title": "New starters",

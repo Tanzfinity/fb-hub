@@ -1505,6 +1505,11 @@ export type Database = {
         id: string; organisation_id: string; qualification_type_id: string; role_id: string | null;
         department_id: string | null; created_by: string | null; created_at: string;
       }>;
+      assigned_qualifications: Tbl<{
+        id: string; organisation_id: string; membership_id: string; name: string; provider: string | null;
+        due_on: string | null; notes: string | null; qualification_type_id: string | null;
+        certificate_id: string | null; created_by: string | null; created_at: string; updated_at: string;
+      }>;
       skills: Tbl<{ id: string; organisation_id: string; name: string; archived_at: string | null; created_at: string }>;
       staff_skills: Tbl<{
         id: string; organisation_id: string; membership_id: string; skill_id: string;
@@ -2923,6 +2928,10 @@ export type Database = {
         Returns: { user_id: string; name: string }[];
       };
       log_export: { Args: { p_org: string; p_kind: string; p_detail: Json }; Returns: undefined };
+      complete_assigned_qualification: {
+        Args: { p_id: string; p_name: string | null; p_issuer: string | null; p_issued_on: string | null; p_expires_on: string | null };
+        Returns: string;
+      };
       competency_compliance_items: {
         Args: { p_org: string; p_within_days?: number };
         Returns: {

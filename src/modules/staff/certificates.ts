@@ -24,3 +24,35 @@ export function currentCertificates<T extends { name: string; expires_on: string
   }
   return [...latest.values()];
 }
+
+export type AssignedQualificationStatus = "done" | "overdue" | "to_do";
+
+type AssignedLike = { certificate_id: string | null; due_on: string | null };
+
+/**
+ * A course or qualification set for a person: done once its certificate is recorded, overdue
+ * after its complete-by date, otherwise to do. Dates are YYYY-MM-DD in the organisation's zone.
+ */
+export function assignedQualificationStatus(
+  q: AssignedLike,
+  today: string,
+): AssignedQualificationStatus {
+  if (q.certificate_id) return "done";
+  return q.due_on && q.due_on < today ? "overdue" : "to_do";
+}
+
+const STATUS_ORDER: Record<AssignedQualificationStatus, number> = { overdue: 0, to_do: 1, done: 2 };
+
+/** Overdue first, then to do by complete-by date (no date last), then done. */
+export function sortAssignedQualifications<T extends AssignedLike>(items: T[], today: string): T[] {
+  return [...items].sort((a, b) => {
+    const s =
+      STATUS_ORDER[assignedQualificationStatus(a, today)] -
+      STATUS_ORDER[assignedQualificationStatus(b, today)];
+    if (s !== 0) return s;
+    if (a.due_on === b.due_on) return 0;
+    if (!a.due_on) return 1;
+    if (!b.due_on) return -1;
+    return a.due_on < b.due_on ? -1 : 1;
+  });
+}

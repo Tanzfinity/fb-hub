@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { certificateStatus, currentCertificates } from "./certificates";
+import {
+  assignedQualificationStatus,
+  certificateStatus,
+  currentCertificates,
+  sortAssignedQualifications,
+} from "./certificates";
 
 describe("certificateStatus", () => {
   const today = "2026-12-01";
@@ -25,5 +30,42 @@ describe("currentCertificates", () => {
       { name: "Food Hygiene", expires_on: "2027-01-01" },
       { name: "First Aid", expires_on: null },
     ]);
+  });
+});
+
+describe("assignedQualificationStatus", () => {
+  const today = "2026-12-22";
+  it("is done once a certificate is linked, whatever the date", () => {
+    expect(assignedQualificationStatus({ certificate_id: "c", due_on: "2026-01-01" }, today)).toBe(
+      "done",
+    );
+  });
+  it("is overdue only after the complete-by date", () => {
+    expect(assignedQualificationStatus({ certificate_id: null, due_on: "2026-12-21" }, today)).toBe(
+      "overdue",
+    );
+    expect(assignedQualificationStatus({ certificate_id: null, due_on: "2026-12-22" }, today)).toBe(
+      "to_do",
+    );
+    expect(assignedQualificationStatus({ certificate_id: null, due_on: null }, today)).toBe(
+      "to_do",
+    );
+  });
+});
+
+describe("sortAssignedQualifications", () => {
+  it("puts overdue first, then to do by date (no date last), then done", () => {
+    const today = "2026-12-22";
+    const sorted = sortAssignedQualifications(
+      [
+        { name: "Done", certificate_id: "c", due_on: "2026-01-01" },
+        { name: "No date", certificate_id: null, due_on: null },
+        { name: "Later", certificate_id: null, due_on: "2027-02-01" },
+        { name: "Overdue", certificate_id: null, due_on: "2026-12-01" },
+        { name: "Soon", certificate_id: null, due_on: "2027-01-01" },
+      ],
+      today,
+    );
+    expect(sorted.map((q) => q.name)).toEqual(["Overdue", "Soon", "Later", "No date", "Done"]);
   });
 });

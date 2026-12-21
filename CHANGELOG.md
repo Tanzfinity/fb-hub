@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Staff profile: courses and qualifications to do (22/12/2026, owner request; not live yet)
+
+- **People & Pay → Staff → a person → "Courses and qualifications to do"**: anyone with `staff.manage` (owner, admin, HR & payroll, managers within their department) adds a course or qualification the person must do, with an optional provider, "complete by" date, notes and qualification type. Each shows **To do**, **Overdue** (after the complete-by date) or **Done**.
+- **Add certificate** on each item uses the same fields as the existing certificate form (name and issuer default to the item's own) and marks it done; the certificate appears under Certificates and qualifications as before and, with a type, counts for the competency check. Removing that certificate puts the item back to do. The person sees their own list read-only.
+- Records only: no course content or learning of any kind.
+- Database: migration `20261222110000_assigned_qualifications` (not applied to live). New suite `assigned_qualifications_test.sql` 10/10 on the local harness (PostgreSQL 16), with competency 16/16, staff documents 16/16, catalogue 8/8 and table grants 3/3. Compliance 14.7 added.
+
 ## Spa booking system, Phase 1: staff bookings (21/12/2026–22/12/2026, design owner approved 21/12/2026; not live yet)
 
 - **Set-up** (Spa set-up, Treatments and Packages; `spa.manage`): opening hours per weekday (split days allowed; a spa with no hours has no hours check), one-off closed dates, room capacity (a room for two, a thermal suite for many), shared equipment with a quantity, and per treatment a price including VAT with the VAT rate, category, description, turnover time, room kinds, an online flag, couples (two guests) and "no therapist" for thermal and day-pass sessions. Packages group treatments at a package price with free-text inclusions. Guest contact details are kept 24 months by default (1–84).

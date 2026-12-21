@@ -14,19 +14,28 @@ import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, londonToday } from "@/core/time";
 import {
+  addAssignedQualification,
   addCertificate,
+  completeAssignedQualification,
+  deleteAssignedQualification,
   deleteCertificate,
   saveStaffProfile,
   setStaffSkill,
   toggleOnboardingStep,
 } from "@/modules/staff/actions";
 import { CertificateBadge } from "@/modules/staff/components/certificate-badge";
-import { certificateStatus } from "@/modules/staff/certificates";
+import {
+  assignedQualificationStatus,
+  certificateStatus,
+  sortAssignedQualifications,
+} from "@/modules/staff/certificates";
 import { EMPLOYMENT_TYPES, SKILL_LEVELS } from "@/modules/staff/constants";
 import { listTeam } from "@/core/people";
 import { HrPanel } from "@/modules/hr/components/hr-panel";
 import { StaffDocuments } from "@/modules/hr/components/staff-documents";
 import { NewStarterCard } from "@/modules/staff/components/new-starter-card";
+
+const ASSIGNED_TONE = { to_do: "neutral", overdue: "danger", done: "success" } as const;
 
 const QUALIFICATION_TONE = {
   valid: "success",
@@ -66,6 +75,7 @@ export default async function StaffMemberPage({
     { data: memberSkills },
     { data: qualificationTypes },
     { data: required },
+    { data: assigned },
   ] = await Promise.all([
     supabase.from("staff_profiles").select("*").eq("membership_id", membershipId).maybeSingle(),
     supabase
@@ -100,11 +110,19 @@ export default async function StaffMemberPage({
       .rpc("competency_compliance_items", { p_org: ws.organisation.id })
       .eq("membership_id", membershipId)
       .order("qualification_name"),
+    supabase
+      .from("assigned_qualifications")
+      .select("id, name, provider, due_on, notes, certificate_id")
+      .eq("membership_id", membershipId)
+      .order("created_at")
+      .order("id"),
   ]);
   const doneSteps = new Map((progress ?? []).map((p) => [p.step_id, p.completed_at]));
   const levelOf = new Map((memberSkills ?? []).map((s) => [s.skill_id, s.level]));
   const today = londonToday();
   const tq = await getTranslations("competency");
+  const certById = new Map((certs ?? []).map((c) => [c.id, c]));
+  const toDo = sortAssignedQualifications(assigned ?? [], today);
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
@@ -301,6 +319,190 @@ export default async function StaffMemberPage({
                 </li>
               ))}
             </ul>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {manage || toDo.length ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("assigned.title")}</CardTitle>
+            <CardDescription>
+              {manage ? t("assigned.description") : t("assigned.descriptionSelf")}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-5">
+            {toDo.length ? (
+              <ul className="divide-border flex flex-col divide-y">
+                {toDo.map((q) => {
+                  const status = assignedQualificationStatus(q, today);
+                  const cert = q.certificate_id ? certById.get(q.certificate_id) : undefined;
+                  return (
+                    <li key={q.id} className="flex flex-col gap-3 py-3">
+                      <div className="flex flex-wrap items-center gap-3">
+                        <span className="flex min-w-0 flex-1 flex-col">
+                          <span className="font-semibold break-words">{q.name}</span>
+                          <span className="text-muted-foreground text-sm">
+                            {[
+                              q.provider,
+                              q.due_on ? t("assigned.due", { date: formatDate(q.due_on) }) : null,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
+                          {cert ? (
+                            <span className="text-muted-foreground text-sm">
+                              {[
+                                t("assigned.doneWith", { name: cert.name }),
+                                cert.expires_on
+                                  ? t("certificates.expires", {
+                                      date: formatDate(cert.expires_on),
+                                    })
+                                  : null,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </span>
+                          ) : null}
+                          {q.notes ? (
+                            <span className="text-muted-foreground text-sm break-words whitespace-pre-line">
+                              {q.notes}
+                            </span>
+                          ) : null}
+                        </span>
+                        <Badge tone={ASSIGNED_TONE[status]}>{t(`assigned.status.${status}`)}</Badge>
+                        {manage ? (
+                          <ActionForm action={deleteAssignedQualification}>
+                            <input type="hidden" name="orgSlug" value={slug} />
+                            <input type="hidden" name="assignmentId" value={q.id} />
+                            <SubmitButton
+                              size="icon"
+                              variant="ghost"
+                              aria-label={t("assigned.remove", { name: q.name })}
+                            >
+                              <Trash2 aria-hidden />
+                            </SubmitButton>
+                          </ActionForm>
+                        ) : null}
+                      </div>
+                      {manage && status !== "done" ? (
+                        <details className="border-border rounded-md border">
+                          <summary className="cursor-pointer p-3 font-semibold">
+                            <span aria-hidden>{t("assigned.addCertificate")}</span>
+                            <span className="sr-only">
+                              {t("assigned.addCertificateFor", { name: q.name })}
+                            </span>
+                          </summary>
+                          <ActionForm
+                            action={completeAssignedQualification}
+                            className="grid gap-4 border-t p-4 sm:grid-cols-2"
+                          >
+                            <input type="hidden" name="orgSlug" value={slug} />
+                            <input type="hidden" name="assignmentId" value={q.id} />
+                            <Field
+                              id={`aq-cert-name-${q.id}`}
+                              label={t("assigned.certificateName")}
+                              hint={t("assigned.certificateNameHint", { name: q.name })}
+                              optionalLabel={t("optional")}
+                            >
+                              <Input name="name" maxLength={120} />
+                            </Field>
+                            <Field
+                              id={`aq-cert-issuer-${q.id}`}
+                              label={t("certificates.issuer")}
+                              hint={q.provider ? t("assigned.issuerHint") : undefined}
+                              optionalLabel={t("optional")}
+                            >
+                              <Input name="issuer" maxLength={120} />
+                            </Field>
+                            <Field
+                              id={`aq-cert-issued-${q.id}`}
+                              label={t("certificates.issuedOn")}
+                              optionalLabel={t("optional")}
+                            >
+                              <Input type="date" name="issuedOn" />
+                            </Field>
+                            <Field
+                              id={`aq-cert-expires-${q.id}`}
+                              label={t("certificates.expiresOn")}
+                              optionalLabel={t("optional")}
+                            >
+                              <Input type="date" name="expiresOn" />
+                            </Field>
+                            <SubmitButton className="self-start">
+                              {t("certificates.save")}
+                            </SubmitButton>
+                          </ActionForm>
+                        </details>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="text-muted-foreground text-sm">{t("assigned.none")}</p>
+            )}
+            {manage ? (
+              <details className="border-border rounded-md border">
+                <summary className="cursor-pointer p-4 font-semibold">{t("assigned.add")}</summary>
+                <ActionForm
+                  action={addAssignedQualification}
+                  className="grid gap-4 border-t p-4 sm:grid-cols-2"
+                >
+                  <input type="hidden" name="orgSlug" value={slug} />
+                  <input type="hidden" name="membershipId" value={membershipId} />
+                  <div className="sm:col-span-2">
+                    <Field
+                      id="aq-name"
+                      label={t("assigned.name")}
+                      hint={qualificationTypes?.length ? t("assigned.nameHint") : undefined}
+                    >
+                      <Input
+                        name="name"
+                        required={!qualificationTypes?.length}
+                        maxLength={120}
+                        placeholder={t("assigned.namePlaceholder")}
+                      />
+                    </Field>
+                  </div>
+                  {qualificationTypes?.length ? (
+                    <div className="sm:col-span-2">
+                      <Field
+                        id="aq-type"
+                        label={tq("member.typeLabel")}
+                        hint={tq("member.typeHint")}
+                        optionalLabel={t("optional")}
+                      >
+                        <Select name="qualificationTypeId" defaultValue="">
+                          <option value="">{tq("member.noType")}</option>
+                          {qualificationTypes.map((qt) => (
+                            <option key={qt.id} value={qt.id}>
+                              {qt.name}
+                            </option>
+                          ))}
+                        </Select>
+                      </Field>
+                    </div>
+                  ) : null}
+                  <Field
+                    id="aq-provider"
+                    label={t("assigned.provider")}
+                    optionalLabel={t("optional")}
+                  >
+                    <Input name="provider" maxLength={120} />
+                  </Field>
+                  <Field id="aq-due" label={t("assigned.dueOn")} optionalLabel={t("optional")}>
+                    <Input type="date" name="dueOn" min="2000-01-01" max="2100-12-31" />
+                  </Field>
+                  <div className="sm:col-span-2">
+                    <Field id="aq-notes" label={t("assigned.notes")} optionalLabel={t("optional")}>
+                      <Textarea name="notes" maxLength={1000} />
+                    </Field>
+                  </div>
+                  <SubmitButton className="self-start">{t("assigned.save")}</SubmitButton>
+                </ActionForm>
+              </details>
+            ) : null}
           </CardContent>
         </Card>
       ) : null}
