@@ -1,6 +1,6 @@
 # Spa booking system: design (Phases 1 and 2)
 
-Date: 21/12/2026. Status: draft for owner approval (builder check done; owner answers folded in, §7).
+Date: 21/12/2026. Status: approved by the owner 21/12/2026 (builder check done; owner answers in §7).
 Inputs: `docs/research/2026-12-21-spa-booking-systems.md` (UK market research), `docs/research/2026-12-21-spa-module-current-state.md` (what Spa v0 has), owner answers 21/12/2026.
 
 ## 1. Intent
