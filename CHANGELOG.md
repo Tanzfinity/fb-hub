@@ -2,10 +2,10 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
-## Repairs: only managers change a job nobody is assigned to (22/12/2026; not on the live database, waiting for approval)
+## Repairs: only managers change a job nobody is assigned to (22/12/2026, owner approved; on the live database since 22/12/2026)
 
 - With nobody assigned, the permission check was skipped, so any member of the business who called the database function could mark any unassigned job as fixed or waiting, with a cost, at any property. The app never showed them a button for it. Other businesses were always refused. The person assigned and managers work as before.
-- Database: migration `20261222160000_mt_unassigned_job_status`. Suite: `maintenance_test` 13/13 (M13 fails without the migration).
+- Database: migration `20261222160000_mt_unassigned_job_status`. Suite: `maintenance_test` 13/13 (M13 fails without the migration), also passed on live with the catalogue and table grants suites.
 
 ## Spa appointment load errors (22/12/2026)
 
