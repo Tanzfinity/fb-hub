@@ -11,10 +11,11 @@ import { ListRow, ListRows } from "@/components/ui/list-row";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { formatPence } from "@/core/money";
 import { getCurrentProperty } from "@/core/properties";
-import { getWorkspace, requireModule } from "@/core/tenancy";
+import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { addDays, formatLongDate, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
-import { BOOKING_STATUSES } from "@/modules/spa/booking";
+import { BOOKING_WORDS, bookingWord, WORD_TONE } from "@/modules/spa/booking";
+import { ConfirmButton } from "@/modules/spa/components/confirm-button";
 import { loadBookingsForDay, loadSetupLists } from "@/modules/spa/data";
 import { londonTime } from "@/modules/spa/diary";
 import { dateSchema } from "@/modules/spa/schemas";
@@ -36,12 +37,12 @@ export default async function SpaBookingsPage({
   requireModule(ws, "spa");
   const t = await getTranslations("spa.bookings");
   const ts = await getTranslations("spa");
+  const tf = await getTranslations("spa.diaryForms");
+  const canBook = can(ws, "spa.book");
   const base = `/app/${ws.organisation.slug}/spa`;
   const today = londonToday();
   const date = dateSchema.safeParse(sp.date).success ? String(sp.date) : today;
-  const status = (BOOKING_STATUSES as readonly string[]).includes(String(sp.status))
-    ? String(sp.status)
-    : "";
+  const status = BOOKING_WORDS.find((w) => w === sp.status);
   const source = (SOURCES as readonly string[]).includes(String(sp.source))
     ? String(sp.source)
     : "";
@@ -80,11 +81,11 @@ export default async function SpaBookingsPage({
           <Input name="date" type="date" defaultValue={date} required />
         </Field>
         <Field id="spa-bk-status" label={t("status")}>
-          <Select name="status" defaultValue={status}>
+          <Select name="status" defaultValue={status ?? ""}>
             <option value="">{t("allStatuses")}</option>
-            {BOOKING_STATUSES.map((s) => (
+            {BOOKING_WORDS.map((s) => (
               <option key={s} value={s}>
-                {t(`statuses.${s}`)}
+                {tf(`statuses.${s}`)}
               </option>
             ))}
           </Select>
@@ -125,34 +126,51 @@ export default async function SpaBookingsPage({
           <Alert tone="danger">{ts("loadFailed")}</Alert>
         ) : list.bookings.length ? (
           <ListRows label={t("listTitle")}>
-            {list.bookings.map((b) => (
-              <ListRow
-                key={b.id}
-                href={`${base}/bookings/${b.ref}`}
-                icon={CalendarDays}
-                tone={b.status === "cancelled" || b.status === "no_show" ? "neutral" : "accent"}
-                title={`${b.lines[0] ? londonTime(b.lines[0].starts_at) : ""} · ${b.guest_name ?? t("erasedGuest")} · ${b.ref}`}
-                meta={[
-                  [...new Set(b.lines.map((l) => treatmentName.get(l.treatment_id ?? "") ?? ""))]
-                    .filter(Boolean)
-                    .join(", "),
-                  t("guests", { count: b.party_size }),
-                  t(`sources.${b.source}`),
-                  formatPence(b.total_pence),
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-                status={{
-                  tone:
-                    b.status === "cancelled" || b.status === "no_show"
-                      ? "neutral"
-                      : b.status === "requested"
-                        ? "warning"
-                        : "success",
-                  label: t(`statuses.${b.status}`),
-                }}
-              />
-            ))}
+            {list.bookings.map((b) => {
+              const word = bookingWord(b);
+              const guest = b.guest_name ?? t("erasedGuest");
+              const canConfirm =
+                canBook && b.status === "confirmed" && b.lines.some((l) => l.status === "booked");
+              return (
+                <li key={b.id} className="flex flex-col sm:flex-row sm:items-center">
+                  <div className="min-w-0 flex-1">
+                    <ListRow
+                      href={`${base}/bookings/${b.ref}`}
+                      icon={CalendarDays}
+                      tone={
+                        b.status === "cancelled" || b.status === "no_show" ? "neutral" : "accent"
+                      }
+                      title={`${b.lines[0] ? londonTime(b.lines[0].starts_at) : ""} · ${guest} · ${b.ref}`}
+                      meta={[
+                        [
+                          ...new Set(
+                            b.lines.map((l) => treatmentName.get(l.treatment_id ?? "") ?? ""),
+                          ),
+                        ]
+                          .filter(Boolean)
+                          .join(", "),
+                        t("guests", { count: b.party_size }),
+                        t(`sources.${b.source}`),
+                        formatPence(b.total_pence),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                      status={{ tone: WORD_TONE[word], label: tf(`statuses.${word}`) }}
+                    />
+                  </div>
+                  {canConfirm ? (
+                    <ConfirmButton
+                      orgSlug={ws.organisation.slug}
+                      bookingId={b.id}
+                      confirmed={Boolean(b.confirmed_at)}
+                      name={`${guest}, ${b.ref}`}
+                      size="sm"
+                      className="px-4 pb-3 sm:py-3 sm:pl-0"
+                    />
+                  ) : null}
+                </li>
+              );
+            })}
           </ListRows>
         ) : (
           <EmptyState icon={CalendarDays} title={t("emptyTitle")} body={t("emptyBody")} />

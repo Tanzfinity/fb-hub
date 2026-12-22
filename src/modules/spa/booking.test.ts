@@ -1,12 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
+  appointmentWord,
+  BOOKING_STATUSES,
+  BOOKING_WORDS,
   BookingFormError,
   bookingFormFromData,
+  bookingWord,
   buildBookingPayload,
   contactOutcome,
   isErasedGuest,
   isRoomCharge,
   quarterHourSlots,
+  wordFilter,
   type BookingForm,
 } from "./booking";
 
@@ -219,5 +224,31 @@ describe("quarterHourSlots", () => {
   it("keeps the first free time of a quarter that is only free part way through", () => {
     const out = quarterHourSlots(every5("2026-12-22T10:05:00Z", 3));
     expect(out.map((s) => s.starts_at.slice(11, 16))).toEqual(["10:05", "10:15"]);
+  });
+});
+
+describe("the words staff read", () => {
+  it("says Booked until the guest confirms, then Confirmed, then Checked in", () => {
+    const at = "2026-12-22T09:00:00Z";
+    expect(bookingWord({ status: "confirmed", confirmed_at: null })).toBe("booked");
+    expect(bookingWord({ status: "confirmed", confirmed_at: at })).toBe("confirmed");
+    expect(bookingWord({ status: "checked_in", confirmed_at: at })).toBe("checked_in");
+    expect(bookingWord({ status: "requested", confirmed_at: null })).toBe("requested");
+    expect(bookingWord({ status: "cancelled", confirmed_at: at })).toBe("cancelled");
+    expect(appointmentWord("booked", null)).toBe("booked");
+    expect(appointmentWord("booked", at)).toBe("confirmed");
+    expect(appointmentWord("completed", at)).toBe("completed");
+  });
+
+  it("filters by the same words", () => {
+    for (const status of BOOKING_STATUSES)
+      for (const confirmed_at of [null, "2026-12-22T09:00:00Z"])
+        for (const word of BOOKING_WORDS) {
+          const f = wordFilter(word);
+          const matches =
+            f.status === status &&
+            (f.confirmed === undefined || f.confirmed === (confirmed_at !== null));
+          expect(matches).toBe(bookingWord({ status, confirmed_at }) === word);
+        }
   });
 });

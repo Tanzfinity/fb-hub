@@ -14338,14 +14338,14 @@
         "voucher": "A voucher code is 8 letters and numbers."
       },
       "changed": {
-        "confirmed": "Booking confirmed.",
+        "confirmed": "Booking accepted.",
         "checked_in": "Checked in.",
         "completed": "Marked as completed.",
         "cancelled": "Booking cancelled.",
         "no_show": "Marked as a no-show."
       },
       "to": {
-        "confirmed": "Confirm",
+        "confirmed": "Accept booking",
         "checked_in": "Check in",
         "completed": "Complete",
         "cancelled": "Cancel booking",
@@ -14359,14 +14359,6 @@
       "date": "Day",
       "status": "Status",
       "allStatuses": "All statuses",
-      "statuses": {
-        "requested": "Requested",
-        "confirmed": "Confirmed",
-        "checked_in": "Checked in",
-        "completed": "Completed",
-        "cancelled": "Cancelled",
-        "no_show": "No-show"
-      },
       "source": "Booked by",
       "allSources": "All",
       "sources": {
