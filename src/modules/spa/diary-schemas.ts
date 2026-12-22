@@ -3,6 +3,7 @@
 // check every rule again; this shapes the values and says plainly what is missing.
 import { z } from "zod";
 import { addDays, isoToLondonLocal, londonLocalToIso } from "@/core/time";
+import { PAYMENTS } from "./booking";
 import { dateSchema, timeSchema } from "./schemas";
 
 export const MAX_BLOCK_TARGETS = 30;
@@ -46,6 +47,8 @@ export type DiaryFormProblem = {
     | "guestName"
     | "guests"
     | "stayRef"
+    | "payment"
+    | "stayNeeded"
     | "tooManyGuests";
   /** 1-based row, for a problem with one booking. */
   row?: number;
@@ -117,7 +120,16 @@ export function parseBlockForm(fd: FormData): Parsed<BlockInput> {
   };
 }
 
-export type ManyBooking = { guest_name: string; guests: number; guest_stay_ref: string | null };
+export type Payment = (typeof PAYMENTS)[number];
+export const isPayment = (v: string | undefined): v is Payment =>
+  (PAYMENTS as readonly (string | undefined)[]).includes(v);
+
+export type ManyBooking = {
+  guest_name: string;
+  guests: number;
+  guest_stay_ref: string | null;
+  payment: Payment;
+};
 export type BookManyInput = {
   locationId: string;
   treatmentId: string;
@@ -127,7 +139,7 @@ export type BookManyInput = {
 };
 
 /**
- * Reads the "several bookings" form: one `guestName`, `guests` and `stayRef` per row. Nothing is
+ * Reads the "several bookings" form: one `guestName`, `guests`, `payment` and `stayRef` per row. Nothing is
  * dropped quietly: a row left empty is a problem to fix or remove, never a guest not booked.
  */
 export function parseBookManyForm(fd: FormData): Parsed<BookManyInput> {
@@ -144,6 +156,7 @@ export function parseBookManyForm(fd: FormData): Parsed<BookManyInput> {
   if (!startsAt) return no("noSuchTime");
   const names = texts(fd, "guestName");
   const guests = texts(fd, "guests");
+  const payments = texts(fd, "payment");
   const stays = texts(fd, "stayRef");
   if (names.length < 1 || names.length > MAX_MANY_BOOKINGS) return no("rows");
   const bookings: ManyBooking[] = [];
@@ -152,9 +165,12 @@ export function parseBookManyForm(fd: FormData): Parsed<BookManyInput> {
     const n = Number(guests[i]);
     if (!/^\d{1,2}$/.test(guests[i] ?? "") || n < 1 || n > MAX_GUESTS_EACH)
       return no("guests", i + 1);
+    const payment = payments[i];
+    if (!isPayment(payment)) return no("payment", i + 1);
     const stay = stays[i] ?? "";
     if (stay.length > 20) return no("stayRef", i + 1);
-    bookings.push({ guest_name: name, guests: n, guest_stay_ref: stay || null });
+    if (payment === "room_charge" && !stay) return no("stayNeeded", i + 1);
+    bookings.push({ guest_name: name, guests: n, guest_stay_ref: stay || null, payment });
   }
   if (bookings.reduce((sum, b) => sum + b.guests, 0) > MAX_MANY_GUESTS) return no("tooManyGuests");
   return { ok: true, value: { locationId, treatmentId, roomId, startsAt, bookings } };

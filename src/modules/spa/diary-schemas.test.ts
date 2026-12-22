@@ -36,6 +36,7 @@ const many: Fields = {
   start: "10:00",
   guestName: ["Ada", " Bo "],
   guests: ["2", "1"],
+  payment: ["room_charge", "unpaid"],
   stayRef: ["101", ""],
 };
 const blockKey = (over: Fields) => {
@@ -108,8 +109,8 @@ describe("parseBookManyForm", () => {
         roomId: id(3),
         startsAt: "2026-07-01T09:00:00.000Z",
         bookings: [
-          { guest_name: "Ada", guests: 2, guest_stay_ref: "101" },
-          { guest_name: "Bo", guests: 1, guest_stay_ref: null },
+          { guest_name: "Ada", guests: 2, guest_stay_ref: "101", payment: "room_charge" },
+          { guest_name: "Bo", guests: 1, guest_stay_ref: null, payment: "unpaid" },
         ],
       },
     });
@@ -121,10 +122,26 @@ describe("parseBookManyForm", () => {
     expect(manyProblem({ guests: ["2"] })).toEqual({ key: "guests", row: 2 });
     expect(manyProblem({ stayRef: ["x".repeat(21), ""] })).toEqual({ key: "stayRef", row: 1 });
   });
+  it("takes the three ways to pay and never guesses one", () => {
+    for (const payment of ["unpaid", "desk", "room_charge"])
+      expect(manyProblem({ payment: [payment, "desk"] })).toBe("ok");
+    for (const bad of ["", "card", "voucher"])
+      expect(manyProblem({ payment: ["desk", bad] })).toEqual({ key: "payment", row: 2 });
+    expect(manyProblem({ payment: ["desk"] })).toEqual({ key: "payment", row: 2 });
+  });
+  it("needs the room or stay only for a room charge", () => {
+    const stayRef = ["", " "];
+    expect(manyProblem({ payment: ["desk", "room_charge"], stayRef })).toEqual({
+      key: "stayNeeded",
+      row: 2,
+    });
+    expect(manyProblem({ payment: ["desk", "unpaid"], stayRef })).toBe("ok");
+  });
   it("keeps to 20 bookings and 40 guests", () => {
     const rows = (n: number, guests: string) => ({
       guestName: Array.from({ length: n }, (_, i) => `G${i}`),
       guests: Array.from({ length: n }, () => guests),
+      payment: Array.from({ length: n }, () => "unpaid"),
       stayRef: Array.from({ length: n }, () => ""),
     });
     expect(manyProblem(rows(20, "2"))).toBe("ok");

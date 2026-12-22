@@ -12,7 +12,7 @@ vi.mock("../diary-actions", () => ({
 
 import { BlockForm, UnblockButton } from "./block-form";
 import { ConfirmButton } from "./confirm-button";
-import { ThermalForm, type ThermalFormProps } from "./thermal-form";
+import { RowPayment, ThermalForm, type ThermalFormProps } from "./thermal-form";
 
 const render = (node: React.ReactNode) =>
   renderToStaticMarkup(
@@ -112,6 +112,31 @@ describe("ThermalForm", () => {
     expect(html).toContain("The Grotto (8 places)");
     expect(html).not.toContain("Thermal View Room");
     expect(html).toContain("1 guest so far. The room has 8 places");
+  });
+  it("asks how each booking will be paid, as for a single booking, and starts at not paid", () => {
+    const html = form();
+    const select = html.match(/<select[^>]*name="payment"[^>]*>.*?<\/select>/)?.[0] ?? "";
+    expect(
+      [...select.matchAll(/<option value="([^"]+)"([^>]*)>([^<]+)/g)].map((m) => m.slice(1)),
+    ).toEqual([
+      ["unpaid", ' selected=""', "Not paid yet"],
+      ["desk", "", "Paid at the desk"],
+      ["room_charge", "", "Charge to room"],
+    ]);
+    expect(html).toContain("How the guest will pay");
+    expect(html).toContain("no card is taken here");
+  });
+  it("needs the room or stay when the booking is charged to the room", () => {
+    const row = (payment: "unpaid" | "desk" | "room_charge") =>
+      render(<RowPayment id={(f) => f} payment={payment} stay="" onChange={() => {}} />);
+    const stay = (html: string) => html.match(/<input[^>]*name="stayRef"[^>]*>/)?.[0];
+    expect(stay(row("room_charge"))).toContain("required");
+    expect(row("room_charge")).toContain("Needed to charge the room.");
+    expect(row("room_charge")).not.toContain("optional");
+    for (const other of ["unpaid", "desk"] as const) {
+      expect(stay(row(other))).not.toContain("required");
+      expect(row(other)).toContain("optional");
+    }
   });
   it("says a room takes one guest, and links to set-up only for those who may change it", () => {
     const one = [{ ...rooms[1], capacity: 1 }];

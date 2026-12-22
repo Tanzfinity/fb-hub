@@ -56,6 +56,7 @@ const many = {
   start: "10:00",
   guestName: "Ada",
   guests: "2",
+  payment: "unpaid",
   stayRef: "",
 };
 const move = {
@@ -134,7 +135,7 @@ const ACTIONS = [
         p_treatment: id(2),
         p_room: id(3),
         p_starts_at: "2026-12-22T10:00:00.000Z",
-        p_bookings: [{ guest_name: "Ada", guests: 2, guest_stay_ref: null }],
+        p_bookings: [{ guest_name: "Ada", guests: 2, guest_stay_ref: null, payment: "unpaid" }],
       },
     ],
   },
@@ -257,6 +258,24 @@ describe("details", () => {
       status: "error",
       data: { row: 12 },
     });
+  });
+
+  it("sends a room charge with its room, and names the row that has none", async () => {
+    state.rpc.mockResolvedValue({ data: [], error: null });
+    const charge = { ...many, payment: "room_charge" };
+    expect(await bookManyAction({}, form(charge))).toMatchObject({
+      message: "Booking 1: give the room number or stay reference to charge the room.",
+      data: { row: 1 },
+    });
+    expect(await bookManyAction({}, form({ ...many, payment: "card" }))).toMatchObject({
+      message: "Booking 1: choose how the guest will pay.",
+      data: { row: 1 },
+    });
+    expect(state.rpc).not.toHaveBeenCalled();
+    await bookManyAction({}, form({ ...charge, stayRef: "101" }));
+    expect(state.rpc.mock.calls[0][1].p_bookings).toEqual([
+      { guest_name: "Ada", guests: 2, guest_stay_ref: "101", payment: "room_charge" },
+    ]);
   });
 
   it("does not need spa.book to block, nor spa.block to book", async () => {

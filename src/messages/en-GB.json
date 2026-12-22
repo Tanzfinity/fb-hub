@@ -14123,6 +14123,8 @@
         "guestName": "Booking {row}: give the guest's name (up to 80 characters).",
         "guests": "Booking {row}: give the number of guests, from 1 to 20.",
         "stayRef": "Booking {row}: the room number or stay reference is up to 20 characters.",
+        "payment": "Booking {row}: choose how the guest will pay.",
+        "stayNeeded": "Booking {row}: give the room number or stay reference to charge the room.",
         "tooManyGuests": "Add up to 40 guests at once."
       }
     },

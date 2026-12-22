@@ -13,13 +13,16 @@ import { Field, Input, Select } from "@/components/ui/form-controls";
 import Link from "@/components/ui/link";
 import type { ActionResult } from "@/core/action-result";
 import { cn } from "@/lib/utils";
+import { PAYMENTS } from "../booking";
 import { bookManyAction } from "../diary-actions";
 import {
   guestTotal,
+  isPayment,
   MAX_GUESTS_EACH,
   MAX_MANY_BOOKINGS,
   roomsFor,
   type FormRoom,
+  type Payment,
   type ThermalTreatment,
 } from "../diary-schemas";
 
@@ -44,9 +47,56 @@ export type ThermalFormProps = {
 const refusedRow = (r: ActionResult) =>
   r.status === "error" ? (r.data as { row?: number } | undefined)?.row : undefined;
 
-type Row = { key: number; name: string; guests: string; stay: string };
-const blank = (key: number): Row => ({ key, name: "", guests: "1", stay: "" });
+type Row = { key: number; name: string; guests: string; payment: Payment; stay: string };
+const blank = (key: number): Row => ({ key, name: "", guests: "1", payment: "unpaid", stay: "" });
 const linkClass = "text-accent-text inline-flex min-h-11 items-center font-semibold underline";
+
+/** How one booking is paid, in the booking form's own words; a room charge needs the room or stay. */
+export function RowPayment({
+  id,
+  payment,
+  stay,
+  onChange,
+}: Pick<Row, "payment" | "stay"> & {
+  id: (field: string) => string;
+  onChange: (patch: Partial<Row>) => void;
+}) {
+  const t = useTranslations("spa.diaryForms.thermal");
+  const tp = useTranslations("spa.bookings.panel");
+  const charged = payment === "room_charge";
+  return (
+    <>
+      <Field id={id("payment")} label={tp("paymentLabel")}>
+        <Select
+          name="payment"
+          value={payment}
+          onChange={(e) => isPayment(e.target.value) && onChange({ payment: e.target.value })}
+        >
+          {PAYMENTS.map((p) => (
+            <option key={p} value={p}>
+              {tp(`payments.${p}`)}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <Field
+        id={id("stay")}
+        label={t("stayRef")}
+        hint={charged ? tp("stayRefHint") : undefined}
+        optionalLabel={charged ? undefined : t("optional")}
+      >
+        <Input
+          name="stayRef"
+          required={charged}
+          maxLength={20}
+          autoComplete="off"
+          value={stay}
+          onChange={(e) => onChange({ stay: e.target.value })}
+        />
+      </Field>
+    </>
+  );
+}
 
 export function ThermalForm({
   orgSlug,
@@ -59,6 +109,7 @@ export function ThermalForm({
   onSuccess,
 }: ThermalFormProps) {
   const t = useTranslations("spa.diaryForms.thermal");
+  const tp = useTranslations("spa.bookings.panel");
   const uid = useId();
   const sessions = treatments.filter((tr) => !tr.needsTherapist);
   /** The only room it can be, or the one already chosen when it still fits. */
@@ -251,7 +302,7 @@ export function ThermalForm({
                     {t("checkRow")}
                   </p>
                 ) : null}
-                <div className="grid gap-4 sm:grid-cols-[2fr_1fr_1fr]">
+                <div className="grid gap-4 sm:grid-cols-2">
                   <Field id={id("name")} label={t("guestName")}>
                     <Input
                       name="guestName"
@@ -274,15 +325,12 @@ export function ThermalForm({
                       onChange={(e) => update(r.key, { guests: e.target.value })}
                     />
                   </Field>
-                  <Field id={id("stay")} label={t("stayRef")} optionalLabel={t("optional")}>
-                    <Input
-                      name="stayRef"
-                      maxLength={20}
-                      autoComplete="off"
-                      value={r.stay}
-                      onChange={(e) => update(r.key, { stay: e.target.value })}
-                    />
-                  </Field>
+                  <RowPayment
+                    id={id}
+                    payment={r.payment}
+                    stay={r.stay}
+                    onChange={(patch) => update(r.key, patch)}
+                  />
                 </div>
               </fieldset>
             </li>
@@ -306,7 +354,9 @@ export function ThermalForm({
           ? t(over ? "totalOver" : "totalOf", { guests: total, places: room.capacity })
           : t("total", { guests: total })}
       </p>
-      <p className="text-muted-foreground text-sm">{t("allOrNone")}</p>
+      <p className="text-muted-foreground text-sm">
+        {t("allOrNone")} {tp("paymentHint")}
+      </p>
       <SubmitButton size="md" className="self-start">
         {t("submit", { count: rows.length })}
       </SubmitButton>
