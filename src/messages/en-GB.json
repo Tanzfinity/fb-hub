@@ -13799,7 +13799,7 @@
   },
   "spa": {
     "diaryForms": {
-      "moved": "{count, plural, one {Moved.} other {Moved # guests together.}}",
+      "moved": "{count, plural, =0 {Nothing changed.} one {Moved.} other {Moved # guests together.}}",
       "statuses": {
         "requested": "Requested",
         "booked": "Booked",
@@ -13837,6 +13837,7 @@
         "reasonHint": "For example \"Deep clean\". Everyone who sees the diary can read it: no guest names or health details.",
         "submit": "Block this time",
         "anyway": "Block anyway",
+        "overlap": "{count, plural, one {There is # booking in that time. Move it first, or block anyway.} other {There are # bookings in that time. Move them first, or block anyway.}}",
         "anywayBody": "If you block anyway, the bookings stay in the diary and are flagged as clashes for someone to move.",
         "done": "{count, plural, one {Time blocked.} other {Time blocked in # columns of the diary.}}"
       },
@@ -13846,7 +13847,8 @@
         "question": "Remove the block on {label}? The time can be booked again straight away.",
         "yes": "Yes, remove it",
         "no": "Keep it",
-        "done": "Block removed."
+        "done": "Block removed.",
+        "gone": "That block has already been removed, or it is not yours to change. The diary now shows what is there."
       },
       "thermal": {
         "treatment": "Session",
@@ -13859,6 +13861,7 @@
         "start": "Start",
         "rows": "Bookings to add",
         "rowN": "Booking {n}",
+        "checkRow": "Check this booking: the message above says why.",
         "remove": "Remove",
         "removeN": "Remove booking {n}",
         "guestName": "Guest's name",

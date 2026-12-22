@@ -198,7 +198,12 @@ describe.each(ACTIONS)("$name", ({ needs, run, bad, data, call }) => {
     });
     expect(await run()).toMatchObject({ status: "error", message: messages.actions.generic });
     state.rpc.mockResolvedValue({ data: null, error: { code: "42501", message: "secret" } });
-    expect(await run()).toMatchObject({ status: "error", message: messages.actions.forbidden });
+    // Someone else removed the block first: that is what was wanted, so not an error.
+    expect(await run()).toMatchObject(
+      call[0] === "spa_unblock_time"
+        ? { status: "success", message: messages.spa.diaryForms.unblock.gone }
+        : { status: "error", message: messages.actions.forbidden },
+    );
   });
 });
 
@@ -219,6 +224,25 @@ describe("details", () => {
     expect(state.rpc.mock.calls.map((c) => c[1].p_force)).toEqual([false, true]);
   });
 
+  it("says one booking in the singular", async () => {
+    state.rpc.mockResolvedValue({
+      data: null,
+      error: { code: "P0001", message: OVERLAP.replace("2", "1") },
+    });
+    expect((await blockTimeAction({}, form(block))).message).toBe(
+      "There is 1 booking in that time. Move it first, or block anyway.",
+    );
+  });
+
+  it("takes a move that changed nothing as done", async () => {
+    state.rpc.mockResolvedValue({ data: 0, error: null });
+    expect(await moveGroupAction(move)).toMatchObject({
+      status: "success",
+      message: "Nothing changed.",
+      data: { moved: 0 },
+    });
+  });
+
   it("does not offer Block anyway for any other refusal", async () => {
     state.rpc.mockResolvedValue({ data: null, error: { code: "22023", message: "Too long." } });
     expect((await blockTimeAction({}, form(block))).data).toBeUndefined();
@@ -227,6 +251,15 @@ describe("details", () => {
   it("names the row to put right", async () => {
     expect(await bookManyAction({}, form({ ...many, guestName: " " }))).toMatchObject({
       message: "Booking 1: give the guest's name (up to 80 characters).",
+      data: { row: 1 },
+    });
+    state.rpc.mockResolvedValue({
+      data: null,
+      error: { code: "22023", message: "Booking 12: choose how the guest will pay." },
+    });
+    expect(await bookManyAction({}, form(many))).toMatchObject({
+      status: "error",
+      data: { row: 12 },
     });
   });
 

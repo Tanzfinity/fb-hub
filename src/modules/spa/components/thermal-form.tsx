@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { Field, Input, Select } from "@/components/ui/form-controls";
 import Link from "@/components/ui/link";
+import type { ActionResult } from "@/core/action-result";
 import { cn } from "@/lib/utils";
 import { bookManyAction } from "../diary-actions";
 import {
@@ -38,6 +39,10 @@ export type ThermalFormProps = {
   /** After the bookings are saved, e.g. to close a dialog. */
   onSuccess?: () => void;
 };
+
+/** The row a refusal is about, by its place when it was sent. */
+const refusedRow = (r: ActionResult) =>
+  r.status === "error" ? (r.data as { row?: number } | undefined)?.row : undefined;
 
 type Row = { key: number; name: string; guests: string; stay: string };
 const blank = (key: number): Row => ({ key, name: "", guests: "1", stay: "" });
@@ -75,6 +80,8 @@ export function ThermalForm({
   const [roomId, setRoomId] = useState(() => roomFor(treatmentId, prefill?.roomId ?? ""));
   const [when, setWhen] = useState({ date, start: prefill?.start ?? "" });
   const [rows, setRows] = useState<Row[]>([blank(0)]);
+  /** Key of the row the last save was refused for; cleared when that row changes. */
+  const [wrong, setWrong] = useState<number | null>(null);
   const nextKey = useRef(1);
   /** The row just added: its name field takes the focus. */
   const focusRow = useRef<number | null>(null);
@@ -84,8 +91,17 @@ export function ThermalForm({
     focusRow.current = null;
   }, [rows, uid]);
 
-  const update = (key: number, patch: Partial<Row>) =>
+  const update = (key: number, patch: Partial<Row>) => {
+    if (key === wrong) setWrong(null);
     setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  };
+  const save = async (prev: ActionResult, fd: FormData) => {
+    setWrong(null);
+    const result = await bookManyAction(prev, fd);
+    const n = refusedRow(result);
+    if (n) setWrong(rows[n - 1]?.key ?? null);
+    return result;
+  };
   const add = () => {
     const key = nextKey.current++;
     focusRow.current = key;
@@ -125,7 +141,7 @@ export function ThermalForm({
   const over = Boolean(room && total > room.capacity);
 
   return (
-    <ActionForm action={bookManyAction} onSuccess={saved}>
+    <ActionForm action={save} onSuccess={saved}>
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <input type="hidden" name="locationId" value={locationId} />
       <div className="grid gap-4 sm:grid-cols-2">
@@ -201,8 +217,17 @@ export function ThermalForm({
         {rows.map((r, i) => {
           const id = (field: string) => `${uid}-${field}-${r.key}`;
           return (
-            <li key={r.key} className="border-border bg-surface-muted rounded-2xl border p-4">
-              <fieldset className="flex min-w-0 flex-col gap-3">
+            <li
+              key={r.key}
+              className={cn(
+                "bg-surface-muted rounded-2xl border p-4",
+                r.key === wrong ? "border-danger" : "border-border",
+              )}
+            >
+              <fieldset
+                className="flex min-w-0 flex-col gap-3"
+                aria-describedby={r.key === wrong ? id("wrong") : undefined}
+              >
                 <legend className="sr-only">{t("rowN", { n: i + 1 })}</legend>
                 <div className="flex min-h-11 items-center justify-between gap-3">
                   <p aria-hidden className="text-sm font-semibold">
@@ -221,6 +246,11 @@ export function ThermalForm({
                     </Button>
                   ) : null}
                 </div>
+                {r.key === wrong ? (
+                  <p id={id("wrong")} className="text-danger text-sm font-semibold">
+                    {t("checkRow")}
+                  </p>
+                ) : null}
                 <div className="grid gap-4 sm:grid-cols-[2fr_1fr_1fr]">
                   <Field id={id("name")} label={t("guestName")}>
                     <Input
