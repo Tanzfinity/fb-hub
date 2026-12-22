@@ -17,8 +17,10 @@ import { addCleaningTask, archiveCleaningTask } from "@/modules/food-safety/acti
 import { CleaningSignoff } from "@/modules/food-safety/components/cleaning-signoff";
 import { OfflineSync } from "@/modules/food-safety/components/offline-sync";
 import { PhotoLink } from "@/modules/food-safety/components/photo-link";
+import { SetupNote } from "@/modules/food-safety/components/setup-note";
 import { CLEANING_FREQUENCIES, CLEANING_STATUS_TONE } from "@/modules/food-safety/constants";
 import { loadNames, signPhotos } from "@/modules/food-safety/data";
+import { setupAccess } from "@/modules/food-safety/setup";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("foodSafety");
@@ -59,7 +61,8 @@ export default async function CleaningPage({
 
   const today = londonToday();
   const supabase = await createClient();
-  const [{ data: schedule }, { data: tasks }, { data: sops }] = await Promise.all([
+  const [setup, { data: schedule }, { data: tasks }, { data: sops }] = await Promise.all([
+    setupAccess(ws, current.id),
     supabase.rpc("fs_cleaning_schedule", {
       p_org: ws.organisation.id,
       p_from: addDays(today, -8),
@@ -224,6 +227,7 @@ export default async function CleaningPage({
 
       {canManage ? (
         <>
+          <SetupNote access={setup} />
           <Card>
             <CardHeader>
               <CardTitle>{t("cleaning.scheduleTitle")}</CardTitle>
@@ -256,17 +260,19 @@ export default async function CleaningPage({
                           </Link>
                         ) : null}
                       </span>
-                      <ActionForm action={archiveCleaningTask} className="gap-0">
-                        <input type="hidden" name="orgSlug" value={slug} />
-                        <input type="hidden" name="taskId" value={task.id} />
-                        <SubmitButton
-                          variant="ghost"
-                          size="sm"
-                          aria-label={t("cleaning.archiveNamed", { name: task.title })}
-                        >
-                          {t("cleaning.archive")}
-                        </SubmitButton>
-                      </ActionForm>
+                      {setup.allowed ? (
+                        <ActionForm action={archiveCleaningTask} className="gap-0">
+                          <input type="hidden" name="orgSlug" value={slug} />
+                          <input type="hidden" name="taskId" value={task.id} />
+                          <SubmitButton
+                            variant="ghost"
+                            size="sm"
+                            aria-label={t("cleaning.archiveNamed", { name: task.title })}
+                          >
+                            {t("cleaning.archive")}
+                          </SubmitButton>
+                        </ActionForm>
+                      ) : null}
                     </li>
                   ))}
                 </ul>
@@ -276,73 +282,75 @@ export default async function CleaningPage({
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>{t("cleaning.addHeading")}</CardTitle>
-              <CardDescription>
-                {t("cleaning.addDescription", { property: current.name })}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ActionForm action={addCleaningTask}>
-                <input type="hidden" name="orgSlug" value={slug} />
-                <input type="hidden" name="locationId" value={current.id} />
-                <Field id="clean-title" label={t("cleaning.fields.title")}>
-                  <Input name="title" required minLength={2} maxLength={120} />
-                </Field>
-                <div className="grid gap-4 sm:grid-cols-2">
+          {setup.allowed ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>{t("cleaning.addHeading")}</CardTitle>
+                <CardDescription>
+                  {t("cleaning.addDescription", { property: current.name })}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ActionForm action={addCleaningTask}>
+                  <input type="hidden" name="orgSlug" value={slug} />
+                  <input type="hidden" name="locationId" value={current.id} />
+                  <Field id="clean-title" label={t("cleaning.fields.title")}>
+                    <Input name="title" required minLength={2} maxLength={120} />
+                  </Field>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Field
+                      id="clean-area"
+                      label={t("cleaning.fields.area")}
+                      optionalLabel={t("optional")}
+                    >
+                      <Input name="area" maxLength={80} />
+                    </Field>
+                    <Field id="clean-frequency" label={t("cleaning.fields.frequency")}>
+                      <Select name="frequency" defaultValue="daily">
+                        {CLEANING_FREQUENCIES.map((f) => (
+                          <option key={f} value={f}>
+                            {t(`frequencies.${f}`)}
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
+                  </div>
                   <Field
-                    id="clean-area"
-                    label={t("cleaning.fields.area")}
+                    id="clean-method"
+                    label={t("cleaning.fields.method")}
                     optionalLabel={t("optional")}
                   >
-                    <Input name="area" maxLength={80} />
+                    <Textarea name="method" rows={3} maxLength={1000} />
                   </Field>
-                  <Field id="clean-frequency" label={t("cleaning.fields.frequency")}>
-                    <Select name="frequency" defaultValue="daily">
-                      {CLEANING_FREQUENCIES.map((f) => (
-                        <option key={f} value={f}>
-                          {t(`frequencies.${f}`)}
-                        </option>
-                      ))}
-                    </Select>
-                  </Field>
-                </div>
-                <Field
-                  id="clean-method"
-                  label={t("cleaning.fields.method")}
-                  optionalLabel={t("optional")}
-                >
-                  <Textarea name="method" rows={3} maxLength={1000} />
-                </Field>
-                <Field
-                  id="clean-chemicals"
-                  label={t("cleaning.fields.chemicals")}
-                  hint={t("cleaning.fields.chemicalsHint")}
-                  optionalLabel={t("optional")}
-                >
-                  <Input name="chemicals" maxLength={300} />
-                </Field>
-                {(sops ?? []).length ? (
                   <Field
-                    id="clean-sop"
-                    label={t("cleaning.fields.sop")}
+                    id="clean-chemicals"
+                    label={t("cleaning.fields.chemicals")}
+                    hint={t("cleaning.fields.chemicalsHint")}
                     optionalLabel={t("optional")}
                   >
-                    <Select name="sopId" defaultValue="">
-                      <option value="">{t("cleaning.fields.noSop")}</option>
-                      {(sops ?? []).map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.title}
-                        </option>
-                      ))}
-                    </Select>
+                    <Input name="chemicals" maxLength={300} />
                   </Field>
-                ) : null}
-                <SubmitButton className="self-start">{t("cleaning.add")}</SubmitButton>
-              </ActionForm>
-            </CardContent>
-          </Card>
+                  {(sops ?? []).length ? (
+                    <Field
+                      id="clean-sop"
+                      label={t("cleaning.fields.sop")}
+                      optionalLabel={t("optional")}
+                    >
+                      <Select name="sopId" defaultValue="">
+                        <option value="">{t("cleaning.fields.noSop")}</option>
+                        {(sops ?? []).map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.title}
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
+                  ) : null}
+                  <SubmitButton className="self-start">{t("cleaning.add")}</SubmitButton>
+                </ActionForm>
+              </CardContent>
+            </Card>
+          ) : null}
         </>
       ) : null}
     </div>

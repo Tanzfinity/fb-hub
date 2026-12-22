@@ -6499,6 +6499,14 @@
       "in_progress": "In progress",
       "resolved": "Resolved"
     },
+    "setup": {
+      "kitchenOnly": "The equipment, cleaning schedule and food safety plan here are for the kitchen and the people who run the whole property to change. You can read them and record checks as usual.",
+      "suppliersOnly": "Supplier approval, documents and details are for the kitchen and the people who run the whole property to change. You can read them and record deliveries as usual.",
+      "checkFailed": "We could not check whether you look after food safety set-up here, so the controls are hidden. Reload the page to try again.",
+      "planByKitchen": "No plan yet. The kitchen, or the people who run the whole property, start the plan here.",
+      "refused": "You can't do this. Food safety set-up here is for the kitchen and the people who run the whole property.",
+      "refusedSuppliers": "You can't do this. Supplier approval is for the kitchen and the people who run the whole property."
+    },
     "limits": {
       "label": "Limits",
       "range": "{min} to {max}",
@@ -8576,6 +8584,15 @@
     "approveNote": "Note",
     "approve": "Approve",
     "approveSomeoneElse": "You carried out this audit, so another manager needs to approve it.",
+    "notYours": {
+      "action": "This action comes from another team's audit. The people who run the whole property, or whoever started the audit, can change or cancel it.",
+      "owned": "You can mark this action as done. Changing or cancelling it is for the people who run the whole property, or whoever started the audit.",
+      "run": "This is another team's audit. The people who run the whole property, or whoever started it, can cancel it.",
+      "approve": "The people who run the whole property approve this audit.",
+      "template": "You can read this template and start audits with it. The people who run the whole property, or whoever made it, can change it.",
+      "templateAll": "You can read this template and start audits with it. It is for every property, so only people who work at all of them can change it.",
+      "refused": "You can't do this. Another team's audits and templates are changed only by the people who run the whole property, or by whoever started the audit or made the template."
+    },
     "actionsTitle": "Audit actions",
     "actionsDescription": "Every failed audit point, with who owns it and when it is due.",
     "actionStatuses": {

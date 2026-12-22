@@ -18,6 +18,7 @@ import {
   HaccpPrintButton,
   RecordChangeDialog,
 } from "@/modules/food-safety/components/haccp/plan-actions";
+import { SetupNote } from "@/modules/food-safety/components/setup-note";
 import { CHANGE_KINDS } from "@/modules/food-safety/haccp/change-kinds";
 import { loadNames } from "@/modules/food-safety/data";
 import { newDraft } from "@/modules/food-safety/haccp/actions";
@@ -27,6 +28,7 @@ import {
   loadPlan,
   loadVersionContent,
 } from "@/modules/food-safety/haccp/data";
+import { setupAccess } from "@/modules/food-safety/setup";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("foodSafety");
@@ -52,8 +54,9 @@ export default async function HaccpPlanPage({
   if (!plan) notFound();
   const published = versions.find((v) => v.status === "published") ?? null;
   const draft = versions.find((v) => v.status === "draft") ?? null;
-  // No version published yet: managers go to the draft; others go back to the list.
-  if (!published) redirect(canManage ? `${base}/${plan.id}/edit` : base);
+  const setup = await setupAccess(ws, plan.locationId);
+  // No version published yet: people who may change it go to the draft; others back to the list.
+  if (!published) redirect(setup.allowed ? `${base}/${plan.id}/edit` : base);
 
   const [content, week, month, names] = await Promise.all([
     loadVersionContent(supabase, ws.organisation.id, published.id),
@@ -84,6 +87,9 @@ export default async function HaccpPlanPage({
         <FoodSafetyTabs ws={ws} />
       </div>
       {loadFailed ? <Alert tone="danger">{t("haccp.loadError")}</Alert> : null}
+      <div className="empty:hidden print:hidden">
+        <SetupNote access={setup} />
+      </div>
 
       <Card>
         <CardContent className="flex flex-col gap-3 pt-5">
@@ -113,7 +119,7 @@ export default async function HaccpPlanPage({
           </dl>
           <p className="text-muted-foreground text-sm">{t("haccp.templateNote")}</p>
           <div className="flex flex-wrap gap-3 print:hidden">
-            {canManage ? (
+            {setup.allowed ? (
               <>
                 {draft ? (
                   <Link

@@ -4,7 +4,7 @@ import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/feedback";
+import { Alert, Badge } from "@/components/ui/feedback";
 import { Input, Label, Select, Textarea } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -13,6 +13,7 @@ import { displayName, listPeople } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, formatDateTime, londonToday } from "@/core/time";
+import { canChangeAudit } from "@/modules/audits/access";
 import { manageAction, setActionStatus } from "@/modules/audits/actions";
 import { ACTION_STATUS_TONE } from "@/modules/audits/constants";
 import { ActionDoneForm } from "@/modules/audits/components/action-done-form";
@@ -52,7 +53,7 @@ export default async function AuditActionPage({
       // Only visible to people who can see the audit itself.
       supabase
         .from("au_runs")
-        .select("id, template_id, submitted_at")
+        .select("id, template_id, submitted_at, started_by")
         .eq("id", action.run_id)
         .maybeSingle(),
       supabase.from("locations").select("name").eq("id", action.location_id).maybeSingle(),
@@ -78,7 +79,9 @@ export default async function AuditActionPage({
     ? await supabase.from("au_templates").select("name").eq("id", run.template_id).maybeSingle()
     : { data: null };
 
-  const manager = can(ws, "audits.manage");
+  const manager = canChangeAudit(ws, action.location_id, run?.started_by ?? null);
+  // Holds the permission, but this is another team's audit.
+  const notYours = can(ws, "audits.manage") && !manager;
   const owner = action.assigned_to === ws.user.id;
   const open = action.status === "open";
   const overdue = open && action.due_on < londonToday();
@@ -104,6 +107,10 @@ export default async function AuditActionPage({
         {action.critical ? <Badge tone="danger">{t("critical")}</Badge> : null}
         {overdue ? <Badge tone="danger">{t("overdue")}</Badge> : null}
       </div>
+
+      {notYours ? (
+        <Alert tone="info">{t(open && owner ? "notYours.owned" : "notYours.action")}</Alert>
+      ) : null}
 
       <Card>
         <CardHeader>

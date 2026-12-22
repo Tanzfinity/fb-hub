@@ -2,8 +2,15 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import type { PostgrestError } from "@supabase/supabase-js";
 import type { ActionResult } from "@/core/action-result";
-import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
+import {
+  ActionError,
+  invalidInput,
+  runAction,
+  throwDbError,
+  type Translate,
+} from "@/core/server-action";
 import { can } from "@/core/tenancy";
 import {
   ACTION_STATUSES,
@@ -15,6 +22,12 @@ import {
 } from "./constants";
 
 const NS = "audits";
+
+/** Refused by the database: it is another team's audit or template, so say who can change it. */
+async function auditError(error: PostgrestError, t: Translate): Promise<never> {
+  if (error.code === "42501") throw new ActionError(t("notYours.refused"));
+  return throwDbError(error);
+}
 
 const emptyToNull = (v: unknown) =>
   v === "" || v === undefined || (typeof v === "string" && v.trim() === "") ? null : v;
@@ -64,7 +77,7 @@ export async function saveTemplate(input: { orgSlug: string } & z.input<typeof t
         p_frequency: d.frequency,
         p_questions: d.questions,
       });
-      if (error) await throwDbError(error);
+      if (error) await auditError(error, t);
       destination = `${base}/audits/templates/${data}?saved=1`;
     },
   );
@@ -76,7 +89,7 @@ export async function setTemplateArchived(_: ActionResult, fd: FormData) {
   return runAction(
     fd,
     { namespace: NS, module: "audits", permissions: ["audits.manage"] },
-    async ({ supabase }) => {
+    async ({ supabase, t }) => {
       const parsed = z
         .object({ templateId: z.uuid(), archived: z.enum(["0", "1"]) })
         .safeParse({ templateId: fd.get("templateId"), archived: fd.get("archived") });
@@ -85,7 +98,7 @@ export async function setTemplateArchived(_: ActionResult, fd: FormData) {
         p_template: parsed.data.templateId,
         p_archived: parsed.data.archived === "1",
       });
-      if (error) await throwDbError(error);
+      if (error) await auditError(error, t);
     },
   );
 }
@@ -184,11 +197,11 @@ export async function cancelAudit(_: ActionResult, fd: FormData) {
   const result = await runAction(
     fd,
     { namespace: NS, module: "audits" },
-    async ({ supabase, base }) => {
+    async ({ supabase, t, base }) => {
       const parsed = z.uuid().safeParse(fd.get("runId"));
       if (!parsed.success) return invalidInput();
       const { error } = await supabase.rpc("au_cancel_run", { p_run: parsed.data });
-      if (error) await throwDbError(error);
+      if (error) await auditError(error, t);
       destination = `${base}/audits`;
     },
   );
@@ -200,7 +213,7 @@ export async function approveAudit(_: ActionResult, fd: FormData) {
   return runAction(
     fd,
     { namespace: NS, module: "audits", permissions: ["audits.manage"] },
-    async ({ supabase }) => {
+    async ({ supabase, t }) => {
       const parsed = z
         .object({ runId: z.uuid(), note: optionalText(1000) })
         .safeParse({ runId: fd.get("runId"), note: fd.get("note") });
@@ -209,7 +222,7 @@ export async function approveAudit(_: ActionResult, fd: FormData) {
         p_run: parsed.data.runId,
         p_note: parsed.data.note,
       });
-      if (error) await throwDbError(error);
+      if (error) await auditError(error, t);
     },
   );
 }
@@ -219,7 +232,7 @@ export async function manageAction(_: ActionResult, fd: FormData) {
   return runAction(
     fd,
     { namespace: NS, module: "audits", permissions: ["audits.manage"] },
-    async ({ supabase }) => {
+    async ({ supabase, t }) => {
       const parsed = z
         .object({ actionId: z.uuid(), assignedTo: z.uuid(), dueOn: z.iso.date() })
         .safeParse({
@@ -233,7 +246,7 @@ export async function manageAction(_: ActionResult, fd: FormData) {
         p_assigned_to: parsed.data.assignedTo,
         p_due_on: parsed.data.dueOn,
       });
-      if (error) await throwDbError(error);
+      if (error) await auditError(error, t);
     },
   );
 }
@@ -270,6 +283,6 @@ export async function setActionStatus(_: ActionResult, fd: FormData) {
       p_note: d.note,
       p_photo_path: d.status === "done" ? d.photoPath : null,
     });
-    if (error) await throwDbError(error);
+    if (error) await auditError(error, t);
   });
 }

@@ -22,6 +22,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - Someone who runs only departments sees only the people who work in them in Staff, Skills, search, the rota's two-week and month views and Settings, People. Other people's hidden records are no longer shown as "0 of 6", "Not yet" or "0 h". The restaurant, kitchen and bar pages say whose shifts they count.
 - A page your role doesn't include says so, with a way home, instead of "Something went wrong".
 - Rota managers no longer see, rename or delete another department's saved rota templates, or remove a staff tag worn in other teams. When the rules refuse a deletion, the screen says so instead of "deleted".
+- A department manager can no longer change the kitchen's food-safety equipment, cleaning schedule, HACCP plan or supplier approval, or close, cancel, approve or rewrite another team's audits. That is for the kitchen (food safety), whoever started the audit or made the template, and whole-property people. Everyone still reads and records as before, and the screens say who to ask. Migrations `20261223240010` to `20261223240030`; suite `department_audits_food_safety_test` 23/23 (6/23 before).
 - The maintenance pages and the week plan now say when a list could not load, instead of showing it as empty.
 - Still open: colleagues' sign-in email addresses can be read by anyone in the business (separate plan, `docs/superpowers/plans/2026-12-22-staff-emails-privacy.md`).
 

@@ -22,6 +22,8 @@ import {
 } from "@/modules/food-safety/components/suppliers/supplier-forms";
 import { loadSupplier, signSupplierDocuments } from "@/modules/food-safety/suppliers/data";
 import { supplierAttention } from "@/modules/food-safety/suppliers/rules";
+import { SetupNote } from "@/modules/food-safety/components/setup-note";
+import { setupAccess } from "@/modules/food-safety/setup";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("foodSafety");
@@ -52,7 +54,8 @@ export default async function SupplierPage({
   const data = await loadSupplier(supabase, ws.organisation.id, supplierId);
   if (!data.supplier && !data.error) notFound();
   const { supplier, history, documents, deliveries, locationNames } = data;
-  const [names, links] = await Promise.all([
+  const [setup, names, links] = await Promise.all([
+    setupAccess(ws, null),
     loadNames(supabase, [...history.map((h) => h.set_by), ...documents.map((d) => d.uploaded_by)]),
     // Files are for managers only; the storage policy would refuse anyone else anyway.
     canManage
@@ -84,6 +87,7 @@ export default async function SupplierPage({
         <ArrowLeft className="size-4" aria-hidden />
         {t("suppliers.back")}
       </Link>
+      <SetupNote access={setup} about="suppliers" />
       {data.error ? <Alert tone="danger">{t("suppliers.loadError")}</Alert> : null}
       {supplier?.archived_at ? <Alert tone="info">{t("suppliers.archivedNote")}</Alert> : null}
 
@@ -126,7 +130,7 @@ export default async function SupplierPage({
         </CardContent>
       </Card>
 
-      {canManage && supplier ? (
+      {setup.allowed && supplier ? (
         <Card>
           <CardHeader>
             <CardTitle>{t("suppliers.checks.heading")}</CardTitle>
@@ -238,7 +242,7 @@ export default async function SupplierPage({
                           .join(" · ")}
                       </span>
                     </span>
-                    {canManage ? (
+                    {setup.allowed ? (
                       <RemoveSupplierDocument
                         orgSlug={ws.organisation.slug}
                         documentId={d.id}
@@ -252,7 +256,7 @@ export default async function SupplierPage({
           ) : (
             <EmptyState icon={FileText} title={t("suppliers.documents.none")} />
           )}
-          {canManage && supplier ? (
+          {setup.allowed && supplier ? (
             <div className="flex flex-col gap-3">
               <h3 className="text-base font-bold">{t("suppliers.documents.addHeading")}</h3>
               <SupplierDocumentUpload
@@ -306,7 +310,7 @@ export default async function SupplierPage({
         </CardContent>
       </Card>
 
-      {canManage && supplier ? (
+      {setup.allowed && supplier ? (
         <Card>
           <CardHeader>
             <CardTitle>{t("suppliers.detailsHeading")}</CardTitle>
