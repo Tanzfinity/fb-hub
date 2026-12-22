@@ -3684,6 +3684,7 @@
       "move": "That shift couldn't be moved.",
       "alreadyFilled": "Someone already has this shift.",
       "templateName": "Give the template a name.",
+      "templateShared": "Not deleted. This template has shifts for another department, so only someone who plans the whole property can delete it.",
       "requirement": "Choose at least one day, a time that ends after it starts and a number of people.",
       "alreadyOffered": "You have already offered this shift.",
       "chooseAvailability": "Choose at least one entry.",
@@ -4598,7 +4599,8 @@
       "deleted": "Tag removed.",
       "saved": "Tags saved.",
       "errors": {
-        "duplicate": "There is already a tag with that name."
+        "duplicate": "There is already a tag with that name.",
+        "shared": "Not removed. People in other teams have this tag, so only someone who plans all of them can remove it."
       }
     },
     "calendar": {

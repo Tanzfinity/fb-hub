@@ -1,10 +1,11 @@
 -- Taventra Hub · Department home security fixes (22/12/2026): guards over an empty owner, Action Centre
 -- owner notes, a department's checklists, prep lists and the 86 board, property-wide rota and clocking
--- settings, and the department on a task. Migrations 20261223220000 to 20261223220060.
+-- settings, the department on a task, and saved rota templates and staff tags.
+-- Migrations 20261223220000 to 20261223220060 and 20261223240000.
 -- (Repairs nobody is assigned to: maintenance_test.sql, M13.)
 -- Uses the default role templates. Every check runs; the message lists all that fail.
 -- Nothing depends on the time of day.
--- Self-rolling-back. success → "DEPARTMENT SECURITY FIXES TESTS PASSED (28/28)". Development database only.
+-- Self-rolling-back. success → "DEPARTMENT SECURITY FIXES TESTS PASSED (32/32)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -23,6 +24,7 @@ declare
   a0 uuid; a1 uuid; r0 uuid; s0 uuid; f0 uuid; m0 uuid := gen_random_uuid();
   ev uuid; et0 uuid; et1 uuid; tk_k uuid; tk_i uuid; tk_g uuid; tk_w uuid; tk_r uuid; tk_m uuid;
   c_k uuid; c_u uuid; cv uuid; pi uuid; pl uuid; pt uuid; pt_w uuid; e1 uuid; rv uuid; m_w uuid;
+  p_k uuid; p_b uuid; p_r uuid; g_b uuid; g_r uuid; g_0 uuid;
   today date := (now() at time zone 'Europe/London')::date;
   t0 timestamptz := now() + interval '10 days';
   items constant text := '[{"kind":"check","label":"Check the fridge"}]';
@@ -146,7 +148,20 @@ begin
   values (org, loc, d_kt, 'Weekly, kitchen', ut, 'weekly', now() + interval '1 day') returning id into tk_r;
   insert into public.tasks (organisation_id, location_id, department_id, title, assignee_id) values (org, loc, d_rs, 'Restaurant job', um) returning id into tk_m;
 
-  if num_nulls(org_b, a0, a1, r0, s0, f0, ev, et0, et1, c_k, c_u, cv, pi, pl, pt, pt_w, e1, rv, m_w) > 0 then
+  -- Saved rota templates: the kitchen's, one for both departments, the restaurant's; tags: one worn in
+  -- both departments, one in the restaurant only, one nobody wears.
+  insert into public.rota_templates (organisation_id, location_id, name) values (org, loc, 'Kitchen') returning id into p_k;
+  insert into public.rota_templates (organisation_id, location_id, name) values (org, loc, 'Both') returning id into p_b;
+  insert into public.rota_templates (organisation_id, location_id, name) values (org, loc, 'Restaurant') returning id into p_r;
+  insert into public.rota_template_shifts (organisation_id, template_id, weekday, start_time, end_time, department_id)
+  select org, z.t, 1, '09:00', '17:00', z.d from (values (p_k, d_kt), (p_b, d_kt), (p_b, d_rs), (p_r, d_rs)) z(t, d);
+  insert into public.rota_tags (organisation_id, name) values (org, 'First aider') returning id into g_b;
+  insert into public.rota_tags (organisation_id, name) values (org, 'Barista') returning id into g_r;
+  insert into public.rota_tags (organisation_id, name) values (org, 'Unused') returning id into g_0;
+  insert into public.rota_tag_members (organisation_id, tag_id, membership_id)
+  select org, z.g, m.id from (values (g_b, uq), (g_b, ut), (g_r, ut)) z(g, u) join public.memberships m on m.user_id = z.u and m.organisation_id = org;
+
+  if num_nulls(p_k, p_b, p_r, g_b, g_r, g_0, org_b, a0, a1, r0, s0, f0, ev, et0, et1, c_k, c_u, cv, pi, pl, pt, pt_w, e1, rv, m_w) > 0 then
     raise exception 'DEPARTMENT SECURITY FIXES set-up failed'; end if;
 
   -- Each row: check, person, statement, expected answer ('ok' = works, 'no' = refused or nothing changed).
@@ -260,6 +275,26 @@ begin
     ('R3', 'general manager moves it to the inn', ug, format('with u as (update public.clock_settings set location_id = %L where location_id = %L returning 1) select 1/count(*) from u', loc2, loc), 'no'),
     ('R3', 'kitchen manager still reads them', uk, format('select 1/count(*) from public.clock_settings where location_id = %L', loc), 'ok');
 
+  -- ===== P: saved rota templates and staff tags =====
+  insert into chk select 'P1', p.w, p.u, format('select string_agg(name, '','' order by name) from public.rota_templates where organisation_id = %L', org), p.n
+  from (values ('owner', uo, 'Both,Kitchen,Restaurant'), ('general manager', ug, 'Both,Kitchen,Restaurant'), ('restaurant manager', um, 'Both,Restaurant'), ('kitchen manager', uk, 'Both,Kitchen'),
+    ('housekeeping manager', uh, ''), ('inn manager', u2, ''), ('waiter', ut, ''), ('other business', uz, '')) p(w, u, n);
+  insert into chk select 'P2', p.w || ': ' || w.n, p.u, format(w.sql, p.t), p.n
+  from (values ('owner, kitchen', uo, p_k, 'ok'), ('general manager, both', ug, p_b, 'ok'), ('kitchen manager, kitchen', uk, p_k, 'ok'), ('restaurant manager, restaurant', um, p_r, 'ok'),
+      ('restaurant manager, kitchen', um, p_k, 'no'), ('restaurant manager, both', um, p_b, 'no'), ('kitchen manager, both', uk, p_b, 'no'), ('housekeeping manager, kitchen', uh, p_k, 'no'),
+      ('inn manager, kitchen', u2, p_k, 'no'), ('waiter, restaurant', ut, p_r, 'no'), ('other business', uz, p_k, 'no')) p(w, u, t, n),
+    (values ('delete', 'with u as (delete from public.rota_templates where id = %L returning 1) select 1/count(*) from u'),
+      ('rename', 'with u as (update public.rota_templates set name = ''X'' where id = %L returning 1) select 1/count(*) from u')) w(n, sql);
+  -- Saving a week still works: the new template is seen by its maker before it has shifts
+  insert into chk select 'P3', p.w, p.u, format('insert into public.rota_templates (organisation_id, location_id, name) values (%L, %L, ''Mine'')', org, loc), p.n
+  from (values ('restaurant manager', um, 'ok'), ('owner', uo, 'ok'), ('inn manager', u2, 'no'), ('waiter', ut, 'no')) p(w, u, n);
+  insert into chk select 'P4', p.w || ': ' || w.n, p.u, format(w.sql, p.g), p.n
+  from (values ('owner, both', uo, g_b, 'ok'), ('general manager, both', ug, g_b, 'ok'), ('restaurant manager, both', um, g_b, 'no'), ('kitchen manager, both', uk, g_b, 'no'),
+      ('restaurant manager, own team', um, g_r, 'ok'), ('kitchen manager, restaurant', uk, g_r, 'no'), ('inn manager, restaurant', u2, g_r, 'no'), ('restaurant manager, unused', um, g_0, 'ok'),
+      ('waiter', ut, g_r, 'no'), ('other business', uz, g_0, 'no')) p(w, u, g, n),
+    (values ('delete', 'with u as (delete from public.rota_tags where id = %L returning 1) select 1/count(*) from u'),
+      ('recolour', 'with u as (update public.rota_tags set colour = ''teal'' where id = %L returning 1) select 1/count(*) from u')) w(n, sql);
+
   -- ===== T: the department on a task =====
   insert into chk select 'T1', p.w || ', for themselves', p.u, format('insert into public.tasks (organisation_id, location_id, department_id, title, assignee_id) values (%L, %L, %L, ''Mine'', %L)', org, loc, p.d, p.u), p.n
   from (values ('waiter, kitchen', ut, d_kt, 'no'), ('waiter, restaurant', ut, d_rs, 'ok'), ('waiter, no department', ut, null, 'ok'), ('restaurant manager, kitchen', um, d_kt, 'no'),
@@ -282,12 +317,13 @@ begin
   insert into chk select 'S1', p.f, null, '', p.n, (case when to_regprocedure(p.f) is null then 'missing'
       else concat_ws('/', has_function_privilege('anon', to_regprocedure(p.f), 'execute'), has_function_privilege('authenticated', to_regprocedure(p.f), 'execute')) end)
   from (values ('private.action_item_states_of(uuid)', 'f/t'), ('private.action_item_state_put(uuid,text,uuid,text,text,uuid,uuid,timestamptz,text)', 'f/t'),
-    ('private.fnb_holds(uuid,uuid,text)', 'f/f'), ('private.rls_eighty_six_locations()', 'f/t'), ('public.my_kitchen_board_locations(uuid)', 'f/t')) p(f, n);
+    ('private.fnb_holds(uuid,uuid,text)', 'f/f'), ('private.rls_eighty_six_locations()', 'f/t'), ('public.my_kitchen_board_locations(uuid)', 'f/t'),
+    ('private.rls_rota_templates(boolean)', 'f/t'), ('private.rls_rota_tags_to_change()', 'f/t')) p(f, n);
 
   if exists (select 1 from chk where got is distinct from want) then
     select array_agg(c.id || ' ' || c.who || ' → ' || coalesce(c.got, 'null') || ' (wanted ' || c.want || ')' order by c.id, c.who) into fails from chk c where c.got is distinct from c.want;
     raise exception E'DEPARTMENT SECURITY FIXES TESTS FAILED: %', array_to_string(fails, E'\n  ');
   end if;
   select count(distinct id) into npass from chk;
-  raise exception 'DEPARTMENT SECURITY FIXES TESTS PASSED (%/28)', npass;
+  raise exception 'DEPARTMENT SECURITY FIXES TESTS PASSED (%/32)', npass;
 end $t$;
