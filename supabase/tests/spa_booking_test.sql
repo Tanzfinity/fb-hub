@@ -605,8 +605,8 @@ begin
   set local role authenticated;
   select count(*) into n from public.spa_vouchers;
   reset role;
-  -- all-properties vouchers: anyone with spa.book in the business (spec §7); the property voucher follows the spa department
-  if n <> 2 then raise exception 'SPA BOOKING TEST FAILED: V1 kitchen sees % vouchers', n; end if;
+  -- (22/12/2026) every voucher follows the spa department, all-properties ones too: spa.book alone is not enough
+  if n <> 0 then raise exception 'SPA BOOKING TEST FAILED: V1 kitchen sees % vouchers', n; end if;
   npass := npass + 1;
 
   -- V2 A £50 voucher on a £60 booking: balance 0, payment mixed

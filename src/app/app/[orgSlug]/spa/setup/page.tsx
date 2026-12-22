@@ -27,6 +27,11 @@ import {
   OpeningHoursForm,
   RoomCapacityForm,
 } from "@/modules/spa/components/booking-setup-forms";
+import {
+  DepartmentLinkHelp,
+  DepartmentLinkNotice,
+} from "@/modules/spa/components/department-link-notice";
+import { departmentLinkState } from "@/modules/spa/department-link";
 import { loadBookingSetup, loadSetupLists } from "@/modules/spa/data";
 import type { ConsultQuestion } from "@/modules/spa/schemas";
 
@@ -104,6 +109,14 @@ export default async function SpaSetupPage({ params }: PageProps<"/app/[orgSlug]
       {setup.failed || booking.failed || departments.error ? (
         <Alert tone="danger">{ts("loadFailed")}</Alert>
       ) : null}
+      {setup.failed || departments.error ? null : (
+        <DepartmentLinkNotice
+          state={departmentLinkState(
+            s?.department_id,
+            depts.map((d) => d.id),
+          )}
+        />
+      )}
 
       <Card>
         <CardHeader>
@@ -118,6 +131,7 @@ export default async function SpaSetupPage({ params }: PageProps<"/app/[orgSlug]
             departmentId={s?.department_id ?? null}
             idleMinutes={s?.consult_idle_minutes ?? 10}
           />
+          <DepartmentLinkHelp />
         </CardContent>
       </Card>
 
