@@ -31,7 +31,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 **Action Centre speed:** two helper functions are planned once per call; about a quarter faster on a new connection and about half the time on a warm one for a department manager (local harness).
 
-## Records nobody owns: managers only (22/12/2026; not on the live database, waiting for approval)
+## Records nobody owns: managers only (22/12/2026; on the live database)
 
 - The same fault as the repairs one below, in six more database functions. Any member of the same business could call them to close an audit action, or tick an event task, that nobody was assigned to. Once the account of the person who made it had been deleted, they could also cancel an audit or a stocktake, withdraw an event menu, or add a note to a refusal. Other businesses were always refused.
 - Database: migration `20261222160010_records_without_an_owner`. Suite: `records_without_owner_test` 8/8 (6 of the 8 checks fail without the migration).
