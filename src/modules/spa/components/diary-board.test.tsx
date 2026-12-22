@@ -138,6 +138,10 @@ describe("DiaryBoard", () => {
     expect(html).not.toContain("Not assigned");
   });
 
+  it("keeps its fixed names and times inside the box, never over the phone's bottom bar", () => {
+    expect(render()).toMatch(/<div class="[^"]*\bisolate\b[^"]*" role="region"/);
+  });
+
   it("says when a shared room is full", () => {
     const html = render({
       rooms: [{ id: "th", name: "Thermal suite", kind: "thermal", capacity: 2 }],

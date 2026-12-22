@@ -353,7 +353,7 @@ export function DiaryBoard({
         ref={boxRef}
         className={cn(
           // Scroll padding keeps a booking reached by keyboard clear of the fixed names and times.
-          "border-border bg-surface max-w-full scroll-pt-12 scroll-pl-16 overflow-auto rounded-2xl border",
+          "border-border bg-surface isolate max-w-full scroll-pt-12 scroll-pl-16 overflow-auto rounded-2xl border",
           variant === "panel" ? "max-h-[60svh] md:max-h-[min(45rem,80svh)]" : "max-h-[80svh]",
         )}
         role="region"
@@ -571,7 +571,7 @@ export function DiaryBoard({
             ref={ghostRef}
             hidden
             aria-hidden
-            className="border-primary bg-surface text-foreground data-[allowed=false]:border-danger data-[allowed=false]:bg-danger-tint data-[allowed=false]:text-danger pointer-events-none absolute top-0 left-0 z-10 overflow-hidden rounded-lg border-2 border-dashed px-2 py-1 text-xs font-semibold shadow-lg"
+            className="border-primary bg-surface text-foreground data-[allowed=false]:border-danger data-[allowed=false]:bg-danger-tint data-[allowed=false]:text-danger pointer-events-none absolute top-0 left-0 z-10 overflow-hidden rounded-sm border-2 border-dashed px-2 py-1 text-xs font-semibold shadow-lg"
           />
         </div>
       </div>
@@ -814,10 +814,10 @@ function Block({
   const height = Math.max(CARD_MIN, bottom - top);
   const className = cn(
     BLOCK_CLASS,
-    "flex h-full w-full items-start overflow-hidden rounded-lg border-2 p-0.5 text-left text-xs leading-4",
+    "flex h-full w-full items-start overflow-hidden rounded-sm border-2 p-0.5 text-left text-xs leading-4",
   );
   const body = (
-    <span className="bg-ink text-ink-foreground max-h-full overflow-hidden rounded px-1.5 break-words">
+    <span className="bg-ink text-ink-foreground max-h-full overflow-hidden rounded-md px-1.5 break-words">
       <span className="font-semibold">{t("blocked")}</span>{" "}
       <span className="tabular-nums">{t("blockedTime", times)}</span>
       {block.reason ? ` · ${block.reason}` : null}
@@ -873,7 +873,11 @@ function Places({
       style={{ top, height, width: `${STRIP_REM - 0.25}rem` }}
     >
       <span className="sr-only">{t("placesPeriod", { from, to, used, of })}</span>
-      <span aria-hidden className={height < 18 ? "hidden" : "block"}>
+      {/* Whole lines only: a short time says "3 of 8" without half of the next word. */}
+      <span
+        aria-hidden
+        className={height < 18 ? "hidden" : cn("block", height < 34 && "h-4 overflow-hidden")}
+      >
         {full && height >= 50 ? <span className="block">{t("full")}</span> : null}
         {t("placesUsed", { used, of })}
       </span>
@@ -948,7 +952,7 @@ function Card({
   ];
   return (
     <li
-      className="group absolute px-0.5 data-dragging:opacity-50"
+      className="group pointer-events-auto absolute px-0.5 data-dragging:opacity-50"
       style={{
         top: box.top,
         height: box.height,
@@ -961,7 +965,7 @@ function Card({
       {ready > bottom ? (
         <span
           aria-hidden
-          className={cn(TURNOVER_CLASS, "absolute inset-x-0.5 rounded-b-lg border")}
+          className={cn(TURNOVER_CLASS, "absolute inset-x-0.5 rounded-b-sm border")}
           style={{ top: box.height, height: ready - bottom }}
         />
       ) : null}
@@ -971,7 +975,7 @@ function Card({
         data-booking={a.id}
         data-tone={tone}
         className={cn(
-          "relative flex h-full flex-col overflow-hidden rounded-lg border-2 px-2 text-xs leading-[15px] [-webkit-touch-callout:none] focus-visible:outline-offset-[-3px]",
+          "relative flex h-full flex-col overflow-hidden rounded-sm border-2 px-2 text-xs leading-[15px] [-webkit-touch-callout:none] focus-visible:outline-offset-[-3px]",
           TONE_CLASS[tone],
           lines === 1 ? "justify-center" : "py-1",
           card.clash && "border-danger",

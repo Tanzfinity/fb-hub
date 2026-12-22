@@ -119,19 +119,23 @@ export function useDiaryDrag({
       ghost.dataset.allowed = String(allowed);
       if (ghost.textContent !== text) ghost.textContent = text;
     };
-    /** Scrolls the diary, never the page, while the pointer is near one of its edges. */
+    /**
+     * Scrolls the diary, never the page, while the pointer is near one of its edges and has moved
+     * towards it: a booking picked up beside an edge stays under the finger.
+     */
     const scroll = () => {
       const box = boxRef.current;
-      if (!dragging.current || !box) return;
+      const p = pending.current;
+      if (!dragging.current || !box || !p) return;
       const v = view();
-      const push = (p: number, low: number, high: number) =>
-        p < low + EDGE
-          ? -Math.min(1, (low + EDGE - p) / EDGE)
-          : p > high - EDGE
-            ? Math.min(1, (p - high + EDGE) / EDGE)
+      const push = (now: number, start: number, low: number, high: number) =>
+        now < low + EDGE && now < start - 8
+          ? -Math.min(1, (low + EDGE - now) / EDGE)
+          : now > high - EDGE && now > start + 8
+            ? Math.min(1, (now - high + EDGE) / EDGE)
             : 0;
-      const dx = Math.round(push(at.x, v.left, v.right) * 14);
-      const dy = Math.round(push(at.y, v.top, v.bottom) * 14);
+      const dx = Math.round(push(at.x, p.x, v.left, v.right) * 14);
+      const dy = Math.round(push(at.y, p.y, v.top, v.bottom) * 14);
       if (dx || dy) {
         const before = [box.scrollLeft, box.scrollTop];
         box.scrollLeft += dx;
