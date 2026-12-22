@@ -27,6 +27,7 @@ type ItemDraft = {
 export type TemplateBuilderInitial = {
   templateId: string | null;
   locationId: string | null;
+  departmentId: string | null;
   name: string;
   description: string;
   category: (typeof CHECKLIST_CATEGORIES)[number];
@@ -34,6 +35,14 @@ export type TemplateBuilderInitial = {
   weekdays: number[];
   dueTime: string | null;
   items: Omit<ItemDraft, "key">[];
+};
+
+export type TemplateDepartment = {
+  id: string;
+  name: string;
+  /** Null for a department that covers every property. */
+  location_id: string | null;
+  archived_at: string | null;
 };
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7];
@@ -44,11 +53,13 @@ export function TemplateBuilder({
   orgSlug,
   initial,
   locations,
+  departments,
   versionNote,
 }: {
   orgSlug: string;
   initial: TemplateBuilderInitial;
   locations: { id: string; name: string }[];
+  departments: TemplateDepartment[];
   versionNote?: string;
 }) {
   const t = useTranslations("checklists.builder");
@@ -61,6 +72,15 @@ export function TemplateBuilder({
   const [weekdays, setWeekdays] = useState<number[]>(initial.weekdays);
   const [dueTime, setDueTime] = useState(initial.dueTime ?? "");
   const [locationId, setLocationId] = useState(initial.locationId ?? "");
+  // A checklist for every property can only use a department that covers every property. A choice
+  // that does not fit the property (any more) becomes "No department".
+  const departmentChoices = departments.filter(
+    (d) => !d.location_id || d.location_id === locationId,
+  );
+  const [chosenDepartment, setDepartmentId] = useState(initial.departmentId ?? "");
+  const departmentId = departmentChoices.some((d) => d.id === chosenDepartment)
+    ? chosenDepartment
+    : "";
   const [items, setItems] = useState<ItemDraft[]>(
     initial.items.length
       ? initial.items.map((i) => ({ ...i, key: newKey() }))
@@ -106,6 +126,7 @@ export function TemplateBuilder({
   const payload = JSON.stringify({
     templateId: initial.templateId,
     locationId: locationId || null,
+    departmentId: departmentId || null,
     name,
     description,
     category,
@@ -177,6 +198,21 @@ export function TemplateBuilder({
               {locations.map((l) => (
                 <option key={l.id} value={l.id}>
                   {l.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field
+            id="tpl-department"
+            label={t("department")}
+            optionalLabel={tc("optional")}
+            hint={t("departmentHint")}
+          >
+            <Select value={departmentId} onChange={(e) => setDepartmentId(e.target.value)}>
+              <option value="">{t("noDepartment")}</option>
+              {departmentChoices.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.archived_at ? t("departmentArchived", { name: d.name }) : d.name}
                 </option>
               ))}
             </Select>

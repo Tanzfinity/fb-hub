@@ -898,7 +898,7 @@ export type Database = {
       }>;
       // ---- Phase 3 (rows typed exactly; inserts/updates are partial — the database validates) ----
       checklist_templates: Tbl<{
-        id: string; organisation_id: string; location_id: string | null; name: string;
+        id: string; organisation_id: string; location_id: string | null; department_id: string | null; name: string;
         description: string | null; category: string; frequency: string; weekdays: number[];
         due_time: string | null; current_version_id: string | null; archived_at: string | null;
         created_by: string | null; created_at: string; updated_at: string;
@@ -3010,6 +3010,7 @@ export type Database = {
           p_organisation_id: string; p_template_id: string | null; p_location_id: string | null;
           p_name: string; p_description: string | null; p_category: string; p_frequency: string;
           p_weekdays: number[]; p_due_time: string | null; p_items: Json;
+          p_department_id?: string | null;
         };
         Returns: string;
       };
