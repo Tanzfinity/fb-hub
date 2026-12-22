@@ -125,3 +125,23 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+/* Closing band on wide screens: the message on the left, the two buttons on the right. */
+@media (min-width: 1024px) {
+  .closing {
+    text-align: left;
+  }
+  .closingGrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 48px;
+    align-items: center;
+  }
+  .closingBody {
+    margin-inline: 0;
+  }
+  .closingButtons {
+    margin-top: 0;
+    justify-content: flex-end;
+  }
+}

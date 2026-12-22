@@ -22,6 +22,7 @@ import {
   updateMemberPositions,
   updateMemberRole,
 } from "../../actions";
+import { DepartmentPicker } from "../department-picker";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("settings.nav");
@@ -70,7 +71,7 @@ export default async function MemberPage({
       .order("name"),
     supabase
       .from("employee_assignments")
-      .select("id, location_id, department_id, job_position_id")
+      .select("id, location_id, department_id, job_position_id, is_main_department")
       .eq("membership_id", member.id),
     supabase
       .from("departments")
@@ -86,10 +87,10 @@ export default async function MemberPage({
 
   const currentRole = roles.find((r) => r.id === member.role_id);
   const canEditRole = currentRole?.assignable ?? false;
-  // One value per property: "" (not there), "all" (whole property) or a department.
-  const assigned = new Map(
-    (assignments ?? []).map((a) => [a.location_id, a.department_id ?? "all"] as const),
-  );
+  // Per property: not there (no rows), the whole property (a row without a department),
+  // or one or more departments.
+  const rowsAt = (locationId: string) =>
+    (assignments ?? []).filter((a) => a.location_id === locationId);
   const locationName = new Map((locations ?? []).map((l) => [l.id, l.name] as const));
   const departmentName = new Map((departments ?? []).map((d) => [d.id, d.name] as const));
   // One position per property they work at (only properties that are not archived).
@@ -172,33 +173,40 @@ export default async function MemberPage({
                 <p className="text-muted-foreground text-sm">{t("noLocationsYet")}</p>
               ) : (
                 <div className="grid gap-4">
-                  {(locations ?? []).map((l) => (
-                    <Field key={l.id} id={`assign-${l.id}`} label={l.name}>
-                      <Select
-                        name={`assign_${l.id}`}
-                        defaultValue={assigned.get(l.id) ?? ""}
-                        disabled={!canEditRole}
+                  {(locations ?? []).map((l) => {
+                    const here = rowsAt(l.id);
+                    const mine = here.flatMap((a) => (a.department_id ? [a.department_id] : []));
+                    return (
+                      <fieldset
+                        key={l.id}
+                        className="border-border flex flex-col gap-1 rounded-md border p-3"
                       >
-                        <option value="">{t("notAssigned")}</option>
-                        <option value="all">{t("wholeProperty")}</option>
-                        {(departments ?? [])
-                          .filter(
-                            (d) =>
-                              d.location_id === l.id &&
-                              // An archived department only while they're still in it,
-                              // so saving doesn't quietly remove it.
-                              (!d.archived_at || assigned.get(l.id) === d.id),
-                          )
-                          .map((d) => (
-                            <option key={d.id} value={d.id}>
-                              {d.archived_at
-                                ? t("onlyDepartmentArchived", { name: d.name })
-                                : t("onlyDepartment", { name: d.name })}
-                            </option>
-                          ))}
-                      </Select>
-                    </Field>
-                  ))}
+                        <legend className="px-1 text-sm font-semibold">{l.name}</legend>
+                        <input type="hidden" name={`assign_${l.id}`} value="1" />
+                        <DepartmentPicker
+                          idPrefix={`assign-${l.id}`}
+                          wholeName={`whole_${l.id}`}
+                          deptName={`dept_${l.id}`}
+                          primaryName={`primary_${l.id}`}
+                          departments={(departments ?? [])
+                            .filter(
+                              (d) =>
+                                d.location_id === l.id &&
+                                // An archived department only while they're still in it,
+                                // so saving doesn't quietly remove it.
+                                (!d.archived_at || mine.includes(d.id)),
+                            )
+                            .map((d) => ({ id: d.id, name: d.name, archived: !!d.archived_at }))}
+                          initialWhole={here.some((a) => a.department_id === null)}
+                          initialDepartments={mine}
+                          initialPrimary={
+                            here.find((a) => a.is_main_department)?.department_id ?? null
+                          }
+                          disabled={!canEditRole}
+                        />
+                      </fieldset>
+                    );
+                  })}
                   <p className="text-muted-foreground text-sm">{t("departmentHint")}</p>
                 </div>
               )}

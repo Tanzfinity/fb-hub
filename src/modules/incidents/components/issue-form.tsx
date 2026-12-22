@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import {
   Camera,
   CircleHelp,
+  ConciergeBell,
   HeartPulse,
   Loader2,
   Package,
@@ -34,6 +35,7 @@ const KIND_ICONS: Record<IncidentKind, LucideIcon> = {
   maintenance: Wrench,
   accident: HeartPulse,
   guest: UserRound,
+  guest_request: ConciergeBell,
   stock: Package,
   food_safety: Thermometer,
   security: ShieldAlert,
@@ -146,7 +148,15 @@ export function IssueForm({
           minLength={3}
           maxLength={120}
           placeholder={t("form.titlePlaceholder")}
+          aria-describedby={
+            kind === "guest" || kind === "guest_request" ? "issue-guest-hint" : undefined
+          }
         />
+        {kind === "guest" || kind === "guest_request" ? (
+          <p id="issue-guest-hint" className="text-muted-foreground text-sm">
+            {t("guest.noNamesHint")}
+          </p>
+        ) : null}
       </div>
 
       <div className="flex flex-col gap-2">

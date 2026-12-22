@@ -340,6 +340,7 @@ describe("KeyPrioritiesCard", () => {
     const rows = [...html.matchAll(/<li[^>]*data-priority[^>]*>/g)].map((m) => m[0]);
     expect(rows.slice(0, 2).every((r) => !r.includes("max-md:hidden"))).toBe(true);
     expect(rows[2]).toContain("max-md:hidden");
+    expect(rows[2]).toMatch(/max-md:hidden before:bg-primary/);
     expect(html).toMatch(/<span class="md:hidden">Needs you<\/span>/);
   });
 
@@ -799,6 +800,19 @@ describe("DashboardHeader", () => {
     expect(withIt).toContain('href="/app/x/settings#dashboard"');
     const without = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], [])) }));
     expect(without).not.toContain("settings#dashboard");
+  });
+
+  it("puts Change background and the dashboard settings above the hero, not inside it", async () => {
+    const html = renderToStaticMarkup(await DashboardHeader({ ctx: ctx(ws([], ["org.manage"])) }));
+    const controls = html.slice(
+      html.indexOf("data-overview-controls"),
+      html.indexOf("data-overview-hero"),
+    );
+    expect(controls).toContain("data-background-picker");
+    expect(controls).toContain('href="/app/x/settings#dashboard"');
+    const hero = html.slice(html.indexOf("data-overview-hero"));
+    expect(hero).not.toContain("data-background-picker");
+    expect(hero).not.toContain("settings#dashboard");
   });
 
   it("leaves the count to the Needs you now card: no count sentence under the greeting", async () => {

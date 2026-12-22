@@ -6,7 +6,7 @@
   padding-block: 56px;
 }
 .text {
-  max-width: 560px;
+  max-width: 640px;
 }
 .badge {
   display: inline-block;
@@ -660,52 +660,70 @@
 }
 
 /* Access section */
-.accessBox {
+.sheet {
   display: grid;
-  gap: 32px;
-  padding: 24px 16px;
-  border-radius: 24px;
-  background: linear-gradient(180deg, var(--lp-mist) 0%, #ffffff 100%);
+  overflow: hidden;
+  border: 1px solid var(--lp-line);
+  border-radius: 28px;
+  background: #ffffff;
+  box-shadow: var(--lp-shadow-card);
 }
-.accessText {
-  text-align: center;
+.sheetText {
+  padding: 36px 20px;
+  background: linear-gradient(160deg, var(--lp-sky) 0%, var(--lp-mist) 100%);
 }
-.accessTitle {
-  margin: 0;
-  color: var(--lp-navy);
-  font-size: 1.75rem;
-  font-weight: 800;
+.sheetLead {
+  margin: 14px 0 0;
+  max-width: 60ch;
+  color: var(--lp-muted);
+  font-size: 1.0625rem;
+  line-height: 1.6;
 }
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+.results {
   margin: 24px 0 0;
   padding: 0;
   list-style: none;
 }
-.tile {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 88px;
-  padding: 12px;
-  border-radius: 12px;
+.result {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding-block: 18px;
+  border-top: 1px solid rgb(31 107 184 / 0.18);
+}
+.resultLabel {
+  color: var(--lp-navy);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.resultChip {
+  padding: 7px 12px;
+  border-radius: 10px;
   background: #ffffff;
-  box-shadow: var(--lp-shadow-card);
-  color: var(--lp-blue);
+  box-shadow: var(--lp-shadow-chip);
+  color: var(--lp-cta);
   font-size: 0.875rem;
   font-weight: 700;
-  line-height: 1.35;
+  white-space: nowrap;
+}
+.sheetForm {
+  min-width: 0;
+  padding-block: 16px;
+  color: var(--foreground);
+}
+/* The form fills its half of the sheet, so its own card (or loading box) has no edge here. */
+.sheetForm > div > * {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 @media (min-width: 640px) {
   .aiCards,
   .checkCards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .tiles {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 @media (min-width: 900px) {
@@ -738,10 +756,30 @@
     grid-template-columns: 1fr 1.6fr;
     gap: 48px;
   }
-  .accessBox {
-    grid-template-columns: 1.1fr 1fr;
+  .sheet {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    border-radius: 36px;
+  }
+  .sheetText {
+    display: flex;
+    flex-direction: column;
+    padding: 56px 48px;
+  }
+  .results {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    margin-top: 32px;
+  }
+  .result {
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 20px;
     align-items: center;
-    padding: 40px;
+  }
+  .sheetForm {
+    align-self: center;
+    padding: 24px;
   }
 }
 

@@ -17,7 +17,8 @@ const PX_PER_MINUTE = 1.2;
  * The day view: one column per therapist or room, bookings placed by their London start time.
  * Imported bookings have a dashed edge; clashes are red; cancelled and no-show are faded.
  * Every booking is a link with its time, guest and treatment in words, so the colours are
- * never the only cue.
+ * never the only cue. Turnover (the room being made ready) shows as a hatched block after a
+ * live booking and is said in words inside the booking's link.
  */
 export async function DiaryDay({
   base,
@@ -28,6 +29,8 @@ export async function DiaryDay({
   treatmentName,
   dayStart,
   dayEnd,
+  turnover,
+  bookHref,
 }: {
   base: string;
   appointments: DiaryAppointment[];
@@ -37,6 +40,10 @@ export async function DiaryDay({
   treatmentName: Map<string, string>;
   dayStart: string;
   dayEnd: string;
+  /** Turnover minutes after each treatment (its own or the spa default). */
+  turnover?: Map<string, number>;
+  /** Link that opens the booking panel for a column's therapist or room. */
+  bookHref?: (columnId: string) => string;
 }) {
   const t = await getTranslations("spa.diary");
   const cols = diaryColumns(appointments, by, { therapists, rooms });
@@ -75,21 +82,42 @@ export async function DiaryDay({
             className="border-border w-44 shrink-0 border-r last:border-r-0"
             aria-label={col.name ?? t("unassigned")}
           >
-            <h3 className="border-border flex h-10 items-center truncate border-b px-2 text-sm font-semibold">
-              {col.name ?? t("unassigned")}
-            </h3>
+            <div className="border-border flex h-10 items-center justify-between gap-1 border-b px-2">
+              <h3 className="truncate text-sm font-semibold">{col.name ?? t("unassigned")}</h3>
+              {bookHref && col.id ? (
+                <Link
+                  href={bookHref(col.id)}
+                  className="text-accent-text inline-flex h-10 shrink-0 items-center px-1 text-xs font-semibold"
+                  aria-label={t("bookWith", { name: col.name ?? "" })}
+                >
+                  {t("book")}
+                </Link>
+              ) : null}
+            </div>
             <ol className="relative" style={{ height }}>
               {col.appointments.map((a) => {
                 const top = slotTop(londonTime(a.starts_at), dayStart, PX_PER_MINUTE);
                 const h = Math.max(28, lengthMinutes(a) * PX_PER_MINUTE);
                 const faded = a.status === "cancelled" || a.status === "no_show";
                 const compact = chipIsCompact(lengthMinutes(a), PX_PER_MINUTE);
+                const turn = !faded && a.treatment_id ? (turnover?.get(a.treatment_id) ?? 0) : 0;
+                const endTop = slotTop(londonTime(a.ends_at), dayStart, PX_PER_MINUTE);
                 return (
                   <li
                     key={a.id}
                     className="absolute inset-x-1"
                     style={{ top, height: Math.min(h, Math.max(28, height - top)) }}
                   >
+                    {turn > 0 && endTop > top && endTop < height ? (
+                      <span
+                        aria-hidden
+                        className="absolute inset-x-0 rounded-b-lg border border-dashed border-[var(--area)] bg-[repeating-linear-gradient(135deg,var(--area)_0_2px,transparent_2px_8px)] opacity-60"
+                        style={{
+                          top: endTop - top,
+                          height: Math.min(turn * PX_PER_MINUTE, height - endTop),
+                        }}
+                      />
+                    ) : null}
                     <Link
                       href={`${base}/appointments/${a.id}`}
                       className={cn(
@@ -129,6 +157,9 @@ export async function DiaryDay({
                           {t(`statusShort.${a.status}`)}
                         </span>
                       ) : null}
+                      {turn > 0 ? (
+                        <span className="sr-only">{t("turnoverAfter", { minutes: turn })}</span>
+                      ) : null}
                     </Link>
                   </li>
                 );
@@ -151,6 +182,10 @@ export async function DiaryKey() {
     {
       cls: "border-[var(--area)] border-solid bg-[var(--area-soft)] opacity-60",
       label: t("keyCancelled"),
+    },
+    {
+      cls: "border-[var(--area)] border-dashed bg-[repeating-linear-gradient(135deg,var(--area)_0_2px,transparent_2px_8px)] opacity-60",
+      label: t("keyTurnover"),
     },
   ];
   return (

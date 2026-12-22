@@ -11,7 +11,7 @@ import { ChecksBand } from "./checks-band";
 import { DEPARTMENTS, DepartmentRow } from "./department-row";
 import { MarketingSection } from "./marketing";
 import { Platform } from "./platform";
-import { TalkBand } from "./talk-band";
+import { AccessSection, TalkBand } from "./talk-band";
 import { VenueBand } from "./venue-band";
 
 const m = messages.landing;
@@ -57,11 +57,8 @@ describe("platform", () => {
     expect(platform.match(/data-module=/g)).toHaveLength(15);
     const t = text(platform);
     expect(t).toMatch(/Manager Assistant .*Early access/);
-    for (const name of [
-      "Marketing and guest feedback",
-      "Spa and leisure",
-      "Finance and commercial",
-    ]) {
+    expect(t).toMatch(/Spa and leisure .*Available now/);
+    for (const name of ["Marketing and guest feedback", "Finance and commercial"]) {
       expect(t).toMatch(new RegExp(`${name} .*On our roadmap`));
     }
   });
@@ -111,5 +108,18 @@ describe("checks band", () => {
     const html = renderToStaticMarkup(<ChecksBand copy={m.checks} />);
     expect(text(html)).toContain(m.checks.disclaimer);
     expect(html).toContain('href="/help"');
+  });
+});
+
+describe("see Taventra in action", () => {
+  const html = renderToStaticMarkup(<AccessSection copy={m.access} form={<p>form</p>} />);
+
+  it("shows each of the six things with its result, beside the form", () => {
+    expect(html).toContain('id="request"');
+    expect(m.access.tiles).toHaveLength(6);
+    for (const tile of m.access.tiles) {
+      expect(text(html)).toContain(`${tile.label} ${tile.result}`);
+    }
+    expect(html).toContain("<p>form</p>");
   });
 });

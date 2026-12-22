@@ -12,6 +12,7 @@ import {
   INCIDENT_STATUSES,
   isOwnPhotoPath,
 } from "./constants";
+import { recoverySchema } from "./guest/schema";
 
 const NS = "incidents";
 
@@ -119,6 +120,9 @@ export async function updateIssue(_: ActionResult, fd: FormData) {
       .eq("id", d.issueId)
       .eq("organisation_id", ws.organisation.id)
       .select("id");
+    if (error?.code === "23514" && error.message === "guest_recovery_required") {
+      throw new ActionError(t("guest.needsRecovery"));
+    }
     if (error) await throwDbError(error);
     if (!data?.length) return invalidInput();
     return { message: d.status === "resolved" ? t("resolvedNotice") : t("updated") };
@@ -143,6 +147,42 @@ export async function takeIssue(_: ActionResult, fd: FormData) {
       if (error) await throwDbError(error);
       if (!data?.length) return invalidInput();
       return { message: t("taken") };
+    },
+  );
+}
+
+/** "Putting it right": how a guest complaint or request was put right, and what it cost (managers). */
+export async function saveGuestRecovery(_: ActionResult, fd: FormData) {
+  return runAction(
+    fd,
+    { namespace: NS, module: "incidents", permissions: ["incidents.manage"] },
+    async ({ supabase, t }) => {
+      const parsed = recoverySchema.safeParse({
+        issueId: fd.get("issueId"),
+        area: fd.get("area"),
+        cause: fd.get("cause"),
+        recovery: fd.getAll("recovery"),
+        cost: fd.get("cost") ?? "",
+        outcome: fd.get("outcome"),
+      });
+      if (!parsed.success) {
+        if (parsed.error.issues.some((i) => i.path[0] === "cost")) {
+          throw new ActionError(t("guest.costInvalid"));
+        }
+        return invalidInput();
+      }
+      const d = parsed.data;
+      const { error } = await supabase.rpc("guest_recovery_save", {
+        p_incident: d.issueId,
+        p_area: d.area,
+        p_cause: d.cause,
+        p_recovery: d.recovery,
+        p_cost_pence: d.cost,
+        p_outcome: d.outcome,
+      });
+      if (error?.code === "22023") throw new ActionError(t("guest.notGuest"));
+      if (error) await throwDbError(error);
+      return { message: t("guest.saved") };
     },
   );
 }

@@ -29,7 +29,8 @@ describe("landing page copy", () => {
     expect(status("Manager Assistant")).toBe("early");
     expect(status("Marketing and guest feedback")).toBe("road");
     expect(status("Finance and commercial")).toBe("road");
-    expect(status("Spa and leisure")).toBe("road");
+    // Spa & Wellness v0 is live (roadmap, 16/12/2026).
+    expect(status("Spa and leisure")).toBe("live");
     expect(landing.ai.chip).toBe("Early access");
     expect(landing.marketing.chip).toBe("On our roadmap");
   });
@@ -52,6 +53,11 @@ describe("landing page copy", () => {
       "Clock-in tablet",
       "Hotel system link",
     ]);
+  });
+
+  it("has no long function list (owner, 22/12/2026)", () => {
+    expect(landing).not.toHaveProperty("functions");
+    expect(landing.header.featureLinks).not.toHaveProperty("functions");
   });
 
   it("has no note under the slideshow", () => {

@@ -81,6 +81,19 @@ export default async function RolesPage({ params }: PageProps<"/app/[orgSlug]/se
         </Card>
       ) : null}
 
+      {can(workspace, "people.view") ? (
+        <Link
+          href={`${base}/positions`}
+          className="glass-button flex min-h-11 items-center gap-3 rounded-(--radius-button) px-4 py-3"
+        >
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="font-medium">{t("positionsLink")}</span>
+            <span className="text-muted-foreground text-sm">{t("positionsLinkDescription")}</span>
+          </span>
+          <ChevronRight className="text-muted-foreground size-4" aria-hidden />
+        </Link>
+      ) : null}
+
       <Card>
         <CardHeader>
           <CardTitle>{t("listTitle")}</CardTitle>

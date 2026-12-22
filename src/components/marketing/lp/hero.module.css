@@ -89,3 +89,40 @@
     text-align: left;
   }
 }
+
+/* Full width (21/12/2026): centred on phones and tablets; on wide screens the text sits on the
+   left and a photo with two app cards fills the right. */
+.grid {
+  display: grid;
+  gap: 48px;
+  align-items: center;
+}
+.text {
+  text-align: center;
+}
+.text .body {
+  margin-inline: auto;
+}
+.visual {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .grid {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 64px;
+  }
+  .text {
+    text-align: left;
+  }
+  .text .title,
+  .text .body {
+    margin-inline: 0;
+  }
+  .text .buttons,
+  .text .points {
+    justify-content: flex-start;
+  }
+  .visual {
+    display: block;
+  }
+}

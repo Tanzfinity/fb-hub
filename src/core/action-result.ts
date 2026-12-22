@@ -8,6 +8,8 @@ export type ActionResult = {
   value?: string;
   /** Structured result for client components (e.g. the rota board's review). */
   data?: unknown;
+  /** The failure may pass (timeout, lost connection): offline queues keep the record. */
+  retry?: boolean;
   /** Timestamp so repeated identical messages re-render. */
   at?: number;
 };

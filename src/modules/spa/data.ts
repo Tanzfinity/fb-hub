@@ -4,6 +4,7 @@ import type { Workspace } from "@/core/tenancy";
 import { addDays, londonLocalToIso } from "@/core/time";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import type { Database } from "@/lib/supabase/database.types";
+import { contactOutcome } from "./booking";
 import type { DiaryAppointment } from "./diary";
 import type { ConsultQuestion } from "./schemas";
 
@@ -148,15 +149,21 @@ export async function loadAppointments(
   });
 }
 
-/** One appointment with its history, consent record and the latest consent form. */
+/**
+ * One appointment with its history, consent record and the latest consent form. `"failed"` when it
+ * could not be read, null when there is none. The consultation status is `"unknown"` when it or the
+ * treatment could not be read: never "not needed", which would tell staff to skip the health check.
+ * `failed` names the other reads that failed, so the page never shows them as empty or switched off.
+ */
 export async function loadAppointment(ws: Workspace, supabase: Supabase, id: string) {
   const org = ws.organisation.id;
-  const { data: appt } = await supabase
+  const { data: appt, error } = await supabase
     .from("spa_appointments")
     .select("*")
     .eq("organisation_id", org)
     .eq("id", id)
     .maybeSingle();
+  if (error) return "failed" as const;
   if (!appt) return null;
   const a = appt as SpaAppointment;
   const [events, consents, consentForm, consultForm, status, treatment, room, settings] =
@@ -209,6 +216,9 @@ export async function loadAppointment(ws: Workspace, supabase: Supabase, id: str
         .eq("location_id", a.location_id)
         .maybeSingle(),
     ]);
+  // The appointment names its treatment, so one that does not come back is a failed read too.
+  const treatmentFailed = Boolean(a.treatment_id) && !treatment.data;
+  const statusFailed = treatmentFailed || Boolean(status.error) || !status.data;
   const actorIds = [
     ...(events.data ?? []).map((e) => e.actor_id),
     ...(consents.data ?? []).map((c) => c.recorded_by),
@@ -223,9 +233,17 @@ export async function loadAppointment(ws: Workspace, supabase: Supabase, id: str
     consents: consents.data ?? [],
     consentForm: consentForm.data ?? null,
     questions: ((consultForm.data?.questions ?? []) as ConsultQuestion[]) ?? [],
-    consultStatus: (status.data ?? "not_needed") as
-      "not_needed" | "not_started" | "entered" | "decided",
+    consultStatus: (statusFailed ? "unknown" : status.data) as
+      "not_needed" | "not_started" | "entered" | "decided" | "unknown",
     treatment: treatment.data ?? null,
+    treatmentFailed,
+    failed: {
+      consents: Boolean(consents.error),
+      history: Boolean(events.error),
+      settings: Boolean(settings.error),
+      consentForm: Boolean(consentForm.error),
+      questions: Boolean(consultForm.error),
+    },
     room: room.data ?? null,
     therapistName,
     consultEnabled: Boolean(settings.data?.consult_enabled),
@@ -258,4 +276,349 @@ export async function loadBookingConnection(ws: Workspace, supabase: Supabase, l
     .limit(1)
     .maybeSingle();
   return data ?? null;
+}
+
+export type SpaHours = T<"spa_opening_hours">;
+export type SpaClosure = T<"spa_closures">;
+export type SpaEquipment = T<"spa_equipment">;
+export type SpaPackage = T<"spa_packages"> & { items: string[] };
+
+/** Booking set-up at a property: opening hours, closures from today, equipment, treatment
+ *  equipment links and packages with their treatments in order. */
+export async function loadBookingSetup(
+  ws: Workspace,
+  supabase: Supabase,
+  locationId: string,
+  today: string,
+) {
+  const org = ws.organisation.id;
+  const [hours, closures, equipment, links, packages, items] = await Promise.all([
+    supabase
+      .from("spa_opening_hours")
+      .select("*")
+      .eq("organisation_id", org)
+      .eq("location_id", locationId)
+      .order("weekday")
+      .order("opens"),
+    supabase
+      .from("spa_closures")
+      .select("*")
+      .eq("organisation_id", org)
+      .eq("location_id", locationId)
+      .gte("on_date", today)
+      .order("on_date")
+      .limit(200),
+    supabase
+      .from("spa_equipment")
+      .select("*")
+      .eq("organisation_id", org)
+      .eq("location_id", locationId)
+      .order("name")
+      .order("id"),
+    supabase.from("spa_treatment_equipment").select("*").eq("organisation_id", org),
+    supabase
+      .from("spa_packages")
+      .select("*")
+      .eq("organisation_id", org)
+      .eq("location_id", locationId)
+      .order("name")
+      .order("id"),
+    supabase
+      .from("spa_package_items")
+      .select("*")
+      .eq("organisation_id", org)
+      .order("package_id")
+      .order("sort"),
+  ]);
+  const byPackage = new Map<string, string[]>();
+  for (const i of (items.data ?? []) as T<"spa_package_items">[]) {
+    byPackage.set(i.package_id, [...(byPackage.get(i.package_id) ?? []), i.treatment_id]);
+  }
+  return {
+    failed: Boolean(
+      hours.error ||
+      closures.error ||
+      equipment.error ||
+      links.error ||
+      packages.error ||
+      items.error,
+    ),
+    hours: (hours.data ?? []) as SpaHours[],
+    closures: (closures.data ?? []) as SpaClosure[],
+    equipment: (equipment.data ?? []) as SpaEquipment[],
+    links: (links.data ?? []) as T<"spa_treatment_equipment">[],
+    packages: ((packages.data ?? []) as T<"spa_packages">[]).map((p) => ({
+      ...p,
+      items: byPackage.get(p.id) ?? [],
+    })) as SpaPackage[],
+  };
+}
+
+// Bookings (spa booking Phase 1) ---------------------------------------------------------------
+
+/** Guest contact columns: not readable directly; spa.book gets them through the contact functions. */
+type ContactColumns = "guest_email" | "guest_phone" | "notes";
+export type SpaBookingContact = Pick<T<"spa_bookings">, ContactColumns>;
+export type SpaBooking = Omit<T<"spa_bookings">, ContactColumns | "cancel_token_hash">;
+export type SpaVoucher = T<"spa_vouchers">;
+export type SpaWaitlistEntry = Omit<T<"spa_waitlist">, ContactColumns>;
+export type SpaWaitlistContact = Pick<T<"spa_waitlist">, "id" | ContactColumns>;
+
+/** Every spa_bookings column signed-in users may select (no contact details, no cancel token). */
+const BOOKING_COLUMNS =
+  "id, organisation_id, location_id, department_id, ref, status, source, guest_name, guest_stay_ref, party_size, package_id, payment, total_pence, vat_pence, voucher_id, posted_to_room_at, created_by, created_at, updated_at, balance_method";
+/** Every spa_waitlist column signed-in users may select (no contact details). */
+const WAITLIST_COLUMNS =
+  "id, organisation_id, location_id, department_id, on_date, treatment_id, package_id, earliest, latest, guest_name, status, created_by, created_at, updated_at";
+
+export type BookingLine = Pick<
+  SpaAppointment,
+  | "id"
+  | "starts_at"
+  | "ends_at"
+  | "status"
+  | "treatment_id"
+  | "therapist_id"
+  | "room_id"
+  | "guest_label"
+  | "price_pence"
+  | "booking_id"
+>;
+
+/** Booking list columns: no email or phone (those show on the booking page only). */
+const BOOKING_LIST_COLUMNS =
+  "id, ref, status, source, guest_name, party_size, package_id, payment, total_pence, created_at";
+const LINE_COLUMNS =
+  "id, starts_at, ends_at, status, treatment_id, therapist_id, room_id, guest_label, price_pence, booking_id";
+
+export type BookingListItem = Pick<
+  SpaBooking,
+  | "id"
+  | "ref"
+  | "status"
+  | "source"
+  | "guest_name"
+  | "party_size"
+  | "package_id"
+  | "payment"
+  | "total_pence"
+  | "created_at"
+> & { lines: BookingLine[] };
+
+/**
+ * Bookings with an appointment on one London day at a property, earliest first, with their
+ * lines that day. `failed` is set when any read failed, so the page never says "no bookings"
+ * for a load error.
+ */
+export async function loadBookingsForDay(
+  ws: Workspace,
+  supabase: Supabase,
+  locationId: string,
+  day: string,
+  filter: { status?: string; source?: string },
+) {
+  const window = londonWindow(day, 1);
+  const lines = await fetchAll<BookingLine>(
+    (from, to) =>
+      supabase
+        .from("spa_appointments")
+        .select(LINE_COLUMNS)
+        .eq("organisation_id", ws.organisation.id)
+        .eq("location_id", locationId)
+        .gte("starts_at", window.start)
+        .lt("starts_at", window.end)
+        .order("starts_at")
+        .order("id")
+        .range(from, to) as unknown as PromiseLike<{ data: BookingLine[] | null; error: null }>,
+  );
+  const ids = [...new Set((lines.data ?? []).map((l) => l.booking_id).filter(Boolean))];
+  let bookings: BookingListItem[] = [];
+  let failed = Boolean(lines.error);
+  for (let i = 0; i < ids.length && !failed; i += 200) {
+    let q = supabase
+      .from("spa_bookings")
+      .select(BOOKING_LIST_COLUMNS)
+      .eq("organisation_id", ws.organisation.id)
+      .in("id", ids.slice(i, i + 200));
+    if (filter.status) q = q.eq("status", filter.status as SpaBooking["status"]);
+    if (filter.source) q = q.eq("source", filter.source as SpaBooking["source"]);
+    const { data, error } = await q;
+    if (error) failed = true;
+    bookings = bookings.concat(
+      ((data ?? []) as Omit<BookingListItem, "lines">[]).map((b) => ({ ...b, lines: [] })),
+    );
+  }
+  const byId = new Map(bookings.map((b) => [b.id, b]));
+  for (const l of lines.data ?? []) byId.get(l.booking_id)?.lines.push(l);
+  bookings.sort(
+    (a, b) =>
+      (a.lines[0]?.starts_at ?? "").localeCompare(b.lines[0]?.starts_at ?? "") ||
+      a.ref.localeCompare(b.ref),
+  );
+  return { failed, bookings };
+}
+
+/**
+ * One booking by its reference, with all its lines, its package and its voucher. The guest's
+ * email, phone and notes come only when `withContact` (spa.book) is set, through
+ * `spa_booking_contact`, which checks spa.book where the booking is.
+ */
+export async function loadBooking(
+  ws: Workspace,
+  supabase: Supabase,
+  ref: string,
+  withContact: boolean,
+) {
+  const org = ws.organisation.id;
+  const { data: b, error } = await supabase
+    .from("spa_bookings")
+    .select(BOOKING_COLUMNS)
+    .eq("organisation_id", org)
+    .eq("ref", ref)
+    .maybeSingle();
+  if (error) return "failed" as const;
+  if (!b) return null;
+  const booking = b as unknown as SpaBooking;
+  const [lines, pkg, voucher, redemptions, contact] = await Promise.all([
+    supabase
+      .from("spa_appointments")
+      .select(LINE_COLUMNS)
+      .eq("organisation_id", org)
+      .eq("booking_id", booking.id)
+      .order("starts_at")
+      .order("id"),
+    booking.package_id
+      ? supabase.from("spa_packages").select("id, name").eq("id", booking.package_id).maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+    booking.voucher_id
+      ? supabase
+          .from("spa_vouchers")
+          .select("id, code, kind, balance_pence, expires_on, status")
+          .eq("id", booking.voucher_id)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+    supabase
+      .from("spa_voucher_redemptions")
+      .select("id, amount_pence, reason, created_at")
+      .eq("organisation_id", org)
+      .eq("booking_id", booking.id)
+      .order("created_at")
+      .order("id"),
+    withContact
+      ? supabase.rpc("spa_booking_contact", { p_org: org, p_booking: booking.id })
+      : Promise.resolve({ data: null, error: null }),
+  ]);
+  // spa.book in another department: the contact call is refused (42501); show none, not an error.
+  const guestContact = contactOutcome(
+    contact as { data: unknown; error: { code?: string } | null },
+  );
+  return {
+    failed: Boolean(
+      lines.error || pkg.error || voucher.error || redemptions.error || guestContact.failed,
+    ),
+    booking,
+    contact: guestContact.contact as SpaBookingContact | null,
+    lines: (lines.data ?? []) as BookingLine[],
+    packageName: (pkg.data as { name: string } | null)?.name ?? null,
+    voucher: voucher.data as Pick<
+      SpaVoucher,
+      "id" | "code" | "kind" | "balance_pence" | "expires_on" | "status"
+    > | null,
+    redemptions: (redemptions.data ?? []) as Pick<
+      T<"spa_voucher_redemptions">,
+      "id" | "amount_pence" | "reason" | "created_at"
+    >[],
+  };
+}
+
+/** The reference of an appointment's booking (for the link on the appointment page). */
+export async function loadBookingRef(ws: Workspace, supabase: Supabase, bookingId: string | null) {
+  if (!bookingId) return null;
+  const { data } = await supabase
+    .from("spa_bookings")
+    .select("ref")
+    .eq("organisation_id", ws.organisation.id)
+    .eq("id", bookingId)
+    .maybeSingle();
+  return (data as { ref: string } | null)?.ref ?? null;
+}
+
+/**
+ * Waitlist entries at a property from a day on (open and offered first), up to 200. Contact
+ * details (email, phone, notes) come only when `withContact` (spa.book) is set, through
+ * `spa_waitlist_contact`, keyed by entry id.
+ */
+export async function loadWaitlist(
+  ws: Workspace,
+  supabase: Supabase,
+  locationId: string,
+  from: string,
+  includeClosed: boolean,
+  withContact: boolean,
+) {
+  let q = supabase
+    .from("spa_waitlist")
+    .select(WAITLIST_COLUMNS)
+    .eq("organisation_id", ws.organisation.id)
+    .eq("location_id", locationId)
+    .gte("on_date", from);
+  if (!includeClosed) q = q.in("status", ["open", "offered"]);
+  const { data, error } = await q.order("on_date").order("earliest").order("id").limit(200);
+  const entries = (data ?? []) as unknown as SpaWaitlistEntry[];
+  const contacts = new Map<string, SpaWaitlistContact>();
+  let contactFailed = false;
+  if (withContact && entries.length) {
+    const res = await supabase.rpc("spa_waitlist_contact", {
+      p_org: ws.organisation.id,
+      p_ids: entries.map((e) => e.id),
+    });
+    contactFailed = Boolean(res.error);
+    for (const c of (res.data ?? []) as SpaWaitlistContact[]) contacts.set(c.id, c);
+  }
+  return { failed: Boolean(error) || contactFailed, entries, contacts };
+}
+
+/** Vouchers for this property and for all properties, newest first, up to 200. */
+export async function loadVouchers(ws: Workspace, supabase: Supabase, locationId: string) {
+  const { data, error } = await supabase
+    .from("spa_vouchers")
+    .select("*")
+    .eq("organisation_id", ws.organisation.id)
+    .or(`location_id.eq.${locationId},location_id.is.null`)
+    .order("issued_at", { ascending: false })
+    .order("id")
+    .limit(200);
+  return { failed: Boolean(error), vouchers: (data ?? []) as SpaVoucher[] };
+}
+
+/** Packages at a property with their treatments in order (for the booking panel). */
+export async function loadPackages(ws: Workspace, supabase: Supabase, locationId: string) {
+  const org = ws.organisation.id;
+  const [packages, items] = await Promise.all([
+    supabase
+      .from("spa_packages")
+      .select("*")
+      .eq("organisation_id", org)
+      .eq("location_id", locationId)
+      .is("archived_at", null)
+      .order("name")
+      .order("id"),
+    supabase
+      .from("spa_package_items")
+      .select("*")
+      .eq("organisation_id", org)
+      .order("package_id")
+      .order("sort"),
+  ]);
+  const byPackage = new Map<string, string[]>();
+  for (const i of (items.data ?? []) as T<"spa_package_items">[]) {
+    byPackage.set(i.package_id, [...(byPackage.get(i.package_id) ?? []), i.treatment_id]);
+  }
+  return {
+    failed: Boolean(packages.error || items.error),
+    packages: ((packages.data ?? []) as T<"spa_packages">[]).map((p) => ({
+      ...p,
+      items: byPackage.get(p.id) ?? [],
+    })) as SpaPackage[],
+  };
 }

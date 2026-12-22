@@ -93,7 +93,7 @@ export function AuditRunner({
 
   const send = useCallback(async (entry: AuditOutboxEntry) => {
     const result = await recordAnswer(entry);
-    return { ok: result.status === "success", error: result.message };
+    return { ok: result.status === "success", error: result.message, retry: result.retry };
   }, []);
 
   const flush = useCallback(async () => {

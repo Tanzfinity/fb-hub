@@ -14,6 +14,7 @@ import { Header } from "@/components/marketing/lp/header";
 import { Hero } from "@/components/marketing/lp/hero";
 import lp from "@/components/marketing/lp/lp.module.css";
 import { MarketingSection } from "@/components/marketing/lp/marketing";
+import { PhoneBand } from "@/components/marketing/lp/phone-band";
 import { Platform } from "@/components/marketing/lp/platform";
 import { Reveal } from "@/components/marketing/lp/reveal";
 import { Slideshow } from "@/components/marketing/lp/slideshow";
@@ -60,6 +61,7 @@ const COPY_KEYS: (keyof LandingCopy)[] = [
   "departments",
   "platform",
   "more",
+  "phone",
   "ai",
   "access",
   "marketing",
@@ -88,7 +90,7 @@ export default async function HomePage() {
     <div className={lp.page}>
       <Header copy={copy.header} />
       <main id="main" className="flex-1">
-        <Hero copy={copy.hero} />
+        <Hero copy={copy.hero} cards={[copy.cards.opening, copy.cards.waiting2] as AppCardData[]} />
 
         <section id="features" aria-labelledby="features-title" className={lp.skyBand}>
           <div className={lp.wrap}>
@@ -111,7 +113,7 @@ export default async function HomePage() {
         </section>
 
         <div className={cn(lp.whiteBand, lp.section)}>
-          <div className={cn(lp.wrap, lp.centre)} data-reveal>
+          <div className={cn(lp.wrap, lp.intro)} data-reveal>
             <h2 className={lp.title}>{copy.departments.title}</h2>
             <p className={lp.lead}>{copy.departments.body}</p>
           </div>
@@ -122,6 +124,8 @@ export default async function HomePage() {
         <div className={cn(lp.skyBand, lp.section)}>
           <Platform copy={copy} />
         </div>
+
+        <PhoneBand copy={copy.phone} />
 
         <div className={cn(lp.whiteBand, lp.section)}>
           <DepartmentRow dept={bar} reverse={false} copy={copy} />

@@ -79,12 +79,14 @@ export function Closing({
 }) {
   return (
     <section aria-labelledby="closing-title" className={styles.closing}>
-      <div className={lp.wrap}>
-        <h2 id="closing-title" className={styles.closingTitle}>
-          <span className={styles.closingAccent}>{copy.a}</span>
-          {copy.b}
-        </h2>
-        <p className={styles.closingBody}>{copy.body}</p>
+      <div className={cn(lp.wrap, styles.closingGrid)}>
+        <div>
+          <h2 id="closing-title" className={styles.closingTitle}>
+            <span className={styles.closingAccent}>{copy.a}</span>
+            {copy.b}
+          </h2>
+          <p className={styles.closingBody}>{copy.body}</p>
+        </div>
         <div className={styles.closingButtons}>
           <Link href="/request-access" className={cn(lp.btn, styles.closingPrimary)}>
             {copy.request}

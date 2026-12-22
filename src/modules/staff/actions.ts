@@ -193,6 +193,100 @@ export async function deleteCertificate(_: ActionResult, fd: FormData) {
   });
 }
 
+// Courses and qualifications set for a person (records only, no course content) -------------
+
+const assignedQualificationSchema = z.object({
+  membershipId: z.uuid(),
+  /** May be left empty when a qualification type is chosen: the type's name is used. */
+  name: text(120),
+  provider: text(120),
+  dueOn: optionalDate,
+  notes: text(1000),
+  qualificationTypeId: z.union([z.uuid(), z.literal("")]).default(""),
+});
+
+/** Adds a course or qualification the person must do (staff managers only; RLS checks scope). */
+export async function addAssignedQualification(_: ActionResult, fd: FormData) {
+  return runAction(fd, MANAGE, async ({ ws, supabase, t }) => {
+    const parsed = assignedQualificationSchema.safeParse(Object.fromEntries(fd));
+    if (!parsed.success) throw new ActionError(t("errors.assignedQualification"));
+    const d = parsed.data;
+    let name = d.name;
+    if (!name && d.qualificationTypeId) {
+      const { data: type, error } = await supabase
+        .from("qualification_types")
+        .select("name")
+        .eq("id", d.qualificationTypeId)
+        .eq("organisation_id", ws.organisation.id)
+        .maybeSingle();
+      if (error) await throwDbError(error);
+      name = type?.name ?? "";
+    }
+    if (name.length < 2) throw new ActionError(t("errors.assignedQualification"));
+    const { error } = await supabase.from("assigned_qualifications").insert({
+      organisation_id: ws.organisation.id,
+      membership_id: d.membershipId,
+      name,
+      provider: d.provider || null,
+      due_on: d.dueOn || null,
+      notes: d.notes || null,
+      qualification_type_id: d.qualificationTypeId || null,
+    });
+    if (error) await throwDbError(error);
+    return { message: t("assigned.added") };
+  });
+}
+
+const completeAssignedSchema = z.object({
+  assignmentId: z.uuid(),
+  name: text(120),
+  issuer: text(120),
+  issuedOn: optionalDate,
+  expiresOn: optionalDate,
+});
+
+/**
+ * Records the certificate for a course or qualification and marks it done, in one database step
+ * (public.complete_assigned_qualification). An empty name or issuer takes the record's own.
+ */
+export async function completeAssignedQualification(_: ActionResult, fd: FormData) {
+  return runAction(fd, MANAGE, async ({ supabase, t }) => {
+    const parsed = completeAssignedSchema.safeParse(Object.fromEntries(fd));
+    if (!parsed.success) throw new ActionError(t("errors.certificate"));
+    const d = parsed.data;
+    if (d.name && d.name.length < 2) throw new ActionError(t("errors.certificate"));
+    if (d.issuedOn && d.expiresOn && d.expiresOn < d.issuedOn)
+      throw new ActionError(t("errors.certificateDates"));
+    const { error } = await supabase.rpc("complete_assigned_qualification", {
+      p_id: d.assignmentId,
+      p_name: d.name || null,
+      p_issuer: d.issuer || null,
+      p_issued_on: d.issuedOn || null,
+      p_expires_on: d.expiresOn || null,
+    });
+    if (error?.code === "P0002") return invalidInput();
+    if (error) await throwDbError(error);
+    return { message: t("assigned.completed") };
+  });
+}
+
+/** Removes a course or qualification from the person's list (its certificate, if any, stays). */
+export async function deleteAssignedQualification(_: ActionResult, fd: FormData) {
+  return runAction(fd, MANAGE, async ({ ws, supabase, t }) => {
+    const id = uuidSchema.safeParse(fd.get("assignmentId"));
+    if (!id.success) return invalidInput();
+    const { data, error } = await supabase
+      .from("assigned_qualifications")
+      .delete()
+      .eq("id", id.data)
+      .eq("organisation_id", ws.organisation.id)
+      .select("id");
+    if (error) await throwDbError(error);
+    if (!data?.length) return invalidInput();
+    return { message: t("assigned.removed") };
+  });
+}
+
 export async function addSkill(_: ActionResult, fd: FormData) {
   return runAction(fd, MANAGE, async ({ ws, supabase, t }) => {
     const name = String(fd.get("name") ?? "").trim();

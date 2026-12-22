@@ -1,10 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { composeStatements, payloadOf } from "../compose";
 import { planTools } from "../providers/practice";
 import { copilotRegistry } from "../tools/operational";
 import { permittedTools, runToolCall } from "../tools/policy";
 import type { ToolScope } from "../tools/registry";
 import { ORG_A, PERSONAS, fakeDb, translator } from "./harness";
+
+vi.mock("server-only", () => ({}));
 
 /**
  * HACCP plan status and supplier attention (plan 2026-12-10, Task 4): food safety readers get

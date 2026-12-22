@@ -129,7 +129,9 @@ export async function previewLeave(input: z.input<typeof whenSchema>): Promise<A
           .select("department_id, is_primary")
           .eq("organisation_id", org)
           .eq("membership_id", d.membershipId)
+          // Home row first, then the main department there.
           .order("is_primary", { ascending: false })
+          .order("is_main_department", { ascending: false })
           .limit(1)
           .maybeSingle(),
         supabase

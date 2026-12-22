@@ -165,7 +165,7 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
       : none,
     supabase
       .from("employee_assignments")
-      .select("membership_id, department_id, is_primary")
+      .select("membership_id, department_id, is_main_department")
       .eq("organisation_id", org)
       .eq("location_id", locationId),
     supabase
@@ -213,10 +213,10 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
         })
       : none,
   ]);
-  // Departments each person is assigned to at this property (primary first).
+  // Departments each person is assigned to at this property (main department first).
   const memberDepts = new Map<string, string[]>();
   for (const a of [...(assignmentsRes.data ?? [])].sort(
-    (x, y) => Number(y.is_primary) - Number(x.is_primary),
+    (x, y) => Number(y.is_main_department) - Number(x.is_main_department),
   )) {
     if (a.department_id)
       memberDepts.set(a.membership_id, [

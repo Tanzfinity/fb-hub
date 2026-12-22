@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { getTranslations } from "next-intl/server";
 import Link from "@/components/ui/link";
 import { Card } from "@/components/ui/card";
@@ -65,7 +66,10 @@ export async function KeyPrioritiesCard({ ctx }: { ctx: DashCtx }) {
               <li
                 key={`${i.kind}-${i.ref_id}`}
                 data-priority
-                className={`${n >= PHONE_TOP ? "max-md:hidden" : ""}before:bg-primary relative pl-3 before:absolute before:top-3 before:bottom-3 before:left-0 before:w-[3px] before:rounded-full`}
+                className={cn(
+                  n >= PHONE_TOP && "max-md:hidden",
+                  "before:bg-primary relative pl-3 before:absolute before:top-3 before:bottom-3 before:left-0 before:w-[3px] before:rounded-full",
+                )}
               >
                 <ListRow
                   href={`${base}${i.link}`}

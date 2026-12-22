@@ -41,6 +41,7 @@ describe("performance figures", () => {
         complaints: 0,
         checks_due: 4,
         checks_missed: 0,
+        recovery_pence: null,
       },
       "Site A",
     );

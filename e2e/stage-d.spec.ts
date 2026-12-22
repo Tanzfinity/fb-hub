@@ -111,8 +111,9 @@ test("Stage D: overview, approvals and department-level access", async ({ browse
     await page.goto(`/app/${slug}/settings/people`);
     await page.getByRole("link", { name: /Sam Staff/ }).click();
     await page.waitForURL(/\/settings\/people\/[0-9a-f-]{36}/);
-    // The person page also has a job position picker labelled with the property name.
-    await page.locator('select[name^="assign_"]').selectOption({ label: "Only Kitchen" });
+    const site = page.getByRole("group", { name: "Main site" });
+    await site.getByLabel("Whole property (every department)").uncheck();
+    await site.getByLabel("Kitchen", { exact: true }).check();
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText("Changes saved.")).toBeVisible();
   });

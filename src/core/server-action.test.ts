@@ -123,3 +123,30 @@ describe("runAction logging", () => {
     expect(JSON.stringify(logged[0])).not.toContain("a@b.test");
   });
 });
+
+describe("runAction retry flag", () => {
+  it("marks passing database failures (timeouts) as worth retrying", async () => {
+    const r = await runAction(form(), { namespace: "actions" }, async () => {
+      await throwDbError({ code: "57014", message: "timeout", details: "", hint: "" } as never);
+    });
+    expect(r).toMatchObject({ status: "error", retry: true });
+  });
+
+  it("marks unexpected failures as worth retrying", async () => {
+    const r = await runAction(form(), { namespace: "actions" }, async () => {
+      throw new Error("fetch failed");
+    });
+    expect(r).toMatchObject({ status: "error", retry: true });
+  });
+
+  it("does not retry definite refusals", async () => {
+    const refused = await runAction(form(), { namespace: "actions" }, async () => {
+      await throwDbError({ code: "P0001", message: "Not allowed", details: "", hint: "" } as never);
+    });
+    expect(refused.retry).toBeUndefined();
+    const invalid = await runAction(form(), { namespace: "actions" }, async () => {
+      throw new ActionError("Bad value");
+    });
+    expect(invalid.retry).toBeUndefined();
+  });
+});

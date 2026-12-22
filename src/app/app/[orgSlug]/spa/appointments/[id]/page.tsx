@@ -6,19 +6,27 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { MfaRequired } from "@/components/mfa/mfa-required";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, Badge } from "@/components/ui/feedback";
+import Link from "@/components/ui/link";
 import { ListRow, ListRows } from "@/components/ui/list-row";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, formatDateTime, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
+import { EraseForm } from "@/modules/spa/components/booking-forms";
 import { ConsultPanel } from "@/modules/spa/components/consult-panel";
+import { ExportButton } from "@/modules/spa/components/export-button";
 import {
   AssignImportForm,
   ConsentForm,
   MoveForm,
   StatusButtons,
 } from "@/modules/spa/components/forms";
-import { loadAppointment, loadSetupLists, loadTherapists } from "@/modules/spa/data";
+import {
+  loadAppointment,
+  loadBookingRef,
+  loadSetupLists,
+  loadTherapists,
+} from "@/modules/spa/data";
 import { londonTime } from "@/modules/spa/diary";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -50,17 +58,28 @@ export default async function SpaAppointmentPage({
   const supabase = await createClient();
   const item = await loadAppointment(ws, supabase, id);
   if (!item) notFound();
+  if (item === "failed") {
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHeader title={t("title")} back={{ href: `${base}/diary`, label: t("back") }} />
+        <Alert tone="danger">{t("loadFailed")}</Alert>
+      </div>
+    );
+  }
   const a = item.appointment;
   const canBook = can(ws, "spa.book");
-  const [setup, staff] = canBook
-    ? await Promise.all([loadSetupLists(ws, supabase, a.location_id), loadTherapists(ws, supabase)])
-    : [null, null];
+  const [setup, staff, bookingRef] = await Promise.all([
+    canBook ? loadSetupLists(ws, supabase, a.location_id) : Promise.resolve(null),
+    canBook ? loadTherapists(ws, supabase) : Promise.resolve(null),
+    loadBookingRef(ws, supabase, a.booking_id),
+  ]);
   const rooms = (setup?.rooms ?? []).filter((r) => !r.archived_at);
   const therapists = staff?.therapists ?? [];
   const imported = a.source === "integration";
   const latestConsent = item.consents[0] ?? null;
   const consentGiven = Boolean(latestConsent?.given);
   const needsConsult = Boolean(item.treatment?.needs_consultation);
+  const consultUnknown = item.consultStatus === "unknown";
   const canConsult = can(ws, "spa.consult");
   const aal2 = ws.user.aal === "aal2";
   const day = londonToday(new Date(a.starts_at));
@@ -73,7 +92,11 @@ export default async function SpaAppointmentPage({
       <PageHeader
         kicker={`${formatDate(day)} · ${londonTime(a.starts_at)}–${londonTime(a.ends_at)}`}
         title={a.guest_name ?? t("importedGuest")}
-        description={item.treatment?.name ?? t("needsMapping", { code: a.unmapped_code ?? "" })}
+        description={
+          item.treatmentFailed
+            ? t("treatmentLoadFailed")
+            : (item.treatment?.name ?? t("needsMapping", { code: a.unmapped_code ?? "" }))
+        }
         back={{ href: `${base}/diary?date=${day}`, label: t("back") }}
       />
 
@@ -97,6 +120,19 @@ export default async function SpaAppointmentPage({
               <dd>{item.room?.name ?? t("none")}</dd>
               <dt className="text-muted-foreground">{t("stayRef")}</dt>
               <dd>{a.guest_stay_ref ?? t("dayGuest")}</dd>
+              {bookingRef ? (
+                <>
+                  <dt className="text-muted-foreground">{t("booking")}</dt>
+                  <dd>
+                    <Link
+                      href={`${base}/bookings/${bookingRef}`}
+                      className="text-accent-text font-semibold"
+                    >
+                      {bookingRef}
+                    </Link>
+                  </dd>
+                </>
+              ) : null}
             </dl>
             {canBook && !imported ? (
               <StatusButtons
@@ -145,25 +181,34 @@ export default async function SpaAppointmentPage({
         <Card>
           <CardHeader>
             <CardTitle>{t("consentTitle")}</CardTitle>
-            <CardDescription>
-              {item.consentForm
-                ? t("consentForm", {
-                    title: item.consentForm.title,
-                    version: item.consentForm.version,
-                  })
-                : t("noConsentForm")}
-            </CardDescription>
+            {item.failed.consentForm ? null : (
+              <CardDescription>
+                {item.consentForm
+                  ? t("consentForm", {
+                      title: item.consentForm.title,
+                      version: item.consentForm.version,
+                    })
+                  : t("noConsentForm")}
+              </CardDescription>
+            )}
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
-            <p className="text-sm">
-              {latestConsent
-                ? t(latestConsent.given ? "consentGiven" : "consentWithdrawnAt", {
-                    when: formatDateTime(latestConsent.recorded_at),
-                    who: item.names.get(latestConsent.recorded_by ?? "") ?? "—",
-                  })
-                : t("consentMissing")}
-            </p>
-            {canBook && item.consentForm ? (
+            {item.failed.consentForm ? (
+              <Alert tone="danger">{t("consentFormLoadFailed")}</Alert>
+            ) : null}
+            {item.failed.consents ? (
+              <Alert tone="danger">{t("consentsLoadFailed")}</Alert>
+            ) : (
+              <p className="text-sm">
+                {latestConsent
+                  ? t(latestConsent.given ? "consentGiven" : "consentWithdrawnAt", {
+                      when: formatDateTime(latestConsent.recorded_at),
+                      who: item.names.get(latestConsent.recorded_by ?? "") ?? "—",
+                    })
+                  : t("consentMissing")}
+              </p>
+            )}
+            {canBook && item.consentForm && !item.failed.consents ? (
               <ConsentForm
                 orgSlug={ws.organisation.slug}
                 appointmentId={a.id}
@@ -174,7 +219,7 @@ export default async function SpaAppointmentPage({
         </Card>
       </div>
 
-      {needsConsult ? (
+      {needsConsult || consultUnknown ? (
         <Card id="consultation" className="scroll-mt-24">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -184,13 +229,22 @@ export default async function SpaAppointmentPage({
             <CardDescription>{t("consultBody")}</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <p className="text-sm">
-              <span className="font-semibold">{t("othersSee")}</span>{" "}
-              {ts(`consultStatus.${item.consultStatus}`)}
-            </p>
-            {!item.consultEnabled ? <Alert tone="warning">{t("dpiaNotice")}</Alert> : null}
+            {consultUnknown ? (
+              <Alert tone="danger">{ts("consultStatus.unknown")}</Alert>
+            ) : (
+              <p className="text-sm">
+                <span className="font-semibold">{t("othersSee")}</span>{" "}
+                {ts(`consultStatus.${item.consultStatus}`)}
+              </p>
+            )}
+            {item.failed.settings ? (
+              <Alert tone="danger">{t("settingsLoadFailed")}</Alert>
+            ) : !item.consultEnabled ? (
+              <Alert tone="warning">{t("dpiaNotice")}</Alert>
+            ) : null}
+            {item.failed.questions ? <Alert tone="danger">{t("questionsLoadFailed")}</Alert> : null}
             {canConsult ? (
-              aal2 ? (
+              item.failed.settings || item.failed.questions ? null : aal2 ? (
                 <ConsultPanel
                   orgSlug={ws.organisation.slug}
                   appointmentId={a.id}
@@ -207,36 +261,65 @@ export default async function SpaAppointmentPage({
             ) : (
               <p className="text-muted-foreground text-sm">{t("consultNoAccess")}</p>
             )}
+            {canConsult &&
+            aal2 &&
+            (item.consultStatus === "entered" || item.consultStatus === "decided") ? (
+              <div className="border-border grid gap-6 border-t pt-4 sm:grid-cols-2">
+                <div className="flex flex-col gap-2">
+                  <h3 className="text-sm font-semibold">{t("consultExportTitle")}</h3>
+                  <p className="text-muted-foreground text-sm">{t("consultExportBody")}</p>
+                  <ExportButton
+                    orgSlug={ws.organisation.slug}
+                    kind="consultation"
+                    id={a.id}
+                    fileName={`consultation-${a.id.slice(0, 8)}.json`}
+                  />
+                </div>
+                <div className="flex flex-col gap-2">
+                  <h3 className="text-sm font-semibold">{t("consultEraseTitle")}</h3>
+                  <p className="text-muted-foreground text-sm">{t("consultEraseBody")}</p>
+                  <EraseForm orgSlug={ws.organisation.slug} kind="consultation" id={a.id} />
+                </div>
+              </div>
+            ) : null}
             <p className="text-muted-foreground text-xs">{t("logged")}</p>
           </CardContent>
         </Card>
       ) : null}
 
       <section aria-labelledby="spa-history" className="flex flex-col gap-3">
-        <SectionHeading id="spa-history" title={t("history")} count={item.events.length} />
-        <ListRows label={t("history")}>
-          {item.events.map((e) => (
-            <ListRow
-              key={e.id}
-              icon={History}
-              tone="neutral"
-              title={
-                e.kind === "consent"
-                  ? t(e.to_value === "given" ? "events.consentGiven" : "events.consentWithdrawn")
-                  : tv(`events.${e.kind}`, {
-                      from: e.kind === "status" ? statusName(e.from_value) : (e.from_value ?? ""),
-                      to: e.kind === "status" ? statusName(e.to_value) : (e.to_value ?? ""),
-                    })
-              }
-              meta={[
-                formatDateTime(e.at),
-                e.actor_id ? item.names.get(e.actor_id) : t("bookingSystem"),
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            />
-          ))}
-        </ListRows>
+        <SectionHeading
+          id="spa-history"
+          title={t("history")}
+          count={item.failed.history ? null : item.events.length}
+        />
+        {item.failed.history ? (
+          <Alert tone="danger">{t("historyLoadFailed")}</Alert>
+        ) : (
+          <ListRows label={t("history")}>
+            {item.events.map((e) => (
+              <ListRow
+                key={e.id}
+                icon={History}
+                tone="neutral"
+                title={
+                  e.kind === "consent"
+                    ? t(e.to_value === "given" ? "events.consentGiven" : "events.consentWithdrawn")
+                    : tv(`events.${e.kind}`, {
+                        from: e.kind === "status" ? statusName(e.from_value) : (e.from_value ?? ""),
+                        to: e.kind === "status" ? statusName(e.to_value) : (e.to_value ?? ""),
+                      })
+                }
+                meta={[
+                  formatDateTime(e.at),
+                  e.actor_id ? item.names.get(e.actor_id) : t("bookingSystem"),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              />
+            ))}
+          </ListRows>
+        )}
       </section>
     </div>
   );

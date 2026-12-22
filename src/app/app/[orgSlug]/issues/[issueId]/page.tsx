@@ -15,7 +15,13 @@ import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime } from "@/core/time";
 import { updateIssue } from "@/modules/incidents/actions";
-import { INCIDENT_SEVERITIES, INCIDENT_STATUSES, STATUS_TONE } from "@/modules/incidents/constants";
+import {
+  INCIDENT_SEVERITIES,
+  INCIDENT_STATUSES,
+  STATUS_TONE,
+  takesRecovery,
+} from "@/modules/incidents/constants";
+import { RecoveryPanel } from "@/modules/incidents/components/recovery-panel";
 import { issueRowView } from "@/modules/incidents/row-view";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -48,29 +54,44 @@ export default async function IssuePage({
     issue.kind === "maintenance" &&
     ws.enabledModules.has("maintenance") &&
     can(ws, "maintenance.report");
-  const [{ data: location }, { data: department }, people, photo, { data: repairJob }] =
-    await Promise.all([
-      supabase.from("locations").select("name").eq("id", issue.location_id).maybeSingle(),
-      issue.department_id
-        ? supabase.from("departments").select("name").eq("id", issue.department_id).maybeSingle()
-        : Promise.resolve({ data: null }),
-      listPeople(ws),
-      issue.photo_path
-        ? supabase.storage.from("incident-photos").createSignedUrl(issue.photo_path, 600)
-        : Promise.resolve({ data: null }),
-      repairOn
-        ? supabase
-            .from("mt_jobs")
-            .select("id")
-            .eq("organisation_id", ws.organisation.id)
-            .eq("source_type", "incident")
-            .eq("source_id", issue.id)
-            .limit(1)
-            .maybeSingle()
-        : Promise.resolve({ data: null }),
-    ]);
-
   const manager = can(ws, "incidents.manage");
+  const recoveryOn = manager && takesRecovery(issue.kind, issue.food_category);
+  const [
+    { data: location },
+    { data: department },
+    people,
+    photo,
+    { data: repairJob },
+    { data: recovery },
+  ] = await Promise.all([
+    supabase.from("locations").select("name").eq("id", issue.location_id).maybeSingle(),
+    issue.department_id
+      ? supabase.from("departments").select("name").eq("id", issue.department_id).maybeSingle()
+      : Promise.resolve({ data: null }),
+    listPeople(ws),
+    issue.photo_path
+      ? supabase.storage.from("incident-photos").createSignedUrl(issue.photo_path, 600)
+      : Promise.resolve({ data: null }),
+    repairOn
+      ? supabase
+          .from("mt_jobs")
+          .select("id")
+          .eq("organisation_id", ws.organisation.id)
+          .eq("source_type", "incident")
+          .eq("source_id", issue.id)
+          .limit(1)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    recoveryOn
+      ? supabase
+          .from("guest_recoveries")
+          .select("area, cause, recovery, cost_pence, outcome, handled_by, updated_at")
+          .eq("incident_id", issue.id)
+          .eq("organisation_id", ws.organisation.id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+
   const canUpdate = manager || issue.assigned_to === ws.user.id;
   const photoUrl = photo.data?.signedUrl ?? null;
 
@@ -227,6 +248,14 @@ export default async function IssuePage({
       ) : (
         <Alert tone="info">{t("staffFollowUp")}</Alert>
       )}
+      {recoveryOn ? (
+        <RecoveryPanel
+          orgSlug={slug}
+          issueId={issue.id}
+          saved={recovery}
+          handledByName={recovery ? displayName(people, recovery.handled_by) : ""}
+        />
+      ) : null}
       <p className="text-muted-foreground text-xs">{t("disclaimer")}</p>
     </div>
   );

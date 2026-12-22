@@ -3,14 +3,14 @@
 -- range. Each figure is null when the caller's modules or permissions do not allow it; pay
 -- figures need pay.manage and two-step sign-in. Nothing is stored.
 -- Fixed dates: Monday 01/06/2026 to Wednesday 03/06/2026 (British Summer Time).
--- Self-rolling-back. success → "PERFORMANCE SUMMARY TESTS PASSED (13/13)". Development database only.
+-- Self-rolling-back. success → "PERFORMANCE SUMMARY TESTS PASSED (15/15)". Development database only.
 do $t$
 declare
   uo uuid := gen_random_uuid(); ug uuid := gen_random_uuid(); ut uuid := gen_random_uuid();
   ux uuid := gen_random_uuid(); us uuid := gen_random_uuid(); uc uuid := gen_random_uuid();
   sfx text := substr(md5(random()::text), 1, 8);
   org_a uuid; org_b uuid; loc uuid; loc2 uuid; t_sick uuid; item1 uuid; item2 uuid;
-  tpl uuid; ver uuid; ms uuid; mc uuid; mg uuid; mt uuid;
+  tpl uuid; ver uuid; dep1 uuid; dep2 uuid; ms uuid; mc uuid; mg uuid; mt uuid;
   passed int := 0; r record; n int; v bigint;
   c_o2 text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal2')::text;
   c_o1 text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal1')::text;
@@ -220,13 +220,46 @@ begin
   end if;
   passed := passed + 1;
 
+  -- P14 Recovery cost: what putting guest complaints right cost, for people who manage Issues
+  insert into public.guest_recoveries (incident_id, organisation_id, location_id, area, cause, recovery,
+                                       cost_pence, outcome, handled_by)
+  select id, org_a, loc, 'restaurant', 'food_quality', array['replacement'], 450, 'happy', uo
+  from public.incident_reports where organisation_id = org_a and title = 'Cold soup';
+  perform set_config('request.jwt.claims', c_o2, true);
+  set local role authenticated;
+  select * into r from public.performance_summary(org_a, d1, d3) where location_id = loc;
+  select recovery_pence into v from public.performance_summary(org_a, d1, d3) where location_id = loc2;
+  reset role;
+  if r.recovery_pence is distinct from 450 or v is distinct from 0 then
+    raise exception 'PERFORMANCE SUMMARY TEST FAILED: P14 recovery % / %', r.recovery_pence, v;
+  end if;
+  passed := passed + 1;
+
+  -- P15 A manager limited to one department does not see another department's complaints or recovery cost
+  select complaints into n from public.performance_summary(org_a, d1, d3) where location_id = loc;
+  insert into public.departments (organisation_id, location_id, name) values (org_a, loc, 'PS Restaurant') returning id into dep1;
+  insert into public.departments (organisation_id, location_id, name) values (org_a, loc, 'PS Bar') returning id into dep2;
+  update public.incident_reports set department_id = dep1 where organisation_id = org_a and title = 'Cold soup';
+  update public.guest_recoveries set department_id = dep1 where organisation_id = org_a;
+  update public.employee_assignments set department_id = dep2 where membership_id = mg;
+  update public.memberships set role_id = (select ro.id from public.roles ro where ro.organisation_id = org_a
+    and ro.key = 'department_manager') where id = mg;
+  perform set_config('request.jwt.claims', c_g2, true);
+  set local role authenticated;
+  select * into r from public.performance_summary(org_a, d1, d3) where location_id = loc;
+  reset role;
+  if r.recovery_pence is distinct from 0 or r.complaints is distinct from n - 1 then
+    raise exception 'PERFORMANCE SUMMARY TEST FAILED: P15 other department: recovery %, complaints % of %', r.recovery_pence, r.complaints, n;
+  end if;
+  passed := passed + 1;
+
   -- P12 A module switched off hides its figure
   delete from public.organisation_modules where organisation_id = org_a and module_key in ('stock', 'incidents');
   perform set_config('request.jwt.claims', c_o2, true);
   set local role authenticated;
   select * into r from public.performance_summary(org_a, d1, d3) where location_id = loc;
   reset role;
-  if r.waste_pence is not null or r.waste_top is not null or r.complaints is not null or r.takings_pence is null then
+  if r.waste_pence is not null or r.waste_top is not null or r.complaints is not null or r.recovery_pence is not null or r.takings_pence is null then
     raise exception 'PERFORMANCE SUMMARY TEST FAILED: P12 % / %', r.waste_pence, r.complaints;
   end if;
   passed := passed + 1;
@@ -247,6 +280,6 @@ begin
   reset role;
   passed := passed + 1;
 
-  raise exception 'PERFORMANCE SUMMARY TESTS PASSED (%/13)', passed;
+  raise exception 'PERFORMANCE SUMMARY TESTS PASSED (%/15)', passed;
 end
 $t$;

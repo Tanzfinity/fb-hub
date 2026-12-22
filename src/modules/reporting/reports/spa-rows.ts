@@ -1,3 +1,5 @@
+import { formatPence } from "@/core/money";
+
 /**
  * Spa report figures: counts and booked minutes only. The select list is the whole of what the
  * report reads, so no guest name, stay reference or consultation field can reach a report.
@@ -56,4 +58,58 @@ export function spaTallies(rows: SpaReportAppt[], by: "therapist_id" | "room_id"
     .sort((x, y) =>
       x.key === null ? 1 : y.key === null ? -1 : y.booked - x.booked || y.minutes - x.minutes,
     );
+}
+
+/** What `spa_booking_summary` returns: figures only, never a guest field. */
+export type SpaSummary = {
+  revenue_gross_pence: number;
+  revenue_net_pence: number;
+  booked_minutes: number;
+  room_utilisation_pct: number | null;
+  therapist_utilisation_pct: number | null;
+  therapist_basis: "shifts" | "opening_hours";
+  revenue_per_treatment_hour_pence: number | null;
+  no_show_rate_pct: number | null;
+  cancellation_rate_pct: number | null;
+  waitlist_not_booked: number;
+  to_post_count: number;
+};
+
+export type SpaSummaryFigure = {
+  key:
+    | "revenueGross"
+    | "revenueNet"
+    | "revenuePerHour"
+    | "roomUse"
+    | "therapistUse"
+    | "noShowRate"
+    | "cancelRate"
+    | "waitlist"
+    | "toPost";
+  value: string;
+  problem?: boolean;
+  /** For therapist use: what the minutes were divided by. */
+  basis?: SpaSummary["therapist_basis"];
+};
+
+const pct = (n: number | null) => (n === null ? "—" : `${Number(n)}%`);
+const money = (n: number | null) => (n === null ? "—" : formatPence(n));
+
+/** The summary as report figures. No-shows and room charges still to post are problems. */
+export function spaSummaryFigures(s: SpaSummary): SpaSummaryFigure[] {
+  return [
+    { key: "revenueGross", value: money(s.revenue_gross_pence) },
+    { key: "revenueNet", value: money(s.revenue_net_pence) },
+    { key: "revenuePerHour", value: money(s.revenue_per_treatment_hour_pence) },
+    { key: "roomUse", value: pct(s.room_utilisation_pct) },
+    { key: "therapistUse", value: pct(s.therapist_utilisation_pct), basis: s.therapist_basis },
+    {
+      key: "noShowRate",
+      value: pct(s.no_show_rate_pct),
+      problem: (s.no_show_rate_pct ?? 0) > 0,
+    },
+    { key: "cancelRate", value: pct(s.cancellation_rate_pct) },
+    { key: "waitlist", value: String(s.waitlist_not_booked) },
+    { key: "toPost", value: String(s.to_post_count), problem: s.to_post_count > 0 },
+  ];
 }

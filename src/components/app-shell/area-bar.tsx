@@ -82,7 +82,7 @@ export function AreaBar({
   const needs = useNeedsYou(load);
   return (
     <nav aria-label={labels.areasLabel} className="relative z-10 -mt-13 px-4 pb-3 sm:px-8">
-      {/* The dropdowns open under the whole row (from its left or right edge), not under one card. */}
+      {/* Each dropdown opens under its own card (owner, 21/12/2026), held inside this row. */}
       <div data-area-grid className="relative grid grid-cols-4 gap-2 xl:grid-cols-8 xl:gap-3">
         {areas.map((area, index) => (
           <AreaButton
@@ -90,8 +90,8 @@ export function AreaBar({
             area={area}
             labels={labels}
             active={isActive(area, pathname)}
-            // Cards in the right half of their row open from the row's right edge (4 a row below
-            // 1280 px, 8 from 1280 px: index 4 is the first right-hand card in both).
+            // Before the panel is measured (server render), cards in the right half of their row
+            // open from the row's right edge (4 a row below 1280 px, 8 from 1280 px).
             align={index >= 4 || index % 4 >= 2 ? "right" : "left"}
             needs={needs}
             initialOpen={initialOpen === area.key}

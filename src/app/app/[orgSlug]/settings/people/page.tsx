@@ -32,44 +32,55 @@ export default async function PeoplePage({ params }: PageProps<"/app/[orgSlug]/s
   const base = `/app/${workspace.organisation.slug}/settings/people`;
 
   const supabase = await createClient();
-  const [{ data: memberships }, roles, { data: locations }, { data: assignments }, invitationsRes] =
-    await Promise.all([
-      fetchAll((from, to) =>
-        supabase
-          .from("memberships")
-          .select("id, user_id, role_id, status, joined_at, ends_on")
-          .eq("organisation_id", orgId)
-          .is("deleted_at", null)
-          .order("joined_at")
-          .order("id")
-          .range(from, to),
-      ),
-      getAssignableRoles(workspace),
+  const [
+    { data: memberships },
+    roles,
+    { data: locations },
+    { data: assignments },
+    invitationsRes,
+    { data: departments },
+  ] = await Promise.all([
+    fetchAll((from, to) =>
       supabase
-        .from("locations")
-        .select("id, name")
+        .from("memberships")
+        .select("id, user_id, role_id, status, joined_at, ends_on")
         .eq("organisation_id", orgId)
-        .is("archived_at", null)
-        .order("name"),
-      fetchAll((from, to) =>
-        supabase
-          .from("employee_assignments")
-          .select("membership_id, location_id")
+        .is("deleted_at", null)
+        .order("joined_at")
+        .order("id")
+        .range(from, to),
+    ),
+    getAssignableRoles(workspace),
+    supabase
+      .from("locations")
+      .select("id, name")
+      .eq("organisation_id", orgId)
+      .is("archived_at", null)
+      .order("name"),
+    fetchAll((from, to) =>
+      supabase
+        .from("employee_assignments")
+        .select("membership_id, location_id, department_id, is_main_department")
+        .eq("organisation_id", orgId)
+        .order("membership_id")
+        .order("id")
+        .range(from, to),
+    ),
+    canManage
+      ? supabase
+          .from("invitations")
+          .select("id, email, role_id, location_id, created_at, expires_at")
           .eq("organisation_id", orgId)
-          .order("membership_id")
-          .order("id")
-          .range(from, to),
-      ),
-      canManage
-        ? supabase
-            .from("invitations")
-            .select("id, email, role_id, location_id, created_at, expires_at")
-            .eq("organisation_id", orgId)
-            .is("accepted_at", null)
-            .is("revoked_at", null)
-            .order("created_at", { ascending: false })
-        : Promise.resolve({ data: [] as never[] }),
-    ]);
+          .is("accepted_at", null)
+          .is("revoked_at", null)
+          .order("created_at", { ascending: false })
+      : Promise.resolve({ data: [] as never[] }),
+    supabase
+      .from("departments")
+      .select("id, name, location_id, archived_at")
+      .eq("organisation_id", orgId)
+      .order("name"),
+  ]);
 
   // People who have left stay listed (kept until reactivated or deleted), after everyone else.
   const hasLeft = (m: { status: string; ends_on: string | null }) =>
@@ -83,6 +94,7 @@ export default async function PeoplePage({ params }: PageProps<"/app/[orgSlug]/s
 
   const roleName = new Map(roles.map((r) => [r.id, r.name]));
   const locationName = new Map((locations ?? []).map((l) => [l.id, l.name]));
+  const departmentName = new Map((departments ?? []).map((d) => [d.id, d.name]));
   const profileById = new Map((profiles ?? []).map((p) => [p.id, p]));
   const assignable = roles.filter((r) => r.assignable);
   const defaultRole = assignable.find((r) => r.key === "team_member") ?? assignable[0];
@@ -101,6 +113,9 @@ export default async function PeoplePage({ params }: PageProps<"/app/[orgSlug]/s
               orgSlug={workspace.organisation.slug}
               roles={assignable.map((r) => ({ id: r.id, name: r.name }))}
               locations={(locations ?? []).map((l) => ({ id: l.id, name: l.name }))}
+              departments={(departments ?? [])
+                .filter((d) => !d.archived_at)
+                .map((d) => ({ id: d.id, name: d.name, locationId: d.location_id }))}
               defaultRoleId={defaultRole?.id}
             />
             <Link
@@ -138,10 +153,23 @@ export default async function PeoplePage({ params }: PageProps<"/app/[orgSlug]/s
               {people.map((m) => {
                 const p = profileById.get(m.user_id);
                 const name = p?.preferred_name || p?.full_name || p?.email || t("unknown");
-                const sites = (assignments ?? [])
-                  .filter((a) => a.membership_id === m.id)
-                  .map((a) => locationName.get(a.location_id))
-                  .filter(Boolean);
+                // Each property once, with every department they work in there (main one first).
+                const mine = (assignments ?? []).filter(
+                  (a) => a.membership_id === m.id && locationName.has(a.location_id),
+                );
+                const sites = [...new Set(mine.map((a) => a.location_id))].map((l) => {
+                  const depts = mine
+                    .filter((a) => a.location_id === l && a.department_id)
+                    .sort((x, y) => Number(y.is_main_department) - Number(x.is_main_department))
+                    .map((a) => departmentName.get(a.department_id!))
+                    .filter(Boolean);
+                  return depts.length > 0
+                    ? t("siteDepartments", {
+                        property: locationName.get(l)!,
+                        departments: depts.join(", "),
+                      })
+                    : locationName.get(l)!;
+                });
                 const isMe = m.id === workspace.membershipId;
                 const content = (
                   <>
@@ -162,10 +190,12 @@ export default async function PeoplePage({ params }: PageProps<"/app/[orgSlug]/s
                           </Badge>
                         ) : null}
                       </span>
-                      <span className="text-muted-foreground truncate text-sm">
-                        {p?.email}
-                        {sites.length > 0 ? ` · ${sites.join(", ")}` : ""}
-                      </span>
+                      <span className="text-muted-foreground truncate text-sm">{p?.email}</span>
+                      {sites.length > 0 ? (
+                        <span className="text-muted-foreground text-sm break-words">
+                          {sites.join("; ")}
+                        </span>
+                      ) : null}
                     </span>
                     <Badge tone="info" className="hidden sm:inline-flex">
                       {roleName.get(m.role_id) ?? "—"}

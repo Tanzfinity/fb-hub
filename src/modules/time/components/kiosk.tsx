@@ -16,6 +16,7 @@ import {
   addDigit,
   countdown,
   kioskActions,
+  orFailed,
   workedFor,
   type KioskAction,
 } from "../kiosk-pad";
@@ -207,7 +208,7 @@ export function Kiosk({
   const identify = useCallback(
     (full: string) => {
       start(async () => {
-        const reply = await kioskIdentify({ token, pin: full });
+        const reply = await orFailed(() => kioskIdentify({ token, pin: full }));
         if (!reply.ok) return handleError(reply);
         setMessage(null);
         // The countdown and camera state start afresh with each person (set here, not in an effect).
@@ -256,15 +257,17 @@ export function Kiosk({
         if (!photo) reason = camera === "on" ? "capture_failed" : "camera_unavailable";
       }
       stopCamera();
-      const reply = await kioskClock({
-        token,
-        pin: personPin,
-        action,
-        lat: position.current?.lat ?? null,
-        lng: position.current?.lng ?? null,
-        accuracy: position.current?.accuracy ?? null,
-        noPhotoReason: reason,
-      });
+      const reply = await orFailed(() =>
+        kioskClock({
+          token,
+          pin: personPin,
+          action,
+          lat: position.current?.lat ?? null,
+          lng: position.current?.lng ?? null,
+          accuracy: position.current?.accuracy ?? null,
+          noPhotoReason: reason,
+        }),
+      );
       if (!reply.ok) return handleError(reply);
       let shown: string | null = null;
       if (photo && reply.ticket) {
@@ -273,9 +276,11 @@ export function Kiosk({
         const fd = new FormData();
         fd.set("ticket", reply.ticket);
         fd.set("photo", photo, "clock.jpg");
-        void kioskPhoto(fd).then((r) => {
-          if (!r.ok) setMessage(t("photoFailed"));
-        });
+        void kioskPhoto(fd)
+          .then((r) => {
+            if (!r.ok) setMessage(t("photoFailed"));
+          })
+          .catch(() => setMessage(t("photoFailed")));
       }
       setPin("");
       setMessage(null);

@@ -1,3 +1,5 @@
+import "server-only";
+
 import type { Supabase } from "@/core/server-action";
 import type { Json } from "@/lib/supabase/database.types";
 import type { StatementLabel } from "./answer";

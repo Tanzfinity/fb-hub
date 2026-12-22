@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDigit, countdown, kioskActions, workedFor } from "./kiosk-pad";
+import { addDigit, countdown, kioskActions, orFailed, workedFor } from "./kiosk-pad";
 
 describe("addDigit", () => {
   it("stops at four digits", () => {
@@ -36,5 +36,19 @@ describe("workedFor", () => {
     const now = new Date("2026-12-09T12:31:00Z").getTime();
     expect(workedFor("2026-12-09T08:58:00Z", now)).toEqual({ hours: 3, minutes: 33 });
     expect(workedFor("2026-12-09T12:40:00Z", now)).toEqual({ hours: 0, minutes: 0 });
+  });
+});
+
+describe("orFailed", () => {
+  it("passes a reply through", async () => {
+    expect(await orFailed(async () => ({ ok: true as const }))).toEqual({ ok: true });
+  });
+
+  it("turns a lost connection into a 'failed' reply so the tablet stays on the keypad", async () => {
+    expect(
+      await orFailed(async () => {
+        throw new TypeError("Failed to fetch");
+      }),
+    ).toEqual({ ok: false, error: "failed" });
   });
 });

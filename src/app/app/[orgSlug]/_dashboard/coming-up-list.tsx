@@ -67,11 +67,17 @@ export function ComingUpList({
     ) : undefined;
 
   return (
-    <GlassPanel kicker={labels.kicker} title={labels.title} count={rows.length} footer={footer}>
+    <GlassPanel
+      dense
+      kicker={labels.kicker}
+      title={labels.title}
+      count={rows.length}
+      footer={footer}
+    >
       {shown.length === 0 ? (
         <p className="text-muted-foreground py-2 text-sm">{labels.empty}</p>
       ) : (
-        <ol aria-label={labels.label} className="flex flex-col gap-1">
+        <ol aria-label={labels.label} className="flex flex-col gap-0.5">
           {shown.map((r, i) => {
             const Icon = ICON[r.area];
             return (
@@ -79,12 +85,12 @@ export function ComingUpList({
                 {i < shown.length - 1 ? (
                   <span
                     aria-hidden
-                    className="bg-border absolute top-11 bottom-[-6px] left-[29px] w-px"
+                    className="bg-border absolute top-10 bottom-[-4px] left-[29px] w-px"
                   />
                 ) : null}
                 <Link
                   href={r.href}
-                  className="hover:bg-surface/50 -mx-2 flex min-h-12 items-center gap-3 rounded-xl px-2 py-1.5"
+                  className="hover:bg-surface/50 -mx-2 flex min-h-11 items-center gap-3 rounded-xl px-2 py-1"
                 >
                   <span className="w-[58px] shrink-0 rounded-full bg-(image:--band) py-1.5 text-center text-sm font-bold text-white tabular-nums">
                     {r.time}

@@ -50,7 +50,8 @@ export type BackgroundPickerLabels = {
  * folder of the private bucket; Save stores the choice on their account through
  * `saveHeaderBackground` (which removes the photo it replaces), forgets the part 1 device
  * cookie, swaps the picture at once and refreshes. A photo uploaded but not saved is removed
- * again when the dialog closes. `compact` is the phone hero's round icon button.
+ * again when the dialog closes. `compact` is the phone hero's round icon button; otherwise a small,
+ * quiet pill that sits above the desktop hero (owner, 21/12/2026).
  */
 export function BackgroundPicker({
   current,
@@ -173,10 +174,10 @@ export function BackgroundPicker({
           aria-haspopup="dialog"
           className={cn(
             GLASS,
-            "flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold",
+            "text-muted-foreground hover:text-foreground flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold",
           )}
         >
-          <ImageIcon aria-hidden className="size-[18px]" />
+          <ImageIcon aria-hidden className="size-4" />
           {labels.change}
         </button>
       )}

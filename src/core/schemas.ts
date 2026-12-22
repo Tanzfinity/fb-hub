@@ -123,3 +123,12 @@ export const roleSchema = z.object({
   name: z.string().trim().min(2, "nameLength").max(60, "tooLong"),
   description: optionalText(300),
 });
+
+/** A job position (Waiter, Head Chef, ...): what someone does, separate from their role. */
+export const jobPositionSchema = z.object({
+  name: z.string().trim().min(1, "required").max(80, "tooLong"),
+  departmentKind: z
+    .union([z.enum(DEPARTMENT_KINDS), z.literal("")])
+    .optional()
+    .transform((v) => (v ? v : null)),
+});

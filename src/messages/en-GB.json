@@ -285,8 +285,7 @@
       "spaMyDay": "My spa day",
       "spaTreatments": "Treatments",
       "spaSetup": "Spa setup",
-      "regulatory": "Regulatory",
-      "homeTabs": "Home"
+      "regulatory": "Regulatory"
     },
     "allLocations": "All properties",
     "noLocations": "No properties yet",
@@ -683,9 +682,13 @@
       "spaDiary": "Diary",
       "spaMyDay": "My spa day",
       "spaTreatments": "Treatments",
+      "spaPackages": "Packages",
       "spaSetup": "Set-up",
       "spaLabel": "Spa sections",
-      "newStarters": "New starters"
+      "newStarters": "New starters",
+      "spaBookings": "Bookings",
+      "spaWaitlist": "Waitlist",
+      "spaVouchers": "Vouchers"
     },
     "search": {
       "label": "Search",
@@ -1225,7 +1228,7 @@
       "roleDescription": "Their role decides what they can see and do. You can only choose roles that don't exceed your own permissions.",
       "saveRole": "Save role",
       "locationsTitle": "Where they work",
-      "locationsDescription": "Choose each property they work at, and whether they cover the whole property or one department.",
+      "locationsDescription": "Choose each property they work at, and whether they cover the whole property or one, two or more departments.",
       "noLocationsYet": "Add a property first.",
       "saveLocations": "Save",
       "positionsTitle": "Job position",
@@ -1260,11 +1263,13 @@
       "suspended": "Access suspended.",
       "reactivated": "Access restored.",
       "notYourself": "You can't change your own access. Ask another manager.",
-      "notAssigned": "Doesn't work here",
-      "wholeProperty": "Whole property",
-      "onlyDepartment": "Only {name}",
-      "onlyDepartmentArchived": "Only {name} (archived department)",
-      "departmentHint": "Choosing one department limits what managers and team members see to that department's tasks, issues, handovers and team, unless their role can see every department.",
+      "wholePropertyAll": "Whole property (every department)",
+      "departmentsLegend": "Or the departments they work in",
+      "departmentArchived": "{name} (archived department)",
+      "mainDepartment": "Main department",
+      "inviteDepartments": "Departments they work in",
+      "siteDepartments": "{property} ({departments})",
+      "departmentHint": "Leave a property unticked if they don't work there. Choosing departments limits what managers and team members see to those departments' tasks, issues, handovers and team, unless their role can see every department.",
       "leftCount": "{count, plural, one {# has left} other {# have left}}",
       "statusLeft": "Left {date}",
       "statusLeaving": "Leaving {date}",
@@ -1330,7 +1335,7 @@
       "descriptionLabel": "Description",
       "create": "Create role",
       "listTitle": "Roles",
-      "listDescription": "Standard roles are maintained by Taventra Hub. Custom roles are yours to change.",
+      "listDescription": "Every role is yours to change: rename it, change what it can do, archive it or delete it. Standard roles are the ones Taventra Hub set up for you; new modules add their permissions to them.",
       "system": "Standard",
       "custom": "Custom",
       "summary": "{permissions, plural, one {# permission} other {# permissions}} · {members, plural, one {# person} other {# people}}",
@@ -1338,9 +1343,11 @@
       "archivedBadge": "Archived",
       "backToRoles": "Back to roles",
       "systemTitle": "Standard role",
-      "systemBody": "Standard roles can't be edited, so they always work as expected. Create a custom role if you need something different.",
+      "systemBody": "Taventra Hub set up this role for you. You can rename it and change its permissions; new modules will still add their own permissions to it.",
+      "ownerTitle": "Owner role",
+      "ownerBody": "The owner role always keeps every permission, so your business can never be locked out. You can rename it.",
+      "ownRole": "This is your own role. Someone else who manages roles has to change its permissions.",
       "cannotEditHigher": "This role includes permissions you don't have, so you can't change it.",
-      "systemReadOnly": "Built-in roles can't be changed. Create a custom role instead.",
       "permissionsTitle": "Permissions",
       "permissionsDescription": "Tick what people with this role can do. New modules will add their own permissions here.",
       "youLack": "You don't have this permission, so you can't grant it.",
@@ -1350,7 +1357,39 @@
       "archive": "Archive role",
       "restoreTitle": "Restore this role",
       "restoreDescription": "Make this role available to assign again.",
-      "restore": "Restore role"
+      "restore": "Restore role",
+      "moveTitle": "Move everyone to another role",
+      "moveDescription": "Changes the role of everyone who holds this one, including suspended people. Do this before archiving or deleting it.",
+      "moveTo": "New role",
+      "move": "Move people",
+      "moved": "{count, plural, =0 {Nobody held this role.} one {# person moved.} other {# people moved.}}",
+      "deleteTitle": "Delete this role",
+      "deleteDescription": "Only a custom role nobody has held, been invited with or had tasks given to can be deleted. Otherwise archive it, so past records still show it.",
+      "delete": "Delete role",
+      "positionsLink": "Job positions",
+      "positionsLinkDescription": "What people do, such as Waiter, Waitress or Head Chef. Add, rename, archive or delete them."
+    },
+    "positions": {
+      "title": "Job positions",
+      "description": "What someone does at a property, such as Waiter or Head Chef. Their role still decides what they can see and do. Set each person's position on their page under People.",
+      "back": "Back to roles",
+      "addTitle": "Add a job position",
+      "name": "Name",
+      "namePlaceholder": "e.g. Sommelier",
+      "departmentKind": "Usual department",
+      "anyDepartment": "Any department",
+      "add": "Add position",
+      "added": "Job position added.",
+      "listTitle": "Your job positions",
+      "inUse": "{count, plural, one {# person} other {# people}}",
+      "save": "Save",
+      "archive": "Archive",
+      "restore": "Restore",
+      "delete": "Delete",
+      "deleted": "Job position deleted.",
+      "archivedTitle": "Archived job positions",
+      "archivedHint": "Archived positions stay on the people who already have them but can't be given out again.",
+      "empty": "No job positions yet."
     },
     "modules": {
       "introTitle": "Switch on only what you need",
@@ -1578,6 +1617,7 @@
       "spa_consult_undecided": "Spa consultation not decided",
       "spa_clash": "Spa booking clash",
       "spa_unmapped_code": "Imported spa treatment code not matched",
+      "spa_waitlist_match": "Spa slot free for a waiting guest",
       "qualification_missing": "Required qualification missing",
       "qualification_expired": "Required qualification expired",
       "new_starter_checkin": "New starter check-in due"
@@ -2217,6 +2257,36 @@
         "clockPin": "Clock-in PIN given in person (profile → Clock-in PIN)"
       }
     },
+    "assigned": {
+      "title": "Courses and qualifications to do",
+      "description": "Courses and qualifications this person needs to complete. When one is done, add its certificate here and it is marked as done.",
+      "descriptionSelf": "Courses and qualifications you've been asked to complete. Your manager adds the certificate when one is done.",
+      "none": "Nothing to do at the moment.",
+      "add": "Add course or qualification",
+      "name": "Course or qualification",
+      "namePlaceholder": "e.g. Level 2 Food Hygiene and Safety",
+      "nameHint": "Leave blank to use the qualification type's name.",
+      "provider": "Provider",
+      "dueOn": "Complete by",
+      "notes": "Notes",
+      "save": "Add to the list",
+      "added": "Course or qualification added.",
+      "removed": "Course or qualification removed.",
+      "completed": "Certificate added and marked as done.",
+      "remove": "Remove from the list: {name}",
+      "due": "complete by {date}",
+      "doneWith": "Certificate: {name}",
+      "addCertificate": "Add certificate",
+      "addCertificateFor": "Add certificate for {name}",
+      "certificateName": "Certificate",
+      "certificateNameHint": "Leave blank to use “{name}”.",
+      "issuerHint": "Leave blank to use the provider.",
+      "status": {
+        "to_do": "To do",
+        "overdue": "Overdue",
+        "done": "Done"
+      }
+    },
     "certificates": {
       "title": "Certificates and qualifications",
       "description": "Qualifications such as food hygiene or first aid. You'll be reminded 30 days before one expires.",
@@ -2273,7 +2343,8 @@
       "stepTitle": "Give the step a name (2–120 characters).",
       "certificate": "Give the certificate a name (2–120 characters) and use valid dates.",
       "certificateDates": "The expiry date can't be before the issue date.",
-      "skillName": "Give the skill a name (2–80 characters)."
+      "skillName": "Give the skill a name (2–80 characters).",
+      "assignedQualification": "Give the course or qualification a name (2–120 characters), or choose a qualification type, and use a valid date."
     },
     "newStarters": {
       "title": "New starters",
@@ -2446,6 +2517,7 @@
       "maintenance": "Maintenance",
       "accident": "Accident or injury",
       "guest": "Guest complaint",
+      "guest_request": "Guest request",
       "stock": "Stock",
       "food_safety": "Food safety",
       "security": "Security",
@@ -2511,7 +2583,57 @@
       "linkCritical": "Open the first critical issue",
       "linkList": "See the issues"
     },
-    "loadFailed": "Some of this page couldn't be loaded just now, so it may be incomplete. Refresh the page to try again."
+    "loadFailed": "Some of this page couldn't be loaded just now, so it may be incomplete. Refresh the page to try again.",
+    "guest": {
+      "panelTitle": "Putting it right",
+      "panelHint": "Only managers see this. Record what the guest was given and why it happened.",
+      "area": "Where",
+      "cause": "What caused it",
+      "recovery": "What the guest was given",
+      "cost": "What it cost (£)",
+      "costHint": "Leave empty if it cost nothing.",
+      "outcome": "Did the guest leave happy?",
+      "save": "Save",
+      "saved": "Saved how this was put right.",
+      "notSaved": "Not recorded yet.",
+      "handledBy": "Recorded by {name} on {date}",
+      "costInvalid": "Enter a cost between £0 and £5,000, in pounds and pence.",
+      "notGuest": "Only guest complaints, guest requests and food complaints take a recovery.",
+      "needsRecovery": "Record how the guest complaint was put right (Putting it right) before resolving it.",
+      "noNamesHint": "Room or table number only. Don't type guest names, phone numbers or emails.",
+      "areas": {
+        "restaurant": "Restaurant",
+        "bar": "Bar",
+        "rooms": "Rooms",
+        "spa": "Spa",
+        "events": "Events",
+        "other": "Somewhere else"
+      },
+      "causes": {
+        "food_quality": "Food or drink quality",
+        "wait_time": "Waiting time",
+        "staff": "Staff",
+        "cleanliness": "Cleanliness",
+        "noise": "Noise",
+        "booking": "Booking",
+        "price": "Price or bill",
+        "other": "Something else"
+      },
+      "recoveries": {
+        "apology": "Apology",
+        "replacement": "Replacement",
+        "discount": "Discount",
+        "free_item": "Something free",
+        "refund": "Refund",
+        "room_move": "Room move",
+        "other": "Something else"
+      },
+      "outcomes": {
+        "happy": "Yes",
+        "not_happy": "No",
+        "unknown": "Not known"
+      }
+    }
   },
   "briefings": {
     "panelKicker": "To confirm",
@@ -5865,7 +5987,8 @@
         "rolled_up": "Rolled-up holiday pay: no balance",
         "before_rules": "No balance before 01/04/2024"
       },
-      "accuracy": "Calculated by Taventra; check with your payroll provider."
+      "accuracy": "Calculated by Taventra; check with your payroll provider.",
+      "failed": "Holiday figures could not be loaded. Refresh the page to try again."
     },
     "qualifications": {
       "title": "Qualifications",
@@ -6999,12 +7122,12 @@
         "suspended": "Suspended"
       },
       "ratings": {
-        "5": "5 – Very good",
-        "4": "4 – Good",
-        "3": "3 – Generally satisfactory",
-        "2": "2 – Improvement necessary",
-        "1": "1 – Major improvement necessary",
         "0": "0 – Urgent improvement necessary",
+        "1": "1 – Major improvement necessary",
+        "2": "2 – Improvement necessary",
+        "3": "3 – Generally satisfactory",
+        "4": "4 – Good",
+        "5": "5 – Very good",
         "pass": "Pass (Scotland)",
         "improvement_required": "Improvement required (Scotland)",
         "awaiting": "Awaiting inspection",
@@ -7879,6 +8002,30 @@
           "consult": {
             "title": "Health consultations",
             "body": "When a treatment needs one, open the consultation from the booking. Only people with the consultation permission can open the answers, after two-step sign-in, and the panel closes itself when left idle. Taventra keeps the answers; the therapist decides whether to go ahead. Taventra never says a treatment is safe."
+          },
+          "hours": {
+            "title": "Set opening hours, rooms and equipment",
+            "body": "In <b>Spa set-up</b>, add opening hours for each day (use the second session for a break in the day) and any closed dates. Give each room how many guests it holds: 2 for a couples room, more for a thermal suite. Add shared equipment with how many you have, and choose what each treatment uses."
+          },
+          "prices": {
+            "title": "Prices, VAT and packages",
+            "body": "Enter each treatment's price including VAT and choose the VAT rate. A booking keeps the price it was made at. Under <b>Packages</b>, group treatments at one price and list what else is included, such as lunch."
+          },
+          "booking": {
+            "title": "Book one or more guests",
+            "body": "Press <b>Book</b> in the diary to add guests and treatments to one booking. A couples treatment needs two therapists and a room for two, priced per person. Thermal sessions need no therapist and use a place in the room. Record how the guest will pay; Taventra does not take payments."
+          },
+          "vouchers": {
+            "title": "Gift vouchers",
+            "body": "Managers issue vouchers under <b>Vouchers</b> with an expiry date. Enter the code when booking. An expired voucher needs a manager to accept it, and this is logged. Cancelling gives the value back. Whether a voucher is single- or multi-purpose for VAT is your decision; check HMRC guidance."
+          },
+          "waitlist": {
+            "title": "Waitlist and room charges",
+            "body": "Add guests who want a day that is full to the <b>Waitlist</b>. When a slot that day is cancelled, the Action Centre shows a match; contact the guest yourself. Completed room charges stay on <b>To post to rooms</b> until you mark them posted in your property system."
+          },
+          "guestData": {
+            "title": "Guest details",
+            "body": "Notes are not for health details. Guest contact details are cleared after the period set in Spa set-up (24 months unless you change it). A manager can export or erase one booking's details when a guest asks."
           }
         }
       },
@@ -9971,6 +10118,7 @@
     "maskedIncidents": {
       "accident": "Accident report",
       "guest": "Guest report",
+      "guest_request": "Guest request",
       "food_safety": "Food safety report",
       "security": "Security report",
       "other": "Other report"
@@ -11223,6 +11371,7 @@
         "maintenance": "Maintenance",
         "accident": "Accident",
         "guest": "Guest",
+        "guest_request": "Guest request",
         "stock": "Stock",
         "food_safety": "Food safety",
         "security": "Security",
@@ -11649,7 +11798,19 @@
         "completed": "Completed",
         "cancelled": "Cancelled",
         "noShow": "No-shows",
-        "hours": "Hours booked"
+        "hours": "Hours booked",
+        "revenueGross": "Takings (incl. VAT)",
+        "revenueNet": "Takings (excl. VAT)",
+        "revenuePerHour": "Takings per treatment hour",
+        "roomUse": "Room use",
+        "therapistUse": {
+          "shifts": "Therapist use (of shifts)",
+          "opening_hours": "Therapist use (of opening hours)"
+        },
+        "noShowRate": "No-show rate",
+        "cancelRate": "Cancellation rate",
+        "waitlist": "Waiting list not booked",
+        "toPost": "Room charges to post"
       },
       "col": {
         "therapist": "Therapist",
@@ -11663,7 +11824,10 @@
       "g": {
         "hours": "The length of every appointment in the period except cancelled ones. A no-show still held the therapist and the room.",
         "noShow": "The guest did not arrive and the appointment was marked as a no-show.",
-        "unassigned": "Bookings from the booking system that have no therapist or room in Taventra yet."
+        "unassigned": "Bookings from the booking system that have no therapist or room in Taventra yet.",
+        "revenueNet": "The price of every appointment that was not cancelled, less the VAT rate stored with it when it was booked.",
+        "roomUse": "Minutes booked in rooms divided by the room places open in the period (capacity × opening hours, closure days left out). Shown as — until opening hours are set.",
+        "therapistUse": "Minutes booked with therapists divided by their published shift minutes (breaks left out). With no shifts on the rota, divided by opening hours instead."
       }
     },
     "events": {
@@ -13213,8 +13377,8 @@
             {
               "icon": "spa",
               "name": "Spa and leisure",
-              "status": "road",
-              "body": "Treatment rooms, therapists and leisure bookings."
+              "status": "live",
+              "body": "Treatment rooms, therapists, the spa diary and health consultations kept private."
             }
           ]
         },
@@ -13308,6 +13472,24 @@
         "Hotel system link"
       ]
     },
+    "phone": {
+      "title": "Made for busy shifts",
+      "body": "Staff open Taventra in the browser. There is no app store and no hardware to buy.",
+      "items": [
+        {
+          "name": "Log a fridge temperature",
+          "alt": "The temperatures page on a phone with the latest fridge, freezer and hot cupboard readings."
+        },
+        {
+          "name": "Mark a room ready",
+          "alt": "The housekeeping room board on a phone, with a status beside each room."
+        },
+        {
+          "name": "Check what is coming up",
+          "alt": "The events page on a phone with the next three events and their guest numbers."
+        }
+      ]
+    },
     "ai": {
       "chip": "Early access",
       "titleA": "AI that works alongside your ",
@@ -13379,12 +13561,30 @@
       "title": "See Taventra in action",
       "body": "Ask for access and we will show you how your venue would:",
       "tiles": [
-        "Build next week's rota and see the cost as you go",
-        "Log fridge and hot-hold temperatures from a phone",
-        "Approve holiday and shift swaps in a tap",
-        "Clock in on a shared tablet with a PIN",
-        "Keep the 14 allergens on every recipe",
-        "Download reports for every venue"
+        {
+          "label": "Build next week's rota and see the cost as you go",
+          "result": "£4,280 of £4,500"
+        },
+        {
+          "label": "Log fridge and hot-hold temperatures from a phone",
+          "result": "Walk-in fridge 3.7°C"
+        },
+        {
+          "label": "Approve holiday and shift swaps in a tap",
+          "result": "Holiday approved"
+        },
+        {
+          "label": "Clock in on a shared tablet with a PIN",
+          "result": "In at 07:58"
+        },
+        {
+          "label": "Keep the 14 allergens on every recipe",
+          "result": "Contains milk, eggs"
+        },
+        {
+          "label": "Download reports for every venue",
+          "result": "PDF, Excel or CSV"
+        }
       ],
       "loading": "Loading the request form…"
     },
@@ -13539,7 +13739,8 @@
       "not_needed": "This treatment does not need a consultation.",
       "not_started": "Consultation not started.",
       "entered": "Answers entered; the therapist has not decided yet.",
-      "decided": "The therapist has decided."
+      "decided": "The therapist has decided.",
+      "unknown": "Could not load the consultation status. Refresh the page before starting the treatment."
     },
     "booked": "Booked.",
     "moved": "Moved.",
@@ -13567,7 +13768,9 @@
       "optional": "optional",
       "decide": "Record decision",
       "offNotice": "Consultations are switched off at this property. Answers already kept can be read; new answers and decisions cannot be recorded.",
-      "close": "Close"
+      "close": "Close",
+      "eraseConfirmNeeded": "Tick the box to confirm.",
+      "erased": "Consultation answers erased."
     },
     "import": {
       "noConnection": "No booking system is connected at this property. Connect one in Settings → Integrations.",
@@ -13662,7 +13865,47 @@
         "exported": "Exported",
         "erased": "Erased on request"
       },
-      "logEmpty": "Nothing in the last 30 days."
+      "logEmpty": "Nothing in the last 30 days.",
+      "days": {
+        "1": "Monday",
+        "2": "Tuesday",
+        "3": "Wednesday",
+        "4": "Thursday",
+        "5": "Friday",
+        "6": "Saturday",
+        "7": "Sunday"
+      },
+      "hoursTitle": "Opening hours",
+      "hoursBody": "Bookings can only be made inside these times. Leave a day blank if the spa is closed.",
+      "opens": "Opens",
+      "closes": "Closes",
+      "opens2": "Opens again",
+      "closes2": "Closes again",
+      "hoursHint": "Use the second session only for a break in the day, such as 12:00–13:00.",
+      "saveHours": "Save opening hours",
+      "closuresTitle": "Closed days",
+      "closuresBody": "Bank holidays, refurbishment or training days. No bookings can be made on these dates.",
+      "closureDate": "Date",
+      "closureReason": "Reason",
+      "optional": "optional",
+      "addClosure": "Add closed day",
+      "removeClosure": "Remove closed day {date}",
+      "remove": "Remove",
+      "noClosures": "No closed days coming up.",
+      "equipmentTitle": "Equipment",
+      "equipmentBody": "Shared items a treatment needs, such as a hydrotherapy bath. A booking is refused when every unit is in use.",
+      "equipmentName": "Name",
+      "equipmentQuantity": "How many",
+      "addEquipment": "Add equipment",
+      "capacityTitle": "Room capacity",
+      "capacityBody": "How many guests a room holds at once. Thermal suites can hold more than one.",
+      "capacity": "{name}: guests at once",
+      "bookingTitle": "Booking settings",
+      "turnover": "Turnover between treatments (minutes)",
+      "turnoverHint": "Time to reset the room after each treatment. A treatment can set its own.",
+      "guestRetention": "Keep guest contact details for (months)",
+      "guestRetentionHint": "After this, guest names, emails and phone numbers on finished bookings are removed. Takings figures are kept.",
+      "saved": "Saved."
     },
     "treatments": {
       "title": "Treatments",
@@ -13685,7 +13928,25 @@
       "addTitle": "Add a treatment",
       "therapistsTitle": "Who does what",
       "therapistsBody": "Tick the treatments each person does. Anyone with a treatment ticked appears in the diary as a therapist.",
-      "treatmentFirst": "Add a treatment first."
+      "treatmentFirst": "Add a treatment first.",
+      "extrasTitle": "Price and booking details",
+      "price": "Price (£)",
+      "priceHint": "Including VAT.",
+      "vat": "VAT rate (%)",
+      "guests": "Guests",
+      "guestsOne": "One guest",
+      "guestsTwo": "Two guests (couples)",
+      "turnover": "Turnover (minutes)",
+      "category": "Category",
+      "descriptionLabel": "Description",
+      "roomKinds": "Can take place in",
+      "equipment": "Equipment needed",
+      "equipmentItem": "Equipment {n}",
+      "none": "None",
+      "units": "Units",
+      "needsTherapist": "Needs a therapist",
+      "online": "Show for online booking (later phase)",
+      "saveExtras": "Save price and details"
     },
     "diary": {
       "title": "Diary",
@@ -13739,13 +14000,31 @@
       "notConnected": "No booking system connected. You can connect one in Settings → Integrations.",
       "importRules": "Taventra takes only the booking's time, length, treatment code, status and therapist and room names. Anything else the system sends, such as notes or health details, is dropped.",
       "bookTitle": "New booking",
-      "bookBody": "Pick the treatment, therapist, room and time.",
-      "setupFirst": "Add a room, a treatment and a therapist in set-up first."
+      "bookBody": "Add guests and treatments, or choose a package. Find a free time first if you need one.",
+      "setupFirst": "Add a room, a treatment and a therapist in set-up first.",
+      "book": "Book",
+      "bookWith": "Book with {name}",
+      "turnoverAfter": "then {minutes} minutes to get the room ready",
+      "keyTurnover": "Getting the room ready",
+      "freeTreatment": "Find free times for",
+      "freeChoose": "Choose a treatment",
+      "freeShow": "Show free times",
+      "freeFailed": "Free times could not be loaded. Try again.",
+      "freeTitle": "Free times for {treatment} on {date}",
+      "freeSlot": "{time}: {therapists, plural, one {# therapist} other {# therapists}} and {rooms, plural, one {# room} other {# rooms}} free. Choose to fill in the booking.",
+      "freeNone": "No free times that day for this treatment."
     },
     "appointment": {
       "title": "Spa appointment",
       "importedGuest": "Imported booking",
       "needsMapping": "Needs a treatment (code {code})",
+      "loadFailed": "Could not load this appointment. Refresh the page to try again.",
+      "treatmentLoadFailed": "Could not load the treatment.",
+      "consentsLoadFailed": "Could not load the consent record. Refresh the page before recording consent.",
+      "consentFormLoadFailed": "Could not load the consent form. Refresh the page to try again.",
+      "settingsLoadFailed": "Could not load the consultation settings. Refresh the page to try again.",
+      "questionsLoadFailed": "Could not load the consultation questions. Refresh the page to try again.",
+      "historyLoadFailed": "Could not load the history. Refresh the page to try again.",
       "back": "Diary",
       "imported": "From the booking system",
       "clash": "Clash",
@@ -13784,7 +14063,12 @@
         "imported": "Imported for {to}",
         "import_update": "Booking system moved it from {from} to {to}"
       },
-      "bookingSystem": "Booking system"
+      "bookingSystem": "Booking system",
+      "booking": "Booking",
+      "consultExportTitle": "Export the consultation",
+      "consultExportBody": "For a guest who asks for their data. The export is logged.",
+      "consultEraseTitle": "Erase the answers",
+      "consultEraseBody": "For a guest who asks. Clears the answers and the decision note; the record that a consultation took place stays. Logged."
     },
     "dashboard": {
       "title": "Spa dashboard",
@@ -13799,7 +14083,19 @@
       "noRooms": "No rooms yet.",
       "links": "Spa pages",
       "openDiary": "Open the diary",
-      "openMyDay": "My spa day"
+      "openMyDay": "My spa day",
+      "revenueToday": "Booked today",
+      "roomUse": "Room use",
+      "therapistUseShifts": "Therapist use (of shifts)",
+      "therapistUseHours": "Therapist use (of opening hours)",
+      "waitlistToday": "Waiting today",
+      "toPost": "To post to rooms",
+      "toPostRow": "{ref} · room {room} · {total}",
+      "completedOn": "Completed {date}",
+      "open": "Open",
+      "markPostedFor": "Mark {ref} as posted",
+      "toPostNone": "Nothing to post to rooms.",
+      "openBookings": "Bookings"
     },
     "myDay": {
       "title": "My spa day",
@@ -13809,6 +14105,316 @@
       "openAppointment": "Open booking",
       "openConsultation": "Open consultation",
       "empty": "No bookings for you today."
+    },
+    "packages": {
+      "title": "Packages",
+      "description": "Spa days and bundles of treatments sold at one price.",
+      "name": "Name",
+      "price": "Price (£)",
+      "priceHint": "Including VAT.",
+      "vat": "VAT rate (%)",
+      "items": "Treatments included",
+      "item": "Treatment {n}",
+      "none": "None",
+      "descriptionLabel": "Description",
+      "optional": "optional",
+      "inclusions": "Also included",
+      "online": "Show for online booking (later phase)",
+      "archived": "No longer sold",
+      "save": "Save package",
+      "add": "Add package",
+      "addTitle": "New package",
+      "saved": "Package saved.",
+      "empty": "No packages yet.",
+      "treatmentFirst": "Add treatments before making a package.",
+      "listTitle": "Your packages"
+    },
+    "export": {
+      "button": "Download as a file",
+      "done": "Downloaded."
+    },
+    "erase": {
+      "confirmBooking": "I understand this clears the guest's name, contact details, room and notes from this booking for good.",
+      "confirmConsultation": "I understand this clears the consultation answers for good.",
+      "button": "Erase"
+    },
+    "bookings": {
+      "title": "Spa bookings",
+      "pageTitle": "Spa booking",
+      "description": "Every booking on a day, with its guests and treatments.",
+      "booked": "Booked: {ref}.",
+      "errors": {
+        "guestName": "Give the guest's name (up to 80 characters).",
+        "email": "The email address does not look right.",
+        "phone": "The phone number does not look right.",
+        "stayRef": "The room number or stay reference is up to 20 characters.",
+        "roomCharge": "Give the room number or stay reference to charge the room.",
+        "notes": "Notes are up to 500 characters.",
+        "lines": "Add 1 to 20 treatments.",
+        "line": "Treatment {line}: choose the treatment, start time, therapist and room.",
+        "couples": "Treatment {line} is for two guests: choose two different therapists.",
+        "date": "Choose the date.",
+        "voucher": "A voucher code is 8 letters and numbers."
+      },
+      "changed": {
+        "confirmed": "Booking confirmed.",
+        "checked_in": "Checked in.",
+        "completed": "Marked as completed.",
+        "cancelled": "Booking cancelled.",
+        "no_show": "Marked as a no-show."
+      },
+      "to": {
+        "confirmed": "Confirm",
+        "checked_in": "Check in",
+        "completed": "Complete",
+        "cancelled": "Cancel booking",
+        "no_show": "No-show"
+      },
+      "posted": "Marked as posted to the room.",
+      "markPosted": "Mark as posted",
+      "postHint": "Post the total to the guest's room in your property system, then mark it here.",
+      "eraseConfirmNeeded": "Tick the box to confirm.",
+      "erased": "The guest's details were erased.",
+      "date": "Day",
+      "status": "Status",
+      "allStatuses": "All statuses",
+      "statuses": {
+        "requested": "Requested",
+        "confirmed": "Confirmed",
+        "checked_in": "Checked in",
+        "completed": "Completed",
+        "cancelled": "Cancelled",
+        "no_show": "No-show"
+      },
+      "source": "Booked by",
+      "allSources": "All",
+      "sources": {
+        "desk": "At the desk",
+        "phone": "By phone",
+        "online": "Online",
+        "import": "Booking system"
+      },
+      "show": "Show",
+      "dateNav": "Change day",
+      "prevDay": "Previous day",
+      "today": "Today",
+      "nextDay": "Next day",
+      "listTitle": "Bookings",
+      "erasedGuest": "Guest details erased",
+      "guests": "{count, plural, one {# guest} other {# guests}}",
+      "emptyTitle": "No bookings this day",
+      "emptyBody": "Book from the diary, or choose another day.",
+      "back": "Bookings",
+      "summary": "{lines, plural, one {# treatment} other {# treatments}} · {guests, plural, one {# guest} other {# guests}} · {total}",
+      "postedBadge": "Posted to room",
+      "notPostedBadge": "Not posted to room yet",
+      "lines": "Treatments",
+      "unknownTreatment": "Treatment not known",
+      "noTherapist": "No therapist",
+      "details": "Booking details",
+      "email": "Email",
+      "phone": "Phone",
+      "none": "None",
+      "stayRef": "Room or stay",
+      "dayGuest": "Day guest",
+      "package": "Package",
+      "payment": "Payment",
+      "payments": {
+        "unpaid": "Not paid yet",
+        "desk": "Paid at the desk",
+        "room_charge": "Charge to room",
+        "voucher": "Voucher",
+        "mixed": "Voucher and another way"
+      },
+      "total": "Total",
+      "totalWithVat": "{total} (includes {vat} VAT)",
+      "createdAt": "Booked on",
+      "postedAt": "Posted to room",
+      "notes": "Notes",
+      "noNotes": "No notes.",
+      "importedNote": "This booking came from the booking system. Change or cancel it there.",
+      "guestData": "Guest's data",
+      "guestDataBody": "Use these only when a guest asks for their data or asks you to delete it. Both are logged.",
+      "exportTitle": "Export",
+      "exportBody": "Downloads the guest's details and treatments for this booking.",
+      "eraseTitle": "Erase",
+      "eraseBody": "Clears the guest's name, contact details, room and notes now. Treatments, times and prices stay for the figures.",
+      "alreadyErased": "The guest's details have been erased.",
+      "panel": {
+        "guest": "Guest",
+        "guestName": "Lead guest's name",
+        "guestNameHint": "The person who made the booking.",
+        "stayRef": "Room or stay reference",
+        "stayRefHint": "Needed to charge the room.",
+        "optional": "optional",
+        "email": "Email",
+        "phone": "Phone",
+        "source": "Booked",
+        "sources": {
+          "desk": "At the desk",
+          "phone": "By phone"
+        },
+        "date": "Date",
+        "what": "Treatments",
+        "package": "Package",
+        "packageHint": "Fills in the package's treatments back to back. Add the package again for each guest.",
+        "noPackage": "No package: choose treatments",
+        "packageOption": "{name} · {price}",
+        "lineN": "Treatment {n}",
+        "removeLine": "Remove treatment {n}",
+        "remove": "Remove",
+        "treatment": "Treatment",
+        "choose": "Choose…",
+        "treatmentOption": "{name} ({minutes} min · {price})",
+        "treatmentCouples": "{name} (for two · {minutes} min · {price} each)",
+        "treatmentSession": "{name} (session · {minutes} min · {price})",
+        "start": "Start",
+        "guestLabel": "Guest",
+        "guestLabelHint": "For example \"Guest 2\" or a first name.",
+        "noTherapistNeeded": "No therapist needed for this session.",
+        "therapist": "Therapist",
+        "therapist1": "First therapist",
+        "therapist2": "Second therapist",
+        "room": "Room",
+        "roomCouplesHint": "Only rooms for two or more are shown.",
+        "roomPlaces": "{name} ({places} places)",
+        "addGuest": "Add the package for another guest",
+        "addLine": "Add a treatment",
+        "guestN": "Guest {n}",
+        "payment": "Payment",
+        "paymentLabel": "How the guest will pay",
+        "paymentHint": "Recording only: no card is taken here.",
+        "payments": {
+          "unpaid": "Not paid yet",
+          "desk": "Paid at the desk",
+          "room_charge": "Charge to room"
+        },
+        "voucher": "Voucher code",
+        "voucherHint": "Takes the voucher's value off the total.",
+        "voucherOverride": "Accept an expired voucher (manager decision, logged)",
+        "notes": "Notes for staff",
+        "notesHint": "Staff only. No health details here: those go in the consultation.",
+        "estimate": "Estimated total {total}.",
+        "estimateHint": "The booking page shows the final total after any voucher.",
+        "submit": "Book"
+      }
+    },
+    "vouchers": {
+      "title": "Spa vouchers",
+      "description": "Gift vouchers sold in person. Look one up before you book with it.",
+      "noAccess": "Vouchers are for people who book or manage the spa.",
+      "restored": "The voucher's value was given back.",
+      "restore": "Give the voucher value back",
+      "restoreHint": "A no-show keeps the voucher spent unless a manager gives it back. This is logged.",
+      "valueNeeded": "Give the voucher value in pounds.",
+      "treatmentNeeded": "Choose the treatment for this voucher.",
+      "issued": "Voucher issued. Code: {code}.",
+      "reasonNeeded": "Give a reason (up to 200 characters).",
+      "voided": "Voucher voided.",
+      "kind": "Type",
+      "kinds": {
+        "value": "An amount of money",
+        "treatment": "A treatment"
+      },
+      "where": "Where it can be used",
+      "allProperties": "All properties",
+      "value": "Value (£)",
+      "valueHint": "For an amount-of-money voucher.",
+      "treatment": "Treatment",
+      "treatmentHint": "For a treatment voucher. Its value is the treatment's price today.",
+      "choose": "Choose…",
+      "expires": "Expires on",
+      "purpose": "VAT",
+      "purposeHint": "Single-purpose: the VAT is known when it is sold (one treatment at one rate). Multi-purpose: VAT is due when it is used. Ask your accountant if you are not sure.",
+      "purposes": {
+        "multi": "Multi-purpose",
+        "single": "Single-purpose"
+      },
+      "buyer": "Buyer's name",
+      "buyerHint": "Name only. Do not keep contact details here.",
+      "optional": "optional",
+      "issue": "Issue voucher",
+      "issueTitle": "Issue a voucher",
+      "issueBody": "Take the payment at the desk first. The code is shown once it is issued.",
+      "voidTitle": "Void {code}",
+      "voidReason": "Reason",
+      "void": "Void voucher",
+      "treatmentVoucher": "{treatment} · {balance} left",
+      "valueVoucher": "{balance} left",
+      "lookupTitle": "Look up a voucher",
+      "lookupBody": "Check the balance and expiry before booking with it.",
+      "code": "Voucher code",
+      "lookup": "Look up",
+      "expiresOn": "expires {date}",
+      "expired": "Expired",
+      "statuses": {
+        "active": "Active",
+        "void": "Void",
+        "used": "Used up"
+      },
+      "listTitle": "Vouchers",
+      "boughtBy": "bought by {name}",
+      "voidedBecause": "void: {reason}",
+      "emptyTitle": "No vouchers yet",
+      "emptyBody": "Vouchers issued here show in this list.",
+      "onBooking": "Voucher",
+      "onBookingBody": "Voucher {code}: {balance} left, expires {expires}.",
+      "noneOnBooking": "No voucher on this booking.",
+      "reasons": {
+        "redeem": "{amount} taken on {when}",
+        "cancel_reversal": "{amount} given back on cancelling, {when}",
+        "manager_restore": "{amount} given back by a manager, {when}",
+        "expiry_override": "Expired voucher accepted by a manager, {when}"
+      }
+    },
+    "waitlist": {
+      "title": "Spa waitlist",
+      "description": "Guests waiting for a time. Contact them when one frees up; nothing is sent from here.",
+      "saved": "Added to the waitlist.",
+      "guestName": "Guest's name",
+      "date": "Day wanted",
+      "item": "Treatment or package",
+      "optional": "optional",
+      "anything": "Anything",
+      "treatments": "Treatments",
+      "packages": "Packages",
+      "earliest": "From",
+      "latest": "Until",
+      "email": "Email",
+      "phone": "Phone",
+      "notes": "Notes",
+      "notesHint": "No health details here.",
+      "add": "Add to waitlist",
+      "addTitle": "Add a guest",
+      "addBody": "Cleared 30 days after the day wanted.",
+      "to": {
+        "open": "Reopen",
+        "offered": "Offered",
+        "booked": "Booked",
+        "closed": "Close"
+      },
+      "toNamed": {
+        "open": "Reopen {name}",
+        "offered": "Mark {name} as offered a time",
+        "booked": "Mark {name} as booked",
+        "closed": "Close {name}"
+      },
+      "between": "{from}–{to}",
+      "after": "from {time}",
+      "before": "until {time}",
+      "anyTime": "any time",
+      "listOpen": "Waiting",
+      "listAll": "Everyone from today",
+      "showOpen": "Show waiting only",
+      "showAll": "Show booked and closed too",
+      "statuses": {
+        "open": "Waiting",
+        "offered": "Offered",
+        "booked": "Booked",
+        "closed": "Closed"
+      },
+      "emptyTitle": "Nobody is waiting",
+      "emptyBody": "Add a guest when a day is full."
     }
   },
   "performance": {

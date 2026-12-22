@@ -111,6 +111,7 @@ const NAV_AREA_OF: Record<string, NavGroupKey> = {
   spa_consult_undecided: "spa",
   spa_clash: "spa",
   spa_unmapped_code: "spa",
+  spa_waitlist_match: "spa",
 };
 
 /** The area an Action Centre item belongs to; kinds added later show under Operations. */

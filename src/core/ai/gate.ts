@@ -1,3 +1,5 @@
+import "server-only";
+
 import type { CoreStatus } from "./audit";
 import { liveAvailable } from "./flags";
 import { isProtectedTopic } from "./topics";

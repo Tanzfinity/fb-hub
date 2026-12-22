@@ -1,3 +1,5 @@
+import "server-only";
+
 /**
  * AI Core switches. All default to the safe state: no live model, Level 1 only.
  *

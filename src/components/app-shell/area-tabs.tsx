@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { homeTabs } from "./home-tabs";
 import { areaTabs, isNavItemActive, type NavModel } from "./nav-model";
 import { SectionTabList } from "./section-tab-list";
 import type { TabCountsResult } from "./tab-counts";
@@ -15,8 +14,6 @@ export type AreaTabsLabels = {
   sections: string;
   /** A tab's count in words, with `{count}` ("{count} to do"). */
   count?: string;
-  /** The Overview and Today row's name ("Home"). */
-  home?: string;
 };
 
 /**
@@ -61,29 +58,8 @@ export function AreaTabs({
   const TAB_BAR = "bg-surface shadow-card mb-4 rounded-2xl border border-(--card-edge) px-1.5";
   const leadBox = lead ? <div className="hidden shrink-0 md:block print:hidden">{lead}</div> : null;
   if (!area) {
-    // The home page: Overview and Today as tabs (17/12/2026).
-    const home = homeTabs(model, pathname);
-    if (home) {
-      const row = (
-        <SectionTabList
-          tabs={home.map((item) => ({
-            href: item.href,
-            label: item.label,
-            active: pathname === item.href,
-          }))}
-          label={labels.home ?? home[0].label}
-          className={leadBox ? "min-w-0 flex-1" : TAB_BAR}
-        />
-      );
-      return leadBox ? (
-        <div className="-mt-2 mb-4 flex items-center gap-3">
-          {leadBox}
-          {row}
-        </div>
-      ) : (
-        row
-      );
-    }
+    // No tab row on the home and Today pages: the header and hero already open both (owner,
+    // 21/12/2026).
     return leadBox ? <div className="-mt-2 mb-4 hidden md:flex">{leadBox}</div> : null;
   }
   const short = names?.[area.key === "intelligence" ? "reports" : area.key] ?? area.label;

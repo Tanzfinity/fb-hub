@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ArrowLeft, Lock } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, Input } from "@/components/ui/form-controls";
+import { Field, Input, Select } from "@/components/ui/form-controls";
 import { CheckboxTile } from "@/components/ui/checkbox-tile";
 import { Alert, Badge } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
@@ -13,7 +13,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isPermissionKey } from "@/core/permissions";
 import { uuidSchema } from "@/core/schemas";
 import { can, getAssignableRoles, getWorkspace } from "@/core/tenancy";
-import { archiveRole, updateRole } from "../../actions";
+import { archiveRole, deleteRole, reassignRoleMembers, updateRole } from "../../actions";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("settings.nav");
@@ -42,7 +42,16 @@ export default async function RolePage({
   if (!role) notFound();
 
   const canManage = can(workspace, "roles.manage");
-  const editable = canManage && !role.is_system && !role.archived_at && role.assignable;
+  // Every role, standard ones included, can be changed by someone who holds all its permissions
+  // (owner, 21/12/2026). The database (role_save) enforces the same rules; these only shape the
+  // screen. The owner role always keeps every permission (display check only).
+  const isOwnerRole = role.is_system && role.key === "owner";
+  const isOwnRole = role.id === workspace.role.id;
+  const editable = canManage && !role.archived_at && role.holdsAll;
+  const permissionsEditable = editable && !isOwnerRole && !isOwnRole;
+  const canMove =
+    canManage && can(workspace, "people.manage") && role.holdsAll && !isOwnerRole && !isOwnRole;
+  const moveTargets = roles.filter((r) => r.id !== role.id && r.assignable);
   const granted = new Set(role.permissionKeys);
 
   const groups = new Map<string, { key: string; description: string }[]>();
@@ -64,17 +73,25 @@ export default async function RolePage({
         {t("backToRoles")}
       </Link>
 
-      {role.is_system ? (
+      {isOwnerRole ? (
+        <Alert tone="info" title={t("ownerTitle")}>
+          {t("ownerBody")}
+        </Alert>
+      ) : role.is_system ? (
         <Alert tone="info" title={t("systemTitle")}>
           {t("systemBody")}
         </Alert>
-      ) : !role.holdsAll && canManage ? (
+      ) : null}
+      {!role.holdsAll && canManage ? (
         <Alert tone="info">{t("cannotEditHigher")}</Alert>
+      ) : isOwnRole && editable && !isOwnerRole ? (
+        <Alert tone="info">{t("ownRole")}</Alert>
       ) : null}
 
       <ActionForm action={updateRole} className="gap-6">
         <input type="hidden" name="orgSlug" value={slug} />
         <input type="hidden" name="roleId" value={role.id} />
+        {permissionsEditable ? <input type="hidden" name="permissionsShown" value="yes" /> : null}
         <Card>
           <CardHeader>
             <div className="flex flex-wrap items-center gap-2">
@@ -121,9 +138,9 @@ export default async function RolePage({
                         name="permissions"
                         value={p.key}
                         label={p.description}
-                        hint={!youHold && editable ? t("youLack") : undefined}
+                        hint={!youHold && permissionsEditable ? t("youLack") : undefined}
                         defaultChecked={granted.has(p.key)}
-                        disabled={!editable || !youHold}
+                        disabled={!permissionsEditable || !youHold}
                       />
                     );
                   })}
@@ -131,7 +148,7 @@ export default async function RolePage({
               </fieldset>
             ))}
             {/* Permissions you cannot change are re-sent so they are kept as they are. */}
-            {editable
+            {permissionsEditable
               ? role.permissionKeys
                   .filter((k) => !(isPermissionKey(k) && workspace.permissions.has(k)))
                   .map((k) => <input key={k} type="hidden" name="permissions" value={k} />)
@@ -141,7 +158,37 @@ export default async function RolePage({
         </Card>
       </ActionForm>
 
-      {canManage && !role.is_system && role.holdsAll ? (
+      {canMove && moveTargets.length > 0 ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("moveTitle")}</CardTitle>
+            <CardDescription>{t("moveDescription")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ActionForm action={reassignRoleMembers} className="grid gap-4 sm:grid-cols-2">
+              <input type="hidden" name="orgSlug" value={slug} />
+              <input type="hidden" name="roleId" value={role.id} />
+              <Field id="role-move-to" label={t("moveTo")}>
+                <Select name="toRoleId" required defaultValue="">
+                  <option value="" disabled>
+                    {t("moveTo")}
+                  </option>
+                  {moveTargets.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <SubmitButton variant="secondary" className="sm:col-span-2 sm:justify-self-start">
+                {t("move")}
+              </SubmitButton>
+            </ActionForm>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {canManage && !isOwnerRole && role.holdsAll ? (
         <Card>
           <CardHeader>
             <CardTitle>{role.archived_at ? t("restoreTitle") : t("archiveTitle")}</CardTitle>
@@ -159,6 +206,25 @@ export default async function RolePage({
                 className="self-start"
               >
                 {role.archived_at ? t("restore") : t("archive")}
+              </SubmitButton>
+            </ActionForm>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {/* Standard roles are archive-only: they can't be recreated (role_delete refuses them). */}
+      {canManage && !role.is_system && role.holdsAll ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("deleteTitle")}</CardTitle>
+            <CardDescription>{t("deleteDescription")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ActionForm action={deleteRole}>
+              <input type="hidden" name="orgSlug" value={slug} />
+              <input type="hidden" name="roleId" value={role.id} />
+              <SubmitButton variant="destructive" className="self-start">
+                {t("delete")}
               </SubmitButton>
             </ActionForm>
           </CardContent>

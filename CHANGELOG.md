@@ -2,6 +2,81 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Spa appointment load errors (22/12/2026)
+
+- A failed status or treatment read on a spa appointment now shows "Could not load the consultation status", instead of "not needed" or no consultation card. A failed appointment read shows a load error, instead of "Page not found".
+- The same page now says so when the consent record, consent form, consultation settings, consultation questions or history could not load, instead of "not recorded", "switched off" or an empty list. Consent can be recorded only once the consent record has loaded.
+- Spa set-up: each room capacity box now names its room ("Willow Room: guests at once"), so rooms can be told apart.
+- `spa_test.sql` S1: the "nobody has `spa.consult` by default" check covers the default role templates and the test's own two businesses, so a business that chose to give the permission (the Oakmere demo Owner) no longer fails it on the live database.
+
+## Landing page: "Made for busy shifts" phone band and a new "See Taventra in action" (22/12/2026, owner request; live 22/12/2026)
+
+- The long "What Taventra Hub does" section (added 21/12/2026, never on the live site) is removed with its menu link: the owner found it far too much text.
+- One new dark band in its place, with three real phone screens from the Oakmere demo: log a fridge temperature, mark a room ready, check what is coming up.
+- **"See Taventra in action"** is now one sheet in two halves: six things a venue can do, each beside an example of the result in the app, and the request form filling the other half. The form itself, its fields and its checks are unchanged. The rest of the landing page is unchanged.
+
+## Fixes from the checks before going live (22/12/2026; live 22/12/2026)
+
+- **Spa free times** no longer stop mid-afternoon: one time per quarter of an hour, to the end of the day.
+- **Expired voucher:** the desk is told that only a spa manager can accept it, instead of a general "no permission" message.
+- **Performance summary:** complaints and recovery cost only count the departments a manager can reach.
+- Spa exports download reliably in Safari; blank equipment units count as 1.
+- Live database: all 35 migrations applied 22/12/2026 (369 to 404). Three (`spa_attention_waitlist`, `performance_summary_departments`, `spa_expired_voucher_message`) went on as short patches that give exactly the same functions as the repository files.
+- Database: migrations `20261222140600`, `20261222140700`. Suites: `performance_summary_test` 15/15, `spa_booking_test` 51/51.
+
+## Showcase demo: staff and guest features (22/12/2026; live 22/12/2026)
+
+- The demo step `private.demo_staff_and_guest` adds people in two departments, courses to do (overdue, to do, done) and guest complaints put right. The landing page no longer marks spa bookings "Coming soon".
+- Database: migration `20261222150000_demo_staff_and_guest`.
+
+## Review fixes: staff roles, departments, spa vouchers, courses (22/12/2026; live 22/12/2026)
+
+- **Standard roles can be archived but no longer deleted** (Head Chef, HR & payroll, ...): they cannot be recreated, and allergen approval lives only on Head Chef, so deleting it would have left the business unable to approve allergens. The delete card shows for custom roles only. "Move everyone to another role" leaves deleted people on their old role.
+- **Main department per property is its own field** (`employee_assignments.is_main_department`). `is_primary` again means the person's home row only, so choosing a main department at a second property (or accepting a second invitation) no longer moves their sickness cost, performance summary or new-starter figures to that property. The person page, people list and rota read the new field. Accepting another invitation never makes a second main department at a property.
+- **Spa:** a treatment voucher on a couples package booking always pays for the priced line (it sometimes landed on the second guest's £0 line and the booking failed). The booking page shows no contact details, instead of an error, when you can book in another spa department only.
+- **Courses and qualifications:** only "Add certificate" links a certificate to an item; a direct change of the link is refused.
+- Database: migrations `20261222140000`–`20261222140500` (applied to live 22/12/2026). Suites: `staff_roles_test` 13/13, `multi_department_test` 14/14, `spa_booking_test` 51/51, `assigned_qualifications_test` 10/10; all 109 suites pass on the local harness (PostgreSQL 16).
+
+## Landing page: full width and every function explained (21/12/2026, owner request)
+
+- **Full width:** the landing page and its header now span the whole screen, with side padding of 16 px on phones, 32 px on tablets, 48 px from 1024 px and 64 px from 1440 px (the 1,200 px centred column is gone). The header keeps the logo on the left and the actions on the right across the same width. The logo is unchanged.
+- **No narrow centred text:** on wide screens the hero puts its text on the left and an existing photo with two app cards on the right; the department intro puts the title beside its lead; the closing band puts its message on the left and the buttons on the right. Phones keep the centred hero.
+- **New "What Taventra Hub does" section** (`#functions`, also in the header's Features menu): every function, grouped by the app's header areas (Operations, Food & Beverage, Events, Rooms & Spa, People & Pay, Safety & Compliance, Reports & Insights, Set-up and connections), each with a short description and a few points, taken from the modules, help guides and roadmap. Manager Assistant says "Early access"; spa bookings, vouchers and the waitlist say "Coming soon" (not live yet).
+- **Platform card:** "Spa and leisure" now says "Available now" (Spa & Wellness v0 has been live since 16/12/2026).
+- No change to links, forms or app functionality. Checked at 360, 768, 1440 and 1920 px, light and dark: no sideways scroll, 0 axe violations; `e2e/landing.spec.ts` 15/15 against a local build.
+## Staff profile: courses and qualifications to do (22/12/2026, owner request; live 22/12/2026)
+
+- **People & Pay → Staff → a person → "Courses and qualifications to do"**: anyone with `staff.manage` (owner, admin, HR & payroll, managers within their department) adds a course or qualification the person must do, with an optional provider, "complete by" date, notes and qualification type. Each shows **To do**, **Overdue** (after the complete-by date) or **Done**.
+- **Add certificate** on each item uses the same fields as the existing certificate form (name and issuer default to the item's own) and marks it done; the certificate appears under Certificates and qualifications as before and, with a type, counts for the competency check. Removing that certificate puts the item back to do. The person sees their own list read-only.
+- Records only: no course content or learning of any kind.
+- Database: migration `20261222110000_assigned_qualifications` (applied to live 22/12/2026). New suite `assigned_qualifications_test.sql` 10/10 on the local harness (PostgreSQL 16), with competency 16/16, staff documents 16/16, catalogue 8/8 and table grants 3/3. Compliance 14.7 added.
+## Staff roles and job positions a business can change (21/12/2026, owner request; live 22/12/2026)
+
+- **Every role can be changed**, standard roles included (Admin, General manager, Supervisor, Team member, ...): rename, describe and change permissions under Settings → Roles. Before, only custom roles could be edited. Safeguards kept: you need `roles.manage` and every permission the role holds, you can only give permissions you hold, nobody changes the permissions of their own role, and the owner role always keeps every permission (it can be renamed, never archived or deleted).
+- **Archive, delete and move people:** any role but the owner role can be archived (once nobody active holds it) or, if nobody has ever held it, been invited with it or had tasks given to it, deleted. "Move everyone to another role" changes the role of everyone on it in one step (`roles.manage` and `people.manage`; not the owner role, not yourself).
+- **Job positions** (Waiter, Waitress, Head Chef, ...) now have their own page, Settings → Roles → Job positions (`people.manage`): add, rename, change the usual department, archive, restore and delete unused positions. The functions existed; there was no screen.
+- Database: migration `20261222120000_staff_roles_editable` (`role_save`, `role_set_archived`, `role_reassign_members`, `role_delete`, `job_position_delete`; direct table writes on standard roles stay refused). New suite `staff_roles_test.sql` 13/13 on the local harness (PostgreSQL 16); also a restrictive insert policy keeps allergen manage/approve off every role by direct write. Not applied to the live database.
+## Staff can work in more than one department (22/12/2026, owner request; live 22/12/2026)
+
+- **Settings → People → a person → Where they work:** for each property, tick "Whole property (every department)" or one, two or more departments; with two or more, choose the main department. Leaving a property unticked means they don't work there. Saved per property in one step; job positions stay with the departments that remain.
+- **Invite form:** after choosing a property, tick the departments the new person will work in (and the main one); accepting the invitation adds each department.
+- **People list** shows each property with every department the person works in.
+- Department access follows every department someone works in: a department manager sees a person who works in their department even if that person's main department is another, and the person sees the work of all their departments. Nobody can change their own departments; a people manager limited to one department can only add or remove that department.
+- Database: migration `20261222130000_multi_department` (`set_member_departments`, `invitations.additional_department_ids`, `create_invitation` with departments, `accept_invitation`). New suite `multi_department_test.sql` 12/12 on the local harness (PostgreSQL 16). Not applied to the live database: waiting for the owner's approval. Unit tests `settings/people/workplaces.test.ts`. E2E specs `stage-d`, `stage-h4` and `module-plans` now tick Kitchen in the new picker (not run).
+
+## Spa booking system, Phase 1: staff bookings (21/12/2026–22/12/2026, design owner approved 21/12/2026; live 22/12/2026)
+
+- **Set-up** (Spa set-up, Treatments and Packages; `spa.manage`): opening hours per weekday (split days allowed; a spa with no hours has no hours check), one-off closed dates, room capacity (a room for two, a thermal suite for many), shared equipment with a quantity, and per treatment a price including VAT with the VAT rate, category, description, turnover time, room kinds, an online flag, couples (two guests) and "no therapist" for thermal and day-pass sessions. Packages group treatments at a package price with free-text inclusions. Guest contact details are kept 24 months by default (1–84).
+- **Bookings:** one booking reference (e.g. `SPA-7K3P9`) over several guests and treatments, with the lead guest's name, optional email and phone, stay reference, notes ("no health details here") and how the guest will pay (desk, room charge, voucher, unpaid; recorded, not taken). Every line passes one slot rule or nothing is booked: therapist free and on shift, room places, equipment, turnover and opening hours in London time. Couples treatments book two therapists in a room for two, priced per person; thermal sessions book a place in the room. Each line keeps the price and VAT it was booked at. v0 bookings and imports each get a booking of their own.
+- **Gift vouchers** sold in person: value or treatment, one property or all, expiry required, balance; an expired voucher needs a manager's logged override; cancelling gives back the cancelled share; a no-show keeps it unless a manager restores it. **Waitlist** per day with an Action Centre item ("Waitlist match", treatment and time only) when a cancelled slot that day is still free. **To post to rooms:** completed room charges until someone marks them posted in the property system.
+- **Guest data:** the daily purge blanks guest contact details after the spa's retention period and deletes waitlist entries 30 days after their date; export and erase per booking (`spa.manage`, logged); guest details are left out of the audit log, search, Action Centre text, the Manager Assistant and report rows.
+- **Screens:** a booking panel from the diary (several guests and treatments, voucher code, a free-times finder), a page per booking (status per line, export and erase for managers), and Bookings, Waitlist, Vouchers and Packages tabs. The spa dashboard shows today's figures and the room charges to post. Consultation export and erase buttons on the appointment page (`spa.consult` and two-step sign-in). The help guide has new steps for hours, prices, booking, vouchers, the waitlist and guest details.
+- **Figures:** `spa_booking_summary` gives revenue gross and net of VAT, room and therapist use, revenue per treatment hour, no-show and cancellation rates, waitlist demand and room charges to post.
+- **Demo:** the Oakmere demo spa step now adds hours, equipment, prices, the Rose Suite with a couples massage, a thermal suite and session, a package, a voucher, two bookings (one for two guests) and a waitlist guest. Made-up names only; the demo is rebuilt only when the owner asks.
+- Database: migrations `20261222100000_spa_setup_extend` to `20261222101000_demo_spa_booking`. New suite `spa_booking_test.sql` 41/41 (50/50 after the review fixes) on the local harness (PostgreSQL 16), with spa 20/20, spa consult 10/10, catalogue 8/8 and table grants 3/3. Not applied to the live database: waiting for the owner's approval.
+- Compliance §24: the consultation purge clears the encrypted fields (it does not delete the row); added payment, prices and vouchers, demo data and Phase 2 items.
+- **Review fixes (22/12/2026):** a treatment voucher covers one line and comes back only when that line is cancelled (it could be redeemed again after another line was cancelled); guest email, phone and notes on bookings and the waitlist are readable only through `spa_booking_contact` / `spa_waitlist_contact` with `spa.book` (column grants; `spa.view` no longer reads them); room capacity and equipment count peak use at one moment, not every overlap; the booking row is locked while its lines change, so two cancels at once leave the right status, total and voucher; a room charge part-paid by voucher keeps its balance method and goes on the posting list for what is left; the spa report scoped to some properties counts only those (`spa_booking_summary` now takes a list); the one-line booking refuses couples treatments and one line of a couples pair cannot be moved alone (the unused one-line booking form was removed); voucher codes and buyer names are left out of the audit log (existing copies scrubbed); an erased booking shows as erased. Migrations `20261222101100_spa_booking_row_lock` to `20261222101800_spa_booking_summary_locations`; `spa_booking_test.sql` 50/50 on the local harness (PostgreSQL 16). Not on the live database yet.
+
 ## Performance summary: week, month and year compared (19/12/2026, owner approved, roadmap idea-10)
 
 - **Reports → Performance summary** (`/reports/performance`): labour % of takings, labour cost, sick days, sickness cost, waste, complaints and missed checks for the whole business and each site, for a week, month or year, against the period before and the same period last year, each with a change badge (lower is better). "So far" compares the running period to yesterday with the same number of days. Figures link to the reports behind them.

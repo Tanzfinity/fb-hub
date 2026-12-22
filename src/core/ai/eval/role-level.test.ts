@@ -1,10 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { deriveDepartmentScope, type AssignmentRow } from "../scope";
 import { copilotRegistry } from "../tools/operational";
 import { permittedTools, runToolCall } from "../tools/policy";
 import type { ToolScope } from "../tools/registry";
 import { DEPT_KITCHEN, LOC_1, PERSONAS, fakeDb } from "./harness";
 import { levelFromRule } from "./level-rule";
+
+vi.mock("server-only", () => ({}));
 
 /**
  * End to end, from a permission set and the person's own assignments, to the tools the Copilot
