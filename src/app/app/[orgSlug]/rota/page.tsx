@@ -1,3 +1,4 @@
+import { workspaceCovers } from "@/core/department-limits";
 import type { Metadata } from "next";
 import { LabourCost } from "@/modules/hr/components/labour-cost";
 import Link from "@/components/ui/link";
@@ -618,7 +619,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
           <ClipboardList className="size-3.5" aria-hidden />
           {t("tools.weekPlan")}
         </Link>
-        {can(ws, "takings.manage") ? (
+        {can(ws, "takings.manage") && workspaceCovers(ws, "whole_property", current.id) ? (
           <Link href={`${base}/takings?week=${monday}`} className={toolLink}>
             <PoundSterling className="size-3.5" aria-hidden />
             {t("tools.takings")}

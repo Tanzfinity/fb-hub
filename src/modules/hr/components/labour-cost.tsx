@@ -1,3 +1,5 @@
+import { Alert } from "@/components/ui/feedback";
+import { workspaceCovers } from "@/core/department-limits";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
 import { PoundSterling } from "lucide-react";
@@ -45,8 +47,9 @@ export async function LabourCost({
   }
   const supabase = await createClient();
   // Takings beside the cost, for people who manage takings (sales_daily applies RLS).
-  const showTakings = ws.enabledModules.has("rota") && can(ws, "takings.manage");
-  const [{ data }, takings] = await Promise.all([
+  const holdsTakings = ws.enabledModules.has("rota") && can(ws, "takings.manage");
+  const showTakings = holdsTakings && workspaceCovers(ws, "whole_property", locationId) === true;
+  const [{ data, error }, takings] = await Promise.all([
     supabase.rpc("labour_cost", {
       p_org: ws.organisation.id,
       p_location: locationId,
@@ -61,8 +64,20 @@ export async function LabourCost({
             p_to: days[days.length - 1],
           })
           .eq("location_id", locationId)
-      : Promise.resolve({ data: null }),
+      : Promise.resolve({ data: null, error: null }),
   ]);
+  const tl = await getTranslations("departmentLimits");
+  if (error) return <Alert tone="danger">{tl("loadFailed")}</Alert>;
+  // Why there are no takings beside the cost: never a gap that reads as no sales.
+  const takingsNote = !holdsTakings
+    ? null
+    : !showTakings
+      ? tl("takings")
+      : takings.error
+        ? tl("takingsFailed")
+        : !takings.data?.length
+          ? tl("noTakings")
+          : null;
   const salesByDay = new Map<string, number>();
   for (const r of takings.data ?? [])
     salesByDay.set(r.day, (salesByDay.get(r.day) ?? 0) + Number(r.net_pence));
@@ -114,6 +129,7 @@ export async function LabourCost({
             })}
           </p>
         ) : null}
+        {takingsNote ? <p className="text-muted-foreground text-sm">{takingsNote}</p> : null}
         {trainingMinutes ? (
           <p className="text-sm font-medium">
             {t("training", {

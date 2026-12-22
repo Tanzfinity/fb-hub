@@ -71,3 +71,38 @@ export function runsLicence(limits: PropertyLimits, locationId: string | null): 
     ? limits.covers("whole_property", null)
     : limits.covers("licences", locationId);
 }
+
+/** Kinds of department (departments.kind) that do an area's work. */
+export const AREA_KINDS: Partial<Record<WorkArea, readonly string[]>> = {
+  stock: ["kitchen", "bar"],
+  maintenance: ["maintenance"],
+  refusals: ["bar", "foh"],
+  licences: ["management"],
+};
+
+/**
+ * The same answer as `PropertyLimits.covers` from what the workspace already says, with no
+ * database call; null when only the database knows (several properties, or whether a property
+ * has no kitchen, bar or maintenance department at all). For the home, the Overview and the menu.
+ */
+export function workspaceCovers(
+  ws: Pick<
+    Workspace,
+    "permissions" | "assignedLocationIds" | "departmentKinds" | "wholePropertyLocationIds"
+  >,
+  area: WorkArea,
+  locationId: string | null,
+): boolean | null {
+  if (ws.permissions.has("locations.access_all")) return true;
+  if (locationId !== null && !ws.assignedLocationIds.has(locationId)) return false;
+  const whole = ws.permissions.has("departments.access_all")
+    ? ws.assignedLocationIds
+    : ws.wholePropertyLocationIds;
+  if (locationId === null ? whole.size > 0 : whole.has(locationId)) return true;
+  if (area === "whole_property" || area === "rota_property") return false;
+  const kinds = AREA_KINDS[area];
+  if (!kinds) return null;
+  if (!kinds.some((k) => ws.departmentKinds.has(k)))
+    return area === "stock" || area === "maintenance" ? null : false;
+  return locationId === null || ws.assignedLocationIds.size === 1 ? true : null;
+}

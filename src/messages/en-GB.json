@@ -813,7 +813,8 @@
         "till": "Till sales",
         "prep": "Prep done",
         "eightySix": "Items 86",
-        "refusals": "Refusals"
+        "refusals": "Refusals",
+        "refusalsOwn": "Your refusals"
       },
       "cards": {
         "checks": {
@@ -908,6 +909,7 @@
           "title": "Refusals log",
           "link": "Open refusals log",
           "body": "{count, plural, =0 {No refusals recorded today.} one {# refusal recorded today.} other {# refusals recorded today.}}",
+          "bodyOwn": "{count, plural, =0 {You have recorded no refusals today.} one {You recorded # refusal today.} other {You recorded # refusals today.}}",
           "note": "Recording refusals shows due diligence under Challenge 25."
         }
       }
@@ -15048,6 +15050,8 @@
     "takings": "Takings are for the people who run the whole property.",
     "report": "This report covers work your department does not run at this property, so it is not shown. It does not mean there is nothing to report.",
     "loadFailed": "These figures could not be loaded. Please try again.",
-    "costFailed": "The cost could not be loaded. Please try again."
+    "costFailed": "The cost could not be loaded. Please try again.",
+    "takingsFailed": "Takings could not be loaded.",
+    "noTakings": "No takings entered for this week."
   }
 }

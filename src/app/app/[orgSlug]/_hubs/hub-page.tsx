@@ -229,7 +229,14 @@ function Kpi({ k, data, t, settings }: { k: HubKpi; data: HubData; t: T; setting
         />
       );
     case "refusals":
-      return <StatTile icon={ShieldX} label={label} period={t("today")} value={data.refusals} />;
+      return (
+        <StatTile
+          icon={ShieldX}
+          label={data.refusalsOwn ? t("kpis.refusalsOwn") : label}
+          period={t("today")}
+          value={data.refusals}
+        />
+      );
   }
 }
 
@@ -535,7 +542,9 @@ function HubCardView({
           <p className="text-sm">
             {data.refusals === null
               ? t("noData")
-              : t("cards.refusals.body", { count: data.refusals })}
+              : t(data.refusalsOwn ? "cards.refusals.bodyOwn" : "cards.refusals.body", {
+                  count: data.refusals,
+                })}
           </p>
           <p className="text-muted-foreground text-xs">{t("cards.refusals.note")}</p>
         </Shell>
