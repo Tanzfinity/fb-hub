@@ -100,6 +100,10 @@
   --danger-text: #b42318; /* red text on pale red glass (4.5:1+) */
   --neutral-tint: #eef2f4; /* neutral chips */
   --neutral-foreground: #102c40;
+  --diary-booked: #e0e5ea; /* spa diary: booked grey, confirmed light blue, checked in green */
+  --diary-booked-edge: #6b7785;
+  --diary-confirmed: #cbe5fc;
+  --diary-checked-in: #c6ecd0;
   --info: #1f5f99;
   --leave: #6b3fa8; /* people on leave (rota, dashboard) */
   /* Plate behind vendor logos on /integrations: light in both themes so dark logos stay
@@ -222,6 +226,10 @@
     --danger-text: #ffb3b6;
     --neutral-tint: #1a3e58;
     --neutral-foreground: #cfe3ea;
+    --diary-booked: #3d4854; /* spa diary: booked grey, confirmed light blue, checked in green */
+    --diary-booked-edge: #a3b0bd;
+    --diary-confirmed: #1c5488;
+    --diary-checked-in: #1b5a3a;
     --info: #8cc4f0;
     --leave: #c4aaf5;
     --ring: #20d6be;
@@ -334,6 +342,10 @@
     --danger-text: #ffb3b6;
     --neutral-tint: #1a3e58;
     --neutral-foreground: #cfe3ea;
+    --diary-booked: #3d4854; /* spa diary: booked grey, confirmed light blue, checked in green */
+    --diary-booked-edge: #a3b0bd;
+    --diary-confirmed: #1c5488;
+    --diary-checked-in: #1b5a3a;
     --info: #8cc4f0;
     --leave: #c4aaf5;
     --ring: #20d6be;
@@ -566,6 +578,10 @@
   --color-sidebar-active: var(--sidebar-active);
   --color-sidebar-active-foreground: var(--sidebar-active-foreground);
   --color-success-tint: var(--success-tint);
+  --color-diary-booked: var(--diary-booked);
+  --color-diary-booked-edge: var(--diary-booked-edge);
+  --color-diary-confirmed: var(--diary-confirmed);
+  --color-diary-checked-in: var(--diary-checked-in);
   --color-neutral-tint: var(--neutral-tint);
   --color-neutral-foreground: var(--neutral-foreground);
 
@@ -888,6 +904,10 @@ body:has(.brand-navy) {
     --danger-text: #b42318;
     --neutral-tint: #eef2f4;
     --neutral-foreground: #102c40;
+    --diary-booked: #e0e5ea;
+    --diary-booked-edge: #6b7785;
+    --diary-confirmed: #cbe5fc;
+    --diary-checked-in: #c6ecd0;
     --info: #1f5f99;
     --leave: #6b3fa8;
     --ring: #14263d;

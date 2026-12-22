@@ -11,7 +11,18 @@ vi.mock("@/lib/supabase/server", () => ({
       const call: unknown[] = [table];
       db.calls.push(call);
       const b: Record<string, unknown> = {};
-      for (const m of ["select", "eq", "not", "gte", "lte", "lt", "gt", "order", "range"])
+      for (const m of [
+        "select",
+        "eq",
+        "not",
+        "gte",
+        "lte",
+        "lt",
+        "gt",
+        "order",
+        "range",
+        "maybeSingle",
+      ])
         b[m] = (...args: unknown[]) => (call.push([m, ...args]), b);
       b.then = (done: (r: Result) => unknown) => done(db.results[table] as Result);
       return b;
@@ -24,6 +35,7 @@ import {
   clashes,
   diaryHours,
   loadSpaDay,
+  missesTherapist,
   spaLinkFor,
   splitCancelled,
   therapistTime,
@@ -62,16 +74,25 @@ const apptRow = (over: Record<string, unknown> = {}) => ({
   booking_id: "b1",
   turnover_minutes: 10,
   therapist: person("Alex"),
-  treatment: { name: "Massage" },
+  booking: { confirmed_at: `${DAY}T08:00:00+00:00` },
+  treatment: { name: "Massage", needs_therapist: true },
   room: { name: "Room 1" },
+  ...over,
+});
+const frame = (over: Record<string, unknown> = {}) => ({
+  id: "loc",
+  spa_blocks: [],
+  spa_rooms: [],
+  spa_treatments: [],
+  spa_opening_hours: [],
+  spa_closures: [],
   ...over,
 });
 const TABLES = [
   "spa_appointments",
   "spa_therapist_treatments",
   "shifts",
-  "spa_closures",
-  "spa_opening_hours",
+  "locations",
   "leave_requests",
 ];
 
@@ -88,6 +109,7 @@ beforeEach(() => {
     ],
     error: null,
   };
+  db.results.locations = { data: frame(), error: null };
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -120,7 +142,7 @@ describe("spaLinkFor", () => {
 });
 
 describe("loadSpaDay", () => {
-  it("makes six calls and keeps active therapists only", async () => {
+  it("makes five calls and keeps active therapists only", async () => {
     const { data } = await loadSpaDay(ws(), "loc", DAY);
     expect(db.calls.map((c) => c[0]).sort()).toEqual([...TABLES].sort());
     expect(data?.therapists).toEqual([
@@ -133,7 +155,37 @@ describe("loadSpaDay", () => {
       therapistName: "Alex",
       treatmentName: "Massage",
       roomName: "Room 1",
+      confirmed: true,
+      needsTherapist: true,
     });
+  });
+
+  it("reads blocked time, rooms, today's hours and closures in one request", async () => {
+    // DAY is a Tuesday (weekday 2).
+    db.results.locations = {
+      data: frame({
+        spa_blocks: [{ id: "k", room_id: "r1", therapist_id: null, starts_at: "x", ends_at: "y" }],
+        spa_rooms: [
+          { id: "r2", name: "Thermal", kind: "thermal", capacity: 8, archived_at: null },
+          { id: "r1", name: "Birch", kind: "treatment", capacity: 1, archived_at: null },
+          { id: "old", name: "Attic", kind: "treatment", capacity: 1, archived_at: "2026-01-01" },
+        ],
+        spa_opening_hours: [
+          { weekday: 2, opens: "09:00:00", closes: "18:00:00" },
+          { weekday: 3, opens: "10:00:00", closes: "18:00:00" },
+        ],
+        spa_closures: [{ on_date: DAY }],
+      }),
+      error: null,
+    };
+    const { data } = await loadSpaDay(ws(), "loc", DAY);
+    expect(data?.blocks.map((b) => b.id)).toEqual(["k"]);
+    expect(data?.rooms.map((r) => r.name)).toEqual(["Birch", "Thermal"]);
+    expect(data?.openHours).toEqual([{ opens: "09:00", closes: "18:00" }]);
+    expect(data?.closed).toBe(true);
+    const call = db.calls.find((c) => c[0] === "locations");
+    expect(call).toContainEqual(["gt", "spa_blocks.ends_at", "2026-12-22T00:00:00.000Z"]);
+    expect(call).toContainEqual(["lt", "spa_blocks.starts_at", "2026-12-23T00:00:00.000Z"]);
   });
 
   it.each(TABLES)("is failed when %s cannot be read", async (table) => {
@@ -210,6 +262,10 @@ const appt = (
   treatment_id: "t1",
   unmapped_code: null,
   guest_name: "Guest",
+  booking_id: id,
+  turnover_minutes: 0,
+  confirmed: false,
+  needsTherapist: true,
   bookingId: id,
   turnoverMinutes: 0,
   therapistName: "Alex",
@@ -256,6 +312,14 @@ describe("clashes", () => {
   });
 });
 
+describe("missesTherapist", () => {
+  it("does not ask for a therapist for a session that has none", () => {
+    expect(missesTherapist({ therapist_id: null })).toBe(true);
+    expect(missesTherapist({ therapist_id: null, needsTherapist: false })).toBe(false);
+    expect(missesTherapist({ therapist_id: "p1" })).toBe(false);
+  });
+});
+
 describe("splitCancelled", () => {
   it("keeps cancelled and no-show apart", () => {
     const { live, cancelled } = splitCancelled([
@@ -285,6 +349,9 @@ const spaDay = (over: Partial<SpaDay> = {}): SpaDay => ({
   onLeave: new Set(),
   closed: false,
   openHours: null,
+  blocks: [],
+  rooms: [],
+  treatments: [],
   ...over,
 });
 
@@ -292,6 +359,21 @@ describe("therapistTime", () => {
   const time = (d: SpaDay, now = "00:00") => therapistTime(d, at(now))[0];
   const gaps = (d: SpaDay, now?: string) =>
     time(d, now).gaps.map((g) => `${g.from.slice(11, 16)}-${g.to.slice(11, 16)}`);
+
+  it("takes the therapist's own blocked time out, not another's", () => {
+    const block = (id: string, therapist_id: string, from: string, to: string) => ({
+      id,
+      therapist_id,
+      room_id: null,
+      starts_at: `${DAY}T${from}:00Z`,
+      ends_at: `${DAY}T${to}:00Z`,
+      reason: null,
+    });
+    const d = spaDay({
+      blocks: [block("k1", "p1", "12:00", "13:00"), block("k2", "p2", "14:00", "15:00")],
+    });
+    expect(gaps(d)).toEqual(["09:00-12:00", "13:00-17:00"]);
+  });
 
   it("takes appointments, turnover and the planned break out of the shift", () => {
     const d = spaDay({

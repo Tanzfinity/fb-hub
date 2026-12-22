@@ -1,11 +1,24 @@
 import { describe, expect, it } from "vitest";
 import {
-  chipIsCompact,
-  chipShowsTreatment,
+  applyMove,
+  areaProblem,
+  assignLanes,
+  bookingTone,
+  canMove,
+  closedBands,
+  compactHeights,
+  dayMinutes,
+  diaryCards,
   diaryColumns,
+  dropPlace,
   isIdle,
+  isSharedRoom,
+  londonSlotIso,
   londonTime,
+  moveGroup,
+  placesUsed,
   slotTop,
+  snapStart,
   type DiaryAppointment,
 } from "./diary";
 
@@ -21,6 +34,9 @@ const appt = (over: Partial<DiaryAppointment>): DiaryAppointment => ({
   treatment_id: "x",
   unmapped_code: null,
   guest_name: "Guest",
+  booking_id: "b1",
+  turnover_minutes: 0,
+  confirmed: false,
   ...over,
 });
 
@@ -79,24 +95,304 @@ describe("diaryColumns", () => {
   });
 });
 
-describe("chipIsCompact", () => {
-  it("puts time and guest on one line when three lines would not fit", () => {
-    expect(chipIsCompact(15, 1.2)).toBe(true);
-    expect(chipIsCompact(30, 1.2)).toBe(true);
-    expect(chipIsCompact(45, 1.2)).toBe(true);
-  });
-  it("keeps the stacked layout for longer bookings", () => {
-    expect(chipIsCompact(50, 1.2)).toBe(false);
-    expect(chipIsCompact(60, 1.2)).toBe(false);
+describe("bookingTone", () => {
+  it.each([
+    ["booked", false, "booked"],
+    ["booked", true, "confirmed"],
+    ["checked_in", true, "checked_in"],
+    ["completed", true, "completed"],
+    ["cancelled", true, "cancelled"],
+    ["no_show", false, "no_show"],
+  ] as const)("%s, confirmed %s: %s", (status, confirmed, tone) => {
+    expect(bookingTone({ status, confirmed })).toBe(tone);
   });
 });
 
-describe("chipShowsTreatment", () => {
-  it("hides the treatment line when only one line fits (15 minutes)", () => {
-    expect(chipShowsTreatment(15, 1.2)).toBe(false);
+const DAY = "2030-01-07";
+const THERMAL = { id: "spa", name: "Thermal suite", kind: "thermal" as const, capacity: 8 };
+const LISTS = {
+  therapists: [{ id: "t1", name: "Ann" }],
+  rooms: [{ id: "r1", name: "Room 1", kind: "treatment" as const, capacity: 1 }, THERMAL],
+  treatments: [
+    { id: "x", name: "Massage", needsTherapist: true },
+    { id: "session", name: "Thermal session", needsTherapist: false },
+  ],
+};
+const thermal = (over: Partial<DiaryAppointment> = {}) =>
+  appt({
+    therapist_id: null,
+    room_id: "spa",
+    treatment_id: "session",
+    starts_at: `${DAY}T10:00:00Z`,
+    ends_at: `${DAY}T12:00:00Z`,
+    ...over,
   });
-  it("shows it from 30 minutes", () => {
-    expect(chipShowsTreatment(30, 1.2)).toBe(true);
-    expect(chipShowsTreatment(60, 1.2)).toBe(true);
+
+describe("diaryColumns with a thermal suite", () => {
+  const names = (list: DiaryAppointment[], by: "therapist" | "room" = "therapist") =>
+    diaryColumns(list, by, LISTS).map((c) => [c.kind, c.name, c.appointments.length]);
+
+  it("always shows the thermal suite next to the therapists, never under Not assigned", () => {
+    expect(names([])).toEqual([
+      ["therapist", "Ann", 0],
+      ["room", "Thermal suite", 0],
+    ]);
+    expect(names([thermal()])).toEqual([
+      ["therapist", "Ann", 0],
+      ["room", "Thermal suite", 1],
+    ]);
+  });
+  it("gives another room a column only for bookings that need no therapist", () => {
+    expect(names([thermal({ room_id: "r1" })])[1]).toEqual(["room", "Room 1", 1]);
+  });
+  it("still puts a treatment that needs a therapist under Not assigned", () => {
+    expect(names([appt({ therapist_id: null })]).at(-1)).toEqual(["none", null, 1]);
+  });
+  it("shows every room by room", () => {
+    expect(names([thermal()], "room").map((c) => c[1])).toEqual(["Room 1", "Thermal suite"]);
+  });
+});
+
+describe("diaryCards", () => {
+  it("joins the guests of one booking at one time, and keeps other bookings apart", () => {
+    const cards = diaryCards([
+      thermal({ id: "a" }),
+      thermal({ id: "b", clash: true }),
+      thermal({ id: "c", booking_id: "b2" }),
+      thermal({ id: "d", starts_at: `${DAY}T11:00:00Z` }),
+      thermal({ id: "e", status: "checked_in" }),
+    ]);
+    expect(cards.map((c) => [c.lead.id, c.guests, c.clash])).toEqual([
+      ["a", 2, true],
+      ["c", 1, false],
+      ["d", 1, false],
+      ["e", 1, false],
+    ]);
+  });
+});
+
+describe("placesUsed", () => {
+  it("counts guests at each moment, with the room's turnover, and not cancelled ones", () => {
+    const list = [
+      thermal({ id: "a" }),
+      thermal({ id: "b", starts_at: `${DAY}T11:00:00Z`, ends_at: `${DAY}T13:00:00Z` }),
+      thermal({
+        id: "c",
+        starts_at: `${DAY}T15:00:00Z`,
+        ends_at: `${DAY}T16:00:00Z`,
+        turnover_minutes: 10,
+      }),
+      thermal({ id: "off", status: "cancelled" }),
+      appt({ id: "other", starts_at: `${DAY}T10:00:00Z`, ends_at: `${DAY}T12:00:00Z` }),
+    ];
+    expect(placesUsed(list, "spa", DAY)).toEqual([
+      { from: 600, to: 660, used: 1 },
+      { from: 660, to: 720, used: 2 },
+      { from: 720, to: 780, used: 1 },
+      { from: 900, to: 970, used: 1 },
+    ]);
+  });
+  it("joins back-to-back periods with the same number", () => {
+    const list = [
+      thermal({ id: "a" }),
+      thermal({ id: "b", starts_at: `${DAY}T12:00:00Z`, ends_at: `${DAY}T13:00:00Z` }),
+    ];
+    expect(placesUsed(list, "spa", DAY)).toEqual([{ from: 600, to: 780, used: 1 }]);
+  });
+  it("is for thermal suites and rooms for more than a couple", () => {
+    expect(
+      [THERMAL, { ...LISTS.rooms[0], capacity: 2 }, { ...LISTS.rooms[0], capacity: 6 }].map(
+        isSharedRoom,
+      ),
+    ).toEqual([true, false, true]);
+  });
+});
+
+describe("compactHeights", () => {
+  const heights = (boxes: { id: string; top: number; height: number }[], limit = 1000) =>
+    compactHeights(boxes, limit);
+  it("leaves a booking of 44 px or more at its true length", () => {
+    expect(heights([{ id: "a", top: 0, height: 48 }]).get("a")).toBe(48);
+  });
+  it("grows only as far as the next booking, to 44 px, and never below 24 px", () => {
+    const h = heights([
+      { id: "later", top: 36, height: 24 },
+      { id: "short", top: 0, height: 24 },
+      { id: "tiny", top: 200, height: 8 },
+      { id: "next", top: 208, height: 48 },
+    ]);
+    expect([h.get("short"), h.get("later"), h.get("tiny")]).toEqual([36, 44, 24]);
+  });
+  it("does not let a clash stop a booking growing: they sit side by side", () => {
+    const h = heights([
+      { id: "a", top: 0, height: 24 },
+      { id: "b", top: 16, height: 48 },
+    ]);
+    expect(h.get("a")).toBe(44);
+  });
+  it("stays inside the day", () => {
+    expect(heights([{ id: "a", top: 60, height: 24 }], 90).get("a")).toBe(30);
+    expect(heights([{ id: "a", top: 0, height: 500 }], 90).get("a")).toBe(90);
+  });
+});
+
+describe("assignLanes", () => {
+  it("reuses a lane once the earlier booking has ended", () => {
+    const { lane, count } = assignLanes([
+      { id: "a", top: 0, height: 60 },
+      { id: "b", top: 30, height: 60 },
+      { id: "c", top: 60, height: 60 },
+    ]);
+    expect([count, lane.get("a"), lane.get("b"), lane.get("c")]).toEqual([2, 0, 1, 0]);
+  });
+  it("gives a booking on its own the full width, whatever the busiest time needs", () => {
+    const { lanes, count } = assignLanes([
+      { id: "a", top: 0, height: 60 },
+      { id: "b", top: 0, height: 60 },
+      { id: "c", top: 0, height: 60 },
+      { id: "d", top: 100, height: 60 },
+    ]);
+    expect([count, lanes.get("a"), lanes.get("d")]).toEqual([3, 3, 1]);
+  });
+});
+
+describe("snapStart", () => {
+  it("moves in quarter hours and stays inside the hours shown", () => {
+    expect(snapStart(607, 60, 480, 1200)).toBe(600);
+    expect(snapStart(608, 60, 480, 1200)).toBe(615);
+    expect(snapStart(100, 60, 480, 1200)).toBe(480);
+    expect(snapStart(1190, 50, 480, 1200)).toBe(1140);
+  });
+});
+
+describe("London time on clock-change days", () => {
+  it("is GMT before and BST after the change in March, with no 01:30", () => {
+    expect(londonSlotIso("2027-03-28", 30)).toBe("2027-03-28T00:30:00.000Z");
+    expect(londonSlotIso("2027-03-28", 90)).toBeNull();
+    expect(londonSlotIso("2027-03-28", 600)).toBe("2027-03-28T09:00:00.000Z");
+  });
+  it("is BST before and GMT after the change in October", () => {
+    expect(londonSlotIso("2027-10-31", 30)).toBe("2027-10-30T23:30:00.000Z");
+    expect(londonSlotIso("2027-10-31", 600)).toBe("2027-10-31T10:00:00.000Z");
+  });
+  it("reads the same minutes back, and cuts what lies outside the day", () => {
+    for (const day of ["2027-03-28", "2027-10-31", "2027-07-01"])
+      expect(dayMinutes(londonSlotIso(day, 615)!, day)).toBe(615);
+    expect(dayMinutes("2027-07-01T23:30:00Z", "2027-07-01")).toBe(1440);
+    expect(dayMinutes("2027-06-30T22:30:00Z", "2027-07-01")).toBe(0);
+  });
+  it("has no time outside the day", () => {
+    expect([londonSlotIso(DAY, -15), londonSlotIso(DAY, 1440)]).toEqual([null, null]);
+  });
+});
+
+describe("canMove", () => {
+  it("is for live bookings made here only", () => {
+    expect(
+      (["booked", "checked_in", "completed", "cancelled", "no_show"] as const).map((status) =>
+        canMove(appt({ status })),
+      ),
+    ).toEqual([true, true, false, false, false]);
+    expect(canMove(appt({ source: "integration" }))).toBe(false);
+  });
+});
+
+describe("dropPlace", () => {
+  const drop = (
+    a: DiaryAppointment,
+    kind: "therapist" | "room" | "none",
+    id: string | null,
+    by: "therapist" | "room" = "therapist",
+  ) => dropPlace(a, { kind, id }, by, LISTS.treatments);
+  it("changes the therapist and keeps the room, or the other way round by room", () => {
+    expect(drop(appt({}), "therapist", "t2")).toEqual({ therapistId: "t2", roomId: "r1" });
+    expect(drop(appt({}), "room", "r2", "room")).toEqual({ therapistId: "t1", roomId: "r2" });
+    expect(drop(thermal(), "room", "r1")).toEqual({ therapistId: null, roomId: "r1" });
+  });
+  it("says why when the booking cannot go there", () => {
+    expect(drop(thermal(), "therapist", "t1")).toEqual({ problem: "noTherapist" });
+    expect(drop(appt({}), "room", "spa")).toEqual({ problem: "needsTherapist" });
+    expect(drop(appt({}), "none", null)).toEqual({ problem: "notAColumn" });
+  });
+  it("lets a booking with no therapist change time in its own column", () => {
+    expect(drop(appt({ therapist_id: null }), "none", null)).toEqual({
+      therapistId: null,
+      roomId: "r1",
+    });
+  });
+});
+
+describe("closed and blocked time", () => {
+  const hours = [
+    { opens: "14:00", closes: "18:00" },
+    { opens: "09:00", closes: "12:00" },
+  ];
+  it("finds the closed bands around the opening hours", () => {
+    expect(closedBands(hours, false, 480, 1200)).toEqual([
+      [480, 540],
+      [720, 840],
+      [1080, 1200],
+    ]);
+    expect(closedBands(null, false, 480, 1200)).toEqual([]);
+    expect(closedBands([], false, 480, 1200)).toEqual([[480, 1200]]);
+    expect(closedBands(null, true, 480, 1200)).toEqual([[480, 1200]]);
+  });
+  const block = {
+    id: "k",
+    room_id: "spa",
+    therapist_id: null,
+    starts_at: `${DAY}T15:00:00Z`,
+    ends_at: `${DAY}T16:00:00Z`,
+    reason: "Cleaning",
+  };
+  const at = (start: number, roomId = "spa") =>
+    areaProblem(
+      { therapistId: null, roomId },
+      start,
+      60,
+      DAY,
+      [block],
+      closedBands(hours, false, 480, 1200),
+    );
+  it("stops a booking that runs into a block or closed time, and not one that only touches it", () => {
+    expect(at(855)).toBe("blocked");
+    expect(at(840)).toBeNull();
+    expect(at(960)).toBeNull();
+    expect(at(900, "r1")).toBeNull();
+    expect(at(690)).toBe("closed");
+  });
+});
+
+describe("moving a group", () => {
+  const list = [
+    appt({ id: "a", therapist_id: "t1" }),
+    appt({ id: "b", therapist_id: "t2" }),
+    appt({ id: "off", status: "cancelled" }),
+    appt({ id: "other", booking_id: "b2" }),
+  ];
+  it("takes the guests with the same treatment, room and time", () => {
+    expect(moveGroup(list, "a").map((a) => a.id)).toEqual(["a", "b"]);
+    expect(moveGroup(list, "gone")).toEqual([]);
+  });
+  it("moves time and room for all, the therapist for the moved guest only", () => {
+    const after = applyMove(list, "a", {
+      startsAt: "2030-06-03T13:00:00.000Z",
+      roomId: "r2",
+      therapistId: "t3",
+    });
+    expect(
+      after.map((a) => [
+        a.id,
+        a.therapist_id,
+        a.room_id,
+        a.starts_at.slice(11, 16),
+        a.ends_at.slice(11, 16),
+      ]),
+    ).toEqual([
+      ["a", "t3", "r2", "13:00", "14:00"],
+      ["b", "t2", "r2", "13:00", "14:00"],
+      ["off", "t1", "r1", "09:00", "10:00"],
+      ["other", "t1", "r1", "09:00", "10:00"],
+    ]);
   });
 });

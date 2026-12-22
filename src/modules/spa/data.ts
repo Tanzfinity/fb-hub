@@ -5,7 +5,7 @@ import { addDays, londonLocalToIso } from "@/core/time";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import type { Database } from "@/lib/supabase/database.types";
 import { contactOutcome } from "./booking";
-import type { DiaryAppointment } from "./diary";
+import type { DiaryAppointment, DiaryBlock, DiaryRoom, DiaryTreatment } from "./diary";
 import type { ConsultQuestion } from "./schemas";
 
 type T<N extends keyof Database["public"]["Tables"]> = Database["public"]["Tables"][N]["Row"];
@@ -28,8 +28,15 @@ async function loadNames(supabase: Supabase, ids: (string | null | undefined)[])
   );
 }
 
-const APPT_COLUMNS =
-  "id, starts_at, ends_at, status, source, clash, therapist_id, room_id, treatment_id, unmapped_code, guest_name";
+/** What the diary reads of an appointment, with whether the guest has confirmed the booking. */
+export const DIARY_COLUMNS =
+  "id, starts_at, ends_at, status, source, clash, therapist_id, room_id, treatment_id, unmapped_code, guest_name, booking_id, turnover_minutes, booking:spa_bookings!spa_appointments_booking_fk(confirmed_at)";
+export type DiaryRow = Omit<DiaryAppointment, "confirmed"> & {
+  booking: { confirmed_at: string | null } | null;
+};
+export function fromDiaryRow<R extends DiaryRow>({ booking, ...a }: R) {
+  return { ...a, confirmed: Boolean(booking?.confirmed_at) };
+}
 
 /** Start (inclusive) and end (exclusive) of London days `from` .. `from + days - 1`, in UTC. */
 export function londonWindow(from: string, days: number) {
@@ -133,20 +140,106 @@ export async function loadAppointments(
   window: { start: string; end: string },
   therapistId?: string,
 ) {
-  return fetchAll<DiaryAppointment>((from, to) => {
+  const read = await fetchAll<DiaryRow>((from, to) => {
     let q = supabase
       .from("spa_appointments")
-      .select(APPT_COLUMNS)
+      .select(DIARY_COLUMNS)
       .eq("organisation_id", ws.organisation.id)
       .eq("location_id", locationId)
       .gte("starts_at", window.start)
       .lt("starts_at", window.end);
     if (therapistId) q = q.eq("therapist_id", therapistId);
     return q.order("starts_at").order("id").range(from, to) as unknown as PromiseLike<{
-      data: DiaryAppointment[] | null;
+      data: DiaryRow[] | null;
       error: null;
     }>;
   });
+  return { ...read, data: read.data?.map((a): DiaryAppointment => fromDiaryRow(a)) ?? null };
+}
+
+export type OpenHours = { opens: string; closes: string };
+export type DiaryFrame = {
+  blocks: DiaryBlock[];
+  rooms: DiaryRoom[];
+  treatments: DiaryTreatment[];
+  /** Closed all day (a closure day) on that London date. */
+  closedOn: (date: string) => boolean;
+  /** That date's opening hours; null when the spa has none set (always open). */
+  hoursOn: (date: string) => OpenHours[] | null;
+};
+
+/**
+ * What the diary is drawn on: blocked time, rooms, treatments, opening hours and closure days for London
+ * days `from` .. `from + days - 1`, in one request. Null when it could not be read, so a screen
+ * never shows blocked or closed time as free.
+ */
+export async function loadDiaryFrame(
+  ws: Workspace,
+  supabase: Supabase,
+  locationId: string,
+  from: string,
+  days: number,
+): Promise<DiaryFrame | null> {
+  const window = londonWindow(from, days);
+  const { data, error } = (await supabase
+    .from("locations")
+    .select(
+      "id, spa_blocks(id, room_id, therapist_id, starts_at, ends_at, reason), spa_rooms(id, name, kind, capacity, archived_at), spa_treatments(id, name, minutes, needs_therapist, room_kinds, archived_at), spa_opening_hours(weekday, opens, closes), spa_closures(on_date)",
+    )
+    .eq("organisation_id", ws.organisation.id)
+    .eq("id", locationId)
+    .lt("spa_blocks.starts_at", window.end)
+    .gt("spa_blocks.ends_at", window.start)
+    .gte("spa_closures.on_date", from)
+    .lt("spa_closures.on_date", addDays(from, days))
+    .maybeSingle()) as unknown as {
+    data: {
+      spa_blocks: DiaryBlock[];
+      spa_rooms: (DiaryRoom & { archived_at: string | null })[];
+      spa_treatments: {
+        id: string;
+        name: string;
+        minutes: number;
+        needs_therapist: boolean;
+        room_kinds: string[];
+        archived_at: string | null;
+      }[];
+      spa_opening_hours: (OpenHours & { weekday: number })[];
+      spa_closures: { on_date: string }[];
+    } | null;
+    error: { code?: string; message?: string } | null;
+  };
+  if (error || !data) {
+    console.error("spa diary frame failed", error?.code ?? "", error?.message ?? "no property");
+    return null;
+  }
+  const closed = new Set(data.spa_closures.map((c) => c.on_date));
+  return {
+    blocks: [...data.spa_blocks].sort((a, b) => a.starts_at.localeCompare(b.starts_at)),
+    rooms: data.spa_rooms
+      .filter((r) => !r.archived_at)
+      .map(({ id, name, kind, capacity }) => ({ id, name, kind, capacity }))
+      .sort((a, b) => a.name.localeCompare(b.name, "en-GB") || a.id.localeCompare(b.id)),
+    treatments: data.spa_treatments
+      .map((tr) => ({
+        id: tr.id,
+        name: tr.name,
+        minutes: tr.minutes,
+        needsTherapist: tr.needs_therapist,
+        roomKinds: tr.room_kinds,
+        archived: tr.archived_at !== null,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name, "en-GB") || a.id.localeCompare(b.id)),
+    closedOn: (date) => closed.has(date),
+    hoursOn: (date) => {
+      if (!data.spa_opening_hours.length) return null;
+      const weekday = ((new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7) + 1;
+      return data.spa_opening_hours
+        .filter((h) => h.weekday === weekday)
+        .map((h) => ({ opens: h.opens.slice(0, 5), closes: h.closes.slice(0, 5) }))
+        .sort((a, b) => a.opens.localeCompare(b.opens));
+    },
+  };
 }
 
 /**
