@@ -12,7 +12,9 @@ vi.mock("@/core/tenancy", () => ({
     membershipId: "me",
   }),
 }));
-vi.mock("@/components/action-centre/action-list", () => ({
+// The real loader, so the tests below see exactly how often the database is asked.
+vi.mock("@/components/action-centre/action-list", async (original) => ({
+  ...(await original<typeof import("@/components/action-centre/action-list")>()),
   actionDetail: (r: { detail: string }) => r.detail,
 }));
 vi.mock("@/components/app-shell/nav-items", () => ({
