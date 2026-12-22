@@ -82,14 +82,14 @@ export default async function AllergenDishPage({
     : Promise.resolve(null);
 
   const [
-    { data: recipe },
-    { data: versions },
-    { data: items },
-    { data: cross },
-    { data: suggestion },
-    { data: ingredients },
-    { data: recipes },
-    { data: usedIn },
+    { data: recipe, error: recipeError },
+    { data: versions, error: versionsError },
+    { data: items, error: itemsError },
+    { data: cross, error: crossError },
+    { data: suggestion, error: suggestionError },
+    { data: ingredients, error: ingredientsError },
+    { data: recipes, error: recipesError },
+    { data: usedIn, error: usedInError },
   ] = await Promise.all([
     supabase
       .from("allergen_recipes")
@@ -116,17 +116,17 @@ export default async function AllergenDishPage({
           .eq("organisation_id", org)
           .order("sort_order")
           .order("created_at")
-      : Promise.resolve({ data: [] }),
+      : Promise.resolve({ data: [], error: null }),
     manager
       ? supabase
           .from("allergen_recipe_cross_contact")
           .select("allergen_key, kinds, note")
           .eq("recipe_id", recipeId)
           .eq("organisation_id", org)
-      : Promise.resolve({ data: [] }),
+      : Promise.resolve({ data: [], error: null }),
     manager
       ? supabase.rpc("allergen_suggestion", { p_recipe: recipeId })
-      : Promise.resolve({ data: [] }),
+      : Promise.resolve({ data: [], error: null }),
     manager
       ? fetchAll((from, to) =>
           supabase
@@ -138,7 +138,7 @@ export default async function AllergenDishPage({
             .order("id")
             .range(from, to),
         )
-      : Promise.resolve({ data: [] }),
+      : Promise.resolve({ data: [], error: null }),
     manager
       ? fetchAll((from, to) =>
           supabase
@@ -150,22 +150,39 @@ export default async function AllergenDishPage({
             .order("id")
             .range(from, to),
         )
-      : Promise.resolve({ data: [] }),
+      : Promise.resolve({ data: [], error: null }),
     manager
       ? supabase
           .from("allergen_recipe_items")
           .select("recipe_id")
           .eq("sub_recipe_id", recipeId)
           .eq("organisation_id", org)
-      : Promise.resolve({ data: [] }),
+      : Promise.resolve({ data: [], error: null }),
   ]);
+  if (recipeError) {
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHeader
+          title={t("dish.title")}
+          back={
+            manager
+              ? { href: `${base}/dishes`, label: t("dishes.title") }
+              : { href: base, label: t("title") }
+          }
+        />
+        <Alert tone="danger">{t("loadFailed")}</Alert>
+      </div>
+    );
+  }
   if (!recipe || recipe.archived_at) notFound();
   const costing = await costingPromise;
   // Staff only see dishes, and only once a version has been approved.
   if (!manager && (recipe.is_sub_recipe || !recipe.approved_version_id)) notFound();
 
   const current = (versions ?? []).find((v) => v.id === recipe.approved_version_id) ?? null;
-  const [{ data: mine }, { count: readCount }] = current
+  // The dish names its approved version, so one that does not come back was not read.
+  const versionFailed = Boolean(versionsError) || Boolean(recipe.approved_version_id && !current);
+  const [{ data: mine, error: mineError }, { count: readCount, error: readCountError }] = current
     ? await Promise.all([
         supabase
           .from("allergen_acknowledgements")
@@ -178,10 +195,16 @@ export default async function AllergenDishPage({
               .from("allergen_acknowledgements")
               .select("id", { count: "exact", head: true })
               .eq("version_id", current.id)
-          : Promise.resolve({ count: null }),
+          : Promise.resolve({ count: null, error: null }),
       ])
-    : [{ data: null }, { count: null }];
+    : [
+        { data: null, error: null },
+        { count: null, error: null },
+      ];
 
+  const choicesFailed = Boolean(ingredientsError || recipesError);
+  // Nobody approves a recipe they cannot see in full.
+  const approvalFailed = Boolean(itemsError || crossError || suggestionError);
   const ingredientById = new Map((ingredients ?? []).map((i) => [i.id, i]));
   const recipeById = new Map((recipes ?? []).map((r) => [r.id, r]));
   const subOptions = (recipes ?? []).filter((r) => r.is_sub_recipe && r.id !== recipe.id);
@@ -228,7 +251,7 @@ export default async function AllergenDishPage({
             ? t(`reviewReasons.${recipe.review_reason}`, { subject: recipe.review_subject ?? "" }) +
               " "
             : ""}
-          {current
+          {current || versionFailed
             ? t("dish.needsReviewBody", { date: formatDate(recipe.review_since) })
             : t("dish.neverApproved")}
         </Alert>
@@ -271,7 +294,9 @@ export default async function AllergenDishPage({
                 {t("dish.changeNote")}: {current.change_note}
               </p>
             ) : null}
-            {mine ? (
+            {mineError ? (
+              <p className="text-muted-foreground text-sm">{t("detailsLoadFailed")}</p>
+            ) : mine ? (
               <p className="text-muted-foreground text-sm">
                 {t("dish.youConfirmed", { date: formatDateTime(mine.acknowledged_at) })}
               </p>
@@ -286,11 +311,15 @@ export default async function AllergenDishPage({
             ) : null}
             {manager ? (
               <p className="text-muted-foreground text-sm">
-                {t("dish.readCount", { count: readCount ?? 0 })}
+                {readCountError
+                  ? t("dish.readCountFailed")
+                  : t("dish.readCount", { count: readCount ?? 0 })}
               </p>
             ) : null}
           </CardContent>
         </Card>
+      ) : versionFailed ? (
+        <Alert tone="danger">{t("loadFailed")}</Alert>
       ) : !recipe.is_sub_recipe ? (
         <Alert tone="danger" title={t("dish.notApprovedTitle")}>
           {t("dish.notApprovedBody")}
@@ -305,6 +334,9 @@ export default async function AllergenDishPage({
               <CardDescription>{t("dish.linesDescription")}</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
+              {itemsError || choicesFailed ? (
+                <Alert tone="danger">{t("detailsLoadFailed")}</Alert>
+              ) : null}
               {(items ?? []).length ? (
                 <ul className="divide-border flex flex-col divide-y">
                   {(items ?? []).map((item) => {
@@ -323,7 +355,9 @@ export default async function AllergenDishPage({
                               {ing?.name ?? sub?.name}
                             </Link>
                           ) : (
-                            <span className="font-medium">{t("dish.unknownLine")}</span>
+                            <span className="font-medium">
+                              {choicesFailed ? t("notLoaded") : t("dish.unknownLine")}
+                            </span>
                           )}
                           <span className="text-muted-foreground text-sm">
                             {[
@@ -358,7 +392,7 @@ export default async function AllergenDishPage({
                     );
                   })}
                 </ul>
-              ) : (
+              ) : itemsError ? null : (
                 <p className="text-muted-foreground text-sm">{t("dish.noLines")}</p>
               )}
               {canManage ? (
@@ -409,7 +443,9 @@ export default async function AllergenDishPage({
               <CardDescription>{t("dish.crossDescription")}</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
-              {(cross ?? []).length ? (
+              {crossError ? (
+                <Alert tone="danger">{t("detailsLoadFailed")}</Alert>
+              ) : (cross ?? []).length ? (
                 <ul className="divide-border flex flex-col divide-y">
                   {(cross ?? []).map((c) => (
                     <li key={c.allergen_key} className="flex items-center gap-3 py-2">
@@ -492,38 +528,42 @@ export default async function AllergenDishPage({
               <CardDescription>{t("dish.suggestionDescription")}</CardDescription>
             </CardHeader>
             <CardContent>
-              <TableScroll>
-                <Table>
-                  <TableHeader>
-                    <tr>
-                      <TableHead>{t("dish.colAllergen")}</TableHead>
-                      <TableHead>{t("dish.colStatus")}</TableHead>
-                      <TableHead>{t("dish.colFrom")}</TableHead>
-                    </tr>
-                  </TableHeader>
-                  <TableBody>
-                    {ALLERGEN_KEYS.map((k) => {
-                      const s = suggestionByKey.get(k);
-                      const status = s?.status ?? "not_checked";
-                      return (
-                        <TableRow key={k}>
-                          <TableRowHead>
-                            {s?.kinds.length
-                              ? describeAllergens([{ key: k, kinds: s.kinds }], name, kindLabel)
-                              : name(k)}
-                          </TableRowHead>
-                          <TableCell>
-                            <Badge tone={STATUS_TONE[status]}>{t(`statuses.${status}`)}</Badge>
-                          </TableCell>
-                          <TableCell className="text-muted-foreground">
-                            {s ? sourceText(s.sources) : ""}
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </TableScroll>
+              {suggestionError ? (
+                <Alert tone="danger">{t("detailsLoadFailed")}</Alert>
+              ) : (
+                <TableScroll>
+                  <Table>
+                    <TableHeader>
+                      <tr>
+                        <TableHead>{t("dish.colAllergen")}</TableHead>
+                        <TableHead>{t("dish.colStatus")}</TableHead>
+                        <TableHead>{t("dish.colFrom")}</TableHead>
+                      </tr>
+                    </TableHeader>
+                    <TableBody>
+                      {ALLERGEN_KEYS.map((k) => {
+                        const s = suggestionByKey.get(k);
+                        const status = s?.status ?? "not_checked";
+                        return (
+                          <TableRow key={k}>
+                            <TableRowHead>
+                              {s?.kinds.length
+                                ? describeAllergens([{ key: k, kinds: s.kinds }], name, kindLabel)
+                                : name(k)}
+                            </TableRowHead>
+                            <TableCell>
+                              <Badge tone={STATUS_TONE[status]}>{t(`statuses.${status}`)}</Badge>
+                            </TableCell>
+                            <TableCell className="text-muted-foreground">
+                              {s ? sourceText(s.sources) : ""}
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </TableScroll>
+              )}
             </CardContent>
           </Card>
 
@@ -534,7 +574,9 @@ export default async function AllergenDishPage({
                 <CardDescription>{t("approval.description")}</CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-4">
-                {!(items ?? []).length ? (
+                {approvalFailed ? (
+                  <Alert tone="danger">{t("approval.loadFailed")}</Alert>
+                ) : !(items ?? []).length ? (
                   <Alert tone="warning">{t("approval.noLines")}</Alert>
                 ) : unchecked.length ? (
                   <Alert tone="warning" title={t("approval.blockedTitle")}>
@@ -581,7 +623,9 @@ export default async function AllergenDishPage({
                 <CardTitle>{t("dish.usedInHeading")}</CardTitle>
               </CardHeader>
               <CardContent>
-                {parents.length ? (
+                {usedInError || recipesError ? (
+                  <Alert tone="danger">{t("detailsLoadFailed")}</Alert>
+                ) : parents.length ? (
                   <ul className="flex flex-col gap-1 text-sm">
                     {parents.map((p) => (
                       <li key={p.id}>

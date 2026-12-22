@@ -195,17 +195,21 @@ export default async function TimesheetsPage({
               {t("csv")}
             </a>
           </Button>
-          <ActionForm action={approveWeek}>
-            <input type="hidden" name="orgSlug" value={slug} />
-            <input type="hidden" name="locationId" value={current.id} />
-            <input type="hidden" name="week" value={monday} />
-            <SubmitButton size="sm" disabled={data.waiting === 0}>
-              <CheckCheck aria-hidden />
-              {data.waiting ? t("approveAll", { count: data.waiting }) : t("allApproved")}
-            </SubmitButton>
-          </ActionForm>
+          {data.failed.time ? null : (
+            <ActionForm action={approveWeek}>
+              <input type="hidden" name="orgSlug" value={slug} />
+              <input type="hidden" name="locationId" value={current.id} />
+              <input type="hidden" name="week" value={monday} />
+              <SubmitButton size="sm" disabled={data.waiting === 0}>
+                <CheckCheck aria-hidden />
+                {data.waiting ? t("approveAll", { count: data.waiting }) : t("allApproved")}
+              </SubmitButton>
+            </ActionForm>
+          )}
         </span>
       </div>
+
+      {data.failed.any ? <Alert tone="danger">{t("loadFailed")}</Alert> : null}
 
       {data.noShows.length ? (
         <Alert tone="warning" title={t("noShowsTitle", { count: data.noShows.length })}>
@@ -316,8 +320,10 @@ export default async function TimesheetsPage({
         </Card>
       ) : null}
 
-      {data.people.length === 0 ? (
-        <p className="text-muted-foreground text-sm">{t("empty")}</p>
+      {data.failed.time ? null : data.people.length === 0 ? (
+        data.failed.shifts ? null : (
+          <p className="text-muted-foreground text-sm">{t("empty")}</p>
+        )
       ) : (
         data.people.map((p) => (
           <Card key={p.membershipId}>
@@ -325,7 +331,9 @@ export default async function TimesheetsPage({
               <CardTitle className="flex flex-wrap items-baseline justify-between gap-2 text-base">
                 <span>{p.name || tr("someone")}</span>
                 <span className="text-muted-foreground text-sm font-normal">
-                  {t("totals", { paid: dur(p.paid), scheduled: dur(p.scheduled) })}
+                  {data.failed.shifts
+                    ? t("totalsNoRota", { paid: dur(p.paid) })
+                    : t("totals", { paid: dur(p.paid), scheduled: dur(p.scheduled) })}
                 </span>
               </CardTitle>
             </CardHeader>
@@ -343,7 +351,11 @@ export default async function TimesheetsPage({
                           <span className="w-24 font-semibold">{formatDate(day).slice(0, 5)}</span>
                           <span className="tabular-nums">
                             <span className="text-muted-foreground text-xs">{t("rota")} </span>
-                            {r.shift ? `${hhmm(r.shift.startsAt)}–${hhmm(r.shift.endsAt)}` : "—"}
+                            {r.shift
+                              ? `${hhmm(r.shift.startsAt)}–${hhmm(r.shift.endsAt)}`
+                              : data.failed.shifts
+                                ? t("rotaNotLoaded")
+                                : "—"}
                           </span>
                           <span className="font-semibold tabular-nums">
                             <span className="text-muted-foreground text-xs font-normal">

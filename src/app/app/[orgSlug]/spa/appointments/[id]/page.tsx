@@ -68,13 +68,15 @@ export default async function SpaAppointmentPage({
   }
   const a = item.appointment;
   const canBook = can(ws, "spa.book");
-  const [setup, staff, bookingRef] = await Promise.all([
+  const [setup, staff, booking] = await Promise.all([
     canBook ? loadSetupLists(ws, supabase, a.location_id) : Promise.resolve(null),
     canBook ? loadTherapists(ws, supabase) : Promise.resolve(null),
     loadBookingRef(ws, supabase, a.booking_id),
   ]);
   const rooms = (setup?.rooms ?? []).filter((r) => !r.archived_at);
   const therapists = staff?.therapists ?? [];
+  // Without both lists there is nothing to choose from, so the forms give way to the load error.
+  const choicesFailed = Boolean(setup?.roomsFailed || staff?.failed);
   const imported = a.source === "integration";
   const latestConsent = item.consents[0] ?? null;
   const consentGiven = Boolean(latestConsent?.given);
@@ -115,20 +117,25 @@ export default async function SpaAppointmentPage({
           <CardContent className="flex flex-col gap-4">
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
               <dt className="text-muted-foreground">{t("therapist")}</dt>
-              <dd>{item.therapistName ?? t("none")}</dd>
+              <dd>{item.failed.therapist ? t("notLoaded") : (item.therapistName ?? t("none"))}</dd>
               <dt className="text-muted-foreground">{t("room")}</dt>
-              <dd>{item.room?.name ?? t("none")}</dd>
+              <dd>{item.failed.room ? t("notLoaded") : (item.room?.name ?? t("none"))}</dd>
               <dt className="text-muted-foreground">{t("stayRef")}</dt>
               <dd>{a.guest_stay_ref ?? t("dayGuest")}</dd>
-              {bookingRef ? (
+              {booking.failed ? (
+                <>
+                  <dt className="text-muted-foreground">{t("booking")}</dt>
+                  <dd>{t("notLoaded")}</dd>
+                </>
+              ) : booking.ref ? (
                 <>
                   <dt className="text-muted-foreground">{t("booking")}</dt>
                   <dd>
                     <Link
-                      href={`${base}/bookings/${bookingRef}`}
+                      href={`${base}/bookings/${booking.ref}`}
                       className="text-accent-text font-semibold"
                     >
-                      {bookingRef}
+                      {booking.ref}
                     </Link>
                   </dd>
                 </>
@@ -144,7 +151,10 @@ export default async function SpaAppointmentPage({
             {imported ? (
               <p className="text-muted-foreground text-sm">{t("importedReadOnly")}</p>
             ) : null}
-            {canBook && imported && (!a.therapist_id || !a.room_id) ? (
+            {choicesFailed && (imported ? !a.therapist_id || !a.room_id : a.status === "booked") ? (
+              <Alert tone="danger">{ts("loadFailed")}</Alert>
+            ) : null}
+            {canBook && !choicesFailed && imported && (!a.therapist_id || !a.room_id) ? (
               <AssignImportForm
                 orgSlug={ws.organisation.slug}
                 appointmentId={a.id}
@@ -154,7 +164,12 @@ export default async function SpaAppointmentPage({
                 rooms={rooms}
               />
             ) : null}
-            {canBook && !imported && a.status === "booked" && therapists.length && rooms.length ? (
+            {canBook &&
+            !choicesFailed &&
+            !imported &&
+            a.status === "booked" &&
+            therapists.length &&
+            rooms.length ? (
               <details>
                 <summary className="text-accent-text min-h-11 cursor-pointer content-center text-sm font-semibold">
                   {t("moveTitle")}
@@ -203,7 +218,9 @@ export default async function SpaAppointmentPage({
                 {latestConsent
                   ? t(latestConsent.given ? "consentGiven" : "consentWithdrawnAt", {
                       when: formatDateTime(latestConsent.recorded_at),
-                      who: item.names.get(latestConsent.recorded_by ?? "") ?? "—",
+                      who: item.failed.names
+                        ? t("nameNotLoaded")
+                        : (item.names.get(latestConsent.recorded_by ?? "") ?? "—"),
                     })
                   : t("consentMissing")}
               </p>
@@ -312,7 +329,11 @@ export default async function SpaAppointmentPage({
                 }
                 meta={[
                   formatDateTime(e.at),
-                  e.actor_id ? item.names.get(e.actor_id) : t("bookingSystem"),
+                  e.actor_id
+                    ? item.failed.names
+                      ? t("nameNotLoaded")
+                      : item.names.get(e.actor_id)
+                    : t("bookingSystem"),
                 ]
                   .filter(Boolean)
                   .join(" · ")}

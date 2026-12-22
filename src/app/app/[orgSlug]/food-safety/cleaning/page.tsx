@@ -18,7 +18,7 @@ import { CleaningSignoff } from "@/modules/food-safety/components/cleaning-signo
 import { OfflineSync } from "@/modules/food-safety/components/offline-sync";
 import { PhotoLink } from "@/modules/food-safety/components/photo-link";
 import { CLEANING_FREQUENCIES, CLEANING_STATUS_TONE } from "@/modules/food-safety/constants";
-import { loadNames, signPhotos } from "@/modules/food-safety/data";
+import { loadNamesResult, signPhotos } from "@/modules/food-safety/data";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("foodSafety");
@@ -59,7 +59,11 @@ export default async function CleaningPage({
 
   const today = londonToday();
   const supabase = await createClient();
-  const [{ data: schedule }, { data: tasks }, { data: sops }] = await Promise.all([
+  const [
+    { data: schedule, error: scheduleError },
+    { data: tasks, error: tasksError },
+    { data: sops },
+  ] = await Promise.all([
     supabase.rpc("fs_cleaning_schedule", {
       p_org: ws.organisation.id,
       p_from: addDays(today, -8),
@@ -73,7 +77,7 @@ export default async function CleaningPage({
           .eq("location_id", current.id)
           .is("archived_at", null)
           .order("title")
-      : Promise.resolve({ data: null }),
+      : Promise.resolve({ data: null, error: null }),
     ws.enabledModules.has("sop_library")
       ? supabase
           .from("sop_documents")
@@ -88,8 +92,8 @@ export default async function CleaningPage({
   const missed = rows.filter((r) => r.status === "missed" && r.period_end >= addDays(today, -7));
   const done = rows.filter((r) => r.status === "done" || r.status === "late");
   const signoffIds = done.map((r) => r.signoff_id).filter((id): id is string => !!id);
-  const [names, { data: signoffPhotos }] = await Promise.all([
-    loadNames(
+  const [{ names, failed: namesFailed }, { data: signoffPhotos }] = await Promise.all([
+    loadNamesResult(
       supabase,
       done.map((r) => r.signed_by),
     ),
@@ -128,7 +132,9 @@ export default async function CleaningPage({
           <CardDescription>{t("cleaning.dueDescription")}</CardDescription>
         </CardHeader>
         <CardContent>
-          {due.length ? (
+          {scheduleError ? (
+            <Alert tone="danger">{t("loadFailed")}</Alert>
+          ) : due.length ? (
             <ul className="divide-border flex flex-col divide-y">
               {due.map((r) => (
                 <li
@@ -196,7 +202,9 @@ export default async function CleaningPage({
           <CardTitle>{t("cleaning.doneTitle")}</CardTitle>
         </CardHeader>
         <CardContent>
-          {done.length ? (
+          {scheduleError ? (
+            <Alert tone="danger">{t("loadFailed")}</Alert>
+          ) : done.length ? (
             <ul className="divide-border flex flex-col divide-y">
               {done.map((r) => (
                 <li key={`${r.task_id}-${r.period_start}`} className="flex flex-col gap-1 py-3">
@@ -207,7 +215,9 @@ export default async function CleaningPage({
                   </span>
                   <span className="text-muted-foreground text-sm">
                     {t("cleaning.signedBy", {
-                      name: names.get(r.signed_by ?? "") ?? "",
+                      name:
+                        names.get(r.signed_by ?? "") ??
+                        (r.signed_by && namesFailed ? t("notLoaded") : ""),
                       when: formatDateTime(r.signed_at),
                     })}
                     {r.note ? ` · ${r.note}` : ""}
@@ -230,7 +240,9 @@ export default async function CleaningPage({
               <CardDescription>{t("cleaning.scheduleDescription")}</CardDescription>
             </CardHeader>
             <CardContent>
-              {(tasks ?? []).length ? (
+              {tasksError ? (
+                <Alert tone="danger">{t("loadFailed")}</Alert>
+              ) : (tasks ?? []).length ? (
                 <ul className="divide-border flex flex-col divide-y">
                   {(tasks ?? []).map((task) => (
                     <li key={task.id} className="flex items-start gap-3 py-3">

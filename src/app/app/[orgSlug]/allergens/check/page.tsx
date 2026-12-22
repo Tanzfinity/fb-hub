@@ -35,7 +35,10 @@ export default async function AllergyCheckPage({
   requireModule(ws, "allergens");
   const t = await getTranslations("allergens");
   const name = (k: AllergenKey) => t(`names.${k}`);
-  const [dishes, menus] = await Promise.all([loadCheckDishes(ws), loadMenus(ws)]);
+  const [{ dishes, failed }, { menus, failed: menusFailed }] = await Promise.all([
+    loadCheckDishes(ws),
+    loadMenus(ws),
+  ]);
   // An unknown or removed menu falls back to every dish.
   const menu = menus.find((m) => m.id === sp.menu) ?? null;
   const onMenu = menu ? new Set(menu.recipeIds) : undefined;
@@ -58,6 +61,7 @@ export default async function AllergyCheckPage({
       <Card>
         <CardContent className="p-4 sm:p-5">
           <form method="get" action={action} className="flex flex-col gap-4">
+            {menusFailed ? <Alert tone="danger">{t("menusLoadFailed")}</Alert> : null}
             {menus.length ? (
               <div className="flex flex-col gap-1.5 sm:max-w-xs">
                 <Label htmlFor="check-menu">{t("allergyCheck.menuLabel")}</Label>
@@ -103,7 +107,9 @@ export default async function AllergyCheckPage({
         </CardContent>
       </Card>
 
-      {!dishes.length ? (
+      {failed ? (
+        <Alert tone="danger">{t("loadFailed")}</Alert>
+      ) : !dishes.length ? (
         <Card>
           <EmptyState
             icon={ShieldAlert}

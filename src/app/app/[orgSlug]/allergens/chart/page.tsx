@@ -36,7 +36,7 @@ export default async function AllergenChartPage({
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "allergens");
   const t = await getTranslations("allergens");
-  const rows = await loadApprovedChart(ws);
+  const { rows, failed } = await loadApprovedChart(ws);
   const kind = (k: string) => t(`kinds.${k}`);
 
   return (
@@ -46,7 +46,7 @@ export default async function AllergenChartPage({
         title={t("chart.title")}
         description={t("chart.description")}
         actions={
-          rows.length ? (
+          rows.length && !failed ? (
             <div className="flex flex-wrap gap-2 print:hidden">
               <PrintButton label={t("chart.print")} />
               <Button asChild variant="secondary">
@@ -66,6 +66,8 @@ export default async function AllergenChartPage({
       <Alert tone="warning" title={t("checkTitle")}>
         {t("checkBody")}
       </Alert>
+
+      {failed ? <Alert tone="danger">{t("loadFailed")}</Alert> : null}
 
       {rows.length ? (
         <Card>
@@ -137,7 +139,7 @@ export default async function AllergenChartPage({
             </TableScroll>
           </CardContent>
         </Card>
-      ) : (
+      ) : failed ? null : (
         <Card>
           <EmptyState icon={TableProperties} title={t("chart.empty")} body={t("chart.emptyBody")} />
         </Card>

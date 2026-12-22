@@ -18,11 +18,14 @@ export type ChartRow = {
 
 /**
  * Approved dish versions only, for the allergen chart and its CSV. A dish that
- * needs review still shows its last approved version, flagged.
+ * needs review still shows its last approved version, flagged. `failed` when a
+ * read failed or an approved version did not come back: dishes may be missing.
  */
-export async function loadApprovedChart(ws: Workspace): Promise<ChartRow[]> {
+export async function loadApprovedChart(
+  ws: Workspace,
+): Promise<{ failed: boolean; rows: ChartRow[] }> {
   const supabase = await createClient();
-  const { data: recipes } = await fetchAll((from, to) =>
+  const { data: recipes, error } = await fetchAll((from, to) =>
     supabase
       .from("allergen_recipes")
       .select("id, name, category, approved_version_id, review_since")
@@ -35,8 +38,8 @@ export async function loadApprovedChart(ws: Workspace): Promise<ChartRow[]> {
       .range(from, to),
   );
   const ids = (recipes ?? []).map((r) => r.approved_version_id!);
-  if (!ids.length) return [];
-  const { data: versions } = await fetchInChunks(ids, 200, (chunk) =>
+  if (error || !ids.length) return { failed: Boolean(error), rows: [] };
+  const { data: versions, error: versionsError } = await fetchInChunks(ids, 200, (chunk) =>
     supabase
       .from("allergen_dish_versions")
       .select("id, name, category, version_no, approved_at, approved_by_name, allergens")
@@ -44,7 +47,7 @@ export async function loadApprovedChart(ws: Workspace): Promise<ChartRow[]> {
       .in("id", chunk),
   );
   const byId = new Map((versions ?? []).map((v) => [v.id, v]));
-  return (recipes ?? [])
+  const rows = (recipes ?? [])
     .flatMap((r) => {
       const v = byId.get(r.approved_version_id!);
       if (!v) return [];
@@ -67,16 +70,20 @@ export async function loadApprovedChart(ws: Workspace): Promise<ChartRow[]> {
         (a.category ?? "￿").localeCompare(b.category ?? "￿", "en-GB") ||
         a.name.localeCompare(b.name, "en-GB"),
     );
+  return { failed: Boolean(versionsError) || rows.length < ids.length, rows };
 }
 
 /**
  * Every live dish for the Allergy check: the approved version (with its
  * components) when there is one. Dishes never approved come back with
- * approved = null, so the check can say "ask the kitchen".
+ * approved = null, so the check can say "ask the kitchen". When a read fails
+ * there are no dishes and `failed` is set: a dish is never called unapproved by mistake.
  */
-export async function loadCheckDishes(ws: Workspace): Promise<CheckDish[]> {
+export async function loadCheckDishes(
+  ws: Workspace,
+): Promise<{ failed: boolean; dishes: CheckDish[] }> {
   const supabase = await createClient();
-  const { data: recipes } = await fetchAll((from, to) =>
+  const { data: recipes, error } = await fetchAll((from, to) =>
     supabase
       .from("allergen_recipes")
       .select("id, name, category, approved_version_id, review_since")
@@ -90,7 +97,7 @@ export async function loadCheckDishes(ws: Workspace): Promise<CheckDish[]> {
   const ids = (recipes ?? []).flatMap((r) =>
     r.approved_version_id ? [r.approved_version_id] : [],
   );
-  const { data: versions } = ids.length
+  const { data: versions, error: versionsError } = ids.length
     ? await fetchInChunks(ids, 200, (chunk) =>
         supabase
           .from("allergen_dish_versions")
@@ -100,9 +107,10 @@ export async function loadCheckDishes(ws: Workspace): Promise<CheckDish[]> {
           .eq("organisation_id", ws.organisation.id)
           .in("id", chunk),
       )
-    : { data: [] };
+    : { data: [], error: null };
+  if (error || versionsError) return { failed: true, dishes: [] };
   const byId = new Map((versions ?? []).map((v) => [v.id, v]));
-  return (recipes ?? [])
+  const dishes = (recipes ?? [])
     .map((r): CheckDish => {
       const v = r.approved_version_id ? byId.get(r.approved_version_id) : undefined;
       return {
@@ -126,14 +134,15 @@ export async function loadCheckDishes(ws: Workspace): Promise<CheckDish[]> {
         (a.category ?? "￿").localeCompare(b.category ?? "￿", "en-GB") ||
         a.name.localeCompare(b.name, "en-GB"),
     );
+  return { failed: false, dishes };
 }
 
 export type StaffMenu = { id: string; name: string; recipeIds: string[] };
 
-/** Live staff menus (named dish lists for the Allergy check), by name. */
-export async function loadMenus(ws: Workspace): Promise<StaffMenu[]> {
+/** Live staff menus (named dish lists for the Allergy check), by name; none, `failed`, on an error. */
+export async function loadMenus(ws: Workspace): Promise<{ failed: boolean; menus: StaffMenu[] }> {
   const supabase = await createClient();
-  const [{ data: menus }, { data: dishes }] = await Promise.all([
+  const [{ data: menus, error }, { data: dishes, error: dishesError }] = await Promise.all([
     supabase
       .from("allergen_menus")
       .select("id, name")
@@ -151,8 +160,16 @@ export async function loadMenus(ws: Workspace): Promise<StaffMenu[]> {
         .range(from, to),
     ),
   ]);
+  if (error || dishesError) return { failed: true, menus: [] };
   const byMenu = new Map<string, string[]>();
   for (const d of dishes ?? [])
     byMenu.set(d.menu_id, [...(byMenu.get(d.menu_id) ?? []), d.recipe_id]);
-  return (menus ?? []).map((m) => ({ id: m.id, name: m.name, recipeIds: byMenu.get(m.id) ?? [] }));
+  return {
+    failed: false,
+    menus: (menus ?? []).map((m) => ({
+      id: m.id,
+      name: m.name,
+      recipeIds: byMenu.get(m.id) ?? [],
+    })),
+  };
 }

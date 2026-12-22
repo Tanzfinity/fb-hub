@@ -18,14 +18,17 @@ export type Person = { id: string; name: string };
 /** Display names for user ids (RLS: people in the caller's organisations). */
 async function loadNames(supabase: Supabase, ids: (string | null | undefined)[]) {
   const unique = [...new Set(ids.filter((id): id is string => !!id))];
-  if (!unique.length) return new Map<string, string>();
-  const { data } = await supabase
+  if (!unique.length) return { names: new Map<string, string>(), failed: false };
+  const { data, error } = await supabase
     .from("profiles")
     .select("id, full_name, preferred_name, email")
     .in("id", unique);
-  return new Map(
-    (data ?? []).map((p) => [p.id, p.preferred_name || p.full_name || p.email || "—"]),
-  );
+  return {
+    names: new Map(
+      (data ?? []).map((p) => [p.id, p.preferred_name || p.full_name || p.email || "—"]),
+    ),
+    failed: Boolean(error),
+  };
 }
 
 const APPT_COLUMNS =
@@ -66,6 +69,7 @@ export async function loadSetupLists(ws: Workspace, supabase: Supabase, location
   ]);
   return {
     failed: Boolean(rooms.error || treatments.error || settings.error),
+    roomsFailed: Boolean(rooms.error),
     rooms: (rooms.data ?? []) as SpaRoom[],
     treatments: (treatments.data ?? []) as SpaTreatment[],
     settings: (settings.data ?? null) as SpaSettings | null,
@@ -91,7 +95,7 @@ export async function loadTherapists(ws: Workspace, supabase: Supabase) {
         .eq("organisation_id", ws.organisation.id)
         .in("id", ids)
     : { data: [] as { id: string; user_id: string }[], error: null };
-  const names = await loadNames(
+  const { names, failed: namesFailed } = await loadNames(
     supabase,
     (members.data ?? []).map((m) => m.user_id),
   );
@@ -99,7 +103,7 @@ export async function loadTherapists(ws: Workspace, supabase: Supabase) {
     .map((m) => ({ id: m.id, name: names.get(m.user_id) ?? "—" }))
     .sort((a, b) => a.name.localeCompare(b.name, "en-GB"));
   return {
-    failed: Boolean(links.error || members.error),
+    failed: Boolean(links.error || members.error) || namesFailed,
     therapists,
     links: links.data ?? [],
   };
@@ -116,7 +120,7 @@ export async function loadMembers(ws: Workspace, supabase: Supabase): Promise<Pe
       .order("id")
       .range(from, to),
   );
-  const names = await loadNames(
+  const { names } = await loadNames(
     supabase,
     (data ?? []).map((m) => m.user_id),
   );
@@ -223,9 +227,11 @@ export async function loadAppointment(ws: Workspace, supabase: Supabase, id: str
     ...(events.data ?? []).map((e) => e.actor_id),
     ...(consents.data ?? []).map((c) => c.recorded_by),
   ];
-  const [names, therapistName] = await Promise.all([
+  const [people, therapist] = await Promise.all([
     loadNames(supabase, actorIds),
-    a.therapist_id ? therapistNameOf(ws, supabase, a.therapist_id) : Promise.resolve(null),
+    a.therapist_id
+      ? therapistNameOf(ws, supabase, a.therapist_id)
+      : Promise.resolve({ name: null, failed: false }),
   ]);
   return {
     appointment: a,
@@ -243,12 +249,16 @@ export async function loadAppointment(ws: Workspace, supabase: Supabase, id: str
       settings: Boolean(settings.error),
       consentForm: Boolean(consentForm.error),
       questions: Boolean(consultForm.error),
+      // As with the treatment: a room or therapist that is set but not returned was not read.
+      room: Boolean(a.room_id) && !room.data,
+      therapist: therapist.failed,
+      names: people.failed,
     },
     room: room.data ?? null,
-    therapistName,
+    therapistName: therapist.name,
     consultEnabled: Boolean(settings.data?.consult_enabled),
     idleMinutes: settings.data?.consult_idle_minutes ?? 10,
-    names,
+    names: people.names,
   };
 }
 
@@ -259,9 +269,9 @@ async function therapistNameOf(ws: Workspace, supabase: Supabase, membershipId: 
     .eq("organisation_id", ws.organisation.id)
     .eq("id", membershipId)
     .maybeSingle();
-  if (!data) return null;
-  const names = await loadNames(supabase, [data.user_id]);
-  return names.get(data.user_id) ?? null;
+  if (!data) return { name: null, failed: true };
+  const { names, failed } = await loadNames(supabase, [data.user_id]);
+  return { name: failed ? null : (names.get(data.user_id) ?? "—"), failed };
 }
 
 /** The property's connected booking system, if any (status and last sync only). */
@@ -531,16 +541,19 @@ export async function loadBooking(
   };
 }
 
-/** The reference of an appointment's booking (for the link on the appointment page). */
+/**
+ * The reference of an appointment's booking (for the link on the appointment page). A booking the
+ * person may not see comes back empty without an error, so only a real error counts as failed.
+ */
 export async function loadBookingRef(ws: Workspace, supabase: Supabase, bookingId: string | null) {
-  if (!bookingId) return null;
-  const { data } = await supabase
+  if (!bookingId) return { ref: null, failed: false };
+  const { data, error } = await supabase
     .from("spa_bookings")
     .select("ref")
     .eq("organisation_id", ws.organisation.id)
     .eq("id", bookingId)
     .maybeSingle();
-  return (data as { ref: string } | null)?.ref ?? null;
+  return { ref: (data as { ref: string } | null)?.ref ?? null, failed: Boolean(error) };
 }
 
 /**

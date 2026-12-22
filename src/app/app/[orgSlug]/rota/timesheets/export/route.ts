@@ -28,6 +28,8 @@ export async function GET(
   const tf = await getTranslations("time.flags");
   const monday = parseWeek(request.nextUrl.searchParams.get("week") ?? undefined, londonToday());
   const data = await loadTimesheetWeek(ws, current.id, monday);
+  // Never hand payroll a file with time missing from it.
+  if (data.failed.time || data.failed.shifts) return new Response(null, { status: 503 });
   const local = (iso: string | null | undefined) => (iso ? isoToLondonLocal(iso) : "");
   const rows: (string | number | null)[][] = [
     [

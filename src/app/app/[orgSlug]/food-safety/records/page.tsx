@@ -25,7 +25,7 @@ import {
   RetentionCard,
   type RetentionPreview,
 } from "@/modules/food-safety/components/retention-card";
-import { loadNames, signPhotos } from "@/modules/food-safety/data";
+import { loadNamesResult, signPhotos } from "@/modules/food-safety/data";
 import { daysBetween, describeLimits, formatCelsius } from "@/modules/food-safety/format";
 import { PrintButton } from "@/modules/time/components/print-button";
 import { fetchAll } from "@/lib/supabase/fetch-all";
@@ -99,15 +99,15 @@ export default async function FoodSafetyRecordsPage({
   const supabase = await createClient();
   const org = ws.organisation.id;
   const [
-    { data: equipment },
-    { data: logs },
-    { data: schedule },
-    { data: deliveries },
-    { data: issues },
-    { data: actions },
-    { data: signoffPhotos },
+    { data: equipment, error: equipmentError },
+    { data: logs, error: logsError },
+    { data: schedule, error: scheduleError },
+    { data: deliveries, error: deliveriesError },
+    { data: issues, error: issuesError },
+    { data: actions, error: actionsError },
+    { data: signoffPhotos, error: signoffPhotosError },
     retention,
-    { data: haccp },
+    { data: haccp, error: haccpError },
   ] = await Promise.all([
     supabase
       .from("fs_equipment")
@@ -160,7 +160,7 @@ export default async function FoodSafetyRecordsPage({
           .gte("reported_at", startIso)
           .lt("reported_at", endIso)
           .order("reported_at")
-      : Promise.resolve({ data: null }),
+      : Promise.resolve({ data: null, error: null }),
     fetchAll((a, b) =>
       supabase
         .from("corrective_actions")
@@ -206,8 +206,8 @@ export default async function FoodSafetyRecordsPage({
         (r.period_end <= to || r.status === "done" || r.status === "late"),
     )
     .sort((a, b) => a.period_start.localeCompare(b.period_start) || a.title.localeCompare(b.title));
-  const [names, photos] = await Promise.all([
-    loadNames(supabase, [
+  const [{ names, failed: namesFailed }, photos] = await Promise.all([
+    loadNamesResult(supabase, [
       ...(logs ?? []).map((l) => l.recorded_by),
       ...(deliveries ?? []).map((d) => d.recorded_by),
       ...cleaning.map((c) => c.signed_by),
@@ -220,6 +220,20 @@ export default async function FoodSafetyRecordsPage({
   ]);
   const photoUrl = (path: string | null | undefined) => (path ? photos.get(path) : undefined);
   const nameOf = new Map((equipment ?? []).map((e) => [e.id, e.name]));
+  const signedBy = (id: string | null | undefined) =>
+    names.get(id ?? "") ?? (id && namesFailed ? t("notLoaded") : "");
+  const failed = Boolean(
+    equipmentError ||
+    logsError ||
+    scheduleError ||
+    deliveriesError ||
+    issuesError ||
+    actionsError ||
+    signoffPhotosError ||
+    haccpError ||
+    namesFailed,
+  );
+  const sectionFailed = <Alert tone="danger">{t("loadFailed")}</Alert>;
   const limitWords = {
     range: t("limits.range"),
     below: t("limits.below"),
@@ -259,13 +273,16 @@ export default async function FoodSafetyRecordsPage({
         })}
       </p>
       <Alert tone="info">{t("records.disclaimer")}</Alert>
+      {failed ? <Alert tone="danger">{t("records.loadFailed")}</Alert> : null}
 
       <Card>
         <CardHeader>
           <CardTitle>{t("records.haccpHeading")}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-2 text-sm">
-          {haccp ? (
+          {haccpError ? (
+            sectionFailed
+          ) : haccp ? (
             <>
               <p>
                 {t("haccp.versionLine", {
@@ -302,20 +319,26 @@ export default async function FoodSafetyRecordsPage({
             {[
               [
                 t("records.counts.temperatures"),
-                (logs ?? []).length,
+                logsError ? t("notLoaded") : (logs ?? []).length,
                 outOfRange ? t("records.counts.outside", { n: outOfRange }) : null,
               ],
               [
                 t("records.counts.cleaning"),
-                cleaning.filter((c) => c.status === "done" || c.status === "late").length,
+                scheduleError
+                  ? t("notLoaded")
+                  : cleaning.filter((c) => c.status === "done" || c.status === "late").length,
                 missed ? t("records.counts.missed", { n: missed }) : null,
               ],
               [
                 t("records.counts.deliveries"),
-                (deliveries ?? []).length,
+                deliveriesError ? t("notLoaded") : (deliveries ?? []).length,
                 rejected ? t("records.counts.issues", { n: rejected }) : null,
               ],
-              [t("records.counts.actions"), (actions ?? []).length, null],
+              [
+                t("records.counts.actions"),
+                actionsError ? t("notLoaded") : (actions ?? []).length,
+                null,
+              ],
             ].map(([label, n, extra]) => (
               <div key={String(label)} className="flex flex-col">
                 <dt className="text-muted-foreground text-sm">{label}</dt>
@@ -329,7 +352,9 @@ export default async function FoodSafetyRecordsPage({
 
       <section className="flex break-inside-avoid-page flex-col gap-2">
         <h2 className="text-lg font-semibold">{t("records.sections.temperatures")}</h2>
-        {(logs ?? []).length ? (
+        {logsError ? (
+          sectionFailed
+        ) : (logs ?? []).length ? (
           <TableScroll>
             <Table>
               <TableHeader>
@@ -348,7 +373,9 @@ export default async function FoodSafetyRecordsPage({
                     <TableCell className={`${td} whitespace-nowrap tabular-nums`}>
                       {formatDateTime(l.recorded_at)}
                     </TableCell>
-                    <TableCell className={td}>{nameOf.get(l.equipment_id) ?? ""}</TableCell>
+                    <TableCell className={td}>
+                      {nameOf.get(l.equipment_id) ?? (equipmentError ? t("notLoaded") : "")}
+                    </TableCell>
                     <TableCell className={`${td} whitespace-nowrap tabular-nums`}>
                       {formatCelsius(l.reading_c)}
                       {l.in_range ? null : (
@@ -361,7 +388,7 @@ export default async function FoodSafetyRecordsPage({
                     <TableCell className={td}>
                       {describeLimits(l.min_c, l.max_c, limitWords)}
                     </TableCell>
-                    <TableCell className={td}>{names.get(l.recorded_by ?? "") ?? ""}</TableCell>
+                    <TableCell className={td}>{signedBy(l.recorded_by)}</TableCell>
                     <TableCell className={td}>
                       {[l.action_taken, l.note].filter(Boolean).join(" · ")}{" "}
                       <PhotoLink url={photoUrl(l.photo_path)} label={t("photo.view")} />
@@ -378,7 +405,9 @@ export default async function FoodSafetyRecordsPage({
 
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">{t("records.sections.cleaning")}</h2>
-        {cleaning.length ? (
+        {scheduleError ? (
+          sectionFailed
+        ) : cleaning.length ? (
           <TableScroll>
             <Table>
               <TableHeader>
@@ -404,7 +433,7 @@ export default async function FoodSafetyRecordsPage({
                     <TableCell className={td}>{t(`statuses.${c.status}`)}</TableCell>
                     <TableCell className={td}>
                       {c.signed_by
-                        ? `${names.get(c.signed_by) ?? ""}, ${formatDateTime(c.signed_at)}`
+                        ? `${signedBy(c.signed_by)}, ${formatDateTime(c.signed_at)}`
                         : ""}
                     </TableCell>
                     <TableCell className={td}>
@@ -426,7 +455,9 @@ export default async function FoodSafetyRecordsPage({
 
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">{t("records.sections.deliveries")}</h2>
-        {(deliveries ?? []).length ? (
+        {deliveriesError ? (
+          sectionFailed
+        ) : (deliveries ?? []).length ? (
           <TableScroll>
             <Table>
               <TableHeader>
@@ -470,7 +501,7 @@ export default async function FoodSafetyRecordsPage({
                       {d.issue ? ` · ${d.issue}` : ""}{" "}
                       <PhotoLink url={photoUrl(d.photo_path)} label={t("photo.view")} />
                     </TableCell>
-                    <TableCell className={td}>{names.get(d.recorded_by ?? "") ?? ""}</TableCell>
+                    <TableCell className={td}>{signedBy(d.recorded_by)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -481,10 +512,12 @@ export default async function FoodSafetyRecordsPage({
         )}
       </section>
 
-      {issues ? (
+      {issues || issuesError ? (
         <section className="flex flex-col gap-2">
           <h2 className="text-lg font-semibold">{t("records.sections.issues")}</h2>
-          {issues.length ? (
+          {issuesError ? (
+            sectionFailed
+          ) : issues?.length ? (
             <ul className="divide-border flex flex-col divide-y text-sm">
               {issues.map((i) => (
                 <li key={i.id} className="py-2">
@@ -507,7 +540,9 @@ export default async function FoodSafetyRecordsPage({
 
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">{t("records.sections.actions")}</h2>
-        {(actions ?? []).length ? (
+        {actionsError ? (
+          sectionFailed
+        ) : (actions ?? []).length ? (
           <ul className="divide-border flex flex-col divide-y text-sm">
             {(actions ?? []).map((a) => (
               <li key={a.id} className="py-2">

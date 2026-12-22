@@ -17,7 +17,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ orgS
   const format = formatOr400(new URL(request.url).searchParams.get("format"));
   if (format instanceof Response) return format;
   const t = await getTranslations("allergens");
-  const rows = await loadApprovedChart(ws);
+  const { rows, failed } = await loadApprovedChart(ws);
+  if (failed) return new Response(null, { status: 503 });
   const kind = (k: string) => t(`kinds.${k}`);
   const csv: (string | number | null)[][] = [
     [
