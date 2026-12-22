@@ -14,7 +14,7 @@ declare
   u jsonb := '{}'; m jsonb := '{}';     -- user and membership ids by short name
   org uuid; org_b uuid; loc uuid; loc2 uuid; loc3 uuid; dep_spa uuid; dep_rest uuid; dep_hk uuid; dep_x uuid;
   room uuid; tr uuid; tr2 uuid; eq uuid; pkg uuid; conn uuid; ap uuid; ap_new uuid; bk uuid; vo uuid; vo_loc uuid;
-  code text; code_loc text; wl uuid; clo uuid; j jsonb; k text; n int; n2 int; at_ timestamptz;
+  code text; code_loc text; wl uuid; clo uuid; blk uuid; j jsonb; k text; n int; n2 int; at_ timestamptz;
   bad text[] := '{}'; npass int := 0; before int; expected int;
 begin
   create function pg_temp.act(p_user uuid) returns void language sql as $f$
@@ -37,7 +37,7 @@ begin
     foreach t in array array['spa_settings', 'spa_rooms', 'spa_treatments', 'spa_therapist_treatments',
       'spa_consent_form_versions', 'spa_consult_form_versions', 'spa_opening_hours', 'spa_closures', 'spa_equipment',
       'spa_treatment_equipment', 'spa_packages', 'spa_package_items', 'spa_appointments', 'spa_appointment_events',
-      'spa_consents', 'spa_bookings', 'spa_waitlist', 'spa_vouchers', 'spa_voucher_redemptions'] loop
+      'spa_consents', 'spa_bookings', 'spa_blocks', 'spa_waitlist', 'spa_vouchers', 'spa_voucher_redemptions'] loop
       execute format('select count(*) from public.%I where organisation_id = $1', t) into c using p_org;
       if c > 0 then r := r || jsonb_build_object(t, c); end if;
     end loop;
@@ -99,7 +99,7 @@ begin
   insert into public.role_permissions (organisation_id, role_id, permission_key)
   select org, r.id, p from public.roles r,
     (select rtp.permission_key as p from public.role_template_permissions rtp where rtp.role_key = 'department_manager'
-     union select unnest(array['spa.view', 'spa.book', 'spa.manage', 'spa.consult', 'audit.view', 'integrations.manage'])) x
+     union select unnest(array['spa.view', 'spa.book', 'spa.manage', 'spa.consult', 'spa.block', 'audit.view', 'integrations.manage'])) x
   where r.organisation_id = org and r.key = 'dm_plus';
   insert into public.memberships (organisation_id, user_id, role_id, status)
   select org, (u ->> x.k)::uuid, r.id, case when x.k = 'ts' then 'suspended' else 'active' end
@@ -146,6 +146,7 @@ begin
   perform public.spa_record_consent(org, ap, false);
   wl := public.spa_save_waitlist(org, null, loc, jsonb_build_object('on_date', '2035-01-01', 'guest_name', 'Wendy Wait',
     'guest_phone', '01234 567890'));
+  blk := (public.spa_block_time(org, loc, array[room], null, '2035-06-01 10:00+01', '2035-06-01 11:00+01', 'Deep clean', false))[1];
   reset role;
   -- opening hours last, so that the booking above does not depend on the time of day
   insert into public.spa_opening_hours (organisation_id, location_id, weekday, opens, closes) values (org, loc, 1, '09:00', '17:00');
@@ -208,7 +209,12 @@ begin
     ('spa_save_package', format('null, %L, %L', loc, jsonb_build_object('name', 'X', 'price_pence', 1, 'items', jsonb_build_array(tr)))),
     ('spa_publish_consent_form', format('%L, %L, %L', loc, 'X', 'X')),
     ('spa_publish_consult_form', format('%L, %L', loc, '[{"id":"q1","text":"X","type":"text"}]')),
-    ('spa_import', format('%L, %L, %L', conn, loc, '[]'))
+    ('spa_import', format('%L, %L, %L', conn, loc, '[]')),
+    ('spa_confirm_booking', format('%L, true', bk)),
+    ('spa_move_group', format('%L, %L, %L, %L', ap, m ->> 'th', room, '2035-01-02 10:00+00')),
+    ('spa_block_time', format('%L, array[%L]::uuid[], null, %L, %L, null, true', loc, room, '2035-01-02 10:00+00', '2035-01-02 11:00+00')),
+    ('spa_unblock_time', format('%L', blk)),
+    ('spa_book_many', format('%L, %L, %L, %L, %L', loc, tr2, room, '2035-01-02 10:00+00', '[{"guest_name":"X","guests":1}]'))
   ) x(name, args);
   -- a new spa_* function must be added above (spa_waitlist_contact and spa_my_locations are checked on their own)
   select string_agg(p.proname, ', ') into k from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
@@ -265,7 +271,7 @@ begin
         select count(*) into n2 from public.spa_waitlist_contact(org, array[wl]) c where c.guest_phone is not null;
         k := pg_temp.code_of(format('select public.spa_voucher_lookup(%L, %L)', org, code));
         reset role;
-        if n <> 1 or n2 <> 1 or k <> 'allowed' or not (got ?& array['spa_settings', 'spa_rooms', 'spa_bookings', 'spa_vouchers',
+        if n <> 1 or n2 <> 1 or k <> 'allowed' or not (got ?& array['spa_settings', 'spa_rooms', 'spa_bookings', 'spa_blocks', 'spa_vouchers',
              'spa_waitlist', 'spa_consents', 'spa_attention', 'search']) then
           bad := bad || (phase || ': ' || who || ' lost the spa: ' || k || ' ' || got::text);
         end if;

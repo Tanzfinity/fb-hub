@@ -1,0 +1,212 @@
+-- Reverses 20261223100000 to 20261223100070 (spa diary board, task S1). Run the app version from before the board first:
+-- the newer app calls the functions this removes.
+-- WARNING, data that is lost for good:
+--  * every block in the diary (public.spa_blocks): blocked rooms and therapists can be booked again at once;
+--  * who confirmed which booking and when (spa_bookings.confirmed_at / confirmed_by), with the 'confirmed' and
+--    'unconfirmed' lines of the appointment history;
+--  * the spa.block permission on every role, including roles a business gave it to itself.
+-- Bookings, moves and the other history stay. The audit log keeps its record of the blocks. Clashes marked only because
+-- of a block are cleared.
+--
+-- The functions below are the exact previous definitions, as PostgreSQL printed them; private.action_items_for loses only
+-- the condition that was added. Afterwards remove the eight versions from supabase_migrations.schema_migrations if they
+-- are to be applied again.
+begin;
+
+drop function public.spa_block_time(uuid, uuid, uuid[], uuid[], timestamptz, timestamptz, text, boolean);
+drop function public.spa_unblock_time(uuid, uuid);
+drop function public.spa_confirm_booking(uuid, uuid, boolean);
+drop function public.spa_move_group(uuid, uuid, uuid, uuid, timestamptz);
+drop function public.spa_book_many(uuid, uuid, uuid, uuid, timestamptz, jsonb);
+drop function private.spa_require_places(uuid, uuid, uuid[], uuid, uuid, timestamptz, timestamptz, integer, integer);
+
+do $patch$
+declare
+  def text := pg_get_functiondef('private.action_items_for(uuid, text[])'::regprocedure);
+  added constant text :=
+'      and not exists (select 1 from public.spa_blocks bl
+                      where bl.location_id = a.location_id
+                        and bl.starts_at < a.ends_at and bl.ends_at > a.starts_at
+                        and (bl.therapist_id = a.therapist_id or bl.room_id = a.room_id))
+';
+begin
+  if (length(def) - length(replace(def, added, ''))) <> length(added) then
+    raise exception 'private.action_items_for: expected the added condition once';
+  end if;
+  execute replace(def, added, '');
+end;
+$patch$;
+
+CREATE OR REPLACE FUNCTION private.spa_slot_problem(p_org uuid, p_location uuid, p_except uuid[], p_treatment uuid, p_therapist uuid, p_room uuid, p_starts timestamp with time zone, p_ends timestamp with time zone, p_turnover integer, p_places integer)
+ RETURNS text
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_until timestamptz := p_ends + make_interval(mins => coalesce(p_turnover, 0));
+  v_start_local timestamp := p_starts at time zone 'Europe/London';
+  v_end_local timestamp := p_ends at time zone 'Europe/London';
+  v_day date := (p_starts at time zone 'Europe/London')::date;
+  v_kinds text[];
+  v_capacity integer;
+  v_room_kind text;
+begin
+  -- closures and opening hours
+  if exists (select 1 from public.spa_closures c where c.location_id = p_location and c.organisation_id = p_org
+             and c.on_date in (v_day, v_end_local::date)) then
+    return 'closed';
+  end if;
+  if exists (select 1 from public.spa_opening_hours h where h.location_id = p_location and h.organisation_id = p_org)
+     and (v_end_local::date <> v_day
+          or not exists (select 1 from public.spa_opening_hours h
+                         where h.location_id = p_location and h.organisation_id = p_org
+                           and h.weekday = extract(isodow from v_day)::integer
+                           and h.opens <= v_start_local::time and v_end_local::time <= h.closes)) then
+    return 'closed';
+  end if;
+  -- the room: kind and places
+  if p_room is not null then
+    select r.capacity, r.kind into v_capacity, v_room_kind from public.spa_rooms r
+    where r.id = p_room and r.organisation_id = p_org and r.location_id = p_location;
+    select t.room_kinds into v_kinds from public.spa_treatments t where t.id = p_treatment and t.organisation_id = p_org;
+    if coalesce(cardinality(v_kinds), 0) > 0 and not (v_room_kind = any (v_kinds)) then
+      return 'room_kind';
+    end if;
+    -- the most guests in the room at any one moment of [p_starts, v_until): the peak is at the window's start
+    -- or where another appointment starts inside it
+    if coalesce((
+         with occ as (
+           select b.starts_at as s, b.ends_at + make_interval(mins => b.turnover_minutes) as e
+           from public.spa_appointments b
+           where b.location_id = p_location and b.room_id = p_room and b.status in ('booked', 'checked_in')
+             and not (b.id = any (coalesce(p_except, '{}')))
+             and b.starts_at < v_until and b.ends_at + make_interval(mins => b.turnover_minutes) > p_starts)
+         select max((select count(*) from occ o where o.s <= pt.t and o.e > pt.t))
+         from (select p_starts as t union select o.s from occ o where o.s > p_starts) pt), 0)
+       + coalesce(p_places, 1) > coalesce(v_capacity, 1) then
+      return 'room_full';
+    end if;
+  end if;
+  -- the therapist: other appointments, leave, shifts
+  if p_therapist is not null then
+    if exists (select 1 from public.spa_appointments b
+               where b.location_id = p_location and b.therapist_id = p_therapist and b.status in ('booked', 'checked_in')
+                 and not (b.id = any (coalesce(p_except, '{}')))
+                 and b.starts_at < v_until and b.ends_at + make_interval(mins => b.turnover_minutes) > p_starts) then
+      return 'therapist_busy';
+    end if;
+    if exists (select 1 from public.leave_requests l
+               where l.organisation_id = p_org and l.membership_id = p_therapist and l.status = 'approved'
+                 and v_day between l.starts_on and l.ends_on) then
+      return 'on_leave';
+    end if;
+    if exists (select 1 from public.shifts s
+               where s.organisation_id = p_org and s.membership_id = p_therapist and s.status = 'published'
+                 and (s.starts_at at time zone 'Europe/London')::date = v_day)
+       and not exists (select 1 from public.shifts s
+                       where s.organisation_id = p_org and s.membership_id = p_therapist and s.status = 'published'
+                         and s.starts_at <= p_starts and s.ends_at >= p_ends) then
+      return 'outside_shift';
+    end if;
+  end if;
+  -- shared equipment
+  if p_treatment is not null and exists (
+    select 1
+    from public.spa_treatment_equipment need
+    join public.spa_equipment q on q.id = need.equipment_id
+    where need.treatment_id = p_treatment
+      and need.units * coalesce(p_places, 1) + coalesce((
+            -- the most units in use at any one moment of [p_starts, v_until), as for rooms
+            with occ as (
+              select b.starts_at as s, b.ends_at + make_interval(mins => b.turnover_minutes) as e, used.units
+              from public.spa_appointments b
+              join public.spa_treatment_equipment used on used.treatment_id = b.treatment_id and used.equipment_id = need.equipment_id
+              where b.location_id = p_location and b.status in ('booked', 'checked_in')
+                and not (b.id = any (coalesce(p_except, '{}')))
+                and b.starts_at < v_until and b.ends_at + make_interval(mins => b.turnover_minutes) > p_starts)
+            select max((select coalesce(sum(o.units), 0) from occ o where o.s <= pt.t and o.e > pt.t))
+            from (select p_starts as t union select o.s from occ o where o.s > p_starts) pt), 0)
+          > q.quantity) then
+    return 'equipment_short';
+  end if;
+  return null;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION private.spa_require_slot(p_org uuid, p_location uuid, p_except uuid[], p_treatment uuid, p_therapist uuid, p_room uuid, p_starts timestamp with time zone, p_ends timestamp with time zone, p_turnover integer)
+ RETURNS void
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_problem text := private.spa_slot_problem(p_org, p_location, p_except, p_treatment, p_therapist, p_room, p_starts,
+    p_ends, p_turnover, 1);
+begin
+  case v_problem
+    when 'therapist_busy', 'room_full' then
+      raise exception 'That clashes with another booking.' using errcode = '23P01';
+    when 'equipment_short' then
+      raise exception 'Not enough equipment is free then.' using errcode = '23P01';
+    when 'closed' then
+      raise exception 'The spa is closed then.' using errcode = '22023';
+    when 'room_kind' then
+      raise exception 'That treatment cannot go in that room.' using errcode = '22023';
+    when 'on_leave' then
+      raise exception 'They are on leave that day.' using errcode = '22023';
+    when 'outside_shift' then
+      raise exception 'Outside their shift.' using errcode = '22023';
+    else
+      null;
+  end case;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION private.spa_refresh_clash(p_location uuid, p_from timestamp with time zone, p_to timestamp with time zone)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  update public.spa_appointments a
+  set clash = v.should, updated_at = now()
+  from (
+    select x.id,
+           x.status in ('booked', 'checked_in') and (
+             (x.source = 'manual' and x.therapist_id is null and x.ends_at > now()
+              and coalesce((select t.needs_therapist from public.spa_treatments t where t.id = x.treatment_id), true))
+             or coalesce(private.spa_slot_problem(x.organisation_id, x.location_id, array[x.id], x.treatment_id,
+                  x.therapist_id, x.room_id, x.starts_at, x.ends_at, x.turnover_minutes, 1)
+                in ('therapist_busy', 'room_full', 'equipment_short'), false)) as should
+    from public.spa_appointments x
+    where x.location_id = p_location and x.starts_at < p_to + interval '1 hour' and x.ends_at > p_from - interval '1 hour'
+  ) v
+  where a.id = v.id and a.clash is distinct from v.should;
+end;
+$function$;
+
+-- clashes that were only a block's, asked again with the rule above
+do $clash$
+declare
+  b record;
+begin
+  for b in select distinct x.location_id, x.starts_at, x.ends_at from public.spa_blocks x loop
+    perform private.spa_refresh_clash(b.location_id, b.starts_at, b.ends_at);
+  end loop;
+end;
+$clash$;
+drop table public.spa_blocks;
+
+delete from public.spa_appointment_events where kind in ('confirmed', 'unconfirmed');
+alter table public.spa_appointment_events drop constraint spa_appointment_events_kind_check;
+alter table public.spa_appointment_events add constraint spa_appointment_events_kind_check
+  check (kind in ('created', 'moved', 'status', 'consent', 'assigned', 'imported', 'import_update'));
+alter table public.spa_bookings drop column confirmed_at, drop column confirmed_by;
+
+delete from public.role_permissions where permission_key = 'spa.block';
+delete from public.role_template_permissions where permission_key = 'spa.block';
+delete from public.permissions where key = 'spa.block';
+
+commit;

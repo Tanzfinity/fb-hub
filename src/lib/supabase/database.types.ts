@@ -1291,7 +1291,13 @@ export type Database = {
         notes: string | null; payment: "unpaid" | "desk" | "room_charge" | "voucher" | "mixed";
         total_pence: number; vat_pence: number; voucher_id: string | null; posted_to_room_at: string | null;
         cancel_token_hash: string | null; created_by: string | null; created_at: string; updated_at: string;
-        balance_method: "unpaid" | "desk" | "room_charge" | null;
+        balance_method: "unpaid" | "desk" | "room_charge" | null; confirmed_at: string | null;
+        confirmed_by: string | null;
+      }>;
+      spa_blocks: Tbl<{
+        id: string; organisation_id: string; location_id: string; department_id: string | null;
+        room_id: string | null; therapist_id: string | null; starts_at: string; ends_at: string;
+        reason: string | null; created_by: string | null; created_at: string;
       }>;
       spa_vouchers: Tbl<{
         id: string; organisation_id: string; location_id: string | null; department_id: string | null;
@@ -2550,6 +2556,28 @@ export type Database = {
       spa_set_booking_status: {
         Args: { p_org: string; p_booking: string; p_status: string };
         Returns: undefined;
+      };
+      spa_confirm_booking: { Args: { p_org: string; p_booking: string; p_confirmed: boolean }; Returns: undefined };
+      spa_move_group: {
+        Args: {
+          p_org: string; p_appointment: string; p_therapist: string | null; p_room: string; p_starts_at: string;
+        };
+        Returns: number;
+      };
+      spa_block_time: {
+        Args: {
+          p_org: string; p_location: string; p_rooms: string[] | null; p_therapists: string[] | null;
+          p_starts_at: string; p_ends_at: string; p_reason: string | null; p_force: boolean;
+        };
+        Returns: string[];
+      };
+      spa_unblock_time: { Args: { p_org: string; p_block: string }; Returns: undefined };
+      spa_book_many: {
+        Args: {
+          p_org: string; p_location: string; p_treatment: string; p_room: string; p_starts_at: string;
+          p_bookings: Json;
+        };
+        Returns: Json;
       };
       spa_issue_voucher: { Args: { p_org: string; p_payload: Json }; Returns: Json };
       spa_void_voucher: { Args: { p_org: string; p_id: string; p_reason: string }; Returns: undefined };
