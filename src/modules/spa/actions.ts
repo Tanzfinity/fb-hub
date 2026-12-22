@@ -8,7 +8,13 @@ import { ActionError, invalidInput, runAction, throwDbError } from "@/core/serve
 import { poundsToPence } from "@/core/money";
 import { londonLocalToIso, londonToday } from "@/core/time";
 import type { Json } from "@/lib/supabase/database.types";
-import { BookingFormError, bookingFormFromData, buildBookingPayload } from "./booking";
+import {
+  BookingFormError,
+  bookingFormFromData,
+  bookingWord,
+  buildBookingPayload,
+  type BOOKING_STATUSES,
+} from "./booking";
 import { toImportRows } from "./import";
 import {
   bookingSettingsSchema,
@@ -708,7 +714,10 @@ export async function exportBookingAction(_: ActionResult, fd: FormData) {
       p_booking: id.data,
     });
     if (error) return spaDbError(error);
-    return { message: "", data };
+    // The function gives the header's own status, whose "confirmed" only means live. The guest's
+    // copy uses the words staff see.
+    const copy = data as { status: (typeof BOOKING_STATUSES)[number]; confirmed_at: string | null };
+    return { message: "", data: { ...copy, status: bookingWord(copy) } };
   });
 }
 

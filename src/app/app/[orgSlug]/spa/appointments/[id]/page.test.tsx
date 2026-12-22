@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "@/messages/en-GB.json";
 
 const loadAppointment = vi.hoisted(() => vi.fn());
+const loadBookingOf = vi.hoisted(() => vi.fn());
 const permissions = vi.hoisted(() => new Set<string>());
 vi.mock("next/navigation", () => ({
   notFound: () => {
@@ -34,6 +35,9 @@ vi.mock("@/core/tenancy", () => ({
 }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}) }));
 vi.mock("@/modules/spa/components/booking-forms", () => ({ EraseForm: () => "ERASE" }));
+vi.mock("@/modules/spa/components/confirm-button", () => ({
+  ConfirmButton: ({ confirmed }: { confirmed: boolean }) => (confirmed ? "UNMARK" : "MARK"),
+}));
 vi.mock("@/modules/spa/components/consult-panel", () => ({ ConsultPanel: () => "PANEL" }));
 vi.mock("@/modules/spa/components/export-button", () => ({ ExportButton: () => "EXPORT" }));
 vi.mock("@/modules/spa/components/forms", () => ({
@@ -44,7 +48,7 @@ vi.mock("@/modules/spa/components/forms", () => ({
 }));
 vi.mock("@/modules/spa/data", () => ({
   loadAppointment,
-  loadBookingRef: async () => null,
+  loadBookingOf,
   loadSetupLists: async () => null,
   loadTherapists: async () => null,
 }));
@@ -94,6 +98,8 @@ const NOT_NEEDED = "This treatment does not need a consultation.";
 describe("spa appointment page", () => {
   beforeEach(() => {
     loadAppointment.mockReset();
+    loadBookingOf.mockReset();
+    loadBookingOf.mockResolvedValue({ failed: false, booking: null });
     permissions.clear();
     permissions.add("spa.consult");
   });
@@ -143,6 +149,65 @@ describe("spa appointment page", () => {
     expect(html).toContain("Could not load the treatment.");
     expect(html).not.toContain("Needs a treatment");
     expect(html).not.toContain(NOT_NEEDED);
+  });
+
+  const header = (over: object = {}) => ({
+    failed: false,
+    booking: { id: "b1", ref: "SPA-22222", status: "confirmed", confirmed_at: null, ...over },
+  });
+
+  it("reads Booked until the guest confirms, whatever the header's own status is", async () => {
+    permissions.add("spa.book");
+    loadAppointment.mockResolvedValue(item);
+    loadBookingOf.mockResolvedValue(header());
+    const before = await render();
+    expect(before).toContain(">Booked<");
+    expect(before).not.toContain(">Confirmed<");
+    expect(before).toMatch(/[^N]MARK/);
+    loadBookingOf.mockResolvedValue(header({ confirmed_at: "2026-12-21T09:30:00Z" }));
+    const after = await render();
+    expect(after).toContain(">Confirmed<");
+    expect(after).toContain("Confirmed on");
+    expect(after).toContain("UNMARK");
+  });
+
+  it("offers no confirm button without spa.book, or once the guest is checked in", async () => {
+    loadAppointment.mockResolvedValue(item);
+    loadBookingOf.mockResolvedValue(header());
+    expect(await render()).not.toContain("MARK");
+    permissions.add("spa.book");
+    loadAppointment.mockResolvedValue({
+      ...item,
+      appointment: { ...item.appointment, status: "checked_in" },
+    });
+    loadBookingOf.mockResolvedValue(
+      header({ status: "checked_in", confirmed_at: "2026-12-21T09:30:00Z" }),
+    );
+    const html = await render();
+    expect(html).toContain(">Checked in<");
+    expect(html).not.toContain("MARK");
+  });
+
+  it("shows no status when the booking could not be read, rather than a wrong one", async () => {
+    loadAppointment.mockResolvedValue(item);
+    loadBookingOf.mockResolvedValue({ failed: true, booking: null });
+    const html = await render();
+    expect(html).toContain(messages.spa.loadFailed);
+    expect(html).not.toContain(">Booked<");
+  });
+
+  it("names the confirm events in the history", async () => {
+    const event = { from_value: null, to_value: null, actor_id: null, at: "2026-12-21T09:30:00Z" };
+    loadAppointment.mockResolvedValue({
+      ...item,
+      events: [
+        { ...event, id: "e1", kind: "confirmed" },
+        { ...event, id: "e2", kind: "unconfirmed" },
+      ],
+    });
+    const html = await render();
+    expect(html).toContain("Marked as confirmed");
+    expect(html).toContain("Marked as not confirmed");
   });
 
   it("shows the load error, not Page not found, when the appointment read fails", async () => {

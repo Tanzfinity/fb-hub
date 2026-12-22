@@ -14,7 +14,57 @@ export const BOOKING_STATUSES = [
   "cancelled",
   "no_show",
 ] as const;
+/**
+ * What staff read for a booking. The header's own status `confirmed` only means "live": the app
+ * says "Booked" until someone records that the guest confirmed (`confirmed_at`).
+ */
+export const BOOKING_WORDS = [
+  "requested",
+  "booked",
+  "confirmed",
+  "checked_in",
+  "completed",
+  "cancelled",
+  "no_show",
+] as const;
+export type BookingWord = (typeof BOOKING_WORDS)[number];
 export const MAX_LINES = 20;
+
+export function bookingWord(b: {
+  status: (typeof BOOKING_STATUSES)[number];
+  confirmed_at: string | null;
+}): BookingWord {
+  return b.status === "confirmed" && !b.confirmed_at ? "booked" : b.status;
+}
+
+/** The word for one appointment of a booking confirmed at `confirmedAt` (null: not confirmed). */
+export function appointmentWord(
+  status: Exclude<BookingWord, "requested" | "confirmed">,
+  confirmedAt: string | null | undefined,
+): BookingWord {
+  return status === "booked" && confirmedAt ? "confirmed" : status;
+}
+
+/** Badge tones for the words, close to the diary's colours: grey, light blue, green. */
+export const WORD_TONE = {
+  requested: "warning",
+  booked: "neutral",
+  confirmed: "info",
+  checked_in: "success",
+  completed: "accent",
+  cancelled: "neutral",
+  no_show: "neutral",
+} as const satisfies Record<BookingWord, string>;
+
+/** The stored status and confirmation that a word chosen in the bookings filter stands for. */
+export function wordFilter(word: BookingWord): {
+  status: (typeof BOOKING_STATUSES)[number];
+  confirmed?: boolean;
+} {
+  if (word === "booked") return { status: "confirmed", confirmed: false };
+  if (word === "confirmed") return { status: "confirmed", confirmed: true };
+  return { status: word };
+}
 
 /**
  * The free times to offer: the first in each quarter of an hour. `spa_availability` returns one

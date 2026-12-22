@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Alert, EmptyState, Skeleton } from "@/components/ui/feedback";
 import { ListRow, ListRows } from "@/components/ui/list-row";
 import { cn } from "@/lib/utils";
-import type { Workspace } from "@/core/tenancy";
+import { can, type Workspace } from "@/core/tenancy";
 import { formatClock, londonLocalToIso, londonToday, nowMs } from "@/core/time";
 import {
   diaryHours,
@@ -15,7 +15,10 @@ import {
   type SpaDay,
   type SpaDayAppointment,
 } from "../dept-day";
-import { DiaryDay } from "./diary-grid";
+import { bookingTone, missesTherapist, type DiaryAppointment } from "../diary";
+import { ToneBadge } from "./booking-tone";
+import { DiaryBoard, type DiaryBoardProps } from "./diary-board";
+import { DiaryKey } from "./diary-grid";
 import { DiaryViewSwitch } from "./diary-view-switch";
 
 type Dept = { id: string; name: string };
@@ -81,7 +84,7 @@ export async function TodayDiaryPanel({
   const shown = data.therapists.filter((p) => !onRota.size || onRota.has(p.id) || busy.has(p.id));
   const others = data.therapists.filter((p) => !shown.includes(p));
   const nameOf = (p: { name: string | null }) => p.name ?? t("nameUnknown");
-  const unassigned = live.filter((a) => !a.therapist_id).length;
+  const unassigned = live.filter(missesTherapist).length;
 
   const { dayStart, dayEnd } = diaryHours(data, live);
   // Phones start on the hour that is an hour before now, but never leave less than four hours.
@@ -98,24 +101,28 @@ export async function TodayDiaryPanel({
   const current = live.filter((a) => !over(a));
   const earlier = live.filter(over);
 
-  const grid = {
+  const board: Omit<DiaryBoardProps, "appointments" | "dayStart"> = {
+    orgSlug: ws.organisation.slug,
     base,
-    by: "therapist" as const,
+    locationId,
+    day,
+    by: "therapist",
+    variant: "panel",
+    blocks: data.blocks,
     therapists: shown.map((p) => ({ id: p.id, name: nameOf(p) })),
-    rooms: named(live, "room_id", "roomName", t("roomUnknown")),
-    treatmentName: new Map(
-      named(live, "treatment_id", "treatmentName", t("treatmentUnknown")).map((x) => [
-        x.id,
-        x.name,
-      ]),
-    ),
+    people: data.therapists.map((p) => ({ id: p.id, name: nameOf(p) })),
+    rooms: data.rooms,
+    treatments: data.treatments,
+    openHours: data.openHours,
+    closed: data.closed,
     dayEnd,
-    turnover: new Map(live.map((a) => [a.id, a.turnoverMinutes])),
-    compact: true,
-    showRoom: true,
-    showStatus: true,
-    headingLevel: 3 as const,
+    headingLevel: 3,
     nowTime: formatClock(new Date(now).toISOString()),
+    can: {
+      book: can(ws, "spa.book"),
+      block: can(ws, "spa.block"),
+      manage: can(ws, "spa.manage"),
+    },
   };
   const calendar = (
     <>
@@ -125,10 +132,13 @@ export async function TodayDiaryPanel({
             {t("earlier", { n: earlier.length })}
           </Link>
         ) : null}
-        <DiaryDay {...grid} appointments={current} dayStart={phoneStart} />
+        <DiaryBoard {...board} appointments={plain(current)} dayStart={phoneStart} />
       </div>
       <div className="hidden md:block">
-        <DiaryDay {...grid} appointments={live} dayStart={dayStart} />
+        <DiaryBoard {...board} appointments={plain(live)} dayStart={dayStart} />
+      </div>
+      <div className="mt-3">
+        <DiaryKey />
       </div>
     </>
   );
@@ -200,17 +210,24 @@ export async function TodayDiaryPanel({
   );
 }
 
-/** The rooms or treatments on today's bookings, with a clear word when a name is missing. */
-function named(
-  list: SpaDayAppointment[],
-  id: "room_id" | "treatment_id",
-  name: "roomName" | "treatmentName",
-  unknown: string,
-) {
-  return [
-    ...new Map(list.flatMap((a) => (a[id] ? [[a[id], a[name] ?? unknown] as const] : []))),
-  ].map(([key, value]) => ({ id: key, name: value }));
-}
+/** Only what the board draws goes to the browser. */
+const plain = (list: SpaDayAppointment[]): DiaryAppointment[] =>
+  list.map((a) => ({
+    id: a.id,
+    starts_at: a.starts_at,
+    ends_at: a.ends_at,
+    status: a.status,
+    source: a.source,
+    clash: a.clash,
+    therapist_id: a.therapist_id,
+    room_id: a.room_id,
+    treatment_id: a.treatment_id,
+    unmapped_code: a.unmapped_code,
+    guest_name: a.guest_name,
+    booking_id: a.booking_id,
+    turnover_minutes: a.turnover_minutes,
+    confirmed: a.confirmed,
+  }));
 
 /** Bookings as 56 px rows: time and guest, then treatment, therapist, room and status in words. */
 async function Bookings({
@@ -224,6 +241,7 @@ async function Bookings({
 }) {
   const t = await getTranslations("spa.deptDay");
   const td = await getTranslations("spa.diary");
+  const tb = await getTranslations("spa.board");
   return (
     <ListRows label={label}>
       {list.map((a) => (
@@ -239,12 +257,17 @@ async function Bookings({
             a.treatment_id
               ? (a.treatmentName ?? t("treatmentUnknown"))
               : td("needsMapping", { code: a.unmapped_code ?? "" }),
-            a.therapist_id ? (a.therapistName ?? t("nameUnknown")) : td("noTherapist"),
+            a.therapist_id
+              ? (a.therapistName ?? t("nameUnknown"))
+              : missesTherapist(a)
+                ? td("noTherapist")
+                : null,
             a.room_id ? (a.roomName ?? t("roomUnknown")) : td("noRoom"),
-            td(`statusShort.${a.status}`),
+            a.source === "integration" ? td("imported") : null,
           ]
             .filter(Boolean)
             .join(" · ")}
+          trailing={<ToneBadge tone={bookingTone(a)} label={tb(`tone.${bookingTone(a)}`)} />}
         />
       ))}
     </ListRows>
