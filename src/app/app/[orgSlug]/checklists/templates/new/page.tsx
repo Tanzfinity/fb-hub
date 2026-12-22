@@ -6,6 +6,7 @@ import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Alert } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
+import { canOpenDepartment } from "@/core/department-access";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { TemplateBuilder } from "@/modules/daily-operations/components/template-builder";
 
@@ -56,7 +57,7 @@ export default async function NewTemplatePage({
         orgSlug={ws.organisation.slug}
         locations={locations ?? []}
         allLocations={limits.wholeBusiness}
-        departments={departments ?? []}
+        departments={(departments ?? []).filter((d) => canOpenDepartment(ws, d))}
         initial={{
           templateId: null,
           locationId: limits.wholeBusiness ? null : (current?.id ?? null),

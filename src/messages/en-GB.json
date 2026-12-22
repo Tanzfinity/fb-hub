@@ -1119,6 +1119,8 @@
       "departmentName": "Department name",
       "departmentKind": "Department type",
       "departmentPlaceholder": "e.g. Kitchen",
+      "lastOfKind": "This is the last {kind} department at {property}. Once it is removed, managers of the other departments there will be able to manage that work. You can add a new one at any time.",
+      "removeAnyway": "Remove anyway",
       "addDepartment": "Add department",
       "outlets": "Outlets",
       "outletsHint": "Separate trading points, such as a hotel's restaurant and rooftop bar.",
@@ -1837,6 +1839,7 @@
     "archive": "Archive",
     "restore": "Restore",
     "archived": "Archived.",
+    "notYours": "Only the people who run a department, or the whole property, can change its checklists.",
     "restored": "Restored.",
     "version": "Version {number}",
     "newVersionNote": "Saving publishes version {number}. Checklists already started keep the version they started with.",
@@ -2017,6 +2020,7 @@
     "errors": {
       "title": "Give the task a title (2–200 characters).",
       "due": "Enter a valid due date and time.",
+      "department": "Choose a department you work in or run, or the whole property.",
       "recurrenceNeedsDue": "Repeating tasks need a due date.",
       "comment": "Comments can be up to 2,000 characters."
     },
@@ -3482,6 +3486,7 @@
       "wholeProperty": "Covers the whole property. Ask your manager.",
       "notShown": "Not shown",
       "guests": "Guests by meal are planned for the whole property. Ask your manager for them. Events are marked ★.",
+      "settings": "Opening hours, time bands, events and blackout dates are for every department, so only people who plan the whole property can change them. Ask your manager to change one.",
       "weekPlan": "Budgets, forecast sales and notes cover the whole property, so only people who plan all of it can see or change them. Ask your manager for the figures you need.",
       "coversTitle": "Covers expected",
       "coversNone": "No forecast",
@@ -5023,6 +5028,7 @@
     "errors": {
       "settings": "Check the method, the location (both numbers or neither) and the distance (25–2,000 m).",
       "times": "Check the clock-in and clock-out times: the finish must be after the start.",
+      "wholeProperty": "Only people who run the whole property can change how staff clock in there.",
       "breakNote": "Say why the break is shorter (at least 3 characters)."
     },
     "settingsSaved": "Clocking settings saved.",
@@ -15052,6 +15058,10 @@
     "refusals": "The full refusals log here is for the bar, the restaurant and the people who run the whole property. You can still record a refusal and see your own.",
     "licences": "You see the licences you hold and those for properties you run. Other licences are kept by the people who run that property.",
     "checklists": "Checklists for all locations can be changed only by people who run every property.",
+    "checklistDepartment": "A checklist that names a department can be changed only by the people who run that department or the whole property. You can still read and complete it.",
+    "prep": "The prep list here is for the kitchen and the people who run the whole property to change. You can read it and mark any task given to you.",
+    "eightySix": "The 86 board here is changed by the kitchen, the bar, the restaurant and the people who run the whole property. You can see the board but not change it.",
+    "clocking": "Clocking is the same for every department, so only people who run the whole property can change it. You can still read the settings.",
     "takings": "Takings are for the people who run the whole property.",
     "report": "This report covers work your department does not run at this property, so it is not shown. It does not mean there is nothing to report.",
     "loadFailed": "These figures could not be loaded. Please try again.",

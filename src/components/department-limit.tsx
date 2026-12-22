@@ -3,7 +3,17 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { Alert } from "@/components/ui/feedback";
 
 export type LimitMessage =
-  "stock" | "maintenance" | "refusals" | "licences" | "checklists" | "takings" | "report";
+  | "stock"
+  | "maintenance"
+  | "refusals"
+  | "licences"
+  | "checklists"
+  | "checklistDepartment"
+  | "prep"
+  | "eightySix"
+  | "clocking"
+  | "takings"
+  | "report";
 
 /** Says why something is not here: it is another department's work, or the check failed. */
 export async function DepartmentLimit({ area, failed }: { area: LimitMessage; failed: boolean }) {

@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { Alert } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/core/schemas";
+import { canOpenDepartment } from "@/core/department-access";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatTime } from "@/core/time";
 import {
@@ -37,7 +38,11 @@ export default async function EditTemplatePage({
     .maybeSingle();
   if (!tpl) notFound();
   const limits = await propertyLimits(ws);
-  if (tpl.location_id === null && !limits.wholeBusiness)
+  const wrongProperty = tpl.location_id === null && !limits.wholeBusiness;
+  const wrongDepartment =
+    tpl.department_id !== null &&
+    !canOpenDepartment(ws, { id: tpl.department_id, location_id: tpl.location_id });
+  if (wrongProperty || wrongDepartment)
     return (
       <DepartmentLimitPage
         back={{
@@ -45,8 +50,8 @@ export default async function EditTemplatePage({
           label: t("templatesTitle"),
         }}
         title={tpl.name}
-        area="checklists"
-        failed={limits.failed}
+        area={wrongProperty ? "checklists" : "checklistDepartment"}
+        failed={wrongProperty && limits.failed}
       />
     );
 
@@ -123,7 +128,7 @@ export default async function EditTemplatePage({
           locations={locations ?? []}
           allLocations={limits.wholeBusiness}
           departments={(departments ?? []).filter(
-            (d) => !d.archived_at || d.id === tpl.department_id,
+            (d) => canOpenDepartment(ws, d) || d.id === tpl.department_id,
           )}
           initial={initial}
           versionNote={t("newVersionNote", { number: (version?.version_no ?? 0) + 1 })}

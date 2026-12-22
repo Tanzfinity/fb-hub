@@ -11,6 +11,7 @@ import { coversWholeProperty } from "./scope";
  * The rota planning calendar for a property: opening hours, time bands, events
  * and blackout dates, weekly budgets, the demand forecast, comments and week
  * locks. Every write runs under the person's RLS (rota managers at that
+ * property; opening hours, time bands and events need whoever plans the whole
  * property; locking also needs rota.lock).
  */
 
@@ -32,6 +33,9 @@ export async function saveOpeningHours(_: ActionResult, fd: FormData) {
   return runAction(fd, MANAGE, async ({ ws, supabase, t }) => {
     const locationId = z.uuid().safeParse(fd.get("locationId"));
     if (!locationId.success) return invalidInput();
+    // These settings are for every department; the database refuses anyone else.
+    if (!coversWholeProperty(ws, locationId.data))
+      throw new ActionError(t("departmentLimits.settings"));
     const rows = [];
     for (let weekday = 1; weekday <= 7; weekday++) {
       const closed = fd.get(`closed_${weekday}`) === "on";
@@ -81,6 +85,8 @@ export async function addTimeBand(_: ActionResult, fd: FormData) {
         endsAt: fd.get("endsAt"),
       });
     if (!parsed.success || parsed.data.startsAt === parsed.data.endsAt) return invalidInput();
+    if (!coversWholeProperty(ws, parsed.data.locationId))
+      throw new ActionError(t("departmentLimits.settings"));
     const { error } = await supabase.from("rota_time_bands").insert({
       organisation_id: ws.organisation.id,
       location_id: parsed.data.locationId,
@@ -97,12 +103,14 @@ export async function deleteTimeBand(_: ActionResult, fd: FormData) {
   return runAction(fd, MANAGE, async ({ ws, supabase, t }) => {
     const id = z.uuid().safeParse(fd.get("bandId"));
     if (!id.success) return invalidInput();
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("rota_time_bands")
       .delete()
       .eq("id", id.data)
-      .eq("organisation_id", ws.organisation.id);
+      .eq("organisation_id", ws.organisation.id)
+      .select("id");
     if (error) await throwDbError(error);
+    if (!data?.length) throw new ActionError(t("departmentLimits.settings"));
     return { message: t("calendar.bandDeleted") };
   });
 }
@@ -130,6 +138,8 @@ export async function addRotaEvent(_: ActionResult, fd: FormData) {
       });
     if (!parsed.success) return invalidInput();
     const d = parsed.data;
+    if (!coversWholeProperty(ws, d.locationId))
+      throw new ActionError(t("departmentLimits.settings"));
     if (d.endsOn < d.startsOn || d.endsOn > addDays(d.startsOn, 366))
       throw new ActionError(t("calendar.errors.dates"));
     const { error } = await supabase.from("rota_events").insert({
@@ -152,12 +162,14 @@ export async function deleteRotaEvent(_: ActionResult, fd: FormData) {
   return runAction(fd, MANAGE, async ({ ws, supabase, t }) => {
     const id = z.uuid().safeParse(fd.get("eventId"));
     if (!id.success) return invalidInput();
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("rota_events")
       .delete()
       .eq("id", id.data)
-      .eq("organisation_id", ws.organisation.id);
+      .eq("organisation_id", ws.organisation.id)
+      .select("id");
     if (error) await throwDbError(error);
+    if (!data?.length) throw new ActionError(t("departmentLimits.settings"));
     return { message: t("calendar.eventDeleted") };
   });
 }

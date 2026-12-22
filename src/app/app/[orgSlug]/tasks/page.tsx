@@ -15,6 +15,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { displayName, listPeople } from "@/core/people";
+import { canOpenDepartment } from "@/core/department-access";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime, formatLongDate, nowMs } from "@/core/time";
 import { createTask } from "@/modules/tasks/actions";
@@ -210,7 +211,8 @@ export default async function TasksPage({
                   <optgroup key={l.id} label={l.name}>
                     <option value={`loc:${l.id}`}>{t("wholeProperty", { name: l.name })}</option>
                     {(departments ?? [])
-                      .filter((d) => d.location_id === l.id)
+                      // Only departments they work in or run: the database refuses the others.
+                      .filter((d) => d.location_id === l.id && canOpenDepartment(ws, d))
                       .map((d) => (
                         <option key={d.id} value={`dept:${d.id}`}>
                           {`${l.name} · ${d.name}`}

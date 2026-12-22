@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
 import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
+import { canOpenDepartment } from "@/core/department-access";
 import { can } from "@/core/tenancy";
 import { uuidSchema } from "@/core/schemas";
 import { londonLocalToIso } from "@/core/time";
@@ -63,6 +64,7 @@ export async function createTask(_: ActionResult, fd: FormData) {
           .eq("organisation_id", ws.organisation.id)
           .maybeSingle();
         if (!dept) return invalidInput();
+        if (!canOpenDepartment(ws, dept)) throw new ActionError(t("errors.department"));
         departmentId = dept.id;
         locationId = dept.location_id;
       }
