@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Showcase demo: staff and guest features (22/12/2026; not live yet)
+
+- The demo step `private.demo_staff_and_guest` adds people in two departments, courses to do (overdue, to do, done) and guest complaints put right. The landing page no longer marks spa bookings "Coming soon".
+- Database: migration `20261222150000_demo_staff_and_guest`.
+
 ## Review fixes: staff roles, departments, spa vouchers, courses (22/12/2026; not live yet)
 
 - **Standard roles can be archived but no longer deleted** (Head Chef, HR & payroll, ...): they cannot be recreated, and allergen approval lives only on Head Chef, so deleting it would have left the business unable to approve allergens. The delete card shows for custom roles only. "Move everyone to another role" leaves deleted people on their old role.

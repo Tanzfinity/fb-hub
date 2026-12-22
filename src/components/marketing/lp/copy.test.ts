@@ -29,7 +29,7 @@ describe("landing page copy", () => {
     expect(status("Manager Assistant")).toBe("early");
     expect(status("Marketing and guest feedback")).toBe("road");
     expect(status("Finance and commercial")).toBe("road");
-    // Spa & Wellness v0 is live (roadmap, 16/12/2026); spa bookings are "Coming soon" below.
+    // Spa & Wellness v0 is live (roadmap, 16/12/2026).
     expect(status("Spa and leisure")).toBe("live");
     expect(landing.ai.chip).toBe("Early access");
     expect(landing.marketing.chip).toBe("On our roadmap");
@@ -73,7 +73,7 @@ describe("landing page copy", () => {
       status?: string;
     }[];
     expect(items.find((i) => i.name === "Manager Assistant")?.status).toBe("early");
-    expect(items.find((i) => i.name.startsWith("Spa bookings"))?.status).toBe("soon");
+    expect(items.find((i) => i.name.startsWith("Spa bookings"))?.status).toBeUndefined();
   });
 
   it("has no note under the slideshow", () => {

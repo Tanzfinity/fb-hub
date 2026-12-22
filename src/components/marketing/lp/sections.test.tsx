@@ -83,10 +83,10 @@ describe("functions", () => {
     expect(html.match(/data-function/g)).toHaveLength(count);
   });
 
-  it("labels early access and coming-soon items", () => {
+  it("labels early access; released items carry no label", () => {
     const t = text(html);
     expect(t).toMatch(/Manager Assistant Early access/);
-    expect(t).toMatch(/Spa bookings, vouchers and waitlist Coming soon/);
+    expect(t).not.toMatch(/Coming soon/);
   });
 });
 
