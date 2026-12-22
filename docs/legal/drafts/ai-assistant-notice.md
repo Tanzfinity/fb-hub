@@ -17,7 +17,7 @@ This notice is for everyone who uses the Assistant in Taventra Hub, and for the 
 The Assistant has two parts:
 
 - **Ask the Assistant**, for staff: answers questions such as "How do we close down the fryer?" from your business's own **published** procedures (SOPs).
-- **Manager Copilot**, for managers: helps you see what needs doing today, using your Action Centre alerts, your tasks, upcoming events, stock levels and shift numbers. It can suggest follow-up tasks.
+- **Manager Assistant**, for managers: helps you see what needs doing today, using your Action Centre alerts, your tasks, upcoming events, stock levels and shift numbers. It can suggest follow-up tasks.
 
 Every answer shows its **sources**: the procedures or records it used, so you can open and check them.
 
@@ -44,7 +44,7 @@ We do not offer live AI answers yet. If we do, this is how it would work.
 
 - the question (up to 500 characters);
 - for staff questions: the text of the published procedures that match the question;
-- for Manager Copilot questions: a short summary of what that manager can already see, such as the titles and details of today's alerts and tasks, upcoming events with guest numbers, stock levels and the number of shifts. Record titles may include the names of staff.
+- for Manager Assistant questions: a short summary of what that manager can already see, such as the titles and details of today's alerts and tasks, upcoming events with guest numbers, stock levels and the number of shifts. Record titles may include the names of staff.
 
 **What is never sent:** HR & Pay data, passwords or security keys, and questions about whether food is safe for someone with an allergy.
 

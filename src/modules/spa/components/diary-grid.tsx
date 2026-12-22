@@ -15,7 +15,8 @@ const PX_PER_MINUTE = 1.2;
 
 /**
  * The day view: one column per therapist or room, bookings placed by their London start time.
- * Imported bookings have a dashed edge; clashes are red; cancelled and no-show are faded.
+ * Imported bookings have a dashed edge; clashes are red; cancelled and no-show are grey,
+ * and a cancelled time is struck through.
  * Every booking is a link with its time, guest and treatment in words, so the colours are
  * never the only cue. Turnover (the room being made ready) shows as a hatched block after a
  * live booking and is said in words inside the booking's link.
@@ -83,7 +84,7 @@ export async function DiaryDay({
             aria-label={col.name ?? t("unassigned")}
           >
             <div className="border-border flex h-10 items-center justify-between gap-1 border-b px-2">
-              <h3 className="truncate text-sm font-semibold">{col.name ?? t("unassigned")}</h3>
+              <h2 className="truncate text-sm font-semibold">{col.name ?? t("unassigned")}</h2>
               {bookHref && col.id ? (
                 <Link
                   href={bookHref(col.id)}
@@ -125,11 +126,18 @@ export async function DiaryDay({
                         compact ? "py-0" : "py-1",
                         a.source === "integration" ? "border-dashed" : "border-solid",
                         a.clash ? "border-danger bg-danger-tint" : "border-[var(--area)]",
-                        faded && "opacity-60",
+                        // Quieter by colour, not opacity, so the words keep 4.5:1.
+                        faded && "text-muted-foreground",
+                        faded && !a.clash && "border-input bg-surface-muted",
                       )}
                     >
                       <span className={cn(compact && "flex min-w-0 gap-1.5")}>
-                        <span className="shrink-0 font-semibold tabular-nums">
+                        <span
+                          className={cn(
+                            "shrink-0 font-semibold tabular-nums",
+                            a.status === "cancelled" && "line-through",
+                          )}
+                        >
                           {londonTime(a.starts_at)}–{londonTime(a.ends_at)}
                         </span>
                         {compact ? (
@@ -180,7 +188,7 @@ export async function DiaryKey() {
     { cls: "border-[var(--area)] border-dashed bg-[var(--area-soft)]", label: t("keyImported") },
     { cls: "border-danger border-solid bg-danger-tint", label: t("keyClash") },
     {
-      cls: "border-[var(--area)] border-solid bg-[var(--area-soft)] opacity-60",
+      cls: "border-input border-solid bg-surface-muted",
       label: t("keyCancelled"),
     },
     {

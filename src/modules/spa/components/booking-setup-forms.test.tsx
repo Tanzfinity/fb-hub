@@ -28,4 +28,14 @@ describe("RoomCapacityForm", () => {
       expect(label).toContain(`${r.name}: guests at once`);
     }
   });
+
+  it("gives every row the same width, so the Save buttons line up whatever the room is called", async () => {
+    for (const r of [room("r1", "Yew"), room("r2", "The Old Orangery")]) {
+      const html = renderToStaticMarkup(await RoomCapacityForm({ orgSlug: "test", room: r }));
+      // A row of fixed width: the field takes the space that is left, the button keeps its own.
+      expect(html).toMatch(
+        /<div class="flex w-full max-w-xs items-end gap-3"><div class="min-w-0 flex-1">.*<\/div><button>Save<\/button><\/div>/,
+      );
+    }
+  });
 });

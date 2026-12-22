@@ -37,6 +37,7 @@ import {
   PRIORITIES,
   SERVICES,
   STATE_TONE,
+  floorLabel,
   roomState,
 } from "@/modules/housekeeping/constants";
 import { DEFAULT_SETTINGS } from "@/modules/housekeeping/data";
@@ -149,7 +150,11 @@ export default async function RoomPage({
       <PageHeader
         kicker={formatLongDate(new Date())}
         back={{ href: base, label: t("room.back") }}
-        eyebrow={[type?.name, room.floor ? t("group", { label: room.floor }) : null, room.zone]
+        eyebrow={[
+          type?.name,
+          room.floor ? floorLabel(room.floor, (label) => t("group", { label })) : null,
+          room.zone,
+        ]
           .filter(Boolean)
           .join(" · ")}
         title={t("roomTitle", { number: room.number })}

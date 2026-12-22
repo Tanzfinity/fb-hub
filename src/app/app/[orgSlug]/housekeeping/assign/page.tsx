@@ -21,6 +21,7 @@ import {
   PRIORITIES,
   STATE_TONE,
   filterRooms,
+  floorLabel,
   groupRooms,
   roomState,
   sortRooms,
@@ -84,14 +85,14 @@ export default async function AssignRoomsPage({
             <fieldset key={`${g.kind ?? "none"}:${g.label ?? ""}`} className="flex flex-col gap-3">
               <legend className="sr-only">
                 {g.kind === "floor" && g.label
-                  ? t("group", { label: g.label })
+                  ? floorLabel(g.label, (label) => t("group", { label }))
                   : (g.label ?? t("noFloor"))}
               </legend>
               <SectionHeading
                 id={`hk-assign-${i}`}
                 title={
                   g.kind === "floor" && g.label
-                    ? t("group", { label: g.label })
+                    ? floorLabel(g.label, (label) => t("group", { label }))
                     : (g.label ?? t("noFloor"))
                 }
                 count={g.rooms.length}

@@ -114,6 +114,14 @@ export function sortRooms<T extends BoardRoom>(rooms: T[]): T[] {
   );
 }
 
+/**
+ * A floor as shown on screen. Floors are free text: "2" needs the word added, "First floor"
+ * already has it.
+ */
+export function floorLabel(floor: string, withWord: (label: string) => string): string {
+  return /\bfloor\b/i.test(floor) ? floor : withWord(floor);
+}
+
 export type RoomGroup<T> = {
   /** "floor" for a floor, "area" for an area (no floor), null for rooms with neither. */
   kind: "floor" | "area" | null;

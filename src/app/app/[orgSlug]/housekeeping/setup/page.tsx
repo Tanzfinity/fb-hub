@@ -12,7 +12,7 @@ import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { createClient } from "@/lib/supabase/server";
-import { compareRoomNumbers } from "@/modules/housekeeping/constants";
+import { compareRoomNumbers, floorLabel } from "@/modules/housekeeping/constants";
 import {
   AddRoomsForm,
   RoomTypeForm,
@@ -185,7 +185,7 @@ export default async function HousekeepingSetupPage({
                 title={th("roomTitle", { number: r.number })}
                 meta={[
                   typeName.get(r.room_type_id),
-                  r.floor ? th("group", { label: r.floor }) : null,
+                  r.floor ? floorLabel(r.floor, (label) => th("group", { label })) : null,
                   r.zone,
                   r.department_id ? deptName.get(r.department_id) : t("allDepartments"),
                 ]

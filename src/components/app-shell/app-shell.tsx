@@ -1,6 +1,5 @@
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { SignOutForm } from "@/components/push/sign-out-form";
 import { can, canSeeSettings, type OrganisationSummary, type Workspace } from "@/core/tenancy";
 import { newItemsFor, type NewItemKey } from "./new-menu-items";
 import { NewMenu } from "./new-menu";
@@ -11,8 +10,8 @@ import { settingsPages } from "@/core/settings-pages";
 import { helpGuides } from "@/help/guides";
 import { withHelpAndSettings } from "./jump-filter";
 import type { Property } from "@/core/properties";
-import { formatDateTime } from "@/core/time";
 import { AccountMenu } from "./account-menu";
+import { DemoBanner } from "./demo-banner";
 import { accountMenuLinks } from "./account-links";
 import { ShellCountsProvider } from "./shell-counts-provider";
 import type { ShellBadge } from "./shell-counts";
@@ -276,34 +275,7 @@ export async function AppShell({
       <div className="flex min-h-full flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
           {workspace.organisation.is_demo ? (
-            <div
-              data-demo-banner
-              className="bg-accent text-accent-foreground flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-sm sm:px-8"
-            >
-              {workspace.organisation.demo_expires_at ? (
-                <>
-                  <span className="font-semibold">{t("demo.banner")}</span>
-                  <span>
-                    {t("demo.expires", {
-                      time: formatDateTime(workspace.organisation.demo_expires_at),
-                    })}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <span className="font-semibold">{t("demo.account")}</span>
-                  <span>{t("demo.accountNote")}</span>
-                </>
-              )}
-              <Link href="/request-access" className="font-semibold underline underline-offset-2">
-                {t("demo.requestAccess")}
-              </Link>
-              <SignOutForm className="ml-auto">
-                <button type="submit" className="font-semibold underline underline-offset-2">
-                  {t("demo.exit")}
-                </button>
-              </SignOutForm>
-            </div>
+            <DemoBanner expiresAt={workspace.organisation.demo_expires_at} />
           ) : null}
           {/* Staff get a slim header: logo, alerts and their initials (minimal staff layout,
               owner 18/12/2026); their pages are in the four tabs and on Me. */}

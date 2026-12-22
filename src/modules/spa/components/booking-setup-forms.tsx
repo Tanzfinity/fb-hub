@@ -183,22 +183,27 @@ export async function EquipmentForm({
 export async function RoomCapacityForm({ orgSlug, room }: { orgSlug: string; room: SpaRoom }) {
   const t = await getTranslations("spa.setup");
   return (
-    <ActionForm action={saveRoomCapacityAction} className="flex-row items-end gap-3">
+    <ActionForm action={saveRoomCapacityAction}>
       <Hidden values={{ orgSlug, roomId: room.id }} />
-      <Field id={`spa-cap-${room.id}`} label={t("capacity", { name: room.name })}>
-        <Input
-          type="number"
-          name="capacity"
-          required
-          min={1}
-          max={20}
-          defaultValue={room.capacity}
-          className="w-24"
-        />
-      </Field>
-      <SubmitButton size="md" variant="secondary">
-        {t("save")}
-      </SubmitButton>
+      {/* One width for every room, so the Save buttons line up whatever the label's length. */}
+      <div className="flex w-full max-w-xs items-end gap-3">
+        <div className="min-w-0 flex-1">
+          <Field id={`spa-cap-${room.id}`} label={t("capacity", { name: room.name })}>
+            <Input
+              type="number"
+              name="capacity"
+              required
+              min={1}
+              max={20}
+              defaultValue={room.capacity}
+              className="w-24"
+            />
+          </Field>
+        </div>
+        <SubmitButton size="md" variant="secondary">
+          {t("save")}
+        </SubmitButton>
+      </div>
     </ActionForm>
   );
 }
