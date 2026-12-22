@@ -1,5 +1,5 @@
 import type { NavItem } from "./nav-link";
-import { isNavItemActive, sectionsOf, type NavModel } from "./nav-model";
+import { isDepartmentPage, isNavItemActive, sectionsOf, type NavModel } from "./nav-model";
 
 export type Crumb = { label: string; href: string };
 
@@ -10,6 +10,8 @@ export type Crumb = { label: string; href: string };
  * component. Pure; built from the menu, so detail pages need no edits.
  */
 export function trailFor(model: NavModel, pathname: string): Crumb[] {
+  // A department's page is a home of its own, with its own way back.
+  if (isDepartmentPage(pathname)) return [];
   const candidates: { area: Crumb | null; item: NavItem }[] = [];
   for (const entry of model.entries) {
     if (entry.kind === "soon") continue;

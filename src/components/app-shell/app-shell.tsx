@@ -7,8 +7,10 @@ import { MyWorkLink } from "./my-work-link";
 import { RegulatoryLink } from "./regulatory-link";
 import { Breadcrumbs } from "./breadcrumbs";
 import { settingsPages } from "@/core/settings-pages";
+import { menuPagesFor } from "@/core/department-menu";
 import { helpGuides } from "@/help/guides";
 import { withHelpAndSettings } from "./jump-filter";
+import { loadMenuScope } from "@/core/home";
 import type { Property } from "@/core/properties";
 import { AccountMenu } from "./account-menu";
 import { DemoBanner } from "./demo-banner";
@@ -43,6 +45,7 @@ import type { MoreSheetProps } from "./phone-more-sheet";
 import { MainColumn } from "./main-column";
 import { AreaTabs } from "./area-tabs";
 import { phoneTabs } from "./phone-tabs";
+import { NeedsProvider } from "./needs-provider";
 
 /**
  * Authenticated workspace chrome. Navigation is derived from the user's
@@ -71,6 +74,7 @@ export async function AppShell({
   const tc = await getTranslations("common");
   const tl = await getTranslations("legal");
   const tb = await getTranslations("brand");
+  const td = await getTranslations("departmentNav");
   const base = `/app/${workspace.organisation.slug}`;
   // Bound server action: the dropdowns read "Needs you" items only when they open.
   const loadNeeds = loadNeedsYou.bind(null, workspace.organisation.slug);
@@ -78,17 +82,21 @@ export async function AppShell({
   // The approvals and Regulatory badges are read by the browser with the tab counts, at most
   // once a minute (17/12/2026; shell-counts-provider.tsx), not on every page. The counts route
   // checks the same permissions again.
-  const seesRegulatory = showsRegulatory(workspace);
+  // `scope`: someone limited to their departments (core/home.ts); the header, search and "+ New"
+  // follow it. Read beside the others, so it adds no wait of its own.
+  const [nav, pinPref, scope] = await Promise.all([
+    buildNav(workspace),
+    getPreference(workspace, PINS_SURFACE),
+    loadMenuScope(workspace),
+  ]);
+  const seesRegulatory =
+    showsRegulatory(workspace) && (!scope || menuPagesFor(scope).has("/regulatory"));
   const liveBadges: ShellBadge[] = [
     // My work's one count (Phase A4) replaces the separate approvals count; the route adds
     // approvals only for approvers.
     "inbox",
     ...(seesRegulatory ? (["regulatory"] as const) : []),
   ];
-  const [nav, pinPref] = await Promise.all([
-    buildNav(workspace),
-    getPreference(workspace, PINS_SURFACE),
-  ]);
   // Phones: Overview, Today, Approvals, Rota (Tasks moves up when one is missing) and More, from the menu.
   // Staff-level people get their own set (Today, Rota, Checklists, Me), by level.
   const isStaff = workspace.workspaceLevel === "staff";
@@ -97,6 +105,7 @@ export async function AppShell({
     base,
     {
       overview: t("nav.overview"),
+      home: scope ? td("home") : undefined,
       briefing: t("nav.briefing"),
       today: t("nav.today"),
       tasks: t("nav.tasks"),
@@ -159,6 +168,7 @@ export async function AppShell({
     modules: workspace.enabledModules,
     can: (p) => can(workspace, p),
     base,
+    scope,
   });
   const newLabels = {
     button: t("newMenu.button"),
@@ -187,7 +197,8 @@ export async function AppShell({
         allLabel={t("allProperties")}
         allInitials={initialsOf(workspace.organisation.name)}
         scopeAll={scopeAll}
-        overviewHref={base}
+        // "All properties" belongs to the Overview, which a department manager does not have.
+        overviewHref={scope ? null : base}
       />
     ) : (
       <PropertyName name={property?.name ?? t("noProperties")} tone={tone} />
@@ -272,124 +283,126 @@ export async function AppShell({
       badges={liveBadges}
       approvalsPath={`${base}/approvals`}
     >
-      <div className="flex min-h-full flex-1">
-        <div className="flex min-w-0 flex-1 flex-col">
-          {workspace.organisation.is_demo ? (
-            <DemoBanner expiresAt={workspace.organisation.demo_expires_at} />
-          ) : null}
-          {/* Staff get a slim header: logo, alerts and their initials (minimal staff layout,
+      <NeedsProvider url={`${base}/needs`} shared={!!scope}>
+        <div className="flex min-h-full flex-1">
+          <div className="flex min-w-0 flex-1 flex-col">
+            {workspace.organisation.is_demo ? (
+              <DemoBanner expiresAt={workspace.organisation.demo_expires_at} />
+            ) : null}
+            {/* Staff get a slim header: logo, alerts and their initials (minimal staff layout,
               owner 18/12/2026); their pages are in the four tabs and on Me. */}
-          <PhoneHeader
-            home={base}
-            search={isStaff ? undefined : { href: `${base}/search`, label: t("search.label") }}
-            notifications={notifications}
-            newMenu={
-              isStaff ? undefined : (
-                <NewMenu
-                  items={newItems}
-                  labels={newLabels}
-                  compact
-                  buttonClassName="band-control"
-                />
-              )
-            }
-            account={accountMenu(true)}
-          />
-          <PhoneContext>{propertyPicker()}</PhoneContext>
-          {/* Header from 768 px: the owner's 12b menu bar (17/12/2026; board MB13). A navy header
+            <PhoneHeader
+              home={base}
+              search={isStaff ? undefined : { href: `${base}/search`, label: t("search.label") }}
+              notifications={notifications}
+              newMenu={
+                isStaff ? undefined : (
+                  <NewMenu
+                    items={newItems}
+                    labels={newLabels}
+                    compact
+                    buttonClassName="band-control"
+                  />
+                )
+              }
+              account={accountMenu(true)}
+            />
+            <PhoneContext>{propertyPicker()}</PhoneContext>
+            {/* Header from 768 px: the owner's 12b menu bar (17/12/2026; board MB13). A navy header
               with the logo, the site picker, pinned pages, Regulatory, My work, + New, alerts and
               the account menu; a large search and Manager Assistant; then the area cards over its
               foot. Not sticky: it is tall, so it scrolls away with the page. */}
-          <HeaderMenuProvider>
-            <header data-top-header className="relative z-30 hidden md:block print:hidden">
-              <div data-band className="command-band px-4 pb-16 sm:px-8">
-                <div className="flex h-16 items-center gap-3 lg:gap-4">
-                  <Link href={base} className="shrink-0 rounded-md" aria-label={tb("name")}>
-                    <Logo tone="onDark" />
-                  </Link>
-                  <span aria-hidden className="command-divider shrink-0 max-lg:hidden" />
-                  <div className="min-w-0 shrink-0">{propertyPicker("navy")}</div>
-                  {/* Icons only below 1440 px; below 1024 px there is no room beside the site
+            <HeaderMenuProvider>
+              <header data-top-header className="relative z-30 hidden md:block print:hidden">
+                <div data-band className="command-band px-4 pb-16 sm:px-8">
+                  <div className="flex h-16 items-center gap-3 lg:gap-4">
+                    <Link href={base} className="shrink-0 rounded-md" aria-label={tb("name")}>
+                      <Logo tone="onDark" />
+                    </Link>
+                    <span aria-hidden className="command-divider shrink-0 max-lg:hidden" />
+                    <div className="min-w-0 shrink-0">{propertyPicker("navy")}</div>
+                    {/* Icons only below 1440 px; below 1024 px there is no room beside the site
                       picker, and the same pages are in the cards and the search. */}
-                  <div className="min-w-0 max-lg:hidden">
-                    <HeaderPins pins={pins} label={th("pinnedLabel")} editor={pinEditor} />
-                  </div>
-                  <RecentPageTracker
-                    orgSlug={workspace.organisation.slug}
-                    hrefs={navJumpItems.map((i) => i.href)}
-                  />
-                  <div className="ml-auto flex shrink-0 items-center gap-2 lg:gap-3">
-                    {seesRegulatory ? (
-                      <RegulatoryLink
-                        href={`${base}/regulatory`}
-                        label={th("regulatory")}
-                        countLabel={th.raw("regulatoryCount") as string}
+                    <div className="min-w-0 max-lg:hidden">
+                      <HeaderPins pins={pins} label={th("pinnedLabel")} editor={pinEditor} />
+                    </div>
+                    <RecentPageTracker
+                      orgSlug={workspace.organisation.slug}
+                      hrefs={navJumpItems.map((i) => i.href)}
+                    />
+                    <div className="ml-auto flex shrink-0 items-center gap-2 lg:gap-3">
+                      {seesRegulatory ? (
+                        <RegulatoryLink
+                          href={`${base}/regulatory`}
+                          label={th("regulatory")}
+                          countLabel={th.raw("regulatoryCount") as string}
+                          className="band-control"
+                        />
+                      ) : null}
+                      <MyWorkLink
+                        href={`${base}/inbox`}
+                        label={t("nav.myWork")}
+                        countLabel={t.raw("myWorkLabel") as string}
                         className="band-control"
                       />
-                    ) : null}
-                    <MyWorkLink
-                      href={`${base}/inbox`}
-                      label={t("nav.myWork")}
-                      countLabel={t.raw("myWorkLabel") as string}
-                      className="band-control"
+                      <NewMenu items={newItems} labels={newLabels} buttonClassName="band-control" />
+                      <NotificationsLink {...notifications} className="band-control" />
+                      {accountMenu()}
+                    </div>
+                  </div>
+                  <div className="mx-auto flex max-w-5xl items-center gap-3 pt-3">
+                    <SearchPopover
+                      size="large"
+                      className="min-w-0 flex-1"
+                      buttonLabel={t("search.label")}
+                      boxText={th("searchBox")}
+                      items={jumpItems}
+                      searchAction={`${base}/search`}
+                      labels={jumpLabels}
+                      recentKey={workspace.organisation.slug}
+                      buttonClassName="command-search"
                     />
-                    <NewMenu items={newItems} labels={newLabels} buttonClassName="band-control" />
-                    <NotificationsLink {...notifications} className="band-control" />
-                    {accountMenu()}
+                    {assistantPage ? (
+                      <Link
+                        href={assistantPage.href}
+                        className="command-assistant flex h-14 shrink-0 items-center gap-2 px-5 text-base font-bold whitespace-nowrap"
+                      >
+                        <Sparkles className="size-5" aria-hidden />
+                        <span className="max-lg:sr-only">{th("assistant")}</span>
+                      </Link>
+                    ) : null}
                   </div>
                 </div>
-                <div className="mx-auto flex max-w-5xl items-center gap-3 pt-3">
-                  <SearchPopover
-                    size="large"
-                    className="min-w-0 flex-1"
-                    buttonLabel={t("search.label")}
-                    boxText={th("searchBox")}
-                    items={jumpItems}
-                    searchAction={`${base}/search`}
-                    labels={jumpLabels}
-                    recentKey={workspace.organisation.slug}
-                    buttonClassName="command-search"
-                  />
-                  {assistantPage ? (
-                    <Link
-                      href={assistantPage.href}
-                      className="command-assistant flex h-14 shrink-0 items-center gap-2 px-5 text-base font-bold whitespace-nowrap"
-                    >
-                      <Sparkles className="size-5" aria-hidden />
-                      <span className="max-lg:sr-only">{th("assistant")}</span>
-                    </Link>
-                  ) : null}
-                </div>
-              </div>
-              <AreaBar
-                areas={areas}
-                labels={headerLabels}
-                allPagesHref={`${base}/more`}
-                allPages={<AllPagesMenu model={nav} areas={areas} labels={headerLabels} />}
-                load={loadNeeds}
+                <AreaBar
+                  areas={areas}
+                  labels={headerLabels}
+                  allPagesHref={`${base}/more`}
+                  allPages={<AllPagesMenu model={nav} areas={areas} labels={headerLabels} />}
+                  load={loadNeeds}
+                />
+              </header>
+            </HeaderMenuProvider>
+            <MainColumn>
+              <AreaTabs
+                model={nav}
+                labels={{
+                  overview: t.raw("nav.areaDashboard") as string,
+                  // Keeps the {area} placeholder for the client to fill in.
+                  sections: t.raw("nav.areaSections") as string,
+                  count: t.raw("nav.areaTabCount") as string,
+                }}
+                countsUrl={`/app/${workspace.organisation.slug}/tab-counts`}
+                names={headerLabels.names}
               />
-            </header>
-          </HeaderMenuProvider>
-          <MainColumn>
-            <AreaTabs
-              model={nav}
-              labels={{
-                overview: t.raw("nav.areaDashboard") as string,
-                // Keeps the {area} placeholder for the client to fill in.
-                sections: t.raw("nav.areaSections") as string,
-                count: t.raw("nav.areaTabCount") as string,
-              }}
-              countsUrl={`/app/${workspace.organisation.slug}/tab-counts`}
-              names={headerLabels.names}
-            />
-            <Breadcrumbs model={nav} label={t("breadcrumbs")} />
-            {children}
-          </MainColumn>
-        </div>
+              <Breadcrumbs model={nav} label={t("breadcrumbs")} />
+              {children}
+            </MainColumn>
+          </div>
 
-        {/* Phone bottom navigation (below 768 px); the page above is padded clear of it. */}
-        <PhoneTabBar tabs={tabs} label={t("nav.mainLabel")} more={moreSheet} />
-      </div>
+          {/* Phone bottom navigation (below 768 px); the page above is padded clear of it. */}
+          <PhoneTabBar tabs={tabs} label={t("nav.mainLabel")} more={moreSheet} />
+        </div>
+      </NeedsProvider>
     </ShellCountsProvider>
   );
 }

@@ -9,6 +9,7 @@ import { areaBySlug, areaLink } from "@/components/app-shell/nav-model";
 import { Skeleton } from "@/components/ui/feedback";
 import { CustomiseBoard } from "@/components/workspace/customise-board";
 import { cardNames, customiseLabels } from "@/components/workspace/customise-labels";
+import { loadMenuScope } from "@/core/home";
 import { getPropertyScope } from "@/core/properties";
 import { getWorkspace } from "@/core/tenancy";
 import { formatLongDate, londonToday } from "@/core/time";
@@ -43,7 +44,9 @@ export async function generateMetadata({
  * An area's own dashboard (owner, 11/12/2026): what needs attention in the area, its key
  * figures, its sections and the Overview's cards that belong to it. Only areas the person has a
  * dashboard for open; anything else is "Page not found". Sections come from the menu and cards
- * from the Overview registry, each with its own module and permission gate.
+ * from the Overview registry, each with its own module and permission gate. Those figures cover
+ * the whole property, so someone limited to their departments gets neither the figures nor the
+ * Overview's cards, and only the areas in their own menu.
  */
 export default async function AreaPage({
   params,
@@ -61,9 +64,10 @@ export default async function AreaPage({
   for (const [k, v] of Object.entries(sp)) if (k !== "month" && typeof v === "string") query[k] = v;
   const ctx: DashCtx = { ws, scope, today, month: parseMonth(sp.month, today), query };
   const overview = new Map(DASHBOARD_CARDS.map((c) => [c.key as string, c]));
+  const ownOnly = (await loadMenuScope(ws)) !== null;
   const allowed = areaCards(entry.key, {
-    overviewCard: (k) => !!overview.get(k)?.visible(ctx),
-    figures: hasFigures(ws, entry.key),
+    overviewCard: (k) => !ownOnly && !!overview.get(k)?.visible(ctx),
+    figures: !ownOnly && hasFigures(ws, entry.key),
   });
   const own = new Set<string>(AREA_OWN_CARDS);
   const ownKeys = allowed.map((c) => c.key).filter((k) => own.has(k));
