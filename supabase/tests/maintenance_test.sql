@@ -12,7 +12,7 @@ declare
   sfx text := substr(md5(random()::text), 1, 8);
   org_a uuid; org_b uuid; loc uuid; loc2 uuid; mm uuid; ms uuid;
   oven uuid; boiler uuid; job1 uuid; job2 uuid; svc uuid; fridge uuid;
-  n int; ok boolean; passed int := 0; d date; today date;
+  n int; ok boolean; v_status text; passed int := 0; d date; today date;
   c_o text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_m text := json_build_object('sub', um, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_s text := json_build_object('sub', us, 'role', 'authenticated', 'aal', 'aal1')::text;
@@ -286,6 +286,40 @@ begin
   end if;
   passed := passed + 1;
 
-  raise exception 'MAINTENANCE TESTS PASSED (%/12)', passed;
+  -- M13 A job nobody is assigned to is changed by managers only: not by staff at the property, and
+  -- not by staff at another property (the check used to be skipped when assigned_to was empty)
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  insert into public.mt_jobs (organisation_id, location_id, title, priority)
+  values (org_a, loc, 'Extractor fan sparking', 'urgent') returning id into job1;
+  reset role;
+  perform set_config('request.jwt.claims', c_s, true);
+  set local role authenticated;
+  foreach job2 in array array[job1, job2] loop
+    foreach v_status in array array['fixed', 'waiting', 'cancelled'] loop
+      ok := false;
+      begin perform public.mt_set_job_status(job2, v_status, 'Closed by a team member', 999);
+      exception when insufficient_privilege then ok := true; end;
+      if not ok then
+        reset role;
+        raise exception 'MAINTENANCE TEST FAILED: M13 unassigned job set to % by a team member', v_status;
+      end if;
+    end loop;
+  end loop;
+  reset role;
+  if exists (select 1 from public.mt_jobs where organisation_id = org_a and resolution = 'Closed by a team member')
+     or exists (select 1 from public.mt_job_notes where organisation_id = org_a and body = 'Closed by a team member') then
+    raise exception 'MAINTENANCE TEST FAILED: M13 refused change left something behind';
+  end if;
+  perform set_config('request.jwt.claims', c_m, true);
+  set local role authenticated;
+  perform public.mt_set_job_status(job1, 'fixed', 'Fan replaced', 4500);
+  reset role;
+  if not exists (select 1 from public.mt_jobs where id = job1 and status = 'fixed' and fixed_by = um) then
+    raise exception 'MAINTENANCE TEST FAILED: M13 manager could not finish an unassigned job';
+  end if;
+  passed := passed + 1;
+
+  raise exception 'MAINTENANCE TESTS PASSED (%/13)', passed;
 end;
 $t$;
