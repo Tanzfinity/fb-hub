@@ -65,6 +65,7 @@ vi.mock("@/components/workspace/customise-labels", () => ({
   customiseLabels: async () => ({}),
 }));
 vi.mock("./departments/_lib/department-home", () => ({
+  preloadFirstPanel: () => {},
   DepartmentHome: (p: { dept: { id: string }; departments: unknown[]; atHome: boolean }) => (
     <p>{`department ${p.dept.id} of ${p.departments.length} home ${p.atHome}`}</p>
   ),
