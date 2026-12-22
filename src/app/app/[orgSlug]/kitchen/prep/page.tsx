@@ -14,6 +14,8 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { createClient } from "@/lib/supabase/server";
 import { listTeam } from "@/core/people";
 import { ForbiddenError } from "@/core/permissions";
+import { DepartmentLimit } from "@/components/department-limit";
+import { kitchenBoards } from "@/core/kitchen-boards";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime, formatLongDate, londonToday } from "@/core/time";
@@ -56,8 +58,8 @@ export default async function PrepPage({
   const sp = await searchParams;
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "daily_operations");
-  const manage = can(ws, "fnb.prep_manage");
-  if (!manage && !can(ws, "fnb.prep")) throw new ForbiddenError("fnb.prep");
+  const mayManage = can(ws, "fnb.prep_manage");
+  if (!mayManage && !can(ws, "fnb.prep")) throw new ForbiddenError("fnb.prep");
   const t = await getTranslations("fnb");
   const slug = ws.organisation.slug;
   const base = `/app/${slug}/kitchen/prep`;
@@ -74,12 +76,18 @@ export default async function PrepPage({
   }
 
   const supabase = await createClient();
-  const [day, library, departments, team] = await Promise.all([
+  const [boards, day, library, departments, team] = await Promise.all([
+    kitchenBoards(ws, current.id),
     loadPrepDay(ws, supabase, current.id, today),
-    manage ? loadPrepLibrary(ws, supabase, current.id) : Promise.resolve(null),
-    manage ? loadDepartments(ws, supabase, current.id) : Promise.resolve([]),
+    mayManage ? loadPrepLibrary(ws, supabase, current.id) : Promise.resolve(null),
+    mayManage ? loadDepartments(ws, supabase, current.id) : Promise.resolve([]),
     listTeam(ws),
   ]);
+  // Prep is the kitchen's to change; others read the list and mark what was given to them.
+  const manage = mayManage && boards.prep;
+  const mine = can(ws, "fnb.prep")
+    ? team.find((p) => p.userId === ws.user.id)?.membershipId
+    : undefined;
 
   // A link from the Action Centre names a list; otherwise the first list today, else all day.
   const linked = day.lists.find((l) => l.id === sp.list);
@@ -122,6 +130,7 @@ export default async function PrepPage({
         }))}
       />
 
+      {!boards.prep ? <DepartmentLimit area="prep" failed={boards.failed} /> : null}
       {day.failed ? <Alert tone="danger">{t("loadError")}</Alert> : null}
 
       {!day.failed && !list ? (
@@ -207,7 +216,7 @@ export default async function PrepPage({
                           {who ? ` · ${t("prep.assigned", { name: who })}` : null}
                         </p>
                       </div>
-                      {closed ? (
+                      {closed || !(boards.prep || (mine && task.assigned_to === mine)) ? (
                         <Badge tone={STATUS_TONE[status]}>{t(`statuses.${status}`)}</Badge>
                       ) : (
                         <div className="flex flex-wrap gap-2" role="group" aria-label={task.name}>

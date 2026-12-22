@@ -72,12 +72,15 @@ export async function archiveChecklistTemplate(_: ActionResult, fd: FormData) {
       const id = uuidSchema.safeParse(fd.get("templateId"));
       if (!id.success) return invalidInput();
       const archive = fd.get("archive") !== "false";
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("checklist_templates")
         .update({ archived_at: archive ? new Date().toISOString() : null })
         .eq("id", id.data)
-        .eq("organisation_id", ws.organisation.id);
+        .eq("organisation_id", ws.organisation.id)
+        .select("id");
       if (error) await throwDbError(error);
+      // No row: the checklist belongs to a department or property they do not run.
+      if (!data?.length) throw new ActionError(t("notYours"));
       return { message: archive ? t("archived") : t("restored") };
     },
   );

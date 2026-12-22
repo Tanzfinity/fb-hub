@@ -1,3 +1,16 @@
+-- ROLLBACK ORDER for the department home work of 22/12/2026. Put the previous version of the app back
+-- first, then run only as far down this list as needed, always from the top:
+--   1. 2026-12-22-department-home-security-fixes.sql
+--   2. 2026-12-22-department-home-alerts.sql
+--   3. 2026-12-22-department-home-checklists.sql
+--   4. 2026-12-22-spa-diary-board.sql
+--   5. 2026-12-22-department-home-other-limits.sql
+--   6. 2026-12-22-department-home-action-centre.sql
+--   7. 2026-12-22-department-home-events-housekeeping.sql
+--   8. 2026-12-22-department-home-rota-privacy.sql
+--   9. 2026-12-22-department-home-spa.sql
+-- This file is number 9.
+--
 -- Reverses 20261222200000, 20261222200010 and 20261222200020 (department home, task 1: spa access by department).
 -- WARNING: this reopens the leak those migrations closed: while a property has no spa department, everyone there with
 -- spa.view or spa.book reads and changes its bookings. Use it only if the new rules lock out people who need the spa and

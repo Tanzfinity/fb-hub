@@ -6,11 +6,12 @@ import { getTranslations } from "next-intl/server";
 import { Building2, ChevronDown, MapPin, Plus, Store } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/form-controls";
-import { Badge, EmptyState } from "@/components/ui/feedback";
+import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { DEPARTMENT_KINDS } from "@/core/schemas";
+import { lastOfItsKind } from "@/core/last-department";
 import { NATIONS, suggestNation } from "@/core/nations";
 import { can, getWorkspace } from "@/core/tenancy";
 import {
@@ -164,56 +165,78 @@ export default async function LocationsPage({
                           </p>
                         ) : (
                           <ul className="flex flex-col gap-2">
-                            {locDepartments.map((d) => (
-                              <li
-                                key={d.id}
-                                className="bg-background flex flex-wrap items-center justify-between gap-2 rounded-sm px-3 py-2"
-                              >
-                                <span className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
-                                  <span
-                                    className={`${deptClass(d.colour)} dept-swatch size-3 shrink-0 rounded-full`}
-                                    aria-hidden
-                                  />
-                                  {d.name}
-                                  <Badge>{tk(d.kind as never)}</Badge>
-                                </span>
-                                {editable ? (
-                                  <ActionForm
-                                    action={setDepartmentColour}
-                                    hideSuccess
-                                    className="ml-auto"
+                            {locDepartments.map((d) => {
+                              const last = lastOfItsKind(d, departments ?? [], loc.id);
+                              const removeForm = (label: string) => (
+                                <ActionForm action={archiveDepartment} hideSuccess>
+                                  <input type="hidden" name="orgSlug" value={slug} />
+                                  <input type="hidden" name="departmentId" value={d.id} />
+                                  <SubmitButton
+                                    variant="link"
+                                    size="sm"
+                                    className="h-11 px-2 sm:h-8"
                                   >
-                                    <input type="hidden" name="orgSlug" value={slug} />
-                                    <input type="hidden" name="departmentId" value={d.id} />
-                                    <AutoSubmitSelect
-                                      name="colour"
-                                      defaultValue={d.colour}
-                                      aria-label={t("locations.colourFor", { name: d.name })}
-                                      className="h-11 w-32 text-base sm:h-9 sm:text-sm"
+                                    {label}
+                                  </SubmitButton>
+                                </ActionForm>
+                              );
+                              return (
+                                <li
+                                  key={d.id}
+                                  className="bg-background flex flex-wrap items-center justify-between gap-2 rounded-sm px-3 py-2"
+                                >
+                                  <span className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
+                                    <span
+                                      className={`${deptClass(d.colour)} dept-swatch size-3 shrink-0 rounded-full`}
+                                      aria-hidden
+                                    />
+                                    {d.name}
+                                    <Badge>{tk(d.kind as never)}</Badge>
+                                  </span>
+                                  {editable ? (
+                                    <ActionForm
+                                      action={setDepartmentColour}
+                                      hideSuccess
+                                      className="ml-auto"
                                     >
-                                      {DEPARTMENT_COLOURS.map((c) => (
-                                        <option key={c} value={c}>
-                                          {tcol(c)}
-                                        </option>
-                                      ))}
-                                    </AutoSubmitSelect>
-                                  </ActionForm>
-                                ) : null}
-                                {editable ? (
-                                  <ActionForm action={archiveDepartment} hideSuccess>
-                                    <input type="hidden" name="orgSlug" value={slug} />
-                                    <input type="hidden" name="departmentId" value={d.id} />
-                                    <SubmitButton
-                                      variant="link"
-                                      size="sm"
-                                      className="h-11 px-2 sm:h-8"
-                                    >
-                                      {t("remove")}
-                                    </SubmitButton>
-                                  </ActionForm>
-                                ) : null}
-                              </li>
-                            ))}
+                                      <input type="hidden" name="orgSlug" value={slug} />
+                                      <input type="hidden" name="departmentId" value={d.id} />
+                                      <AutoSubmitSelect
+                                        name="colour"
+                                        defaultValue={d.colour}
+                                        aria-label={t("locations.colourFor", { name: d.name })}
+                                        className="h-11 w-32 text-base sm:h-9 sm:text-sm"
+                                      >
+                                        {DEPARTMENT_COLOURS.map((c) => (
+                                          <option key={c} value={c}>
+                                            {tcol(c)}
+                                          </option>
+                                        ))}
+                                      </AutoSubmitSelect>
+                                    </ActionForm>
+                                  ) : null}
+                                  {editable && !last ? removeForm(t("remove")) : null}
+                                  {/* Removing the last of its kind hands its work to the others: say so first. */}
+                                  {editable && last ? (
+                                    <details className="group open:basis-full">
+                                      <summary className="text-primary flex h-11 cursor-pointer list-none items-center px-2 text-sm font-semibold underline-offset-4 hover:underline sm:h-8 [&::-webkit-details-marker]:hidden">
+                                        {t("remove")}
+                                        <span className="sr-only"> {d.name}</span>
+                                      </summary>
+                                      <div className="flex flex-col items-start gap-2 pt-1">
+                                        <Alert tone="warning">
+                                          {t("locations.lastOfKind", {
+                                            kind: tk(last),
+                                            property: loc.name,
+                                          })}
+                                        </Alert>
+                                        {removeForm(t("locations.removeAnyway"))}
+                                      </div>
+                                    </details>
+                                  ) : null}
+                                </li>
+                              );
+                            })}
                           </ul>
                         )}
                         {editable ? (

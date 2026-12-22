@@ -1,3 +1,16 @@
+-- ROLLBACK ORDER for the department home work of 22/12/2026. Put the previous version of the app back
+-- first, then run only as far down this list as needed, always from the top:
+--   1. 2026-12-22-department-home-security-fixes.sql
+--   2. 2026-12-22-department-home-alerts.sql
+--   3. 2026-12-22-department-home-checklists.sql
+--   4. 2026-12-22-spa-diary-board.sql
+--   5. 2026-12-22-department-home-other-limits.sql
+--   6. 2026-12-22-department-home-action-centre.sql
+--   7. 2026-12-22-department-home-events-housekeeping.sql
+--   8. 2026-12-22-department-home-rota-privacy.sql
+--   9. 2026-12-22-department-home-spa.sql
+-- This file is number 6.
+--
 -- Taventra Hub · Roll back of the department home's Action Centre part:
 --   20261222230000_action_centre_helpers_speed.sql
 --   20261222230010_action_centre_departments.sql

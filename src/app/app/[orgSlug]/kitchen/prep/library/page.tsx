@@ -9,6 +9,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { Field, Input, Select } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
+import { DepartmentLimitPage } from "@/components/department-limit";
+import { kitchenBoards } from "@/core/kitchen-boards";
 import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
 import { archivePrepItem, savePrepItem } from "@/modules/fnb/actions";
@@ -46,6 +48,16 @@ export default async function PrepLibraryPage({
       </div>
     );
   }
+  const boards = await kitchenBoards(ws, current.id);
+  if (!boards.prep)
+    return (
+      <DepartmentLimitPage
+        title={t("prep.libraryTitle")}
+        back={back}
+        area="prep"
+        failed={boards.failed}
+      />
+    );
   const supabase = await createClient();
   const [library, departments] = await Promise.all([
     loadPrepLibrary(ws, supabase, current.id),

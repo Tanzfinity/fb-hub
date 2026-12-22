@@ -1809,6 +1809,7 @@ export type Database = {
       action_item_states: Tbl<{
         organisation_id: string; kind: string; ref_id: string; title: string | null; owner_id: string | null;
         snoozed_until: string | null; snooze_note: string | null; updated_by: string | null; updated_at: string;
+        location_id: string | null;
       }>;
       ai_settings: Tbl<{
         organisation_id: string; mode: "practice" | "live"; automation_level: "suggest" | "draft" | "routine";
@@ -3051,6 +3052,10 @@ export type Database = {
           maintenance: boolean; refusals: boolean; licences: boolean; rota_property: boolean;
           events: boolean; housekeeping: boolean; spa: boolean;
         }[];
+      };
+      my_kitchen_board_locations: {
+        Args: { p_org: string };
+        Returns: { location_id: string; prep: boolean; eighty_six: boolean }[];
       };
       my_department_kind_locations: {
         Args: { p_org: string; p_kinds: string[] };

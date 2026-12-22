@@ -12,6 +12,7 @@ import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { canOpenDepartment } from "@/core/department-access";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatTime } from "@/core/time";
 import { archiveChecklistTemplate } from "@/modules/daily-operations/actions";
@@ -35,7 +36,14 @@ export default async function TemplatesPage({
 
   const limits = await propertyLimits(ws);
   // A checklist for all locations is changed by people who run every property.
-  const mayChange = (locationId: string | null) => locationId !== null || limits.wholeBusiness;
+  const mayAtProperty = (tpl: { location_id: string | null }) =>
+    tpl.location_id !== null || limits.wholeBusiness;
+  // A department's checklist is changed by the people who run it or the whole property.
+  const mayInDepartment = (tpl: { location_id: string | null; department_id: string | null }) =>
+    tpl.department_id === null ||
+    canOpenDepartment(ws, { id: tpl.department_id, location_id: tpl.location_id });
+  const mayChange = (tpl: { location_id: string | null; department_id: string | null }) =>
+    mayAtProperty(tpl) && mayInDepartment(tpl);
   const supabase = await createClient();
   const [
     { data: templates },
@@ -79,8 +87,11 @@ export default async function TemplatesPage({
         }
       />
       {saved ? <Alert tone="success">{t("templateSaved")}</Alert> : null}
-      {(templates ?? []).some((x) => !mayChange(x.location_id)) ? (
+      {(templates ?? []).some((x) => !mayAtProperty(x)) ? (
         <DepartmentLimit area="checklists" failed={limits.failed} />
+      ) : null}
+      {(templates ?? []).some((x) => !mayInDepartment(x)) ? (
+        <DepartmentLimit area="checklistDepartment" failed={false} />
       ) : null}
       {departmentsError ? <Alert tone="warning">{t("loadFailed")}</Alert> : null}
 
@@ -125,7 +136,7 @@ export default async function TemplatesPage({
                     </span>
                     <ChevronRight className="text-muted-foreground size-4" aria-hidden />
                   </Link>
-                  {mayChange(tpl.location_id) ? (
+                  {mayChange(tpl) ? (
                     <ActionForm action={archiveChecklistTemplate}>
                       <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
                       <input type="hidden" name="templateId" value={tpl.id} />
@@ -151,7 +162,7 @@ export default async function TemplatesPage({
               {archived.map((tpl) => (
                 <li key={tpl.id} className="flex items-center justify-between py-3 text-sm">
                   <span className="text-muted-foreground">{tpl.name}</span>
-                  {mayChange(tpl.location_id) ? (
+                  {mayChange(tpl) ? (
                     <ActionForm action={archiveChecklistTemplate}>
                       <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
                       <input type="hidden" name="templateId" value={tpl.id} />

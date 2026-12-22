@@ -1,3 +1,16 @@
+-- ROLLBACK ORDER for the department home work of 22/12/2026. Put the previous version of the app back
+-- first, then run only as far down this list as needed, always from the top:
+--   1. 2026-12-22-department-home-security-fixes.sql
+--   2. 2026-12-22-department-home-alerts.sql
+--   3. 2026-12-22-department-home-checklists.sql
+--   4. 2026-12-22-spa-diary-board.sql
+--   5. 2026-12-22-department-home-other-limits.sql
+--   6. 2026-12-22-department-home-action-centre.sql
+--   7. 2026-12-22-department-home-events-housekeeping.sql
+--   8. 2026-12-22-department-home-rota-privacy.sql
+--   9. 2026-12-22-department-home-spa.sql
+-- This file is number 5.
+--
 -- Rollback for 20261222235000–20261222235060 (licences, refusals, stock and costs, maintenance,
 -- business-wide checklists, takings and reports). Puts back the exact functions and policies that
 -- were in force before (generated from the database with pg_get_functiondef and pg_policy), moves the
@@ -7,6 +20,8 @@
 -- hide the managing controls.
 -- To apply the migrations again afterwards, also remove their rows from
 -- supabase_migrations.schema_migrations (versions 20261222235000 to 20261222235060).
+-- Two guards stay corrected: public.mt_set_job_status is the one of 20261222160000 and
+-- public.fnb_add_refusal_note keeps the fix of 20261223220000 (a record without an owner is nobody's).
 -- Tested on the local harness: apply, roll back, compare every function, policy and cost, apply again.
 begin;
 
@@ -188,7 +203,7 @@ begin
     raise exception 'Refusal not found.' using errcode = 'P0002';
   end if;
   if not (private.fnb_can(p_org, v.location_id, 'fnb.refusals_view')
-          or (v.recorded_by = (select auth.uid())
+          or (coalesce(v.recorded_by = (select auth.uid()), false)
               and private.fnb_can(p_org, v.location_id, 'fnb.refusals_record'))) then
     raise exception 'You cannot add notes to this refusal.' using errcode = '42501';
   end if;
@@ -359,7 +374,8 @@ begin
     raise exception 'You cannot change this job.' using errcode = '42501';
   end if;
   v_manager := private.mt_is_manager(j.organisation_id, j.location_id);
-  v_assignee := j.assigned_to = (select auth.uid()) and private.module_member(j.organisation_id, 'maintenance');
+  v_assignee := coalesce(j.assigned_to = (select auth.uid()), false)
+                and private.module_member(j.organisation_id, 'maintenance');
   if not v_manager and not v_assignee then
     raise exception 'You cannot change this job.' using errcode = '42501';
   end if;

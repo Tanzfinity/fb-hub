@@ -9,6 +9,8 @@ import { Alert, Badge } from "@/components/ui/feedback";
 import { Field, Input, Select } from "@/components/ui/form-controls";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { createClient } from "@/lib/supabase/server";
+import { DepartmentLimit } from "@/components/department-limit";
+import { kitchenBoards } from "@/core/kitchen-boards";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatClock, formatLongDate, nowMs } from "@/core/time";
@@ -23,13 +25,14 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * The 86 board: what is off tonight at the selected property, for kitchen and bar. Everyone with
- * Daily Operations at the property can see it; staff with fnb.eighty_six mark items off and back.
+ * Daily Operations at the property can see it; staff of the kitchen, bar and restaurant with
+ * fnb.eighty_six mark items off and back.
  */
 export default async function EightySixPage({ params }: PageProps<"/app/[orgSlug]/eighty-six">) {
   const { orgSlug } = await params;
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "daily_operations");
-  const canEdit = can(ws, "fnb.eighty_six");
+  const mayEdit = can(ws, "fnb.eighty_six");
   const t = await getTranslations("fnb");
   const slug = ws.organisation.slug;
 
@@ -42,6 +45,8 @@ export default async function EightySixPage({ params }: PageProps<"/app/[orgSlug
       </div>
     );
   }
+  const boards = await kitchenBoards(ws, current.id);
+  const canEdit = mayEdit && boards.eightySix;
   const supabase = await createClient();
   const board = await loadEightySix(ws, supabase, current.id);
   const now = new Date(nowMs());
@@ -57,7 +62,8 @@ export default async function EightySixPage({ params }: PageProps<"/app/[orgSlug
         description={t("eightySix.description")}
       />
       {board.failed ? <Alert tone="danger">{t("loadError")}</Alert> : null}
-      {!canEdit ? <Alert tone="info">{t("eightySix.readOnly")}</Alert> : null}
+      {!mayEdit ? <Alert tone="info">{t("eightySix.readOnly")}</Alert> : null}
+      {mayEdit && !canEdit ? <DepartmentLimit area="eightySix" failed={boards.failed} /> : null}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_2fr]">
         {canEdit ? (
