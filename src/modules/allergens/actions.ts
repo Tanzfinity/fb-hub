@@ -141,12 +141,33 @@ export async function setIngredientSpec(_: ActionResult, fd: FormData) {
         !/^[0-9a-f-]+\.(pdf|jpg|png|webp)$/.test(path.slice(prefix.length)))
     )
       return invalidInput();
-    const { error } = await supabase
+    const { data: before, error: readError } = await supabase
+      .from("allergen_ingredients")
+      .select("spec_path")
+      .eq("id", id.data)
+      .eq("organisation_id", ws.organisation.id)
+      .maybeSingle();
+    if (readError) await throwDbError(readError);
+    if (!before) return invalidInput();
+    const old = before.spec_path;
+    const update = supabase
       .from("allergen_ingredients")
       .update({ spec_path: path || null })
       .eq("id", id.data)
       .eq("organisation_id", ws.organisation.id);
+    // Only if the sheet is still the one just read, so two people cannot leave a file behind.
+    const { data: saved, error } = await (
+      old === null ? update.is("spec_path", null) : update.eq("spec_path", old)
+    ).select("id");
     if (error) await throwDbError(error);
+    if (!saved?.length) throw new ActionError(t("ingredient.specChanged"));
+    if (old && old !== path && old.startsWith(prefix)) {
+      // Best effort: the storage policy only allows a file no ingredient refers to.
+      const { data: removed, error: storageError } = await supabase.storage
+        .from("allergen-specs")
+        .remove([old]);
+      if (storageError || !removed?.length) console.error("[allergens] spec sheet clean-up failed");
+    }
     return { message: path ? t("ingredient.specSaved") : t("ingredient.specRemoved") };
   });
 }

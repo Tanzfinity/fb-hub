@@ -12,7 +12,7 @@ declare
   sfx text := substr(md5(random()::text), 1, 8);
   org_a uuid; org_b uuid; loc uuid; kitchen uuid; bar uuid; mk uuid; mbar uuid; ms uuid;
   i_flour uuid; i_butter uuid; i_new uuid; r_pastry uuid; r_pie uuid; v1 uuid; v2 uuid; custom uuid;
-  n int; ok boolean; passed int := 0; rec record; items jsonb; v_path text;
+  n int; ok boolean; passed int := 0; rec record; items jsonb; v_path text; v_claims text;
   c_o text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_k text := json_build_object('sub', uk, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_bar text := json_build_object('sub', ubar, 'role', 'authenticated', 'aal', 'aal1')::text;
@@ -316,6 +316,38 @@ begin
     reset role;
     if not ok then raise exception 'ALLERGEN TEST FAILED: A10 a spec sheet was stored outside its ingredient folder'; end if;
   end loop;
+  -- A sheet in use is kept; once no ingredient refers to it, only an allergen manager there can delete it
+  v_path := org_a || '/' || i_flour || '/' || gen_random_uuid() || '.pdf';
+  perform set_config('storage.allow_delete_query', 'true', true); -- as the Storage API does
+  insert into storage.objects (bucket_id, name, owner)
+  values ('allergen-specs', v_path, uk), ('evidence', v_path, uk);
+  set local role authenticated;
+  update public.allergen_ingredients set spec_path = v_path where id = i_flour;
+  delete from storage.objects where bucket_id = 'allergen-specs' and name = v_path;
+  get diagnostics n = row_count;
+  if n <> 0 then reset role; raise exception 'ALLERGEN TEST FAILED: A10 a spec sheet in use was deleted'; end if;
+  update public.allergen_ingredients set spec_path = null where id = i_flour;
+  reset role;
+  -- The team member manages allergens in the other organisation, which gives nothing here
+  insert into public.memberships (organisation_id, user_id, role_id)
+  select org_b, us, id from public.roles where organisation_id = org_b and key = 'head_chef';
+  foreach v_claims in array array[c_s, c_b, c_o] loop
+    perform set_config('request.jwt.claims', v_claims, true);
+    set local role authenticated;
+    delete from storage.objects where bucket_id = 'allergen-specs' and name = v_path;
+    get diagnostics n = row_count;
+    reset role;
+    if n <> 0 then raise exception 'ALLERGEN TEST FAILED: A10 someone without allergens.manage deleted a spec sheet'; end if;
+  end loop;
+  delete from public.memberships where organisation_id = org_b and user_id = us;
+  perform set_config('request.jwt.claims', c_k, true);
+  set local role authenticated;
+  delete from storage.objects where bucket_id in ('allergen-specs', 'evidence') and name = v_path;
+  get diagnostics n = row_count;
+  reset role;
+  if n <> 1 or not exists (select 1 from storage.objects where bucket_id = 'evidence' and name = v_path) then
+    raise exception 'ALLERGEN TEST FAILED: A10 a Head Chef deleted % files instead of the one unused spec sheet', n;
+  end if;
   passed := passed + 1;
 
   -- A11 Only the Head Chef changes allergen information. The owner reads it and

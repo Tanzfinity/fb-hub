@@ -43,16 +43,22 @@ export function SpecUpload({
     if (file.size > SPEC_MAX_BYTES) return setError(t("specSize"));
     start(async () => {
       const path = `${orgId}/${ingredientId}/${crypto.randomUUID()}.${EXT[file.type]}`;
-      const { error: uploadError } = await createClient()
-        .storage.from("allergen-specs")
-        .upload(path, file, { contentType: file.type, upsert: false });
+      const bucket = createClient().storage.from("allergen-specs");
+      const { error: uploadError } = await bucket.upload(path, file, {
+        contentType: file.type,
+        upsert: false,
+      });
       if (uploadError) return setError(t("specFailed"));
       const fd = new FormData();
       fd.set("orgSlug", orgSlug);
       fd.set("ingredientId", ingredientId);
       fd.set("specPath", path);
       const result = await setIngredientSpec({}, fd);
-      if (result.status === "error") return setError(result.message ?? t("specFailed"));
+      if (result.status === "error") {
+        // Not recorded, so nothing refers to the new file. Best effort.
+        await bucket.remove([path]).catch(() => {});
+        return setError(result.message ?? t("specFailed"));
+      }
       if (result.message) notice?.(result.message);
     });
   }

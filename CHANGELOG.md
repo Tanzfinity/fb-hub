@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Spec sheet clean-up (22/12/2026, owner request; not live yet)
+
+- **Removing or replacing an allergen spec sheet also deletes the old file.** Before, the file stayed in storage with nothing pointing to it. Only people who manage allergens can delete one, and never while an ingredient uses it. Approvals are not affected: they keep no link to the sheet.
+- Needs one database change: `20261223270000`.
+
 ## Fix release (22/12/2026, owner request; live 22/12/2026)
 
 - **Clock-in tablet:** PIN attempts are checked one at a time, so many guesses sent at the same moment can no longer get past the two-minute pause after five wrong PINs.

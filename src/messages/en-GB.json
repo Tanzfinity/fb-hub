@@ -6416,6 +6416,7 @@
       "specHint": "PDF or photo, up to 10 MB.",
       "specSaved": "Specification sheet saved.",
       "specRemoved": "Specification sheet removed.",
+      "specChanged": "The sheet was not changed: someone may have changed it at the same moment. Refresh the page and try again.",
       "allergensSaved": "Allergens saved."
     },
     "suppliers": {
