@@ -1,0 +1,285 @@
+"use client";
+
+// Several separate bookings of one session (a thermal suite, a class) at one time. All are saved
+// or none; the database checks the places left, so the total here is a guide, not a promise.
+import { useEffect, useId, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { Plus, Trash2 } from "lucide-react";
+import { ActionForm } from "@/components/forms/action-form";
+import { SubmitButton } from "@/components/forms/submit-button";
+import { Button } from "@/components/ui/button";
+import { Alert } from "@/components/ui/feedback";
+import { Field, Input, Select } from "@/components/ui/form-controls";
+import Link from "@/components/ui/link";
+import { cn } from "@/lib/utils";
+import { bookManyAction } from "../diary-actions";
+import {
+  guestTotal,
+  MAX_GUESTS_EACH,
+  MAX_MANY_BOOKINGS,
+  roomsFor,
+  type FormRoom,
+  type ThermalTreatment,
+} from "../diary-schemas";
+
+export type ThermalFormProps = {
+  orgSlug: string;
+  locationId: string;
+  /** The day shown in the diary, "YYYY-MM-DD". */
+  date: string;
+  /** Treatments in use; only those that need no therapist are offered. */
+  treatments: ThermalTreatment[];
+  /** Rooms in use at this property (not archived). */
+  rooms: (FormRoom & { capacity: number })[];
+  /** spa.manage: links to Spa set-up to change the room's places or add a session. */
+  canManage: boolean;
+  /** Filled in when the form opens from a room or a time in the diary. `start` is "HH:MM". */
+  prefill?: { treatmentId?: string; roomId?: string; start?: string };
+  /** After the bookings are saved, e.g. to close a dialog. */
+  onSuccess?: () => void;
+};
+
+type Row = { key: number; name: string; guests: string; stay: string };
+const blank = (key: number): Row => ({ key, name: "", guests: "1", stay: "" });
+const linkClass = "text-accent-text inline-flex min-h-11 items-center font-semibold underline";
+
+export function ThermalForm({
+  orgSlug,
+  locationId,
+  date,
+  treatments,
+  rooms,
+  canManage,
+  prefill,
+  onSuccess,
+}: ThermalFormProps) {
+  const t = useTranslations("spa.diaryForms.thermal");
+  const uid = useId();
+  const sessions = treatments.filter((tr) => !tr.needsTherapist);
+  /** The only room it can be, or the one already chosen when it still fits. */
+  const roomFor = (treatmentId: string, current: string) => {
+    const fit = roomsFor(
+      sessions.find((s) => s.id === treatmentId),
+      rooms,
+    );
+    if (fit.some((r) => r.id === current)) return current;
+    return fit.length === 1 ? fit[0].id : "";
+  };
+  const [treatmentId, setTreatmentId] = useState(() => {
+    if (sessions.some((s) => s.id === prefill?.treatmentId)) return prefill?.treatmentId ?? "";
+    const here = prefill?.roomId
+      ? sessions.filter((s) => roomsFor(s, rooms).some((r) => r.id === prefill.roomId))
+      : sessions;
+    return here.length === 1 ? here[0].id : "";
+  });
+  const [roomId, setRoomId] = useState(() => roomFor(treatmentId, prefill?.roomId ?? ""));
+  const [when, setWhen] = useState({ date, start: prefill?.start ?? "" });
+  const [rows, setRows] = useState<Row[]>([blank(0)]);
+  const nextKey = useRef(1);
+  /** The row just added: its name field takes the focus. */
+  const focusRow = useRef<number | null>(null);
+  useEffect(() => {
+    if (focusRow.current === null) return;
+    document.getElementById(`${uid}-name-${focusRow.current}`)?.focus();
+    focusRow.current = null;
+  }, [rows, uid]);
+
+  const update = (key: number, patch: Partial<Row>) =>
+    setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  const add = () => {
+    const key = nextKey.current++;
+    focusRow.current = key;
+    setRows((rs) => [...rs, blank(key)]);
+  };
+  const remove = (key: number) => {
+    setRows((rs) => rs.filter((r) => r.key !== key));
+    document.getElementById(`${uid}-add`)?.focus();
+  };
+  const saved = () => {
+    setRows([blank(nextKey.current++)]);
+    onSuccess?.();
+  };
+
+  const setup = `/app/${orgSlug}/spa`;
+  if (!sessions.length || !rooms.length)
+    return (
+      <div className="flex flex-col gap-2 text-sm">
+        <p>{t(sessions.length ? "noRooms" : "noSessions")}</p>
+        {canManage ? (
+          <Link
+            className={linkClass}
+            href={sessions.length ? `${setup}/setup#spa-rooms` : `${setup}/treatments`}
+          >
+            {t(sessions.length ? "openSetup" : "openTreatments")}
+          </Link>
+        ) : null}
+      </div>
+    );
+
+  const choices = roomsFor(
+    sessions.find((s) => s.id === treatmentId),
+    rooms,
+  );
+  const room = choices.find((r) => r.id === roomId);
+  const total = guestTotal(rows);
+  const over = Boolean(room && total > room.capacity);
+
+  return (
+    <ActionForm action={bookManyAction} onSuccess={saved}>
+      <input type="hidden" name="orgSlug" value={orgSlug} />
+      <input type="hidden" name="locationId" value={locationId} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field id={`${uid}-treatment`} label={t("treatment")} hint={t("treatmentHint")}>
+          <Select
+            name="treatmentId"
+            required
+            value={treatmentId}
+            onChange={(e) => {
+              setTreatmentId(e.target.value);
+              setRoomId(roomFor(e.target.value, roomId));
+            }}
+          >
+            <option value="" disabled>
+              {t("choose")}
+            </option>
+            {sessions.map((s) => (
+              <option key={s.id} value={s.id}>
+                {t("treatmentOption", { name: s.name, minutes: s.minutes })}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field id={`${uid}-room`} label={t("room")}>
+          <Select
+            name="roomId"
+            required
+            value={room ? roomId : ""}
+            onChange={(e) => setRoomId(e.target.value)}
+          >
+            <option value="" disabled>
+              {t("choose")}
+            </option>
+            {choices.map((r) => (
+              <option key={r.id} value={r.id}>
+                {t("roomOption", { name: r.name, places: r.capacity })}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field id={`${uid}-date`} label={t("date")}>
+          <Input
+            name="date"
+            type="date"
+            required
+            value={when.date}
+            onChange={(e) => setWhen({ ...when, date: e.target.value })}
+          />
+        </Field>
+        <Field id={`${uid}-start`} label={t("start")}>
+          <Input
+            name="start"
+            type="time"
+            step={300}
+            required
+            value={when.start}
+            onChange={(e) => setWhen({ ...when, start: e.target.value })}
+          />
+        </Field>
+      </div>
+      {room?.capacity === 1 ? (
+        <Alert tone="warning" title={t("oneTitle", { room: room.name })}>
+          <p>{t(canManage ? "oneManage" : "oneAsk")}</p>
+          {canManage ? (
+            <Link className={linkClass} href={`${setup}/setup#spa-rooms`}>
+              {t("openSetup")}
+            </Link>
+          ) : null}
+        </Alert>
+      ) : null}
+
+      <ol className="flex flex-col gap-3" aria-label={t("rows")}>
+        {rows.map((r, i) => {
+          const id = (field: string) => `${uid}-${field}-${r.key}`;
+          return (
+            <li key={r.key} className="border-border bg-surface-muted rounded-2xl border p-4">
+              <fieldset className="flex min-w-0 flex-col gap-3">
+                <legend className="sr-only">{t("rowN", { n: i + 1 })}</legend>
+                <div className="flex min-h-11 items-center justify-between gap-3">
+                  <p aria-hidden className="text-sm font-semibold">
+                    {t("rowN", { n: i + 1 })}
+                  </p>
+                  {rows.length > 1 ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      aria-label={t("removeN", { n: i + 1 })}
+                      onClick={() => remove(r.key)}
+                    >
+                      <Trash2 aria-hidden />
+                      {t("remove")}
+                    </Button>
+                  ) : null}
+                </div>
+                <div className="grid gap-4 sm:grid-cols-[2fr_1fr_1fr]">
+                  <Field id={id("name")} label={t("guestName")}>
+                    <Input
+                      name="guestName"
+                      required
+                      maxLength={80}
+                      autoComplete="off"
+                      value={r.name}
+                      onChange={(e) => update(r.key, { name: e.target.value })}
+                    />
+                  </Field>
+                  <Field id={id("guests")} label={t("guests")}>
+                    <Input
+                      name="guests"
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={MAX_GUESTS_EACH}
+                      required
+                      value={r.guests}
+                      onChange={(e) => update(r.key, { guests: e.target.value })}
+                    />
+                  </Field>
+                  <Field id={id("stay")} label={t("stayRef")} optionalLabel={t("optional")}>
+                    <Input
+                      name="stayRef"
+                      maxLength={20}
+                      autoComplete="off"
+                      value={r.stay}
+                      onChange={(e) => update(r.key, { stay: e.target.value })}
+                    />
+                  </Field>
+                </div>
+              </fieldset>
+            </li>
+          );
+        })}
+      </ol>
+      <Button
+        id={`${uid}-add`}
+        type="button"
+        size="md"
+        variant="secondary"
+        className="self-start"
+        disabled={rows.length >= MAX_MANY_BOOKINGS}
+        onClick={add}
+      >
+        <Plus aria-hidden />
+        {t("add")}
+      </Button>
+      <p role="status" className={cn("text-sm", over && "text-danger font-semibold")}>
+        {room
+          ? t(over ? "totalOver" : "totalOf", { guests: total, places: room.capacity })
+          : t("total", { guests: total })}
+      </p>
+      <p className="text-muted-foreground text-sm">{t("allOrNone")}</p>
+      <SubmitButton size="md" className="self-start">
+        {t("submit", { count: rows.length })}
+      </SubmitButton>
+    </ActionForm>
+  );
+}

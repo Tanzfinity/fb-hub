@@ -1,0 +1,264 @@
+"use client";
+
+// Block time in the diary for rooms and therapists, and take a block away again. The database
+// refuses a block over bookings; only then does a separate "Block anyway" appear, and any change
+// to the form takes it away, so it always answers the question just asked.
+import { useEffect, useId, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { ActionForm } from "@/components/forms/action-form";
+import { SubmitButton } from "@/components/forms/submit-button";
+import { Button } from "@/components/ui/button";
+import { Alert } from "@/components/ui/feedback";
+import { Field, Input } from "@/components/ui/form-controls";
+import type { ActionResult } from "@/core/action-result";
+import { blockTimeAction, unblockTimeAction } from "../diary-actions";
+import { MAX_BLOCK_REASON, toggleAll, type FormRoom } from "../diary-schemas";
+
+export type BlockFormProps = {
+  orgSlug: string;
+  locationId: string;
+  /** The day shown in the diary, "YYYY-MM-DD". */
+  date: string;
+  /** Rooms in use at this property (not archived). */
+  rooms: FormRoom[];
+  therapists: { id: string; name: string }[];
+  /** Filled in when the form opens from a column or a time in the diary. Times are "HH:MM". */
+  prefill?: { roomIds?: string[]; therapistIds?: string[]; from?: string; to?: string };
+  /** After the block is saved, e.g. to close a dialog. */
+  onSuccess?: () => void;
+};
+
+const isOverlap = (r: ActionResult) =>
+  r.status === "error" && Boolean((r.data as { overlap?: boolean } | undefined)?.overlap);
+
+export function BlockForm({
+  orgSlug,
+  locationId,
+  date,
+  rooms,
+  therapists,
+  prefill,
+  onSuccess,
+}: BlockFormProps) {
+  const t = useTranslations("spa.diaryForms.block");
+  const uid = useId();
+  const [roomIds, setRoomIds] = useState<string[]>(prefill?.roomIds ?? []);
+  const [therapistIds, setTherapistIds] = useState<string[]>(prefill?.therapistIds ?? []);
+  const [when, setWhen] = useState({
+    date,
+    from: prefill?.from ?? "",
+    to: prefill?.to ?? "",
+  });
+  const [reason, setReason] = useState("");
+  /** The database's words when bookings are in the way; null once anything changes. */
+  const [overlap, setOverlap] = useState<string | null>(null);
+
+  const change = (fn: () => void) => {
+    setOverlap(null);
+    fn();
+  };
+  const groups = (["treatment", "thermal"] as const)
+    .map((kind) => ({ kind, ids: rooms.filter((r) => r.kind === kind).map((r) => r.id) }))
+    .filter((g) => g.ids.length > 0);
+  const save = async (prev: ActionResult, fd: FormData) => {
+    const result = await blockTimeAction(prev, fd);
+    setOverlap(isOverlap(result) ? (result.message ?? null) : null);
+    return result;
+  };
+  const saved = () => {
+    setRoomIds([]);
+    setTherapistIds([]);
+    setReason("");
+    onSuccess?.();
+  };
+
+  const tick = (
+    name: "rooms" | "therapists",
+    item: { id: string; name: string },
+    chosen: string[],
+    set: (ids: string[]) => void,
+  ) => (
+    <label key={item.id} className="flex min-h-11 items-center gap-2 text-sm">
+      <input
+        type="checkbox"
+        name={name}
+        value={item.id}
+        checked={chosen.includes(item.id)}
+        onChange={() => change(() => set(toggleAll(chosen, [item.id])))}
+        className="size-5 shrink-0"
+      />
+      <span className="min-w-0 break-words">{item.name}</span>
+    </label>
+  );
+
+  return (
+    <ActionForm action={save} onSuccess={saved}>
+      <input type="hidden" name="orgSlug" value={orgSlug} />
+      <input type="hidden" name="locationId" value={locationId} />
+
+      {rooms.length ? (
+        <fieldset className="flex min-w-0 flex-col gap-2">
+          <legend className="mb-2 text-[13px] font-semibold">{t("rooms")}</legend>
+          {groups.length ? (
+            <div className="flex flex-wrap gap-2">
+              {groups.map((g) => (
+                <Button
+                  key={g.kind}
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  aria-pressed={g.ids.every((id) => roomIds.includes(id))}
+                  className="aria-pressed:border-primary aria-pressed:bg-tint"
+                  onClick={() => change(() => setRoomIds(toggleAll(roomIds, g.ids)))}
+                >
+                  {t(`quick.${g.kind}`)}
+                </Button>
+              ))}
+            </div>
+          ) : null}
+          <div className="grid gap-x-4 sm:grid-cols-2">
+            {rooms.map((r) => tick("rooms", r, roomIds, setRoomIds))}
+          </div>
+        </fieldset>
+      ) : null}
+      {therapists.length ? (
+        <fieldset className="flex min-w-0 flex-col gap-2">
+          <legend className="mb-2 text-[13px] font-semibold">{t("therapists")}</legend>
+          <div className="grid gap-x-4 sm:grid-cols-2">
+            {therapists.map((p) => tick("therapists", p, therapistIds, setTherapistIds))}
+          </div>
+        </fieldset>
+      ) : null}
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field id={`${uid}-date`} label={t("date")}>
+          <Input
+            name="date"
+            type="date"
+            required
+            value={when.date}
+            onChange={(e) => change(() => setWhen({ ...when, date: e.target.value }))}
+          />
+        </Field>
+        <Field id={`${uid}-from`} label={t("from")}>
+          <Input
+            name="from"
+            type="time"
+            step={300}
+            required
+            value={when.from}
+            onChange={(e) => change(() => setWhen({ ...when, from: e.target.value }))}
+          />
+        </Field>
+        <Field id={`${uid}-to`} label={t("to")} hint={t("toHint")}>
+          <Input
+            name="to"
+            type="time"
+            step={300}
+            required
+            value={when.to}
+            onChange={(e) => change(() => setWhen({ ...when, to: e.target.value }))}
+          />
+        </Field>
+      </div>
+      <Field
+        id={`${uid}-reason`}
+        label={t("reason")}
+        hint={t("reasonHint")}
+        optionalLabel={t("optional")}
+      >
+        <Input
+          name="reason"
+          maxLength={MAX_BLOCK_REASON}
+          autoComplete="off"
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+        />
+      </Field>
+
+      {/* First submit button in the form, so Enter never means "Block anyway". */}
+      <SubmitButton size="md" className="self-start">
+        {t("submit")}
+      </SubmitButton>
+      {overlap ? (
+        <div className="flex flex-col gap-3">
+          <Alert tone="warning" title={overlap} live={false}>
+            {t("anywayBody")}
+          </Alert>
+          <SubmitButton
+            size="md"
+            variant="destructive"
+            className="self-start"
+            name="force"
+            value="1"
+          >
+            {t("anyway")}
+          </SubmitButton>
+        </div>
+      ) : null}
+    </ActionForm>
+  );
+}
+
+export type UnblockButtonProps = {
+  orgSlug: string;
+  blockId: string;
+  /** What is blocked and when, in words: "Sauna, 14:00 to 15:00". Shown in the question. */
+  label: string;
+  onSuccess?: () => void;
+};
+
+/** Takes a block away: one press asks, the second does it. */
+export function UnblockButton({ orgSlug, blockId, label, onSuccess }: UnblockButtonProps) {
+  const t = useTranslations("spa.diaryForms.unblock");
+  const [asking, setAsking] = useState(false);
+  const uid = useId();
+  // Keep the keyboard where the question is: on the safe answer, then back on the button.
+  const moveFocus = useRef(false);
+  useEffect(() => {
+    if (moveFocus.current) document.getElementById(`${uid}-${asking ? "no" : "ask"}`)?.focus();
+    moveFocus.current = false;
+  }, [asking, uid]);
+  const ask = (on: boolean) => {
+    moveFocus.current = true;
+    setAsking(on);
+  };
+  if (!asking)
+    return (
+      <Button
+        id={`${uid}-ask`}
+        type="button"
+        size="md"
+        variant="secondary"
+        className="self-start"
+        aria-label={t("askNamed", { label })}
+        onClick={() => ask(true)}
+      >
+        {t("ask")}
+      </Button>
+    );
+  return (
+    <ActionForm action={unblockTimeAction} onSuccess={onSuccess}>
+      <input type="hidden" name="orgSlug" value={orgSlug} />
+      <input type="hidden" name="blockId" value={blockId} />
+      <p id={`${uid}-q`} className="text-sm">
+        {t("question", { label })}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <SubmitButton size="md" variant="destructive" aria-describedby={`${uid}-q`}>
+          {t("yes")}
+        </SubmitButton>
+        <Button
+          id={`${uid}-no`}
+          type="button"
+          size="md"
+          variant="secondary"
+          aria-describedby={`${uid}-q`}
+          onClick={() => ask(false)}
+        >
+          {t("no")}
+        </Button>
+      </div>
+    </ActionForm>
+  );
+}

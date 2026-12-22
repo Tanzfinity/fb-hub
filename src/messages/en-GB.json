@@ -13798,6 +13798,104 @@
     }
   },
   "spa": {
+    "diaryForms": {
+      "moved": "{count, plural, one {Moved.} other {Moved # guests together.}}",
+      "statuses": {
+        "requested": "Requested",
+        "booked": "Booked",
+        "confirmed": "Confirmed",
+        "checked_in": "Checked in",
+        "completed": "Completed",
+        "cancelled": "Cancelled",
+        "no_show": "No-show"
+      },
+      "confirmedAt": "Confirmed on",
+      "events": {
+        "confirmed": "Marked as confirmed",
+        "unconfirmed": "Marked as not confirmed"
+      },
+      "confirm": {
+        "mark": "Mark as confirmed",
+        "unmark": "Mark as not confirmed",
+        "named": "{label}: {name}",
+        "done": "Marked as confirmed.",
+        "undone": "Marked as not confirmed."
+      },
+      "block": {
+        "rooms": "Rooms to block",
+        "therapists": "Therapists to block",
+        "quick": {
+          "treatment": "All treatment rooms",
+          "thermal": "Thermal suite"
+        },
+        "date": "Date",
+        "from": "From",
+        "to": "To",
+        "toHint": "00:00 is midnight at the end of the day.",
+        "reason": "Reason",
+        "optional": "optional",
+        "reasonHint": "For example \"Deep clean\". Everyone who sees the diary can read it: no guest names or health details.",
+        "submit": "Block this time",
+        "anyway": "Block anyway",
+        "anywayBody": "If you block anyway, the bookings stay in the diary and are flagged as clashes for someone to move.",
+        "done": "{count, plural, one {Time blocked.} other {Time blocked in # columns of the diary.}}"
+      },
+      "unblock": {
+        "ask": "Remove block",
+        "askNamed": "Remove block: {label}",
+        "question": "Remove the block on {label}? The time can be booked again straight away.",
+        "yes": "Yes, remove it",
+        "no": "Keep it",
+        "done": "Block removed."
+      },
+      "thermal": {
+        "treatment": "Session",
+        "treatmentHint": "Only sessions that need no therapist.",
+        "choose": "Choose…",
+        "treatmentOption": "{name} ({minutes} min)",
+        "room": "Room",
+        "roomOption": "{name} ({places, plural, one {# place} other {# places}})",
+        "date": "Date",
+        "start": "Start",
+        "rows": "Bookings to add",
+        "rowN": "Booking {n}",
+        "remove": "Remove",
+        "removeN": "Remove booking {n}",
+        "guestName": "Guest's name",
+        "guests": "Guests",
+        "stayRef": "Room or stay",
+        "optional": "optional",
+        "add": "Add another booking",
+        "total": "{guests, plural, one {# guest} other {# guests}} so far.",
+        "totalOf": "{guests, plural, one {# guest} other {# guests}} so far. The room has {places, plural, one {# place} other {# places}}, less anyone already booked at that time.",
+        "totalOver": "{guests, plural, one {# guest} other {# guests}} is more than the {places, plural, one {# place} other {# places}} in this room. Remove some, or use another time.",
+        "allOrNone": "Each row becomes its own booking. They are all saved together, or none are.",
+        "submit": "{count, plural, one {Save booking} other {Save # bookings}}",
+        "done": "{count, plural, one {Booked: {refs}.} other {# bookings saved: {refs}.}}",
+        "oneTitle": "{room} takes one guest at a time",
+        "oneManage": "To book several guests together, raise the room's number of guests at once in Spa set-up.",
+        "oneAsk": "To book several guests together, ask your spa manager to raise the room's number of guests at once in Spa set-up.",
+        "openSetup": "Open Spa set-up",
+        "openTreatments": "Open treatments",
+        "noSessions": "There are no sessions that can be booked without a therapist yet. Add one under Treatments and mark it as needing no therapist.",
+        "noRooms": "There are no rooms here yet. Add one in Spa set-up first."
+      },
+      "errors": {
+        "targets": "Choose at least one room or therapist to block.",
+        "tooManyTargets": "Block up to 30 rooms and therapists at once.",
+        "when": "Give the date and time.",
+        "endBeforeStart": "The end must be after the start.",
+        "noSuchTime": "The clocks change that night, so that time does not exist. Choose another.",
+        "reason": "The reason is up to 80 characters.",
+        "treatment": "Choose a session.",
+        "room": "Choose a room.",
+        "rows": "Add 1 to 20 bookings.",
+        "guestName": "Booking {row}: give the guest's name (up to 80 characters).",
+        "guests": "Booking {row}: give the number of guests, from 1 to 20.",
+        "stayRef": "Booking {row}: the room number or stay reference is up to 20 characters.",
+        "tooManyGuests": "Add up to 40 guests at once."
+      }
+    },
     "departmentLink": {
       "unsetTitle": "Choose the spa department",
       "unsetBody": "No department is linked to this property's spa yet. Until you choose one below, only named therapists and people who cover the whole property can open the spa. Everyone else is kept out, including the spa manager unless they are a named therapist.",
