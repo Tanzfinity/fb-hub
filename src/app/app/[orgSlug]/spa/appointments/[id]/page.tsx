@@ -58,6 +58,14 @@ export default async function SpaAppointmentPage({
   const supabase = await createClient();
   const item = await loadAppointment(ws, supabase, id);
   if (!item) notFound();
+  if (item === "failed") {
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHeader title={t("title")} back={{ href: `${base}/diary`, label: t("back") }} />
+        <Alert tone="danger">{t("loadFailed")}</Alert>
+      </div>
+    );
+  }
   const a = item.appointment;
   const canBook = can(ws, "spa.book");
   const [setup, staff, bookingRef] = await Promise.all([
@@ -71,6 +79,7 @@ export default async function SpaAppointmentPage({
   const latestConsent = item.consents[0] ?? null;
   const consentGiven = Boolean(latestConsent?.given);
   const needsConsult = Boolean(item.treatment?.needs_consultation);
+  const consultUnknown = item.consultStatus === "unknown";
   const canConsult = can(ws, "spa.consult");
   const aal2 = ws.user.aal === "aal2";
   const day = londonToday(new Date(a.starts_at));
@@ -83,7 +92,11 @@ export default async function SpaAppointmentPage({
       <PageHeader
         kicker={`${formatDate(day)} · ${londonTime(a.starts_at)}–${londonTime(a.ends_at)}`}
         title={a.guest_name ?? t("importedGuest")}
-        description={item.treatment?.name ?? t("needsMapping", { code: a.unmapped_code ?? "" })}
+        description={
+          item.treatmentFailed
+            ? t("treatmentLoadFailed")
+            : (item.treatment?.name ?? t("needsMapping", { code: a.unmapped_code ?? "" }))
+        }
         back={{ href: `${base}/diary?date=${day}`, label: t("back") }}
       />
 
@@ -197,7 +210,7 @@ export default async function SpaAppointmentPage({
         </Card>
       </div>
 
-      {needsConsult ? (
+      {needsConsult || consultUnknown ? (
         <Card id="consultation" className="scroll-mt-24">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -207,10 +220,14 @@ export default async function SpaAppointmentPage({
             <CardDescription>{t("consultBody")}</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <p className="text-sm">
-              <span className="font-semibold">{t("othersSee")}</span>{" "}
-              {ts(`consultStatus.${item.consultStatus}`)}
-            </p>
+            {consultUnknown ? (
+              <Alert tone="danger">{ts("consultStatus.unknown")}</Alert>
+            ) : (
+              <p className="text-sm">
+                <span className="font-semibold">{t("othersSee")}</span>{" "}
+                {ts(`consultStatus.${item.consultStatus}`)}
+              </p>
+            )}
             {!item.consultEnabled ? <Alert tone="warning">{t("dpiaNotice")}</Alert> : null}
             {canConsult ? (
               aal2 ? (

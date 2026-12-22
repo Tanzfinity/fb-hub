@@ -149,15 +149,20 @@ export async function loadAppointments(
   });
 }
 
-/** One appointment with its history, consent record and the latest consent form. */
+/**
+ * One appointment with its history, consent record and the latest consent form. `"failed"` when it
+ * could not be read, null when there is none. The consultation status is `"unknown"` when it or the
+ * treatment could not be read: never "not needed", which would tell staff to skip the health check.
+ */
 export async function loadAppointment(ws: Workspace, supabase: Supabase, id: string) {
   const org = ws.organisation.id;
-  const { data: appt } = await supabase
+  const { data: appt, error } = await supabase
     .from("spa_appointments")
     .select("*")
     .eq("organisation_id", org)
     .eq("id", id)
     .maybeSingle();
+  if (error) return "failed" as const;
   if (!appt) return null;
   const a = appt as SpaAppointment;
   const [events, consents, consentForm, consultForm, status, treatment, room, settings] =
@@ -210,6 +215,9 @@ export async function loadAppointment(ws: Workspace, supabase: Supabase, id: str
         .eq("location_id", a.location_id)
         .maybeSingle(),
     ]);
+  // The appointment names its treatment, so one that does not come back is a failed read too.
+  const treatmentFailed = Boolean(a.treatment_id) && !treatment.data;
+  const statusFailed = treatmentFailed || Boolean(status.error) || !status.data;
   const actorIds = [
     ...(events.data ?? []).map((e) => e.actor_id),
     ...(consents.data ?? []).map((c) => c.recorded_by),
@@ -224,9 +232,10 @@ export async function loadAppointment(ws: Workspace, supabase: Supabase, id: str
     consents: consents.data ?? [],
     consentForm: consentForm.data ?? null,
     questions: ((consultForm.data?.questions ?? []) as ConsultQuestion[]) ?? [],
-    consultStatus: (status.data ?? "not_needed") as
-      "not_needed" | "not_started" | "entered" | "decided",
+    consultStatus: (statusFailed ? "unknown" : status.data) as
+      "not_needed" | "not_started" | "entered" | "decided" | "unknown",
     treatment: treatment.data ?? null,
+    treatmentFailed,
     room: room.data ?? null,
     therapistName,
     consultEnabled: Boolean(settings.data?.consult_enabled),

@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Spa appointment load errors (22/12/2026)
+
+- A failed status or treatment read on a spa appointment now shows "Could not load the consultation status", instead of "not needed" or no consultation card. A failed appointment read shows a load error, instead of "Page not found".
+
 ## Landing page: "Made for busy shifts" phone band and a new "See Taventra in action" (22/12/2026, owner request; live 22/12/2026)
 
 - The long "What Taventra Hub does" section (added 21/12/2026, never on the live site) is removed with its menu link: the owner found it far too much text.

@@ -13739,7 +13739,8 @@
       "not_needed": "This treatment does not need a consultation.",
       "not_started": "Consultation not started.",
       "entered": "Answers entered; the therapist has not decided yet.",
-      "decided": "The therapist has decided."
+      "decided": "The therapist has decided.",
+      "unknown": "Could not load the consultation status. Refresh the page before starting the treatment."
     },
     "booked": "Booked.",
     "moved": "Moved.",
@@ -14017,6 +14018,8 @@
       "title": "Spa appointment",
       "importedGuest": "Imported booking",
       "needsMapping": "Needs a treatment (code {code})",
+      "loadFailed": "Could not load this appointment. Refresh the page to try again.",
+      "treatmentLoadFailed": "Could not load the treatment.",
       "back": "Diary",
       "imported": "From the booking system",
       "clash": "Clash",
