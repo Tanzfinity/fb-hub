@@ -351,6 +351,12 @@ begin
     values (org, (m ->> 'th')::uuid, tr), (org, (m ->> 'ts')::uuid, tr);
     execute 'select private.spa_department_candidate($1)' into dep_spa using loc;
     if dep_spa is distinct from dep_x then bad := bad || 'B: did not choose the therapists'' department'::text; end if;
+    foreach k in array array['kitchen', 'foh', 'bar', 'housekeeping', 'reception', 'maintenance', 'events', 'management'] loop
+      update public.departments set kind = k where id = dep_x;
+      execute 'select private.spa_department_candidate($1)' into dep_spa using loc;
+      if dep_spa is not null then bad := bad || ('B: chose a department of kind ' || k); end if;
+    end loop;
+    update public.departments set kind = 'other' where id = dep_x;
     insert into public.department_modules (organisation_id, department_id, module_key) values (org, dep_x, 'rota');
     execute 'select private.spa_department_candidate($1)' into dep_spa using loc;
     if dep_spa is not null then bad := bad || 'B: chose a department that does not use the spa module'::text; end if;

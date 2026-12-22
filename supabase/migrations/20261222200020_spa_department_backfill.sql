@@ -3,6 +3,8 @@
 -- private.spa_department_candidate(property): the one active department (at the property, or a business-wide one) that
 -- every named therapist of that property's spa is assigned to there; null when there is no named therapist, no such
 -- department or more than one. A department whose own module list leaves the spa out cannot be the spa's.
+-- Only departments of kind 'other' count: the remaining kinds (kitchen, foh, bar, housekeeping, reception, maintenance,
+-- events, management) belong to another area, so the owner is asked instead, even when one holds every therapist.
 -- People whose membership is no longer active are ignored. It never looks at names.
 --
 -- The update fills empty links only and never replaces one. Every change is in the audit log (spa_settings, no actor).
@@ -26,6 +28,7 @@ as $$
     join public.departments d on d.organisation_id = loc.organisation_id and d.archived_at is null
       and (d.location_id is null or d.location_id = loc.id)
     where loc.id = p_location
+      and d.kind = 'other'
       and exists (select 1 from therapists)
       and not exists (select 1 from therapists th
                       where not exists (select 1 from public.employee_assignments ea
