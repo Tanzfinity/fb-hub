@@ -460,6 +460,28 @@ export function keepNotes<N extends { tone: "info" | "danger"; text: string }>(
   return next ? [...kept, next] : kept;
 }
 
+/**
+ * Where this screen shows the guests who would move with a booking. The database refuses the move
+ * if any of them, or who they are, has changed since. The booking itself is as it was picked up.
+ */
+export function seenGroup(appointments: DiaryAppointment[], a: DiaryAppointment) {
+  const others = moveGroup(appointments, a.id).filter((x) => x.id !== a.id);
+  return [a, ...others].map((x) => ({ id: x.id, ...placeOf(x) }));
+}
+
+/** The blocks that bookings are drawn over in their own column, where they cannot be reached. */
+export function coveredBlocks(blocks: DiaryBlock[], columns: DiaryColumn[]): Set<string> {
+  const under = (b: DiaryBlock) =>
+    columns
+      .filter((c) => c.id !== null && c.id === (b.room_id ?? b.therapist_id))
+      .some((c) => c.appointments.some((a) => overlaps(b, { start: a.starts_at, end: a.ends_at })));
+  return new Set(blocks.filter(under).map((b) => b.id));
+}
+
+/** Whether a booking starts on London day `day`; one that began the evening before only ends on it. */
+export const startsOn = (a: Pick<DiaryAppointment, "starts_at">, day: string) =>
+  isoToLondonLocal(a.starts_at).slice(0, 10) === day;
+
 type Window = { start: string; end: string };
 
 /** Times are compared as instants: the database and `londonWindow` write them differently. */

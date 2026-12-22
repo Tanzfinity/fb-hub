@@ -2512,10 +2512,12 @@ export type Database = {
         Returns: string;
       };
       spa_move: {
-        Args: { p_org: string; p_appointment: string; p_therapist: string; p_room: string; p_starts_at: string };
+        Args: {
+          p_org: string; p_appointment: string; p_therapist: string; p_room: string; p_starts_at: string; p_seen?: Json;
+        };
         Returns: undefined;
       };
-      spa_set_status: { Args: { p_org: string; p_appointment: string; p_status: string }; Returns: undefined };
+      spa_set_status: { Args: { p_org: string; p_appointment: string; p_status: string; p_seen?: string }; Returns: undefined };
       spa_record_consent: { Args: { p_org: string; p_appointment: string; p_given: boolean }; Returns: string };
       spa_consult_status: { Args: { p_org: string; p_appointment: string }; Returns: string };
       spa_save_opening_hours: { Args: { p_org: string; p_location: string; p_rows: Json }; Returns: undefined };
@@ -2559,13 +2561,14 @@ export type Database = {
         Returns: { starts_at: string; therapist_ids: string[] | null; room_ids: string[] | null }[];
       };
       spa_set_booking_status: {
-        Args: { p_org: string; p_booking: string; p_status: string };
+        Args: { p_org: string; p_booking: string; p_status: string; p_seen_arrived?: number };
         Returns: undefined;
       };
       spa_confirm_booking: { Args: { p_org: string; p_booking: string; p_confirmed: boolean }; Returns: undefined };
       spa_move_group: {
         Args: {
           p_org: string; p_appointment: string; p_therapist: string | null; p_room: string; p_starts_at: string;
+          p_seen: Json;
         };
         Returns: number;
       };

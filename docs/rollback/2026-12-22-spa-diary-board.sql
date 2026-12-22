@@ -11,8 +11,10 @@
 --   9. 2026-12-22-department-home-spa.sql
 -- This file is number 4.
 --
--- Reverses 20261223100000 to 20261223100090 (spa diary board, task S1). Run the app version from before the board first:
+-- Reverses 20261223230000 (changes from a screen that is out of date) and 20261223100000 to 20261223100090 (spa diary
+-- board, task S1). Run the app version from before the board first:
 -- the newer app calls the functions this removes.
+-- WARNING: moving or cancelling from a page that is out of date overwrites a colleague's change again.
 -- WARNING, data that is lost for good:
 --  * every block in the diary (public.spa_blocks): blocked rooms and therapists can be booked again at once;
 --  * who confirmed which booking and when (spa_bookings.confirmed_at / confirmed_by), with the 'confirmed' and
@@ -22,16 +24,122 @@
 -- of a block are cleared.
 --
 -- The functions below are the exact previous definitions, as PostgreSQL printed them; private.action_items_for loses only
--- the condition that was added. Afterwards remove the ten versions from supabase_migrations.schema_migrations if they
+-- the condition that was added. Afterwards remove the eleven versions from supabase_migrations.schema_migrations if they
 -- are to be applied again.
 begin;
+
+-- 20261223230000: the three functions that were there before, without what the caller saw
+drop function public.spa_move(uuid, uuid, uuid, uuid, timestamptz, jsonb);
+drop function public.spa_set_status(uuid, uuid, text, text);
+drop function public.spa_set_booking_status(uuid, uuid, text, integer);
+CREATE OR REPLACE FUNCTION public.spa_move(p_org uuid, p_appointment uuid, p_therapist uuid, p_room uuid, p_starts_at timestamp with time zone)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  a public.spa_appointments;
+  v_ends timestamptz;
+begin
+  a := private.require_spa_appt(p_org, p_appointment, array['spa.book']);
+  if a.source <> 'manual' then
+    raise exception 'Bookings from the booking system are changed there.' using errcode = '55000';
+  end if;
+  if a.status not in ('booked', 'checked_in') then
+    raise exception 'That change is not allowed.' using errcode = '22023';
+  end if;
+  if (select t.guests from public.spa_treatments t where t.id = a.treatment_id) = 2 then
+    raise exception 'This is one guest of a couples treatment: cancel the booking and book both guests again to move it.'
+      using errcode = '22023';
+  end if;
+  perform private.spa_check_booking_parts(p_org, a.location_id, a.treatment_id, p_therapist, p_room);
+  if p_starts_at is null then
+    raise exception 'Choose a start time.' using errcode = '22023';
+  end if;
+  v_ends := p_starts_at + (a.ends_at - a.starts_at);
+  perform pg_advisory_xact_lock(hashtextextended('spa_diary:' || a.location_id::text, 0));
+  perform private.spa_require_slot(p_org, a.location_id, array[a.id], a.treatment_id, p_therapist, p_room, p_starts_at,
+    v_ends, a.turnover_minutes);
+  update public.spa_appointments set therapist_id = p_therapist, room_id = p_room, starts_at = p_starts_at,
+    ends_at = v_ends, updated_at = now()
+  where id = a.id;
+  insert into public.spa_appointment_events (organisation_id, appointment_id, kind, from_value, to_value, actor_id)
+  values (p_org, a.id, 'moved', private.spa_when(a.starts_at), private.spa_when(p_starts_at), (select auth.uid()));
+  perform private.spa_refresh_clash(a.location_id, least(a.starts_at, p_starts_at), greatest(a.ends_at, v_ends));
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.spa_set_booking_status(p_org uuid, p_booking uuid, p_status text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  b public.spa_bookings;
+  r record;
+begin
+  select * into b from public.spa_bookings x where x.id = p_booking and x.organisation_id = p_org;
+  if b.id is null or not coalesce(private.spa_can_at(p_org, b.location_id, b.department_id, 'spa.book'), false) then
+    raise exception 'You cannot change this booking.' using errcode = '42501';
+  end if;
+  if coalesce(p_status, '') not in ('confirmed', 'checked_in', 'completed', 'cancelled', 'no_show') then
+    raise exception 'That change is not allowed.' using errcode = '22023';
+  end if;
+  if p_status = 'confirmed' then
+    if b.status <> 'requested' then
+      raise exception 'That change is not allowed.' using errcode = '22023';
+    end if;
+    update public.spa_bookings set status = 'confirmed', updated_at = now() where id = p_booking;
+    return;
+  end if;
+  if b.source = 'import' and p_status not in ('checked_in', 'completed', 'no_show') then
+    raise exception 'Bookings from the booking system are changed there.' using errcode = '55000';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('spa_diary:' || b.location_id::text, 0));
+  for r in select a.id from public.spa_appointments a
+           where a.booking_id = p_booking and a.status in ('booked', 'checked_in') and a.status <> p_status
+           order by a.starts_at, a.id loop
+    perform private.spa_apply_status(r.id, p_status, (select auth.uid()));
+  end loop;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.spa_set_status(p_org uuid, p_appointment uuid, p_status text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  a public.spa_appointments;
+begin
+  a := private.require_spa_appt(p_org, p_appointment, array['spa.book']);
+  if coalesce(p_status, '') not in ('booked', 'checked_in', 'completed', 'cancelled', 'no_show') then
+    raise exception 'That change is not allowed.' using errcode = '22023';
+  end if;
+  if a.source = 'integration' and p_status not in ('checked_in', 'completed', 'no_show') then
+    raise exception 'Bookings from the booking system are changed there.' using errcode = '55000';
+  end if;
+  perform private.spa_apply_status(a.id, p_status, (select auth.uid()));
+end;
+$function$;
+
+revoke all on function public.spa_move(uuid, uuid, uuid, uuid, timestamptz) from public, anon;
+revoke all on function public.spa_set_status(uuid, uuid, text) from public, anon;
+revoke all on function public.spa_set_booking_status(uuid, uuid, text) from public, anon;
+grant execute on function public.spa_move(uuid, uuid, uuid, uuid, timestamptz) to authenticated;
+grant execute on function public.spa_set_status(uuid, uuid, text) to authenticated;
+grant execute on function public.spa_set_booking_status(uuid, uuid, text) to authenticated;
 
 drop function public.spa_block_time(uuid, uuid, uuid[], uuid[], timestamptz, timestamptz, text, boolean);
 drop function public.spa_unblock_time(uuid, uuid);
 drop function public.spa_confirm_booking(uuid, uuid, boolean);
-drop function public.spa_move_group(uuid, uuid, uuid, uuid, timestamptz);
+drop function public.spa_move_group(uuid, uuid, uuid, uuid, timestamptz, jsonb);
 drop function public.spa_book_many(uuid, uuid, uuid, uuid, timestamptz, jsonb);
 drop function private.spa_require_places(uuid, uuid, uuid[], uuid, uuid, timestamptz, timestamptz, integer, integer);
+drop function private.spa_require_seen(uuid[], jsonb);
 
 do $patch$
 declare

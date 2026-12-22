@@ -202,6 +202,7 @@ export default async function SpaBookingPage({
               <BookingStatusButtons
                 orgSlug={ws.organisation.slug}
                 bookingId={b.id}
+                arrived={item.lines.filter((l) => l.status === "checked_in").length}
                 statuses={next}
               />
             ) : null}

@@ -17,6 +17,13 @@ export const confirmBookingSchema = z.object({
   confirmed: z.enum(["1", "0"]).transform((v) => v === "1"),
 });
 
+/** Where the person moving a booking saw one of its guests: the database refuses if it is elsewhere now. */
+const seenSchema = z.object({
+  id: z.uuid(),
+  startsAt: z.iso.datetime({ offset: true }),
+  therapistId: z.uuid().nullable(),
+  roomId: z.uuid().nullable(),
+});
 /**
  * A drop on the diary. `startsAt` is an instant, not a wall-clock time, so the repeated hour when
  * the clocks go back is never ambiguous and Undo can send back the exact time it had.
@@ -27,8 +34,19 @@ export const moveGroupSchema = z.object({
   therapistId: z.uuid().nullable(),
   roomId: z.uuid(),
   startsAt: z.iso.datetime({ offset: true }),
+  /** Every guest who moves, as the screen showed them. */
+  seen: z.array(seenSchema).min(1).max(MAX_MANY_GUESTS),
 });
 export type MoveGroupInput = z.input<typeof moveGroupSchema>;
+
+/** `p_seen` of the move functions. */
+export const seenRows = (seen: MoveGroupInput["seen"]) =>
+  seen.map((s) => ({
+    id: s.id,
+    starts_at: s.startsAt,
+    therapist_id: s.therapistId,
+    room_id: s.roomId,
+  }));
 
 export const unblockSchema = z.object({ blockId: z.uuid() });
 

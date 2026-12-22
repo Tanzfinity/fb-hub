@@ -4,6 +4,7 @@ import {
   areaProblem,
   assignLanes,
   bookingTone,
+  coveredBlocks,
   canMove,
   closedBands,
   compactHeights,
@@ -20,10 +21,13 @@ import {
   moveGroup,
   overlaps,
   placesUsed,
+  seenGroup,
   slotTop,
+  startsOn,
   startsWithin,
   undoState,
   type DiaryAppointment,
+  type DiaryBlock,
 } from "./diary";
 
 const appt = (over: Partial<DiaryAppointment>): DiaryAppointment => ({
@@ -325,6 +329,58 @@ describe("undoState", () => {
     expect(undoState([appt({ ...there, status: "cancelled" })], { id: "a", ids: ["a"], put })).toBe(
       "gone",
     );
+  });
+});
+
+describe("seenGroup", () => {
+  it("says where every guest who moves was on the screen", () => {
+    const list = [
+      appt({}),
+      appt({ id: "b", therapist_id: "t2" }),
+      appt({ id: "c", room_id: "r2" }),
+    ];
+    expect(seenGroup(list, list[0])).toEqual([
+      { id: "a", startsAt: "2030-06-03T09:00:00+00:00", therapistId: "t1", roomId: "r1" },
+      { id: "b", startsAt: "2030-06-03T09:00:00+00:00", therapistId: "t2", roomId: "r1" },
+    ]);
+  });
+  it("keeps the place the booking had when it was picked up, whatever has been read since", () => {
+    const now = appt({ starts_at: "2030-06-03T14:00:00+00:00" });
+    expect(seenGroup([now], appt({}))[0].startsAt).toBe("2030-06-03T09:00:00+00:00");
+    expect(seenGroup([], appt({}))).toHaveLength(1);
+  });
+});
+
+describe("coveredBlocks", () => {
+  const block = (over: Partial<DiaryBlock>): DiaryBlock => ({
+    id: "k",
+    room_id: null,
+    therapist_id: "t1",
+    starts_at: "2030-06-03T09:30:00+00:00",
+    ends_at: "2030-06-03T11:00:00+00:00",
+    reason: null,
+    ...over,
+  });
+  const ids = (blocks: DiaryBlock[], list: DiaryAppointment[] = [appt({})]) => [
+    ...coveredBlocks(blocks, diaryColumns(list, "therapist", LISTS)),
+  ];
+  it("finds a block that lies under a booking in its own column", () => {
+    expect(ids([block({})])).toEqual(["k"]);
+  });
+  it("leaves a block with nothing over it, or in another column", () => {
+    expect(ids([block({ starts_at: "2030-06-03T10:00:00+00:00" })])).toEqual([]);
+    expect(ids([block({ therapist_id: "t2" })])).toEqual([]);
+    expect(ids([block({})], [])).toEqual([]);
+  });
+});
+
+describe("startsOn", () => {
+  it("knows a booking that began the evening before", () => {
+    const late = appt({ starts_at: "2027-01-26T23:15:00+00:00", ends_at: "2027-01-27T00:15:00Z" });
+    expect(startsOn(late, "2027-01-26")).toBe(true);
+    expect(startsOn(late, "2027-01-27")).toBe(false);
+    // 23:30 UTC in summer is half past midnight in London, on the next day.
+    expect(startsOn(appt({ starts_at: "2027-06-01T23:30:00Z" }), "2027-06-02")).toBe(true);
   });
 });
 

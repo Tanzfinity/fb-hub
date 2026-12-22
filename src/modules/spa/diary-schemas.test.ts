@@ -158,7 +158,10 @@ describe("parseBookManyForm", () => {
 });
 
 describe("moveGroupSchema", () => {
-  const move = { appointmentId: id(1), therapistId: null, roomId: id(2) };
+  const seen = [
+    { id: id(1), startsAt: "2026-12-22T09:00:00+00:00", therapistId: null, roomId: id(2) },
+  ];
+  const move = { appointmentId: id(1), therapistId: null, roomId: id(2), seen };
   it("takes the database's own time format and no therapist", () => {
     for (const startsAt of ["2026-12-22T10:00:00+00:00", "2026-12-22T10:00:00.000Z"])
       expect(moveGroupSchema.safeParse({ ...move, startsAt }).success).toBe(true);

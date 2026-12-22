@@ -24,6 +24,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 **Spa diary board**
 
+- A move, Undo or cancellation from a screen that is out of date no longer overwrites a colleague's change: it is refused, says so, and the diary shows the booking where it is now. Blocks hidden under a booking can be reached and removed, the diary stays open when the connection is lost, keyboard focus is kept, bookings over midnight show on both days, and phones down to 320 px fit.
 - Booked is grey, confirmed light blue, checked in green, always with the status in words. "Confirmed" is a new step; existing bookings start as booked.
 - Managers can block time for rooms and therapists (new permission `spa.block`), and add several thermal suite bookings at once.
 - Bookings can be dragged to a new time, therapist or room, by mouse, by press and hold, or with a Move button, with Undo. The database decides every move.

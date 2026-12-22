@@ -152,6 +152,7 @@ export default async function SpaAppointmentPage({
               <StatusButtons
                 orgSlug={ws.organisation.slug}
                 appointmentId={a.id}
+                status={a.status}
                 statuses={NEXT[a.status] ?? []}
               />
             ) : null}
@@ -182,6 +183,7 @@ export default async function SpaAppointmentPage({
                       roomId: a.room_id,
                       date: day,
                       start: londonTime(a.starts_at),
+                      startsAt: a.starts_at,
                     }}
                     therapists={therapists}
                     rooms={rooms}
