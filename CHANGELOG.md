@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Records nobody owns: managers only (22/12/2026; not on the live database, waiting for approval)
+
+- The same fault as the repairs one below, in six more database functions. Any member of the same business could call them to close an audit action, or tick an event task, that nobody was assigned to. Once the account of the person who made it had been deleted, they could also cancel an audit or a stocktake, withdraw an event menu, or add a note to a refusal. Other businesses were always refused.
+- Database: migration `20261222160010_records_without_an_owner`. Suite: `records_without_owner_test` 8/8 (6 of the 8 checks fail without the migration).
+
 ## Repairs: only managers change a job nobody is assigned to (22/12/2026, owner approved; on the live database since 22/12/2026)
 
 - With nobody assigned, the permission check was skipped, so any member of the business who called the database function could mark any unassigned job as fixed or waiting, with a cost, at any property. The app never showed them a button for it. Other businesses were always refused. The person assigned and managers work as before.
