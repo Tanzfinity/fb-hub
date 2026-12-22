@@ -1,6 +1,6 @@
 -- ROLLBACK ORDER for the department home work of 22/12/2026. Put the previous version of the app back
 -- first, then run only as far down this list as needed, always from the top:
---   0. 2026-12-22-action-centre-one-part-at-a-time.sql (only if that migration is live)
+--   0. 2026-12-22-action-centre-one-part-at-a-time.sql (its migration is live)
 --   1. 2026-12-22-department-home-audits-food-safety.sql
 --   2. 2026-12-22-department-home-rota-templates.sql
 --   3. 2026-12-22-department-home-security-fixes.sql
