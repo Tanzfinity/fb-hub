@@ -55,7 +55,11 @@ export function PhoneHeader({
       data-band
       className="sticky top-0 z-30 flex h-(--app-header-h) items-center gap-2 bg-(image:--band) px-4 text-white max-[400px]:gap-1 md:hidden print:hidden"
     >
-      <Link href={home} className="mr-auto inline-flex min-h-11 shrink-0 items-center rounded-md">
+      <Link
+        href={home}
+        // Below 360 px only the mark is seen (the words are still read out): no sideways scroll.
+        className="mr-auto inline-flex min-h-11 shrink-0 items-center rounded-md max-[359px]:[&_.font-display]:sr-only"
+      >
         <Logo compact tone="onDark" />
       </Link>
       {newMenu}

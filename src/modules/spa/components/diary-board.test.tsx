@@ -196,6 +196,32 @@ describe("DiaryBoard", () => {
     expect(reader).not.toContain("<button");
   });
 
+  it("lists blocked time that a booking lies over, where it can still be reached", () => {
+    const blocks = [
+      {
+        id: "k1",
+        room_id: null,
+        therapist_id: "p1",
+        starts_at: at("10:30"),
+        ends_at: at("11:30"),
+        reason: "Training",
+      },
+    ];
+    const line = "Alex Therapist: 10:30 to 11:30, Training";
+    const html = render({ blocks, appointments: [booking("a")] });
+    expect(html).toMatch(new RegExp(`Also blocked[\\s\\S]*<button[^>]*>${line}</button>`));
+    // In the diary it comes to the front when the keyboard reaches it.
+    expect(html).toMatch(/<li class="[^"]*focus-within:z-10[^"]*"[^>]*data-block="k1"/);
+    expect(render({ blocks })).not.toContain("Also blocked");
+  });
+
+  it("does not move a booking that began the evening before", () => {
+    const late = booking("a", { starts_at: "2026-12-21T23:15:00Z", ends_at: at("00:15") });
+    const html = render({ appointments: [late], dayStart: "00:00" });
+    expect(html).toContain('data-booking="a"');
+    expect(html).not.toContain('aria-label="Move ');
+  });
+
   it("marks closed time and says the opening hours", () => {
     const html = render({ openHours: [{ opens: "10:00", closes: "17:00" }] });
     expect(html).toContain("Open 10:00 to 17:00.");

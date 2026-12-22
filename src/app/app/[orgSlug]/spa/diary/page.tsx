@@ -36,6 +36,7 @@ import {
   bookingTone,
   clashes,
   dayMinutes,
+  diaryCards,
   hhmm,
   londonTime,
   overlaps,
@@ -250,7 +251,7 @@ export default async function SpaDiaryPage({
         <div className="flex flex-col gap-4">
           {Array.from({ length: 7 }, (_, i) => addDays(from, i)).map((d) => {
             const window = londonWindow(d, 1);
-            const list = appointments.filter((a) => startsWithin(a, window));
+            const list = diaryCards(appointments.filter((a) => startsWithin(a, window)));
             const blocked = (frame?.blocks ?? []).filter((b) => overlaps(b, window));
             return (
               <section key={d} aria-labelledby={`spa-day-${d}`} className="flex flex-col gap-2">
@@ -261,13 +262,13 @@ export default async function SpaDiaryPage({
                 />
                 {list.length ? (
                   <ListRows label={formatDate(d)}>
-                    {list.map((a) => (
+                    {list.map(({ lead: a, guests, clash }) => (
                       <ListRow
                         key={a.id}
                         href={`${base}/appointments/${a.id}`}
-                        icon={a.clash ? CircleAlert : CalendarDays}
-                        tone={a.clash ? "danger" : "accent"}
-                        title={`${londonTime(a.starts_at)} · ${a.guest_name ?? t("importedGuest")}`}
+                        icon={clash ? CircleAlert : CalendarDays}
+                        tone={clash ? "danger" : "accent"}
+                        title={`${londonTime(a.starts_at)} · ${guests > 1 ? tb("guests", { name: a.guest_name ?? t("importedGuest"), n: guests }) : (a.guest_name ?? t("importedGuest"))}`}
                         meta={[
                           a.treatment_id
                             ? treatmentName.get(a.treatment_id)
@@ -279,7 +280,7 @@ export default async function SpaDiaryPage({
                               : null,
                           a.room_id ? roomName.get(a.room_id) : t("noRoom"),
                           a.source === "integration" ? t("imported") : null,
-                          a.clash ? t("clash") : null,
+                          clash ? t("clash") : null,
                         ]
                           .filter(Boolean)
                           .join(" · ")}

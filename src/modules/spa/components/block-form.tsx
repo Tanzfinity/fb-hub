@@ -61,10 +61,12 @@ export function BlockForm({
   const groups = (["treatment", "thermal"] as const)
     .map((kind) => ({ kind, ids: rooms.filter((r) => r.kind === kind).map((r) => r.id) }))
     .filter((g) => g.ids.length > 0);
-  const save = async (prev: ActionResult, fd: FormData) => {
+  const save = async (prev: ActionResult, fd: FormData): Promise<ActionResult> => {
     const result = await blockTimeAction(prev, fd);
-    setOverlap(isOverlap(result) ? (result.message ?? null) : null);
-    return result;
+    const over = isOverlap(result) ? (result.message ?? null) : null;
+    setOverlap(over);
+    // Asked beside "Block anyway" below, so it is not said above the fields as well.
+    return over ? { status: "error" } : result;
   };
   const saved = () => {
     setRoomIds([]);
@@ -186,7 +188,7 @@ export function BlockForm({
       </SubmitButton>
       {overlap ? (
         <div className="flex flex-col gap-3">
-          <Alert tone="warning" title={overlap} live={false}>
+          <Alert tone="warning" title={overlap}>
             {t("anywayBody")}
           </Alert>
           <SubmitButton

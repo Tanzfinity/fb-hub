@@ -239,7 +239,8 @@ describe("loadSpaDay", () => {
   it("asks for the London day when the clocks change", async () => {
     await loadSpaDay(ws(), "loc", "2026-10-25");
     const call = db.calls.find((c) => c[0] === "spa_appointments");
-    expect(call).toContainEqual(["gte", "starts_at", "2026-10-24T23:00:00.000Z"]);
+    // Ends after the day starts: also a booking that began the evening before.
+    expect(call).toContainEqual(["gt", "ends_at", "2026-10-24T23:00:00.000Z"]);
     expect(call).toContainEqual(["lt", "starts_at", "2026-10-26T00:00:00.000Z"]);
   });
 });
@@ -288,6 +289,12 @@ describe("arrivals", () => {
     const { next, late } = arrivals(list, at("10:00"));
     expect(late.map((a) => [a.appointment.id, a.lateMinutes])).toEqual([["late", 30]]);
     expect(next.map((a) => a.appointment.id)).toEqual(["couple-1"]);
+  });
+
+  it("leaves out a booking that began the evening before", () => {
+    const began = new Date(at("00:00") - 45 * 60_000).toISOString();
+    const over = appt("over", "00:00", "00:15", { starts_at: began });
+    expect(arrivals([over], at("10:00"))).toEqual({ next: [], late: [] });
   });
 
   it("is not late at the very start", () => {

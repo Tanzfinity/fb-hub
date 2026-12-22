@@ -211,7 +211,9 @@ begin
     ('spa_publish_consult_form', format('%L, %L', loc, '[{"id":"q1","text":"X","type":"text"}]')),
     ('spa_import', format('%L, %L, %L', conn, loc, '[]')),
     ('spa_confirm_booking', format('%L, true', bk)),
-    ('spa_move_group', format('%L, %L, %L, %L', ap, m ->> 'th', room, '2035-01-02 10:00+00')),
+    ('spa_move_group', format('%L, %L, %L, %L, %L', ap, m ->> 'th', room, '2035-01-02 10:00+00',
+      (select jsonb_agg(jsonb_build_object('id', x.id, 'starts_at', x.starts_at, 'therapist_id', x.therapist_id, 'room_id', x.room_id))
+       from public.spa_appointments x where x.id = ap))),
     ('spa_block_time', format('%L, array[%L]::uuid[], null, %L, %L, null, true', loc, room, '2035-01-02 10:00+00', '2035-01-02 11:00+00')),
     ('spa_unblock_time', format('%L', blk)),
     ('spa_book_many', format('%L, %L, %L, %L, %L', loc, tr2, room, '2035-01-02 10:00+00', '[{"guest_name":"X","guests":1}]'))

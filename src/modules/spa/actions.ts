@@ -1,6 +1,7 @@
 "use server";
 
 import type { PostgrestError } from "@supabase/supabase-js";
+import { refresh } from "next/cache";
 import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
 import { spaAppointments } from "@/core/integrations/fixtures/mock-data";
@@ -15,6 +16,7 @@ import {
   buildBookingPayload,
   type BOOKING_STATUSES,
 } from "./booking";
+import { seenRows } from "./diary-schemas";
 import { toImportRows } from "./import";
 import {
   bookingSettingsSchema,
@@ -54,8 +56,10 @@ function fields(fd: FormData, names: string[]) {
 }
 
 /** The spa functions raise plain-English refusals with these codes; show them as they are. */
-const SPA_CODES = new Set(["22023", "23P01", "55000", "P0002"]);
+const SPA_CODES = new Set(["22023", "23P01", "55000", "P0002", "SP409"]);
 async function spaDbError(error: PostgrestError): Promise<never> {
+  // A colleague changed it since this page was opened: show what it is now beside the message.
+  if (error.code === "SP409") refresh();
   if (SPA_CODES.has(error.code)) throw new ActionError(error.message);
   return throwDbError(error);
 }
@@ -73,7 +77,16 @@ export async function moveAction(_: ActionResult, fd: FormData) {
     { namespace: NS, module: MODULE, permissions: ["spa.book"] },
     async ({ ws, supabase, t }) => {
       const parsed = moveSchema.safeParse(
-        fields(fd, ["appointmentId", "therapistId", "roomId", "date", "start"]),
+        fields(fd, [
+          "appointmentId",
+          "therapistId",
+          "roomId",
+          "date",
+          "start",
+          "seenStartsAt",
+          "seenTherapistId",
+          "seenRoomId",
+        ]),
       );
       if (!parsed.success) return invalidInput();
       const d = parsed.data;
@@ -83,6 +96,14 @@ export async function moveAction(_: ActionResult, fd: FormData) {
         p_therapist: d.therapistId,
         p_room: d.roomId,
         p_starts_at: startsAt(d.date, d.start),
+        p_seen: seenRows([
+          {
+            id: d.appointmentId,
+            startsAt: d.seenStartsAt,
+            therapistId: d.seenTherapistId,
+            roomId: d.seenRoomId,
+          },
+        ]),
       });
       if (error) return spaDbError(error);
       return { message: t("moved") };
@@ -95,12 +116,13 @@ export async function setStatusAction(_: ActionResult, fd: FormData) {
     fd,
     { namespace: NS, module: MODULE, permissions: ["spa.book"] },
     async ({ ws, supabase }) => {
-      const parsed = statusSchema.safeParse(fields(fd, ["appointmentId", "status"]));
+      const parsed = statusSchema.safeParse(fields(fd, ["appointmentId", "status", "seen"]));
       if (!parsed.success) return invalidInput();
       const { error } = await supabase.rpc("spa_set_status", {
         p_org: ws.organisation.id,
         p_appointment: parsed.data.appointmentId,
         p_status: parsed.data.status,
+        p_seen: parsed.data.seen,
       });
       if (error) return spaDbError(error);
     },
@@ -663,13 +685,18 @@ const BOOKING_CHANGES = ["confirmed", "checked_in", "completed", "cancelled", "n
 export async function setBookingStatusAction(_: ActionResult, fd: FormData) {
   return runAction(fd, book, async ({ ws, supabase, t }) => {
     const parsed = z
-      .object({ bookingId: z.uuid(), status: z.enum(BOOKING_CHANGES) })
-      .safeParse(fields(fd, ["bookingId", "status"]));
+      .object({
+        bookingId: z.uuid(),
+        status: z.enum(BOOKING_CHANGES),
+        seenArrived: z.coerce.number().int().min(0),
+      })
+      .safeParse(fields(fd, ["bookingId", "status", "seenArrived"]));
     if (!parsed.success) return invalidInput();
     const { error } = await supabase.rpc("spa_set_booking_status", {
       p_org: ws.organisation.id,
       p_booking: parsed.data.bookingId,
       p_status: parsed.data.status,
+      p_seen_arrived: parsed.data.seenArrived,
     });
     if (error) return spaDbError(error);
     return { message: t(`bookings.changed.${parsed.data.status}`) };

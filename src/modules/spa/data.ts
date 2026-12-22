@@ -142,7 +142,7 @@ export async function loadMembers(ws: Workspace, supabase: Supabase): Promise<Pe
     .sort((a, b) => a.name.localeCompare(b.name, "en-GB"));
 }
 
-/** Appointments at a property between two instants (RLS limits them to the person's departments). */
+/** Appointments at a property with any part between two instants (RLS limits them to the person's departments). */
 export async function loadAppointments(
   ws: Workspace,
   supabase: Supabase,
@@ -156,7 +156,8 @@ export async function loadAppointments(
       .select(DIARY_COLUMNS)
       .eq("organisation_id", ws.organisation.id)
       .eq("location_id", locationId)
-      .gte("starts_at", window.start)
+      // Also one that began the evening before and ends on this day, as blocked time is read.
+      .gt("ends_at", window.start)
       .lt("starts_at", window.end);
     if (therapistId) q = q.eq("therapist_id", therapistId);
     return q.order("starts_at").order("id").range(from, to) as unknown as PromiseLike<{

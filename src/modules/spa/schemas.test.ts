@@ -17,6 +17,9 @@ const move = {
   roomId: "00000000-0000-4000-8000-000000000004",
   date: "2030-06-03",
   start: "10:00",
+  seenStartsAt: "2030-06-03T09:00:00+00:00",
+  seenTherapistId: "",
+  seenRoomId: "00000000-0000-4000-8000-000000000004",
 };
 
 describe("moveSchema", () => {
@@ -24,6 +27,11 @@ describe("moveSchema", () => {
     expect(moveSchema.safeParse(move).success).toBe(true);
     expect(moveSchema.safeParse({ ...move, date: "2030-02-30" }).success).toBe(false);
     expect(moveSchema.safeParse({ ...move, start: "24:00" }).success).toBe(false);
+  });
+  it("needs where the booking was on the page", () => {
+    expect(moveSchema.safeParse({ ...move, seenStartsAt: null }).success).toBe(false);
+    expect(moveSchema.safeParse({ ...move, seenRoomId: null }).success).toBe(false);
+    expect(moveSchema.parse(move).seenTherapistId).toBeNull();
   });
 });
 

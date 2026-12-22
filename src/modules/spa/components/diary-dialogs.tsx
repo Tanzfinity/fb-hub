@@ -50,7 +50,8 @@ export function SlotMenu({
   choices: SlotChoice[];
   bookHref: string;
   onChoose: (kind: "block" | "many") => void;
-  onClose: () => void;
+  /** `restore`: closed with the keyboard, so the focus goes back to what opened it. */
+  onClose: (restore: boolean) => void;
 }) {
   const t = useTranslations("spa.board");
   const id = useId();
@@ -59,33 +60,45 @@ export function SlotMenu({
   useEffect(() => {
     close.current = onClose;
   });
-  // Next to the pointer, moved in from the edges of the screen; the first choice has the focus,
-  // and closing gives it back.
+  // Next to the pointer, moved in from the edges of the screen; the first choice has the focus.
   useLayoutEffect(() => {
     const el = ref.current!;
-    const opener = document.activeElement as HTMLElement | null;
     const { width, height } = el.getBoundingClientRect();
     el.style.left = `${Math.max(8, Math.min(at.x, window.innerWidth - width - 8))}px`;
     el.style.top = `${Math.max(8, Math.min(at.y + 4, window.innerHeight - height - 8))}px`;
     el.querySelector<HTMLElement>("a, button")?.focus({ preventScroll: true });
     const onDown = (e: PointerEvent) => {
-      if (!el.contains(e.target as Node)) close.current();
+      if (!el.contains(e.target as Node)) close.current(false);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      close.current();
-      opener?.focus({ preventScroll: true });
+      if (e.key === "Escape") close.current(true);
     };
-    const onScroll = () => close.current();
+    // Scrolled away from its time it closes. The last few pixels of a swipe that a tap stopped, or
+    // a phone's address bar folding away, must not close what the tap has just opened.
+    const width0 = window.innerWidth;
+    const places = new Map<Element, [number, number]>();
+    const placeOf = (e: Element): [number, number] => [e.scrollLeft, e.scrollTop];
+    for (const e of [document.documentElement, ...document.elementsFromPoint(at.x, at.y)])
+      places.set(e, placeOf(e));
+    const onScroll = (e: Event) => {
+      const box = e.target instanceof Element ? e.target : document.documentElement;
+      const now = placeOf(box);
+      const was = places.get(box) ?? now;
+      places.set(box, was);
+      if (Math.hypot(now[0] - was[0], now[1] - was[1]) > 24) close.current(false);
+    };
+    const onResize = () => {
+      if (window.innerWidth !== width0) close.current(false);
+    };
     document.addEventListener("pointerdown", onDown);
     document.addEventListener("keydown", onKey);
     window.addEventListener("scroll", onScroll, true);
-    window.addEventListener("resize", onScroll);
+    window.addEventListener("resize", onResize);
     return () => {
       document.removeEventListener("pointerdown", onDown);
       document.removeEventListener("keydown", onKey);
       window.removeEventListener("scroll", onScroll, true);
-      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("resize", onResize);
     };
   }, [at.x, at.y]);
   const item =
@@ -102,7 +115,7 @@ export function SlotMenu({
       </p>
       {choices.map((c) =>
         c === "book" ? (
-          <Link key={c} href={bookHref} className={item} onClick={onClose}>
+          <Link key={c} href={bookHref} className={item} onClick={() => onClose(false)}>
             <CalendarPlus aria-hidden />
             {t("bookHere")}
           </Link>
@@ -123,7 +136,9 @@ export function SlotMenu({
   );
 }
 
-/** A modal over the diary. The browser's own dialog keeps the focus in and gives it back. */
+const FIELD = "input:not([type=hidden]), select, textarea";
+
+/** A modal over the diary, opened on its first field. The browser's own dialog keeps the focus in. */
 function BoardDialog({
   title,
   wide = false,
@@ -138,9 +153,22 @@ function BoardDialog({
   const t = useTranslations("spa.board");
   const id = useId();
   const ref = useRef<HTMLDialogElement>(null);
+  const body = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const dialog = ref.current!;
     if (!dialog.open) dialog.showModal();
+    // The browser would choose Close. A form still being fetched has the focus once it is here.
+    const first = () => {
+      const el =
+        body.current!.querySelector<HTMLElement>(FIELD) ??
+        body.current!.querySelector<HTMLElement>("button");
+      el?.focus();
+      return Boolean(el);
+    };
+    if (first()) return;
+    const waiting = new MutationObserver(() => first() && waiting.disconnect());
+    waiting.observe(body.current!, { childList: true, subtree: true });
+    return () => waiting.disconnect();
   }, []);
   return (
     <dialog
@@ -167,7 +195,7 @@ function BoardDialog({
           <X aria-hidden />
         </Button>
       </div>
-      {children}
+      <div ref={body}>{children}</div>
     </dialog>
   );
 }
@@ -190,11 +218,13 @@ export function UnblockDialog({
   block,
   label,
   onClose,
+  onRemoved,
 }: {
   orgSlug: string;
   block: DiaryBlock;
   label: string;
   onClose: () => void;
+  onRemoved: () => void;
 }) {
   const t = useTranslations("spa.board");
   return (
@@ -204,7 +234,7 @@ export function UnblockDialog({
           {label}
           {block.reason ? ` · ${block.reason}` : null}
         </p>
-        <UnblockButton orgSlug={orgSlug} blockId={block.id} label={label} onSuccess={onClose} />
+        <UnblockButton orgSlug={orgSlug} blockId={block.id} label={label} onSuccess={onRemoved} />
       </div>
     </BoardDialog>
   );

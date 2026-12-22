@@ -15,6 +15,7 @@ import {
   moveGroupSchema,
   parseBlockForm,
   parseBookManyForm,
+  seenRows,
   unblockSchema,
   type DiaryFormProblem,
   type MoveGroupInput,
@@ -32,7 +33,7 @@ const block = {
 };
 
 /** The spa functions raise plain-English refusals with these codes; show them as they are. */
-const SPA_CODES = new Set(["22023", "23P01", "55000", "P0002"]);
+const SPA_CODES = new Set(["22023", "23P01", "55000", "P0002", "SP409"]);
 async function spaDbError(error: PostgrestError): Promise<never> {
   if (SPA_CODES.has(error.code)) throw new ActionError(error.message);
   return throwDbError(error);
@@ -81,6 +82,7 @@ export async function moveGroupAction(
       p_therapist: parsed.data.therapistId,
       p_room: parsed.data.roomId,
       p_starts_at: parsed.data.startsAt,
+      p_seen: seenRows(parsed.data.seen),
     });
     if (error) return spaDbError(error);
     const moved = Number(data ?? 1);

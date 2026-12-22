@@ -3,11 +3,12 @@ import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { can, type Workspace } from "@/core/tenancy";
-import { londonLocalToIso } from "@/core/time";
+import { londonLocalToIso, londonToday } from "@/core/time";
 import { DIARY_COLUMNS, fromDiaryRow, loadDiaryFrame, londonWindow, type DiaryRow } from "./data";
 import {
   isLive,
   londonTime,
+  startsOn,
   type DiaryAppointment,
   type DiaryBlock,
   type DiaryRoom,
@@ -152,7 +153,7 @@ export const loadSpaDay = cache(
             .select(APPOINTMENT_COLUMNS)
             .eq("organisation_id", org)
             .eq("location_id", locationId)
-            .gte("starts_at", start)
+            .gt("ends_at", start)
             .lt("starts_at", end)
             .order("starts_at")
             .order("id")
@@ -275,7 +276,9 @@ export type Arrival = {
  */
 export function arrivals(list: SpaDayAppointment[], now: number) {
   const byBooking = new Map<string, SpaDayAppointment[]>();
-  for (const a of list.filter(isLive))
+  // One that began the evening before is in the day's diary, but nobody is expected for it today.
+  const today = londonToday(new Date(now));
+  for (const a of list.filter((x) => isLive(x) && startsOn(x, today)))
     byBooking.set(a.bookingId, [...(byBooking.get(a.bookingId) ?? []), a]);
   const next: Arrival[] = [];
   const late: Arrival[] = [];

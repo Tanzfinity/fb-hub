@@ -65,6 +65,7 @@ const move = {
   therapistId: null,
   roomId: id(2),
   startsAt: "2026-12-22T10:00:00Z",
+  seen: [{ id: id(1), startsAt: "2026-12-22T09:00:00+00:00", therapistId: null, roomId: id(2) }],
 };
 
 const ACTIONS = [
@@ -90,6 +91,14 @@ const ACTIONS = [
         p_therapist: null,
         p_room: id(2),
         p_starts_at: "2026-12-22T10:00:00Z",
+        p_seen: [
+          {
+            id: id(1),
+            starts_at: "2026-12-22T09:00:00+00:00",
+            therapist_id: null,
+            room_id: id(2),
+          },
+        ],
       },
     ],
   },
@@ -238,6 +247,18 @@ describe("details", () => {
       message: "Nothing changed.",
       data: { moved: 0 },
     });
+  });
+
+  it("does not move a booking without saying where it was", async () => {
+    for (const seen of [undefined, [], [{ id: id(1) }]])
+      expect(await moveGroupAction({ ...move, seen } as never)).toMatchObject({ status: "error" });
+    expect(state.rpc).not.toHaveBeenCalled();
+  });
+
+  it("passes on that a colleague has moved it since", async () => {
+    const message = "Somebody else has moved this booking since you opened the diary.";
+    state.rpc.mockResolvedValue({ data: null, error: { code: "SP409", message } });
+    expect(await moveGroupAction(move)).toMatchObject({ status: "error", message });
   });
 
   it("does not offer Block anyway for any other refusal", async () => {

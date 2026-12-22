@@ -20,6 +20,7 @@ import {
   CARD_TARGET,
   closedBands,
   compactHeights,
+  coveredBlocks,
   dayMinutes,
   diaryCards,
   diaryColumns,
@@ -34,6 +35,8 @@ import {
   placesUsed,
   PX_PER_MINUTE,
   samePlace,
+  seenGroup,
+  startsOn,
   STEP_MINUTES,
   undoState,
   type DiaryAppointment,
@@ -90,6 +93,8 @@ export type DiaryBoardProps = {
 type Shown = { id: string; from: DiaryMove; to: DiaryMove; settled: boolean };
 type Note = {
   id: number;
+  /** The booking it is about: the focus goes there when the message is dismissed. */
+  about: string;
   tone: "info" | "danger";
   text: string;
   /** The move that Undo takes back, and where it takes the booking. */
@@ -157,8 +162,25 @@ export function DiaryBoard({
   const [open, setOpen] = useState<Open | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const ghostRef = useRef<HTMLDivElement>(null);
-  /** Set when a keyboard move ends, so the focus follows the booking to its new place. */
-  const focusId = useRef<string | null>(null);
+  const notesRef = useRef<HTMLDivElement>(null);
+  /** What opened the menu or dialog, which takes the focus back; null after a click on a time. */
+  const opener = useRef<HTMLElement | null>(null);
+  /** Where the focus goes once the next change is drawn, so it is never lost with what had it. */
+  const focusNext = useRef<{ find: () => HTMLElement | null | undefined; still?: boolean } | null>(
+    null,
+  );
+  /** The booking a refused move was about: reading the diary again may draw it in another column. */
+  const focusAfterRead = useRef<string | null>(null);
+  const bookingLink = (id: string) =>
+    boxRef.current?.querySelector<HTMLElement>(`[data-booking="${id}"]`);
+  const show = (next: Open, from: HTMLElement | null) => {
+    opener.current = from;
+    setOpen(next);
+  };
+  const shut = (find = () => opener.current) => {
+    focusNext.current = { find };
+    setOpen(null);
+  };
 
   // A move stops being "shown" once the diary has been read again and the booking has left the
   // place it was read in. Until then the shown move covers the older reading.
@@ -202,6 +224,8 @@ export function DiaryBoard({
     const back = placeOf(a);
     if (savingRef.current.has(a.booking_id) || samePlace(back, target)) return;
     const name = groupName(a);
+    const seen = seenGroup(current, a);
+    const follow = focusNext.current !== null;
     const ids = moveGroup(current, a.id).map((x) => x.id);
     const read = appointments.find((x) => x.id === a.id);
     if (!read) return;
@@ -221,9 +245,10 @@ export function DiaryBoard({
           therapistId: target.therapistId,
           roomId: target.roomId,
           startsAt: target.startsAt,
+          seen,
         });
       } catch {
-        // No answer: the move may or may not have been saved. Read the diary again below.
+        // No answer: the move may or may not have been saved. Said below.
       }
     }
     savingRef.current.delete(a.booking_id);
@@ -234,6 +259,7 @@ export function DiaryBoard({
       const moved = (result.data as { moved?: number } | undefined)?.moved;
       if (moved === 0) return;
       say({
+        about: a.id,
         tone: "info",
         text: t(undoing ? "movedBack" : "moved", {
           name: groupName(a, moved),
@@ -245,14 +271,24 @@ export function DiaryBoard({
       return;
     }
     setShown((s) => s.flatMap((x) => (x !== entry ? [x] : earlier ? [earlier] : [])));
+    // Back in its old column it is drawn anew, so a focus that followed it is given again, unless
+    // it has gone somewhere else meanwhile.
+    const at = document.activeElement;
+    if (follow && (at === document.body || at === bookingLink(a.id))) {
+      focusNext.current = { find: () => bookingLink(a.id) };
+      focusAfterRead.current = a.id;
+    }
     say({
+      about: a.id,
       tone: "danger",
       text: result
         ? t(undoing ? "undoRefused" : "refused", { name, reason: result.message ?? "" })
-        : t("lost"),
+        : t("lost", { name }),
     });
     // The refusal may be about something newer than this screen: a booking or a block just added.
-    router.refresh();
+    // Not without an answer: with no connection, reading again would replace the whole page with
+    // the browser's own error.
+    if (result) router.refresh();
   }
 
   /** Where a drop would put a booking, or the words for why it may not go there. */
@@ -288,7 +324,12 @@ export function DiaryBoard({
       if (now && spot.start === dayMinutes(a.starts_at, day)) return;
       const { target, problem } = check(a, spot);
       if (target) void move(a, target);
-      else say({ tone: "danger", text: t("refused", { name: groupName(a), reason: problem }) });
+      else
+        say({
+          about: a.id,
+          tone: "danger",
+          text: t("refused", { name: groupName(a), reason: problem }),
+        });
     },
   });
 
@@ -302,11 +343,20 @@ export function DiaryBoard({
       boxRef.current.scrollTop = Math.max(0, firstNow.current - 60 * PX_PER_MINUTE);
   }, []);
   useEffect(() => {
-    if (!focusId.current || open) return;
-    const link = boxRef.current?.querySelector<HTMLElement>(`[data-booking="${focusId.current}"]`);
-    focusId.current = null;
-    link?.focus();
-  }, [shown, open]);
+    if (!focusNext.current || open) return;
+    const { find, still } = focusNext.current;
+    focusNext.current = null;
+    const el = find();
+    if (el?.isConnected) el.focus({ preventScroll: still });
+    else boxRef.current?.focus({ preventScroll: true });
+  });
+
+  useEffect(() => {
+    const id = focusAfterRead.current;
+    if (!id) return;
+    focusAfterRead.current = null;
+    if (document.activeElement === document.body) (bookingLink(id) ?? boxRef.current)?.focus();
+  }, [appointments]);
 
   if (!columns.length) return null;
   const Heading = headingLevel === 3 ? "h3" : "h2";
@@ -330,18 +380,24 @@ export function DiaryBoard({
       ...(can.book && room?.kind === "thermal" ? (["many"] as const) : []),
     ];
   };
-  // Blocked time with no column of its own in this view: said in words under the diary.
+  // Blocked time with no column of its own in this view, or under a booking where nothing can
+  // reach it: said in words under the diary.
+  const covered = coveredBlocks(blocks, columns);
   const columnIds = new Set(columns.map((c) => c.id));
   const blockName = (b: DiaryBlock) =>
     (b.room_id
       ? (roomOf(b.room_id)?.name ?? t("roomUnknown"))
       : people.find((p) => p.id === b.therapist_id)?.name) ?? t("nameUnknown");
-  const elsewhere = blocks.filter((b) => !columnIds.has(b.room_id ?? b.therapist_id));
+  const elsewhere = blocks.filter(
+    (b) => covered.has(b.id) || !columnIds.has(b.room_id ?? b.therapist_id),
+  );
   const blockTimes = (b: DiaryBlock) => ({
     from: hhmm(dayMinutes(b.starts_at, day)),
     to: hhmm(dayMinutes(b.ends_at, day)),
   });
-  const movable = can.book && current.some(canMove);
+  // One that began the evening before is moved from the day it is on.
+  const mayMove = (a: DiaryAppointment) => can.book && canMove(a) && startsOn(a, day);
+  const movable = current.some(mayMove);
 
   return (
     <div className="area-spa header-area flex flex-col gap-2">
@@ -441,7 +497,7 @@ export function DiaryBoard({
                         {more.includes("book") ? (
                           <Link
                             href={bookHref(column, null)}
-                            className="text-accent-text inline-flex h-10 items-center px-1 text-xs font-semibold"
+                            className="text-accent-text inline-flex h-10 items-center justify-center px-1 text-xs font-semibold pointer-coarse:h-11 pointer-coarse:min-w-11"
                             aria-label={td("bookWith", { name })}
                           >
                             {td("book")}
@@ -452,16 +508,14 @@ export function DiaryBoard({
                             type="button"
                             aria-label={t("more", { name })}
                             aria-haspopup="dialog"
-                            className="text-accent-text hover:bg-surface-muted inline-flex size-10 items-center justify-center rounded-full"
+                            data-more={column.id}
+                            className="text-accent-text hover:bg-surface-muted inline-flex size-10 items-center justify-center rounded-full pointer-coarse:size-11"
                             onClick={(e) => {
                               const r = e.currentTarget.getBoundingClientRect();
-                              setOpen({
-                                kind: "menu",
-                                column,
-                                start: null,
-                                x: r.left,
-                                y: r.bottom,
-                              });
+                              show(
+                                { kind: "menu", column, start: null, x: r.left, y: r.bottom },
+                                e.currentTarget,
+                              );
                             }}
                           >
                             <Ellipsis className="size-4" aria-hidden />
@@ -480,7 +534,7 @@ export function DiaryBoard({
                         const minutes = from + y / PX_PER_MINUTE;
                         const start = Math.floor(minutes / STEP_MINUTES) * STEP_MINUTES;
                         if (start >= to) return;
-                        setOpen({ kind: "menu", column, start, x: e.clientX, y: e.clientY });
+                        show({ kind: "menu", column, start, x: e.clientX, y: e.clientY }, null);
                       }}
                     >
                       <HourLines hours={hours} topOf={topOf} />
@@ -516,7 +570,8 @@ export function DiaryBoard({
                               name={name}
                               onOpen={
                                 can.block
-                                  ? () => setOpen({ kind: "unblock", block: b, name })
+                                  ? (e) =>
+                                      show({ kind: "unblock", block: b, name }, e.currentTarget)
                                   : undefined
                               }
                             />
@@ -568,9 +623,9 @@ export function DiaryBoard({
                                   : td("noRoom")
                             }
                             saving={saving.includes(card.lead.booking_id)}
-                            movable={can.book && canMove(card.lead)}
+                            movable={mayMove(card.lead)}
                             onPickUp={(e) => drag.pickUp(e, card.lead)}
-                            onMove={() => setOpen({ kind: "move", card })}
+                            onMove={(e) => show({ kind: "move", card }, e.currentTarget)}
                           />
                         ))}
                       </ol>
@@ -604,7 +659,9 @@ export function DiaryBoard({
                       type="button"
                       aria-haspopup="dialog"
                       className="min-h-11 text-left underline sm:min-h-8"
-                      onClick={() => setOpen({ kind: "unblock", block: b, name: line.name })}
+                      onClick={(e) =>
+                        show({ kind: "unblock", block: b, name: line.name }, e.currentTarget)
+                      }
                     >
                       {text}
                     </button>
@@ -619,6 +676,7 @@ export function DiaryBoard({
       ) : null}
       {/* Always in the page, so what appears in it is announced. */}
       <div
+        ref={notesRef}
         aria-live="polite"
         className="sticky bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-30 flex max-h-[40svh] flex-col gap-2 overflow-y-auto md:bottom-3"
       >
@@ -629,34 +687,49 @@ export function DiaryBoard({
               key={note.id}
               data-note={note.tone}
               className={cn(
-                "bg-surface flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[14px] border p-3 text-sm shadow-sm",
+                "bg-surface flex shrink-0 items-start gap-2 rounded-[14px] border p-3 text-sm shadow-sm",
                 note.tone === "danger" ? "border-danger text-danger" : "border-border",
               )}
             >
-              <div className="min-w-0 flex-1 basis-48 break-words">
-                <p className="font-semibold">{note.text}</p>
-                {undo && undo.state !== "ok" ? (
-                  <p className="text-muted-foreground">{t(`noUndo.${undo.state}`)}</p>
+              {/* Undo may go under the words on a phone; Dismiss keeps its corner. */}
+              <div className="flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
+                <div className="min-w-0 flex-1 basis-48 break-words">
+                  <p className="font-semibold">{note.text}</p>
+                  {undo && undo.state !== "ok" ? (
+                    <p className="text-muted-foreground">{t(`noUndo.${undo.state}`)}</p>
+                  ) : null}
+                </div>
+                {undo?.state === "ok" ? (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      const a = current.find((x) => x.id === undo.id);
+                      if (!a) return;
+                      focusNext.current = { find: () => bookingLink(a.id) };
+                      void move(a, undo.back, true);
+                    }}
+                  >
+                    <Undo2 aria-hidden />
+                    {t("undo")}
+                  </Button>
                 ) : null}
               </div>
-              {undo?.state === "ok" ? (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => {
-                    const a = current.find((x) => x.id === undo.id);
-                    if (a) void move(a, undo.back, true);
-                  }}
-                >
-                  <Undo2 aria-hidden />
-                  {t("undo")}
-                </Button>
-              ) : null}
               <Button
                 size="icon"
+                data-dismiss
                 variant="ghost"
                 aria-label={t("dismiss")}
-                onClick={() => setNotes((list) => list.filter((n) => n.id !== note.id))}
+                onClick={(e) => {
+                  focusNext.current = {
+                    find: () =>
+                      notesRef.current?.querySelector<HTMLElement>("[data-dismiss]") ??
+                      bookingLink(note.about),
+                    // A mouse has no use for the diary jumping to the booking.
+                    still: e.detail > 0,
+                  };
+                  setNotes((list) => list.filter((n) => n.id !== note.id));
+                }}
               >
                 <X aria-hidden />
               </Button>
@@ -676,7 +749,7 @@ export function DiaryBoard({
           choices={choices(open.column)}
           bookHref={bookHref(open.column, open.start)}
           onChoose={(kind) => setOpen({ kind, column: open.column, start: open.start })}
-          onClose={() => setOpen(null)}
+          onClose={(restore) => (restore ? shut() : setOpen(null))}
         />
       ) : null}
       {open?.kind === "block" ? (
@@ -694,7 +767,7 @@ export function DiaryBoard({
               ? {}
               : { from: hhmm(open.start), to: hhmm(Math.min(1439, open.start + 60)) }),
           }}
-          onClose={() => setOpen(null)}
+          onClose={() => shut()}
         />
       ) : null}
       {open?.kind === "many" ? (
@@ -709,7 +782,7 @@ export function DiaryBoard({
             roomId: open.column.id ?? undefined,
             start: open.start === null ? undefined : hhmm(open.start),
           }}
-          onClose={() => setOpen(null)}
+          onClose={() => shut()}
         />
       ) : null}
       {open?.kind === "unblock" ? (
@@ -717,7 +790,12 @@ export function DiaryBoard({
           orgSlug={orgSlug}
           block={open.block}
           label={t("blockLabel", { name: open.name, ...blockTimes(open.block) })}
-          onClose={() => setOpen(null)}
+          onClose={() => shut()}
+          // The block is gone, and what opened this with it: its column's button is next to it.
+          onRemoved={() => {
+            const id = open.block.room_id ?? open.block.therapist_id;
+            shut(() => boxRef.current?.querySelector<HTMLElement>(`[data-more="${id}"]`) ?? null);
+          }}
         />
       ) : null}
       {open?.kind === "move" ? (
@@ -735,11 +813,10 @@ export function DiaryBoard({
           bookingHref={`${base}/appointments/${open.card.lead.id}`}
           onMove={(target) => {
             const { lead } = open.card;
-            focusId.current = lead.id;
-            setOpen(null);
+            shut(() => bookingLink(lead.id) ?? null);
             void move(lead, target);
           }}
-          onClose={() => setOpen(null)}
+          onClose={() => shut()}
         />
       ) : null}
     </div>
@@ -830,7 +907,7 @@ function Block({
   bottom: number;
   times: { from: string; to: string };
   name: string;
-  onOpen?: () => void;
+  onOpen?: (e: React.MouseEvent<HTMLElement>) => void;
 }) {
   const t = useTranslations("spa.board");
   const height = Math.max(CARD_MIN, bottom - top);
@@ -847,7 +924,12 @@ function Block({
   );
   if (bottom <= top) return null;
   return (
-    <li className="absolute inset-x-0.5" style={{ top, height }} data-block={block.id}>
+    <li
+      // Under a booking it comes to the front while it has the focus, so the focus is always seen.
+      className="absolute inset-x-0.5 focus-within:z-10"
+      style={{ top, height }}
+      data-block={block.id}
+    >
       {onOpen ? (
         <button
           type="button"
@@ -935,7 +1017,7 @@ function Card({
   saving: boolean;
   movable: boolean;
   onPickUp: (e: React.PointerEvent<HTMLElement>) => void;
-  onMove: () => void;
+  onMove: (e: React.MouseEvent<HTMLElement>) => void;
 }) {
   const t = useTranslations("spa.board");
   const td = useTranslations("spa.diary");
@@ -1001,7 +1083,7 @@ function Card({
           TONE_CLASS[tone],
           lines === 1 ? "justify-center" : "py-1",
           card.clash && "border-danger",
-          movable && "cursor-grab select-none pointer-coarse:pr-8",
+          movable && "cursor-grab select-none pointer-coarse:pr-12",
           saving && "cursor-progress",
         )}
       >
@@ -1038,8 +1120,10 @@ function Card({
           onPointerDown={(e) => e.stopPropagation()}
           onClick={onMove}
           className={cn(
-            "bg-surface text-foreground border-input absolute right-1.5 inline-flex items-center justify-center rounded-md border opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 disabled:opacity-0 pointer-coarse:opacity-100",
-            box.height >= 52 ? "top-1 size-7 pointer-coarse:h-11" : "top-0 size-6",
+            "bg-surface text-foreground border-input absolute right-1.5 inline-flex items-center justify-center rounded-md border opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 disabled:opacity-0 pointer-coarse:right-0.5 pointer-coarse:w-11 pointer-coarse:opacity-100",
+            box.height >= 52
+              ? "top-1 size-7 pointer-coarse:h-11"
+              : "top-0 size-6 pointer-coarse:h-full",
           )}
         >
           <Move className="size-3.5" aria-hidden />

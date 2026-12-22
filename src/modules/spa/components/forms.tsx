@@ -40,14 +40,29 @@ export async function MoveForm({
 }: {
   orgSlug: string;
   appointmentId: string;
-  values: { therapistId: string | null; roomId: string | null; date: string; start: string };
+  values: {
+    therapistId: string | null;
+    roomId: string | null;
+    date: string;
+    start: string;
+    /** The exact start, as read. */
+    startsAt: string;
+  };
   therapists: Person[];
   rooms: Option[];
 }) {
   const t = await getTranslations("spa.book");
   return (
     <ActionForm action={moveAction}>
-      <Hidden values={{ orgSlug, appointmentId }} />
+      <Hidden
+        values={{
+          orgSlug,
+          appointmentId,
+          seenStartsAt: values.startsAt,
+          seenTherapistId: values.therapistId ?? "",
+          seenRoomId: values.roomId ?? "",
+        }}
+      />
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id="spa-move-therapist" label={t("therapist")}>
           <Select name="therapistId" required defaultValue={values.therapistId ?? ""}>
@@ -85,10 +100,13 @@ export async function MoveForm({
 export async function StatusButtons({
   orgSlug,
   appointmentId,
+  status,
   statuses,
 }: {
   orgSlug: string;
   appointmentId: string;
+  /** The status the page shows: somebody checked in since is not cancelled from it. */
+  status: string;
   statuses: string[];
 }) {
   const t = await getTranslations("spa.status");
@@ -96,7 +114,7 @@ export async function StatusButtons({
     <div className="flex flex-wrap gap-2">
       {statuses.map((s) => (
         <ActionForm key={s} action={setStatusAction} className="contents">
-          <Hidden values={{ orgSlug, appointmentId, status: s }} />
+          <Hidden values={{ orgSlug, appointmentId, status: s, seen: status }} />
           <SubmitButton size="md" variant={s === "cancelled" ? "secondary" : "primary"}>
             {t(`to.${s}` as never)}
           </SubmitButton>
