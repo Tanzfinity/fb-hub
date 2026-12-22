@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Lighter Action Centre search (22/12/2026, owner request; not live yet)
+
+- **The Action Centre prepares only the lists the person may see.** It was one large query of 56 parts, all prepared on every new database connection. Each part now runs on its own, and only when the person has the module and permission that part already needed. The same items show for everyone, in the same order.
+- First visit on a new connection, on the local copy: team member 155 to 88 ms, supervisor 165 to 93 ms, department manager 171 to 128 ms, head chef 190 to 149 ms, general manager 210 to 189 ms, owner 194 to 175 ms. Repeat visits: between nothing and a quarter less. Owners gain least because they may see every list.
+- Needs one database change (`20261223250000`), not yet applied to the live database.
+
 ## Lighter pages for the database (22/12/2026, owner request; live 22/12/2026)
 
 - **At most four database calls at a time per page.** Each extra simultaneous call opened another connection, which had to prepare every access rule again. The rest wait their turn, in order.

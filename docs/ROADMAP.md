@@ -145,7 +145,7 @@ See docs/superpowers/specs/2026-12-18-competitor-gap-report.md.
 - [ ] Fix uploads of allergen spec sheets and supplier documents (Claude, after your approval): every upload is refused today; needs a small database change.
 - [ ] Spa diary: edit a block, and blocks that run past midnight (Claude): today a block is removed and added again.
 - [ ] Give fridges and other equipment a department (Claude): until then kitchen, restaurant and bar are all told about a reading out of range.
-- [ ] Make the general Overview open when the Action Centre is slow (Claude): it still waits (Overview 14 to 35 seconds, Action Centre 24 to 28 seconds on 22/12/2026); department dashboards load it last, on its own. Partly eased (live 22/12/2026: about a third less database work per page on the local copy); the rest needs a larger database or a lighter Action Centre query.
+- [ ] Make the general Overview open when the Action Centre is slow (Claude): it still waits (Overview 14 to 35 seconds, Action Centre 24 to 28 seconds on 22/12/2026); department dashboards load it last, on its own. Partly eased (live 22/12/2026: about a third less database work per page on the local copy); a lighter Action Centre search is built and tested (`20261223250000`, not live: 25 to 45% less work for staff and most managers, about 10% for owners and general managers); the rest for owners needs a larger database.
 
 ## Testing and launch
 
