@@ -14422,10 +14422,6 @@
         "cancelled": "Cancelled",
         "no_show": "No-show"
       },
-      "keyLocal": "Booked here",
-      "keyImported": "From the booking system (read-only)",
-      "keyClash": "Clash",
-      "keyCancelled": "Cancelled or no-show",
       "key": "Key",
       "viewLabel": "Diary view",
       "day": "Day",
@@ -14922,7 +14918,6 @@
       "alsoBlocked": "Also blocked",
       "blockLine": "{name}: {from} to {to}",
       "blockLineReason": "{name}: {from} to {to}, {reason}",
-      "openBlock": "Blocked time for {name}, {from} to {to}",
       "blockLabel": "{name}, {from} to {to}",
       "roomUnknown": "Room name not available",
       "treatmentUnknown": "Treatment name not available",
@@ -14954,17 +14949,24 @@
       "dismiss": "Dismiss",
       "refused": "{name} was not moved. {reason}",
       "undoRefused": "{name} was not moved back. {reason}",
+      "noUndo": {
+        "gone": "This cannot be undone here: the booking has left this diary or can no longer be moved.",
+        "movedOn": "This cannot be undone here: the booking has been changed since.",
+        "joined": "This cannot be undone here: the booking’s other guests are at the same time, and they would move too."
+      },
       "lost": "The connection was lost, so we cannot tell whether the move was saved. The diary is being read again.",
       "problem": {
         "needsTherapist": "This treatment needs a therapist.",
         "noTherapist": "This session is booked without a therapist.",
         "notAColumn": "Choose a therapist or a room.",
+        "gone": "That therapist or room is no longer used here. Choose another.",
         "noSuchTime": "The clocks go forward, so this time does not exist today.",
         "blocked": "That time is blocked.",
         "closed": "The spa is closed then.",
         "noRoom": "This booking needs a room first. Open it to choose one."
       },
       "frameFailed": "Blocked time and opening hours could not be loaded, so a time that looks free may not be.",
+      "needsUnknown": "The diary could not be read, so we cannot tell.",
       "bookingsFailed": "The bookings could not be loaded. This does not mean the diary is empty.",
       "key": {
         "clash": "Clash: red edge",

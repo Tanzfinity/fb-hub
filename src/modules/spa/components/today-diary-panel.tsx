@@ -15,7 +15,7 @@ import {
   type SpaDay,
   type SpaDayAppointment,
 } from "../dept-day";
-import { bookingTone, missesTherapist, type DiaryAppointment } from "../diary";
+import { bookingTone, missesTherapist, type DiaryAppointment, type DiaryRoom } from "../diary";
 import { ToneBadge } from "./booking-tone";
 import { DiaryBoard, type DiaryBoardProps } from "./diary-board";
 import { DiaryKey } from "./diary-grid";
@@ -101,6 +101,17 @@ export async function TodayDiaryPanel({
   const current = live.filter((a) => !over(a));
   const earlier = live.filter(over);
 
+  // An archived room keeps the bookings it still has, under its own name.
+  const formerRooms: DiaryRoom[] = [
+    ...new Map(
+      live.flatMap((a) =>
+        a.room_id && !data.rooms.some((r) => r.id === a.room_id)
+          ? [[a.room_id, a.roomName ?? t("nameUnknown")] as const]
+          : [],
+      ),
+    ),
+  ].map(([id, name]) => ({ id, name, kind: "other", capacity: 1, gone: true }));
+
   const board: Omit<DiaryBoardProps, "appointments" | "dayStart"> = {
     orgSlug: ws.organisation.slug,
     base,
@@ -111,7 +122,7 @@ export async function TodayDiaryPanel({
     blocks: data.blocks,
     therapists: shown.map((p) => ({ id: p.id, name: nameOf(p) })),
     people: data.therapists.map((p) => ({ id: p.id, name: nameOf(p) })),
-    rooms: data.rooms,
+    rooms: [...data.rooms, ...formerRooms],
     treatments: data.treatments,
     openHours: data.openHours,
     closed: data.closed,

@@ -14,11 +14,15 @@ import {
   isIdle,
   isSharedRoom,
   londonSlotIso,
+  keepNotes,
   londonTime,
+  movedStart,
   moveGroup,
+  overlaps,
   placesUsed,
   slotTop,
-  snapStart,
+  startsWithin,
+  undoState,
   type DiaryAppointment,
 } from "./diary";
 
@@ -263,12 +267,128 @@ describe("assignLanes", () => {
   });
 });
 
-describe("snapStart", () => {
-  it("moves in quarter hours and stays inside the hours shown", () => {
-    expect(snapStart(607, 60, 480, 1200)).toBe(600);
-    expect(snapStart(608, 60, 480, 1200)).toBe(615);
-    expect(snapStart(100, 60, 480, 1200)).toBe(480);
-    expect(snapStart(1190, 50, 480, 1200)).toBe(1140);
+describe("movedStart", () => {
+  it("adds the movement, in quarter hours, to the booking's own start", () => {
+    expect(movedStart(600, 22, 60, 480, 1200)).toBe(615);
+    expect(movedStart(600, -23, 60, 480, 1200)).toBe(570);
+    expect(movedStart(605, 31, 60, 480, 1200)).toBe(635);
+  });
+  it("never changes the time for a press or a sideways nudge", () => {
+    expect(movedStart(605, 0, 60, 480, 1200)).toBe(605);
+    expect(movedStart(605, 7, 60, 480, 1200)).toBe(605);
+    expect(movedStart(605, -7, 60, 480, 1200)).toBe(605);
+    // Started before the hours shown (the phone panel), or runs past them.
+    expect(movedStart(750, 0, 90, 780, 1200)).toBe(750);
+    expect(movedStart(1170, 3, 60, 480, 1200)).toBe(1170);
+  });
+  it("stays inside the hours shown once it has moved", () => {
+    expect(movedStart(600, -300, 60, 480, 1200)).toBe(480);
+    expect(movedStart(605, -300, 60, 480, 1200)).toBe(485);
+    expect(movedStart(600, 900, 50, 480, 1200)).toBe(1140);
+  });
+  it("never goes the other way for a booking that starts before the hours shown", () => {
+    expect(movedStart(750, -60, 90, 780, 1200)).toBe(750);
+    expect(movedStart(750, 60, 90, 780, 1200)).toBe(810);
+  });
+});
+
+describe("undoState", () => {
+  const put = { therapistId: "t1", roomId: "r1", startsAt: "2030-06-03T10:00:00.000Z" };
+  const there = {
+    booking_id: "b",
+    starts_at: "2030-06-03T10:00:00+00:00",
+    ends_at: "2030-06-03T11:00:00+00:00",
+  };
+  it("offers Undo while the booking is where this person put it", () => {
+    expect(undoState([appt(there)], { id: "a", ids: ["a"], put })).toBe("ok");
+  });
+  it("offers it for guests who moved together", () => {
+    const list = [appt(there), appt({ ...there, id: "b", therapist_id: "t2" })];
+    expect(undoState(list, { id: "a", ids: ["a", "b"], put })).toBe("ok");
+  });
+  it("does not when the booking joined guests who were already there", () => {
+    const list = [appt(there), appt({ ...there, id: "b", therapist_id: "t2" })];
+    expect(undoState(list, { id: "a", ids: ["a"], put })).toBe("joined");
+  });
+  it("does not after somebody else has moved it on", () => {
+    for (const over of [
+      { starts_at: "2030-06-03T15:00:00+00:00" },
+      { therapist_id: "t2" },
+      { room_id: "r2" },
+    ])
+      expect(undoState([appt({ ...there, ...over })], { id: "a", ids: ["a"], put })).toBe(
+        "movedOn",
+      );
+  });
+  it("does not when it has left the diary or can no longer be moved", () => {
+    expect(undoState([], { id: "a", ids: ["a"], put })).toBe("gone");
+    expect(undoState([appt({ ...there, status: "cancelled" })], { id: "a", ids: ["a"], put })).toBe(
+      "gone",
+    );
+  });
+});
+
+type DiaryNote = { tone: "info" | "danger"; text: string };
+describe("keepNotes", () => {
+  const refusal: DiaryNote = { tone: "danger", text: "A was not moved." };
+  const moved: DiaryNote = { tone: "info", text: "B moved." };
+  it("keeps a refusal when another move succeeds or starts", () => {
+    expect(keepNotes([refusal], moved)).toEqual([refusal, moved]);
+    expect(keepNotes([refusal, moved])).toEqual([refusal]);
+  });
+  it("keeps only the latest success, and every different refusal", () => {
+    const other: DiaryNote = { tone: "danger", text: "C was not moved." };
+    expect(keepNotes([moved], { ...moved, text: "D moved." })).toEqual([
+      { ...moved, text: "D moved." },
+    ]);
+    expect(keepNotes([refusal], other)).toEqual([refusal, other]);
+  });
+  it("shows the same refusal once", () => {
+    expect(keepNotes([refusal], { ...refusal })).toEqual([refusal]);
+  });
+});
+
+describe("startsWithin and overlaps", () => {
+  // The database writes "+00:00" and londonWindow writes ".000Z": compared as times, not text.
+  const monday = { start: "2026-12-21T00:00:00.000Z", end: "2026-12-22T00:00:00.000Z" };
+  const tuesday = { start: monday.end, end: "2026-12-23T00:00:00.000Z" };
+  const midnight = "2026-12-22T00:00:00+00:00";
+  it("puts a booking at midnight on its own day only", () => {
+    expect(startsWithin({ starts_at: midnight }, monday)).toBe(false);
+    expect(startsWithin({ starts_at: midnight }, tuesday)).toBe(true);
+  });
+  it("shows a block on the days it covers only", () => {
+    const early = { starts_at: midnight, ends_at: "2026-12-22T02:00:00+00:00" };
+    expect(overlaps(early, monday)).toBe(false);
+    expect(overlaps(early, tuesday)).toBe(true);
+    const late = { starts_at: "2026-12-21T22:00:00+00:00", ends_at: midnight };
+    expect(overlaps(late, monday)).toBe(true);
+    expect(overlaps(late, tuesday)).toBe(false);
+  });
+});
+
+describe("a room or therapist no longer used", () => {
+  const lists = {
+    therapists: [
+      { id: "t1", name: "Ada" },
+      { id: "t9", name: "Zoe", gone: true },
+    ],
+    rooms: [
+      { id: "r1", name: "Room 1", kind: "treatment" as const },
+      { id: "r9", name: "Old suite", kind: "thermal" as const, gone: true },
+    ],
+  };
+  it("has a column under its own name only while it holds a booking", () => {
+    const names = (list: DiaryAppointment[], by: "therapist" | "room") =>
+      diaryColumns(list, by, lists).map((c) => c.name);
+    expect(names([], "therapist")).toEqual(["Ada"]);
+    expect(names([], "room")).toEqual(["Room 1"]);
+    expect(names([appt({ therapist_id: "t9" })], "therapist")).toEqual(["Ada", "Zoe"]);
+    expect(names([appt({ room_id: "r9" })], "room")).toEqual(["Room 1", "Old suite"]);
+  });
+  it("takes no bookings, and says so", () => {
+    const [, zoe] = diaryColumns([appt({ therapist_id: "t9" })], "therapist", lists);
+    expect(dropPlace(appt({}), zoe, "therapist", [])).toEqual({ problem: "gone" });
   });
 });
 

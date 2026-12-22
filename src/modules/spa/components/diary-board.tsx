@@ -26,12 +26,16 @@ import {
   dropPlace,
   hhmm,
   isSharedRoom,
+  keepNotes,
   lengthMinutes,
   londonSlotIso,
   moveGroup,
+  placeOf,
   placesUsed,
   PX_PER_MINUTE,
+  samePlace,
   STEP_MINUTES,
+  undoState,
   type DiaryAppointment,
   type DiaryBlock,
   type DiaryCard,
@@ -40,6 +44,7 @@ import {
   type DiaryPerson,
   type DiaryRoom,
   type DiaryTreatment,
+  type SavedMove,
 } from "../diary";
 import { BLOCK_CLASS, CLOSED_CLASS, TONE_CLASS, TURNOVER_CLASS } from "./booking-tone";
 import { useDiaryDrag, type DropSpot } from "./diary-drag";
@@ -64,7 +69,7 @@ export type DiaryBoardProps = {
   variant?: "page" | "panel";
   appointments: DiaryAppointment[];
   blocks: DiaryBlock[];
-  /** The therapists with a column, and everyone a booking can be moved to. */
+  /** The therapists with a column, and everyone a booking can be moved to (not those `gone`). */
   therapists: DiaryPerson[];
   people?: DiaryPerson[];
   rooms: DiaryRoom[];
@@ -84,9 +89,11 @@ export type DiaryBoardProps = {
 /** A move shown before the database has answered, over the booking as it was read (`from`). */
 type Shown = { id: string; from: DiaryMove; to: DiaryMove; settled: boolean };
 type Note = {
+  id: number;
   tone: "info" | "danger";
   text: string;
-  undo?: { id: string; to: DiaryMove };
+  /** The move that Undo takes back, and where it takes the booking. */
+  undo?: SavedMove & { back: DiaryMove };
 };
 type Open =
   | {
@@ -103,16 +110,6 @@ type Open =
     }
   | { kind: "move"; card: DiaryCard }
   | { kind: "unblock"; block: DiaryBlock; name: string };
-
-const placeOf = (a: DiaryAppointment): DiaryMove => ({
-  therapistId: a.therapist_id,
-  roomId: a.room_id,
-  startsAt: a.starts_at,
-});
-const samePlace = (a: DiaryMove, b: DiaryMove) =>
-  a.therapistId === b.therapistId &&
-  a.roomId === b.roomId &&
-  Date.parse(a.startsAt) === Date.parse(b.startsAt);
 
 /**
  * The spa diary for one day: a column per therapist or room, bookings in their status colour with
@@ -151,7 +148,12 @@ export function DiaryBoard({
   const [shown, setShown] = useState<Shown[]>([]);
   const [saving, setSaving] = useState<string[]>([]);
   const savingRef = useRef(new Set<string>());
-  const [note, setNote] = useState<Note | null>(null);
+  const [notes, setNotes] = useState<Note[]>([]);
+  const noteId = useRef(0);
+  const say = (note: Omit<Note, "id">) => {
+    const next = { ...note, id: ++noteId.current };
+    setNotes((list) => keepNotes(list, next));
+  };
   const [open, setOpen] = useState<Open | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const ghostRef = useRef<HTMLDivElement>(null);
@@ -187,10 +189,9 @@ export function DiaryBoard({
   const guestName = (a: DiaryAppointment) => a.guest_name ?? td("importedGuest");
   const cardName = (c: DiaryCard) =>
     c.guests > 1 ? t("guests", { name: guestName(c.lead), n: c.guests }) : guestName(c.lead);
-  const groupName = (a: DiaryAppointment) => {
-    const n = moveGroup(current, a.id).length;
-    return n > 1 ? t("guests", { name: guestName(a), n }) : guestName(a);
-  };
+  /** The guest, and how many move with them. */
+  const groupName = (a: DiaryAppointment, n = moveGroup(current, a.id).length) =>
+    n > 1 ? t("guests", { name: guestName(a), n }) : guestName(a);
   /** "Nadia" or "Thermal suite": where a booking is, as its column says it. */
   const placeName = (m: DiaryMove) =>
     (by === "therapist" && m.therapistId
@@ -201,6 +202,7 @@ export function DiaryBoard({
     const back = placeOf(a);
     if (savingRef.current.has(a.booking_id) || samePlace(back, target)) return;
     const name = groupName(a);
+    const ids = moveGroup(current, a.id).map((x) => x.id);
     const read = appointments.find((x) => x.id === a.id);
     if (!read) return;
     // An earlier move that the diary has not been read again since: a refusal goes back to it.
@@ -208,7 +210,7 @@ export function DiaryBoard({
     const entry: Shown = { id: a.id, from: placeOf(read), to: target, settled: false };
     savingRef.current.add(a.booking_id);
     setSaving([...savingRef.current]);
-    setNote(null);
+    setNotes((list) => keepNotes(list));
     setShown((s) => [...s.filter((x) => x.id !== a.id), entry]);
     let result: ActionResult | null = null;
     if (target.roomId) {
@@ -229,20 +231,21 @@ export function DiaryBoard({
     if (result?.status === "success") {
       setShown((s) => s.map((x) => (x === entry ? { ...x, settled: true } : x)));
       // Nothing moved: somebody else had already put it there.
-      if ((result.data as { moved?: number } | undefined)?.moved === 0) return;
-      setNote({
+      const moved = (result.data as { moved?: number } | undefined)?.moved;
+      if (moved === 0) return;
+      say({
         tone: "info",
         text: t(undoing ? "movedBack" : "moved", {
-          name,
+          name: groupName(a, moved),
           time: formatClock(target.startsAt),
           place: placeName(target),
         }),
-        undo: undoing ? undefined : { id: a.id, to: back },
+        undo: undoing ? undefined : { id: a.id, ids, put: target, back },
       });
       return;
     }
     setShown((s) => s.flatMap((x) => (x !== entry ? [x] : earlier ? [earlier] : [])));
-    setNote({
+    say({
       tone: "danger",
       text: result
         ? t(undoing ? "undoRefused" : "refused", { name, reason: result.message ?? "" })
@@ -258,7 +261,9 @@ export function DiaryBoard({
     const place = col ? dropPlace(a, col, by, treatments) : { problem: "notAColumn" as const };
     if ("problem" in place) return { problem: t(`problem.${place.problem}`) };
     if (!place.roomId) return { problem: t("problem.noRoom") };
-    const startsAt = londonSlotIso(day, start);
+    // The same time is the same instant, also in the hour that comes twice in October.
+    const startsAt =
+      start === dayMinutes(a.starts_at, day) ? a.starts_at : londonSlotIso(day, start);
     if (!startsAt) return { problem: t("problem.noSuchTime") };
     const area = areaProblem(place, start, lengthMinutes(a), day, blocks, bands);
     if (area) return { problem: t(`problem.${area}`) };
@@ -283,7 +288,7 @@ export function DiaryBoard({
       if (now && spot.start === dayMinutes(a.starts_at, day)) return;
       const { target, problem } = check(a, spot);
       if (target) void move(a, target);
-      else setNote({ tone: "danger", text: t("refused", { name: groupName(a), reason: problem }) });
+      else say({ tone: "danger", text: t("refused", { name: groupName(a), reason: problem }) });
     },
   });
 
@@ -306,6 +311,8 @@ export function DiaryBoard({
   if (!columns.length) return null;
   const Heading = headingLevel === 3 ? "h3" : "h2";
   const hours = Array.from({ length: Math.floor((to - from) / 60) + 1 }, (_, i) => from + i * 60);
+  const liveRooms = rooms.filter((r) => !r.gone);
+  const livePeople = people.filter((p) => !p.gone);
   const bookHref = (column: Pick<DiaryColumn, "kind" | "id">, start: number | null) =>
     `${base}/diary?${new URLSearchParams({
       date: day,
@@ -314,8 +321,8 @@ export function DiaryBoard({
       ...(column.id ? { [column.kind === "room" ? "room" : "therapist"]: column.id } : {}),
       ...(start === null ? {} : { start: hhmm(start) }),
     })}#spa-book`;
-  const choices = (column: Pick<DiaryColumn, "kind" | "id">): SlotChoice[] => {
-    if (!column.id) return [];
+  const choices = (column: Pick<DiaryColumn, "kind" | "id" | "gone">): SlotChoice[] => {
+    if (!column.id || column.gone) return [];
     const room = column.kind === "room" ? roomOf(column.id) : undefined;
     return [
       ...(can.book ? (["book"] as const) : []),
@@ -431,7 +438,7 @@ export function DiaryBoard({
                         </span>
                       ) : null}
                       <span className="ml-auto flex shrink-0 items-center">
-                        {can.book && column.id ? (
+                        {more.includes("book") ? (
                           <Link
                             href={bookHref(column, null)}
                             className="text-accent-text inline-flex h-10 items-center px-1 text-xs font-semibold"
@@ -613,40 +620,49 @@ export function DiaryBoard({
       {/* Always in the page, so what appears in it is announced. */}
       <div
         aria-live="polite"
-        className="sticky bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-30 md:bottom-3"
+        className="sticky bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-30 flex max-h-[40svh] flex-col gap-2 overflow-y-auto md:bottom-3"
       >
-        {note ? (
-          <div
-            data-note={note.tone}
-            className={cn(
-              "bg-surface flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[14px] border p-3 text-sm shadow-lg",
-              note.tone === "danger" ? "border-danger text-danger" : "border-border",
-            )}
-          >
-            <p className="min-w-0 flex-1 basis-48 font-semibold break-words">{note.text}</p>
-            {note.undo ? (
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => {
-                  const a = current.find((x) => x.id === note.undo?.id);
-                  if (a && note.undo) void move(a, note.undo.to, true);
-                }}
-              >
-                <Undo2 aria-hidden />
-                {t("undo")}
-              </Button>
-            ) : null}
-            <Button
-              size="icon"
-              variant="ghost"
-              aria-label={t("dismiss")}
-              onClick={() => setNote(null)}
+        {notes.map((note) => {
+          const undo = note.undo && { ...note.undo, state: undoState(current, note.undo) };
+          return (
+            <div
+              key={note.id}
+              data-note={note.tone}
+              className={cn(
+                "bg-surface flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[14px] border p-3 text-sm shadow-sm",
+                note.tone === "danger" ? "border-danger text-danger" : "border-border",
+              )}
             >
-              <X aria-hidden />
-            </Button>
-          </div>
-        ) : null}
+              <div className="min-w-0 flex-1 basis-48 break-words">
+                <p className="font-semibold">{note.text}</p>
+                {undo && undo.state !== "ok" ? (
+                  <p className="text-muted-foreground">{t(`noUndo.${undo.state}`)}</p>
+                ) : null}
+              </div>
+              {undo?.state === "ok" ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    const a = current.find((x) => x.id === undo.id);
+                    if (a) void move(a, undo.back, true);
+                  }}
+                >
+                  <Undo2 aria-hidden />
+                  {t("undo")}
+                </Button>
+              ) : null}
+              <Button
+                size="icon"
+                variant="ghost"
+                aria-label={t("dismiss")}
+                onClick={() => setNotes((list) => list.filter((n) => n.id !== note.id))}
+              >
+                <X aria-hidden />
+              </Button>
+            </div>
+          );
+        })}
       </div>
 
       {open?.kind === "menu" ? (
@@ -668,8 +684,8 @@ export function DiaryBoard({
           orgSlug={orgSlug}
           locationId={locationId}
           date={day}
-          rooms={rooms}
-          therapists={people}
+          rooms={liveRooms}
+          therapists={livePeople}
           prefill={{
             roomIds: open.column.kind === "room" && open.column.id ? [open.column.id] : [],
             therapistIds:
@@ -686,7 +702,7 @@ export function DiaryBoard({
           orgSlug={orgSlug}
           locationId={locationId}
           date={day}
-          rooms={rooms}
+          rooms={liveRooms}
           treatments={treatments}
           canManage={can.manage}
           prefill={{
@@ -714,8 +730,8 @@ export function DiaryBoard({
             treatmentOf(open.card.lead.treatment_id)?.needsTherapist ??
             open.card.lead.therapist_id !== null
           }
-          people={people}
-          rooms={rooms}
+          people={livePeople}
+          rooms={liveRooms}
           bookingHref={`${base}/appointments/${open.card.lead.id}`}
           onMove={(target) => {
             const { lead } = open.card;

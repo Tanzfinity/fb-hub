@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, type RefObject } from "react";
 import {
   dayMinutes,
   lengthMinutes,
+  movedStart,
   PX_PER_MINUTE,
-  snapStart,
   type DiaryAppointment,
 } from "../diary";
 
@@ -17,6 +17,9 @@ const EDGE = 48;
 const HEADER = 44;
 const GUTTER = 56;
 
+/** On the diary while the click that a drag leaves behind may still arrive. */
+const DRAG_CLICK = "data-drag-click";
+
 export type DropSpot = { column: number; start: number };
 
 type Pending = {
@@ -25,8 +28,9 @@ type Pending = {
   x: number;
   y: number;
   pointer: number;
-  /** Minutes between the booking's start and the point where it was picked up. */
-  grab: number;
+  /** The booking's start, and the time under the pointer when it was picked up, in minutes. */
+  start: number;
+  pointed: number;
   touch: boolean;
   hold?: ReturnType<typeof setTimeout>;
 };
@@ -61,7 +65,6 @@ export function useDiaryDrag({
 }) {
   const pending = useRef<Pending | null>(null);
   const dragging = useRef(false);
-  const justDragged = useRef(false);
   const beginRef = useRef<() => void>(undefined);
   const latest = useRef({ day, from, to, describe, onDrop });
   useEffect(() => {
@@ -72,6 +75,9 @@ export function useDiaryDrag({
     if (!enabled) return;
     const at = { x: 0, y: 0 };
     let frame = 0;
+    // Marked on the page, so a link handler outside the diary can leave the drag's click alone.
+    const leaveClick = () => boxRef.current?.setAttribute(DRAG_CLICK, "");
+    const takeClicks = () => boxRef.current?.removeAttribute(DRAG_CLICK);
 
     /** The part of the diary on screen that is not under its fixed names and times. */
     const view = () => {
@@ -94,10 +100,11 @@ export function useDiaryDrag({
         const track = el.querySelector<HTMLElement>("[data-track]")!.getBoundingClientRect();
         if (x < track.left || x >= track.right) continue;
         const { from, to } = latest.current;
-        const minutes = from + (at.y - track.top) / PX_PER_MINUTE - p.grab;
+        // Read off the diary itself, so scrolling it while dragging counts as movement too.
+        const moved = from + (at.y - track.top) / PX_PER_MINUTE - p.pointed;
         return {
           column: Number(el.dataset.column),
-          start: snapStart(minutes, lengthMinutes(p.a), from, to),
+          start: movedStart(p.start, moved, lengthMinutes(p.a), from, to),
           track,
         };
       }
@@ -112,10 +119,13 @@ export function useDiaryDrag({
       if (!spot) return;
       const origin = ghost.offsetParent!.getBoundingClientRect();
       const { text, allowed } = latest.current.describe(p.a, spot);
-      const top = spot.track.top - origin.top + (spot.start - latest.current.from) * PX_PER_MINUTE;
+      // A booking that began before the hours shown is outlined from the first of them, as drawn.
+      const shown = Math.max(spot.start, latest.current.from);
+      const top = spot.track.top - origin.top + (shown - latest.current.from) * PX_PER_MINUTE;
+      const end = spot.start + lengthMinutes(p.a);
       ghost.style.transform = `translate(${spot.track.left - origin.left}px, ${top}px)`;
       ghost.style.width = `${spot.track.width}px`;
-      ghost.style.height = `${Math.max(28, lengthMinutes(p.a) * PX_PER_MINUTE)}px`;
+      ghost.style.height = `${Math.max(28, (end - shown) * PX_PER_MINUTE)}px`;
       ghost.dataset.allowed = String(allowed);
       if (ghost.textContent !== text) ghost.textContent = text;
     };
@@ -200,9 +210,9 @@ export function useDiaryDrag({
       at.y = e.clientY;
       const spot = cancel ? null : spotAt(p);
       stop();
-      justDragged.current = true;
+      leaveClick();
       // A touch screen may send its click a little after the finger lifts.
-      setTimeout(() => (justDragged.current = false), p.touch ? 400 : 0);
+      setTimeout(takeClicks, p.touch ? 400 : 0);
       if (spot) latest.current.onDrop(p.a, { column: spot.column, start: spot.start });
     };
     const onUp = (e: PointerEvent) => finish(e, false);
@@ -212,8 +222,8 @@ export function useDiaryDrag({
       e.preventDefault();
       stop();
       // The button or finger is still down: its click must not open the booking.
-      justDragged.current = true;
-      const clear = () => setTimeout(() => (justDragged.current = false), 400);
+      leaveClick();
+      const clear = () => setTimeout(takeClicks, 400);
       window.addEventListener("pointerup", clear, { once: true });
     };
     // While a touch drag is on, the page must not scroll or zoom.
@@ -250,19 +260,19 @@ export function useDiaryDrag({
     if (!track) return;
     const { day, from } = latest.current;
     const touch = e.pointerType === "touch";
-    const pointed = from + (e.clientY - track.getBoundingClientRect().top) / PX_PER_MINUTE;
     pending.current = {
       a,
       source: e.currentTarget,
       x: e.clientX,
       y: e.clientY,
       pointer: e.pointerId,
-      grab: pointed - dayMinutes(a.starts_at, day),
+      start: dayMinutes(a.starts_at, day),
+      pointed: from + (e.clientY - track.getBoundingClientRect().top) / PX_PER_MINUTE,
       touch,
       hold: touch ? setTimeout(() => beginRef.current?.(), HOLD_MS) : undefined,
     };
   }, []);
   /** True for the click that a drag leaves behind, which must not open anything. */
-  const isDragClick = useCallback(() => justDragged.current, []);
+  const isDragClick = useCallback(() => boxRef.current?.hasAttribute(DRAG_CLICK), [boxRef]);
   return { pickUp, isDragClick };
 }

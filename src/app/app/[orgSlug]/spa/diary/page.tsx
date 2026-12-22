@@ -26,12 +26,22 @@ import {
   loadBookingConnection,
   loadDiaryFrame,
   loadPackages,
+  loadPeople,
   loadSetupLists,
   loadTherapists,
   londonWindow,
 } from "@/modules/spa/data";
 import { diaryHours } from "@/modules/spa/dept-day";
-import { bookingTone, clashes, withNeeds, dayMinutes, hhmm, londonTime } from "@/modules/spa/diary";
+import {
+  bookingTone,
+  clashes,
+  dayMinutes,
+  hhmm,
+  londonTime,
+  overlaps,
+  startsWithin,
+  withNeeds,
+} from "@/modules/spa/diary";
 import { dateSchema, timeSchema } from "@/modules/spa/schemas";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -103,7 +113,23 @@ export default async function SpaDiaryPage({
   const rooms = setup.rooms.filter((r) => !r.archived_at);
   const treatments = setup.treatments.filter((tr) => !tr.archived_at);
   const treatmentName = new Map(setup.treatments.map((tr) => [tr.id, tr.name]));
-  const therapistName = new Map(staff.therapists.map((p) => [p.id, p.name]));
+  // Somebody who gives no treatments any more still has their old bookings under their own name.
+  const known = new Set(staff.therapists.map((p) => p.id));
+  const others = [...appointments, ...(frame?.blocks ?? [])]
+    .map((x) => x.therapist_id)
+    .filter((id) => id !== null && !known.has(id)) as string[];
+  const read = new Map(
+    others.length && !staff.failed
+      ? (await loadPeople(ws, supabase, others)).people.map((p) => [p.id, p.name])
+      : [],
+  );
+  const former = [...new Set(others)].map((id) => ({
+    id,
+    name: read.get(id) ?? tb("nameUnknown"),
+    gone: true,
+  }));
+  const people = [...staff.therapists, ...former];
+  const therapistName = new Map(people.map((p) => [p.id, p.name]));
   const roomName = new Map(setup.rooms.map((r) => [r.id, r.name]));
   const boardTreatments = setup.treatments.map((tr) => ({
     id: tr.id,
@@ -113,6 +139,7 @@ export default async function SpaDiaryPage({
     roomKinds: tr.room_kinds,
     archived: tr.archived_at !== null,
   }));
+  const needsRead = !appts.error && !setup.failed;
   const needsYou = clashes(withNeeds(appointments, boardTreatments));
   const noTherapist = new Set(
     needsYou.filter((x) => x.problems.includes("noTherapist")).map((x) => x.appointment.id),
@@ -200,12 +227,13 @@ export default async function SpaDiaryPage({
             by={by}
             appointments={appointments}
             blocks={frame?.blocks ?? []}
-            therapists={staff.therapists}
-            rooms={rooms.map((r) => ({
+            therapists={people}
+            rooms={setup.rooms.map((r) => ({
               id: r.id,
               name: r.name,
               kind: r.kind,
               capacity: r.capacity,
+              gone: r.archived_at !== null,
             }))}
             treatments={boardTreatments}
             openHours={openHours}
@@ -222,12 +250,8 @@ export default async function SpaDiaryPage({
         <div className="flex flex-col gap-4">
           {Array.from({ length: 7 }, (_, i) => addDays(from, i)).map((d) => {
             const window = londonWindow(d, 1);
-            const list = appointments.filter(
-              (a) => a.starts_at >= window.start && a.starts_at < window.end,
-            );
-            const blocked = (frame?.blocks ?? []).filter(
-              (b) => b.starts_at < window.end && b.ends_at > window.start,
-            );
+            const list = appointments.filter((a) => startsWithin(a, window));
+            const blocked = (frame?.blocks ?? []).filter((b) => overlaps(b, window));
             return (
               <section key={d} aria-labelledby={`spa-day-${d}`} className="flex flex-col gap-2">
                 <SectionHeading
@@ -297,7 +321,11 @@ export default async function SpaDiaryPage({
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <section aria-labelledby="spa-needs" className="flex flex-col gap-3">
-          <SectionHeading id="spa-needs" title={t("needsYou")} count={needsYou.length} />
+          <SectionHeading
+            id="spa-needs"
+            title={t("needsYou")}
+            count={needsRead ? needsYou.length : undefined}
+          />
           {needsYou.length ? (
             <ListRows label={t("needsYou")}>
               {needsYou.map(({ appointment: a, problems }) => (
@@ -319,7 +347,9 @@ export default async function SpaDiaryPage({
               ))}
             </ListRows>
           ) : (
-            <p className="text-muted-foreground text-sm">{t("needsNothing")}</p>
+            <p className="text-muted-foreground text-sm">
+              {needsRead ? t("needsNothing") : tb("needsUnknown")}
+            </p>
           )}
         </section>
         <Card>
