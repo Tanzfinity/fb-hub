@@ -11,7 +11,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge, EmptyState } from "@/components/ui/feedback";
+import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, londonToday } from "@/core/time";
@@ -56,7 +56,8 @@ export default async function EquipmentPage({
     .not("asset_id", "is", null)
     .limit(1000);
   if (current) jobsQuery = jobsQuery.eq("location_id", current.id);
-  const [{ data: assets }, { data: openJobs }] = await Promise.all([assetsQuery, jobsQuery]);
+  const [{ data: assets, error: assetsError }, { data: openJobs, error: jobsError }] =
+    await Promise.all([assetsQuery, jobsQuery]);
   const openCount = new Map<string, number>();
   for (const j of openJobs ?? []) {
     if (j.asset_id) openCount.set(j.asset_id, (openCount.get(j.asset_id) ?? 0) + 1);
@@ -86,6 +87,8 @@ export default async function EquipmentPage({
         <DepartmentLimit area="maintenance" failed={limits.failed} />
       ) : null}
 
+      {assetsError || jobsError ? <Alert tone="danger">{t("register.loadFailed")}</Alert> : null}
+
       {manager && fsOn ? (
         <ActionForm action={importFoodSafetyEquipment} className="sm:flex-row sm:items-center">
           <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
@@ -96,7 +99,7 @@ export default async function EquipmentPage({
         </ActionForm>
       ) : null}
 
-      {!assets?.length ? (
+      {assetsError ? null : !assets?.length ? (
         <EmptyState
           icon={Wrench}
           title={t("register.none")}

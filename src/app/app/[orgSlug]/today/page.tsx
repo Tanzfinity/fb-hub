@@ -1,3 +1,4 @@
+import { workspaceCovers } from "@/core/department-limits";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "@/components/ui/link";
@@ -427,7 +428,9 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
           </Suspense>
         ) : null}
 
-        {m.has("rota") && can(ws, "takings.manage") ? (
+        {m.has("rota") &&
+        can(ws, "takings.manage") &&
+        workspaceCovers(ws, "whole_property", loc) ? (
           <Suspense fallback={null}>
             <TakingsReminder ws={ws} locationId={loc} siteName={current.name} />
           </Suspense>

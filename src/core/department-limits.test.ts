@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { limitsFrom, runsLicence, workspaceAt, type LimitRow } from "./department-limits";
+import {
+  limitsFrom,
+  runsLicence,
+  workspaceAt,
+  workspaceCovers,
+  type LimitRow,
+} from "./department-limits";
 import type { Workspace } from "./tenancy";
 
 const row = (location_id: string, on: Partial<LimitRow> = {}): LimitRow => ({
@@ -71,5 +77,44 @@ describe("runsLicence", () => {
     expect(runsLicence(manager, null)).toBe(false);
     const gm = limitsFrom({ rows: [row("a", { licences: true, whole_property: true })] });
     expect(runsLicence(gm, null)).toBe(true);
+  });
+});
+
+describe("workspaceCovers", () => {
+  const person = (o: { keys?: string[]; at?: string[]; kinds?: string[]; whole?: string[] }) =>
+    ({
+      permissions: new Set(o.keys ?? []),
+      assignedLocationIds: new Set(o.at ?? ["a"]),
+      departmentKinds: new Set(o.kinds ?? []),
+      wholePropertyLocationIds: new Set(o.whole ?? []),
+    }) as unknown as Workspace;
+
+  it("answers for whole-property people without the database", () => {
+    expect(workspaceCovers(person({ keys: ["locations.access_all"] }), "stock", "z")).toBe(true);
+    const duty = person({ keys: ["departments.access_all"] });
+    expect(workspaceCovers(duty, "whole_property", "a")).toBe(true);
+    expect(workspaceCovers(duty, "whole_property", "b")).toBe(false);
+    const inn = person({ at: ["a", "b"], whole: ["b"], kinds: ["foh"] });
+    expect(workspaceCovers(inn, "whole_property", "a")).toBe(false);
+    expect(workspaceCovers(inn, "whole_property", "b")).toBe(true);
+    expect(workspaceCovers(inn, "maintenance", null)).toBe(true);
+  });
+
+  it("answers by the kind of department at someone's only property", () => {
+    const kitchen = person({ kinds: ["kitchen"] });
+    expect(workspaceCovers(kitchen, "stock", "a")).toBe(true);
+    expect(workspaceCovers(kitchen, "refusals", "a")).toBe(false);
+    expect(workspaceCovers(kitchen, "licences", null)).toBe(false);
+    expect(workspaceCovers(person({ kinds: ["foh"] }), "refusals", "a")).toBe(true);
+  });
+
+  it("does not guess: a missing department or several properties need the database", () => {
+    expect(workspaceCovers(person({ kinds: ["foh"] }), "stock", "a")).toBeNull();
+    expect(workspaceCovers(person({ kinds: ["foh"] }), "maintenance", null)).toBeNull();
+    expect(workspaceCovers(person({ at: ["a", "b"], kinds: ["bar"] }), "refusals", "b")).toBeNull();
+    expect(workspaceCovers(person({ at: ["a", "b"], kinds: ["bar"] }), "refusals", null)).toBe(
+      true,
+    );
+    expect(workspaceCovers(person({ kinds: ["events"] }), "events", "a")).toBeNull();
   });
 });

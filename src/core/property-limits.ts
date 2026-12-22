@@ -2,7 +2,12 @@ import "server-only";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getLogger } from "@/lib/log";
-import { limitsFrom, type PropertyLimits } from "./department-limits";
+import {
+  limitsFrom,
+  workspaceCovers,
+  type PropertyLimits,
+  type WorkArea,
+} from "./department-limits";
 import type { PermissionKey } from "./permissions";
 import { can, type Workspace } from "./tenancy";
 
@@ -35,3 +40,18 @@ export const propertyLimits = cache(async (ws: Workspace): Promise<PropertyLimit
   if (error) getLogger().error("property_limits.load_failed", { code: error.code });
   return limitsFrom(error || !data ? { failed: true } : { rows: data });
 });
+
+/**
+ * One question answered from the workspace where it can be, else from the shared answer above.
+ * A failed check counts as not covered, and says so.
+ */
+export async function worksAt(
+  ws: Workspace,
+  area: WorkArea,
+  locationId: string | null,
+): Promise<{ covered: boolean; failed: boolean }> {
+  const known = workspaceCovers(ws, area, locationId);
+  if (known !== null) return { covered: known, failed: false };
+  const limits = await propertyLimits(ws);
+  return { covered: limits.covers(area, locationId), failed: limits.failed };
+}

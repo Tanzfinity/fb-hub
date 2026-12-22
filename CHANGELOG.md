@@ -18,6 +18,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Events:** contacts, prices and changes are for the events team. **Housekeeping:** room set-up and lost-property owner details are for housekeeping.
 - **Licences** are for the property's management. **Refusals** are read by the bar and restaurant. **Stock** costs, items and count sign-off are for the kitchen and bar. **Repairs** are managed by maintenance, and their cost is no longer readable by everyone at the property. **Takings** are for people covering the whole property. Reports and downloads follow the same limits.
 - **Checklists** for every property are changed only by people who cover every property. A checklist can now name a department, so its alerts reach that department only; existing checklists name none until someone chooses.
+- The maintenance pages and the week plan now say when a list could not load, instead of showing it as empty.
 - Still open: colleagues' sign-in email addresses can be read by anyone in the business (separate plan, `docs/superpowers/plans/2026-12-22-staff-emails-privacy.md`).
 
 **Spa diary board**

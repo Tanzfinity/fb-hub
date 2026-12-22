@@ -393,6 +393,7 @@ export default async function WeekPlanPage({
             </div>
             <div className="flex flex-col gap-1">
               <Label htmlFor="comment-person">{t("about")}</Label>
+              {mine?.error ? <Alert tone="warning">{t("aboutFailed")}</Alert> : null}
               <Select id="comment-person" name="membershipId" defaultValue="">
                 <option value="">{t("aboutDay")}</option>
                 {about.map((p) => (

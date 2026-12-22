@@ -130,7 +130,10 @@ const FIGURE_AREA: Record<string, WorkArea> = {
 };
 
 /** `can` for figureStates(): a permission only where the work is this person's. */
-export function performanceCan(ws: Pick<Workspace, "permissions">, limits: PropertyLimits) {
+export function performanceCan(
+  ws: Pick<Workspace, "permissions">,
+  limits: Pick<PropertyLimits, "covers">,
+) {
   return (key: string) =>
     ws.permissions.has(key as PermissionKey) &&
     (!FIGURE_AREA[key] || limits.covers(FIGURE_AREA[key], null));
